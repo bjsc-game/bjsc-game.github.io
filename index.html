@@ -2154,6 +2154,7 @@ const ITEMS=[
  {id:'17',key:'rename',name:'改名卡',kind:'道具',emoji:'📝',desc:'在账户信息页改一次昵称。商城可买，任务和班级邮件也会送。'},
  {id:'18',key:'feed',  name:'宠物食粮',kind:'道具',emoji:'🥣',desc:'家园的农田和动物栏产出。喂宠物能加吃饱，也能买动物。'},
  {id:'22',key:'crystal',name:'凝练晶体',kind:'道具',emoji:'🔮',desc:'光锥凝练池专用：单抽 1 枚，十连 9 枚。点券在王城商城购买，每周上限与啤酒相同。'},
+ {id:'23',key:'gemstone',name:'万象宝石',kind:'材料',emoji:'💠',desc:'未成年模式的万能养成素材：木材、矿石、结晶都用它替代；推层、家园、错题和商城购买都能拿到。'},
 ];
 const ITEM_BY_KEY=Object.fromEntries(ITEMS.map(i=>[i.key,i]));
 const WALL_MAX=10, BREAK_MAX=5;
@@ -2394,14 +2395,32 @@ function heroAtkOf(h){
   return Math.round((h.baseAtk||0)*(1 + 0.06*brk + passiveAtk + attrAtk + (wpn ? (wpn.atk||0) : 0) + coneAtk + skinB) * echoMulFor(h) * (B && B.entryAtkMul ? B.entryAtkMul : 1));   // 同属性回响 + 入场技开局加成
 }
 function mats(){ D.mats = D.mats || {}; return D.mats; }
-function matHave(k){ const m=mats(); if(k==='coins'||k==='gem') return D.gems; return m[k]||0; }
-function matAdd(k,n){ const m=mats(); if(k==='coins'||k==='gem'){ D.gems+=n; return; } m[k]=(m[k]||0)+n; }
+/* 未成年模式：木材/矿石/结晶统一折算为「万象宝石」，成年模式保留原素材分类 */
+const UNIFY_MATS=['wood','stone','iron','copper','mithril','cryE','cryR','cryM'];
+function unifyMat(k){ if(isMinorMode && isMinorMode() && UNIFY_MATS.includes(k)) return 'gemstone'; return k; }
+function matHave(k){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem') return D.gems; return m[k]||0; }
+function matAdd(k,n){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem'){ D.gems+=n; return; } m[k]=(m[k]||0)+n; }
 function matSpend(cost){ // 返回 true 表示扣除成功
+  if(isMinorMode && isMinorMode()){
+    const unified={};
+    for(const k in cost){ if(cost[k]>0){ const uk=unifyMat(k); unified[uk]=(unified[uk]||0)+cost[k]; } }
+    for(const k in unified){ if(matHave(k)<unified[k]) return false; }
+    for(const k in unified){ matAdd(k,-unified[k]); }
+    return true;
+  }
   for(const k in cost){ if(cost[k]>0 && matHave(k)<cost[k]) return false; }
   for(const k in cost){ if(cost[k]>0) matAdd(k,-cost[k]); }
   return true;
 }
 function costText(cost){
+  if(isMinorMode && isMinorMode()){
+    const unified={};
+    for(const k in cost){ if(cost[k]>0){ const uk=unifyMat(k); unified[uk]=(unified[uk]||0)+cost[k]; } }
+    return Object.keys(unified).filter(k=>unified[k]>0).map(k=>{
+      const it=(k==='coins'||k==='gem')?{name:'点券',id:'02'}:ITEM_BY_KEY[k];
+      return `${it.name} ${unified[k]}`;
+    }).join(' · ');
+  }
   return Object.keys(cost).filter(k=>cost[k]>0).map(k=>{
     const it = (k==='coins'||k==='gem')?{name:'点券',id:'02'}:ITEM_BY_KEY[k];
     return `${it.name} ${cost[k]}`;
@@ -2954,6 +2973,12 @@ function sanitizeSave(raw){
     if(!d.flags || typeof d.flags!=='object') d.flags={};
     d.flags.ruibaoPending = true;
   }
+  /* 未成年模式：旧木材/矿石/结晶统一折算为万象宝石，清空旧分类 */
+  if(d.ageMode==='minor' && d.mats && typeof d.mats==='object'){
+    let g=0;
+    UNIFY_MATS.forEach(k=>{ g+=(d.mats[k]||0); delete d.mats[k]; });
+    if(g>0) d.mats.gemstone=(d.mats.gemstone||0)+g;
+  }
   d.saveVersion = SAVE_VERSION;
   return d;
 }
@@ -3080,6 +3105,37 @@ function grantHero(d, id){
   }
   d.heroes.push(id);
   return {kind:'hero', heroId:id, text:`新英雄：${HERO_MAP[id].name}`};
+}
+/* 未成年模式：所有英雄合并单池，限定(UR)概率低于普通 SSR；抽卡直接扣点券 */
+const MINOR_GACHA={ssr:0.008, ur:0.003, sr:0.051, r:0.60};
+const MINOR_DRAW_PRICE={1:30, 10:270};
+function rollOnceMinor(d){
+  d.pity=d.pity||{};
+  const key='minor';
+  const pity=(d.pity[key]||0)+1; d.pity[key]=pity;
+  const pSsr=ssrChanceOf(pity);
+  const roll=Math.random();
+  const poolSSR=HEROES.filter(h=>h.star===5&&!h.limited);
+  const poolUR=HEROES.filter(h=>h.limited);
+  const poolSR=HEROES.filter(h=>h.star===4);
+  const poolR=HEROES.filter(h=>h.star===3);
+  const pick=arr=>arr[Math.floor(Math.random()*arr.length)];
+  if(roll<pSsr){
+    d.pity[key]=0;
+    const urShare=MINOR_GACHA.ur/(MINOR_GACHA.ssr+MINOR_GACHA.ur);
+    const useUR=poolUR.length && Math.random()<urShare;
+    const pool=useUR?poolUR:poolSSR;
+    return grantHero(d, pick(pool).id);
+  }
+  if(roll<pSsr+MINOR_GACHA.sr && poolSR.length) return grantHero(d, pick(poolSR).id);
+  if(roll<pSsr+MINOR_GACHA.sr+MINOR_GACHA.r && poolR.length) return grantHero(d, pick(poolR).id);
+  const fragPool=HEROES;
+  if(Math.random()<0.5){
+    const h=pick(fragPool); shardAdd(h.id,3,d);
+    return {kind:'frag',heroId:h.id,count:3,text:`获得 ${h.name} 碎片 ×3`};
+  }
+  const gem=15+Math.floor(Math.random()*31); d.gems+=gem;
+  return {kind:'gold',text:`获得 ${gem} 点券`};
 }
 
 /* ---------- 出题 ---------- */
@@ -5723,7 +5779,7 @@ PAGES.fort = function(){
       <div class="treezoom"><button class="tzbtn" data-tz="-">－</button><button class="tzbtn" data-tz="0">复位</button><button class="tzbtn" data-tz="+">＋</button></div>
     </div>
   </div>
-  <p class="small fortnote" style="color:#8b8069;margin:2px 2px 14px">城墙吃木材和石矿，不花点券；不点「解锁专精」的话，塔最高只能到 3 级（专精 II）。</p>`;
+  <p class="small fortnote" style="color:#8b8069;margin:2px 2px 14px">${isMinorMode()?'城墙吃万象宝石，不花点券':'城墙吃木材和石矿，不花点券'}；不点「解锁专精」的话，塔最高只能到 3 级（专精 II）。</p>`;
 
   document.querySelectorAll('[data-ttab]').forEach(b=>b.onclick=()=>{ FORT_TAB = b.dataset.ttab; FORT_PAN = null; PAGES.fort(); });
   document.querySelectorAll('[data-tskin]').forEach(b=>b.onclick=()=>{
@@ -5906,6 +5962,7 @@ function petFloatRender(){
           <button class="pfb" data-pet-feed="1">喂食 ${matHave('feed')>0?itemIc('18','🥣')+'×1':itemIc('03','🪵')+'×'+PET_FEED_COST}</button>
           <button class="pfb ghost" data-pet-pat="1">摸摸</button>
           <button class="pfb ghost" data-pet-switch="${p.type==='yuyuan'?'ruibao':'yuyuan'}">换一只</button>
+          ${isMinorMode()?`<button class="pfb ghost" data-pet-ask="1">提问</button>`:''}
         </div>
       </div>
     </div>`;
@@ -6041,12 +6098,41 @@ function petDoPat(){
   petFly(Math.random() < 0.5 ? '❤️' : '✨');
   petFloatRender(); refreshFarmIfActive();
 }
+/* 未成年模式：桌宠预设问答 */
+const PET_QUESTIONS = [
+  {q:'怎么买皮肤？', a:'去「王城商城」，选皮肤分类，看中哪套用点券买下；买到后回到英雄详情页的「英雄衣橱」换上就好啦。', go:['商城','shop']},
+  {q:'怎么抽新英雄？', a:'去「王城商城」的抽卡池，用点券单抽或十连；另外每打通一层新关卡，也会随机送你一张英雄卡。', go:['商城','shop']},
+  {q:'怎么看我有多少碎片？', a:'打开任意一位英雄的详情页，上面就能看到这位英雄的碎片数量；碎片攒够了可以用来升级他的技能。', go:['英雄','heroes']},
+  {q:'怎么打开背包？', a:'回到首页，点「背包」按钮，里面能看到你拥有的道具、材料和经验卷轴。', go:['背包','bag']},
+  {q:'怎么升级英雄？', a:'进英雄详情页，用经验卷轴点「升级」，每到一定等级要突破一次；多余的能力点，在「能力加点」里想加哪项就加哪项。', go:['英雄','heroes']},
+  {q:'战斗里我要做什么？', a:'守住城主要靠答题：答对一题，全场机关火力全开、一起打敌人；不答题或者答错，机关就会熄火，很快就守不住啦。', go:null},
+  {q:'材料不够了怎么办？', a:'打通新关卡、做错题整理和日常任务都能拿到材料；实在不够，也可以去商城用点券买万象宝石。', go:['商城','shop']},
+  {q:'怎么给英雄换外观？', a:'先去商城买到皮肤，再打开这位英雄的详情页，在「英雄衣橱」里点想穿的那套就行，换好立绘和战斗里都会跟着变。', go:['英雄','heroes']}
+];
+function petAskModal(){
+  const p = petInit(D);
+  const meta = PETS[p.type] || PETS.yuyuan;
+  const rows = PET_QUESTIONS.map((it,i)=>`<button class="btn secondary" style="width:100%;margin-top:8px;text-align:left" data-paq="${i}">💬 ${it.q}</button>`).join('');
+  modal(`<h2>🙋 问问 ${meta.name}</h2>
+    <div class="card mt8 small">选一个你想知道的问题，我告诉你怎么做～</div>
+    <div>${rows}</div>
+    <div id="paqAns" class="mt8"></div>
+    <button class="btn mt16" style="width:100%" onclick="closeModal()">关闭</button>`);
+  document.querySelectorAll('[data-paq]').forEach(b=>b.onclick=()=>{
+    const it=PET_QUESTIONS[+b.dataset.paq];
+    const box=document.getElementById('paqAns');
+    if(!box) return;
+    box.innerHTML=`<div class="card mt8" style="border-left:3px solid #7fb6e8"><p class="small">${it.a}</p>${it.go?`<button class="btn orange mt8" data-paqgo="${it.go[1]}" style="width:100%">去${it.go[0]}</button>`:''}</div>`;
+    box.querySelectorAll('[data-paqgo]').forEach(g=>g.onclick=()=>{ closeModal(); go(g.dataset.paqgo); });
+  });
+}
 document.addEventListener('click', e=>{
   const t = e.target; if(!t || !t.closest) return;
   const box = document.getElementById('petFloat');
-  const feed = t.closest('[data-pet-feed]'), pat = t.closest('[data-pet-pat]'), sw = t.closest('[data-pet-switch]');
+  const feed = t.closest('[data-pet-feed]'), pat = t.closest('[data-pet-pat]'), sw = t.closest('[data-pet-switch]'), ask = t.closest('[data-pet-ask]');
   if(feed){ e.preventDefault(); petDoFeed(); return; }
   if(pat){ e.preventDefault(); petDoPat(); return; }
+  if(ask){ e.preventDefault(); petAskModal(); return; }
   if(sw){
     e.preventDefault();
     petInit(D); D.pet.type = sw.dataset.petSwitch; D.pet.t = Date.now();
@@ -6653,6 +6739,16 @@ function buyLeftOf(b){
   const used = buyWeekMap()[b.k+'|'+b.n] || 0;
   return Math.max(0, b.wk - used);
 }
+/* 未成年模式：旧素材与啤酒红酒下架，统一用万象宝石；成年模式保持原购买列表 */
+function shopBuyList(){
+  if(isMinorMode()){
+    const drop=new Set([...UNIFY_MATS,'beer','wine']);
+    const list=BUY_LIST.filter(b=>!drop.has(b.k));
+    list.push({k:'gemstone',n:10,price:90},{k:'gemstone',n:50,price:400});
+    return list;
+  }
+  return BUY_LIST;
+}
 /* 每周五：抽卡券（啤酒/红酒）5 折。不弹窗、不横幅、不预告，只在商品卡上挂标签，玩家自己发现 */
 function isFriDay(){ try{ return new Date().getDay()===5; }catch(e){ return false; } }
 function shopPriceOf(b){
@@ -6679,7 +6775,7 @@ function poolShort(p){
   return '';
 }
 const _shopRender = function(){
-  firstTip('shop','啤酒抽普通和特邀，红酒抽限定');
+  firstTip('shop', isMinorMode()?'点券直接抽卡，通关新层送英雄卡':'啤酒抽普通和特邀，红酒抽限定');
   renderTop('王城商城', true);
   ensureInvitedPool(D);
   const normalSSR = HEROES.filter(h=>h.star===5 && !h.limited && OLD_SSR11.includes(h.id));
@@ -6696,19 +6792,21 @@ const _shopRender = function(){
   if(SHOP_TAB==='cone'){ renderShopCone(tabBar); return; }
   if(SHOP_TAB==='buy'){
     document.getElementById('page_shop').innerHTML = tabBar + `
-    <div class="walletbar"><span class="witem"><em class="wn">${itemIc('09','🍺')}啤酒</em><b class="wv">${matHave('beer')}</b></span><span class="witem"><em class="wn">${itemIc('10','🍾')}红酒</em><b class="wv">${matHave('wine')}</b></span><span class="witem"><em class="wn">${itemIc('22','🔮')}晶体</em><b class="wv">${matHave('crystal')}</b></span><span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span></div>
-    <div class="matgrid">${BUY_LIST.map(b=>{const it=ITEM_BY_KEY[b.k],have=matHave(b.k),p=shopPriceOf(b);return `
+    <div class="walletbar">${isMinorMode()?`<span class="witem"><em class="wn">${itemIc('23','💠')}万象宝石</em><b class="wv">${matHave('gemstone')}</b></span>`:`<span class="witem"><em class="wn">${itemIc('09','🍺')}啤酒</em><b class="wv">${matHave('beer')}</b></span><span class="witem"><em class="wn">${itemIc('10','🍾')}红酒</em><b class="wv">${matHave('wine')}</b></span><span class="witem"><em class="wn">${itemIc('22','🔮')}晶体</em><b class="wv">${matHave('crystal')}</b></span>`}<span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span></div>
+    <div class="matgrid">${shopBuyList().map(b=>{const it=ITEM_BY_KEY[b.k],have=matHave(b.k),p=shopPriceOf(b);return `
       <div class="matcard">
         ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${(it.name||'').slice(0,1)}</div>`}
         <div class="matname">${it.name} ×${b.n}${(p<b.price)?'<span class="dsc">🔥周五5折</span>':''}</div>
         <div class="matsub">持有 ${have}${b.wk?` · 本周还可买 ${buyLeftOf(b)}`:''}</div>
         <button class="btn orange sm" data-buy="${b.k}" data-n="${b.n}" data-price="${p}" ${(D.gems<p||buyLeftOf(b)<=0)?'disabled':''}>${buyLeftOf(b)<=0?'本周已购满':(p<b.price?`${p} 点券 <s style="opacity:.55">${b.price}</s>`:p+' 点券')}</button>
       </div>`;}).join('')}</div>
-    <div class="recordcard"><b>💡 说明</b><p class="small mt8">啤酒抽普通池（常规 / 特邀），红酒抽限定池（周一至周六每天一位，周日今天不开放）。<b>点券只在这两件事上花：商城购物、抽卡</b>。抽卡道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 抽卡券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多抽卡，只能往前打或认真答题。</p></div>`;
+    <div class="recordcard"><b>💡 说明</b>${isMinorMode()
+      ?`<p class="small mt8">万象宝石用来升级、突破和加点英雄；点券可以直接在这里抽卡。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
+      :`<p class="small mt8">啤酒抽普通池（常规 / 特邀），红酒抽限定池（周一至周六每天一位，周日今天不开放）。<b>点券只在这两件事上花：商城购物、抽卡</b>。抽卡道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 抽卡券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多抽卡，只能往前打或认真答题。</p>`}</div>`;
     document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
     document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
       const k=b.dataset.buy,n=+b.dataset.n,price=+b.dataset.price;
-      const item = BUY_LIST.find(x=>x.k===k && x.n===n);
+      const item = shopBuyList().find(x=>x.k===k && x.n===n);
       if(item && buyLeftOf(item)<=0){ toast('这一档本周已经买满了，下周再来'); return; }
       if(D.gems<price){ toast('点券不足'); return; }
       D.gems-=price; matAdd(k,n);
@@ -6829,11 +6927,23 @@ const _shopRender = function(){
       chips:'', btns:`<div class="poollock">今天周日今天不开放，${_nextNm||'明天'}再来</div>`
     });
   }
+  if(isMinorMode()){
+    POOLS.length=0;
+    const nAll=HEROES.length, nUr=HEROES.filter(h=>h.limited).length;
+    POOLS.push({
+      key:'minor', title:'🎁 全部英雄抽卡池', art:ART_UI.recruitWide, wide:true,
+      badge:`共 ${nAll} 位英雄（含 ${nUr} 位限定）`,
+      meta:`未成年模式所有英雄在一个池里：<b>限定英雄概率比普通五星更低</b> · 四星 5.1% · 五星 80 抽保底 · 直接用点券抽取`,
+      chips:'',
+      btns:`<button class="btn orange" data-pool="minor" data-n="1" ${D.gems<MINOR_DRAW_PRICE[1]?'disabled':''}>单抽 · 💎${MINOR_DRAW_PRICE[1]}</button>
+        <button class="btn secondary" data-pool="minor" data-n="10" ${D.gems<MINOR_DRAW_PRICE[10]?'disabled':''}>十连 · 💎${MINOR_DRAW_PRICE[10]}</button>`
+    });
+  }
   if(!(SHOP_POOL>=0 && SHOP_POOL<POOLS.length)) SHOP_POOL=0;
   const cur = POOLS[SHOP_POOL];
   window.__poolN = POOLS.length;
   document.getElementById('page_shop').innerHTML = tabBar + `
-  <div class="walletbar"><span class="witem"><em class="wn">${itemIc('09','🍺')}啤酒</em><b class="wv">${matHave('beer')}</b></span><span class="witem"><em class="wn">${itemIc('10','🍾')}红酒</em><b class="wv">${matHave('wine')}</b></span><span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span></div>
+  <div class="walletbar">${isMinorMode()?`<span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span>`:`<span class="witem"><em class="wn">${itemIc('09','🍺')}啤酒</em><b class="wv">${matHave('beer')}</b></span><span class="witem"><em class="wn">${itemIc('10','🍾')}红酒</em><b class="wv">${matHave('wine')}</b></span><span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span>`}</div>
   <div class="poolviewer${cur.empty?' pickmode':''}">
     <div class="poolstage${cur.wide?' wide':''}${cur.empty?' pick':''}">
       ${cur.art?`<div class="pbg" style="background-image:url('${cur.art}')"></div><img class="pimg" src="${cur.art}" alt="${cur.title}">`:''}
@@ -6862,7 +6972,7 @@ const _shopRender = function(){
       <div class="small poolhint" style="text-align:center;margin-top:10px;color:#a89b84">‹ ${poolShort(POOLS[(SHOP_POOL-1+POOLS.length)%POOLS.length])} · 当前 ${poolShort(cur)} · ${poolShort(POOLS[(SHOP_POOL+1)%POOLS.length])} ›</div>
     </div>
   </div>
-  ${limitedScheduleCard()}
+  ${isMinorMode()?'':limitedScheduleCard()}
   <div class="recordcard"><b>抽卡记录</b>${D.recruitRecords.slice(0,10).map(r=>`<p class="small mt8">${r}</p>`).join('')||'<p class="small mt8">暂无</p>'}</div>`;
   document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
   document.querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>{
@@ -6881,6 +6991,22 @@ const _shopRender = function(){
   document.querySelectorAll('[data-rates]').forEach(b=>b.onclick=()=>showRates(b.dataset.rates));
   document.querySelectorAll('[data-pool]').forEach(b=>b.onclick=()=>{
     const pool = b.dataset.pool, n = +b.dataset.n;
+    if(isMinorMode()){
+      const price = MINOR_DRAW_PRICE[n]||MINOR_DRAW_PRICE[1];
+      if(D.gems < price){ toast('点券不足，认真答题、往前推层就能赚点券'); return; }
+      D.gems -= price;
+      statAdd('recruit',1);
+      const results=[];
+      for(let i=0;i<n;i++) results.push(rollOnceMinor(D));
+      if(n===10 && !results.some(r=>resultRank(r)>=4)){
+        const pool4=HEROES.filter(h=>h.star===4);
+        if(pool4.length){ const h4=pool4[Math.floor(Math.random()*pool4.length)]; results[9]=grantHero(D,h4.id); }
+      }
+      D.recruitRecords.unshift(`${new Date().toLocaleString('zh-CN')} · ${n}连 · ${results.map(r=>r.text).join('、')}`);
+      D.recruitRecords = D.recruitRecords.slice(0,30);
+      writeSaveData(currentSaveId(), D); renderRes(); PAGES.shop(); showGacha(results);
+      return;
+    }
     if(pool.startsWith('lim_')){
       const lp=LIMITED_POOLS.find(x=>'lim_'+x.heroId===pool);
       if(!lp || !limitedOpen(lp)){ toast('本期未开放'); return; }
@@ -7362,7 +7488,7 @@ function renderHeroDetail(id){
 
   const cardLevel = `<div class="upcard">
     <div class="uptitle">历练养成 <span class="upstage">Lv.${hl}/${HERO_LV_MAX}</span></div>
-    <div class="upsub">每升 1 级<b>消耗 1 张经验卷轴</b>，得 1 点能力点；每 20 级要一次突破才能继续升（木材 + 该属性结晶，第 4 次突破额外 +1 点）</div>
+    <div class="upsub">每升 1 级<b>消耗 1 张经验卷轴</b>，得 1 点能力点；每 20 级要一次突破才能继续升（${isMinorMode()?'万象宝石':'木材 + 该属性结晶'}，第 4 次突破额外 +1 点）</div>
     <div style="height:9px;background:#efe6d3;border-radius:5px;overflow:hidden;margin:9px 0 5px">
       <div style="height:100%;width:${expPct}%;background:linear-gradient(90deg,#f0b95c,#e08a35)"></div>
     </div>
@@ -7375,7 +7501,7 @@ function renderHeroDetail(id){
 
   const cardBreak = `<div class="upcard">
     <div class="uptitle">阶位突破 <span class="upstage">${brk}/${BREAK_MAX}</span></div>
-    <div class="upsub">吃木材 + 铁矿 / 铜矿 / 秘银，每阶攻击 +6% → 当前 +${brk*6}%（与每 20 级的突破是两套）</div>
+    <div class="upsub">${isMinorMode()?'吃万象宝石':'吃木材 + 铁矿 / 铜矿 / 秘银'}，每阶攻击 +6% → 当前 +${brk*6}%（与每 20 级的突破是两套）</div>
     ${bc?`<div class="upcost">${costText(bc)}</div><button class="btn orange mt8" style="width:100%" data-brk="${id}">突破至 ${brk+1} 阶</button>`
         :`<div class="updone">已满阶（+30% 攻击）</div>`}
   </div>`;
@@ -7442,7 +7568,53 @@ function renderHeroDetail(id){
 
   const art = heroArtSrc(h)?`<div class="hd-art"><img src="${heroArtSrc(h)}" alt="${h.name}"></div>`:'';
 
-  const html = `
+  let html;
+  if(isMinorMode()){
+    // 未成年模式：只展示立绘大图、衣橱、综合战力、技能概述（无数值、大白话）、养成（升级/晋级/加点）
+    const ps = heroPowerScore(h);
+    const summaryRows = minorSkillSummary(h).map(([t,x])=>`<div style="padding:6px 0;border-top:1px dashed #efe6d3"><b style="color:#c2571f">${t}：</b><span class="small" style="color:#4a4136">${x}</span></div>`).join('');
+    const attrRows = ATTR_DEFS.map(d=>{
+      const on=pts[d.k]||0;
+      return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed #efe6d3">
+        <span style="width:34px;font-weight:800;font-size:13px;color:${d.color}">${d.name}</span>
+        <span class="small" style="flex:1;min-width:0">${d.desc}</span>
+        <span class="small" style="width:44px;text-align:right;font-weight:700">${on}/${ATTR_MAX}</span>
+        <button class="btn" data-attr="${d.k}" ${(free>0&&on<ATTR_MAX)?'':'disabled'} style="width:36px;padding:5px 0;flex:none">＋</button>
+      </div>`;
+    }).join('');
+    html = `
+    <div class="hd-wrap">
+      <div class="hd-side">
+        <div class="hd-head">
+          ${art}
+          <div class="hd-id">
+            <button class="btn secondary hd-back" data-hdback>← 返回图鉴</button>
+            <h2>${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>${h.limited?' <span class="tag">限定</span>':''}</h2>
+            <div class="hd-line">${elemIco(h.element,'ets')} · 命运 ${((FATE_DEFS[h.fate]||{}).ico||'')}${(FATE_DEFS[h.fate]||{}).cn||h.fate}</div>
+            <div class="hd-line">综合战力：<b style="font-size:18px;color:#c2571f">${ps}</b> · ${minorPowerTier(ps)}</div>
+          </div>
+        </div>
+      </div>
+      <div class="hd-main">
+        ${cardSkin}
+        <div class="upcard">
+          <div class="uptitle">技能概览</div>
+          <div class="upsub">这里只说他大概会做什么，具体数字进战斗自己感受就好。</div>
+          ${summaryRows}
+        </div>
+        ${cardLevel}
+        ${cardBreak}
+        <div class="upcard">
+          <div class="uptitle">能力加点 <span class="upstage">${used}/${ATTR_TOTAL}</span></div>
+          <div class="upsub">升级得到的能力点，想加强哪项就点哪边。</div>
+          ${attrRows}
+          <div class="small mt8">可用点数 <b>${free}</b> / 已用 ${used}</div>
+          ${used>0?`<button class="btn secondary mt8" style="width:100%" data-forget="${id}" ${matHave('forget')<1?'disabled':''}>💧 遗忘水清零加点</button>`:''}
+        </div>
+      </div>
+    </div>`;
+  } else {
+  html = `
   <div class="hd-wrap">
     <div class="hd-side">
       <div class="hd-head">
@@ -7470,6 +7642,7 @@ function renderHeroDetail(id){
       ${cardStory}
     </div>
   </div>`;
+  }
   const pg = document.getElementById('page_herodetail');
   if(pg) pg.innerHTML = html;
 
@@ -7803,8 +7976,8 @@ window.toggleSkin = toggleSkin;
 PAGES.bag = function(){
   renderTop('后勤整备', true);
   const wl = D.wallLv||1, wh = wallHearts(wl), wc = wl<WALL_MAX?wallCost(wl):null;
-  const matKeys=['wood','stone','iron','copper','mithril','scroll','cryE','cryR','cryM'];
-  const itemKeys=['tea','feed','beer','wine','forget','sweep','rename'].filter(k=>['rename','feed'].indexOf(k)<0 || matHave(k)>0);
+  const matKeys=isMinorMode()?['gemstone','scroll']:['wood','stone','iron','copper','mithril','scroll','cryE','cryR','cryM'];
+  const itemKeys=(isMinorMode()?['tea','feed','forget','sweep','rename']:['tea','feed','beer','wine','forget','sweep','rename']).filter(k=>['rename','feed'].indexOf(k)<0 || matHave(k)>0);
   const cell=k=>{const it=ITEM_BY_KEY[k];return `<div class="matcard">
       ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${(it.name||'').slice(0,1)}</div>`}
       <div class="matname">${it.name}</div>
@@ -8027,6 +8200,26 @@ function heroDescTxt(h){ return (h.desc && h.desc[2]) || ''; }
 /* 强度锚点档位加成：顶点 T0 李白/高斯/妄；次顶级 折枝/鲁班/卢米埃尔；比肩 SSR 圣龙君/苍龙君/白鹤/衡玑/达古琉璐；帕拉莎 UR 内偏弱。常驻老英雄基础档下调，自然落 T1~2。 */
 const NEW_TIER_SSR = new Set(['longjun','canglong','baihe','hengji','dagululu']);
 const POWER_TIER_BONUS = { wan:10, luban:24, lumiere:20, baihe:23, hengji:29, dagululu:22, palasha:-6 };
+/* 未成年模式：技能概述去数值、大白话；综合战力段位 */
+function minorCleanTxt(s){
+  return String(s||'')
+    .replace(/\d+(\.\d+)?\s*(%|点|秒|张|层|心|金币|下|次)?/g,'')
+    .replace(/[×xX]\s*\d+/g,'')
+    .replace(/[（(][^）)]*[）)]/g,'')
+    .replace(/\s{2,}/g,' ').trim();
+}
+function minorSkillSummary(h){
+  const main = minorCleanTxt(heroDescTxt(h));
+  const rows = [
+    ['入场技','战斗一开始就自动发动，帮队伍开个好头。'],
+    ['被动技','一直跟着队伍生效，让这位英雄更好用。'],
+    ['决战技','攒够能量放出的大招，关键时刻给敌人狠狠一击。'],
+    ['连携技','队友放大招时，他会一起出手帮忙。']
+  ];
+  if(main) rows.push(['拿手本领', main]);
+  return rows;
+}
+function minorPowerTier(ps){ return ps>=40?'顶尖':ps>=30?'很强':ps>=20?'不错':'实用'; }
 function heroPowerScore(h){
   var d = heroDescTxt(h), L = (h.levels && h.levels[2]) || {};
   var s = (h.baseAtk || 80) * 0.30;
@@ -8252,14 +8445,17 @@ PAGES.guide = function(){
   <div class="card">
     <h2>💰 经济</h2>
     <p class="small mt8">开局 260 金币起（层数越深金币越多，每深一层 +25）。答对题目、清波都会进账；答错扣 2 金币 + 连对清零。金币<b>只在局内造塔、升塔</b>用，打完不带走。</p>
-    <p class="small mt8"><b>点券只有两个去处：商城购物、抽卡</b>，不再直接喂养成。局外养成各走各的材料：经验卷轴喂英雄历练等级、碎片喂技能、木材 + 矿石喂城墙与阶位突破、木材 + 属性结晶喂每 20 级的突破。</p>
+    <p class="small mt8">${isMinorMode()?'<b>点券可以直接抽卡、买商城物品</b>。养成素材统一用「万象宝石」，经验卷轴喂英雄等级，碎片喂技能。':'<b>点券只有两个去处：商城购物、抽卡</b>，不再直接喂养成。局外养成各走各的材料：经验卷轴喂英雄历练等级、碎片喂技能、木材 + 矿石喂城墙与阶位突破、木材 + 属性结晶喂每 20 级的突破。'}</p>
   </div>
-  <div class="card">
+  ${isMinorMode()?`<div class="card">
+    <h2>抽卡：点券直接抽</h2>
+    <p class="small mt8">所有英雄在同一个池子里，限定英雄概率比普通五星更低；五星 80 抽保底，十连必有四星。打通新关卡还会随机送一张英雄卡。</p>
+  </div>`:`<div class="card">
     <h2>抽卡：啤酒抽普通 · 红酒抽限定</h2>
     <p class="small mt8"><b>啤酒</b>（普通券）：常规池、特邀池通用，单抽 1 瓶、十连 9 瓶。</p>
     <p class="small mt8"><b>红酒</b>（限定券）：六个限定分池，按周轮流开放——高斯（周一至周三）、折枝（周四至周五）、戏命师·妄（周六至周日）。单抽 1 瓶、十连 9 瓶，池子关着时按钮不可点。</p>
     <p class="small mt8">概率：SSR/UR 0.8%（出时 50% 为池内 UP，歪一次下次必中）· SR 5.1% · R 60% · 碎片 30%，其余为点券。第 74 抽起软保底、80 抽硬保底，每个池子单独记保底计数、跨周累计。</p>
-  </div>
+  </div>`}
   <div class="card">
     <h2>塔的攻击与回收</h2>
     <p class="small mt8">塔会自动<b>优先攻击最靠近城门的敌人</b>，不用手动设置。点塔可以升级，也能以 70% 价格回收换金币。</p>
@@ -8277,6 +8473,11 @@ PAGES.guide = function(){
   </div>
   <div class="card">
     <h2>材料与强化</h2>
+    ${isMinorMode()?`
+    <p class="small mt8"><b>万象宝石</b>：未成年模式的万能养成素材，城墙强化、英雄阶位突破、每 20 级突破都用它；通关、家园、错题和商城购买都能拿到。</p>
+    <p class="small mt8"><b>经验卷轴</b>：英雄历练每升 1 级吃 1 张（Lv1~100）；5 张也能换 1 张英雄碎片。</p>
+    <p class="small mt8"><b>英雄碎片</b>：英雄技能升级的唯一材料，打关胜利、抽到重复英雄都给；打通新关卡还会随机送一张英雄卡。</p>
+    `:`
     <p class="small mt8"><b>木材 / 石矿</b>：城墙强化的主要材料（开局 3 条命 → 最多 6 条），后期还要铁矿。木材同时也是两种英雄突破的硬需求，基本什么时候都缺。</p>
     <p class="small mt8"><b>铁矿 / 铜矿 / 秘银矿</b>：英雄阶位突破 1~5 阶（配合木材），每阶攻击 +6%（满阶 +30%），后段需要铜矿、秘银。</p>
     <p class="small mt8"><b>经验卷轴</b>：英雄历练每升 1 级吃 1 张（Lv1~100），是英雄养成的主力消耗；5 张也能换 1 张英雄碎片。</p>
@@ -8284,6 +8485,7 @@ PAGES.guide = function(){
     <p class="small mt8"><b>技能质变节点</b>：主动 Lv2 答对减技能冷却 1 秒、Lv4 技能期间答对追加齐射、Lv6 连对满 3 放技能威力 ×1.6；被动 Lv2 答对多回蓝、Lv4 每局 2 次答错不断连对、Lv8 技能冷却 -15%。这些不是数值堆叠，会直接改手感。</p>
     <p class="small mt8"><b>英雄碎片</b>：英雄入场 / 被动 / 决战 / 连携四类技能升级的唯一材料，打关胜利、抽到重复英雄都给；<b>经验卷轴</b>可 5 张换 1 张碎片，不再直接升级技能。</p>
     <p class="small mt8">来源：通关按层数掉落（层数越高，铁矿/铜矿/秘银越多），也可以在商城「购买」用点券补货。</p>
+    `}
   </div>
   <div class="card">
     <h2>💾 存档</h2>
@@ -9945,6 +10147,7 @@ function startBattle(mapId, hard, endless){
     map: bmap, mapIdx, diff: endless ? 1.32 : (1 + mapIdx*0.03),
     endless: !!endless, hard: false,
     adult: isAdultMode(),   // 成年模式：免答题，机关常驻满火力、能量自回
+    minor: isMinorMode(),   // 未成年模式：战斗很简单（敌人偏弱、随便摆塔），但答题才是关键，不答/乱答过不了
     running: true, paused: false,
     skillCd: {}, skillActive: {},
     kills: 0, correct: 0, wrong: 0, expGain: 0, goldGain: 0,
@@ -10182,6 +10385,7 @@ function fireMulNow(){
   if(!B || B.layer<=1) return 1;
   const over = (B.time - (B.fireUntil||0))/1000;
   if(over <= 0) return 1;
+  if(B.minor) return Math.max(0.07, 1 - over*0.02);   // 未成年：不答题一路压到 7% 火力，塔基本打不动
   return Math.max(0.34, 1 - over*0.012);
 }
 function teamElemMul(elem){
@@ -11150,8 +11354,9 @@ function spawnEnemies(waveNo, size){
     const elite = isEliteWave && i===0;
     const defs = elite ? ENEMIES_ELITE : (ENEMIES_NORMAL.normal || ENEMIES_NORMAL);
     const def = defs[Math.floor(Math.random()*defs.length)];
-    // 前 3 层更软：新手引导不劝退
-    const hp = 235 * (_L<=1?0.42:layerMul) * (_L<=3?1.2:1) * def.hpMul * (1 + (waveNo-B.wave)*0.08) * (B.eHpMul||1) * (B.diff||1);
+    // 前 3 层更软：新手引导不劝退；未成年模式敌人血量再降 30%、速度再降 10%（随便摆塔也能压住）
+    const minorHp = B.minor?0.7:1, minorSpd = B.minor?0.9:1;
+    const hp = 235 * (_L<=1?0.42:layerMul) * (_L<=3?1.2:1) * def.hpMul * (1 + (waveNo-B.wave)*0.08) * (B.eHpMul||1) * (B.diff||1) * minorHp;
     if(elite) B.banner = {text:`⚠ 精英来袭 · ${def.name}`, life:1.6};
     else if(def.isBoss) B.banner = {text:`☠ BOSS · ${def.name}`, life:1.9};
     B.monsters.push({
@@ -11159,7 +11364,7 @@ function spawnEnemies(waveNo, size){
       progress: -i*0.15 - Math.random()*0.02,
       yJit: (Math.random()-0.5)*0.02,
       hp, maxHp: hp,
-      speed: (0.032 * def.speedMul * (0.96 + (B.mapIdx||0)*0.008) * (B.eSpdMul||1)) / 1000,   // 视觉速度：整条路约 38–42 秒走完
+      speed: (0.032 * def.speedMul * (0.96 + (B.mapIdx||0)*0.008) * (B.eSpdMul||1) * minorSpd) / 1000,   // 视觉速度：整条路约 38–42 秒走完
       rate: 0.86 / ((ROUTE_GEOM[lane] && ROUTE_GEOM[lane].len) || 0.86),
       alive: true, slowUntil: 0, slowPct: 0,
     });
@@ -11855,6 +12060,7 @@ function answer(k, btn){
     // 答错只小罚：熄火 4 秒 + 扣 2 金币，主要靠"不答就熄火"来驱动答题
     const lose = Math.min(2, B.gold);   // 答错只小扣金币、断连对；火力时间不倒退，别把人打崩
     B.gold -= lose; B.goldGain -= lose;
+    if(B.minor && !guarded){ B.fireUntil = Math.min(B.fireUntil||0, B.time); }   // 未成年：答错立即停止续火，火力随即回落，乱答题守不住城
     btn.classList.add('wrong');
     fb.innerHTML = guarded
       ? `<span style="color:var(--bad)">✘ 答错了，但「默契」护住了连对 ×${B.combo}（本局还剩 ${B.comboGuard} 次）</span>`
@@ -13264,7 +13470,8 @@ function endBattle(win){
   let beerGain = 0;
   if(win && firstClear && !isHard && !isEndless) beerGain = 1;
   if(win && hardFirst) beerGain += 1;
-  if(beerGain){ matAdd('beer', beerGain); }
+  if(beerGain && isAdultMode()){ matAdd('beer', beerGain); }   // 未成年抽卡用点券，不再产啤酒
+  let minorGrant = null;   // 未成年模式：首通一层随机赠 SR/R 英雄卡
   let dropTxt = '';
   if(win && isEndless){
     D.endlessBest = Math.max(D.endlessBest||0, B.layer);
@@ -13273,6 +13480,13 @@ function endBattle(win){
   }
   if(win && !isEndless){
     D.highestLayer = Math.max(D.highestLayer, B.layer+1);
+    // 未成年模式：每打通一层（首通）随机赠一张 SR/R 英雄卡，SR:R = 1:4，重复转碎片
+    if(isMinorMode() && !isHard && firstClear){
+      const srPool=HEROES.filter(h=>h.star===4), rPool=HEROES.filter(h=>h.star===3);
+      const isSR=Math.random()<0.2;
+      const pool=(isSR?srPool:rPool).filter(Boolean);
+      if(pool.length){ const h=pool[Math.floor(Math.random()*pool.length)]; minorGrant=grantHero(D,h.id); }
+    }
     // 收藏埋点：区域通关计数 + 高难标记
     try{
       D.codexMap = D.codexMap || {};
@@ -13310,7 +13524,8 @@ function endBattle(win){
     <p>击杀敌人：${B.kills}</p><p>答对 ${B.correct} 题 / 答错 ${B.wrong} 题 · 最高连对 ×${B.bestCombo||0}</p>
     <p>催战次数：${B.rushed||0}${B.towerLost?` · 被攻陷塔 ${B.towerLost}`:''}</p>
     <p>本局造塔金币：${B.goldGain}（局内用，不带走）</p><p>获得 ${itemIc('02','💎')}点券：+${gemReward} <span style="color:#8b8069">（${gemNote}）</span> · 经验：${B.expGain + (win?30:10)}</p>
-    ${beerGain?`<p>抽卡券：${itemIc('09','🍺')}<b>啤酒 ×${beerGain}</b>（首通奖励）</p>`:''}
+    ${beerGain && isAdultMode()?`<p>抽卡券：${itemIc('09','🍺')}<b>啤酒 ×${beerGain}</b>（首通奖励）</p>`:''}
+    ${minorGrant?`<p>🎁 通关赠卡：<b>${minorGrant.text}</b></p>`:''}
     ${win && !firstClear?`<p class="small" style="color:#8b8069">重复刷同一层不再产抽卡券；点券也只有 25%。想攒券就往后推新层、打高难、做题</p>`:''}
     ${isEndless?`<p>🌌 边境之外 · 第 ${B.layer} 层 ${win?'通关':'失守'} · 历史最深 ${D.endlessBest||Math.max(0,(D.endlessLv||51)-1)} 层</p>
       <p class="small" style="color:#8b8069">本层词缀：${B.endlessAffix?B.endlessAffix.nm+' · '+B.endlessAffix.ds:''}（每 10 层换一档，同时敌人血量/速度继续爬）</p>`:''}
