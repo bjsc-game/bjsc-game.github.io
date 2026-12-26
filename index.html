@@ -2898,6 +2898,7 @@ function freshSaveData(name){
     codexKill: {}, codexMap: {}, codexFarm: {}, seals: {},   // 收藏：击败过的敌人 / 通关过的区域 / 收获过的作物动物 / 已解锁纪念章
     killStat: {normal:0, elite:0, boss:0},
     flags: {ruibaoPending:false},
+    ageMode: 'minor',   // 游玩模式：'adult' 成年（免答题直接战斗） / 'minor' 未成年（答题驱动战斗，纯答题也能过关）
   };
 }
 /* ---------- 存档版本与兜底合并（读档时补齐缺失字段，不清空旧档） ---------- */
@@ -2917,6 +2918,8 @@ function sanitizeSave(raw){
   if(!Array.isArray(d.weapons)) d.weapons = [];
   if(!Array.isArray(d.equip) || typeof d.equip !== 'object') d.equip = {};
   ['gems','jade','level','exp','wallLv','highestLayer','weaponSeq','created','endlessLv','endlessBest'].forEach(k=>{ if(typeof d[k]!=='number') d[k]=def[k]||0; });
+  // 游玩模式：仅接受 adult / minor，旧档缺字段时默认未成年
+  if(d.ageMode!=='adult' && d.ageMode!=='minor') d.ageMode = 'minor';
   if(typeof d.coins!=='number') d.coins = 0;
   fixHeroIds(d);
   /* 瑞宝为全员免费兜底英雄：旧存档缺少时先标记待领，登录后弹窗由玩家确认入编，不覆盖已有进度 */
@@ -8693,9 +8696,11 @@ function accAge(){
   if(m < 0 || (m === 0 && n.getDate() < b.getDate())) a--;
   return a >= 0 && a < 130 ? a : null;
 }
+// 游玩模式：成年模式（adult）免答题直接战斗；未成年模式（minor）答题驱动战斗
+function isAdultMode(){ return !!(D && D.ageMode === 'adult'); }
+function isMinorMode(){ return !isAdultMode(); }
 function accHash(t){
-  let h = 5381;
-  for(let i=0;i<t.length;i++) h = ((h*33) ^ t.charCodeAt(i)) >>> 0;
+  let h = 5381;  for(let i=0;i<t.length;i++) h = ((h*33) ^ t.charCodeAt(i)) >>> 0;
   return 'p' + h.toString(36);
 }
 function accPickAvatar(){
@@ -8856,6 +8861,17 @@ PAGES.account = function(){
     </div>
   </div>
   <div class="card">
+    <div style="font-weight:800;font-size:14px">🎮 游玩模式</div>
+    <div class="small mt8" style="color:#8b7a62;line-height:1.7">
+      <b>成年模式</b>：不用答题，机关常驻火力、能量自回，直接靠战斗和防御塔推进。<br>
+      <b>未成年模式</b>：答题驱动战斗，答对的齐射/回蓝很强，不放防御塔、纯答题也能过关。
+    </div>
+    <div class="row mt8">
+      <button class="btn ${!isAdultMode()?'':'secondary'}" style="flex:1" id="modeMinor">🧒 未成年模式</button>
+      <button class="btn ${isAdultMode()?'':'secondary'}" style="flex:1" id="modeAdult">🧑 成年模式</button>
+    </div>
+  </div>
+  <div class="card">
     <div style="font-weight:800;font-size:14px">☁️ 班级云（可选 · 需要老师开服务器）</div>
     <div class="small mt8" style="color:#8b7a62;line-height:1.7">老师在自己电脑上开一个小服务，全班就能共用存档、互赠礼物、老师看班级数据。<b>没开也没关系</b>，上面「备份 / 换设备」一样能搬存档。</div>
     <div class="row mt8">
@@ -8962,6 +8978,15 @@ PAGES.account = function(){
   }
   const _cBtn=document.getElementById('accCloud'); if(_cBtn) _cBtn.onclick=()=>go('cloud');
   const _pBtn=document.getElementById('accPeers'); if(_pBtn) _pBtn.onclick=()=>go('peers');
+  // 游玩模式切换
+  const _modeSet = (m)=>{
+    D.ageMode = m;
+    writeSaveData(currentSaveId(), D);
+    toast(m==='adult' ? '已切换为成年模式：免答题，机关常驻火力' : '已切换为未成年模式：答题驱动战斗');
+    PAGES.account();
+  };
+  const _mA = document.getElementById('modeAdult'); if(_mA) _mA.onclick=()=>_modeSet('adult');
+  const _mMi = document.getElementById('modeMinor'); if(_mMi) _mMi.onclick=()=>_modeSet('minor');
   const _trBtn=document.getElementById('accTransfer'); if(_trBtn) _trBtn.onclick=()=>openTransfer();
   const _imBtn=document.getElementById('accImport'); if(_imBtn) _imBtn.onclick=()=>openImport();
   document.getElementById('clearSave').onclick = ()=>{
@@ -9686,6 +9711,7 @@ function startBattle(mapId, hard, endless){
     team, time: 0, lastSpawn: 0, waveSpawned: 0, waveTotal: 0,
     map: bmap, mapIdx, diff: endless ? 1.32 : (1 + mapIdx*0.03),
     endless: !!endless, hard: false,
+    adult: isAdultMode(),   // 成年模式：免答题，机关常驻满火力、能量自回
     running: true, paused: false,
     skillCd: {}, skillActive: {},
     kills: 0, correct: 0, wrong: 0, expGain: 0, goldGain: 0,
@@ -9739,8 +9765,7 @@ function startBattle(mapId, hard, endless){
   }
   renderBattleShell();
   go('battle');
-  pickQuestion(D);
-  renderQuestion();
+  if(!B.adult){ pickQuestion(D); renderQuestion(); }
   if(layer<=1){   // 教学层：把最要紧的三件事按节奏说一遍
     setTimeout(()=>{ if(B&&B.running) toast('🎓 教学层：点路上带 ＋ 的空石台造机关塔'); }, 1400);
     setTimeout(()=>{ if(B&&B.running) toast('答对一题 → 全场火力全开 + 金币 + 能量；答错 → 只扣 2 金币'); }, 5200);
@@ -9785,14 +9810,19 @@ function renderBattleShell(){
       <div class="buildbar" id="buildbar"></div>
     </div>
     <div class="battle-panel">
-      <div class="qtip" id="qTip">⏳ 读题保护 · 敌人减速 50%，答完题才恢复</div>
-      <div class="qcard" id="qText">加载中…</div>
-      <div class="qopts" id="qOpts"></div>
-      <div class="small" id="qFeedback"></div>
+      <div id="questionWrap">
+        <div class="qtip" id="qTip">⏳ 读题保护 · 敌人减速 50%，答完题才恢复</div>
+        <div class="qcard" id="qText">加载中…</div>
+        <div class="qopts" id="qOpts"></div>
+        <div class="small" id="qFeedback"></div>
+      </div>
       <div class="skillbtns" id="skillBtns"></div>
       <button class="btn ghost" style="width:100%" id="quitBattle">${B.rogue?'结束本局':'撤退'}</button>
     </div>
   </div>`;
+  // 成年模式：隐藏答题区，机关常驻火力、能量自回，直接靠战斗/机关塔推进
+  const _qw = document.getElementById('questionWrap');
+  if(_qw && B.adult) _qw.style.display = 'none';
   renderBuildbar();
   renderSkillBtns();
   document.getElementById('quitBattle').onclick = ()=>endBattle(false);
@@ -9915,6 +9945,7 @@ function addShot(t, m, kind){
 const ELEM_COLOR = {emotion:'#d94a3d', reason:'#3f7fd0', memory:'#d99a26'};
 /* 答题火力系数：答对后续火，长时间不答一路衰减到 7%（教学层不衰减） */
 function fireMulNow(){
+  if(B && B.adult) return 1;   // 成年模式：机关常驻满火力，不因熄火衰减
   if(!B || B.layer<=1) return 1;
   const over = (B.time - (B.fireUntil||0))/1000;
   if(over <= 0) return 1;
@@ -10982,7 +11013,8 @@ function updateBattle(dt, now){
   B.time += dt;
   syncCvSize();
   // 能量回复
-  const manaRegen = (B.layer<=1) ? MANA_REGEN_PER_SEC : MANA_REGEN_IDLE;   // 教学层照常回，其余层只能靠答题攒能量
+  // 能量回复：成年模式能量自回（免答题也能攒大招）；未成年模式教学层照常回，其余层主要靠答题攒
+  const manaRegen = B.adult ? 8 : ((B.layer<=1) ? MANA_REGEN_PER_SEC : MANA_REGEN_IDLE);
   B.mana = Math.min(B.manaMax, B.mana + (dt/1000)*manaRegen);
   // 技能冷却
   const cdm = (B.cdSpeed && B.time<B.cdSpeed.until) ? B.cdSpeed.mul : 1;
@@ -11035,8 +11067,8 @@ function updateBattle(dt, now){
      答完才恢复正常节奏——学生边算边看，不会被"题没读完敌人到家"逼死。 */
   const readGrace = (B.time < (B.qGrace||0)) ? 0.50 : (B.qPending ? 0.72 : 1);
   let speedMul = layerRamp * readGrace
-    * (B.layer>1 && B.time >= (B.fireUntil||0) ? 1.45 : 1)
-    * (B.tide && B.time < B.tide.until ? (1+(B.mod.tide||0)) : 1);   // 机关熄火时敌人趁虚冲城
+    * (B.layer>1 && !B.adult && B.time >= (B.fireUntil||0) ? 1.45 : 1)
+    * (B.tide && B.time < B.tide.until ? (1+(B.mod.tide||0)) : 1);   // 机关熄火时敌人趁虚冲城（成年模式不熄火）
   speedMul = Math.min(speedMul, B.rogue ? 3.2 : 2.05);
   const waveStall = B.time - (B.waveStart||0);
   const stallRush = (B.layer>1 && waveStall > 150000) ? 3 : 1;   // 同一波超过 150 秒未清完，剩余敌人强行推进，避免僵局
@@ -11431,7 +11463,8 @@ function updateBattle(dt, now){
   if(cb2) cb2.textContent = `🔥 连对 ${B.combo||0}`;
   const bf = document.getElementById('bFire');
   if(bf){
-    if(B.layer<=1){ bf.textContent = '🎓 教学层'; bf.classList.remove('idle'); }
+    if(B.adult){ bf.textContent = '⚔ 成年模式 · 常驻火力'; bf.classList.remove('idle'); }
+    else if(B.layer<=1){ bf.textContent = '🎓 教学层'; bf.classList.remove('idle'); }
     else{
       const rem = Math.max(0, ((B.fireUntil||0)-B.time)/1000);
       bf.textContent = rem>0 ? `🔥 火力全开 ${Math.ceil(rem)}s` : '💤 火力衰减 · 答题恢复';
@@ -11445,6 +11478,7 @@ function updateBattle(dt, now){
 
 /* ---------- 答题 ---------- */
 function renderQuestion(){
+  if(typeof B==='object' && B && B.adult) return;   // 成年模式不渲染答题卡
   const q = currentQuestion;
   const qt = document.getElementById('qText'), qo = document.getElementById('qOpts'), fb = document.getElementById('qFeedback');
   if(!q){ qt.textContent = '该单元暂无题目，请回出题设定更换单元。'; qo.innerHTML=''; return; }
@@ -11503,21 +11537,28 @@ function answer(k, btn){
     B.combo = (B.combo||0) + 1;
     B.bestCombo = Math.max(B.bestCombo||0, B.combo);
     B.answerBurstUntil = B.time + 5000 + Math.min(4000, B.combo*200);
-    B.fireUntil = B.time + ((B.layer<=4?38000:30000) + Math.min(15000, (B.combo-1)*1500)) * (B.fireMul||1);   // 前期层更宽容，深层更吃答题   // 答题续火力，连对越长越持久
+    if(B.adult){
+      B.fireUntil = B.time + 999999999;   // 成年模式：火力常驻，不随答题续时
+    } else {
+      B.fireUntil = B.time + ((B.layer<=4?38000:30000) + Math.min(15000, (B.combo-1)*1500)) * (B.fireMul||1);   // 前期层更宽容，深层更吃答题   // 答题续火力，连对越长越持久
+    }
     const bonus = Math.min(36, (B.combo-1)*4);
     B.gold += 26 + bonus; B.goldGain += 26 + bonus;
     B.expGain += 10;
     // 答对回能量：让"会答题"直接换成"能放技能"
     const manaGain = 10 + Math.min(6, Math.floor((B.combo-1)/2));   // 答对是唯一的能量来源，答得准才放得出大招
     B.mana = Math.min(B.manaMax, B.mana + manaGain);
+    if(!B.adult && B.team && B.team.length) B.mana = Math.min(B.manaMax, B.mana + 4);   // 未成年模式：连对额外回蓝，纯答题也能持续放技能
     fb.innerHTML = `<span style="color:var(--ok)">✔ 答对了！连对 ×${B.combo}，火力全开，+${26+bonus} 金币</span>` + (q['解析']?`<br><span class="small" style="color:#8b8069">${q['解析']}</span>`:'');
     const qc = document.getElementById('qText');
     if(qc){ qc.classList.remove('ok'); void qc.offsetWidth; qc.classList.add('ok'); }
     // 答对齐射：对全场造成真实伤害（连对越高越猛）
     // 娱乐模式：齐射压到主线的一半左右，不然一层十几秒就刷完了
+    // 未成年模式：强化齐射（答题直接清场），做到不放防御塔、纯答题也能过关
+    const _volleyMul = (!B.adult && !B.rogue) ? 1.7 : 1;
     const volley = (B.rogue
       ? (110 + Math.max(0,(B.layer||1)-1)*14 + Math.min(160, (B.combo-1)*18))
-      : (245 + Math.max(0,(B.layer||1)-1)*20 + Math.min(280, (B.combo-1)*26))) * (B.volleyMul||1);
+      : (245 + Math.max(0,(B.layer||1)-1)*20 + Math.min(280, (B.combo-1)*26))) * (B.volleyMul||1) * _volleyMul;
     B.monsters.forEach(m=>{ if(m.alive) hitEnemy(m, volley, B.team[0]?B.team[0].element:'reason', 'skill'); });
     gainAnswerStacks();
     // 帕拉莎·碎心：答对延长增伤时间
@@ -13790,6 +13831,7 @@ function startRogueBattle(mapId){
     team, time: 0, lastSpawn: 0, waveSpawned: 0, waveTotal: 0,
     map: bmap, mapIdx: Math.max(0, MAPS.findIndex(m=>m.id===bmap.id)),
     diff: 1, tCdMul: 1,
+    adult: isAdultMode(),   // 成年模式：乱斗同样常驻火力、能量自回
     running: true, paused: false,
     skillCd: {}, skillActive: {},
     kills: 0, correct: 0, wrong: 0, expGain: 0, goldGain: 0,
@@ -13823,8 +13865,7 @@ function startRogueBattle(mapId){
   }
   renderBattleShell();
   go('battle');
-  pickQuestion(D);
-  renderQuestion();
+  if(!B.adult){ pickQuestion(D); renderQuestion(); }
   setTimeout(()=>{ if(B && B.running) toast('🎲 本局英雄是临时卡，退出即消失，不入库'); }, 1300);
   if(battleLoop) cancelAnimationFrame(battleLoop);
   let last = performance.now();
