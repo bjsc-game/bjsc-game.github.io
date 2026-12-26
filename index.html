@@ -2918,8 +2918,9 @@ function sanitizeSave(raw){
   if(!Array.isArray(d.weapons)) d.weapons = [];
   if(!Array.isArray(d.equip) || typeof d.equip !== 'object') d.equip = {};
   ['gems','jade','level','exp','wallLv','highestLayer','weaponSeq','created','endlessLv','endlessBest'].forEach(k=>{ if(typeof d[k]!=='number') d[k]=def[k]||0; });
-  // 游玩模式：仅接受 adult / minor，旧档缺字段时默认未成年
-  if(d.ageMode!=='adult' && d.ageMode!=='minor') d.ageMode = 'minor';
+  // 游玩模式由生日身份锁定：有生日按成年/未成年判定，缺生日的旧档兜底为未成年
+  if(isAdultAge(d.birthday)) d.ageMode = 'adult';
+  else d.ageMode = 'minor';
   if(typeof d.coins!=='number') d.coins = 0;
   fixHeroIds(d);
   /* 瑞宝为全员免费兜底英雄：旧存档缺少时先标记待领，登录后弹窗由玩家确认入编，不覆盖已有进度 */
@@ -3618,6 +3619,7 @@ function addSaveFromData(d){
   list.push({id, name, created:Date.now(), pwd: d.pwd||''});
   Storage.set('saves', list);
   d.name=name;
+  d.ageMode = isAdultAge(d.birthday) ? 'adult' : 'minor';   // 导入存档按生日锁定模式，缺生日按未成年
   writeSaveData(id, d);
   try{ migratePwdMeta(); }catch(e){}
   return id;
@@ -3630,6 +3632,7 @@ function replaceSaveFromData(d, id){
   rec.name=name; rec.created=Date.now(); if(d.pwd) rec.pwd=d.pwd;
   Storage.set('saves', list);
   d.name=name;
+  d.ageMode = isAdultAge(d.birthday) ? 'adult' : 'minor';   // 替换导入同样按生日锁定模式
   writeSaveData(id, d);
   try{ migratePwdMeta(); }catch(e){}
   return id;
@@ -4123,7 +4126,7 @@ function openSetPwd(id){
     accBoot(id);
   };
 }
-/* 注册：账号名 + 密码，账号名不能重 */
+/* 注册：账号名 + 密码 + 生日（强制成年身份验证），账号名不能重 */
 function openRegAcc(){
   modal(`<h2>注册新账号</h2>
     <p class="small" style="color:#8b8069">账号名就是登录名，起一个自己记得住的，别人不能用同一个。</p>
@@ -4133,6 +4136,9 @@ function openRegAcc(){
     <input id="accPw" type="password" inputmode="numeric" maxlength="8" placeholder="4~8 位数字" style="margin-top:6px">
     <label style="margin-top:10px">再输一次密码</label>
     <input id="accPw2" type="password" inputmode="numeric" maxlength="8" placeholder="再输一次" style="margin-top:6px">
+    <label style="margin-top:10px">生日（用于成年身份验证 · 满 18 周岁）</label>
+    <input id="accBirthDay" type="date" style="margin-top:6px">
+    <label style="margin-top:10px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="accAdultConfirm" style="width:auto"> 我已满 18 周岁，已通过成年身份验证</label>
     <p class="small" id="accErr" style="color:#c2571f;min-height:17px;margin-top:6px"></p>
     <div class="row" style="gap:8px">
       <button class="btn secondary" style="flex:1" onclick="closeModal()">取消</button>
@@ -4142,6 +4148,8 @@ function openRegAcc(){
     const name = (document.getElementById('accName').value||'').trim();
     const a = (document.getElementById('accPw').value||'').trim();
     const b = (document.getElementById('accPw2').value||'').trim();
+    const bd = (document.getElementById('accBirthDay').value||'').trim();
+    const confirmed = document.getElementById('accAdultConfirm').checked;
     const e = document.getElementById('accErr');
     if(name.length < 2){ e.textContent = '账号名至少 2 个字'; return; }
     if(accNameNum(name).length !== name.length){ e.textContent = '账号名里不要加空格'; return; }
@@ -4149,12 +4157,20 @@ function openRegAcc(){
     if(saveList().some(function(s){ return s.name === name; })){ e.textContent = '这个账号名已经有人用了，换一个'; return; }
     if(!pwdOk(a)){ e.textContent = '密码要 4~8 位数字'; return; }
     if(a !== b){ e.textContent = '两次输入不一样'; return; }
+    if(!bd){ e.textContent = '请填写生日用于成年身份验证'; return; }
+    const d0 = new Date(bd + 'T00:00:00');
+    if(isNaN(d0.getTime()) || d0 > new Date()){ e.textContent = '这个生日不太对'; return; }
+    if(!isAdultAge(bd)){ e.textContent = '未满 18 周岁，不能注册成年账号'; return; }
+    if(!confirmed){ e.textContent = '请勾选「我已满 18 周岁」完成成年身份验证'; return; }
     let id = 'a' + accHash(name).slice(1);
     while(saveList().some(function(s){ return s.id === id; })) id = id + 'x';
     const list = saveList();
     list.push({id: id, name: name, pwd: accHash(a), created: Date.now()});
     Storage.set('saves', list);
-    writeSaveData(id, sanitizeSave(freshSaveData(name)));
+    const sd = sanitizeSave(freshSaveData(name));
+    sd.birthday = bd;
+    sd.ageMode = 'adult';   // 注册时已通过成年身份验证，模式锁定为成年
+    writeSaveData(id, sd);
     toast('账号建好了，密码记牢');
     accBoot(id);
   };
@@ -8696,7 +8712,20 @@ function accAge(){
   if(m < 0 || (m === 0 && n.getDate() < b.getDate())) a--;
   return a >= 0 && a < 130 ? a : null;
 }
-// 游玩模式：成年模式（adult）免答题直接战斗；未成年模式（minor）答题驱动战斗
+// 按生日计算周岁年龄
+function ageFromBirth(bd){
+  if(!bd) return null;
+  const b = new Date(bd + 'T00:00:00');
+  if(isNaN(b.getTime())) return null;
+  const n = new Date();
+  let a = n.getFullYear() - b.getFullYear();
+  const m = n.getMonth() - b.getMonth();
+  if(m < 0 || (m === 0 && n.getDate() < b.getDate())) a--;
+  return a >= 0 && a < 130 ? a : null;
+}
+// 满 18 岁为成年（注册时强制身份验证）
+function isAdultAge(bd){ const a = ageFromBirth(bd); return a !== null && a >= 18; }
+// 游玩模式由注册时的生日身份锁定，不允许手动切换：满 18 进成年，否则未成年
 function isAdultMode(){ return !!(D && D.ageMode === 'adult'); }
 function isMinorMode(){ return !isAdultMode(); }
 function accHash(t){
@@ -8863,12 +8892,8 @@ PAGES.account = function(){
   <div class="card">
     <div style="font-weight:800;font-size:14px">🎮 游玩模式</div>
     <div class="small mt8" style="color:#8b7a62;line-height:1.7">
-      <b>成年模式</b>：不用答题，机关常驻火力、能量自回，直接靠战斗和防御塔推进。<br>
-      <b>未成年模式</b>：答题驱动战斗，答对的齐射/回蓝很强，不放防御塔、纯答题也能过关。
-    </div>
-    <div class="row mt8">
-      <button class="btn ${!isAdultMode()?'':'secondary'}" style="flex:1" id="modeMinor">🧒 未成年模式</button>
-      <button class="btn ${isAdultMode()?'':'secondary'}" style="flex:1" id="modeAdult">🧑 成年模式</button>
+      当前：<b>${isAdultMode() ? '🧑 成年模式' : '🧒 未成年模式'}</b>（${isAdultMode() ? '免答题，机关常驻火力、能量自回' : '答题驱动战斗，纯答题也能过关'}）<br>
+      模式由注册时的身份验证锁定，进入游戏后不可切换。
     </div>
   </div>
   <div class="card">
@@ -8901,7 +8926,7 @@ PAGES.account = function(){
       </select>
     </div>
     <div class="accrow"><span class="acck">生日</span>
-      <input type="date" id="accBirth" value="${D.birthday||''}" style="flex:1">
+      <input type="date" id="accBirth" value="${D.birthday||''}" style="flex:1" readonly title="注册时已通过身份验证，不可修改">
     </div>
     <div class="accrow"><span class="acck">年龄</span>
       <span class="accv">${age===null?'还没填生日':(age + ' 岁')}</span>
@@ -8958,14 +8983,9 @@ PAGES.account = function(){
     writeSaveData(currentSaveId(), D);
     toast(`年级已改为 ${g} 年级，题目单元需要重新选`);
   };
-  document.getElementById('accBirth').onchange = (e)=>{
-    const v = e.target.value;
-    if(v){
-      const d = new Date(v+'T00:00:00');
-      if(isNaN(d.getTime()) || d.getFullYear() < 1990 || d > new Date()){ toast('这个日期不太对'); return; }
-    }
-    D.birthday = v; writeSaveData(currentSaveId(), D); PAGES.account();
-  };
+  // 生日在注册时锁定，模式随身份绑定，进入账户后不再允许修改
+  const _birthEl=document.getElementById('accBirth');
+  if(_birthEl) _birthEl.onchange=()=>{ toast('生日与游玩模式在注册时已锁定，不可修改'); _birthEl.value=D.birthday||''; };
   const _sfxT=document.getElementById('sfxToggle');
   if(_sfxT && window.Sfx){
     _sfxT.textContent='音效：'+(Sfx.enabled()?'开':'关');
@@ -8978,15 +8998,6 @@ PAGES.account = function(){
   }
   const _cBtn=document.getElementById('accCloud'); if(_cBtn) _cBtn.onclick=()=>go('cloud');
   const _pBtn=document.getElementById('accPeers'); if(_pBtn) _pBtn.onclick=()=>go('peers');
-  // 游玩模式切换
-  const _modeSet = (m)=>{
-    D.ageMode = m;
-    writeSaveData(currentSaveId(), D);
-    toast(m==='adult' ? '已切换为成年模式：免答题，机关常驻火力' : '已切换为未成年模式：答题驱动战斗');
-    PAGES.account();
-  };
-  const _mA = document.getElementById('modeAdult'); if(_mA) _mA.onclick=()=>_modeSet('adult');
-  const _mMi = document.getElementById('modeMinor'); if(_mMi) _mMi.onclick=()=>_modeSet('minor');
   const _trBtn=document.getElementById('accTransfer'); if(_trBtn) _trBtn.onclick=()=>openTransfer();
   const _imBtn=document.getElementById('accImport'); if(_imBtn) _imBtn.onclick=()=>openImport();
   document.getElementById('clearSave').onclick = ()=>{
@@ -8994,7 +9005,9 @@ PAGES.account = function(){
       modal(`<h2>清空存档</h2><p>将重置「${D.name}」的全部进度，确定吗？</p>
       <div class="row mt16"><button class="btn secondary" onclick="closeModal()">取消</button><button class="btn danger" id="doClear">清空</button></div>`);
       document.getElementById('doClear').onclick = ()=>{
-        writeSaveData(currentSaveId(), freshSaveData(D.name));
+        const _sd = sanitizeSave(freshSaveData(D.name));
+        _sd.birthday = D.birthday || '';   // 清空进度保留注册身份与模式，避免绕过身份验证
+        writeSaveData(currentSaveId(), _sd);
         D = saveData(currentSaveId());
         closeModal(); toast('已清空'); go('home');
       };
