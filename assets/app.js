@@ -310,7 +310,6 @@ const ITEMS=[
  {id:'08',key:'scroll',name:'经验卷轴',kind:'材料',desc:'英雄升级用，每升 1 级吃 1 张；主要来自知识点关和推层。'},
  {id:'09',key:'beer', name:'啤酒', kind:'道具', desc:'普通池用：单抽 1 瓶，十连 9 瓶。'},
  {id:'10',key:'wine', name:'红酒', kind:'道具', desc:'限定池用：单抽 1 瓶，十连 9 瓶。'},
- {id:'11',key:'forget',name:'遗忘水',kind:'道具',desc:'把一位英雄的五维能力加点全部清零，已投入的点数回到未分配池（技能等级不变，王城商城 240 点券）。'},
  {id:'12',key:'cryE', name:'情感结晶',kind:'材料',emoji:'💗',desc:'情感阵营英雄突破时用。'},
  {id:'13',key:'cryR', name:'理性结晶',kind:'材料',emoji:'🔷',desc:'理性阵营英雄突破时用。'},
  {id:'14',key:'cryM', name:'记忆结晶',kind:'材料',emoji:'🟣',desc:'记忆阵营英雄突破时用。'},
@@ -326,14 +325,6 @@ const WALL_MAX=10, BREAK_MAX=5;
 const SKILL_LV_MAX=10;                 // 技能养成：入场/被动/决战/连携各 Lv1~10
 const HERO_LV_MAX=100;                 // 历练等级上限
 const LV_BREAK_AT=[20,40,60,80];       // 每 20 级一次突破
-const ATTR_MAX=30, ATTR_TOTAL=100;     // 单维上限 30 点，总计 100 点
-const ATTR_DEFS=[
-  {k:'atk',    name:'攻击', color:'#e2603f', desc:'每点 +0.6% 英雄攻击'},
-  {k:'crit',   name:'暴击', color:'#f0a02a', desc:'每点 +0.5% 技能暴击率'},
-  {k:'critDmg',name:'暴伤', color:'#c96ad0', desc:'每点 +2% 暴击伤害'},
-  {k:'cd',     name:'冷却', color:'#3f8fe0', desc:'每点 -0.4% 技能冷却'},
-  {k:'faction',name:'阵营', color:'#4eae76', desc:'每点 +0.8% 对异阵营伤害'},
-];
 const SKILL_NODES={
   ult:[
     {lv:2, evolve:true, text:'答对一题，技能冷却直接 -1 秒（答得越快，大招越密）'},
@@ -474,7 +465,7 @@ function skillUp(id, kind){
   toast(`${h.name} ${SKILL_KIND_LABEL[kind]||'技能'} → Lv.${cur+1}`);
   return true;
 }
-/* ---------- 历练等级（Lv1~100，每级 1 点能力点，每 20 级一次突破） ---------- */
+/* ---------- 历练等级（Lv1~100，每 20 级一次突破） ---------- */
 function heroLvMap(d){ d=d||D; d.heroLv=d.heroLv||{}; return d.heroLv; }
 function heroLvExpMap(d){ d=d||D; d.heroLvExp=d.heroLvExp||{}; return d.heroLvExp; }
 function heroLvBreakMap(d){ d=d||D; d.heroLvBreak=d.heroLvBreak||{}; return d.heroLvBreak; }
@@ -504,29 +495,15 @@ function heroLvBreakUp(id){
   if(!matSpend(cost)){ toast(`突破材料不够：${costText(cost)}`); return false; }
   heroLvBreakMap()[id] = heroLvBreakOf(h) + 1;
   writeSaveData(currentSaveId(), D);
-  toast(`${h.name} 突破 ${heroLvBreakOf(h)}/4${heroLvBreakOf(h)===4?' · 额外获得 1 点能力点':''}`);
+  toast(`${h.name} 突破 ${heroLvBreakOf(h)}/4`);
   return true;
 }
 function heroExpAdd(d, n){ /* 历练改用经验卷轴，旧的"历练经验"不再发放 */ }
-/* ---------- 能力加点（五维） ---------- */
-function attrMap(d){ d=d||D; d.attrPts=d.attrPts||{}; return d.attrPts; }
-function attrOf(h){ const m = attrMap()[h.id]||{}; return {atk:m.atk||0, crit:m.crit||0, critDmg:m.critDmg||0, cd:m.cd||0, faction:m.faction||0}; }
-function attrUsed(h){ const a=attrOf(h); return a.atk+a.crit+a.critDmg+a.cd+a.faction; }
-function attrPool(h){ return (heroLvOf(h)-1) + (heroLvBreakOf(h)>=4?1:0); }
-function attrFree(h){ return Math.max(0, attrPool(h) - attrUsed(h)); }
-function attrAdd(id, k){
-  const h = HERO_MAP[id]; const cur = attrOf(h);
-  if(!(k in cur)) return false;
-  if(attrFree(h) <= 0){ toast('没有可用的能力点：升一级就多 1 点'); return false; }
-  if(cur[k] >= ATTR_MAX){ toast(`${ATTR_DEFS.find(d=>d.k===k).name}已到单维上限 ${ATTR_MAX} 点`); return false; }
-  const m = attrMap(); m[id]=m[id]||{}; m[id][k]=(m[id][k]||0)+1;
-  writeSaveData(currentSaveId(), D);
-  return true;
-}
-function critRateOf(h){ return Math.min(0.75, attrOf(h).crit*0.005 + wpnStat(h.id,'crit') + coneStat(h.id,'crit')); }
-function critDmgOf(h){ return 1.5 + attrOf(h).critDmg*0.02 + wpnStat(h.id,'critDmg') + coneStat(h.id,'critDmg'); }
-function cdCutOf(h){ return Math.min(0.55, attrOf(h).cd*0.004 + (heroPassiveLv(h)>=8?0.15:0) + wpnStat(h.id,'cd') + coneStat(h.id,'cd')); }
-function factionMulOf(h){ return 1 + attrOf(h).faction*0.008; }
+/* ---------- 暴击 / 暴伤 / 冷却 / 阵营（仅武器 + 契印加成，能力加点已移除） ---------- */
+function critRateOf(h){ return Math.min(0.75, wpnStat(h.id,'crit') + coneStat(h.id,'crit')); }
+function critDmgOf(h){ return 1.5 + wpnStat(h.id,'critDmg') + coneStat(h.id,'critDmg'); }
+function cdCutOf(h){ return Math.min(0.55, (heroPassiveLv(h)>=8?0.15:0) + wpnStat(h.id,'cd') + coneStat(h.id,'cd')); }
+function factionMulOf(h){ return 1; }
 /* ---------- 同属性回响：队伍里同属性的英雄越多，彼此攻击越高（2 人 +5%、3 人 +10%） ---------- */
 const ECHO_CN = {reason:'理性', emotion:'情感', memory:'记忆', fire:'火炎', water:'水冰', nature:'自然', mech:'机械', heaven:'天穹', dream:'梦魇', lightning:'雷电', star:'星辰', order:'秩序'};
 function elemListOf(h){ return h ? [h.element, h.subElement].filter(Boolean) : []; }
@@ -562,12 +539,11 @@ function heroAtkOf(h){
   const brk = ((D&&D.breaks)||{})[h.id]||0;
   const p = heroPassiveLv(h);
   const passiveAtk = (p-1)*0.006 + (p>=3?0.02:0) + (p>=6?0.06:0) + (p>=10?0.04:0);
-  const attrAtk = attrOf(h).atk*0.006;
   const wpn = (typeof weaponOfHero === 'function') ? weaponOfHero(h.id) : null;
   const cone = (typeof coneOfHero === 'function') ? coneOfHero(h.id) : null;
   const coneAtk = cone ? (cone.atk||0) + (cone.owner===h.id ? 0.06 : 0) : 0;
   const skinB = (D && D.skins && D.skins[h.id]) ? HERO_SKIN_BUFF : 0;   // 皮肤微量加成
-  return Math.round((h.baseAtk||0)*(1 + 0.06*brk + passiveAtk + attrAtk + (wpn ? (wpn.atk||0) : 0) + coneAtk + skinB) * echoMulFor(h) * (B && B.entryAtkMul ? B.entryAtkMul : 1));   // 同属性回响 + 入场技开局加成
+  return Math.round((h.baseAtk||0)*(1 + 0.06*brk + passiveAtk + (wpn ? (wpn.atk||0) : 0) + coneAtk + skinB) * echoMulFor(h) * (B && B.entryAtkMul ? B.entryAtkMul : 1));   // 同属性回响 + 入场技开局加成
 }
 function mats(){ D.mats = D.mats || {}; return D.mats; }
 /* 未成年模式：木材/矿石/结晶统一折算为「万象宝石」，成年模式保留原素材分类 */
@@ -3210,7 +3186,7 @@ function freshSaveData(name){
     heroes: ['detective','archer','alchemist','ruibao','lumiere','luban','palasha'], // 初始赠送 R 英雄（瑞宝为活动签到兜底：新注册即送角色卡，皮肤需签到/商城获取）
     heroLevels: {}, team: ['detective','archer','alchemist'],
     breaks: {}, wallLv: 1,
-    mats: {wood:30, stone:30, iron:6, copper:3, mithril:1, scroll:5, beer:10, wine:3, forget:1, sweep:3, tea:2},
+    mats: {wood:30, stone:30, iron:6, copper:3, mithril:1, scroll:5, beer:10, wine:3, sweep:3, tea:2},
     treasures: {},
     recruitRecords: [],
     invited: null, invitedPool: [], invitedHistory: [], invitedWeek: null,
@@ -3222,7 +3198,7 @@ function freshSaveData(name){
     heroLv: {},   // 历练等级 1~100
     heroLvExp: {},// 历练经验
     heroLvBreak: {},// 突破次数 0~4
-    attrPts: {},  // 五维加点 {英雄:{atk,crit,critDmg,cd,faction}}
+    attrPts: {},  // （已废弃）旧版五维加点，仅为兼容历史存档读取，不再写入
     wrongBook: [], wrongDay: '', wrongStudied: 0,   // 错题本：错题原样存下来，听讲解/复习可换养成素材
     pet: {type:null, full:70, mood:80, love:0, t:Date.now(), lastPat:0},
     avatar: 'p1', birthday: '', pwd: '',   // 头像（预设/上传 base64）、生日、存档密码哈希
@@ -4666,6 +4642,7 @@ function buildShell(){
     <div class="page" id="page_shop"></div>
     <div class="page" id="page_heroes"></div>
     <div class="page" id="page_herodetail"></div>
+    <div class="page" id="page_skillscreen"></div>
     <div class="page" id="page_bestiary"></div>
     <div class="page" id="page_maps"></div>
     <div class="page" id="page_hard"></div>
@@ -6535,7 +6512,7 @@ const PET_QUESTIONS = [
   {q:'怎么抽新英雄？', a:'去「王城商城」的抽卡池，用点券单抽或十连；另外每打通一层新关卡，也会随机送你一张英雄卡。', go:['商城','shop']},
   {q:'怎么看我有多少碎片？', a:'打开任意一位英雄的详情页，上面就能看到这位英雄的碎片数量；碎片攒够了可以用来升级他的技能。', go:['英雄','heroes']},
   {q:'怎么打开背包？', a:'回到首页，点「背包」按钮，里面能看到你拥有的道具、材料和经验卷轴。', go:['背包','bag']},
-  {q:'怎么升级英雄？', a:'进英雄详情页，用经验卷轴点「升级」，每到一定等级要突破一次；多余的能力点，在「能力加点」里想加哪项就加哪项。', go:['英雄','heroes']},
+  {q:'怎么升级英雄？', a:'进英雄详情页，用经验卷轴点「升级」，每到一定等级要突破一次；技能强度在「技能加点」页用碎片提升。', go:['英雄','heroes']},
   {q:'战斗里我要做什么？', a:'守住城主要靠答题：答对一题，全场机关火力全开、一起打敌人；不答题或者答错，机关就会熄火，很快就守不住啦。', go:null},
   {q:'材料不够了怎么办？', a:'打通新关卡、做错题整理和日常任务都能拿到材料；实在不够，也可以去商城用点券买万象宝石。', go:['商城','shop']},
   {q:'怎么给英雄换外观？', a:'先去商城买到皮肤，再打开这位英雄的详情页，在「英雄衣橱」里点想穿的那套就行，换好立绘和战斗里都会跟着变。', go:['英雄','heroes']}
@@ -7211,7 +7188,6 @@ const BUY_LIST=[
   {k:'iron', n:5, price:135}, {k:'copper', n:5, price:210},
   {k:'mithril', n:2, price:270}, {k:'scroll', n:5, price:150},
   {k:'cryE', n:3, price:180}, {k:'cryR', n:3, price:180}, {k:'cryM', n:3, price:180},
-  {k:'forget', n:1, price:240},
   {k:'sweep', n:1, price:150}, {k:'sweep', n:5, price:600},
   {k:'rename', n:1, price:600},
   {k:'feed', n:5, price:120},
@@ -7290,7 +7266,7 @@ const _shopRender = function(){
         <button class="btn orange sm" data-buy="${b.k}" data-n="${b.n}" data-price="${p}" ${(D.gems<p||buyLeftOf(b)<=0)?'disabled':''}>${buyLeftOf(b)<=0?'本周已购满':(p<b.price?`${p} 点券 <s style="opacity:.55">${b.price}</s>`:p+' 点券')}</button>
       </div>`;}).join('')}</div>
     <div class="recordcard"><b>💡 说明</b>${isMinorMode()
-      ?`<p class="small mt8">万象宝石用来升级、突破和加点英雄；点券可以直接在这里抽卡。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
+      ?`<p class="small mt8">万象宝石用来升级和突破英雄；点券可以直接在这里抽卡。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
       :`<p class="small mt8">啤酒抽普通池（常规 / 特邀），红酒抽限定池（周一至周六每天一位，周日今天不开放）。<b>点券只在这两件事上花：商城购物、抽卡</b>。抽卡道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 抽卡券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多抽卡，只能往前打或认真答题。</p>`}</div>`;
     document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
     document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
@@ -7851,7 +7827,7 @@ PAGES.heroes = function(){
     </div></div>
     <div class="fcount">显示 ${list.length} / ${HEROES.length} 位英雄</div>
   </div>
-  <p class="small" style="margin:4px 4px 10px">👆 点你有的英雄卡片，能做三件事：<b>练级</b>（1~100 级，每升 1 级送 1 点）、<b>升技能</b>（入场技 / 被动技 / 决战技 / 连携技各 10 级，各自吃<b>这个英雄的碎片</b>）、<b>加点</b>（攻击 / 暴击 / 暴伤 / 冷却 / 阵营）。没得到的英雄也能点开看大图和技能，只是颜色会变暗；要用啤酒 / 红酒抽到才能练。</p>
+  <p class="small" style="margin:4px 4px 10px">👆 点你有的英雄卡片，能做两件事：<b>练级</b>（1~100 级，每升 1 级吃 1 张经验卷轴）、<b>升技能</b>（入场技 / 被动技 / 决战技 / 连携技各 10 级，各自吃<b>这个英雄的碎片</b>）。没得到的英雄也能点开看大图和技能，只是颜色会变暗；要用啤酒 / 红酒抽到才能练。</p>
   <div class="recordcard" style="margin:0 4px 10px"><b>⚔ 七属性克制表</b>
     <div class="small mt8" style="line-height:2">${ELEM_NEW.map(e=>{const d=ELEM_DEFS[e];const bs=(ELEM_BEATS[e]||[]).map(be=>`<span style="color:${ELEM_DEFS[be].color}">${ELEM_DEFS[be].cn}</span>`).join('、');return `<span style="color:${d.color}">${d.ico}${d.cn}</span>→${bs}`;}).join('　')}</div>
     <div class="small" style="color:#8b7a62">克制方对被克方伤害 +30%，被克方打克制方 -15%；同属性不加成。属性决定伤害，<b>命运</b>决定可装备的契印类型。</div>
@@ -7882,28 +7858,131 @@ PAGES.heroes = function(){
   });
 };
 
-function attrRadarSVG(h){
-  const a = attrOf(h);
-  const base = {
-    atk: Math.min(100, 20 + (h.baseAtk||100)*0.22),
-    crit: 30 + (h.star===5?8:0),
-    critDmg: 40 + (h.star===5?8:0),
-    cd: 45,
-    faction: 50 + (h.limited?10:0),
-  };
-  const vals = ATTR_DEFS.map(d=> Math.min(100, base[d.k] + (a[d.k]||0)*(d.k==='atk'?1.2:1.6)));
-  const cx=112, cy=112, R=76;
-  const pt=(i,r)=>{ const ang=-Math.PI/2 + i*2*Math.PI/5; return [cx+Math.cos(ang)*r, cy+Math.sin(ang)*r]; };
-  const rings=[0.25,0.5,0.75,1].map(k=>`<polygon points="${ATTR_DEFS.map((d,i)=>pt(i,R*k).map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="#e8ddc8" stroke-width="1"/>`).join('');
-  const axes=ATTR_DEFS.map((d,i)=>{ const p=pt(i,R); return `<line x1="${cx}" y1="${cy}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="#e8ddc8" stroke-width="1"/>`; }).join('');
-  const poly=ATTR_DEFS.map((d,i)=>pt(i,R*vals[i]/100).map(n=>n.toFixed(1)).join(',')).join(' ');
-  const dots=ATTR_DEFS.map((d,i)=>{ const p=pt(i,R*vals[i]/100); return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" fill="${d.color}"/>`; }).join('');
-  const labels=ATTR_DEFS.map((d,i)=>{ const p=pt(i,R+17); return `<text x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}" font-size="11" font-weight="700" fill="${d.color}" text-anchor="middle" dominant-baseline="middle">${d.name} ${Math.round(vals[i])}</text>`; }).join('');
-  return `<svg viewBox="0 0 224 222" style="width:100%;max-width:250px;display:block;margin:10px auto 0;overflow:visible">${rings}${axes}<polygon points="${poly}" fill="rgba(226,138,60,0.28)" stroke="#e08a35" stroke-width="2"/>${dots}${labels}</svg>`;
-}
 
 let HERO_DETAIL_ID=null;
+let SKILL_SCREEN_KIND='ult';   // 技能专精页当前选中的技能
 PAGES.herodetail=function(id){ if(id) HERO_DETAIL_ID=id; renderTop('英雄详情', true); renderHeroDetail(HERO_DETAIL_ID); };
+
+/* ---------- 技能专精（独立页面）：从英雄详情页进入 ---------- */
+function skillUltiMul(lv){
+  let m = 1 + 0.055*(lv-1);
+  if(lv>=3) m *= 1.08;
+  if(lv>=10) m *= 1.15;
+  return m;
+}
+function skillBaseDmg(h){
+  const L = (h.levels && h.levels[0]) || {};
+  const p = skillPlan(h, L);
+  return p.pct || p.dps || p.dmgPct || p.hpPct || 150;
+}
+/* 数值对比行：[label, 当前值, 满级值]；控制/易伤等不随等级变化的字段两列相同 */
+function skillStatRows(h, kind, lv){
+  const rows=[];
+  if(kind==='ult'){
+    const base = skillBaseDmg(h);
+    const cur = Math.round(base*skillUltiMul(lv));
+    const max = Math.round(base*skillUltiMul(SKILL_LV_MAX));
+    rows.push(['伤害倍率', cur+'%', max+'%']);
+    const L = (h.levels && h.levels[0]) || {};
+    const p = skillPlan(h, L);
+    const ctrl = p.freeze? `冻结 ${p.freeze}s` : (p.root? `定身 ${p.root}s` : (p.stunLast? `定住 ${p.stunLast}s` : (p.knock? '击退 + 减速' : (p.n? `控制 ${p.n} 名敌人` : '—'))));
+    rows.push(['控制效果', ctrl, ctrl]);
+    rows.push(['脆弱（易伤）', p.vuln? p.vuln+'%' : '—', p.vuln? p.vuln+'%' : '—']);
+    const dur = p.sec||p.vulnDur||p.dur||0;
+    rows.push(['持续时间', dur? dur+'s' : '—', dur? dur+'s' : '—']);
+  } else if(kind==='passive'){
+    const atk = lv => Math.round((lv-1)*0.6 + (lv>=3?2:0) + (lv>=6?6:0) + (lv>=10?4:0));
+    rows.push(['攻击加成', '+'+atk(lv)+'%', '+'+atk(SKILL_LV_MAX)+'%']);
+    rows.push(['答对回蓝', lv>=2? '+3' : '—', '+3']);
+    rows.push(['默契护连对', lv>=4? '2 次/局' : '—', '2 次/局']);
+    rows.push(['冷却缩减', lv>=8? '15%' : '—', '15%']);
+  } else if(kind==='entry'){
+    const t = ENTRY_TIER[rarityTier(h)]; const m = 1+0.06*(lv-1);
+    rows.push(['全队攻击加成', '+'+Math.round(t.atkPct*m)+'%', '+'+Math.round(t.atkPct*(1+0.06*(SKILL_LV_MAX-1)))+'%']);
+    rows.push(['开局能量', Math.round(t.mana*m), Math.round(t.mana*(1+0.06*(SKILL_LV_MAX-1)))]);
+  } else {
+    const t = LINK_TIER[rarityTier(h)]; const m = 1+0.06*(lv-1);
+    rows.push(['助战打击倍率', Math.round(t.pct*m)+'%', Math.round(t.pct*(1+0.06*(SKILL_LV_MAX-1)))+'%']);
+    rows.push(['助战回蓝', t.mana? Math.round(t.mana*m) : '—', t.mana? Math.round(t.mana*(1+0.06*(SKILL_LV_MAX-1))) : '—']);
+  }
+  const cost = lv<SKILL_LV_MAX ? skillUpCost(kind,lv) : 0;
+  rows.push(['技能消耗（碎片）', cost? cost+' 片' : '已满级', cost? cost+' 片' : '已满级']);
+  return rows;
+}
+function skillDescOf(h, kind){
+  if(kind==='ult') return skillEffectText(h);
+  if(kind==='entry') return entryDescOf(h);
+  if(kind==='link') return linkDescOf(h);
+  return (h.desc && h.desc[2]) || '被动技能：按等级强化英雄攻击与战斗续航，质变节点在 Lv.2 / 4 / 6 / 8。';
+}
+function renderSkillScreen(id){
+  const h = HERO_MAP[id];
+  if(!h){ go('heroes'); return; }
+  prefetchHeroArt(h);
+  const skl = skillLvOf(id);
+  const KINDS=['entry','passive','ult','link'];
+  if(!KINDS.includes(SKILL_SCREEN_KIND)) SKILL_SCREEN_KIND='ult';
+  const cur = skl[SKILL_SCREEN_KIND];
+  const cost = cur<SKILL_LV_MAX ? skillUpCost(SKILL_SCREEN_KIND, cur) : 0;
+  const nodes = SKILL_NODES[SKILL_SCREEN_KIND].map(nd=>{
+    const on = cur>=nd.lv;
+    return `<div style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px dashed rgba(255,255,255,.12)">
+      <div style="width:32px;flex:none;font-size:11px;font-weight:800;text-align:center;border-radius:6px;padding:2px 0;background:${on?'#f6c453':'rgba(255,255,255,.14)'};color:${on?'#5a431a':'#c9b996'}">Lv.${nd.lv}</div>
+      <div class="small" style="flex:1;min-width:0;line-height:1.45;color:${on?'#f3ead9':'#a99a7d'}">${nd.evolve?`<b style="color:#ffb86b">质变</b> · `:''}${nd.text}${on?' ✅':''}</div>
+    </div>`;
+  }).join('');
+  const statRows = skillStatRows(h, SKILL_SCREEN_KIND, cur).map(([label, c, x])=>`
+    <div class="ss-row">
+      <span class="ss-label">${label}</span>
+      <span class="ss-val">${c}</span>
+      <span class="ss-val">${x}</span>
+    </div>`).join('');
+  const listBtn = KINDS.map(k=>{
+    const lv = skl[k]; const on = k===SKILL_SCREEN_KIND;
+    return `<button class="ss-tab ${on?'on':''}" data-sstab="${k}">
+      <span class="ss-tab-name">${SKILL_KIND_LABEL[k]}</span>
+      <span class="ss-tab-lv">Lv.${lv}/${SKILL_LV_MAX}</span>
+    </button>`;
+  }).join('');
+  const pg = document.getElementById('page_skillscreen');
+  if(!pg) return;
+  pg.innerHTML = `
+  <div class="ss-wrap">
+    <div class="ss-head">
+      ${heroArtSrc(h)?`<img class="ss-head-art" src="${heroArtSrc(h)}" alt="${h.name}">`:''}
+      <div class="ss-head-id">
+        <h2>${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>${h.limited?' <span class="tag">限定</span>':''}</h2>
+        <div class="hd-line">${elemTagsHtml(h,'ets')} · 碎片 <b>${shardOf(id)}</b></div>
+      </div>
+    </div>
+    <div class="ss-body">
+      <div class="ss-list">${listBtn}</div>
+      <div class="ss-detail">
+        <div class="ss-detail-head">
+          <div>
+            <div class="ss-detail-title">${SKILL_KIND_LABEL[SKILL_SCREEN_KIND]} <span class="upstage">Lv.${cur}/${SKILL_LV_MAX}</span></div>
+            <div class="small" style="margin-top:6px;color:#d8c8a8">${skillDescOf(h, SKILL_SCREEN_KIND)}</div>
+          </div>
+        </div>
+        <div class="ss-cmp">
+          <div class="ss-cmp-head"><span></span><span>当前 Lv.${cur}</span><span>专精后 Lv.${SKILL_LV_MAX}</span></div>
+          ${statRows}
+        </div>
+        <div class="ss-nodes">
+          <div class="small" style="font-weight:800;color:#e7d8ba;margin-bottom:4px">节点成长（质变 Lv.2 / 4 / 6 / 9）</div>
+          ${nodes}
+        </div>
+        ${cur<SKILL_LV_MAX
+          ?`<button class="btn orange mt8" style="width:100%" data-ssup="${id}" ${shardOf(id)<cost?'disabled':''}>升到 Lv.${cur+1} · 碎片 ${cost}</button>`
+          :`<div class="updone">${SKILL_KIND_LABEL[SKILL_SCREEN_KIND]}已满级</div>`}
+      </div>
+    </div>
+  </div>`;
+  pg.querySelectorAll('[data-sstab]').forEach(b=>b.onclick=()=>{ SKILL_SCREEN_KIND=b.dataset.sstab; renderSkillScreen(id); });
+  const up = pg.querySelector('[data-ssup]');
+  if(up) up.onclick=()=>{ if(skillUp(id, SKILL_SCREEN_KIND)) renderSkillScreen(id); };
+}
+PAGES.skillscreen=function(id){ if(id) HERO_DETAIL_ID=id; renderTop('技能加点', true); renderSkillScreen(HERO_DETAIL_ID); };
 
 function renderHeroDetail(id){
   const h = HERO_MAP[id];
@@ -7913,24 +7992,6 @@ function renderHeroDetail(id){
   const needBrk = heroLvNeedBreak(h), brkCost = needBrk ? heroLvBreakCost(h) : null;
   const brk = (D.breaks||{})[id]||0, bc = brk<BREAK_MAX ? breakCost(brk) : null;
   const skl = skillLvOf(id), E = skl.entry, P = skl.passive, U = skl.ult, L = skl.link;
-  const uCost = U<SKILL_LV_MAX ? skillUpCost('ult',U) : 0;
-  const pCost = P<SKILL_LV_MAX ? skillUpCost('passive',P) : 0;
-  const eCost = E<SKILL_LV_MAX ? skillUpCost('entry',E) : 0;
-  const lCost = L<SKILL_LV_MAX ? skillUpCost('link',L) : 0;
-  const pts = attrOf(h), used = attrUsed(h), pool = attrPool(h), free = Math.max(0, pool-used);
-  const nodeRow = (kind, cur, label)=>{
-    const body = SKILL_NODES[kind].map(nd=>{
-      const on = cur>=nd.lv;
-      return `<div style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px dashed #efe6d3">
-        <div style="width:32px;flex:none;font-size:11px;font-weight:800;text-align:center;border-radius:6px;padding:2px 0;background:${on?'#f6c453':'#efe8da'};color:${on?'#5a431a':'#b7ab93'}">Lv.${nd.lv}</div>
-        <div class="small" style="flex:1;min-width:0;line-height:1.45;color:${on?'#4a4136':'#a89b84'}">${nd.evolve?`<b style="color:#c2571f">质变</b> · `:''}${nd.text}${on?' ✅':''}</div>
-      </div>`;
-    }).join('');
-    return `<details class="hd-nodes">
-      <summary><span>${label}</span></summary>
-      <div class="hd-nodes-body">${body}</div>
-    </details>`;
-  };
   const expPct = Math.min(100, hl/HERO_LV_MAX*100);
   const wcur = (typeof weaponOfHero==='function') ? weaponOfHero(id) : null;
 
@@ -7978,11 +8039,11 @@ function renderHeroDetail(id){
 
   const cardLevel = `<div class="upcard">
     <div class="uptitle">历练养成 <span class="upstage">Lv.${hl}/${HERO_LV_MAX}</span></div>
-    <div class="upsub">每升 1 级<b>消耗 1 张经验卷轴</b>，得 1 点能力点；每 20 级要一次突破才能继续升（${isMinorMode()?'万象宝石':'木材 + 该属性结晶'}，第 4 次突破额外 +1 点）</div>
+    <div class="upsub">每升 1 级<b>消耗 1 张经验卷轴</b>；每 20 级要一次突破才能继续升（${isMinorMode()?'万象宝石':'木材 + 该属性结晶'}）</div>
     <div style="height:9px;background:#efe6d3;border-radius:5px;overflow:hidden;margin:9px 0 5px">
       <div style="height:100%;width:${expPct}%;background:linear-gradient(90deg,#f0b95c,#e08a35)"></div>
     </div>
-    <div class="small">经验卷轴持有 <b>${scrollN}</b> 张（每级 1 张） · 突破 ${hb}/4 · 能力点 ${used}/${pool}${free>0?`（剩 ${free} 点可加）`:''}</div>
+    <div class="small">经验卷轴持有 <b>${scrollN}</b> 张（每级 1 张） · 突破 ${hb}/4</div>
     ${hl>=HERO_LV_MAX?`<div class="updone mt8">已满级 100</div>`:
       needBrk?`<div class="upcost">${costText(brkCost)}</div><button class="btn orange mt8" style="width:100%" data-lvbrk="${id}">突破 ${hb+1}/4（解锁 Lv.${LV_BREAK_AT[hb]+1}）</button>`:
       `<button class="btn mt8" style="width:100%" data-lvup="${id}" ${scrollN<1?'disabled':''}>升级 → Lv.${hl+1}（卷轴 ×1 · 持有 ${scrollN}）</button>
@@ -7996,60 +8057,12 @@ function renderHeroDetail(id){
         :`<div class="updone">已满阶（+30% 攻击）</div>`}
   </div>`;
 
-  const hasVid = (function(){ try{ return hasCine(h); }catch(e){ return false; } })();
-  const cardUlt = `<div class="upcard">
-    <div class="uptitle">决战技 <span class="upstage">Lv.${U}/${SKILL_LV_MAX}</span></div>
-    <div class="upsub">技能威力 <b>×${skillPowerMul(h).toFixed(2)}</b> · 冷却缩减 ${Math.round(cdCutOf(h)*100)}%</div>
-    ${hasVid?`<button class="btn secondary" style="width:100%;margin-top:8px" data-sv="${id}">看技能演出</button>`:''}
-    <div class="card mt8 small" style="border-left:3px solid var(--accent)">实战效果：${skillEffectText(h)}</div>
-    <div class="mt8">${nodeRow('ult', U, `决战技 10 级效果（已点 ${U} 级）`)}</div>
-    ${U<SKILL_LV_MAX?`<button class="btn mt8" style="width:100%" data-skill="ult" ${shardOf(id)<uCost?'disabled':''}>升到 Lv.${U+1} · 碎片 ${uCost}</button>`
-      :`<div class="updone">决战技已满级</div>`}
+  const cardSkillEntry = `<div class="upcard">
+    <div class="uptitle">技能加点 <span class="upstage">入场 ${E} · 被动 ${P} · 决战 ${U} · 连携 ${L}</span></div>
+    <div class="upsub">四类技能各可升到 Lv.${SKILL_LV_MAX}，质变节点在 Lv.2 / 4 / 6 / 9，升级只消耗本英雄碎片。</div>
+    <button class="btn mt8" style="width:100%" data-openskill="${id}">⚔ 进入技能加点</button>
   </div>`;
 
-  const cardPassive = `<div class="upcard">
-    <div class="uptitle">被动技 <span class="upstage">Lv.${P}/${SKILL_LV_MAX}</span></div>
-    <div class="upsub">英雄攻击 +${((P-1)*0.6 + (P>=3?2:0) + (P>=6?6:0) + (P>=10?4:0)).toFixed(1)}%${P>=2?' · 答对额外回蓝 +3':''}${P>=4?' · 默契护连对':''}</div>
-    <div class="card mt8 small"><b class="small" style="color:#8b8069">被动 / 决战说明书</b><br>${(h.desc&&h.desc[Math.min(2,Math.floor((U-1)/4))])||'（被动描述待补充）'}</div>
-    <div class="mt8">${nodeRow('passive', P, `被动技 10 级效果（已点 ${P} 级）`)}</div>
-    ${P<SKILL_LV_MAX?`<button class="btn mt8" style="width:100%" data-skill="passive" ${shardOf(id)<pCost?'disabled':''}>升到 Lv.${P+1} · 碎片 ${pCost}</button>`
-      :`<div class="updone">被动技已满级</div>`}
-  </div>`;
-
-  const cardEntry = `<div class="upcard">
-    <div class="uptitle">入场技 <span class="upstage">Lv.${E}/${SKILL_LV_MAX}</span></div>
-    <div class="upsub">战斗开始时立即释放，整场仅一次</div>
-    <div class="card mt8 small" style="border-left:3px solid var(--accent)">实战效果：${entryDescOf(h)}</div>
-    <div class="mt8">${nodeRow('entry', E, `入场技 10 级效果（已点 ${E} 级）`)}</div>
-    ${E<SKILL_LV_MAX?`<button class="btn mt8" style="width:100%" data-skill="entry" ${shardOf(id)<eCost?'disabled':''}>升到 Lv.${E+1} · 碎片 ${eCost}</button>`
-      :`<div class="updone">入场技已满级</div>`}
-  </div>`;
-
-  const cardLink = `<div class="upcard">
-    <div class="uptitle">连携技 <span class="upstage">Lv.${L}/${SKILL_LV_MAX}</span></div>
-    <div class="upsub">同属性队友释放决战技时，协助出战</div>
-    <div class="card mt8 small" style="border-left:3px solid var(--accent)">实战效果：${linkDescOf(h)}</div>
-    <div class="mt8">${nodeRow('link', L, `连携技 10 级效果（已点 ${L} 级）`)}</div>
-    ${L<SKILL_LV_MAX?`<button class="btn mt8" style="width:100%" data-skill="link" ${shardOf(id)<lCost?'disabled':''}>升到 Lv.${L+1} · 碎片 ${lCost}</button>`
-      :`<div class="updone">连携技已满级</div>`}
-  </div>`;
-
-  const cardAttr = `<div class="upcard">
-    <div class="uptitle">能力加点 <span class="upstage">${used}/${ATTR_TOTAL}</span></div>
-    <div class="upsub">五维图随加点实时变化，单维最多 ${ATTR_MAX} 点；点数来自历练等级</div>
-    ${attrRadarSVG(h)}
-    ${ATTR_DEFS.map(d=>{
-      const on = pts[d.k]||0;
-      return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed #efe6d3">
-        <span style="width:34px;font-weight:800;font-size:13px;color:${d.color}">${d.name}</span>
-        <span class="small" style="flex:1;min-width:0">${d.desc}</span>
-        <span class="small" style="width:44px;text-align:right;font-weight:700">${on}/${ATTR_MAX}</span>
-        <button class="btn" data-attr="${d.k}" ${(free>0&&on<ATTR_MAX)?'':'disabled'} style="width:36px;padding:5px 0;flex:none">＋</button>
-      </div>`;
-    }).join('')}
-    <div class="small mt8">可用点数 <b>${free}</b> / 已用 ${used} / 上限 ${ATTR_TOTAL}（历练 Lv.${hl}${hb>=4?' + 突破奖励 1':''}）</div>
-    ${used>0?`<button class="btn secondary mt8" style="width:100%" data-forget="${id}" ${matHave('forget')<1?'disabled':''}>💧 用遗忘水清零五维加点（点数回到未分配池）${matHave('forget')<1?' · 没有遗忘水':''}</button>`:''}
-  </div>`;
 
   const storyTxt = heroStoryOf(h);
   const cardStory = `<details class="hd-story">
@@ -8069,18 +8082,9 @@ function renderHeroDetail(id){
 
   let html;
   if(isMinorMode()){
-    // 未成年模式：只展示立绘大图、衣橱、综合战力、技能概述（无数值、大白话）、养成（升级/晋级/加点）
+    // 未成年模式：只展示立绘大图、衣橱、综合战力、技能概述（无数值、大白话）、养成（升级/晋级）
     const ps = heroPowerScore(h);
     const summaryRows = minorSkillSummary(h).map(([t,x])=>`<div style="padding:6px 0;border-top:1px dashed #efe6d3"><b style="color:#c2571f">${t}：</b><span class="small" style="color:#4a4136">${x}</span></div>`).join('');
-    const attrRows = ATTR_DEFS.map(d=>{
-      const on=pts[d.k]||0;
-      return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed #efe6d3">
-        <span style="width:34px;font-weight:800;font-size:13px;color:${d.color}">${d.name}</span>
-        <span class="small" style="flex:1;min-width:0">${d.desc}</span>
-        <span class="small" style="width:44px;text-align:right;font-weight:700">${on}/${ATTR_MAX}</span>
-        <button class="btn" data-attr="${d.k}" ${(free>0&&on<ATTR_MAX)?'':'disabled'} style="width:36px;padding:5px 0;flex:none">＋</button>
-      </div>`;
-    }).join('');
     html = `
     <div class="hd-wrap">
       <div class="hd-side">
@@ -8105,13 +8109,6 @@ function renderHeroDetail(id){
         ${cardBreak}
         ${cardStory}
         ${cardVoice}
-        <div class="upcard">
-          <div class="uptitle">能力加点 <span class="upstage">${used}/${ATTR_TOTAL}</span></div>
-          <div class="upsub">升级得到的能力点，想加强哪项就点哪边。</div>
-          ${attrRows}
-          <div class="small mt8">可用点数 <b>${free}</b> / 已用 ${used}</div>
-          ${used>0?`<button class="btn secondary mt8" style="width:100%" data-forget="${id}" ${matHave('forget')<1?'disabled':''}>💧 遗忘水清零加点</button>`:''}
-        </div>
       </div>
     </div>`;
   } else {
@@ -8131,15 +8128,11 @@ function renderHeroDetail(id){
     </div>
     <div class="hd-main">
       ${cardSkin}
+      ${cardSkillEntry}
       ${cardLevel}
       ${cardBreak}
-      ${cardEntry}
-      ${cardPassive}
-      ${cardUlt}
-      ${cardLink}
       ${cardWeapon}
       ${cardCone}
-      ${cardAttr}
       ${cardStory}
       ${cardVoice}
     </div>
@@ -8181,33 +8174,7 @@ function renderHeroDetail(id){
     toast(`${h.name} 换上了「${sk.name}」`);
     renderHeroDetail(id);
   });
-  ['entry','passive','ult','link'].forEach(kind=>{
-    on(`[data-skill="${kind}"]`, ()=>{ if(skillUp(id, kind)) renderHeroDetail(id); });
-  });
-  on(`[data-forget="${id}"]`, ()=>{
-    const have = matHave('forget');
-    if(have<1){ toast('没有遗忘水：王城商城 240 点券一瓶'); return; }
-    const used = attrUsed(h);
-    if(used<=0){ toast('这个英雄还没加过点'); return; }
-    modal(`<h2>用遗忘水清零加点？</h2>
-      <p class="small mt8">${heroMini(h)} <b>${h.name}</b> 的五维加点会全部清空：</p>
-      <p class="small mt8">已投入 <b>${used}</b> 点回到未分配池，技能等级与历练等级不变。</p>
-      <p class="small mt8">消耗遗忘水 1 瓶（现有 ${have} 瓶）。</p>
-      <p class="small mt8" style="color:#b3541e">清零后要重新分配，退不回遗忘水。</p>
-      <div class="row mt16"><button class="btn secondary" onclick="closeModal()">再想想</button><button class="btn" id="doForget">确认清零</button></div>`);
-    document.getElementById('doForget').onclick = ()=>{
-      if(matHave('forget')<1){ closeModal(); toast('没有遗忘水了'); return; }
-      matAdd('forget',-1);
-      const am = attrMap(); am[id] = {};
-      writeSaveData(currentSaveId(),D);
-      closeModal();
-      toast(`五维加点已清零，${used} 点回到未分配池`);
-      renderHeroDetail(id);
-    };
-  });
-  pg&&pg.querySelectorAll('[data-attr]').forEach(b=>b.onclick=()=>{
-    if(attrAdd(id, b.dataset.attr)) renderHeroDetail(id);
-  });
+  on(`[data-openskill="${id}"]`, ()=>go('skillscreen', id));
   const hwsel = pg&&pg.querySelector(`[data-hwsel="${id}"]`);
   if(hwsel) hwsel.onclick = ()=>{ pickWeapon(id); };
   const hwune = pg&&pg.querySelector(`[data-hwunequip="${id}"]`);
@@ -8479,7 +8446,7 @@ PAGES.bag = function(){
   renderTop('后勤整备', true);
   const wl = D.wallLv||1, wh = wallHearts(wl), wc = wl<WALL_MAX?wallCost(wl):null;
   const matKeys=isMinorMode()?['gemstone','scroll']:['wood','stone','iron','copper','mithril','scroll','cryE','cryR','cryM'];
-  const itemKeys=(isMinorMode()?['tea','feed','forget','sweep','rename']:['tea','feed','beer','wine','forget','sweep','rename']).filter(k=>['rename','feed'].indexOf(k)<0 || matHave(k)>0);
+  const itemKeys=(isMinorMode()?['tea','feed','sweep','rename']:['tea','feed','beer','wine','sweep','rename']).filter(k=>['rename','feed'].indexOf(k)<0 || matHave(k)>0);
   const cell=k=>{const it=ITEM_BY_KEY[k];return `<div class="matcard">
       ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${(it.name||'').slice(0,1)}</div>`}
       <div class="matname">${it.name}</div>
@@ -11092,7 +11059,7 @@ function castSkill(id){
   const h = HERO_MAP[id]; if(!h || !B.team.some(x=>x.id===id)) return;
   const isCap = B.team[0].id === id;
   const cost = Math.ceil(manaCostOf(h) * (isCap?1:1.25));   // 非队长耗能量更多
-  const cd = (h.levels?.[0]?.cd || 30) * (isCap?1:1.15) * (1 - cdCutOf(h));   // 主动 Lv5 + 「冷却」加点都在这里减
+  const cd = (h.levels?.[0]?.cd || 30) * (isCap?1:1.15) * (1 - cdCutOf(h));   // 主动 Lv5 + 武器/契印冷却都在这里减
   if((B.skillCd[id]||0)>0 || B.mana<cost) return;
   B.mana -= cost; B.skillCd[id] = cd;
   // 技能威力 = 火力 × 连对攒力：连对 3 题才满额，熄火时再打折扣，杜绝"挂机放技能"通关
@@ -16348,7 +16315,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '10';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '11';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16702,7 +16669,7 @@ window.RES_VER = '10';   // 资源版本指纹：发版递增，强制破旧缓�
       D.wallLv = 10;
       D.mats = D.mats || {};
       ['wood','stone','iron','copper','mithril'].forEach(function(k){ D.mats[k]=99999; });
-      ['scroll','beer','wine','forget','sweep','tea','feed','cryE','cryR','cryM'].forEach(function(k){ D.mats[k]=9999; });
+      ['scroll','beer','wine','sweep','tea','feed','cryE','cryR','cryM'].forEach(function(k){ D.mats[k]=9999; });
       D.tech = D.tech || {};
       try{ Object.keys(TECH_TREES).forEach(function(tp){ TECH_TREES[tp].nodes.forEach(function(nd){ D.tech[nd.id]=1; }); }); }catch(e){}
       D.techPts = 999; D.techPtsUsed = 0;
