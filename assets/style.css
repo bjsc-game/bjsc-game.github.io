@@ -1987,3 +1987,35 @@ body.land #page_modes.duel-wide > .card{break-inside:avoid}
 #tmBagPane .bActs button{flex:1;border:0;border-radius:9px;padding:7px 4px;font-size:11.5px;font-weight:800;background:#EDE2CA;color:#4B3718}
 #tmBagPane .bActs button.del{flex:0 0 46px;background:#F3D9D3;color:#8C3A22}
 #tmBagPane .bEmpty{text-align:center;color:#A08C68;font-size:12px;padding:22px 0}
+
+/* ---- 编队页专项：精简顶栏 / 横屏一屏布局 / 常用编队折叠拖拽 / 回响列表 ---- */
+.team-topbar .title,
+.team-topbar .cloudbadge,
+.team-topbar [data-guide="1"],
+.team-topbar [data-nav="home"]{display:none!important}
+
+body.land #page_team.active{display:flex;overflow:hidden;column-count:unset!important}
+body.land #page_team .teamwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;width:100%;height:calc(100vh - 104px);min-height:0;align-items:stretch}
+body.land #page_team .teampick{display:flex;flex-direction:column;overflow:hidden;max-height:none;min-height:0}
+body.land #page_team .teamfilters{flex:0 0 auto}
+body.land #page_team .hgrid{overflow-y:auto;flex:1 1 auto;min-height:0;align-content:start;grid-auto-rows:auto}
+body.land #page_team .hgrid .hcard{height:104px}
+body.land #page_team .hgrid .hc-ava{flex:0 0 auto}
+body.land #page_team .teamside{display:flex;flex-direction:column;overflow-y:auto;min-height:0;position:sticky;top:0}
+
+.echos{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.echos .echobar{margin-top:0}
+
+.presetbox{margin-top:10px;display:block}
+.presetbox .ps-head{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;padding:2px 2px 8px;border-bottom:2px dashed #F0E6D4}
+.presetbox .ps-head b{flex:1;font-size:14px;color:#3B2F26}
+.presetbox .ps-caret{color:#B79B5E;font-weight:900;font-size:13px}
+.presetbox .ps-count{font-size:11px;color:#9C8A72;font-weight:800}
+.presetbox .ps-list{display:none;margin-top:8px;flex-direction:column;gap:7px}
+.presetbox.open .ps-list{display:flex}
+body.land #page_team .presetbox{display:block;grid-template-columns:none}
+body.land #page_team .presetbox .prow{margin-bottom:0}
+.prow{cursor:grab;touch-action:manipulation}
+.prow.dragging{opacity:.45;border-style:dashed}
+.logi-quick{display:flex;gap:8px;margin-top:10px}
+.logi-quick .pbtn{flex:1}

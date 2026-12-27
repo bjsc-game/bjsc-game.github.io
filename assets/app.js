@@ -528,7 +528,7 @@ function critDmgOf(h){ return 1.5 + attrOf(h).critDmg*0.02 + wpnStat(h.id,'critD
 function cdCutOf(h){ return Math.min(0.55, attrOf(h).cd*0.004 + (heroPassiveLv(h)>=8?0.15:0) + wpnStat(h.id,'cd') + coneStat(h.id,'cd')); }
 function factionMulOf(h){ return 1 + attrOf(h).faction*0.008; }
 /* ---------- 同属性回响：队伍里同属性的英雄越多，彼此攻击越高（2 人 +5%、3 人 +10%） ---------- */
-const ECHO_CN = {reason:'理性', emotion:'情感', memory:'记忆'};
+const ECHO_CN = {reason:'理性', emotion:'情感', memory:'记忆', fire:'火炎', water:'水冰', nature:'自然', mech:'机械', heaven:'天穹', star:'星辰', dream:'梦魇', order:'秩序'};
 function echoTeamArr(){
   if(typeof B !== 'undefined' && B && Array.isArray(B.team) && B.team.length) return B.team;
   if(D && Array.isArray(D.team) && D.team.length) return D.team.map(id=>HERO_MAP[id]).filter(Boolean);
@@ -541,11 +541,19 @@ function echoMulFor(h){
   const n = arr.filter(x=>x && x.element === h.element).length;
   return n >= 3 ? 1.10 : (n >= 2 ? 1.05 : 1);
 }
-function echoBest(){
+/* 当前编队实际生效的同属性回响：逐条列出（≥2 名同属性才有加成） */
+function echoList(){
   const arr = echoTeamArr(), cnt = {};
   arr.forEach(h=>{ if(h && h.element) cnt[h.element] = (cnt[h.element]||0)+1; });
+  return Object.keys(cnt).map(k=>{
+    const n = cnt[k], pct = n>=3?10:(n>=2?5:0);
+    return {elem:k, n, pct, cn:(ECHO_CN[k]||k), ico:(ELEM_DEFS[k]&&ELEM_DEFS[k].ico)||''};
+  }).filter(e=>e.pct>0);
+}
+function echoBest(){
+  const list = echoList();
   let best = {elem:null, n:0, pct:0};
-  Object.keys(cnt).forEach(k=>{ const n=cnt[k], pct = n>=3?10:(n>=2?5:0); if(pct > best.pct) best = {elem:k, n, pct}; });
+  list.forEach(e=>{ if(e.pct > best.pct) best = {elem:e.elem, n:e.n, pct:e.pct}; });
   return best;
 }
 function heroAtkOf(h){
@@ -3758,12 +3766,13 @@ const app = document.getElementById('app');
 let D = null; // 当前存档数据
 const PAGES = {};
 let LOGI_TAB = 'team';
+const TEAM_PRESET_MAX = 10;   // 常用编队方案上限
 function teamsInit(d){
   d = d || D;
-  if(!Array.isArray(d.teams) || !d.teams.length) d.teams = [{team:(d.team||[]).slice(0,3)}, {team:[]}, {team:[]}];
-  while(d.teams.length < 3) d.teams.push({team:[]});
-  d.teams = d.teams.slice(0,3).map(t=>({team:(t && Array.isArray(t.team)) ? t.team.slice(0,3) : []}));
-  if(typeof d.teamMain !== 'number' || d.teamMain < 0 || d.teamMain > 2) d.teamMain = 0;
+  if(!Array.isArray(d.teams) || !d.teams.length) d.teams = [{team:(d.team||[]).slice(0,3)}];
+  while(d.teams.length < TEAM_PRESET_MAX) d.teams.push({team:[]});
+  d.teams = d.teams.slice(0,TEAM_PRESET_MAX).map(t=>({team:(t && Array.isArray(t.team)) ? t.team.slice(0,3) : []}));
+  if(typeof d.teamMain !== 'number' || d.teamMain < 0 || d.teamMain >= TEAM_PRESET_MAX) d.teamMain = 0;
   return d.teams;
 }
 function teamPresetApply(i){
@@ -4600,6 +4609,7 @@ function renderTop(title, back){
   const _tb = document.getElementById('topbar');
   if(!_tb) return;
   _tb.classList.remove('home-topbar');
+  _tb.classList.remove('team-topbar');
   _tb.innerHTML = `
     ${back?`<button class="iconbtn" onclick="navBack()" title="返回上一页">🏠</button>`:`<button class="iconbtn" data-nav="saves" title="切换账号 / 换头像" style="padding:0;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center">${avatarInner(34)}</button>`}
     <div class="title">${title}</div>
@@ -6850,6 +6860,7 @@ function teamFiltered(){
 }
 PAGES.team = function(fromSetup){
   renderTop(fromSetup ? '编队 · 出战' : '后勤整备', true);
+  document.getElementById('topbar').classList.add('team-topbar');
   TEAM_BASE = D.heroes.map(id=>HERO_MAP[id]).filter(Boolean)
     .sort((a,b)=>{
       const ia = D.team.indexOf(a.id), ib = D.team.indexOf(b.id);
@@ -6862,6 +6873,12 @@ PAGES.team = function(fromSetup){
   const cards = filtered.map(teamCardHTML).join('') || TEAM_EMPTY;
   const chipRow = (arr,key)=>arr.map(([v,t])=>`<button class="fchip ${TEAM_FILTER[key]===v?'on':''}" data-f="${key}" data-v="${v}">${t}</button>`).join('');
   const ts = teamsInit();
+  const echoes = echoList();
+  const presetRows = ts.map((p,k)=>{
+    const names = p.team.map(id=>HERO_MAP[id]).filter(Boolean).map(h=>h.name);
+    return {k, names, main:(D.teamMain||0)===k};
+  });
+  const presetOpen = !!D.presetOpen;
   const slots = [0,1,2].map(k=>{
     const id = D.team[k], h = id ? HERO_MAP[id] : null;
     if(!h) return `<div class="tslot" data-slot="${k}">
@@ -6890,33 +6907,36 @@ PAGES.team = function(fromSetup){
       <div class="tp-hint">点一下进编队，再点一下撤下 · 最多 3 名</div>
     </div>
     <div class="teamside">
-      <div class="tp-head"><b>编队</b><span>点槽位可撤下</span></div>
+      <div class="tp-head"><b>当前编队</b><span>点槽位可撤下</span></div>
       <div class="teamslots">${slots}</div>
       ${fromSetup
         ? `<button class="btn${D.team.length?'':' off'}" id="startBattle" style="width:100%;padding:14px;margin-top:12px" ${D.team.length?'':'disabled'}>${D.team.length?'开始战斗 · '+((!D.tutorialDone && D.highestLayer<=1)?'教学层免费':'⚡'+STAMINA_COST.battle):'未编入英雄 · 不能开战'}</button>`
         : `<button class="btn orange" id="goFight" style="width:100%;padding:13px;margin-top:12px">⚔️ 去开战（自动用默认编队）</button>`}
-      ${(()=>{const e=echoBest(); return e.pct
-        ? `<div class="echobar on">⚡ 同属性回响：${ECHO_CN[e.elem]} ×${e.n} · ${ECHO_CN[e.elem]}英雄攻击 +${e.pct}%</div>`
-        : `<div class="echobar">⚡ 同属性回响：2 名同属性 +5%、3 名 +10%（现在 ${echoTeamArr().length ? ('是 '+echoTeamArr().length+' 人混编') : '没有出战英雄'}）</div>`;})()}
+      <div class="echos">${echoes.length
+        ? echoes.map(e=>`<div class="echobar on">⚡ ${e.ico}${e.cn}回响：${e.cn}属性伤害 +${e.pct}%（×${e.n}）</div>`).join('')
+        : `<div class="echobar">暂无同属性回响 · 编入 2 名以上同属性英雄可激活</div>`}</div>
       ${D.team.length ? '' : `<div class="teamblock">⚠ 编队是空的 · 至少编入 1 名英雄才能开战</div>`}
-      <p class="small teamtip">3 名英雄的主动、被动都会生效<br>第 1 位是队长：耗能 1×、冷却 1×<br>队员也能放主动：耗能 1.25×、冷却 1.15×</p>
-    </div>
-    <div class="presetbox"${fromSetup?' style="display:none"':''}>
-        <div class="tp-head"><b>常用编队</b><span>存 3 组，进战自动摆好默认的</span></div>
-        ${[0,1,2].map(k=>{
-          const p = ts[k], main = (D.teamMain||0)===k;
-          const names = p.team.map(id=>HERO_MAP[id]).filter(Boolean).map(h=>h.name);
-          return `<div class="prow ${main?'on':''}">
+      <div class="presetbox${presetOpen?' open':''}">
+        <div class="ps-head" id="presetHead">
+          <span class="ps-caret">${presetOpen?'▾':'▸'}</span><b>常用编队</b><span class="ps-count">${presetRows.filter(r=>r.names.length).length}/${TEAM_PRESET_MAX}</span>
+        </div>
+        <div class="ps-list" id="presetList">
+          ${presetRows.map(({k,names,main})=>`
+          <div class="prow ${main?'on':''}" draggable="true" data-preset="${k}">
             <span class="pno">${k+1}</span>
-            <div class="pnames"><b>${names.length?names.join(' · '):'（空）'}</b>
-              <span>${main?'进战自动使用':(names.length?'可设为默认':'把当前编队存进来')}</span></div>
+            <div class="pnames"><b>${names.length?names.join(' · '):'（空）'}</b><span>${main?'进战自动使用':(names.length?'可设为默认':'把当前编队存进来')}</span></div>
             <div class="pbtns">
               <button class="pbtn" data-psave="${k}">存为</button>
               <button class="pbtn" data-pload="${k}" ${names.length?'':'disabled'}>载入</button>
               <button class="pbtn ${main?'on':''}" data-pmain="${k}">默认</button>
             </div>
-          </div>`;
-        }).join('')}
+          </div>`).join('')}
+        </div>
+      </div>
+      <div class="logi-quick">
+        <button class="pbtn" data-logi="fort">🏰 防御工事</button>
+        <button class="pbtn" data-logi="bag">🎒 背包道具</button>
+      </div>
     </div>
   </div>`;
 
@@ -6942,6 +6962,25 @@ PAGES.team = function(fromSetup){
   if(q) q.oninput = ()=>{ TEAM_FILTER.q = q.value.trim(); refreshGrid(); };
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
     TEAM_FILTER[b.dataset.f] = b.dataset.v; PAGES.team(fromSetup);
+  });
+  document.querySelectorAll('[data-logi]').forEach(b=>b.onclick=()=>{ LOGI_TAB=b.dataset.logi; go(LOGI_TAB); });
+  const ph = document.getElementById('presetHead');
+  if(ph) ph.onclick = ()=>{ D.presetOpen = !D.presetOpen; writeSaveData(currentSaveId(), D); PAGES.team(fromSetup); };
+  let dragPreset = null;
+  document.querySelectorAll('#presetList [data-preset]').forEach(el=>{
+    el.addEventListener('dragstart',()=>{ dragPreset=+el.dataset.preset; el.classList.add('dragging'); });
+    el.addEventListener('dragend',()=>el.classList.remove('dragging'));
+    el.addEventListener('dragover',e=>e.preventDefault());
+    el.addEventListener('drop',e=>{
+      e.preventDefault();
+      const to=+el.dataset.preset;
+      if(dragPreset==null||to===dragPreset) return;
+      const arr=teamsInit(), mainRef=arr[D.teamMain||0];
+      const [m]=arr.splice(dragPreset,1); arr.splice(to,0,m);
+      D.teams=arr;
+      const ni=arr.indexOf(mainRef); if(ni>=0) D.teamMain=ni;
+      writeSaveData(currentSaveId(), D); PAGES.team(fromSetup);
+    });
   });
   document.querySelectorAll('[data-psave]').forEach(b=>b.onclick=()=>{
     const k = +b.dataset.psave;
@@ -6981,7 +7020,6 @@ PAGES.team = function(fromSetup){
   };
   const gf = document.getElementById('goFight');
   if(gf) gf.onclick = ()=>{ LOGI_TAB='team'; go('modes'); };
-  if(!fromSetup) mountLogiTabs('page_team', 'team');
 };
 
 /* ---------- 页面：商城（抽卡 / 购买） ---------- */
@@ -16129,7 +16167,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '3';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '4';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
