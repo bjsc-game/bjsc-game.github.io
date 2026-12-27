@@ -1140,9 +1140,13 @@ button.matcard{font-family:inherit;text-align:center;cursor:pointer;width:100%;d
 .qcard.ok{animation:popOK .5s ease}
 
 .ecard .eico{border-radius:50%;background:rgba(20,26,36,.06);border:2px solid #E4D9C6;font-size:24px}
-.ecard .eico.el-emotion{border-color:#F2A08E;background:rgba(240,121,90,.12)}
-.ecard .eico.el-reason{border-color:#9CC8EA;background:rgba(90,169,230,.12)}
-.ecard .eico.el-memory{border-color:#C0A6F0;background:rgba(155,107,232,.12)}
+.ecard .eico.el-fire{border-color:#E89A86;background:rgba(226,88,58,.12)}
+.ecard .eico.el-water{border-color:#8FCBE8;background:rgba(63,167,214,.12)}
+.ecard .eico.el-nature{border-color:#9CCB9C;background:rgba(90,168,90,.12)}
+.ecard .eico.el-mech{border-color:#B6BCCB;background:rgba(139,147,168,.12)}
+.ecard .eico.el-heaven{border-color:#A8DFFF;background:rgba(110,198,255,.12)}
+.ecard .eico.el-dream{border-color:#C9AEE8;background:rgba(155,107,214,.12)}
+.ecard .eico.el-lightning{border-color:#F2D98A;background:rgba(242,194,48,.12)}
 
 .qopt.excluded{background:#f3f1ec;border-style:dashed;color:#a29a8c;opacity:.85}
 .qopt.excluded s{color:#b9b1a2}
