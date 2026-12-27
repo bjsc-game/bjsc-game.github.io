@@ -602,7 +602,7 @@ function limitedScheduleCard(){
 }
 const ART_TRE={ "01":"@@A232@@","02":"@@A233@@","03":"@@A234@@","04":"@@A235@@","05":"@@A236@@","06":"@@A237@@","07":"@@A238@@","08":"@@A239@@","09":"@@A240@@","10":"@@A220@@","11":"@@A221@@","12":"@@A222@@","13":"@@A223@@","14":"@@A224@@","15":"@@A225@@","16":"@@A226@@","17":"@@A227@@","18":"@@A228@@","19":"@@A229@@","20":"@@A230@@","21":"@@A231@@" };
 const TREASURES=[{id:"01",name:"钱包",rarity:"普通",desc:"鼓鼓的旧皮钱包，装过不少人的私房钱。"},{id:"02",name:"货物箱",rarity:"普通",desc:"边贸商队的货箱，木板上还留着封条。"},{id:"03",name:"陶罐",rarity:"普通",desc:"城郊出土的陶罐，罐口有道细裂纹。"},{id:"04",name:"钥匙",rarity:"普通",desc:"一把黄铜钥匙，不知道开哪扇门。"},{id:"05",name:"罗盘",rarity:"普通",desc:"指针总是偏向城墙的方向。"},{id:"06",name:"手表",rarity:"稀有",desc:"停在某个夜晚的旧表，上弦还能走。"},{id:"07",name:"墨镜",rarity:"稀有",desc:"守城军师的必备装束，据说能看穿风向。"},{id:"08",name:"水晶球",rarity:"稀有",desc:"摇一摇，里面会飘起细雪。"},{id:"09",name:"海盗旗",rarity:"稀有",desc:"从沉船桅杆上摘下的旗，还带着咸味。"},{id:"10",name:"玉佩",rarity:"稀有",desc:"温润的和田玉，雕着缠枝纹。"},{id:"11",name:"钻石",rarity:"珍贵",desc:"切面多到数不清，光一晃就发烫。"},{id:"12",name:"戒指",rarity:"珍贵",desc:"镶着一圈碎钻的老式戒，内壁刻着名字。"},{id:"13",name:"项链",rarity:"珍贵",desc:"银链上挂着一枚小小的月牙坠。"},{id:"14",name:"高跟鞋",rarity:"珍贵",desc:"只找到一只，另一只下落不明。"},{id:"15",name:"金元宝",rarity:"珍贵",desc:"沉甸甸的，真金，敲一下有声。"},{id:"16",name:"翡翠白菜",rarity:"珍贵",desc:"菜叶上的虫子都雕出来了，寓意百财。"},{id:"17",name:"王冠",rarity:"传说",desc:"不知道是哪位旧王的，戴着有点沉。"},{id:"18",name:"石像",rarity:"传说",desc:"半人高的石雕，神情严肃得让人不敢多看。"},{id:"19",name:"宝箱",rarity:"传说",desc:"铜锁早锈死了，摇一摇里面有响动。"},{id:"20",name:"夜明珠",rarity:"传说",desc:"关灯后会亮一整夜，照得墙影发蓝。"},{id:"21",name:"传国玉玺",rarity:"传说",desc:"据说碰过它的人，都会做同一个梦。"}];
-const SKIN={wan:{owner:"wan",name:"奇迹之夜",art:"skin_wan"},zhezhi:{owner:"zhezhi",name:"一梦敦煌",art:"skin_zhezhi"},archimedes:{owner:"archimedes",name:"天岁当兴",art:"skin_archimedes"},ruibao_xmas:{owner:"ruibao",name:"冬夜暖喵",art:"skin_ruibao_xmas",shop:false},ruibao_dh:{owner:"ruibao",name:"金珞飞喵",art:"skin_ruibao_dh",shop:true},ruibao_cny:{owner:"ruibao",name:"瑞喵贺岁",art:"skin_ruibao_cny",shop:false},dracula_blood:{owner:"dracula",name:"血月公爵",art:"skin_dracula_blood",shop:true},lumiere_dual:{owner:"lumiere",name:"镜碎双色",art:"skin_lumiere_dual",shop:true},luban_star:{owner:"luban",name:"上元星灯",art:"skin_luban_star",shop:true},palasha_death:{owner:"palasha",name:"亡灵芭蕾",art:"skin_palasha_death",shop:true},libai_umbrella:{owner:"libai",name:"烟雨醉剑",art:"skin_libai_umbrella",shop:true}};
+const SKIN={wan:{owner:"wan",name:"奇迹之夜",art:"skin_wan"},zhezhi:{owner:"zhezhi",name:"一梦敦煌",art:"skin_zhezhi"},archimedes:{owner:"archimedes",name:"天岁当兴",art:"skin_archimedes"},ruibao_xmas:{owner:"ruibao",name:"冬夜暖喵",art:"skin_ruibao_xmas",shop:true},ruibao_dh:{owner:"ruibao",name:"金珞飞喵",art:"skin_ruibao_dh",shop:true},ruibao_cny:{owner:"ruibao",name:"瑞喵贺岁",art:"skin_ruibao_cny",shop:true},dracula_blood:{owner:"dracula",name:"血月公爵",art:"skin_dracula_blood",shop:true},lumiere_dual:{owner:"lumiere",name:"镜碎双色",art:"skin_lumiere_dual",shop:true},luban_star:{owner:"luban",name:"上元星灯",art:"skin_luban_star",shop:true},palasha_death:{owner:"palasha",name:"亡灵芭蕾",art:"skin_palasha_death",shop:true},libai_umbrella:{owner:"libai",name:"烟雨醉剑",art:"skin_libai_umbrella",shop:true}};
 function skinItemsOf(owner){return Object.keys(SKIN).filter(k=>SKIN[k].owner===owner).map(k=>({key:k,...SKIN[k]}));}
 function wornSkinKey(hid){const w=D&&D.skins&&D.skins[hid];if(!w)return "";if(w===true){const it=skinItemsOf(hid)[0];return it?it.key:"";}return w;}
 function wornSkinDef(hid){const k=wornSkinKey(hid);return k?SKIN[k]:null;}
@@ -895,7 +895,7 @@ const ELEM_BEATS = {
   mech:      ['nature','lightning'],
   heaven:    ['dream','fire']
 };
-const ELEM_CYCLE = ['fire','water','nature','mech','heaven','dream','lightning'];
+const ELEM_CYCLE = ['fire','water','nature','lightning','mech','heaven','dream'];
 function elemRelMul(a,b){
   if(!a||!b||a===b) return 1;
   if((ELEM_BEATS[a]||[]).includes(b)) return 1.30;   // 克制 +30%
@@ -4836,7 +4836,7 @@ const TASK_NEWBIE = [
   {id:'n2', nm:'累计答对 10 道题', tip:'答对才会让塔持续开火',            trk:'correct',     need:10,  rw:{tea:1, scroll:3}},
   {id:'n3', nm:'凑满 3 人编队',    tip:'编队页选 1 名队长 + 2 名队员',    trk:'team',        need:3,   rw:{tea:1, wood:20}},
   {id:'n4', nm:'城墙升到 Lv.2',    tip:'背包与强化页，用木材和石矿强化',  trk:'wall',        need:2,   rw:{tea:1, stone:20}},
-  {id:'n5', nm:'抽卡 1 名英雄',    tip:'商城 → 抽卡，用啤酒或红酒',      trk:'recruit',     need:1,   rw:{tea:2, gem:100}},
+  {id:'n5', nm:'招募 1 名英雄',    tip:'商城 → 招募，用啤酒或红酒',      trk:'recruit',     need:1,   rw:{tea:2, gem:100}},
   {id:'n6', nm:'素材关过 1 关',    tip:'开始守城 → 素材关，知识点/诗词/口算/单词都算', trk:'play',  need:1,   rw:{tea:1, scroll:5}},
   {id:'n7', nm:'守城推到第 3 层',  tip:'推层守城，答对才守得住',          trk:'layer',       need:3,   rw:{tea:2, gem:200}},
 ];
@@ -4971,7 +4971,7 @@ function openCheckin(){
   const firstDow=(new Date(y,m,1).getDay()+6)%7;
   const tk=ckTodayKey();
   const todayRw=CHECKIN_DAILY[now.getDay()]||CHECKIN_DAILY[0];
-  const actCards=CHECKIN_ACT.map((a,i)=>{
+  const actCards=CHECKIN_ACT.map((a,i)=>({a,i})).filter(x=>ckActStatus(x.a)!=='past').map(({a,i})=>{
     const st=ckActStatus(a); const claimed=!!c.act[a.date];
     let btn='';
     if(st==='today' && !claimed) btn=`<button class="btn orange sm" data-ckact="${i}">领取</button>`;
@@ -6515,7 +6515,7 @@ function petDoPat(){
 /* 未成年模式：桌宠预设问答 */
 const PET_QUESTIONS = [
   {q:'怎么买皮肤？', a:'去「王城商城」，选皮肤分类，看中哪套用点券买下；买到后回到英雄详情页的「英雄衣橱」换上就好啦。', go:['商城','shop']},
-  {q:'怎么抽新英雄？', a:'去「王城商城」的抽卡池，用点券单抽或十连；另外每打通一层新关卡，也会随机送你一张英雄卡。', go:['商城','shop']},
+  {q:'怎么获得新英雄？', a:'去「王城商城」的招募池，用点券单抽或十连；另外每打通一层新关卡，也会随机送你一张英雄卡。', go:['商城','shop']},
   {q:'怎么看我有多少碎片？', a:'打开任意一位英雄的详情页，上面就能看到这位英雄的碎片数量；碎片攒够了可以用来升级他的技能。', go:['英雄','heroes']},
   {q:'怎么打开背包？', a:'回到首页，点「背包」按钮，里面能看到你拥有的道具、材料和经验卷轴。', go:['背包','bag']},
   {q:'怎么升级英雄？', a:'进英雄详情页，用经验卷轴点「升级」，每到一定等级要突破一次；技能强度在「技能加点」页用碎片提升。', go:['英雄','heroes']},
@@ -6995,7 +6995,7 @@ PAGES.logi = function(){ const t=LOGI_TAB||'team'; NAV_CURRENT=t; showPage(t); }
 /* ---------- 页面：编队 ---------- */
 let TEAM_FILTER = {q:'', elem:'all', rar:'all'};
 let TEAM_BASE = [];
-const ELEM_NEW = ['fire','water','nature','mech','heaven','dream','lightning'];
+const ELEM_NEW = ['fire','water','nature','lightning','mech','heaven','dream'];
 const TEAM_ELEM_CHIPS = [['all','全部']].concat(ELEM_NEW.map(k=>[k, (ELEM_DEFS[k].ico+' '+ELEM_DEFS[k].cn)]));
 const TEAM_RAR_CHIPS = [['all','全部'],['SSR','SSR'],['SR','SR'],['R','R'],['UR','UR']];
 const TEAM_EMPTY = '<div class="small" style="padding:24px 6px;text-align:center;color:#A8977C">没有符合条件的英雄</div>';
@@ -7249,7 +7249,7 @@ function poolShort(p){
   return '';
 }
 const _shopRender = function(){
-  firstTip('shop', isMinorMode()?'点券直接抽卡，通关新层送英雄卡':'啤酒抽普通和特邀，红酒抽限定');
+  firstTip('shop', isMinorMode()?'点券直接招募，通关新层送英雄卡':'啤酒招募普通和特邀，红酒招募限定');
   renderTop('王城商城', true);
   ensureInvitedPool(D);
   const normalSSR = HEROES.filter(h=>h.star===5 && !h.limited && OLD_SSR11.includes(h.id));
@@ -7258,7 +7258,7 @@ const _shopRender = function(){
   const invHero = D.invited ? HERO_MAP[D.invited] : null;
   const artInv = invHero ? (heroArtSrc(invHero) || heroThumbSrc(invHero)) : '';
   const tabBar = `<div class="tabs">
-    <button class="tab ${SHOP_TAB==='gacha'?'on':''}" data-shoptab="gacha">🎁 抽卡</button>
+    <button class="tab ${SHOP_TAB==='gacha'?'on':''}" data-shoptab="gacha">🎖 英雄招募</button>
     <button class="tab ${SHOP_TAB==='cone'?'on':''}" data-shoptab="cone">🔮 契印铭刻</button>
     <button class="tab ${SHOP_TAB==='buy'?'on':''}" data-shoptab="buy">🛒 购买</button>
     <button class="tab ${SHOP_TAB==='skin'?'on':''}" data-shoptab="skin">🎨 皮肤</button>
@@ -7275,8 +7275,8 @@ const _shopRender = function(){
         <button class="btn orange sm" data-buy="${b.k}" data-n="${b.n}" data-price="${p}" ${(D.gems<p||buyLeftOf(b)<=0)?'disabled':''}>${buyLeftOf(b)<=0?'本周已购满':(p<b.price?`${p} 点券 <s style="opacity:.55">${b.price}</s>`:p+' 点券')}</button>
       </div>`;}).join('')}</div>
     <div class="recordcard"><b>💡 说明</b>${isMinorMode()
-      ?`<p class="small mt8">万象宝石用来升级和突破英雄；点券可以直接在这里抽卡。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
-      :`<p class="small mt8">啤酒抽普通池（常规 / 特邀），红酒抽限定池（周一至周六每天一位，周日今天不开放）。<b>点券只在这两件事上花：商城购物、抽卡</b>。抽卡道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 抽卡券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多抽卡，只能往前打或认真答题。</p>`}</div>`;
+      ?`<p class="small mt8">万象宝石用来升级和突破英雄；点券可以直接在这里招募。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
+      :`<p class="small mt8">啤酒招募普通池（常规 / 特邀），红酒招募限定池（周一至周六每天一位，周日今天不开放）。<b>点券只在这两件事上花：商城购物、招募</b>。招募道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 招募券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多招募，只能往前打或认真答题。</p>`}</div>`;
     document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
     document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
       const k=b.dataset.buy,n=+b.dataset.n,price=+b.dataset.price;
@@ -7332,7 +7332,7 @@ const _shopRender = function(){
   }
   const POOLS = [];
   POOLS.push({
-    key:'normal', title:'🏰 普通抽卡池', art:ART_UI.recruitWide, wide:true, badge:`共 ${HEROES.filter(h=>!h.limited).length} 位英雄`, hot:false,
+    key:'normal', title:'🏰 普通招募', art:ART_UI.recruitWide, wide:true, badge:`共 ${HEROES.filter(h=>!h.limited).length} 位英雄`, hot:false,
     meta: `老英雄都在这儿 · 5★ 0.8%（全 ${normalSSR.length} 位老英雄）· 4★ 5.1% · 80 抽必出 5★ · 每次 1 瓶啤酒`,
     chips: normalSSR.map(h=>`<span class="herochip">${heroMini(h)}${h.name}<span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></span>`).join(''),
     btns: `<button class="btn orange" data-pool="normal" data-n="1" ${matHave('beer')<1?'disabled':''}>单抽 · ${itemIc('09','🍺')}1</button>
@@ -7340,13 +7340,13 @@ const _shopRender = function(){
         <button class="btn sm" data-rates="normal">中奖率说明</button>`
   });
   POOLS.push({
-    key:'invited', title:'🌟 特邀抽卡', art:(D.invited&&ART_UI.heroWide&&ART_UI.heroWide[D.invited])||artInv, wide:true, empty:!D.invited, badge:(D.invited?'本期 UP':'待选 UP')+' · 每周刷新', hot:true,
+    key:'invited', title:'🌟 特邀招募', art:(D.invited&&ART_UI.heroWide&&ART_UI.heroWide[D.invited])||artInv, wide:true, empty:!D.invited, badge:(D.invited?'本期 UP':'待选 UP')+' · 每周刷新', hot:true,
     meta: D.invited
       ? `本期 UP：<b>${HERO_MAP[D.invited].name}</b> · 出 SSR/UR 时 50% 为 UP · 每次 1 瓶啤酒`
-      : '<b style="color:#C25A00">还没选 UP —— 先在下面四位里点一位</b>（选好就能抽卡，确认后本周不可改）',
+      : '<b style="color:#C25A00">还没选 UP —— 先在下面四位里点一位</b>（选好即可招募，确认后本周不可改）',
     chips: D.invited ? '' : invPool.map(h=>`<button class="btn ghost" data-invite="${h.id}" style="padding:7px 11px;font-size:13px;box-shadow:none">${heroMini(h)} ${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></button>`).join(''),
     btns: D.invited ? `<button class="btn orange" data-pool="invited" data-n="1" ${matHave('beer')<1?'disabled':''}>单抽 · ${itemIc('09','🍺')}1</button>
-        <button class="btn secondary" data-pool="invited" data-n="10" ${matHave('beer')<9?'disabled':''}>十连 · ${itemIc('09','🍺')}9</button>` : '<div class="invcta">👆 先在上面点一位英雄，选好就能抽卡</div>'
+        <button class="btn secondary" data-pool="invited" data-n="10" ${matHave('beer')<9?'disabled':''}>十连 · ${itemIc('09','🍺')}9</button>` : '<div class="invcta">👆 先在上面点一位英雄，选好即可招募</div>'
   });
   const _f10 = limFirst10Left();
   const _nextNm = limNextDayName();
@@ -7367,7 +7367,7 @@ const _shopRender = function(){
   });
   if(!POOLS.some(p=>String(p.key).startsWith('lim_'))){
     POOLS.push({
-      key:'lim_off', title:'🎴 限定抽卡', art:ART_UI.recruitWide, wide:true, badge:'今日今天不开放', hot:false,
+      key:'lim_off', title:'🎴 限定招募', art:ART_UI.recruitWide, wide:true, badge:'今日今天不开放', hot:false,
       meta:`限定池每天只开放一位英雄，今天是周日，全池今天不开放。${_nextNm?`明天轮到 <b>${_nextNm}</b>。`:''}`,
       chips:'', btns:`<div class="poollock">今天周日今天不开放，${_nextNm||'明天'}再来</div>`
     });
@@ -7376,7 +7376,7 @@ const _shopRender = function(){
     POOLS.length=0;
     const nAll=HEROES.length, nUr=HEROES.filter(h=>h.limited).length;
     POOLS.push({
-      key:'minor', title:'🎁 全部英雄抽卡池', art:ART_UI.recruitWide, wide:true,
+      key:'minor', title:'🎁 全部英雄招募池', art:ART_UI.recruitWide, wide:true,
       badge:`共 ${nAll} 位英雄（含 ${nUr} 位限定）`,
       meta:`未成年模式所有英雄在一个池里：<b>限定英雄概率比普通五星更低</b> · 四星 5.1% · 五星 80 抽保底 · 直接用点券抽取`,
       chips:'',
@@ -7418,7 +7418,7 @@ const _shopRender = function(){
     </div>
   </div>
   ${isMinorMode()?'':limitedScheduleCard()}
-  <div class="recordcard"><b>抽卡记录</b>${D.recruitRecords.slice(0,10).map(r=>`<p class="small mt8">${r}</p>`).join('')||'<p class="small mt8">暂无</p>'}</div>`;
+  <div class="recordcard"><b>招募记录</b>${D.recruitRecords.slice(0,10).map(r=>`<p class="small mt8">${r}</p>`).join('')||'<p class="small mt8">暂无</p>'}</div>`;
   document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
   document.querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>{
     const id = b.dataset.invite;
@@ -7430,7 +7430,7 @@ const _shopRender = function(){
       D.invitedHistory.push(id);
       writeSaveData(currentSaveId(), D);
       closeModal(); PAGES.shop();
-      try{ toast(`已选好「${HERO_MAP[id].name}」，现在可以抽卡了`); }catch(e){}
+      try{ toast(`已选好「${HERO_MAP[id].name}」，现在可以招募了`); }catch(e){}
     };
   });
   document.querySelectorAll('[data-rates]').forEach(b=>b.onclick=()=>showRates(b.dataset.rates));
@@ -7494,11 +7494,13 @@ function renderShopCone(tabBar){
     const def=LIGHT_CONES[c.def]; if(!def) return '';
     const on=coneOwnerName(c.u);
     const fateF=FATE_DEFS[def.fate]||{};
+    const dimg=def.img?`${def.img}?v=${window.RES_VER||''}`:'';
     return `<div class="skcard" data-cone-equip="${c.u}">
-      <div class="maticon" style="font-size:26px">${def.ic}</div>
+      ${dimg?`<img class="cone-art" src="${dimg}" alt="${def.nm}">`:`<div class="maticon" style="font-size:26px">${def.ic}</div>`}
       <b>${def.nm}</b>
       <div class="skbuff">${fateF.ico||''} ${fateF.cn||def.fate} · ${rarLabel[def.rar]}契印</div>
-      <div class="skbuff small" style="color:#8b7a62">${def.owner?(HERO_MAP[def.owner]?HERO_MAP[def.owner].name:'专属'):'同命运通用'}</div>
+      <div class="skbuff small" style="color:#8b7a62">${def.owner?(HERO_MAP[def.owner]?HERO_MAP[def.owner].name:'专属'):'同命运通用'}${def.placeholder?' · 待实装':''}</div>
+      ${def.passive?`<div class="skbuff small" style="color:#a8895f">${def.passive}</div>`:''}
       <div class="skprice">${on?'装备于 '+on:'未装备'}</div>
       <button class="btn ${on?'ghost':'orange'} sm" data-cone-equip="${c.u}">${on?'更换':'装备'}</button>
     </div>`;
@@ -7535,9 +7537,11 @@ function openConeEquip(u){
   const def=LIGHT_CONES[c.def];
   const list=coneUsableHeroes(def);
   const on=coneOwnerName(u);
-  modal(`<h2>${def.ic} ${def.nm}</h2>
+  const dimg=def.img?`${def.img}?v=${window.RES_VER||''}`:'';
+  modal(`<h2>${dimg?`<img class="cone-art" src="${dimg}" alt="${def.nm}">`:`${def.ic} `}${def.nm}</h2>
     <p class="small" style="color:#8b8069;line-height:1.6">${def.desc}</p>
-    <p class="small mt8">${def.owner?'专属契印，仅 '+(HERO_MAP[def.owner]?HERO_MAP[def.owner].name:'该英雄')+' 可装备':(FATE_DEFS[def.fate]?FATE_DEFS[def.fate].cn+'命运通用':'')}</p>
+    ${def.passive?`<p class="small" style="color:#a8895f;line-height:1.6">${def.passive}</p>`:''}
+    <p class="small mt8">${def.placeholder?'（占位契印，卡面与专属效果待实装）':''}${def.owner?'专属契印，仅 '+(HERO_MAP[def.owner]?HERO_MAP[def.owner].name:'该英雄')+' 可装备':(FATE_DEFS[def.fate]?FATE_DEFS[def.fate].cn+'命运通用':'')}</p>
     ${list.length?`<div class="hpick">${list.map(h=>`<button class="hpk" data-ceq="${h.id}" ${on===h.name?'style="border-color:#c2571f"':''}>
       <div style="font-size:20px">${h.emoji||'🎖'}</div><b>${h.name}</b><small>${on===h.name?'当前装备':'可装备'}</small></button>`).join('')}</div>`:'<p class="small mt8" style="color:#c2571f">暂无符合命运的英雄可装备。</p>'}
     <div class="row mt12"><button class="btn ghost" onclick="closeModal()">关闭</button></div>`);
@@ -7585,8 +7589,9 @@ function gcardHTML(r){
   let front;
   if(r.def && (r.kind==='cone'||r.kind==='dupe')){
     const d=r.def;
+    const dimg=d.img?`${d.img}?v=${window.RES_VER||''}`:'';
     front = `<div class="g-front">
-      <div class="g-emo">${d.ic}</div>
+      ${dimg?`<img src="${dimg}" alt="${d.nm}">`:`<div class="g-emo">${d.ic}</div>`}
       <div class="g-cap"><b>${d.nm}</b><span>${coneRarityOf(d.rar)} · ${((FATE_DEFS[d.fate]||{}).cn)||d.fate}</span></div>
       ${r.kind==='cone'?'<i class="g-new">NEW</i>':'<i class="g-dupe">重复</i>'}
     </div>`;
@@ -7740,9 +7745,9 @@ function showGachaDetail(){
 function showRates(pool){
   const p = D.pity?.[pool]||0, pu = D.pityUp?.[pool]||0;
   const next = ssrChanceOf(p+1)*100;
-  modal(`<h2>抽卡中奖率说明</h2>
+  modal(`<h2>招募中奖率说明</h2>
   <div class="card mt8 small">
-    <b>本池：</b>${pool==='normal'?('普通抽卡池（'+OLD_SSR11.length+' 位老英雄，全部 SSR）'):pool==='invited'?('特邀抽卡（UP：'+(D.invited?HERO_MAP[D.invited].name:'待选')+'）'):('限定抽卡（UP：'+((HERO_MAP[pool.slice(4)]||{}).name||'')+'）')}<br>
+    <b>本池：</b>${pool==='normal'?('普通招募（'+OLD_SSR11.length+' 位老英雄，全部 SSR）'):pool==='invited'?('特邀招募（UP：'+(D.invited?HERO_MAP[D.invited].name:'待选')+'）'):('限定招募（UP：'+((HERO_MAP[pool.slice(4)]||{}).name||'')+'）')}<br>
     <b>5★（SSR/UR 整卡）</b>：基础 ${(GACHA.ssr*100).toFixed(2)}%<br>
     <b>4★（SR）</b>：${(GACHA.sr*100).toFixed(2)}%<br>
     <b>3★（R）</b>：${(GACHA.r*100).toFixed(2)}%<br>
@@ -8483,9 +8488,9 @@ PAGES.bestiary = function(){
     </div></div>
     <div class="fline"><span class="flabel">属性</span><div class="fchips">
       ${chip(EF.elem==='all','data-ee','all','全部')}
-      ${chip(EF.elem==='dream','data-ee','dream','梦魇')}
-      ${chip(EF.elem==='lightning','data-ee','lightning','雷电')}
       ${chip(EF.elem==='water','data-ee','water','水冰')}
+      ${chip(EF.elem==='lightning','data-ee','lightning','雷电')}
+      ${chip(EF.elem==='dream','data-ee','dream','梦魇')}
     </div></div>
     <div class="fcount">显示 ${list.length} / ${all.length} 种敌人</div>
   </div>
@@ -8896,13 +8901,13 @@ PAGES.guide = function(){
   <div class="card">
     <h2>💰 经济</h2>
     <p class="small mt8">开局 260 金币起（层数越深金币越多，每深一层 +25）。答对题目、清波都会进账；答错扣 2 金币 + 连对清零。金币<b>只在局内造塔、升塔</b>用，打完不带走。</p>
-    <p class="small mt8">${isMinorMode()?'<b>点券可以直接抽卡、买商城物品</b>。养成素材统一用「万象宝石」，经验卷轴喂英雄等级，碎片喂技能。':'<b>点券只有两个去处：商城购物、抽卡</b>，不再直接喂养成。局外养成各走各的材料：经验卷轴喂英雄历练等级、碎片喂技能、木材 + 矿石喂城墙与阶位突破、木材 + 属性结晶喂每 20 级的突破。'}</p>
+    <p class="small mt8">${isMinorMode()?'<b>点券可以直接招募、买商城物品</b>。养成素材统一用「万象宝石」，经验卷轴喂英雄等级，碎片喂技能。':'<b>点券只有两个去处：商城购物、招募</b>，不再直接喂养成。局外养成各走各的材料：经验卷轴喂英雄历练等级、碎片喂技能、木材 + 矿石喂城墙与阶位突破、木材 + 属性结晶喂每 20 级的突破。'}</p>
   </div>
   ${isMinorMode()?`<div class="card">
-    <h2>抽卡：点券直接抽</h2>
+    <h2>招募：点券直接招</h2>
     <p class="small mt8">所有英雄在同一个池子里，限定英雄概率比普通五星更低；五星 80 抽保底，十连必有四星。打通新关卡还会随机送一张英雄卡。</p>
   </div>`:`<div class="card">
-    <h2>抽卡：啤酒抽普通 · 红酒抽限定</h2>
+    <h2>招募：啤酒招普通 · 红酒招限定</h2>
     <p class="small mt8"><b>啤酒</b>（普通券）：常规池、特邀池通用，单抽 1 瓶、十连 9 瓶。</p>
     <p class="small mt8"><b>红酒</b>（限定券）：六个限定分池，按周轮流开放——高斯（周一至周三）、折枝（周四至周五）、戏命师·妄（周六至周日）。单抽 1 瓶、十连 9 瓶，池子关着时按钮不可点。</p>
     <p class="small mt8">概率：SSR/UR 0.8%（出时 50% 为池内 UP，歪一次下次必中）· SR 5.1% · R 60% · 碎片 30%，其余为点券。第 74 抽起软保底、80 抽硬保底，每个池子单独记保底计数、跨周累计。</p>
@@ -9452,7 +9457,7 @@ PAGES.profile = function(){
     <div class="cdgrid">${main.map(profCellCard).join('')}</div>
     <div class="secttitle">英雄名片 <span class="accsmall">熟练度 10 级解锁 · 场景不含人物 · 只列已拥有</span></div>
     ${heroes.length ? `<div class="cdgrid">${heroes.map(profCellCard).join('')}</div>`
-      : `<div class="card small">还没有已获得的英雄。去商城抽卡，或者推层攒碎片。</div>`}`;
+      : `<div class="card small">还没有已获得的英雄。去商城招募，或者推层攒碎片。</div>`}`;
   } else if(PROF_TAB === 'ava'){
     const L = avaList();
     const G = (t, s2) => `<div class="secttitle">${t} <span class="accsmall">${s2}</span></div>`;
@@ -9463,7 +9468,7 @@ PAGES.profile = function(){
       + G('🔰 将军徽记','默认拥有') + cellOf('mark')
       + G('🏅 成就头像','推层 / 任务解锁') + cellOf('ach')
       + (g('hero').length ? G('🦸 英雄头像','抽到即自动解锁 · 只列已拥有') + cellOf('hero')
-        : G('🦸 英雄头像','抽到即自动解锁') + `<div class="card small">还没有英雄。去商城抽卡，或者推层攒碎片。</div>`);
+        : G('🦸 英雄头像','抽到即自动解锁') + `<div class="card small">还没有英雄。去商城招募，或者推层攒碎片。</div>`);
   } else {
     body = `<div class="card small">头像框会套在头像外面，账户页和首页都会显示。</div>
     <div class="frcellgrid">${FRAMES.map(f=>{
@@ -9672,7 +9677,7 @@ PAGES.account = function(){
   </div>
   <div class="card">
     <div style="font-weight:800;font-size:14px">🔊 音效</div>
-    <div class="small mt8" style="color:#8b7a62;line-height:1.7">答题对错、开火、破城、抽卡都有声音，全部现场合成，不占游戏体积。觉得吵可以关掉。</div>
+    <div class="small mt8" style="color:#8b7a62;line-height:1.7">答题对错、开火、破城、招募都有声音，全部现场合成，不占游戏体积。觉得吵可以关掉。</div>
     <div class="row mt8">
       <button class="btn" style="flex:1" id="sfxToggle">音效：开</button>
       <button class="btn secondary" style="flex:1" id="sfxS">小</button>
@@ -10012,8 +10017,23 @@ const MINE_SPOTS = [
   {nm:'铁矿脉', ic:'⛏️', ms:90*60000,  out:{iron:8},    desc:'90 分钟 · 铁矿'},
   {nm:'秘银洞', ic:'💠', ms:120*60000, out:{mithril:2}, desc:'120 分钟 · 秘银'},
 ];
-const LIGHT_CONES = {"lc_green_chinese":{"nm":"言筌·微光","ic":"📖","fate":"chinese","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_chinese":{"nm":"言筌·残响","ic":"📖","fate":"chinese","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_chinese":{"nm":"言筌·仪轨","ic":"📖","fate":"chinese","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_chinese":{"nm":"言筌·冕光","ic":"📖","fate":"chinese","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"言筌命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_math":{"nm":"推演·微光","ic":"🔢","fate":"math","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_math":{"nm":"推演·残响","ic":"🔢","fate":"math","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_math":{"nm":"推演·仪轨","ic":"🔢","fate":"math","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_math":{"nm":"推演·冕光","ic":"🔢","fate":"math","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"推演命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_english":{"nm":"诵译·微光","ic":"🔤","fate":"english","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_english":{"nm":"诵译·残响","ic":"🔤","fate":"english","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_english":{"nm":"诵译·仪轨","ic":"🔤","fate":"english","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_english":{"nm":"诵译·冕光","ic":"🔤","fate":"english","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"诵译命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_physics":{"nm":"格物·微光","ic":"🔬","fate":"physics","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_physics":{"nm":"格物·残响","ic":"🔬","fate":"physics","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_physics":{"nm":"格物·仪轨","ic":"🔬","fate":"physics","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_physics":{"nm":"格物·冕光","ic":"🔬","fate":"physics","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"格物命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_chem":{"nm":"化变·微光","ic":"⚗️","fate":"chem","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_chem":{"nm":"化变·残响","ic":"⚗️","fate":"chem","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_chem":{"nm":"化变·仪轨","ic":"⚗️","fate":"chem","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_chem":{"nm":"化变·冕光","ic":"⚗️","fate":"chem","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"化变命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_biology":{"nm":"生息·微光","ic":"🌿","fate":"biology","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_biology":{"nm":"生息·残响","ic":"🌿","fate":"biology","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_biology":{"nm":"生息·仪轨","ic":"🌿","fate":"biology","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_biology":{"nm":"生息·冕光","ic":"🌿","fate":"biology","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"生息命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_moral":{"nm":"道法·微光","ic":"⚖️","fate":"moral","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_moral":{"nm":"道法·残响","ic":"⚖️","fate":"moral","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_moral":{"nm":"道法·仪轨","ic":"⚖️","fate":"moral","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_moral":{"nm":"道法·冕光","ic":"⚖️","fate":"moral","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"道法命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_history":{"nm":"溯源·微光","ic":"🏺","fate":"history","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_history":{"nm":"溯源·残响","ic":"🏺","fate":"history","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_history":{"nm":"溯源·仪轨","ic":"🏺","fate":"history","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_history":{"nm":"溯源·冕光","ic":"🏺","fate":"history","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"溯源命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_geography":{"nm":"经纬·微光","ic":"🗺️","fate":"geography","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_geography":{"nm":"经纬·残响","ic":"🗺️","fate":"geography","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_geography":{"nm":"经纬·仪轨","ic":"🗺️","fate":"geography","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_geography":{"nm":"经纬·冕光","ic":"🗺️","fate":"geography","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"经纬命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_pe":{"nm":"意志·微光","ic":"🏃","fate":"pe","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_pe":{"nm":"意志·残响","ic":"🏃","fate":"pe","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_pe":{"nm":"意志·仪轨","ic":"🏃","fate":"pe","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_pe":{"nm":"意志·冕光","ic":"🏃","fate":"pe","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"意志命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_music":{"nm":"弦歌·微光","ic":"🎼","fate":"music","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_music":{"nm":"弦歌·残响","ic":"🎼","fate":"music","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_music":{"nm":"弦歌·仪轨","ic":"🎼","fate":"music","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_music":{"nm":"弦歌·冕光","ic":"🎼","fate":"music","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"弦歌命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_art":{"nm":"绘真·微光","ic":"🎨","fate":"art","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_art":{"nm":"绘真·残响","ic":"🎨","fate":"art","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_art":{"nm":"绘真·仪轨","ic":"🎨","fate":"art","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_art":{"nm":"绘真·冕光","ic":"🎨","fate":"art","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"绘真命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_green_info":{"nm":"构序·微光","ic":"💻","fate":"info","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%"},"lc_blue_info":{"nm":"构序·残响","ic":"💻","fate":"info","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%"},"lc_purple_info":{"nm":"构序·仪轨","ic":"💻","fate":"info","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%"},"lc_gold_info":{"nm":"构序·冕光","ic":"💻","fate":"info","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"构序命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%"},"lc_mermaid":{"nm":"美人鱼·生息契光","ic":"🧜‍♀️","fate":"biology","owner":"mermaid","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 美人鱼 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_dragon":{"nm":"远古魔龙·道法契光","ic":"🐉","fate":"moral","owner":"dragon","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 远古魔龙 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_poseidon":{"nm":"波塞冬·经纬契光","ic":"🔱","fate":"geography","owner":"poseidon","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 波塞冬 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_dracula":{"nm":"德古拉·道法契光","ic":"🧛","fate":"moral","owner":"dracula","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 德古拉 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_windwhisperer":{"nm":"风语者·经纬契光","ic":"🌪️","fate":"geography","owner":"windwhisperer","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 风语者 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_cowboy":{"nm":"西部牛仔·意志契光","ic":"🤠","fate":"pe","owner":"cowboy","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 西部牛仔 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_meteor":{"nm":"陨星·经纬契光","ic":"☄️","fate":"geography","owner":"meteor","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 陨星 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_raphael":{"nm":"拉斐尔·道法契光","ic":"👼","fate":"moral","owner":"raphael","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 拉斐尔 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_wan":{"nm":"戏命师·妄·绘真契光","ic":"🃏","fate":"art","owner":"wan","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 戏命师·妄 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_zhezhi":{"nm":"折枝·言筌契光","ic":"🌸","fate":"chinese","owner":"zhezhi","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 折枝 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_suiren":{"nm":"燧人·溯源契光","ic":"🪔","fate":"history","owner":"suiren","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 燧人 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_xuenv":{"nm":"冰雪女皇·生息契光","ic":"🧊","fate":"biology","owner":"xuenv","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 冰雪女皇 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_shenghen":{"nm":"圣痕骑士·道法契光","ic":"⚜️","fate":"moral","owner":"shenghen","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 圣痕骑士 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_swordsman":{"nm":"夜明·意志契光","ic":"🗡️","fate":"pe","owner":"swordsman","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 夜明 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_archimedes":{"nm":"高斯·推演契光","ic":"📐","fate":"math","owner":"archimedes","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 高斯 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_qin":{"nm":"琴音·弦歌契光","ic":"🎼","fate":"music","owner":"qin","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 琴音 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_bell":{"nm":"北境铃音·弦歌契光","ic":"🔔","fate":"music","owner":"bell","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 北境铃音 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_ecko":{"nm":"厄科·弦歌契光","ic":"🌟","fate":"music","owner":"ecko","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 厄科 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_bamboo":{"nm":"青竹·推演契光","ic":"🎋","fate":"math","owner":"bamboo","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 青竹 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_luban":{"nm":"鲁班·格物契光","ic":"⚙️","fate":"physics","owner":"luban","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 鲁班 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_lumiere":{"nm":"卢米埃尔·绘真契光","ic":"🎞️","fate":"art","owner":"lumiere","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 卢米埃尔 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_palasha":{"nm":"帕拉莎·绘真契光","ic":"🩸","fate":"art","owner":"palasha","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 帕拉莎 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_michael":{"nm":"米迦勒·道法契光","ic":"🛡️","fate":"moral","owner":"michael","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 米迦勒 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_hypatia":{"nm":"希帕蒂娅·推演契光","ic":"📐","fate":"math","owner":"hypatia","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 希帕蒂娅 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_nightwake":{"nm":"夜未眠·生息契光","ic":"🌙","fate":"biology","owner":"nightwake","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 夜未眠 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_hengji":{"nm":"衡玑·经纬契光","ic":"🔭","fate":"geography","owner":"hengji","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 衡玑 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_dagululu":{"nm":"达古琉璐·经纬契光","ic":"🐙","fate":"geography","owner":"dagululu","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 达古琉璐 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_xingdou":{"nm":"星斗·经纬契光","ic":"✨","fate":"geography","owner":"xingdou","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 星斗 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_qingdeng":{"nm":"青灯夫人·化变契光","ic":"🏮","fate":"chem","owner":"qingdeng","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 青灯夫人 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_feixian":{"nm":"绯弦·弦歌契光","ic":"🎻","fate":"music","owner":"feixian","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 绯弦 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_baihe":{"nm":"白鹤·绘真契光","ic":"🕊️","fate":"art","owner":"baihe","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 白鹤 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_libai":{"nm":"诗仙·李白·言筌契光","ic":"🍶","fate":"chinese","owner":"libai","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 诗仙·李白 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_longjun":{"nm":"圣龙君·道法契光","ic":"🐉","fate":"moral","owner":"longjun","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 圣龙君 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"},"lc_canglong":{"nm":"苍龙君·道法契光","ic":"🐲","fate":"moral","owner":"canglong","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 苍龙君 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4%；同命运其他英雄不可装备。"}};
+const LIGHT_CONES = {"lc_green_chinese":{"nm":"言筌·微光","ic":"📖","fate":"chinese","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_chinese":{"nm":"言筌·残响","ic":"📖","fate":"chinese","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_chinese":{"nm":"言筌·仪轨","ic":"📖","fate":"chinese","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_chinese":{"nm":"言筌·冕光","ic":"📖","fate":"chinese","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"言筌命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_math":{"nm":"推演·微光","ic":"🔢","fate":"math","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_math":{"nm":"推演·残响","ic":"🔢","fate":"math","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_math":{"nm":"推演·仪轨","ic":"🔢","fate":"math","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_math":{"nm":"推演·冕光","ic":"🔢","fate":"math","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"推演命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_english":{"nm":"诵译·微光","ic":"🔤","fate":"english","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_english":{"nm":"诵译·残响","ic":"🔤","fate":"english","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_english":{"nm":"诵译·仪轨","ic":"🔤","fate":"english","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_english":{"nm":"诵译·冕光","ic":"🔤","fate":"english","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"诵译命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_physics":{"nm":"格物·微光","ic":"🔬","fate":"physics","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_physics":{"nm":"格物·残响","ic":"🔬","fate":"physics","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_physics":{"nm":"格物·仪轨","ic":"🔬","fate":"physics","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_physics":{"nm":"格物·冕光","ic":"🔬","fate":"physics","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"格物命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_chem":{"nm":"化变·微光","ic":"⚗️","fate":"chem","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_chem":{"nm":"化变·残响","ic":"⚗️","fate":"chem","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_chem":{"nm":"化变·仪轨","ic":"⚗️","fate":"chem","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_chem":{"nm":"化变·冕光","ic":"⚗️","fate":"chem","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"化变命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_biology":{"nm":"生息·微光","ic":"🌿","fate":"biology","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_biology":{"nm":"生息·残响","ic":"🌿","fate":"biology","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_biology":{"nm":"生息·仪轨","ic":"🌿","fate":"biology","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_biology":{"nm":"生息·冕光","ic":"🌿","fate":"biology","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"生息命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_moral":{"nm":"道法·微光","ic":"⚖️","fate":"moral","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_moral":{"nm":"道法·残响","ic":"⚖️","fate":"moral","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_moral":{"nm":"道法·仪轨","ic":"⚖️","fate":"moral","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_moral":{"nm":"道法·冕光","ic":"⚖️","fate":"moral","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"道法命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_history":{"nm":"溯源·微光","ic":"🏺","fate":"history","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_history":{"nm":"溯源·残响","ic":"🏺","fate":"history","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_history":{"nm":"溯源·仪轨","ic":"🏺","fate":"history","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_history":{"nm":"溯源·冕光","ic":"🏺","fate":"history","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"溯源命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_geography":{"nm":"经纬·微光","ic":"🗺️","fate":"geography","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_geography":{"nm":"经纬·残响","ic":"🗺️","fate":"geography","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_geography":{"nm":"经纬·仪轨","ic":"🗺️","fate":"geography","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_geography":{"nm":"经纬·冕光","ic":"🗺️","fate":"geography","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"经纬命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_pe":{"nm":"意志·微光","ic":"🏃","fate":"pe","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_pe":{"nm":"意志·残响","ic":"🏃","fate":"pe","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_pe":{"nm":"意志·仪轨","ic":"🏃","fate":"pe","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_pe":{"nm":"意志·冕光","ic":"🏃","fate":"pe","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"意志命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_music":{"nm":"弦歌·微光","ic":"🎼","fate":"music","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_music":{"nm":"弦歌·残响","ic":"🎼","fate":"music","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_music":{"nm":"弦歌·仪轨","ic":"🎼","fate":"music","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_music":{"nm":"弦歌·冕光","ic":"🎼","fate":"music","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"弦歌命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_art":{"nm":"绘真·微光","ic":"🎨","fate":"art","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_art":{"nm":"绘真·残响","ic":"🎨","fate":"art","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_art":{"nm":"绘真·仪轨","ic":"🎨","fate":"art","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_art":{"nm":"绘真·冕光","ic":"🎨","fate":"art","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"绘真命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_green_info":{"nm":"构序·微光","ic":"💻","fate":"info","owner":null,"rar":"green","atk":0.06,"crit":0,"critDmg":0,"cd":0,"desc":"攻击 +6%","dmgMul":0.08},"lc_blue_info":{"nm":"构序·残响","ic":"💻","fate":"info","owner":null,"rar":"blue","atk":0.1,"crit":0.02,"critDmg":0,"cd":0,"desc":"攻击 +10% · 暴击 +2%","dmgMul":0.08},"lc_purple_info":{"nm":"构序·仪轨","ic":"💻","fate":"info","owner":null,"rar":"purple","atk":0.14,"crit":0.04,"critDmg":0.1,"cd":0,"desc":"攻击 +14% · 暴击 +4% · 暴伤 +10%","dmgMul":0.08},"lc_gold_info":{"nm":"构序·冕光","ic":"💻","fate":"info","owner":null,"rar":"gold","atk":0.18,"crit":0.06,"critDmg":0.16,"cd":0,"desc":"构序命运通用契印：攻击 +18% · 暴击 +6% · 暴伤 +16%","dmgMul":0.08},"lc_mermaid":{"nm":"美人鱼·生息契光","ic":"🧜‍♀️","fate":"biology","owner":"mermaid","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 美人鱼 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_dragon":{"nm":"远古魔龙·道法契光","ic":"🐉","fate":"moral","owner":"dragon","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 远古魔龙 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_poseidon":{"nm":"波塞冬·经纬契光","ic":"🔱","fate":"geography","owner":"poseidon","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 波塞冬 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_dracula":{"nm":"德古拉·道法契光","ic":"🧛","fate":"moral","owner":"dracula","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 德古拉 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_windwhisperer":{"nm":"风语者·经纬契光","ic":"🌪️","fate":"geography","owner":"windwhisperer","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 风语者 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_cowboy":{"nm":"西部牛仔·意志契光","ic":"🤠","fate":"pe","owner":"cowboy","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 西部牛仔 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_meteor":{"nm":"陨星·经纬契光","ic":"☄️","fate":"geography","owner":"meteor","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 陨星 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_raphael":{"nm":"拉斐尔·道法契光","ic":"👼","fate":"moral","owner":"raphael","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 拉斐尔 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_wan":{"nm":"戏命师·妄·绘真契光","ic":"🃏","fate":"art","owner":"wan","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 妄 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_zhezhi":{"nm":"折枝·言筌契光","ic":"🌸","fate":"chinese","owner":"zhezhi","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 折枝 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_suiren":{"nm":"燧人·溯源契光","ic":"🪔","fate":"history","owner":"suiren","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 燧人 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_xuenv":{"nm":"冰雪女皇·生息契光","ic":"🧊","fate":"biology","owner":"xuenv","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 凯瑟琳（冰之女皇） 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_shenghen":{"nm":"圣痕骑士·道法契光","ic":"⚜️","fate":"moral","owner":"shenghen","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 圣痕骑士 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_swordsman":{"nm":"夜明·意志契光","ic":"🗡️","fate":"pe","owner":"swordsman","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 夜明 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_archimedes":{"nm":"高斯·推演契光","ic":"📐","fate":"math","owner":"archimedes","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 阿基米德 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_qin":{"nm":"琴音·弦歌契光","ic":"🎼","fate":"music","owner":"qin","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 琴音 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_bell":{"nm":"北境铃音·弦歌契光","ic":"🔔","fate":"music","owner":"bell","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 北境铃音 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_ecko":{"nm":"厄科·弦歌契光","ic":"🌟","fate":"music","owner":"ecko","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 厄科 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_bamboo":{"nm":"青竹·推演契光","ic":"🎋","fate":"math","owner":"bamboo","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 青竹 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_luban":{"nm":"鲁班·格物契光","ic":"⚙️","fate":"physics","owner":"luban","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 鲁班 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_lumiere":{"nm":"卢米埃尔·绘真契光","ic":"🎞️","fate":"art","owner":"lumiere","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 卢米埃尔 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_palasha":{"nm":"帕拉莎·绘真契光","ic":"🩸","fate":"art","owner":"palasha","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 帕拉莎 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_michael":{"nm":"米迦勒·道法契光","ic":"🛡️","fate":"moral","owner":"michael","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 米迦勒 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_hypatia":{"nm":"希帕蒂娅·推演契光","ic":"📐","fate":"math","owner":"hypatia","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 希帕蒂娅 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_nightwake":{"nm":"夜未眠·生息契光","ic":"🌙","fate":"biology","owner":"nightwake","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 夜未眠 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_hengji":{"nm":"衡玑·经纬契光","ic":"🔭","fate":"geography","owner":"hengji","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 衡玑 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_dagululu":{"nm":"达古琉璐·经纬契光","ic":"🐙","fate":"geography","owner":"dagululu","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 达古琉璐 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_xingdou":{"nm":"星斗·经纬契光","ic":"✨","fate":"geography","owner":"xingdou","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 星斗 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_qingdeng":{"nm":"青灯夫人·化变契光","ic":"🏮","fate":"chem","owner":"qingdeng","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 青灯夫人 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_feixian":{"nm":"绯弦·弦歌契光","ic":"🎻","fate":"music","owner":"feixian","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 绯弦 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_baihe":{"nm":"白鹤·绘真契光","ic":"🕊️","fate":"art","owner":"baihe","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 白鹤 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_libai":{"nm":"诗仙·李白·言筌契光","ic":"🍶","fate":"chinese","owner":"libai","rar":"gold","atk":0.24,"crit":0.1,"critDmg":0.28,"cd":0.05,"desc":"专属契印（仅李白装备）：攻击 +24% · 暴击 +10% · 暴伤 +28% · 冷却 -5% · 伤害提高 18%；被动：对生命高于 70% 的敌人伤害再 +15%。","dmgMul":0.18,"passive":"被动：对生命比例高于 70% 的敌人，造成的伤害再提高 15%。","vsHighHp":0.15,"img":"art/928.webp"},"lc_longjun":{"nm":"圣龙君·道法契光","ic":"🐉","fate":"moral","owner":"longjun","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 圣龙君 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"},"lc_canglong":{"nm":"苍龙君·道法契光","ic":"🐲","fate":"moral","owner":"canglong","rar":"gold","atk":0.22,"crit":0.08,"critDmg":0.22,"cd":0.04,"desc":"专属契印：仅 苍龙君 装备可发挥全力。攻击 +22% · 暴击 +8% · 暴伤 +22% · 冷却 -4% · 伤害提高 12%；同命运其他英雄不可装备。","dmgMul":0.12,"passive":"被动：造成的伤害提高 12%。"}};
 /* ---------- 契印铭刻（武器池） ---------- */
+/* 占位专属契印：尚无绘图与定制效果的英雄，先用空白卡 + 文字占位，后续逐英雄替换 */
+(function(){
+  const owned=new Set(Object.values(LIGHT_CONES).filter(c=>c.owner).map(c=>c.owner));
+  (typeof HEROES!=='undefined'?HEROES:[]).forEach(h=>{
+    if(owned.has(h.id)) return;
+    const rar = h.star===5?'gold':h.star===4?'purple':'blue';
+    LIGHT_CONES['lc_'+h.id] = {
+      nm: h.name+' · 专属契印', ic:'🎴', fate:h.fate, owner:h.id, rar:rar,
+      atk:0.12, crit:0.04, critDmg:0.10, cd:0.02, dmgMul:0.10,
+      placeholder:true,
+      passive:'被动：专属效果待实装。',
+      desc:'占位契印（待实装）：攻击 +12% · 暴击 +4% · 暴伤 +10% · 冷却 -2% · 伤害提高 10%；专属被动效果后续补充。'
+    };
+  });
+})();
 const CONE_GACHA = {gold:0.016, purple:0.055, blue:0.209, green:0.720, goldHard:80, goldSoft:65, softStep:0.05, up:0.5, upGuard:2, purplePity:10};
 function coneInit(){
   if(!Array.isArray(D.lightCones)) D.lightCones=[];
@@ -10026,6 +10046,7 @@ function coneInit(){
 function coneByUid(u){ return (D.lightCones||[]).find(c=>c.u===u)||null; }
 function coneOfHero(hid){ const u=(D.equipCone||{})[hid]; const c=coneByUid(u); return c?LIGHT_CONES[c.def]:null; }
 function coneStat(hid,k){ const c=coneOfHero(hid); return (c&&typeof c[k]==='number')?c[k]:0; }
+function coneDmgMul(hid){ const c=coneOfHero(hid); return (c&&typeof c.dmgMul==='number')?c.dmgMul:0; }
 function coneRarityOf(rar){ return ({gold:'金',purple:'紫',blue:'蓝',green:'绿'})[rar]||rar; }
 function canEquipCone(hid, def){
   const h=HERO_MAP[hid]; if(!h||!def) return {ok:false, why:'无效契印'};
@@ -10065,8 +10086,8 @@ function rollConeOnce(d){
   if(roll<goldP){
     d.conePity=0; d.conePurple=0;
     const owned=new Set(d.heroes||[]);
-    const specIds=Object.keys(LIGHT_CONES).filter(k=>LIGHT_CONES[k].owner && owned.has(LIGHT_CONES[k].owner));
-    const generic=Object.keys(LIGHT_CONES).filter(k=>LIGHT_CONES[k].rar==='gold' && !LIGHT_CONES[k].owner);
+    const specIds=Object.keys(LIGHT_CONES).filter(k=>!LIGHT_CONES[k].placeholder && LIGHT_CONES[k].owner && owned.has(LIGHT_CONES[k].owner));
+    const generic=Object.keys(LIGHT_CONES).filter(k=>!LIGHT_CONES[k].placeholder && LIGHT_CONES[k].rar==='gold' && !LIGHT_CONES[k].owner);
     let defKey; const upPity=d.conePityUp||0;
     if(specIds.length && (upPity>=CONE_GACHA.upGuard || Math.random()<CONE_GACHA.up)){
       defKey=specIds[Math.floor(Math.random()*specIds.length)]; d.conePityUp=0;
@@ -10078,14 +10099,14 @@ function rollConeOnce(d){
   }
   if(roll<goldP+CONE_GACHA.purple || d.conePurple>=CONE_GACHA.purplePity){
     d.conePurple=0;
-    const pool=Object.keys(LIGHT_CONES).filter(k=>LIGHT_CONES[k].rar==='purple');
+    const pool=Object.keys(LIGHT_CONES).filter(k=>!LIGHT_CONES[k].placeholder && LIGHT_CONES[k].rar==='purple');
     return grantCone(d, pool[Math.floor(Math.random()*pool.length)]);
   }
   if(roll<goldP+CONE_GACHA.purple+CONE_GACHA.blue){
-    const pool=Object.keys(LIGHT_CONES).filter(k=>LIGHT_CONES[k].rar==='blue');
+    const pool=Object.keys(LIGHT_CONES).filter(k=>!LIGHT_CONES[k].placeholder && LIGHT_CONES[k].rar==='blue');
     return grantCone(d, pool[Math.floor(Math.random()*pool.length)]);
   }
-  const pool=Object.keys(LIGHT_CONES).filter(k=>LIGHT_CONES[k].rar==='green');
+  const pool=Object.keys(LIGHT_CONES).filter(k=>!LIGHT_CONES[k].placeholder && LIGHT_CONES[k].rar==='green');
   return grantCone(d, pool[Math.floor(Math.random()*pool.length)]);
 }
 function rollCone(d, times){
@@ -10182,7 +10203,7 @@ function equipTo(hid, u){
 }
 function pickHero(title, cb){
   const owned = (D.heroes||[]).slice();
-  if(!owned.length){ toast('还没有英雄，先去商城抽卡'); return; }
+  if(!owned.length){ toast('还没有英雄，先去商城招募'); return; }
   modal(`<h2>${title||'选一位英雄'}</h2>
   <div class="hpick">${owned.map(id=>{
     const h = HERO_MAP[id]; if(!h) return '';
@@ -10950,6 +10971,10 @@ function hitEnemy(m, amount, element, src){
   if(m.starMarkUntil && B.time < m.starMarkUntil) d *= 1 + (m.starMarkAmp||0)/100;  // 星斗·星标
   if(m.weakenUntil && B.time < m.weakenUntil) d *= 0.85;                            // 拓印家·削弱
   d *= (typeof teamElemMul==='function') ? teamElemMul(element) : 1;                 // 全队属性增伤（新角色被动）
+  const _coneHero = (B && B._curH && B._curH.id) || (typeof src==='string' && HERO_MAP[src] && src) || (B && B.team && B.team[0]);
+  const _coneDef = coneOfHero(_coneHero);
+  d *= 1 + coneDmgMul(_coneHero);                                                    // 契印独立增伤乘区
+  if(_coneDef && _coneDef.vsHighHp && m.maxHp>0 && m.hp/m.maxHp>0.7) d *= 1 + _coneDef.vsHighHp;  // 专属条件被动：对高血敌人
   const _atkEls = (skillDmg && B && B._curH) ? elemListOf(B._curH).map(normElem) : [normElem(element)];
   d *= (typeof elemCounterMul==='function') ? elemCounterMul(_atkEls, normElem(m.def && m.def.element)) : 1;   // 双属性克制（攻方取最优）
   if(m.circleUntil && B.time < m.circleUntil && element==='nature') d *= 1 + (m.circlePct||40)/100;  // 祖冲之·割圆
@@ -12348,14 +12373,14 @@ function updateBattle(dt, now){
         let d = dmg; if(crit && i===0) d*=1.5;
         if(mark) targets[i].marked = true;
         addShot(t, targets[i], 'bolt');
-        hitEnemy(targets[i], d, meta.element);
+        hitEnemy(targets[i], d, meta.element, t.heroId);
       }
     } else if(t.type==='cannon'){
       if(t.level>=1) dmg*=1.1;
       if(t.level>=2) dmg*=1.2;
       if(t.level>=3) dmg*=1.4*(1+towerSpecBoost(t.type));
       if(targets[0]) addShot(t, targets[0], 'shell');
-      targets.forEach(m=>hitEnemy(m, dmg, meta.element));
+      targets.forEach(m=>hitEnemy(m, dmg, meta.element, t.heroId));
     } else if(t.type==='rune'){
       const inRange = B.monsters.filter(m=>m.alive && m.px!=null && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= CW*meta.range);
       if(inRange.length===0) return;
@@ -12363,7 +12388,7 @@ function updateBattle(dt, now){
       inRange.forEach(m=>{
         m.slowUntil = B.time + 1400;
         m.slowPct = Math.max(m.slowPct, (45 + (t.level-1)*6) * (1 + (t.level>=3 ? towerSpecBoost(t.type) : 0)));
-        hitEnemy(m, dmg*0.35, meta.element);
+        hitEnemy(m, dmg*0.35, meta.element, t.heroId);
       });
       B.floats.push({text:'❄ 束缚', absX:t.slot.x, absY:t.slot.y-0.06, life:0.7, color:'#4a9fe0'});
     } else {
@@ -12371,7 +12396,7 @@ function updateBattle(dt, now){
       addShot(t, m, 'slash');
       m.slowUntil = B.time + 900;
       m.slowPct = Math.max(m.slowPct, (40 + (t.level-1)*5) * (1 + (t.level>=3 ? towerSpecBoost(t.type) : 0)));
-      hitEnemy(m, dmg*0.5, meta.element);
+      hitEnemy(m, dmg*0.5, meta.element, t.heroId);
     }
   });
   // 波次结束判定
@@ -12710,7 +12735,7 @@ function renderModes(){
       <span class="tarrow">›</span>
     </button>
     <div class="card mt8">
-      <div class="small">推层给<b>经验卷轴、属性结晶、宝物、点券</b>。木材和各种矿石不在这里掉，去「家园」种田、派英雄挖矿；英雄碎片只在抽卡时出（抽到重复角色自动转同名碎片）。答对越多、撑得越久，掉得越多。</div>
+      <div class="small">推层给<b>经验卷轴、属性结晶、宝物、点券</b>。木材和各种矿石不在这里掉，去「家园」种田、派英雄挖矿；英雄碎片只在招募时出（抽到重复角色自动转同名碎片）。答对越多、撑得越久，掉得越多。</div>
     </div>
     ${endlessCard()}`;
   }
@@ -12956,7 +12981,7 @@ function renderPlayView(){
   <div class="card">
     <div style="font-weight:800;font-size:16px">🎯 素材关 · 经验卷轴 + 属性结晶</div>
     <div class="small mt8">四关分两类：知识点关出<b>经验卷轴</b>，诗词成语 / 口算 / 单词斩分别出<b>情感 / 理性 / 记忆结晶</b>。不计输赢、不掉城墙。</div>
-    <div class="small mt8" style="color:#8b8069">每关每天 2 次，第二天 0 点刷新 · 木材和矿石去「家园」种田挖矿 · 碎片只从抽卡和重复角色分解来</div>
+    <div class="small mt8" style="color:#8b8069">每关每天 2 次，第二天 0 点刷新 · 木材和矿石去「家园」种田挖矿 · 碎片只从招募和重复角色分解来</div>
   </div>
   <div class="secttitle mt8">经验卷轴关</div>
   ${PLAY_STAGES.filter(st=>st.grp==='scroll').map(playStageRow).join('')}
@@ -16323,7 +16348,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '15';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '16';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;

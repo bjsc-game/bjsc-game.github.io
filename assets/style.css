@@ -1114,6 +1114,8 @@ input:focus,select:focus{border-color:var(--green)}
 .skingrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
 .skcard{background:#FFFDF6;border:1.6px solid #E4D6B8;border-radius:14px;padding:8px;text-align:center}
 .skcard img{width:100%;height:110px;object-fit:contain;border-radius:10px;background:#F7EEDC}
+.cone-art{width:64px;height:88px;object-fit:cover;border-radius:10px;background:#F7EEDC}
+.modal h2 .cone-art{width:52px;height:70px;vertical-align:middle;margin-right:8px}
 .skcard b{display:block;font-size:12.5px;margin-top:6px;color:#4A3A22;line-height:1.3}
 .skcard .skbuff{font-size:10.5px;color:#3f8f5a;font-weight:800;margin-top:2px}
 .skcard .skprice{font-size:11px;color:#a07a3e;margin-top:3px;font-weight:700}
