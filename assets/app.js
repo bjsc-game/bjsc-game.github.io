@@ -319,7 +319,7 @@ const ITEMS=[
  {id:'17',key:'rename',name:'改名卡',kind:'道具',emoji:'📝',desc:'在账户信息页改一次昵称。商城可买，任务和班级邮件也会送。'},
  {id:'18',key:'feed',  name:'宠物食粮',kind:'道具',emoji:'🥣',desc:'家园的农田和动物栏产出。喂宠物能加吃饱，也能买动物。'},
  {id:'22',key:'crystal',name:'契印晶石',kind:'道具',emoji:'🔮',desc:'契印铭刻池专用：单抽 1 枚，十连 9 枚。点券在王城商城购买，每周上限与啤酒相同。'},
- {id:'23',key:'gemstone',name:'万象宝石',kind:'材料',emoji:'💠',desc:'未成年模式的万能养成素材：木材、矿石、结晶都用它替代；推层、家园、错题和商城购买都能拿到。'},
+ {id:'23',key:'gemstone',name:'万能素材',kind:'材料',emoji:'🔷',desc:'未成年模式的万能养成素材：木材、矿石、结晶都用它替代；推层、家园、错题和商城购买都能拿到。'},
 ];
 const ITEM_BY_KEY=Object.fromEntries(ITEMS.map(i=>[i.key,i]));
 const WALL_MAX=10, BREAK_MAX=5;
@@ -545,7 +545,7 @@ function heroAtkOf(h){
   return Math.round((h.baseAtk||0)*(1 + 0.06*brk + passiveAtk + (wpn ? (wpn.atk||0) : 0) + coneAtk + skinB) * echoMulFor(h) * (B && B.entryAtkMul ? B.entryAtkMul : 1));   // 同属性回响 + 入场技开局加成
 }
 function mats(){ D.mats = D.mats || {}; return D.mats; }
-/* 未成年模式：木材/矿石/结晶统一折算为「万象宝石」，成年模式保留原素材分类 */
+/* 未成年模式：木材/矿石/结晶统一折算为「万能素材」，成年模式保留原素材分类 */
 const UNIFY_MATS=['wood','stone','iron','copper','mithril','cryE','cryR','cryM'];
 function unifyMat(k){ if(isMinorMode && isMinorMode() && UNIFY_MATS.includes(k)) return 'gemstone'; return k; }
 function matHave(k){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem') return D.gems; return m[k]||0; }
@@ -3275,7 +3275,7 @@ function sanitizeSave(raw){
     if(!d.flags || typeof d.flags!=='object') d.flags={};
     d.flags.ruibaoPending = true;
   }
-  /* 未成年模式：旧木材/矿石/结晶统一折算为万象宝石，清空旧分类 */
+  /* 未成年模式：旧木材/矿石/结晶统一折算为万能素材，清空旧分类 */
   if(d.ageMode==='minor' && d.mats && typeof d.mats==='object'){
     let g=0;
     UNIFY_MATS.forEach(k=>{ g+=(d.mats[k]||0); delete d.mats[k]; });
@@ -3847,7 +3847,7 @@ function pickQuestion(d){
 const app = document.getElementById('app');
 let D = null; // 当前存档数据
 const PAGES = {};
-let LOGI_TAB = 'team';
+let LOGI_TAB = 'heroes';
 const TEAM_PRESET_MAX = 10;   // 常用编队方案上限
 const TEAM_MAX = 5;            // 出战英雄上限（高难关卡可能限制携带数量）
 function teamsInit(d){
@@ -3875,11 +3875,11 @@ function syncCurrentPreset(){
   ts[mi].team = (D.team||[]).slice(0,TEAM_MAX);
 }
 function logiTabs(active){
-  const T = [['team','🛡️ 编队'],['fort','🏰 防御工事'],['bag','🎒 背包道具']];
+  const T = [['heroes','🦸 英雄'],['bag','🎒 背包道具']];
   return `<div class="logitabs">${T.map(([k,nm])=>`<button class="ltab ${k===active?'on':''}" data-logi="${k}">${nm}</button>`).join('')}</div>`;
 }
 function bindLogiTabs(){
-  document.querySelectorAll('[data-logi]').forEach(b=>b.onclick=()=>{ LOGI_TAB = b.dataset.logi; go(LOGI_TAB); });
+  document.querySelectorAll('[data-logi]').forEach(b=>b.onclick=()=>{ LOGI_TAB = b.dataset.logi; HERO_CODEX_VIEW=false; go(LOGI_TAB); });
 }
 function mountLogiTabs(pageId, active){
   const pg = document.getElementById(pageId);
@@ -3891,7 +3891,7 @@ function mountLogiTabs(pageId, active){
 const NAV_STACK=[];
 let NAV_CURRENT='home';
 const NAV_ROOTS=['home','saves'];
-const LOGI_PAGES=['team','fort','bag'];   // 后勤整备组：编队/防御工事/背包之间互切不产生多级返回栈
+const LOGI_PAGES=['heroes','bag'];   // 后勤整备组：英雄/背包之间互切不产生多级返回栈
 /* 图片空闲预载：去重后用 Image() 提前拉取，进关键界面时不再等大图 */
 var __artPrefetched = {};
 function prefetchArt(urls){
@@ -4948,7 +4948,7 @@ const CHECKIN_DAILY=[
   {gem:60,  cryM:2},             // 周五
   {gem:80,  scroll:4, cryM:1},  // 周六
 ];
-const CHECKIN_EMOJI={gem:'💎',beer:'🍺',wine:'🍾',tea:'🍵',scroll:'📜',sweep:'🎫',wood:'🪵',stone:'🪨',iron:'⛓️',copper:'🟠',mithril:'💠',cryE:'💗',cryR:'🔷',cryM:'🟣',feed:'🥣'};
+const CHECKIN_EMOJI={gem:'💎',beer:'🍺',wine:'🍾',tea:'🍵',scroll:'📜',sweep:'🎫',wood:'🪵',stone:'🪨',iron:'⛓️',copper:'🟠',mithril:'💠',cryE:'💗',cryR:'🔷',cryM:'🟣',feed:'🥣',gemstone:'🔷'};
 const CHECKIN_ACT=[
   {date:'2026-12-24', kind:'hero', id:'ruibao',       title:'新英雄 · 瑞宝',       sub:'签到即送黑猫看板娘'},
   {date:'2026-12-25', kind:'skin', id:'ruibao_xmas',  title:'瑞宝皮肤 · 冬夜暖喵', sub:'圣诞换装 · 明日预告'},
@@ -6127,7 +6127,7 @@ PAGES.fort = function(){
       <div class="treezoom"><button class="tzbtn" data-tz="-">－</button><button class="tzbtn" data-tz="0">复位</button><button class="tzbtn" data-tz="+">＋</button></div>
     </div>
   </div>
-  <p class="small fortnote" style="color:#8b8069;margin:2px 2px 14px">${isMinorMode()?'城墙吃万象宝石，不花点券':'城墙吃木材和石矿，不花点券'}；不点「解锁专精」的话，塔最高只能到 3 级（专精 II）。</p>`;
+  <p class="small fortnote" style="color:#8b8069;margin:2px 2px 14px">${isMinorMode()?'城墙吃万能素材，不花点券':'城墙吃木材和石矿，不花点券'}；不点「解锁专精」的话，塔最高只能到 3 级（专精 II）。</p>`;
 
   document.querySelectorAll('[data-ttab]').forEach(b=>b.onclick=()=>{ FORT_TAB = b.dataset.ttab; FORT_PAN = null; PAGES.fort(); });
 
@@ -6546,9 +6546,9 @@ const PET_QUESTIONS = [
   {q:'怎么获得新英雄？', a:'去「王城商城」的招募池，用点券单抽或十连；另外每打通一层新关卡，也会随机送你一张英雄卡。', go:['商城','shop']},
   {q:'怎么看我有多少碎片？', a:'打开任意一位英雄的详情页，上面就能看到这位英雄的碎片数量；碎片攒够了可以用来升级他的技能。', go:['英雄','heroes']},
   {q:'怎么打开背包？', a:'回到首页，点「背包」按钮，里面能看到你拥有的道具、材料和经验卷轴。', go:['背包','bag']},
-  {q:'怎么升级英雄？', a:'进英雄详情页，用经验卷轴点「升级」，每到一定等级要突破一次；技能强度在「技能加点」页用碎片提升。', go:['英雄','heroes']},
+  {q:'怎么升级英雄？', a:'进英雄详情页，用经验卷轴点「历练养成」升级，每到一定等级要突破一次；技能强度在详情页「技能」栏用碎片提升。', go:['英雄','heroes']},
   {q:'战斗里我要做什么？', a:'守住城主要靠答题：答对一题，全场机关火力全开、一起打敌人；不答题或者答错，机关就会熄火，很快就守不住啦。', go:null},
-  {q:'材料不够了怎么办？', a:'打通新关卡、做错题整理和日常任务都能拿到材料；实在不够，也可以去商城用点券买万象宝石。', go:['商城','shop']},
+  {q:'材料不够了怎么办？', a:'打通新关卡、做错题整理和日常任务都能拿到材料；实在不够，也可以去商城用点券买万能素材。', go:['商城','shop']},
   {q:'怎么给英雄换外观？', a:'先去商城买到皮肤，再打开这位英雄的详情页，在「英雄衣橱」里点想穿的那套就行，换好立绘和战斗里都会跟着变。', go:['英雄','heroes']}
 ];
 function petAskModal(){
@@ -6565,7 +6565,7 @@ function petAskModal(){
     const box=document.getElementById('paqAns');
     if(!box) return;
     box.innerHTML=`<div class="card mt8" style="border-left:3px solid #7fb6e8"><p class="small">${it.a}</p>${it.go?`<button class="btn orange mt8" data-paqgo="${it.go[1]}" style="width:100%">去${it.go[0]}</button>`:''}</div>`;
-    box.querySelectorAll('[data-paqgo]').forEach(g=>g.onclick=()=>{ closeModal(); go(g.dataset.paqgo); });
+    box.querySelectorAll('[data-paqgo]').forEach(g=>g.onclick=()=>{ closeModal(); HERO_CODEX_VIEW=false; go(g.dataset.paqgo); });
   });
 }
 document.addEventListener('click', e=>{
@@ -6629,7 +6629,7 @@ PAGES.home = function(){
   const gotT = Object.keys(D.treasures||{}).length;
   const unWrong = (Array.isArray(D.wrongBook)?D.wrongBook:[]).filter(x=>!x.mastered).length;
   const tiles = [
-    ['logi','🧰','后勤整备', (()=>{ try{ const t=teamsInit(); const n=(t[D.teamMain||0].team||[]).length; return `编队 ${n} 人 · 城墙 Lv.${D.wallLv||1} · 背包道具`; }catch(e){ return '编队 · 防御工事 · 背包'; } })(),'purple'],
+    ['logi','🧰','后勤整备', (()=>{ try{ const t=teamsInit(); const n=(t[D.teamMain||0].team||[]).length; return `编队 ${n} 人 · 背包道具`; }catch(e){ return '英雄 · 背包道具'; } })(),'purple'],
     ['quests','📋','任务与邮件', (()=>{ const n=(typeof taskTotalClaimable==='function'?taskTotalClaimable():0)+(typeof mailPending==='function'?mailPending():0); return n? `有 ${n} 份奖励可领` : '新手任务 · 每日 · 活动 · 班级邮件'; })(),'purple'],
     ['checkin','🎁','每日签到', checkinTileSub(), 'orange'],
     ['hs','🌾','家园', (()=>{ try{ const n=hsReadyCount(); return `🪙 ${hsCoin()} · ${n? n+' 块地可摘':'可在长'}`; }catch(e){ return '开新田 · 耕种 · 牧场'; } })(),'green'],
@@ -6680,7 +6680,7 @@ PAGES.home = function(){
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
     if(b.dataset.go==='checkin'){ openCheckin(); return; }
     let pg=b.dataset.go;
-    if(pg==='logi') pg=LOGI_TAB||'team';   // 后勤整备直达当前子页，不经中转页污染返回栈
+    if(pg==='logi'){ pg=LOGI_TAB||'heroes'; HERO_CODEX_VIEW=false; }   // 后勤整备直达当前子页，不经中转页污染返回栈
     go(pg);
   });
   bindPet();
@@ -6807,7 +6807,7 @@ function codexTabs(active){
 }
 document.addEventListener('click', e=>{
   const b = e.target && e.target.closest ? e.target.closest('[data-cx]') : null;
-  if(b) go(b.dataset.cx);
+  if(b){ if(b.dataset.cx==='heroes') HERO_CODEX_VIEW=true; go(b.dataset.cx); }
 });
 PAGES.codex = function(){
   renderTop('图鉴收藏', true);
@@ -7018,7 +7018,7 @@ function getUnitList(q){
   }catch(e){ return []; }
 }
 
-PAGES.logi = function(){ const t=LOGI_TAB||'team'; NAV_CURRENT=t; showPage(t); };
+PAGES.logi = function(){ const t=LOGI_TAB||'heroes'; NAV_CURRENT=t; showPage(t); };
 
 /* ---------- 页面：编队 ---------- */
 let TEAM_FILTER = {q:'', elem:'all', rar:'all'};
@@ -7125,7 +7125,6 @@ PAGES.team = function(fromSetup){
         </div>
       </div>
       <div class="logi-quick">
-        <button class="pbtn" data-logi="fort">🏰 防御工事</button>
         <button class="pbtn" data-logi="bag">🎒 背包道具</button>
       </div>
     </div>
@@ -7243,7 +7242,7 @@ function buyLeftOf(b){
   const used = buyWeekMap()[b.k+'|'+b.n] || 0;
   return Math.max(0, b.wk - used);
 }
-/* 未成年模式：旧素材与啤酒红酒下架，统一用万象宝石；成年模式保持原购买列表 */
+/* 未成年模式：旧素材与啤酒红酒下架，统一用万能素材；成年模式保持原购买列表 */
 function shopBuyList(){
   if(isMinorMode()){
     const drop=new Set([...UNIFY_MATS,'beer','wine']);
@@ -7301,7 +7300,7 @@ const _shopRender = function(){
   if(SHOP_TAB==='cone'){ renderShopCone(tabBar); return; }
   if(SHOP_TAB==='buy'){
     document.getElementById('page_shop').innerHTML = tabBar + `
-    <div class="walletbar">${isMinorMode()?`<span class="witem"><em class="wn">${itemIc('23','💠')}万象宝石</em><b class="wv">${matHave('gemstone')}</b></span>`:`<span class="witem"><em class="wn">${itemIc('09','🍺')}啤酒</em><b class="wv">${matHave('beer')}</b></span><span class="witem"><em class="wn">${itemIc('10','🍾')}红酒</em><b class="wv">${matHave('wine')}</b></span><span class="witem"><em class="wn">${itemIc('22','🔮')}晶石</em><b class="wv">${matHave('crystal')}</b></span>`}<span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span></div>
+    <div class="walletbar">${isMinorMode()?`<span class="witem"><em class="wn">${itemIc('23','🔷')}万能素材</em><b class="wv">${matHave('gemstone')}</b></span>`:`<span class="witem"><em class="wn">${itemIc('09','🍺')}啤酒</em><b class="wv">${matHave('beer')}</b></span><span class="witem"><em class="wn">${itemIc('10','🍾')}红酒</em><b class="wv">${matHave('wine')}</b></span><span class="witem"><em class="wn">${itemIc('22','🔮')}晶石</em><b class="wv">${matHave('crystal')}</b></span>`}<span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span></div>
     <div class="matgrid">${shopBuyList().map(b=>{const it=ITEM_BY_KEY[b.k],have=matHave(b.k),p=shopPriceOf(b);return `
       <div class="matcard">
         ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${(it.name||'').slice(0,1)}</div>`}
@@ -7310,7 +7309,7 @@ const _shopRender = function(){
         <button class="btn orange sm" data-buy="${b.k}" data-n="${b.n}" data-price="${p}" ${(D.gems<p||buyLeftOf(b)<=0)?'disabled':''}>${buyLeftOf(b)<=0?'本周已购满':(p<b.price?`${p} 点券 <s style="opacity:.55">${b.price}</s>`:p+' 点券')}</button>
       </div>`;}).join('')}</div>
     <div class="recordcard"><b>💡 说明</b>${isMinorMode()
-      ?`<p class="small mt8">万象宝石用来升级和突破英雄；点券可以直接在这里招募。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
+      ?`<p class="small mt8">万能素材用来升级和突破英雄；点券可以直接在这里招募。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
       :`<p class="small mt8">啤酒招募普通池（常规 / 特邀），红酒招募限定池（每两周轮换一位，开放窗口见各限定卡公示）。<b>点券只在这两件事上花：商城购物、招募</b>。招募道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 招募券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多招募，只能往前打或认真答题。</p>`}</div>`;
     document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
     document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
@@ -7816,6 +7815,7 @@ function showRates(pool){
 
 /* ---------- 页面：英雄图鉴 ---------- */
 let HF = {sort:'default', rar:'all', elem:'all'};
+let HERO_CODEX_VIEW=false;   // true：收藏馆内只读英雄图鉴（仅立绘/名/稀有度）；false：后勤整备英雄页（筛选+详情养成）
 const RAR_ORDER={UR:4,SSR:3,SR:2,R:1};
 /* 未解锁英雄：只做浏览（立绘 / 档位 / 属性 / 技能说明），不开放任何养成操作 */
 function showHeroPreview(h){
@@ -7830,8 +7830,32 @@ function showHeroPreview(h){
 }
 
 PAGES.heroes = function(){
+  /* 收藏馆内只读图鉴：只立绘 / 名称 / 稀有度，不做筛选与养成跳转 */
+  if(HERO_CODEX_VIEW){
+    renderTop('英雄图鉴', true);
+    const owned = new Set(D.heroes);
+    const list = HEROES.slice().sort((a,b)=>RAR_ORDER[RARITY_OF(b)]-RAR_ORDER[RARITY_OF(a)] || a.name.localeCompare(b.name,'zh'));
+    document.getElementById('page_heroes').innerHTML = `
+    ${codexTabs('heroes')}
+    <div class="hgrid">
+    ${list.map(h=>{
+      const has = owned.has(h.id);
+      const src = heroThumbSrc(h) || '';
+      return `<div class="hcard ${has?'':'lock'} ${RARITY_OF(h)}">
+        ${src?`<img src="${src}" alt="${h.name}">`:`<div class="hph">❓</div>`}
+        ${h.limited?'<span class="htag">限定</span>':''}
+        <div class="hinfo">
+          <div class="hname">${h.name}</div>
+          <div class="hrar"><span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></div>
+        </div>
+      </div>`;
+    }).join('')}
+    </div>`;
+    return;
+  }
+  /* 后勤整备 · 英雄页：筛选 + 列表 + 详情养成 */
   firstTip('codex','点你有的英雄就能升级；没得到的也能看，只是会变暗');
-  renderTop('英雄图鉴', true);
+  renderTop('英雄', true);
   const owned = new Set(D.heroes);
   let list = HEROES.slice();
   if(HF.rar!=='all') list = list.filter(h=>RARITY_OF(h)===HF.rar);
@@ -7841,7 +7865,6 @@ PAGES.heroes = function(){
   else list.sort((a,b)=>(owned.has(b.id)?1:0)-(owned.has(a.id)?1:0) || RAR_ORDER[RARITY_OF(b)]-RAR_ORDER[RARITY_OF(a)]);
   const chip=(on,attr,val,txt)=>`<button class="fchip ${on?'on':''}" ${attr}="${val}">${txt}</button>`;
   document.getElementById('page_heroes').innerHTML = `
-  ${codexTabs('heroes')}
   <div class="filtercard">
     <div class="fline"><span class="flabel">排序</span><div class="fchips">
       ${chip(HF.sort==='default','data-sort','default','默认')}
@@ -7879,6 +7902,7 @@ PAGES.heroes = function(){
     </div>`;
   }).join('')}
   </div>`;
+  mountLogiTabs('page_heroes', 'heroes');
   document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{ HF.sort=b.dataset.sort; PAGES.heroes(); });
   document.querySelectorAll('[data-rar]').forEach(b=>b.onclick=()=>{ HF.rar=b.dataset.rar; PAGES.heroes(); });
   document.querySelectorAll('[data-elem]').forEach(b=>b.onclick=()=>{ HF.elem=b.dataset.elem; PAGES.heroes(); });
@@ -8024,25 +8048,15 @@ function renderHeroDetail(id){
   const brk = (D.breaks||{})[id]||0, bc = brk<BREAK_MAX ? breakCost(brk) : null;
   const skl = skillLvOf(id), E = skl.entry, P = skl.passive, U = skl.ult, L = skl.link;
   const expPct = Math.min(100, hl/HERO_LV_MAX*100);
-  const wcur = (typeof weaponOfHero==='function') ? weaponOfHero(id) : null;
-
-  const cardWeapon = `<div class="upcard">
-    <div class="uptitle">武器 <span class="upstage">${wcur?wcur.nm:'未装备'}</span></div>
-    <div class="upsub">武器不限类型，谁都能装；属性直接算进面板，特效在战斗里生效。</div>
-    ${wcur?`<div class="card mt8 small" style="border-left:3px solid #c2571f"><b>${wcur.nm}</b> · ${wcur.desc}<br><span style="color:#c2571f">特效「${wcur.fx}」</span> ${wcur.fxDesc}</div>
-      <div class="row mt8"><button class="btn secondary" style="flex:1" data-hwsel="${id}">换一把</button><button class="btn ghost" data-hwunequip="${id}">卸下</button></div>`
-      :`<div class="card mt8 small">还没装武器。去家园工坊用矿石打一把，任何英雄都能装。</div>
-        <button class="btn secondary mt8" style="width:100%" data-hwsel="${id}">装一把武器</button>`}
-  </div>`;
   const coneCur = (typeof coneOfHero==='function') ? coneOfHero(id) : null;
-  const cardCone = `<div class="upcard">
-    <div class="uptitle">契印 <span class="upstage">${coneCur?coneCur.nm:'未装备'}</span></div>
+  const cardCone = `<details class="upcard hd-det">
+    <summary class="uptitle">契印 <span class="upstage">${coneCur?coneCur.nm:'未装备'}</span></summary>
     <div class="upsub">契印按<b>命运</b>装备，命运不符不可装；专属契印仅对应英雄可用。</div>
     ${coneCur?`<div class="card mt8 small" style="border-left:3px solid #E8A33C"><b>${coneCur.nm}</b> · ${coneCur.desc}</div>
       <div class="row mt8"><button class="btn secondary" style="flex:1" data-hcone="${id}">更换契印</button><button class="btn ghost" data-hconeunequip="${id}">卸下</button></div>`
       :`<div class="card mt8 small">还没装契印。去「商城 · 契印铭刻」抽取。</div>
         <button class="btn secondary mt8" style="width:100%" data-hcone="${id}">选择契印</button>`}
-  </div>`;
+  </details>`;
 
   // 英雄衣橱：卡片式切换外观
   const items = skinItemsOf(id);
@@ -8068,31 +8082,36 @@ function renderHeroDetail(id){
     <div class="wr-tip">${items.length ? (ownedCount ? '皮肤只改外观，穿着时攻击 +2%，就这一点加成，不影响平衡' : '这套还没解锁 · 去「王城商城 → 皮肤」买') : '以后上架新外观，抽到就会出现在这里'}</div>
   </div>`;
 
-  const cardLevel = `<div class="upcard">
-    <div class="uptitle">历练养成 <span class="upstage">Lv.${hl}/${HERO_LV_MAX}</span></div>
-    <div class="upsub">每升 1 级<b>消耗 1 张经验卷轴</b>；每 20 级要一次突破才能继续升（${isMinorMode()?'万象宝石':'木材 + 该属性结晶'}）</div>
+  const SKILL_KINDS=[['entry','入场技'],['passive','被动技'],['ult','决战技'],['link','连携技']];
+  const cardLevel = `<details class="upcard hd-det">
+    <summary class="uptitle">历练养成 <span class="upstage">Lv.${hl}/${HERO_LV_MAX}</span></summary>
+    <div class="upsub">每升 1 级<b>消耗 1 张经验卷轴</b>；每 20 级要一次历练突破才能继续升（${isMinorMode()?'万能素材':'木材 + 该属性结晶'}）。</div>
     <div style="height:9px;background:#efe6d3;border-radius:5px;overflow:hidden;margin:9px 0 5px">
       <div style="height:100%;width:${expPct}%;background:linear-gradient(90deg,#f0b95c,#e08a35)"></div>
     </div>
-    <div class="small">经验卷轴持有 <b>${scrollN}</b> 张（每级 1 张） · 突破 ${hb}/4</div>
+    <div class="small">经验卷轴持有 <b>${scrollN}</b> 张（每级 1 张） · 历练突破 ${hb}/4 · 阶位 ${brk}/${BREAK_MAX}</div>
     ${hl>=HERO_LV_MAX?`<div class="updone mt8">已满级 100</div>`:
-      needBrk?`<div class="upcost">${costText(brkCost)}</div><button class="btn orange mt8" style="width:100%" data-lvbrk="${id}">突破 ${hb+1}/4（解锁 Lv.${LV_BREAK_AT[hb]+1}）</button>`:
+      needBrk?`<div class="upcost">${costText(brkCost)}</div><button class="btn orange mt8" style="width:100%" data-lvbrk="${id}">历练突破 ${hb+1}/4（解锁 Lv.${LV_BREAK_AT[hb]+1}）</button>`:
       `<button class="btn mt8" style="width:100%" data-lvup="${id}" ${scrollN<1?'disabled':''}>升级 → Lv.${hl+1}（卷轴 ×1 · 持有 ${scrollN}）</button>
        <button class="btn secondary mt8" style="width:100%" data-lvbulk="${id}">⬆️ 一键升到下一道关隘</button>`}
-  </div>`;
+    <div class="break-block mt8">
+      <div class="upsub">阶位突破（${isMinorMode()?'吃万能素材':'吃木材 + 铁矿 / 铜矿 / 秘银'}）：每阶攻击 +6% → 当前 +${brk*6}%。</div>
+      ${bc?`<div class="upcost">${costText(bc)}</div><button class="btn orange mt8" style="width:100%" data-brk="${id}">突破至 ${brk+1} 阶</button>`
+          :`<div class="updone">已满阶（+30% 攻击）</div>`}
+    </div>
+  </details>`;
 
-  const cardBreak = `<div class="upcard">
-    <div class="uptitle">阶位突破 <span class="upstage">${brk}/${BREAK_MAX}</span></div>
-    <div class="upsub">${isMinorMode()?'吃万象宝石':'吃木材 + 铁矿 / 铜矿 / 秘银'}，每阶攻击 +6% → 当前 +${brk*6}%（与每 20 级的突破是两套）</div>
-    ${bc?`<div class="upcost">${costText(bc)}</div><button class="btn orange mt8" style="width:100%" data-brk="${id}">突破至 ${brk+1} 阶</button>`
-        :`<div class="updone">已满阶（+30% 攻击）</div>`}
-  </div>`;
-
-  const cardSkillEntry = `<div class="upcard">
-    <div class="uptitle">技能加点 <span class="upstage">入场 ${E} · 被动 ${P} · 决战 ${U} · 连携 ${L}</span></div>
-    <div class="upsub">四类技能各可升到 Lv.${SKILL_LV_MAX}，质变节点在 Lv.2 / 4 / 6 / 9，升级只消耗本英雄碎片。</div>
-    <button class="btn mt8" style="width:100%" data-openskill="${id}">⚔ 进入技能加点</button>
-  </div>`;
+  const cardSkill = `<details class="upcard hd-det">
+    <summary class="uptitle">技能 <span class="upstage">碎片 ${shardOf(id)} 张</span></summary>
+    <div class="upsub">四类技能各可升到 Lv.${SKILL_LV_MAX}，质变节点在 Lv.2 / 4 / 6 / 9，升级只消耗本英雄碎片，逐级递增。</div>
+    ${SKILL_KINDS.map(([k,lab])=>{
+      const cur=skl[k], need=skillUpCost(k,cur), maxed=cur>=SKILL_LV_MAX;
+      return `<div class="skill-row">
+        <div class="skill-meta"><b>${lab}</b><span class="upstage">Lv.${cur}/${SKILL_LV_MAX}</span></div>
+        ${maxed?'<div class="updone">已满级</div>':`<button class="btn secondary sm" data-skillup="${k}">碎片 ${need} 升级</button>`}
+      </div>`;
+    }).join('')}
+  </details>`;
 
 
   const storyTxt = heroStoryOf(h);
@@ -8106,7 +8125,7 @@ function renderHeroDetail(id){
       `<div style="padding:6px 0;border-top:1px dashed #efe6d3">
         <b style="color:#c2571f">${g[1]}：</b>
         <span class="small" style="color:#4a4136">${v[g[0]].join('；')}</span></div>`).join('');
-    return rows?`<details class="hd-story" open><summary>🎙️ 语音集</summary><div style="margin-top:6px">${rows}</div></details>`:'';
+    return rows?`<details class="hd-story"><summary>🎙️ 语音集</summary><div style="margin-top:6px">${rows}</div></details>`:'';
   })();
 
   const art = heroArtSrc(h)?`<div class="hd-art"><img src="${heroArtSrc(h)}" alt="${h.name}"></div>`:'';
@@ -8131,13 +8150,12 @@ function renderHeroDetail(id){
       </div>
       <div class="hd-main">
         ${cardSkin}
-        <div class="upcard">
-          <div class="uptitle">技能概览</div>
+        <details class="upcard hd-det">
+          <summary class="uptitle">技能概览</summary>
           <div class="upsub">这里只说他大概会做什么，具体数字进战斗自己感受就好。</div>
           ${summaryRows}
-        </div>
+        </details>
         ${cardLevel}
-        ${cardBreak}
         ${cardStory}
         ${cardVoice}
       </div>
@@ -8159,11 +8177,8 @@ function renderHeroDetail(id){
     </div>
     <div class="hd-main">
       ${cardSkin}
-      ${cardSkillEntry}
-      ${cardLevel}
-      ${cardBreak}
-      ${cardWeapon}
-      ${cardCone}
+      <div class="hd-two">${cardLevel}${cardCone}</div>
+      ${cardSkill}
       ${cardStory}
       ${cardVoice}
     </div>
@@ -8205,15 +8220,7 @@ function renderHeroDetail(id){
     toast(`${h.name} 换上了「${sk.name}」`);
     renderHeroDetail(id);
   });
-  on(`[data-openskill="${id}"]`, ()=>go('skillscreen', id));
-  const hwsel = pg&&pg.querySelector(`[data-hwsel="${id}"]`);
-  if(hwsel) hwsel.onclick = ()=>{ pickWeapon(id); };
-  const hwune = pg&&pg.querySelector(`[data-hwunequip="${id}"]`);
-  if(hwune) hwune.onclick = ()=>{
-    const eq = D.equip || {};
-    if(eq[id]){ delete eq[id]; writeSaveData(currentSaveId(), D); toast('已卸下武器'); }
-    renderHeroDetail(id);
-  };
+  pg&&pg.querySelectorAll('[data-skillup]').forEach(b=>b.onclick=()=>{ if(skillUp(id, b.dataset.skillup)) renderHeroDetail(id); });
   const hcone = pg&&pg.querySelector(`[data-hcone="${id}"]`);
   if(hcone) hcone.onclick = ()=>{ openHeroConePick(id); };
   const hconeune = pg&&pg.querySelector(`[data-hconeunequip="${id}"]`);
@@ -8486,9 +8493,6 @@ PAGES.bag = function(){
       ${k==='tea'?`<button class="btn orange sm" style="width:100%;margin-top:6px" data-teause="1">喝一杯 · 体力 +${TEA_HEAL}</button>`:''}
     </div>`;};
   document.getElementById('page_bag').innerHTML = `
-  <div class="card small" style="background:#FFF6E6">
-    🏰 城墙强化与塔科技在「防御工事」页：<button class="footlink" data-gofort="1">去防御工事 ›</button>
-  </div>
   <div class="secttitle">材料（英雄升级 / 突破 / 技能）</div>
   <div class="matgrid">${matKeys.map(cell).join('')}</div>
   ${((D.pickCards||0)>0 || (D.pickCardsNew||0)>0 || (D.shardTickets||0)>0)?`<div class="secttitle">待领取</div>
@@ -8505,8 +8509,6 @@ PAGES.bag = function(){
   document.querySelectorAll('#page_bag [data-usePick]').forEach(b=>b.onclick=()=>openSettlePick(true, b.getAttribute('data-usePick')));
   const ush=document.querySelector('#page_bag [data-useShard]');
   if(ush) ush.onclick=()=>pickShardForHard(true);
-  const gf=document.querySelector('#page_bag [data-gofort]');
-  if(gf) gf.onclick=()=>{ LOGI_TAB='fort'; go('fort'); };
   mountLogiTabs('page_bag', 'bag');
 };
 
@@ -8948,7 +8950,7 @@ PAGES.guide = function(){
   <div class="card">
     <h2>💰 经济</h2>
     <p class="small mt8">开局 260 金币起（层数越深金币越多，每深一层 +25）。答对题目、清波都会进账；答错扣 2 金币 + 连对清零。金币<b>只在局内造塔、升塔</b>用，打完不带走。</p>
-    <p class="small mt8">${isMinorMode()?'<b>点券可以直接招募、买商城物品</b>。养成素材统一用「万象宝石」，经验卷轴喂英雄等级，碎片喂技能。':'<b>点券只有两个去处：商城购物、招募</b>，不再直接喂养成。局外养成各走各的材料：经验卷轴喂英雄历练等级、碎片喂技能、木材 + 矿石喂城墙与阶位突破、木材 + 属性结晶喂每 20 级的突破。'}</p>
+    <p class="small mt8">${isMinorMode()?'<b>点券可以直接招募、买商城物品</b>。养成素材统一用「万能素材」，经验卷轴喂英雄等级，碎片喂技能。':'<b>点券只有两个去处：商城购物、招募</b>，不再直接喂养成。局外养成各走各的材料：经验卷轴喂英雄历练等级、碎片喂技能、木材 + 矿石喂城墙与阶位突破、木材 + 属性结晶喂每 20 级的突破。'}</p>
   </div>
   ${isMinorMode()?`<div class="card">
     <h2>招募：点券直接招</h2>
@@ -8977,7 +8979,7 @@ PAGES.guide = function(){
   <div class="card">
     <h2>材料与强化</h2>
     ${isMinorMode()?`
-    <p class="small mt8"><b>万象宝石</b>：未成年模式的万能养成素材，城墙强化、英雄阶位突破、每 20 级突破都用它；通关、家园、错题和商城购买都能拿到。</p>
+    <p class="small mt8"><b>万能素材</b>：未成年模式的万能养成素材，城墙强化、英雄阶位突破、每 20 级突破都用它；通关、家园、错题和商城购买都能拿到。</p>
     <p class="small mt8"><b>经验卷轴</b>：英雄历练每升 1 级吃 1 张（Lv1~100）；5 张也能换 1 张英雄碎片。</p>
     <p class="small mt8"><b>英雄碎片</b>：英雄技能升级的唯一材料，打关胜利、抽到重复英雄都给；打通新关卡还会随机送一张英雄卡。</p>
     `:`
@@ -15940,7 +15942,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '19';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '20';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;

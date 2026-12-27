@@ -985,6 +985,21 @@ input:focus,select:focus{border-color:var(--green)}
 .hd-story{background:#FFFDF8;border:2px solid #fff;border-radius:18px;padding:12px;box-shadow:0 6px 14px rgba(120,95,60,.12)}
 .hd-story summary{font-size:14px;font-weight:800;color:#5a4326;cursor:pointer}
 .hd-story .small{margin-top:6px}
+/* 详情页折叠卡片（历练 / 契印 / 技能 / 故事 / 语音） */
+.hd-det{margin-top:10px}
+.hd-det>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hd-det>summary::-webkit-details-marker{display:none}
+.hd-det>summary::after{content:'展开 ▾';font-size:12px;font-weight:800;color:#A87A2A;background:#FFF1D4;border-radius:999px;padding:3px 9px;flex:none}
+.hd-det[open]>summary::after{content:'收起 ▴'}
+.hd-det[open]>summary{margin-bottom:4px}
+.hd-two{display:grid;grid-template-columns:1fr;gap:10px}
+.hd-two .upcard,.hd-two .hd-det{margin-top:0}
+.skill-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px dashed #EFE6D3}
+.skill-row:first-of-type{border-top:none}
+.skill-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.skill-meta b{font-size:13px;color:#5a4326}
+.break-block{border-top:1px dashed #E8DCC6;padding-top:10px}
+@media(min-width:640px){.hd-two{grid-template-columns:1fr 1fr}}
 /* 技能升级效果：默认折叠，省空间 */
 .hd-nodes{margin-top:8px;border:2px dashed #E8DCC6;border-radius:14px;background:#FFFAF0;overflow:hidden}
 .hd-nodes>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;
