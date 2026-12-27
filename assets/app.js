@@ -188,6 +188,7 @@ function mergeLanesToSingleEnd(rs){
   });
 }
 const MAP_ROUTES_ONE = Object.fromEntries(Object.keys(MAP_ROUTES).map(k=>[k, mergeLanesToSingleEnd(MAP_ROUTES[k])]));
+const MAP_ROUTES_RAW = Object.fromEntries(Object.keys(MAP_ROUTES).map(k=>[k, MAP_ROUTES[k]]));
 let ROUTES = [], ROUTE_GEOM = [];
 let CW = 1200, CH = 700;    // 画布逻辑尺寸（每帧刷新，供像素级距离判断用）
 function syncCvSize(){
@@ -203,7 +204,7 @@ function buildGeom(rs){
   });
 }
 function initRoutes(mapId){
-  ROUTES = MAP_ROUTES_ONE[mapId] || MAP_ROUTES_ONE.desert;
+  ROUTES = (MAP_ROUTES_RAW[mapId] || MAP_ROUTES_RAW.desert);
   ROUTES = ROUTES.map(r=>r.map(p=>[Math.min(0.945, Math.max(0.105, p[0])), Math.min(0.865, Math.max(0.135, p[1]))]));
   ROUTE_GEOM = buildGeom(ROUTES);
 }
@@ -298,7 +299,7 @@ function makeSlots(off0, thr0){
 }
 const REBUILD_RATE = 0.6;
 const ART_ELEM={emotion:"@@A765@@", reason:"@@A766@@", memory:"@@A767@@"};
-const ART_ITEM={ "01":"@@A241@@","02":"@@A242@@","03":"@@A243@@","04":"@@A244@@","05":"@@A245@@","06":"@@A246@@","07":"@@A247@@","08":"@@A248@@","09":"@@A249@@","10":"@@A250@@","11":"@@A251@@","12":"@@A18@@","13":"@@A19@@","14":"@@A20@@","15":"@@A21@@","16":"@@A22@@","17":"@@A23@@" ,"18":"@@A253@@","19":"@@A685@@","20":"@@A686@@","21":"@@A687@@" };
+const ART_ITEM={ "01":"@@A241@@","02":"@@A242@@","03":"@@A243@@","04":"@@A244@@","05":"@@A245@@","06":"@@A246@@","07":"@@A247@@","08":"@@A248@@","09":"@@A249@@","10":"@@A250@@","11":"@@A251@@","12":"@@A18@@","13":"@@A19@@","14":"@@A20@@","15":"@@A21@@","16":"@@A22@@","17":"@@A23@@" ,"18":"@@A253@@","19":"@@A685@@","20":"@@A686@@","21":"@@A687@@","22":"@@A18@@" };
 const ITEMS=[
  {id:'01',key:'coin', name:'金币', kind:'货币', desc:'局内货币，用来建造和升级机关。'},
  {id:'02',key:'gem',  name:'点券', kind:'货币', desc:'通用货币，可在商城购买券与材料。'},
@@ -310,9 +311,9 @@ const ITEMS=[
  {id:'08',key:'scroll',name:'经验卷轴',kind:'材料',desc:'英雄升级用，每升 1 级吃 1 张；主要来自知识点关和推层。'},
  {id:'09',key:'beer', name:'啤酒', kind:'道具', desc:'普通池用：单抽 1 瓶，十连 9 瓶。'},
  {id:'10',key:'wine', name:'红酒', kind:'道具', desc:'限定池用：单抽 1 瓶，十连 9 瓶。'},
- {id:'12',key:'cryE', name:'情感结晶',kind:'材料',emoji:'💗',desc:'情感阵营英雄突破时用。'},
- {id:'13',key:'cryR', name:'理性结晶',kind:'材料',emoji:'🔷',desc:'理性阵营英雄突破时用。'},
- {id:'14',key:'cryM', name:'记忆结晶',kind:'材料',emoji:'🟣',desc:'记忆阵营英雄突破时用。'},
+ {id:'12',key:'cryE', name:'情感结晶',kind:'材料',emoji:'💗',desc:'旧版情感阵营突破材料（已下架，仅作旧存档兼容）。'},
+ {id:'13',key:'cryR', name:'理性结晶',kind:'材料',emoji:'🔷',desc:'旧版理性阵营突破材料（已下架，仅作旧存档兼容）。'},
+ {id:'14',key:'cryM', name:'万象结晶',kind:'材料',emoji:'🟣',desc:'英雄每 20 级突破时用，由单词斩素材关产出。'},
  {id:'15',key:'sweep',name:'扫荡券',kind:'道具',emoji:'🎫',desc:'素材关一键扫荡：跳过小游戏，直接领奖励。'},
  {id:'16',key:'tea', name:'绿茶', kind:'道具', emoji:'🍵', desc:'喝一杯恢复 30 点体力。新手任务、每日任务、活动任务、将军升级、班级邮件都会送。'},
  {id:'17',key:'rename',name:'改名卡',kind:'道具',emoji:'📝',desc:'在账户信息页改一次昵称。商城可买，任务和班级邮件也会送。'},
@@ -359,7 +360,7 @@ const SKILL_NODES={
 };
 // 突破结晶归并到三类现有材料（火炎/梦魇→情感；机械/天穹/雷电→理性；水冰/自然→记忆）
 const CRY_KEY={fire:'cryE',dream:'cryE',life:'cryE',art:'cryE',logic:'cryR',mech:'cryR',order:'cryR',space:'cryR',heaven:'cryR',lightning:'cryR',water:'cryM',nature:'cryM',star:'cryM',emotion:'cryE',reason:'cryR',memory:'cryM'};
-const CRY_NAME={cryE:'情感结晶', cryR:'理性结晶', cryM:'记忆结晶'};
+const CRY_NAME={cryE:'情感结晶', cryR:'理性结晶', cryM:'万象结晶'};
 // 旧三属性 / 旧八属性 → 新七属性 兜底映射（敌人/旧存档/塔等尚未重标的数据使用）
 const LEGACY_ELEM_MAP={emotion:'dream', reason:'lightning', memory:'water', order:'lightning', star:'dream'};
 function normElem(e){ if(!e) return 'lightning'; if(ELEM_DEFS[e]) return e; return LEGACY_ELEM_MAP[e]||'lightning'; }
@@ -577,28 +578,42 @@ function costText(cost){
 }
 const WEEK_CN=['周日','周一','周二','周三','周四','周五','周六'];
 const LIMITED_POOLS=[
-  {heroId:'luban',      days:[1], label:'周一'},
-  {heroId:'archimedes', days:[2], label:'周二'},
-  {heroId:'lumiere',    days:[3], label:'周三'},
-  {heroId:'zhezhi',     days:[4], label:'周四'},
-  {heroId:'palasha',    days:[5], label:'周五'},
-  {heroId:'wan',        days:[6], label:'周六'},
-  {heroId:'libai',      days:[0], label:'周日'},
+  {heroId:'luban',      label:'鲁班'},
+  {heroId:'archimedes', label:'阿基米德'},
+  {heroId:'lumiere',    label:'卢米埃尔'},
+  {heroId:'zhezhi',     label:'折枝'},
+  {heroId:'palasha',    label:'帕拉莎'},
+  {heroId:'wan',        label:'妄'},
+  {heroId:'libai',      label:'李白'},
 ];
-function limitedOpen(p){ return p.days.includes(new Date().getDay()); }
-function limitedToday(){ const t=new Date().getDay(); return LIMITED_POOLS.filter(p=>p.days.includes(t)); }
+/* 限定池双周轮换：每位限定英雄连续开放 14 天（一个双周窗口），7 位依次轮换，整轮 98 天。
+   锚点 2026-01-05（周一）起算，跨周期按 98 天取模。 */
+const LIM_ANCHOR = new Date(2026, 0, 5);
+const LIM_WIN = 14;
+const LIM_CYCLE = LIMITED_POOLS.length * LIM_WIN;
+function _dayDiff(a, b){ return Math.floor((new Date(a).setHours(0,0,0,0) - new Date(b).setHours(0,0,0,0)) / 86400000); }
+function limDayIdx(){ const d=_dayDiff(new Date(), LIM_ANCHOR); return ((d % LIM_CYCLE)+LIM_CYCLE)%LIM_CYCLE; }
+function limWindow(p){
+  const i = LIMITED_POOLS.indexOf(p);
+  const start = new Date(LIM_ANCHOR); start.setDate(start.getDate()+i*LIM_WIN);
+  const end = new Date(start); end.setDate(end.getDate()+LIM_WIN-1);
+  return {start, end};
+}
+function fmtMD(d){ return `${d.getMonth()+1}月${d.getDate()}日`; }
+function limitedOpen(p){ const i=LIMITED_POOLS.indexOf(p); const x=limDayIdx(); return x>=i*LIM_WIN && x<(i+1)*LIM_WIN; }
+function limitedToday(){ return LIMITED_POOLS.filter(limitedOpen); }
 function limitedScheduleCard(){
-  const today=new Date().getDay();
+  const open = limitedToday();
   const chips=LIMITED_POOLS.map(p=>{
-    const on=p.days.includes(today);
-    return `<span class="herochip" style="${on?'outline:2px solid #E8A33C;background:#FFF3DA':''}">${p.label} ${heroMini(HERO_MAP[p.heroId])}${HERO_MAP[p.heroId].name}${on?' · 今天':''}</span>`;
-  }).join('') + `<span class="herochip" style="${today===0?'outline:2px solid #E8A33C;background:#FFF3DA':''}">周日 今天不开放</span>`;
-  const tip = today===0
-    ? '今天是<b>周日，限定池今天不开放</b>，6 位限定角色都不开放；想抽的话明天（周一）轮到鲁班。'
-    : `今天是<b>${WEEK_CN[today]}</b>，开放：<b>${limitedToday().map(p=>HERO_MAP[p.heroId].name).join('、')}</b>。每位限定角色只有自己那一天，过了要等下周。`;
-  return `<div class="recordcard" style="margin-top:10px"><b>限定池本周安排</b>
+    const on=limitedOpen(p); const w=limWindow(p);
+    return `<span class="herochip" style="${on?'outline:2px solid #E8A33C;background:#FFF3DA':''}">${p.label} ${heroMini(HERO_MAP[p.heroId])}${HERO_MAP[p.heroId].name}${on?' · 开放中':''}<span style="opacity:.7"> ${fmtMD(w.start)}–${fmtMD(w.end)}</span></span>`;
+  }).join('');
+  const tip = open.length
+    ? `本期开放：<b>${open.map(p=>HERO_MAP[p.heroId].name).join('、')}</b>，窗口 <b>${fmtMD(limWindow(open[0]).start)} 至 ${fmtMD(limWindow(open[0]).end)}</b>。每位限定角色连续开放两周，到期轮换下一位。`
+    : '当前不在任何限定开放窗口内，轮换到下一位即可招募。';
+  return `<div class="recordcard" style="margin-top:10px"><b>限定池 · 双周轮换安排</b>
     <div class="row mt8" style="flex-wrap:wrap;gap:6px">${chips}</div>
-    <p class="small mt8" style="color:#8b6b3a">${tip} 每周一重新开始，概率与保底跟着每位角色自己的池子累计，不会因为换天清零。</p></div>`;
+    <p class="small mt8" style="color:#8b6b3a">${tip} 概率与保底跟着每位角色自己的池子累计，不会因为轮换清零。</p></div>`;
 }
 const ART_TRE={ "01":"@@A232@@","02":"@@A233@@","03":"@@A234@@","04":"@@A235@@","05":"@@A236@@","06":"@@A237@@","07":"@@A238@@","08":"@@A239@@","09":"@@A240@@","10":"@@A220@@","11":"@@A221@@","12":"@@A222@@","13":"@@A223@@","14":"@@A224@@","15":"@@A225@@","16":"@@A226@@","17":"@@A227@@","18":"@@A228@@","19":"@@A229@@","20":"@@A230@@","21":"@@A231@@" };
 const TREASURES=[{id:"01",name:"钱包",rarity:"普通",desc:"鼓鼓的旧皮钱包，装过不少人的私房钱。"},{id:"02",name:"货物箱",rarity:"普通",desc:"边贸商队的货箱，木板上还留着封条。"},{id:"03",name:"陶罐",rarity:"普通",desc:"城郊出土的陶罐，罐口有道细裂纹。"},{id:"04",name:"钥匙",rarity:"普通",desc:"一把黄铜钥匙，不知道开哪扇门。"},{id:"05",name:"罗盘",rarity:"普通",desc:"指针总是偏向城墙的方向。"},{id:"06",name:"手表",rarity:"稀有",desc:"停在某个夜晚的旧表，上弦还能走。"},{id:"07",name:"墨镜",rarity:"稀有",desc:"守城军师的必备装束，据说能看穿风向。"},{id:"08",name:"水晶球",rarity:"稀有",desc:"摇一摇，里面会飘起细雪。"},{id:"09",name:"海盗旗",rarity:"稀有",desc:"从沉船桅杆上摘下的旗，还带着咸味。"},{id:"10",name:"玉佩",rarity:"稀有",desc:"温润的和田玉，雕着缠枝纹。"},{id:"11",name:"钻石",rarity:"珍贵",desc:"切面多到数不清，光一晃就发烫。"},{id:"12",name:"戒指",rarity:"珍贵",desc:"镶着一圈碎钻的老式戒，内壁刻着名字。"},{id:"13",name:"项链",rarity:"珍贵",desc:"银链上挂着一枚小小的月牙坠。"},{id:"14",name:"高跟鞋",rarity:"珍贵",desc:"只找到一只，另一只下落不明。"},{id:"15",name:"金元宝",rarity:"珍贵",desc:"沉甸甸的，真金，敲一下有声。"},{id:"16",name:"翡翠白菜",rarity:"珍贵",desc:"菜叶上的虫子都雕出来了，寓意百财。"},{id:"17",name:"王冠",rarity:"传说",desc:"不知道是哪位旧王的，戴着有点沉。"},{id:"18",name:"石像",rarity:"传说",desc:"半人高的石雕，神情严肃得让人不敢多看。"},{id:"19",name:"宝箱",rarity:"传说",desc:"铜锁早锈死了，摇一摇里面有响动。"},{id:"20",name:"夜明珠",rarity:"传说",desc:"关灯后会亮一整夜，照得墙影发蓝。"},{id:"21",name:"传国玉玺",rarity:"传说",desc:"据说碰过它的人，都会做同一个梦。"}];
@@ -3203,7 +3218,7 @@ function freshSaveData(name){
     mats: {wood:30, stone:30, iron:6, copper:3, mithril:1, scroll:5, beer:10, wine:3, sweep:3, tea:2},
     treasures: {},
     recruitRecords: [],
-    invited: null, invitedPool: [], invitedHistory: [], invitedWeek: null,
+    invited: null, invitedSSR:null, invitedSR:null, invitedR:null, invitedPool: [], invitedHistory: [], invitedWeek: null,
     question: {subject:'math', edition:'北师大版2024', grade:4, vol:'上册', units:[]},
     highestLayer: 1,
     pity: {normal:0, echo:0, limited:0},
@@ -3308,28 +3323,22 @@ function addExp(d, amount){
 }
 function expNeed(level){ return 50 + level*30; }
 
-/* ---------- 特邀池：每周一刷新四选一 ---------- */
+/* ---------- 特邀池：自选 1 位 SSR + 1 位 SR + 1 位 R 概率 UP ---------- */
 function weekKey(){ const d = new Date(); const day = d.getDay()||7; d.setDate(d.getDate()-day+1); return d.toISOString().slice(0,10); }
-function invitedCandidates(d){
-  const pool = NEW_SSR.slice();
-  const hist = d.invitedHistory||[];
-  let avail = pool.filter(id=>!hist.includes(id));
-  if(avail.length < 4){ d.invitedHistory = []; avail = pool.slice(); }
-  // 洗牌取4
-  for(let i=avail.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [avail[i],avail[j]]=[avail[j],avail[i]]; }
-  return avail.slice(0,4);
-}
+const INV_SSR_POOL = () => NEW_SSR.slice();
+const INV_SR_POOL  = () => HEROES.filter(h=>h.star===4 && !h.limited).map(h=>h.id);
+const INV_R_POOL   = () => HEROES.filter(h=>h.star===3 && !h.limited).map(h=>h.id);
+function invCandidate(id, pool){ return id && pool.includes(id); }
 function ensureInvitedPool(d){
-  if(d.invited && !NEW_SSR.includes(d.invited)) d.invited = null;
-  if(Array.isArray(d.invitedPool) && d.invitedPool.some(id=>!NEW_SSR.includes(id))) d.invitedPool = null;
-  const wk = weekKey();
-  if(d.invitedWeek !== wk){
-    d.invitedWeek = wk;
-    d.invited = null;
-    d.invitedPool = invitedCandidates(d);
-    writeSaveData(currentSaveId(), d);
-  }
-  if(!d.invitedPool || d.invitedPool.length===0){ d.invitedPool = invitedCandidates(d); writeSaveData(currentSaveId(), d); }
+  // 旧档单选迁移到 SSR 位
+  if(!d.invitedSSR && d.invited) d.invitedSSR = d.invited;
+  const okSSR=invCandidate(d.invitedSSR, INV_SSR_POOL());
+  const okSR =invCandidate(d.invitedSR,  INV_SR_POOL());
+  const okR  =invCandidate(d.invitedR,   INV_R_POOL());
+  if(!okSSR) d.invitedSSR = null;
+  if(!okSR)  d.invitedSR  = null;
+  if(!okR)   d.invitedR   = null;
+  d.invited = d.invitedSSR;   // 兼容旧展示
 }
 
 /* ---------- 抽卡逻辑：概率与保底对齐国产二游 ---------- */
@@ -3349,7 +3358,9 @@ function rollOnce(d, poolType){
     d.pity[key] = 0;
     let upId = null, others = [];
     if(poolType==='invited'){
-      upId = d.invited;
+      // 选定 SSR 已拥有（已抽出）后退出 UP 池，只出普通老英雄
+      const up = d.invitedSSR;
+      upId = (up && !d.heroes.includes(up)) ? up : null;
       others = HEROES.filter(h=>h.star===5 && !h.limited && OLD_SSR11.includes(h.id)).map(h=>h.id);
     } else if(poolType.startsWith('lim_')){
       upId = poolType.slice(4);
@@ -3369,10 +3380,16 @@ function rollOnce(d, poolType){
   }
   if(roll < p5 + GACHA.sr){
     const pool4 = HEROES.filter(h=>h.star===4 && !h.limited);
+    let up = poolType==='invited' ? d.invitedSR : null;
+    if(up && d.heroes.includes(up)) up = null;
+    if(up && Math.random() < GACHA.up) return grantHero(d, up);
     return grantHero(d, pool4[Math.floor(Math.random()*pool4.length)].id);
   }
   if(roll < p5 + GACHA.sr + GACHA.r){
     const pool3 = HEROES.filter(h=>h.star===3 && !h.limited);
+    let up = poolType==='invited' ? d.invitedR : null;
+    if(up && d.heroes.includes(up)) up = null;
+    if(up && Math.random() < GACHA.up) return grantHero(d, up);
     return grantHero(d, pool3[Math.floor(Math.random()*pool3.length)].id);
   }
   if(roll < p5 + GACHA.sr + GACHA.r + GACHA.frag){
@@ -4337,7 +4354,7 @@ PAGES.saves = function(){
       const d = saveData(s.id)||{};
       const cur = currentSaveId()===s.id;
       return `<div class="savecard ${cur?'cur':''}" data-id="${s.id}">
-        <div class="sv-ava">🛡️</div>
+        <div class="sv-ava">${avatarInnerFor(d.avatar||'p1', 40)}</div>
         <div class="info">
           <div class="name">${escT(s.name)}<span class="${s.pwd?'sv-lock':'sv-warn'}">${s.pwd?'🔒 已上锁':'⚠️ 未设密码'}</span>${cur?'<span class="sv-cur">当前</span>':''}</div>
           <div class="meta">Lv.${d.level||1} · 第 ${d.highestLayer||1} 层 · 英雄 ${(d.heroes||[]).length} 位</div>
@@ -6174,6 +6191,9 @@ function itemIc(id, emoji, cls){
   const src = (typeof ART_ITEM!=='undefined') && ART_ITEM[id];
   return src ? `<img class="${cls||'ic16'}" src="${src}" alt="">` : (emoji||'');
 }
+function _activePageEl(){ return document.querySelector('.page.active'); }
+function savePageScroll(){ const pg=_activePageEl(); return pg?pg.scrollTop:0; }
+function restorePageScroll(y){ if(y==null) return; requestAnimationFrame(()=>{ const pg=_activePageEl(); if(pg) pg.scrollTop=y; }); }
 function renderRes(){
 
 
@@ -6767,7 +6787,7 @@ function showGuide(){
     if(id==='gSkip'){ closeGuide(true); return; }
     if(id==='gPrev'){ GUIDE_I = Math.max(0, GUIDE_I-1); guidePaint(); }
     else if(id==='gNext'){
-      if(GUIDE_I >= GUIDE_STEPS.length-1){ closeGuide(true); go('setup'); return; }
+      if(GUIDE_I >= GUIDE_STEPS.length-1){ closeGuide(true); (isAdultMode?go('team'):go('setup')); return; }
       GUIDE_I++; guidePaint();
     }
   }, true);
@@ -7206,7 +7226,7 @@ const BUY_LIST=[
   {k:'wood', n:10, price:90}, {k:'stone', n:10, price:90},
   {k:'iron', n:5, price:135}, {k:'copper', n:5, price:210},
   {k:'mithril', n:2, price:270}, {k:'scroll', n:5, price:150},
-  {k:'cryE', n:3, price:180}, {k:'cryR', n:3, price:180}, {k:'cryM', n:3, price:180},
+  {k:'cryM', n:3, price:180},
   {k:'sweep', n:1, price:150}, {k:'sweep', n:5, price:600},
   {k:'rename', n:1, price:600},
   {k:'feed', n:5, price:120},
@@ -7245,9 +7265,10 @@ function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth(
 function limFirst10Left(){ try{ return (D && D.limFirst10===todayKey()) ? 0 : 1; }catch(e){ return 1; } }
 function limNextDayName(){
   try{
-    const nd=(new Date().getDay()+1)%7;
-    const nx=LIMITED_POOLS.find(x=>x.days.includes(nd));
-    return nx && HERO_MAP[nx.heroId] ? HERO_MAP[nx.heroId].name : '';
+    const open=limitedToday();
+    if(open.length){ const i=LIMITED_POOLS.indexOf(open[0]); const nx=LIMITED_POOLS[(i+1)%LIMITED_POOLS.length]; return HERO_MAP[nx.heroId].name; }
+    const x=limDayIdx(); const i=Math.floor(x/LIM_WIN); const nx=LIMITED_POOLS[(i+1)%LIMITED_POOLS.length];
+    return HERO_MAP[nx.heroId] ? HERO_MAP[nx.heroId].name : '';
   }catch(e){ return ''; }
 }
 function poolShort(p){
@@ -7263,10 +7284,14 @@ const _shopRender = function(){
   renderTop('王城商城', true);
   ensureInvitedPool(D);
   const normalSSR = HEROES.filter(h=>h.star===5 && !h.limited && OLD_SSR11.includes(h.id));
-  const invPool = D.invitedPool.map(id=>HERO_MAP[id]);
-  const artQin = (HERO_MAP['qin']?heroThumbSrc(HERO_MAP['qin']):'') || ART_UI.recruit;
-  const invHero = D.invited ? HERO_MAP[D.invited] : null;
-  const artInv = invHero ? (heroArtSrc(invHero) || heroThumbSrc(invHero)) : '';
+  const invSSRlist = INV_SSR_POOL().map(id=>HERO_MAP[id]);
+  const invSRlist  = INV_SR_POOL().map(id=>HERO_MAP[id]);
+  const invRlist   = INV_R_POOL().map(id=>HERO_MAP[id]);
+  const invSSR = D.invitedSSR ? HERO_MAP[D.invitedSSR] : null;
+  const invSR  = D.invitedSR  ? HERO_MAP[D.invitedSR]  : null;
+  const invR   = D.invitedR   ? HERO_MAP[D.invitedR]   : null;
+  const invPicked = invSSR || invSR || invR;
+  const artInv = invSSR ? (heroArtSrc(invSSR) || heroThumbSrc(invSSR)) : '';
   const tabBar = `<div class="tabs">
     <button class="tab ${SHOP_TAB==='gacha'?'on':''}" data-shoptab="gacha">🎖 英雄招募</button>
     <button class="tab ${SHOP_TAB==='cone'?'on':''}" data-shoptab="cone">🔮 契印铭刻</button>
@@ -7286,17 +7311,18 @@ const _shopRender = function(){
       </div>`;}).join('')}</div>
     <div class="recordcard"><b>💡 说明</b>${isMinorMode()
       ?`<p class="small mt8">万象宝石用来升级和突破英雄；点券可以直接在这里招募。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
-      :`<p class="small mt8">啤酒招募普通池（常规 / 特邀），红酒招募限定池（周一至周六每天一位，周日今天不开放）。<b>点券只在这两件事上花：商城购物、招募</b>。招募道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 招募券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多招募，只能往前打或认真答题。</p>`}</div>`;
+      :`<p class="small mt8">啤酒招募普通池（常规 / 特邀），红酒招募限定池（每两周轮换一位，开放窗口见各限定卡公示）。<b>点券只在这两件事上花：商城购物、招募</b>。招募道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 招募券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多招募，只能往前打或认真答题。</p>`}</div>`;
     document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
     document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
       const k=b.dataset.buy,n=+b.dataset.n,price=+b.dataset.price;
       const item = shopBuyList().find(x=>x.k===k && x.n===n);
       if(item && buyLeftOf(item)<=0){ toast('这一档本周已经买满了，下周再来'); return; }
       if(D.gems<price){ toast('点券不足'); return; }
+      const _y=savePageScroll();
       D.gems-=price; matAdd(k,n);
       if(item && item.wk){ const u=buyWeekMap(); u[k+'|'+n]=(u[k+'|'+n]||0)+1; }
       writeSaveData(currentSaveId(),D); renderRes();
-      toast(`已购买 ${ITEM_BY_KEY[k].name} ×${n}`); PAGES.shop();
+      toast(`已购买 ${ITEM_BY_KEY[k].name} ×${n}`); PAGES.shop(); restorePageScroll(_y);
     });
     return;
   }
@@ -7324,19 +7350,21 @@ const _shopRender = function(){
     document.querySelectorAll('[data-buyskinhero]').forEach(b=>b.onclick=()=>{
       const key = b.dataset.buyskinhero, price = HERO_SKIN_PRICE[key]||1500;
       if(D.gems < price){ toast('点券不足'); return; }
+      const _y=savePageScroll();
       D.gems -= price; skinOwnMap().hero[key] = 1;
       writeSaveData(currentSaveId(), D); renderRes();
       toast(`已解锁「${SKIN[key].name}」`);
-      PAGES.shop();
+      PAGES.shop(); restorePageScroll(_y);
     });
     document.querySelectorAll('[data-wearskin]').forEach(b=>b.onclick=()=>{
       const key = b.dataset.wearskin, owner = SKIN[key].owner;
+      const _y=savePageScroll();
       D.skins = D.skins || {};
       const cur = wornSkinKey(owner);
       D.skins[owner] = (cur===key) ? false : key;
       writeSaveData(currentSaveId(), D);
       toast(D.skins[owner] ? `已穿上「${SKIN[key].name}」` : '已换回默认外观');
-      PAGES.shop();
+      PAGES.shop(); restorePageScroll(_y);
     });
     return;
   }
@@ -7349,37 +7377,41 @@ const _shopRender = function(){
         <button class="btn secondary" data-pool="normal" data-n="10" ${matHave('beer')<9?'disabled':''}>十连 · ${itemIc('09','🍺')}9</button>
         <button class="btn sm" data-rates="normal">中奖率说明</button>`
   });
+  const invChip = (h, tier)=> h ? `<button class="btn ghost" data-invite="${h.id}" data-tier="${tier}" style="padding:7px 11px;font-size:13px;box-shadow:none">${heroMini(h)} ${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></button>` : '';
   POOLS.push({
-    key:'invited', title:'🌟 特邀招募', art:(D.invited&&ART_UI.heroWide&&ART_UI.heroWide[D.invited])||artInv, wide:true, empty:!D.invited, badge:(D.invited?'本期 UP':'待选 UP')+' · 每周刷新', hot:true,
-    meta: D.invited
-      ? `本期 UP：<b>${HERO_MAP[D.invited].name}</b> · 出 SSR/UR 时 50% 为 UP · 每次 1 瓶啤酒`
-      : '<b style="color:#C25A00">还没选 UP —— 先在下面四位里点一位</b>（选好即可招募，确认后本周不可改）',
-    chips: D.invited ? '' : invPool.map(h=>`<button class="btn ghost" data-invite="${h.id}" style="padding:7px 11px;font-size:13px;box-shadow:none">${heroMini(h)} ${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></button>`).join(''),
-    btns: D.invited ? `<button class="btn orange" data-pool="invited" data-n="1" ${matHave('beer')<1?'disabled':''}>单抽 · ${itemIc('09','🍺')}1</button>
-        <button class="btn secondary" data-pool="invited" data-n="10" ${matHave('beer')<9?'disabled':''}>十连 · ${itemIc('09','🍺')}9</button>` : '<div class="invcta">👆 先在上面点一位英雄，选好即可招募</div>'
+    key:'invited', title:'🌟 特邀招募', art:(invSSR&&ART_UI.heroWide&&ART_UI.heroWide[invSSR.id])||artInv, wide:true, empty:!invPicked, badge:(invPicked?'本期 UP':'待选 UP'), hot:true,
+    meta: `<b>自选概率 UP：</b>可分别自选 1 位 <b>SSR</b>、1 位 <b>SR</b>、1 位 <b>R</b> 进入 UP。
+      <div class="small mt8" style="color:#8b6b3a">公示：<b>选定的 SSR 一旦抽出，即退出本池 UP 位，之后不会再从本池获得该英雄，只会出普通老英雄</b>；SR / R 位同理，抽出后退出 UP。出对应稀有度时 50% 为 UP · 每次 1 瓶啤酒。</div>
+      ${invSSR?`<div class="small mt8">SSR UP：<b>${invSSR.name}</b>${D.heroes.includes(invSSR.id)?'（已拥有，已退出 UP）':''}</div>`:'<div class="small mt8" style="color:#C25A00">SSR 位还没选</div>'}
+      ${invSR?`<div class="small mt8">SR UP：<b>${invSR.name}</b>${D.heroes.includes(invSR.id)?'（已拥有，已退出 UP）':''}</div>`:'<div class="small mt8" style="color:#C25A00">SR 位还没选</div>'}
+      ${invR?`<div class="small mt8">R UP：<b>${invR.name}</b>${D.heroes.includes(invR.id)?'（已拥有，已退出 UP）':''}</div>`:'<div class="small mt8" style="color:#C25A00">R 位还没选</div>'}`,
+    chips: [invChip(invSSR,'SSR'), invChip(invSR,'SR'), invChip(invR,'R')].join(''),
+    btns: invPicked ? `<button class="btn orange" data-pool="invited" data-n="1" ${matHave('beer')<1?'disabled':''}>单抽 · ${itemIc('09','🍺')}1</button>
+        <button class="btn secondary" data-pool="invited" data-n="10" ${matHave('beer')<9?'disabled':''}>十连 · ${itemIc('09','🍺')}9</button>` : '<div class="invcta">👆 在下面分别选好 SSR / SR / R 各一位，即可招募</div>'
   });
   const _f10 = limFirst10Left();
   const _nextNm = limNextDayName();
   LIMITED_POOLS.forEach(p=>{
     const h=HERO_MAP[p.heroId], open=limitedOpen(p), pity=D.pity?.['lim_'+h.id]||0;
-    if(!open) return;   // 每天只渲染今天开放的那一个限定池，不用左右翻
+    if(!open) return;   // 只渲染当前双周窗口内开放的限定池
+    const w=limWindow(p);
     POOLS.push({
       key:'lim_'+h.id, title:`${heroMini(h)} ${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>`,
       art: (ART_UI.heroWide && ART_UI.heroWide[h.id]) || heroArtSrc(h) || heroThumbSrc(h) || ART_UI.recruit,
       wide: true,
-      badge:'限定 UP · 今日开放', hot:true,
-      meta:`只开 ${p.label} 这一天 · 出 5★ 时 50% 为 ${h.name} · 歪一次下次必中<br>距上次 5★ ${pity} 抽（80 抽必出）${_nextNm?`<br><span style="opacity:.75">每日轮换，明天轮到 ${_nextNm}</span>`:''}`,
+      badge:'限定 UP · 开放中', hot:true,
+      meta:`开放窗口 ${fmtMD(w.start)} 至 ${fmtMD(w.end)} · 出 5★ 时 50% 为 ${h.name} · 歪一次下次必中<br>距上次 5★ ${pity} 抽（80 抽必出）${_nextNm?`<br><span style="opacity:.75">到期轮换，下一位 ${_nextNm}</span>`:''}`,
       chips:'',
       btns:`<button class="btn orange" data-pool="lim_${h.id}" data-n="1" ${matHave('wine')<1?'disabled':''}>单抽 · ${itemIc('10','🍾')}1</button>
-        <button class="btn secondary" data-pool="lim_${h.id}" data-n="10" ${matHave('wine')<(_f10?1:9)?'disabled':''}>十连 · ${itemIc('10','🍾')}${_f10?1:9}${_f10?'<b class="first10">今日首次</b>':''}</button>
+        <button class="btn secondary" data-pool="lim_${h.id}" data-n="10" ${matHave('wine')<(_f10?1:9)?'disabled':''}>十连 · ${itemIc('10','🍾')}${_f10?1:9}${_f10?'<b class="first10">本期首次</b>':''}</button>
         <button class="btn sm" data-rates="lim_${h.id}">中奖率说明</button>`
     });
   });
   if(!POOLS.some(p=>String(p.key).startsWith('lim_'))){
     POOLS.push({
-      key:'lim_off', title:'🎴 限定招募', art:ART_UI.recruitWide, wide:true, badge:'今日今天不开放', hot:false,
-      meta:`限定池每天只开放一位英雄，今天是周日，全池今天不开放。${_nextNm?`明天轮到 <b>${_nextNm}</b>。`:''}`,
-      chips:'', btns:`<div class="poollock">今天周日今天不开放，${_nextNm||'明天'}再来</div>`
+      key:'lim_off', title:'🎴 限定招募', art:ART_UI.recruitWide, wide:true, badge:'当前未开放', hot:false,
+      meta:`当前不在限定开放窗口内，${_nextNm?`轮换到 <b>${_nextNm}</b> 后即可招募。`:''}`,
+      chips:'', btns:`<div class="poollock">当前未开放，${_nextNm||'下一位'}轮换后再来</div>`
     });
   }
   if(isMinorMode()){
@@ -7402,11 +7434,16 @@ const _shopRender = function(){
   <div class="poolviewer${cur.empty?' pickmode':''}">
     <div class="poolstage${cur.wide?' wide':''}${cur.empty?' pick':''}">
       ${cur.art?`<div class="pbg" style="background-image:url('${cur.art}')"></div><img class="pimg" src="${cur.art}" alt="${cur.title}">`:''}
-      ${cur.empty?`<div class="invhintbar">👇 先点一名英雄，选他当本期 UP</div>
-      <div class="invpick">${invPool.map(h=>`<button class="invcard" data-invite="${h.id}" aria-label="选择 ${h.name}作为UP">
-        <img src="${(ART_UI.heroWide&&ART_UI.heroWide[h.id])||heroArtSrc(h)||heroThumbSrc(h)}" alt="${h.name}">
-        <span class="ivtag">${RARITY_OF(h)}</span>
-        <span>${heroMini(h)} ${h.name}</span></button>`).join('')}</div>`:''}
+      ${cur.empty?`<div class="invhintbar">👇 分别在 SSR / SR / R 三档各选一位 UP</div>`:''}
+      ${cur.key==='invited'?`<div class="invpick">
+        ${[['SSR','SSR',invSSRlist],['SR','SR',invSRlist],['R','R',invRlist]].map(([tier,label,list])=>`
+          <div class="inv-tier"><div class="inv-tier-t">${label} 位</div>
+          <div class="inv-tier-row">${list.map(h=>`<button class="invcard" data-invite="${h.id}" data-tier="${tier}" aria-label="选择 ${h.name}作为${label}UP">
+            <img src="${(ART_UI.heroWide&&ART_UI.heroWide[h.id])||heroArtSrc(h)||heroThumbSrc(h)}" alt="${h.name}">
+            <span class="ivtag">${RARITY_OF(h)}</span>
+            <span>${heroMini(h)} ${h.name}</span></button>`).join('')}</div>
+          </div>`).join('')}
+      </div>`:''}
       <button class="parrow l" data-pnav="-1" aria-label="上一个池：${poolShort(POOLS[(SHOP_POOL-1+POOLS.length)%POOLS.length])}">‹</button>
       <span class="ptip l">${poolShort(POOLS[(SHOP_POOL-1+POOLS.length)%POOLS.length])}</span>
       <button class="parrow r" data-pnav="1" aria-label="下一个池：${poolShort(POOLS[(SHOP_POOL+1)%POOLS.length])}">›</button>
@@ -7431,16 +7468,16 @@ const _shopRender = function(){
   <div class="recordcard"><b>招募记录</b>${D.recruitRecords.slice(0,10).map(r=>`<p class="small mt8">${r}</p>`).join('')||'<p class="small mt8">暂无</p>'}</div>`;
   document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
   document.querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>{
-    const id = b.dataset.invite;
-    modal(`<h2>确认选择</h2><p>本期特邀 UP 确定为「${HERO_MAP[id].name}」？确认后本周不可更改。</p>
+    const id = b.dataset.invite, tier = b.dataset.tier;
+    const field = tier==='SSR' ? 'invitedSSR' : tier==='SR' ? 'invitedSR' : 'invitedR';
+    modal(`<h2>确认选择</h2><p>${tier} 位特邀 UP 确定为「${HERO_MAP[id].name}」？选定后抽出该英雄即退出 UP 位。</p>
     <div class="row mt16"><button class="btn secondary" onclick="closeModal()">再想想</button><button class="btn" id="confirmInvite">确认</button></div>`);
     document.getElementById('confirmInvite').onclick = ()=>{
-      D.invited = id;
-      D.invitedHistory = D.invitedHistory||[];
-      D.invitedHistory.push(id);
+      D[field] = id;
+      D.invited = D.invitedSSR;
       writeSaveData(currentSaveId(), D);
       closeModal(); PAGES.shop();
-      try{ toast(`已选好「${HERO_MAP[id].name}」，现在可以招募了`); }catch(e){}
+      try{ toast(`已选「${HERO_MAP[id].name}」为 ${tier} UP`); }catch(e){}
     };
   });
   document.querySelectorAll('[data-rates]').forEach(b=>b.onclick=()=>showRates(b.dataset.rates));
@@ -7718,16 +7755,15 @@ function showGachaDetail(){
     if(!r){ box.classList.remove('on'); box.onclick = null; return; }
     const h = HERO_MAP[r.heroId];
     if(r.kind==='hero' && resultRank(r)>=5 && heroArtSrc(h) && hasCine(h)){
-      const afterGold = ()=>summonCinematic(h, ()=>drawCard(r, h));
-      if(goldVideoOnce(h.id)) playSkillVideo(h.id, {mode:'gacha', onEnd:afterGold});
-      else afterGold();
+      // 抽卡不再播 mp4 演出，改用系统做的卡片动画
+      summonCinematic(h, ()=>drawCard(r, h));
     }
     else drawCard(r, h);
   };
   const drawCard = (r, h)=>{
     const src = heroArtSrc(h);
     let svOK = false;
-    try{ svOK = (r.kind==='hero') && hasCine(h); }catch(e){}
+    try{ svOK = (r.kind==='hero') && h.limited && hasCine(h); }catch(e){}
     box.innerHTML = `<div class="gcard">
       ${src?`<img class="gcard-art" src="${src}" alt="${h.name}">`:''}
       <div class="gcard-veil"></div><div class="gcard-shine"></div>
@@ -7757,7 +7793,7 @@ function showRates(pool){
   const next = ssrChanceOf(p+1)*100;
   modal(`<h2>招募中奖率说明</h2>
   <div class="card mt8 small">
-    <b>本池：</b>${pool==='normal'?('普通招募（'+OLD_SSR11.length+' 位老英雄，全部 SSR）'):pool==='invited'?('特邀招募（UP：'+(D.invited?HERO_MAP[D.invited].name:'待选')+'）'):('限定招募（UP：'+((HERO_MAP[pool.slice(4)]||{}).name||'')+'）')}<br>
+    <b>本池：</b>${pool==='normal'?('普通招募（'+OLD_SSR11.length+' 位老英雄，全部 SSR）'):pool==='invited'?('特邀招募（SSR：'+(D.invitedSSR?HERO_MAP[D.invitedSSR].name:'待选')+' · SR：'+(D.invitedSR?HERO_MAP[D.invitedSR].name:'待选')+' · R：'+(D.invitedR?HERO_MAP[D.invitedR].name:'待选')+'；选定英雄抽出后退出 UP）'):('限定招募（UP：'+((HERO_MAP[pool.slice(4)]||{}).name||'')+'）')}<br>
     <b>5★（SSR/UR 整卡）</b>：基础 ${(GACHA.ssr*100).toFixed(2)}%<br>
     <b>4★（SR）</b>：${(GACHA.sr*100).toFixed(2)}%<br>
     <b>3★（R）</b>：${(GACHA.r*100).toFixed(2)}%<br>
@@ -8440,7 +8476,7 @@ window.toggleSkin = toggleSkin;
 PAGES.bag = function(){
   renderTop('后勤整备', true);
   const wl = D.wallLv||1, wh = wallHearts(wl), wc = wl<WALL_MAX?wallCost(wl):null;
-  const matKeys=isMinorMode()?['gemstone','scroll']:['wood','stone','iron','copper','mithril','scroll','cryE','cryR','cryM'];
+  const matKeys=isMinorMode()?['gemstone','scroll']:['wood','stone','iron','copper','mithril','scroll','cryM'];
   const itemKeys=(isMinorMode()?['tea','feed','sweep','rename']:['tea','feed','beer','wine','sweep','rename']).filter(k=>['rename','feed'].indexOf(k)<0 || matHave(k)>0);
   const cell=k=>{const it=ITEM_BY_KEY[k];return `<div class="matcard">
       ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${(it.name||'').slice(0,1)}</div>`}
@@ -8538,20 +8574,20 @@ const REGION_BOSS = {desert:'scorpion-king', grassland:'elephant-king', forest:'
   lava:'lava-king', tundra:'tundra-king', bridge:'bridge-king', stage:'stage-king', plateau:'plateau-king',
   moon:'moon-king', thundercloud:'thunder-king', wulin:'wulin-king', heaven:'heaven-king', backstage:'backstage-king'};
 function routeSVG(id){
-  const rs = MAP_ROUTES_ONE[id] || MAP_ROUTES_ONE.desert;
+  const rs = MAP_ROUTES_RAW[id] || MAP_ROUTES_RAW.desert;
   return rs.map((r,i)=>{
     const d = r.map(p=>`${(p[0]*100).toFixed(1)},${(p[1]*64).toFixed(1)}`).join(' ');
     return `<polyline points="${d}" fill="none" stroke="rgba(255,242,208,.92)" stroke-width="2.4"
       stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 3" opacity="${(0.95-i*0.16).toFixed(2)}"/>`;
   }).join('') + rs.map(r=>`<circle cx="${(r[0][0]*100).toFixed(1)}" cy="${(r[0][1]*64).toFixed(1)}" r="2.2" fill="#ff9c5a"/>`).join('')
-    + `<polygon points="${((SINGLE_END[0]-0.035)*100).toFixed(1)},${(SINGLE_END[1]*64).toFixed(1)} ${((SINGLE_END[0]+0.02)*100).toFixed(1)},${((SINGLE_END[1]-0.075)*64).toFixed(1)} ${((SINGLE_END[0]+0.02)*100).toFixed(1)},${((SINGLE_END[1]+0.075)*64).toFixed(1)}" fill="#ffd76a"/><circle cx="${(SINGLE_END[0]*100).toFixed(1)}" cy="${(SINGLE_END[1]*64).toFixed(1)}" r="4.2" fill="none" stroke="#ffd76a" stroke-width="1.3"/>`;
+    + rs.map(r=>{const e=r[r.length-1];return `<polygon points="${((e[0]-0.035)*100).toFixed(1)},${(e[1]*64).toFixed(1)} ${((e[0]+0.02)*100).toFixed(1)},${((e[1]-0.075)*64).toFixed(1)} ${((e[0]+0.02)*100).toFixed(1)},${((e[1]+0.075)*64).toFixed(1)}" fill="#ffd76a"/><circle cx="${(e[0]*100).toFixed(1)}" cy="${(e[1]*64).toFixed(1)}" r="4.2" fill="none" stroke="#ffd76a" stroke-width="1.3"/>`;}).join('');
 }
 PAGES.maps = function(){
   renderTop('区域图鉴', true);
   document.getElementById('page_maps').innerHTML = `
   ${codexTabs('maps')}
   
-  <div class="card small">${MAPS.length} 张主题区域：<b>多个起点、唯一一个终点</b>——不管几条路，敌人最后都汇到地图左侧同一个城门。第 21 关起每张图都有<b>独立机制</b>（着火 / 传送 / 涨潮 / 迷雾射程 / 冰面加速 / 荆棘加塔位…），第 33 关起又加了 <b>敌人自愈</b> 和 <b>每波加兵</b> 两类。点卡片看路线全图与机制说明。</div>
+  <div class="card small">${MAPS.length} 张主题区域：<b>多路多城</b>——每条路的终点都有一座城墙，敌人突破任意一条路的城墙都会扣共享血量。第 21 关起每张图都有<b>独立机制</b>（着火 / 传送 / 涨潮 / 迷雾射程 / 冰面加速 / 荆棘加塔位…），第 33 关起又加了 <b>敌人自愈</b> 和 <b>每波加兵</b> 两类。点卡片看路线全图与机制说明。</div>
   <div class="rgrid">
     ${MAPS.map((m,i)=>`<button class="rtile" data-map="${m.id}">
       <img src="${ART_MAP[m.id]||''}" alt="${m.name}">
@@ -8818,7 +8854,8 @@ PAGES.tier = function(){
   if(tab === 'hero'){
     var list = HEROES.map(function(h){ return {h:h, s:heroPowerScore(h)}; })
                      .sort(function(a, b){ return b.s - a.s; });
-    var cuts = [['t0','T0 · 顶级',0,8],['t1','T1 · 强力',8,22],['t2','T2 · 好用',22,48],['t3','T3 · 看阵容',48,list.length]];
+    var n = list.length, c0=Math.ceil(n*0.15), c1=Math.ceil(n*0.35), c2=Math.ceil(n*0.6), c3=Math.ceil(n*0.85);
+    var cuts = [['t0','T0 · 顶级',0,c0],['t1','T1 · 强力',c0,c1],['t2','T2 · 好用',c1,c2],['t3','T3 · 均衡',c2,c3],['t4','T4 · 看阵容',c3,n]];
     body = cuts.map(function(c){
       var seg = list.slice(c[2], c[3]);
       if(!seg.length) return '';
@@ -9021,7 +9058,9 @@ const AV_ART = {
   liangtian:'@@A317@@',
   relic:'@@A318@@',   luban:'@@A764@@',   lumiere:'@@A408@@',   palasha:'@@A409@@',   michael:'@@A410@@',   hypatia:'@@A411@@',   nightwake:'@@A412@@',   hengji:'@@A413@@',   dagululu:'@@A414@@',   xingdou:'@@A415@@',   qingdeng:'@@A416@@',   feixian:'@@A417@@',   baihe:'@@A418@@',   zuchongzhi:'@@A419@@',   shuangsheng:'@@A420@@',   jiepai:'@@A421@@',   layi:'@@A422@@',   tiexiu:'@@A423@@',   caomengshi:'@@A424@@',   icarus:'@@A425@@',   pascal:'@@A426@@',   turing:'@@A427@@',   tuoyinjia:'@@A428@@',   yaolishi:'@@A429@@',   galileo:'@@A430@@',   zhushike:'@@A748@@',   mo:'@@A432@@',   muheng:'@@A433@@',   chuipaoren:'@@A434@@',   jianyingren:'@@A435@@',   kezishi:'@@A749@@',   moyaoshi:'@@A437@@',   penjingshi:'@@A438@@',   tingzhuzhe:'@@A439@@',   xiaocaifeng:'@@A440@@',   xiubujiang:'@@A441@@',   huoqishi:'@@A442@@',   zhongbiaojiang:'@@A443@@',   lingpaoyuan:'@@A444@@',   zhushenjiang:'@@A445@@',   dengyuzhe:'@@A446@@',   biluzhe:'@@A447@@',
   longjun:'@@A812@@',jiutail:'@@A813@@',leiming:'@@A814@@',canglong:'@@A815@@',weixiu:'@@A816@@',cuifeng:'@@A817@@',zhiyu:'@@A818@@',
-  medusa:'@@A833@@',libai:'@@A834@@',huayin:'@@A835@@',starknight:'@@A836@@',magicalgirl:'@@A837@@',satan:'@@A838@@',qinglong:'@@A840@@',cybergirl:'@@A841@@',haiwang:'@@A842@@',chixiao:'@@A843@@',alice:'@@A844@@',kyogenshi:'@@A845@@',binder:'@@A846@@'
+  medusa:'@@A833@@',libai:'@@A834@@',huayin:'@@A835@@',starknight:'@@A836@@',magicalgirl:'@@A837@@',satan:'@@A838@@',qinglong:'@@A840@@',cybergirl:'@@A841@@',haiwang:'@@A842@@',chixiao:'@@A843@@',alice:'@@A844@@',kyogenshi:'@@A845@@',binder:'@@A846@@',
+  p1:'@@A929@@',p2:'@@A930@@',p3:'@@A931@@',p4:'@@A932@@',p5:'@@A933@@',p6:'@@A934@@',
+  a5:'@@A935@@',a10:'@@A936@@',a15:'@@A937@@',at:'@@A938@@',ap:'@@A939@@'
 };
 const CD_ART = {
   detective:'@@A270@@',
@@ -9286,9 +9325,9 @@ function avArtUrl(k){
 }
 function cdArtUrl(k){ try{ return (typeof CD_ART!=='undefined' && CD_ART[k]) || ''; }catch(e){ return ''; } }
 function heroAvaUrl(id){ const h = HERO_MAP[id]; const a = avArtUrl(id); return a || (h ? heroThumbSrc(h) : ''); }
-function avatarInner(size){
+function avatarInnerFor(av, size){
   size = size || 40;
-  const av = (D && D.avatar) || 'p1';
+  av = av || 'p1';
   if(av.indexOf('data:image') === 0){
     return `<img src="${av}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;display:block">`;
   }
@@ -9301,6 +9340,7 @@ function avatarInner(size){
   const p = AV_PRESETS.find(x=>x.k===av) || AV_UNLOCK.find(x=>x.k===av) || AV_PRESETS[0];
   return `<span style="width:${size}px;height:${size}px;border-radius:50%;background:${p.c};display:flex;align-items:center;justify-content:center;font-size:${Math.round(size*0.46)}px;line-height:1">${p.e || (p.nm||'?').slice(0,1)}</span>`;
 }
+function avatarInner(size){ return avatarInnerFor((D && D.avatar) || 'p1', size); }
 function frameAvatarHTML(f, size){
   size = size || 52;
   const img = f && f.art ? `<img class="frframe" src="${f.art}" alt="">` : '';
@@ -9313,8 +9353,8 @@ function avatarHTML(size){
 }
 function avaList(){
   const L = AV_SYS.map(p=>({k:p.k, grp:'sys', img:avArtUrl(p.art), nm:p.nm, cond:p.cond, ok:()=>true}));
-  AV_PRESETS.forEach(p=>L.push({k:p.k, grp:'mark', e:p.e, c:p.c, nm:'徽记 · '+p.nm, cond:'默认拥有', ok:()=>true}));
-  AV_UNLOCK.forEach(u=>L.push({k:u.k, grp:'ach', e:u.e, c:u.c, nm:u.nm, cond:u.cond, ok:u.ok}));
+  AV_PRESETS.forEach(p=>L.push({k:p.k, grp:'mark', img:avArtUrl(p.k), e:p.e, c:p.c, nm:'徽记 · '+p.nm, cond:'默认拥有', ok:()=>true}));
+  AV_UNLOCK.forEach(u=>L.push({k:u.k, grp:'ach', img:avArtUrl(u.k), e:u.e, c:u.c, nm:u.nm, cond:u.cond, ok:u.ok}));
   (D.heroes||[]).forEach(id=>{
     const h = HERO_MAP[id]; if(!h) return;
     L.push({k:'h_'+id, grp:'hero', img:heroAvaUrl(id), nm:h.name, cond:'抽到即解锁', ok:()=>true, hasArt:!!avArtUrl(id)});
@@ -9408,7 +9448,7 @@ function showCardGap(){
   modal(`<h2>名片缺口</h2>
    <p class="small">名片要练到熟练度 10 级（上场 30 次）才送。下面按熟练度从高到低排，先挑离得最近的几位上场。</p>
    <div class="gaplist">${lack.length ? lack.map(x=>`<div class="gaprow"><img src="${heroAvaUrl(x.h.id)}" alt=""><div><div class="gnm">${x.h.name}</div><div class="small">Lv.${x.lv}/10 · 还差 ${x.need} 次上场</div></div></div>`).join('') : '<p class="small mt8">已拥有的英雄名片全部集齐了。</p>'}</div>
-   <div class="row mt12"><button class="btn" onclick="closeModal();go('setup')">去编队刷熟练度</button><button class="btn ghost" onclick="closeModal()">关掉</button></div>`);
+   <div class="row mt12"><button class="btn" onclick="closeModal();go('team')">去编队刷熟练度</button><button class="btn ghost" onclick="closeModal()">关掉</button></div>`);
 }
 function showCardDetail(id){
   const c = cardOf(id), un = c.ok(), eq = (D.card||'cd_default')===c.id;
@@ -9544,7 +9584,7 @@ function accPickAvatar(){
   <p class="small">可以选一个将军徽记，也可以拍照或从相册里选一张。</p>
   <div class="avgrid mt12">
     ${AV_SYS.map(p=>`<button class="avpick ${cur===p.k?'on':''}" data-avp="${p.k}"><span style="background:none"><img src="${avArtUrl(p.art)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"></span></button>`).join('')}
-    ${AV_PRESETS.map(p=>`<button class="avpick ${cur===p.k?'on':''}" data-avp="${p.k}"><span style="background:${p.c}">${p.e || p.nm.slice(0,1)}</span></button>`).join('')}
+    ${AV_PRESETS.map(p=>{const im=avArtUrl(p.k);return `<button class="avpick ${cur===p.k?'on':''}" data-avp="${p.k}"><span style="background:${im?'none':p.c}">${im?`<img src="${im}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block">`:(p.e || p.nm.slice(0,1))}</span></button>`;}).join('')}
   </div>
   <input type="file" id="avCam" accept="image/*" capture="environment" style="display:none">
   <input type="file" id="avLib" accept="image/*" style="display:none">
@@ -10835,7 +10875,7 @@ function upgradeTower(t){
     toast(t.level >= TECH_MAX_LV ? '已经满级' : `满级了：到「防御工事」研究「${TOWER_META[t.type].name} · 解锁专精」才能升到专精 III`);
     return;
   }
-  const cost = Math.round(TOWER_COSTS[t.type]['up'+t.level] * towerCostMul());
+  const cost = Math.round(TOWER_COSTS[t.type]['up'+t.level] * towerCostMul() * rarityCostMul(t.heroId));
   if(B.gold < cost){ toast('金币不足'); return; }
   B.gold -= cost; t.level++; t.invested = (t.invested||0) + cost;
   t.maxHp += 40; t.hp = Math.min(t.maxHp, t.hp + 40);
@@ -10884,6 +10924,13 @@ function sortTargets(t){
     if(m.progress > bp){ bp = m.progress; best = m; }
   }
   return best ? [best] : [];
+}
+/* 塔位驻守英雄的自身攻击：伤害按该英雄自身属性计算，不再只取全队首位 */
+function towerHeroAtk(t){
+  const hd = t && t.heroId;
+  if(!hd) return 100;
+  const h = (B.team||[]).find(x=>x.id===hd) || HERO_MAP[hd];
+  return h ? heroAtkOf(h) : 100;
 }
 /* 开火表现：箭矢 / 炮弹 / 刀光 */
 function addShot(t, m, kind){
@@ -10956,6 +11003,15 @@ function towerSpeedMul(){
     if(h.id==='lingpaoyuan'){ const p = Math.min(L.lpCapPct||10, (B.lpPoints||0)*(L.lpPerPointPct||2)); m *= 1 + p/100; }
   });
   return m;
+}
+/* 局内升级花费按驻守英雄稀有度：UR 最贵、R 最省 */
+function rarityCostMul(heroId){
+  if(!heroId) return 1;
+  const h = HERO_MAP[heroId]; if(!h) return 1;
+  if(h.limited) return 1.30;
+  if(h.star===5) return 1.15;
+  if(h.star===4) return 1.0;
+  return 0.9;
 }
 function towerCostMul(){
   let m = 1;
@@ -11061,10 +11117,13 @@ function renderTowerPanel(){
   const capLv = towerMaxLv(sel.type);
   const upCost = sel.level<capLv ? TOWER_COSTS[sel.type]['up'+sel.level] : null;
   const hpPct = Math.max(0, Math.min(100, sel.hp/sel.maxHp*100));
+  const _h = sel.heroId ? HERO_MAP[sel.heroId] : null;
+  const _title = _h ? _h.name : meta.name;
+  const _elem = _h ? _h.element : meta.element;
   box.style.display='block';
   box.innerHTML = `
-    <div class="tp-head"><b>${meta.name}</b><span class="tp-lv">${sel.level>=TECH_MAX_LV?'MAX':'Lv.'+sel.level}</span><button class="tp-x" data-tpclose="1">×</button></div>
-    <div class="tp-meta">${ELEM_NAME[meta.element]}伤害 · 间隔 ${T}s · 第${sel.lane+1}路</div>
+    <div class="tp-head"><b>${_title}</b><span class="tp-lv">${sel.level>=TECH_MAX_LV?'MAX':'Lv.'+sel.level}</span><button class="tp-x" data-tpclose="1">×</button></div>
+    <div class="tp-meta">${ELEM_NAME[_elem]||ELEM_NAME[meta.element]}伤害 · 间隔 ${T}s · 第${sel.lane+1}路</div>
     <div class="tp-hp"><div class="tp-hpbar"><i class="${hpPct<40?'low':''}" style="width:${hpPct}%"></i></div><span>${Math.ceil(sel.hp)}/${sel.maxHp}</span></div>
     <button class="tp-up" data-tpup="1" ${upCost&&B.gold>=upCost?'':'disabled'}>${upCost?`升级 → ${['','','专精 I','专精 II','专精 III'][sel.level+1]} · ${upCost}💰`:(sel.level>=TECH_MAX_LV?'已满级':'🔒 需科技解锁专精 III')}</button>
     <button class="tp-sell" data-tpsell="1">回收 +${refund}💰</button>`;
@@ -11078,7 +11137,7 @@ function renderTowerPanel(){
     B.towers = B.towers.filter(x=>x!==sel);
     B.selectedTower = null;
     renderTowerPanel(); renderBuildbar(); renderRes();
-    toast(`已回收${meta.name}，返还 ${back} 金币`);
+    toast(`已回收${_title}，返还 ${back} 金币`);
   };
 }
 function renderSkillBtns(){
@@ -12339,7 +12398,7 @@ function updateBattle(dt, now){
       const _tg = sortTargets(t);
       if(!_tg.length) return;
       const _fm = fireMulNow();
-      const _bf = (158 + (B.team[0]?heroAtkOf(B.team[0]):100)*0.3) * ((B.layer||1)<=1?1.3:1)
+      const _bf = (158 + towerHeroAtk(t)*0.3) * ((B.layer||1)<=1?1.3:1)
                 * (1 + Math.max(0,(B.layer||1)-1)*0.07) * _fm * (B.atkMul||1) * (t.formDmg||1) * (1+(t.level-1)*0.1);
       if(t.form==='crossbow'){
         t.cd = 1000;
@@ -12368,7 +12427,7 @@ function updateBattle(dt, now){
     const burst = B.time < (B.answerBurstUntil||0);
     // 答题激励：只有答对题后一段时间里机关才满火力输出，挂机不答题会自动降火
     const fireMul = fireMulNow();   // 只有答对题后机关才满火力，挂机不答题会一路降到 7%
-    const baseDmg = (158 + (B.team[0]?heroAtkOf(B.team[0]):100)*0.3) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1);
+    const baseDmg = (158 + towerHeroAtk(t)*0.3) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1);
     const lvBonus = 1 + (t.level-1)*0.1;
     let dmg = baseDmg * lvBonus * towerDmgMul(t.type) * (1 + petBuffTower()) * (1 + wpnTowerBuff());
     const targets = sortTargets(t);
@@ -12716,12 +12775,12 @@ function renderModes(){
   } else if(MODE_TAB === 'learn'){
     body = `<div class="card learnhead">
       <div style="font-weight:800;font-size:15px">🎯 素材关 · 只养两样东西</div>
-      <div class="small mt8"><b>经验卷轴关</b>（知识点）喂英雄历练等级；<b>属性结晶关</b>喂每 20 级的突破：语文出诗词成语换情感结晶、数学出口算换理性结晶、英语出单词换记忆结晶。</div>
+      <div class="small mt8"><b>口算冲刺</b>喂英雄历练等级（经验卷轴）；<b>单词斩</b>喂每 20 级的突破（万象结晶）。</div>
       <div class="small mt8" style="color:#8b8069">每关每天 2 次 · 木材和矿石在「家园」种田挖矿拿 · 🎫 扫荡券可直接代刷</div>
     </div>
-    <div class="secttitle mt8">经验卷轴关</div>
+    <div class="secttitle mt8">经验卷轴关（口算冲刺）</div>
     ${PLAY_STAGES.filter(st=>st.grp==='scroll').map(playStageRow).join('')}
-    <div class="secttitle mt8">属性结晶关</div>
+    <div class="secttitle mt8">万象结晶关（单词斩）</div>
     ${PLAY_STAGES.filter(st=>st.grp==='cry').map(playStageRow).join('')}`;
   } else if(MODE_TAB === 'wrong'){
     body = `<button class="card" id="goWrong" style="width:100%;text-align:left;padding:14px">
@@ -12756,15 +12815,16 @@ function renderModes(){
   document.getElementById('page_modes').innerHTML = `
   <div class="card learnprog">
     <div style="font-weight:800;font-size:16px">当前进度：最高第 ${Math.min(D.highestLayer, MAPS.length)} / ${MAPS.length} 层${(D.endlessBest||0)>0?` · 边境之外最深 ${D.endlessBest} 层`:''}</div>
-    <div class="small mt8">出题设定：${subjName} · ${GRADE_CN[q.grade]||''} · ${uN? uN+' 个单元（题库 '+qN+' 道 + 自动出题）':'还没选单元'}</div>
-    <button class="btn secondary mt8" style="width:100%" id="editSetup">改出题设定（科目 / 年级 / 单元）</button>
+    ${isAdultMode()?'':`<div class="small mt8">出题设定：${subjName} · ${GRADE_CN[q.grade]||''} · ${uN? uN+' 个单元（题库 '+qN+' 道 + 自动出题）':'还没选单元'}</div>
+    <button class="btn secondary mt8" style="width:100%" id="editSetup">改出题设定（科目 / 年级 / 单元）</button>`}
   </div>
 
   <div class="tabs mt8">${tab('stage','⚔️ 推层守城')}${tab('rogue','🎲 娱乐模式')}${tab('learn','🎯 素材关')}${tab('wrong','📕 错题复习')}</div>
   ${body}
   <div style="height:16px"></div>`;
 
-  document.getElementById('editSetup').onclick = ()=>go('setup');
+  const _es = document.getElementById('editSetup');
+  if(_es) _es.onclick = ()=>go('setup');
   document.querySelectorAll('[data-mtab]').forEach(b=>b.onclick=()=>{ MODE_TAB = b.dataset.mtab; renderModes(); });
   document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{
     const k = b.dataset.play;
@@ -12773,15 +12833,8 @@ function renderModes(){
   });
   document.querySelectorAll('[data-sweep]').forEach(b=>b.onclick=()=>sweepStage(b.dataset.sweep));
   if(MODE_TAB === 'rogue') funBind();
-  if(MODE_TAB === 'rogue' && FUN_TAB === 'duel' && DUE){
-    setTimeout(()=>{
-      try{
-        if(DUE.over){ const el=document.querySelector('.duel-over'); if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); }
-      }catch(e){}
-    }, 60);
-  }
   const gs = document.getElementById('goStage');
-  if(gs) gs.onclick = ()=>go('setup');
+  if(gs) gs.onclick = ()=>{ if(isAdultMode()) go('team'); else go('setup'); };
   const rgs = document.getElementById('rgStartBtn');
   if(rgs) rgs.onclick = ()=>rogueStart();
   const gw = document.getElementById('goWrong');
@@ -12855,13 +12908,10 @@ const KNOW = [
   ['常识','太阳系','太阳系有八大行星，从近到远是：水星、金星、地球、火星、木星、土星、天王星、海王星。'],
 ];
 const PLAY_TIMES = 2;               // 每关每天可玩 2 次
-/* 轻松学：三关（单词配对 / 知识点翻牌 / 口算冲刺），固定给经验卷轴
-   每关每天 2 次、每次 6 张，打满 36 张/天：一个英雄满级要 99 张，约 3 天
-   木材和各种矿石只从「家园」种田 / 挖矿来；英雄碎片只从抽卡与重复角色分解来 */
+/* 轻松学：两关（口算冲刺 / 单词斩），口算产经验卷轴，单词斩产万象结晶。
+   每关每天 2 次；木材和各种矿石只从「家园」种田 / 挖矿来；英雄碎片只从抽卡与重复角色分解来 */
 const PLAY_STAGES = [
-  {k:'know', ic:'📚', nm:'知识点关', grp:'scroll', game:'cards', sub:'6 张知识卡，翻一张学一条，全翻完算记住', give:{scroll:6}},
-  {k:'poem', ic:'🀄', nm:'诗词成语', grp:'cry', game:'poem',  ele:'emotion', sub:'90 秒 8 题：古诗接句 + 成语补字，答对 6 题达标', give:{cryE:3}},
-  {k:'math', ic:'⚡', nm:'口算冲刺', grp:'cry', game:'math',  ele:'reason',  sub:'90 秒 12 题，答对 9 题达标，全对加五成', give:{cryR:3}},
+  {k:'math', ic:'⚡', nm:'口算冲刺', grp:'scroll', game:'math',  ele:'reason',  sub:'90 秒 12 题，答对 9 题达标，全对加五成', give:{scroll:6}},
   {k:'match',ic:'🔤', nm:'单词斩',   grp:'cry', game:'match', ele:'memory',  sub:'6 组英文和中文配成一对，全配完就过', give:{cryM:3}},
 ];
 function playStage(k){ return PLAY_STAGES.find(s=>s.k===k) || PLAY_STAGES[0]; }
@@ -12989,13 +13039,13 @@ function renderPlayView(){
   if(PLAY_VIEW==='math') return renderMath();
   host.innerHTML = `
   <div class="card">
-    <div style="font-weight:800;font-size:16px">🎯 素材关 · 经验卷轴 + 属性结晶</div>
-    <div class="small mt8">四关分两类：知识点关出<b>经验卷轴</b>，诗词成语 / 口算 / 单词斩分别出<b>情感 / 理性 / 记忆结晶</b>。不计输赢、不掉城墙。</div>
+    <div style="font-weight:800;font-size:16px">🎯 素材关 · 经验卷轴 + 万象结晶</div>
+    <div class="small mt8">两关两类：<b>口算冲刺</b>出<b>经验卷轴</b>喂英雄历练等级；<b>单词斩</b>出<b>万象结晶</b>喂英雄突破。不计输赢、不掉城墙。</div>
     <div class="small mt8" style="color:#8b8069">每关每天 2 次，第二天 0 点刷新 · 木材和矿石去「家园」种田挖矿 · 碎片只从招募和重复角色分解来</div>
   </div>
-  <div class="secttitle mt8">经验卷轴关</div>
+  <div class="secttitle mt8">经验卷轴关（口算冲刺）</div>
   ${PLAY_STAGES.filter(st=>st.grp==='scroll').map(playStageRow).join('')}
-  <div class="secttitle mt8">属性结晶关</div>
+  <div class="secttitle mt8">万象结晶关（单词斩）</div>
   ${PLAY_STAGES.filter(st=>st.grp==='cry').map(playStageRow).join('')}
   <div style="height:16px"></div>`;
   bindPlayRows(host);
@@ -13498,23 +13548,23 @@ function drawBattle(){
   ctx.fillStyle = vb; ctx.fillRect(0,H*0.85,W,H*0.15);
   // 本图行军路线：通路 + 流动虚线 + 行进箭头 + 出怪口（每张地图的路线都不一样）
   drawRouteHints(ctx, W, H);
-  // 终点基地地标：整张图只放一座，所有路线最终都汇到这一个终点
+  // 多路多城：每条路线终点各立一座城墙，所有城墙共享同一道血量（顶部 HUD 统一显示）
   const bim = baseImage();
   const _ds = Math.max(1, Math.min(1.4, W/700));
-  const _base = Math.max(40, Math.min(168, Math.min(W*0.185, H*0.155)) * _ds);
+  const _base = Math.max(36, Math.min(130, Math.min(W*0.155, H*0.13)) * _ds);
   const ksize = _base*1.18;
-  let _ys = 0; ROUTE_GEOM.forEach((g,l)=>{ _ys += lanePos(l,1).y; });
-  const _ey0 = ROUTE_GEOM.length ? _ys/ROUTE_GEOM.length : 0.5;
-  const ex = W*0.125;
-  const ey = Math.max(ksize*0.46, Math.min(H-ksize*0.12, H*_ey0));
-  ctx.beginPath(); ctx.ellipse(ex, ey+ksize*0.05, ksize*0.34, ksize*0.09, 0, 0, Math.PI*2);
-  ctx.fillStyle='rgba(0,0,0,.22)'; ctx.fill();
-  if(bim && bim.complete && bim.naturalWidth){
-    ctx.drawImage(bim, ex-ksize/2, ey-ksize*0.92, ksize, ksize);
-  } else {
-    ctx.beginPath(); ctx.arc(ex, ey, ksize*0.22, 0, Math.PI*2);
-    ctx.fillStyle='rgba(46,60,78,.62)'; ctx.fill();
-  }
+  ROUTE_GEOM.forEach((g,l)=>{
+    const ep = lanePos(l,1);
+    const ex = W*ep.x, ey = H*ep.y;
+    ctx.beginPath(); ctx.ellipse(ex, ey+ksize*0.05, ksize*0.34, ksize*0.09, 0, 0, Math.PI*2);
+    ctx.fillStyle='rgba(0,0,0,.22)'; ctx.fill();
+    if(bim && bim.complete && bim.naturalWidth){
+      ctx.drawImage(bim, ex-ksize/2, ey-ksize*0.92, ksize, ksize);
+    } else {
+      ctx.beginPath(); ctx.arc(ex, ey, ksize*0.22, 0, Math.PI*2);
+      ctx.fillStyle='rgba(46,60,78,.62)'; ctx.fill();
+    }
+  });
   // 槽位石台（空位 / 废墟）——先画在地面层
   const dscale = Math.max(1, Math.min(1.4, W/700));
   const base = Math.max(40, Math.min(168, Math.min(W*0.185, H*0.155)) * dscale);
@@ -13612,7 +13662,9 @@ function drawBattle(){
       if(t.aimAng==null) t.aimAng = want;
       else { let d0 = ((want - t.aimAng + Math.PI*3) % (Math.PI*2)) - Math.PI; t.aimAng += d0*0.25; }
       const ac = ELEM_COLOR[meta.element] || '#ffd76a';
-      const ax = x + Math.cos(t.aimAng)*size*0.10, ay = y - size*0.46 + Math.sin(t.aimAng)*size*0.10;
+      // 炮管贴在头像圆边缘、朝目标方向伸出，不再画在头像内部
+      const _r = size*0.43, _cy = y - size*0.43;
+      const ax = x + Math.cos(t.aimAng)*_r, ay = _cy + Math.sin(t.aimAng)*_r;
       ctx.save();
       ctx.translate(ax, ay); ctx.rotate(t.aimAng);
       // 炮口/枪管：一段朝目标的短管 + 管口光点，说明"这座塔此刻瞄向哪"
@@ -14524,10 +14576,9 @@ function funHubBody(){
   if(FUN_TAB==='rogue'){
     return `<button class="btn secondary" id="funBack" style="width:100%">‹ 返回娱乐中心</button>` + rogueTabBody();
   }
-  if(FUN_TAB==='duel') return duelBody();
   return `<div class="card">
     <div style="font-weight:900;font-size:17px">🎮 娱乐模式</div>
-    <div class="small mt8" style="color:#8b8069">两个都是纯娱乐：不耗体力、不产材料，随便玩。</div>
+    <div class="small mt8" style="color:#8b8069">纯娱乐：不耗体力、不产材料，随便玩。</div>
   </div>
   <div class="fun-two">
     <button class="fun-card rogue" data-fun="rogue">
@@ -14536,14 +14587,6 @@ function funHubBody(){
         <div class="fc-t">乱斗模式</div>
         <div class="fc-s">模拟抽卡 · 40 层爬塔。每层抽临时英雄，再三选一拿增益。</div>
         <div class="fc-tag">历史最高 第 ${D.rogueBest||0} 层</div>
-      </div>
-    </button>
-    <button class="fun-card duel" data-fun="duel">
-      <div class="fc-ico">🃏</div>
-      <div class="fc-body">
-        <div class="fc-t">英雄对战</div>
-        <div class="fc-s">3 对 3 · 元素克制。带自己的英雄上场，跟对手一个个打。</div>
-        <div class="fc-tag">战绩 ${D.duelWin||0} 胜 ${D.duelLose||0} 负</div>
       </div>
     </button>
   </div>`;
@@ -15027,9 +15070,7 @@ const HS_SHOP = [
   {id:'copper',  nm:'铜矿',     ic:'🔶', qty:10, price:12, cap:4, ds:'3~4 阶位突破'},
   {id:'mithril', nm:'秘银矿',   ic:'💠', qty:3,  price:20, cap:2, ds:'5 阶满阶突破'},
   {id:'scroll',  nm:'经验卷轴', ic:'📜', qty:5,  price:14, cap:3, ds:'英雄历练升级，每级 1 张'},
-  {id:'cryE',    nm:'情感结晶', ic:'💗', qty:2,  price:16, cap:2, ds:'情感阵营英雄突破'},
-  {id:'cryR',    nm:'理性结晶', ic:'🔷', qty:2,  price:16, cap:2, ds:'理性阵营英雄突破'},
-  {id:'cryM',    nm:'记忆结晶', ic:'🟣', qty:2,  price:16, cap:2, ds:'记忆阵营英雄突破'},
+  {id:'cryM',    nm:'万象结晶', ic:'🟣', qty:2,  price:16, cap:2, ds:'英雄每 20 级突破材料'},
 ];
 function hsShopState(){
   const s = hsState(), wk = weekKey();
@@ -16358,13 +16399,13 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '17';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '18';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
-  var URIS = new Array(930);
+  var URIS = new Array(940);
   var PNG = {};
-  for(var i=0;i<930;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp') + '?v=' + RES; }
+  for(var i=0;i<940;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp') + '?v=' + RES; }
 
   var TOK = /^@@A(\d+)@@$/;
   var n = 0;

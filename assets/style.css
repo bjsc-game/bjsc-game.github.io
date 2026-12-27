@@ -685,8 +685,10 @@ body.land #page_shop .poolinfo .chips::-webkit-scrollbar{height:0}
 @media (max-height:560px){.pmswitch{display:flex}}
 .poolstage.pick{aspect-ratio:auto!important;width:100%;min-height:240px}
 @media(max-width:560px){.poolstage.wide.pick{min-height:320px}.poolstage.wide{aspect-ratio:16 / 10}.poolstage.wide .pimg{object-fit:cover;object-position:center 34%}}
-.invpick{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px;padding:12px;z-index:2;overflow:hidden}
-.invcard{position:relative;min-width:0;min-height:0;border:0;padding:0;margin:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#241d16;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.invpick{position:relative;inset:auto;display:flex;flex-direction:column;gap:10px;padding:12px;z-index:2;overflow-y:auto;max-height:46vh}
+.inv-tier-t{font-size:13px;font-weight:900;color:#fff;letter-spacing:.5px;margin-bottom:2px}
+.inv-tier-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.invcard{position:relative;min-width:0;min-height:118px;border:0;padding:0;margin:0;border-radius:12px;overflow:hidden;cursor:pointer;background:#241d16;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .invcard>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block;transition:transform .25s}
 .invcard:hover img{transform:scale(1.045)}
 .invcard span:not(.ivtag){position:absolute;left:0;right:0;bottom:0;padding:6px 9px;font-size:12.5px;font-weight:900;color:#fff;text-align:left;background:linear-gradient(to top,rgba(20,14,8,.86),rgba(20,14,8,0))}
@@ -1055,7 +1057,8 @@ input:focus,select:focus{border-color:var(--green)}
 .tier-band.t0 .tier-badge{background:linear-gradient(180deg,#FF9440,#DE3F08)}
 .tier-band.t1 .tier-badge{background:linear-gradient(180deg,#B58BFF,#7B3FE4)}
 .tier-band.t2 .tier-badge{background:linear-gradient(180deg,#5CB0FF,#1B6FD0)}
-.tier-band.t3 .tier-badge{background:#9C8E7C}
+.tier-band.t3 .tier-badge{background:linear-gradient(180deg,#4ECB9B,#1E8E63)}
+.tier-band.t4 .tier-badge{background:#9C8E7C}
 .tier-note{margin-left:auto;font-size:11.5px;font-weight:700;color:#A3917A}
 .tier-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0 9px 10px}
 .tier-cell{position:relative;background:#FBF4E7;border:1px solid #EDE0C9;border-radius:11px;padding:5px 4px;text-align:center;font:inherit;color:#4A3A26;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1114,7 +1117,7 @@ input:focus,select:focus{border-color:var(--green)}
 .bcell:disabled{opacity:.4}
 .skingrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
 .skcard{background:#FFFDF6;border:1.6px solid #E4D6B8;border-radius:14px;padding:8px;text-align:center}
-.skcard img{width:100%;height:110px;object-fit:contain;border-radius:10px;background:#F7EEDC}
+.skcard img{width:100%;aspect-ratio:3/4;height:auto;object-fit:cover;object-position:center top;border-radius:10px;background:#F7EEDC}
 .cone-art{width:64px;height:88px;object-fit:cover;border-radius:10px;background:#F7EEDC}
 .modal h2 .cone-art{width:52px;height:70px;vertical-align:middle;margin-right:8px}
 .skcard b{display:block;font-size:12.5px;margin-top:6px;color:#4A3A22;line-height:1.3}
@@ -1124,7 +1127,6 @@ input:focus,select:focus{border-color:var(--green)}
 .skcard button{width:100%;margin-top:7px}
 @media (min-width:760px){
   .skingrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  .skcard img{height:132px}
 }
 button.matcard{font-family:inherit;text-align:center;cursor:pointer;width:100%;display:block}
 .first10{display:block;margin:2px auto 0;padding:1px 4px;border-radius:5px;background:#fff4d6;color:#a86400;font-size:9px;font-weight:800;white-space:nowrap;width:fit-content}
