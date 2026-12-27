@@ -2748,6 +2748,2052 @@ const FATE_DEFS = {
 const HEROES = [{"id":"detective","name":"侦探","emoji":"🕵️","star":3,"element":"order","baseAtk":80,"limited":false,"skillName":"洞察全局","skillIcon":"🔍","desc":["被动：机关攻击间隔 -5%，能量回复效率 +8%；主动：下一题排除 1 个错误答案","被动：机关攻击间隔 -10%，能量回复效率 +10%；主动：下一题排除 2 个错误答案","被动：机关攻击间隔 -15%，能量回复效率 +12%；主动：下一题排除 3 个错误答案"],"levels":[{"cost":20,"cd":20,"keywordHint":true,"detectiveIntervalMul":0.95,"exclude":1,"manaEff":8},{"cost":20,"cd":20,"keywordHint":true,"detectiveIntervalMul":0.9,"exclude":2,"manaEff":10},{"cost":20,"cd":20,"keywordHint":true,"detectiveIntervalMul":0.85,"exclude":3,"manaEff":12}],"fate":"reason"},{"id":"archer","name":"神射手","emoji":"🏹","star":3,"element":"heaven","baseAtk":100,"limited":false,"skillName":"一箭穿云","skillIcon":"🎯","desc":["被动：每释放 2 次技能，下一次技能威力 +40%；主动：对前 3 名敌人造成相当于攻击力 150% 的理性伤害","被动：每释放 2 次技能，下一次技能威力 +50%；主动：对前 3 名敌人造成相当于攻击力 220% 的理性伤害","被动：每释放 2 次技能，下一次技能威力 +60%；主动：对前 3 名敌人造成相当于攻击力 300% 的理性伤害"],"levels":[{"cost":25,"cd":20,"archerEmpowerPct":40,"volleyDmg":150,"volleyBossDmg":150},{"cost":25,"cd":20,"archerEmpowerPct":50,"volleyDmg":220,"volleyBossDmg":220},{"cost":25,"cd":20,"archerEmpowerPct":60,"volleyDmg":300,"volleyBossDmg":300}],"fate":"life"},{"id":"alchemist","name":"炼金师","emoji":"⚗️","star":3,"element":"fire","baseAtk":100,"limited":false,"skillName":"淘金热浪","skillIcon":"💰","desc":["被动：每次答题正确额外获得 15 金币；主动：15 秒内金币累积效率 +80%，期间答题正确对全场造成相当于攻击力 240% 的伤害并使 BOSS 中毒","被动：每次答题正确额外获得 30 金币；主动：15 秒内金币累积效率 +80%，期间答题正确对全场造成相当于攻击力 320% 的伤害并使 BOSS 中毒","被动：每次答题正确额外获得 45 金币；主动：15 秒内金币累积效率 +80%，期间答题正确对全场造成相当于攻击力 400% 的伤害并使 BOSS 中毒"],"levels":[{"cost":30,"cd":20,"alchemistGold":15,"goldEff":80,"alchemistDmg":240},{"cost":30,"cd":20,"alchemistGold":30,"goldEff":80,"alchemistDmg":320},{"cost":30,"cd":20,"alchemistGold":45,"goldEff":80,"alchemistDmg":400}],"fate":"order"},{"id":"missionary","name":"牧师","emoji":"🕊️","star":3,"element":"heaven","baseAtk":80,"limited":false,"skillName":"起死回生","skillIcon":"💗","desc":["被动：受到攻击时有 20% 概率抵挡本次攻击，能量回复效率 +10%；主动：若在 15 秒内战败，则立即复活并回复 3 心","被动：受到攻击时有 25% 概率抵挡本次攻击，能量回复效率 +12%；主动：若在 20 秒内战败，则立即复活并回复 4 心","被动：受到攻击时有 30% 概率抵挡本次攻击，能量回复效率 +15%；主动：若在 25 秒内战败，则立即复活并回复 5 心"],"levels":[{"cost":35,"cd":20,"blockChance":20,"reviveDur":15,"reviveHeal":3,"manaEff":10},{"cost":35,"cd":20,"blockChance":25,"reviveDur":20,"reviveHeal":4,"manaEff":12},{"cost":35,"cd":20,"blockChance":30,"reviveDur":25,"reviveHeal":5,"manaEff":15}],"fate":"emotion"},{"id":"king","name":"国王","emoji":"🤴","star":4,"element":"order","baseAtk":120,"limited":false,"skillName":"挥金如土","skillIcon":"👑","desc":["被动：局内金币累积效率 +15%；主动：城墙立即获得 1 层屏障（上限 6 层），20 秒内机关攻击间隔 -10%，并额外造成 50 点情感伤害","被动：局内金币累积效率 +30%；主动：城墙立即获得 4 层屏障（上限 6 层），20 秒内机关攻击间隔 -25%，并额外造成 150 点情感伤害","被动：局内金币累积效率 +45%；主动：城墙立即获得 6 层屏障（上限 6 层），20 秒内机关攻击间隔 -40%，并额外造成 250 点情感伤害"],"levels":[{"cost":20,"cd":20,"goldEff":15,"kingDmg":50,"kingFrenzyDur":20,"kingBarrier":1,"kingIntervalPct":10},{"cost":20,"cd":20,"goldEff":30,"kingDmg":150,"kingFrenzyDur":20,"kingBarrier":4,"kingIntervalPct":25},{"cost":20,"cd":20,"goldEff":45,"kingDmg":250,"kingFrenzyDur":20,"kingBarrier":6,"kingIntervalPct":40}],"fate":"space"},{"id":"mermaid","name":"美人鱼","emoji":"🧜‍♀️","star":5,"element":"water","baseAtk":180,"limited":false,"skillName":"浪潮狂涌","skillIcon":"🌊","desc":["被动：被冻结的敌人受到的所有伤害 +15%，每 30 秒获得 1 层屏障抵挡一次攻击（上限 4 层），能量回复效率 +10%；主动：卷起水流将敌人击退至起点并冻结 5 秒","被动：被冻结的敌人受到的所有伤害 +20%，每 30 秒获得 1 层屏障抵挡一次攻击（上限 5 层），能量回复效率 +12%；主动：卷起水流将敌人击退至起点并冻结 6 秒","被动：被冻结的敌人受到的所有伤害 +25%，每 30 秒获得 1 层屏障抵挡一次攻击（上限 6 层），能量回复效率 +15%；主动：卷起水流将敌人击退至起点并冻结 7 秒"],"levels":[{"cost":60,"cd":35,"freeze":5,"shieldCap":4,"manaEff":10,"mermaidFrozenVulnPct":15},{"cost":60,"cd":35,"freeze":6,"shieldCap":5,"manaEff":12,"mermaidFrozenVulnPct":20},{"cost":60,"cd":35,"freeze":7,"shieldCap":6,"manaEff":15,"mermaidFrozenVulnPct":25}],"fate":"life"},{"id":"unicorn","name":"独角兽","emoji":"🦄","star":4,"element":"nature","baseAtk":150,"limited":false,"skillName":"虹彩祝福","skillIcon":"🌈","desc":["被动：局内金币累积效率 +10%，每 10 秒额外获得 6 金币；主动：8 秒内机关攻击间隔 -28%、威力 +18%，期间每次答对延长 1 秒（单次最多延长 6 秒）","被动：局内金币累积效率 +16%，每 10 秒额外获得 10 金币；主动：9 秒内机关攻击间隔 -34%、威力 +24%，期间每次答对延长 1 秒（单次最多延长 6 秒）","被动：局内金币累积效率 +22%，每 10 秒额外获得 14 金币；主动：10 秒内机关攻击间隔 -40%、威力 +30%，期间每次答对延长 1 秒（单次最多延长 6 秒）"],"levels":[{"cost":25,"cd":20,"goldEff":10,"unicornBonusGold":6,"unicornGold":0,"unicornDur":8,"unicornIntervalMul":0.72,"unicornDmgPct":18,"unicornExtendSec":1,"unicornExtendMaxSec":6},{"cost":25,"cd":20,"goldEff":16,"unicornBonusGold":10,"unicornGold":0,"unicornDur":9,"unicornIntervalMul":0.66,"unicornDmgPct":24,"unicornExtendSec":1,"unicornExtendMaxSec":6},{"cost":25,"cd":20,"goldEff":22,"unicornBonusGold":14,"unicornGold":0,"unicornDur":10,"unicornIntervalMul":0.6,"unicornDmgPct":30,"unicornExtendSec":1,"unicornExtendMaxSec":6}],"fate":"emotion"},{"id":"dragon","name":"远古魔龙","emoji":"🐉","star":5,"element":"fire","baseAtk":200,"limited":false,"skillName":"爆炎狂噬","skillIcon":"🔥","desc":["被动：每 2 秒对全场敌人造成 1% 当前生命的记忆伤害；主动：吞掉所有小怪，对精英和 Boss 造成相当于攻击力 350% + 目标最大生命值 12%（封顶攻击力 800%）的记忆伤害","被动：每 2 秒对全场敌人造成 2% 当前生命的记忆伤害；主动：吞掉所有小怪，对精英和 Boss 造成相当于攻击力 420% + 目标最大生命值 15%（封顶攻击力 900%）的记忆伤害","被动：每 2 秒对全场敌人造成 3% 当前生命的记忆伤害；主动：吞掉所有小怪，对精英和 Boss 造成相当于攻击力 480% + 目标最大生命值 18%（封顶攻击力 1000%）的记忆伤害"],"levels":[{"cost":60,"cd":35,"lavaDps":1,"lavaTickSec":2,"breathDmg":350,"breathBossDmg":12,"breathCapMul":8},{"cost":60,"cd":35,"lavaDps":2,"lavaTickSec":2,"breathDmg":420,"breathBossDmg":15,"breathCapMul":9},{"cost":60,"cd":35,"lavaDps":3,"lavaTickSec":2,"breathDmg":480,"breathBossDmg":18,"breathCapMul":10}],"fate":"order"},{"id":"bomber","name":"轰炸狂","emoji":"💣","star":4,"element":"fire","baseAtk":150,"limited":false,"skillName":"狂轰乱炸","skillIcon":"💣","desc":["被动：我方造成的情感伤害 +10%；主动：随机选取 3 名敌人，造成相当于攻击力 300% 的情感范围伤害","被动：我方造成的情感伤害 +12%；主动：随机选取 3 名敌人，造成相当于攻击力 350% 的情感范围伤害","被动：我方造成的情感伤害 +15%；主动：随机选取 3 名敌人，造成相当于攻击力 400% 的情感范围伤害"],"levels":[{"cost":50,"cd":30,"firePhysBuff":10,"bomberDmg":300},{"cost":50,"cd":30,"firePhysBuff":12,"bomberDmg":350},{"cost":50,"cd":30,"firePhysBuff":15,"bomberDmg":400}],"fate":"order"},{"id":"magician","name":"魔术师","emoji":"🎩","star":4,"element":"dream","baseAtk":150,"limited":false,"skillName":"惊喜魔术","skillIcon":"🎩","desc":["被动：我方造成的记忆伤害 +10%，每次造成记忆伤害额外附加 50 点真实伤害；主动：抽取 1~13 的随机数，数字越大攻击段数越多，每段对随机一名敌人造成相当于攻击力 100% 的记忆伤害，最后一击必定定身 3 秒","被动：我方造成的记忆伤害 +20%，每次造成记忆伤害额外附加 100 点真实伤害；主动：抽取 1~13 的随机数，数字越大攻击段数越多，每段对随机一名敌人造成相当于攻击力 150% 的记忆伤害，最后一击必定定身 3 秒","被动：我方造成的记忆伤害 +30%，每次造成记忆伤害额外附加 150 点真实伤害；主动：抽取 1~13 的随机数，数字越大攻击段数越多，每段对随机一名敌人造成相当于攻击力 200% 的记忆伤害，最后一击必定定身 3 秒"],"levels":[{"cost":40,"cd":25,"starBuff":10,"magicianTrue":50,"magicianDmg":100},{"cost":40,"cd":25,"starBuff":20,"magicianTrue":100,"magicianDmg":150},{"cost":40,"cd":25,"starBuff":30,"magicianTrue":150,"magicianDmg":200}],"fate":"emotion"},{"id":"poseidon","name":"波塞冬","emoji":"🔱","star":5,"element":"water","baseAtk":200,"limited":false,"skillName":"海洋主宰","skillIcon":"🔱","desc":["被动：每答对 1 题，海龙卷冷却 -1 秒；每 10 秒用三叉戟攻击一名敌人，造成相当于攻击力 200% 的记忆伤害并使其减速 10%；主动：卷起海龙卷，对全场敌人每秒造成相当于攻击力 120% 的记忆伤害，并持续冻结敌人 8 秒","被动：每答对 1 题，海龙卷冷却 -1 秒；每 10 秒用三叉戟攻击一名敌人，造成相当于攻击力 200% 的记忆伤害并使其减速 20%；主动：卷起海龙卷，对全场敌人每秒造成相当于攻击力 170% 的记忆伤害，并持续冻结敌人 8 秒","被动：每答对 1 题，海龙卷冷却 -1 秒；每 10 秒用三叉戟攻击一名敌人，造成相当于攻击力 200% 的记忆伤害并使其减速 30%；主动：卷起海龙卷，对全场敌人每秒造成相当于攻击力 220% 的记忆伤害，并持续冻结敌人 8 秒"],"levels":[{"cost":75,"cd":45,"tritonDmg":200,"tritonSlow":10,"tsunamiDps":120,"tsunamiFreeze":8,"poseidonAnswerCdSec":1},{"cost":75,"cd":45,"tritonDmg":200,"tritonSlow":20,"tsunamiDps":170,"tsunamiFreeze":8,"poseidonAnswerCdSec":1},{"cost":75,"cd":45,"tritonDmg":200,"tritonSlow":30,"tsunamiDps":220,"tsunamiFreeze":8,"poseidonAnswerCdSec":1}],"fate":"space"},{"id":"mecha","name":"合金机甲","emoji":"🤖","star":4,"element":"mech","baseAtk":180,"limited":false,"skillName":"全弹发射","skillIcon":"⚙️","desc":["被动：防御塔的升级消耗 -10%；主动：10 秒内每秒对随机一名敌人造成相当于攻击力 130% 的理性伤害，期间防御塔攻击间隔 -10%","被动：防御塔的升级消耗 -15%；主动：10 秒内每秒对随机一名敌人造成相当于攻击力 145% 的理性伤害，期间防御塔攻击间隔 -20%","被动：防御塔的升级消耗 -20%；主动：10 秒内每秒对随机一名敌人造成相当于攻击力 160% 的理性伤害，期间防御塔攻击间隔 -30%"],"levels":[{"cost":50,"cd":30,"upgradeDiscount":10,"salvoDps":130,"salvoIntervalMul":0.9},{"cost":50,"cd":30,"upgradeDiscount":15,"salvoDps":145,"salvoIntervalMul":0.8},{"cost":50,"cd":30,"upgradeDiscount":20,"salvoDps":160,"salvoIntervalMul":0.7}],"fate":"order"},{"id":"dracula","name":"德古拉","emoji":"🧛","star":5,"element":"dream","baseAtk":200,"limited":false,"skillName":"血之拥抱","skillIcon":"🦇","desc":["被动：血量越少技能冷却越快（剩 1/2/3 心时冷却速度 +80%/+70%/+60%）；主动：吸取目标最大生命值的 30%（单次封顶攻击力 800%），造成相当于吸取量 +100% 攻击力的范围伤害","被动：血量越少技能冷却越快（剩 1/2/3 心时冷却速度 +85%/+75%/+65%）；主动：吸取目标最大生命值的 40%（单次封顶攻击力 800%），造成相当于吸取量 +100% 攻击力的范围伤害","被动：血量越少技能冷却越快（剩 1/2/3 心时冷却速度 +90%/+80%/+70%）；主动：吸取目标最大生命值的 50%（单次封顶攻击力 800%），造成相当于吸取量 +100% 攻击力的范围伤害"],"levels":[{"cost":50,"cd":30,"drainPct":30,"cdSpeed1":80,"cdSpeed2":70,"cdSpeed3":60},{"cost":50,"cd":30,"drainPct":40,"cdSpeed1":85,"cdSpeed2":75,"cdSpeed3":65},{"cost":50,"cd":30,"drainPct":50,"cdSpeed1":90,"cdSpeed2":80,"cdSpeed3":70}],"fate":"change"},{"id":"fairy","name":"小仙子","emoji":"🧚","star":4,"element":"nature","baseAtk":120,"limited":false,"skillName":"仙灵风","skillIcon":"🍃","desc":["被动：金币累积效率 +15%，敌人移动时有 5% 概率被小旋风击退 20% 并受到相当于攻击力 40% 的情感伤害、减速 20% 持续 3 秒，冷却 6 秒，能量回复效率 +10%；主动：自身被动增强，小旋风触发无需冷却，伤害提升至 60%（约 +50%），击退距离 +10%，15 秒内触发概率提升至 40%","被动：金币累积效率 +25%，敌人移动时有 10% 概率被小旋风击退 20% 并受到相当于攻击力 40% 的情感伤害、减速 20% 持续 3 秒，冷却 6 秒，能量回复效率 +12%；主动：自身被动增强，小旋风触发无需冷却，伤害提升至 60%（约 +50%），击退距离 +10%，15 秒内触发概率提升至 60%","被动：金币累积效率 +35%，敌人移动时有 15% 概率被小旋风击退 20% 并受到相当于攻击力 40% 的情感伤害、减速 20% 持续 3 秒，冷却 6 秒，能量回复效率 +15%；主动：自身被动增强，小旋风触发无需冷却，伤害提升至 60%（约 +50%），击退距离 +10%，15 秒内触发概率提升至 80%"],"levels":[{"cost":20,"cd":20,"manaCost":120,"goldEff":15,"knockChance":5,"knockPct":20,"knockCdSec":6,"knockDmgPct":40,"knockDmgBoostPct":60,"knockSlowPct":20,"knockSlowSec":3,"fairyBoostChance":40,"fairyBoostSec":15,"manaEff":10},{"cost":20,"cd":20,"manaCost":120,"goldEff":25,"knockChance":10,"knockPct":20,"knockCdSec":6,"knockDmgPct":40,"knockDmgBoostPct":60,"knockSlowPct":20,"knockSlowSec":3,"fairyBoostChance":60,"fairyBoostSec":15,"manaEff":12},{"cost":20,"cd":20,"manaCost":120,"goldEff":35,"knockChance":15,"knockPct":20,"knockCdSec":6,"knockDmgPct":40,"knockDmgBoostPct":60,"knockSlowPct":20,"knockSlowSec":3,"fairyBoostChance":80,"fairyBoostSec":15,"manaEff":15}],"fate":"emotion"},{"id":"windwhisperer","name":"风语者","emoji":"🌪️","star":5,"element":"nature","baseAtk":200,"limited":false,"skillName":"风过之处","skillIcon":"🌪️","desc":["被动：我方情感伤害 +15%，敌人被击退或减速时受到相当于攻击力 30% 的情感伤害（内置冷却 6 秒）；主动：狂风持续 8 秒，每秒对全场造成相当于攻击力 60% 的情感伤害并击退 30%，被击退至起点时额外造成相当于攻击力 100% 的情感伤害","被动：我方情感伤害 +25%，敌人被击退或减速时受到相当于攻击力 40% 的情感伤害（内置冷却 4.5 秒）；主动：狂风持续 8 秒，每秒对全场造成相当于攻击力 70% 的情感伤害并击退 30%，被击退至起点时额外造成相当于攻击力 120% 的情感伤害","被动：我方情感伤害 +35%，敌人被击退或减速时受到相当于攻击力 50% 的情感伤害（内置冷却 3 秒）；主动：狂风持续 8 秒，每秒对全场造成相当于攻击力 80% 的情感伤害并击退 30%，被击退至起点时额外造成相当于攻击力 150% 的情感伤害"],"levels":[{"cost":55,"cd":30,"natureBuff":15,"knockDmg":30,"knockDmgCdSec":6,"windDps":60,"windDur":8,"windKnockPct":30,"windBoomDmg":100},{"cost":55,"cd":30,"natureBuff":25,"knockDmg":40,"knockDmgCdSec":4.5,"windDps":70,"windDur":8,"windKnockPct":30,"windBoomDmg":120},{"cost":55,"cd":30,"natureBuff":35,"knockDmg":50,"knockDmgCdSec":3,"windDps":80,"windDur":8,"windKnockPct":30,"windBoomDmg":150}],"fate":"space"},{"id":"cowboy","name":"西部牛仔","emoji":"🤠","star":5,"element":"mech","baseAtk":200,"limited":false,"skillName":"枪决","skillIcon":"🔫","desc":["被动：机关理性伤害 +10%，自身理性伤害 +20%；主动：枪决攒力 5 秒，每攒力 1 秒伤害 +20%，随后射杀生命值最高的敌人；有敌人逼近城墙时立即射击，小怪直接秒杀，Boss 受相当于攻击力 500% 的理性伤害","被动：机关理性伤害 +20%，自身理性伤害 +30%；主动：枪决攒力 5 秒，每攒力 1 秒伤害 +20%，随后射杀生命值最高的敌人；有敌人逼近城墙时立即射击，小怪直接秒杀，Boss 受相当于攻击力 600% 的理性伤害","被动：机关理性伤害 +30%，自身理性伤害 +40%；主动：枪决攒力 5 秒，每攒力 1 秒伤害 +20%，随后射杀生命值最高的敌人；有敌人逼近城墙时立即射击，小怪直接秒杀，Boss 受相当于攻击力 700% 的理性伤害"],"levels":[{"cost":40,"cd":25,"mechPhysBuff":10,"selfPhysBuff":20,"duelBaseDmg":200,"duelPerSecBonus":20,"duelChargeSec":5,"duelBossDmg":500},{"cost":40,"cd":25,"mechPhysBuff":20,"selfPhysBuff":30,"duelBaseDmg":200,"duelPerSecBonus":20,"duelChargeSec":5,"duelBossDmg":600},{"cost":40,"cd":25,"mechPhysBuff":30,"selfPhysBuff":40,"duelBaseDmg":200,"duelPerSecBonus":20,"duelChargeSec":5,"duelBossDmg":700}],"fate":"order"},{"id":"meteor","name":"陨星","emoji":"☄️","star":5,"element":"heaven","baseAtk":200,"limited":false,"skillName":"天空陨落","skillIcon":"☄️","desc":["被动：机关攻击间隔 -10%，英雄造成理性伤害时自身技能冷却 -1 秒，机关造成理性伤害时自身技能冷却 -0.5 秒；主动：召唤 10 颗流星陆续坠落，每颗随机锁定，对大范围敌人造成相当于攻击力 300% 的理性伤害","被动：机关攻击间隔 -20%，英雄造成理性伤害时自身技能冷却 -1 秒，机关造成理性伤害时自身技能冷却 -0.5 秒；主动：召唤 10 颗流星陆续坠落，每颗随机锁定，对大范围敌人造成相当于攻击力 350% 的理性伤害","被动：机关攻击间隔 -30%，英雄造成理性伤害时自身技能冷却 -1 秒，机关造成理性伤害时自身技能冷却 -0.5 秒；主动：召唤 10 颗流星陆续坠落，每颗随机锁定，对大范围敌人造成相当于攻击力 400% 的理性伤害"],"levels":[{"cost":80,"cd":45,"meteorIntervalMul":0.9,"starCdReduce":1,"starCdReduceStruct":0.5,"meteorCount":10,"meteorDmg":170},{"cost":80,"cd":45,"meteorIntervalMul":0.8,"starCdReduce":1,"starCdReduceStruct":0.5,"meteorCount":10,"meteorDmg":170},{"cost":80,"cd":45,"meteorIntervalMul":0.7,"starCdReduce":1,"starCdReduceStruct":0.5,"meteorCount":10,"meteorDmg":170}],"fate":"life"},{"id":"navigator","name":"航海士","emoji":"⛵","star":3,"element":"water","baseAtk":80,"limited":false,"skillName":"乘风破浪","skillIcon":"⛵","desc":["被动：机关伤害 +5%，能量回复效率 +10%；主动：召唤巨船撞向敌人，对首个撞击的敌人及其周围大范围敌人造成相当于攻击力 300% 的记忆伤害，命中后使其减速 30% 持续 3 秒，并将其击退至起点","被动：机关伤害 +10%，能量回复效率 +12%；主动：召唤巨船撞向敌人，对首个撞击的敌人及其周围大范围敌人造成相当于攻击力 350% 的记忆伤害，命中后使其减速 30% 持续 3 秒，并将其击退至起点","被动：机关伤害 +15%，能量回复效率 +15%；主动：召唤巨船撞向敌人，对首个撞击的敌人及其周围大范围敌人造成相当于攻击力 400% 的记忆伤害，命中后使其减速 30% 持续 3 秒，并将其击退至起点"],"levels":[{"cost":35,"cd":20,"mechDmgBuff":5,"shipDmg":300,"manaEff":10,"shipSlowPct":30,"shipSlowSec":3},{"cost":35,"cd":20,"mechDmgBuff":10,"shipDmg":350,"manaEff":12,"shipSlowPct":30,"shipSlowSec":3},{"cost":35,"cd":20,"mechDmgBuff":15,"shipDmg":400,"manaEff":15,"shipSlowPct":30,"shipSlowSec":3}],"fate":"space"},{"id":"scorching","name":"炽热","emoji":"🔥","star":3,"element":"fire","baseAtk":80,"limited":false,"skillName":"萤火微光","skillIcon":"✨","desc":["被动：敌人受到情感伤害时陷入着火，每秒受到 2% 当前生命伤害，持续 2 秒，能量回复效率 +8%；主动：萤火微光——我方下次造成的伤害 +100%（单次提升量封顶攻击力 800%）","被动：敌人受到情感伤害时陷入着火，每秒受到 2% 当前生命伤害，持续 2 秒，能量回复效率 +10%；主动：萤火微光——我方下次造成的伤害 +130%（单次提升量封顶攻击力 900%）","被动：敌人受到情感伤害时陷入着火，每秒受到 2% 当前生命伤害，持续 2 秒，能量回复效率 +12%；主动：萤火微光——我方下次造成的伤害 +160%（单次提升量封顶攻击力 1000%）"],"levels":[{"cost":20,"cd":20,"emberBurnDps":2,"emberBurnDur":2,"emberBoostPct":100,"emberBoostCapMul":8,"manaEff":8},{"cost":20,"cd":20,"emberBurnDps":2,"emberBurnDur":2,"emberBoostPct":130,"emberBoostCapMul":9,"manaEff":10},{"cost":20,"cd":20,"emberBurnDps":2,"emberBurnDur":2,"emberBoostPct":160,"emberBoostCapMul":10,"manaEff":12}],"fate":"life"},{"id":"inquisitor","name":"审判官","emoji":"⚖️","star":4,"element":"dream","baseAtk":120,"limited":false,"skillName":"有罪判决","skillIcon":"⚖️","desc":["被动：开局将至多 8 颗心转化为护盾；每波使生命值最高的敌人最大生命 +200% 但移速 -40%；主动：有罪判决——生命值最高的敌人被判定有罪，受到的理性伤害 +50%，每 2 秒定住 1 秒，持续 15 秒","被动：开局将至多 8 颗心转化为护盾；每波使生命值最高的敌人最大生命 +200% 但移速 -50%；主动：有罪判决——生命值最高的敌人被判定有罪，受到的理性伤害 +65%，每 2 秒定住 1 秒，持续 15 秒","被动：开局将至多 8 颗心转化为护盾；每波使生命值最高的敌人最大生命 +200% 但移速 -60%；主动：有罪判决——生命值最高的敌人被判定有罪，受到的理性伤害 +80%，每 2 秒定住 1 秒，持续 15 秒"],"levels":[{"cost":25,"cd":20,"verdictShieldMax":8,"verdictHpPct":200,"verdictSlowPct":40,"verdictLtngBoostPct":50,"verdictStunEverySec":2,"verdictStunDurSec":1,"verdictDurSec":15},{"cost":25,"cd":20,"verdictShieldMax":8,"verdictHpPct":200,"verdictSlowPct":50,"verdictLtngBoostPct":65,"verdictStunEverySec":2,"verdictStunDurSec":1,"verdictDurSec":15},{"cost":25,"cd":20,"verdictShieldMax":8,"verdictHpPct":200,"verdictSlowPct":60,"verdictLtngBoostPct":80,"verdictStunEverySec":2,"verdictStunDurSec":1,"verdictDurSec":15}],"fate":"order"},{"id":"raphael","name":"拉斐尔","emoji":"👼","star":5,"element":"heaven","baseAtk":150,"limited":false,"skillName":"光辉神祠","skillIcon":"⛩️","desc":["被动：城墙受到伤害后或每 15 秒获得 1 层屏障（上限 6 层）；每层屏障使我方全体情感伤害 +3%、机关攻击间隔 -2%；每 5 秒对随机若干名（等于屏障层数）敌人施予光赐，造成相当于攻击力 40% 的情感伤害，20% 概率定身 1 秒，并使目标移速 -20%、情感抗性 -10%，持续 3 秒；主动：光辉神祠——立即补 3 层屏障，10 秒内全队技能冷却速度 +25%，期间每次答对全队冷却 -0.5 秒；最前方敌人定身 5 秒，并以目标为中心展开光圈，光圈内敌人移速 -30%、情感抗性 -10%、每秒受到相当于攻击力 40% 的伤害，持续 20 秒","被动：城墙受到伤害后或每 15 秒获得 1 层屏障（上限 6 层）；每层屏障使我方全体情感伤害 +4%、机关攻击间隔 -3%；每 5 秒对随机若干名（等于屏障层数）敌人施予光赐，造成相当于攻击力 40% 的情感伤害，20% 概率定身 1 秒，并使目标移速 -20%、情感抗性 -10%，持续 3 秒；主动：光辉神祠——立即补 3 层屏障，12 秒内全队技能冷却速度 +35%，期间每次答对全队冷却 -0.5 秒；最前方敌人定身 5 秒，并以目标为中心展开光圈，光圈内敌人移速 -40%、情感抗性 -15%、每秒受到相当于攻击力 50% 的伤害，持续 20 秒","被动：城墙受到伤害后或每 15 秒获得 1 层屏障（上限 6 层）；每层屏障使我方全体情感伤害 +5%、机关攻击间隔 -4%；每 5 秒对随机若干名（等于屏障层数）敌人施予光赐，造成相当于攻击力 40% 的情感伤害，20% 概率定身 1 秒，并使目标移速 -20%、情感抗性 -10%，持续 3 秒；主动：光辉神祠——立即补 3 层屏障，15 秒内全队技能冷却速度 +45%，期间每次答对全队冷却 -0.5 秒；最前方敌人定身 5 秒，并以目标为中心展开光圈，光圈内敌人移速 -50%、情感抗性 -20%、每秒受到相当于攻击力 60% 的伤害，持续 20 秒"],"levels":[{"cost":25,"cd":20,"raphaelShield":1,"raphaelSkyDmgPerLayerPct":3,"raphaelIntervalPctPerLayer":2,"lightBlessIntervalSec":5,"lightBlessPct":40,"lightBlessStunChance":20,"lightBlessStunSec":1,"lightSlowPct":20,"lightResistPct":10,"lightDebuffDurSec":3,"shrineRootSec":5,"shrineDpsPct":40,"shrineSlowPct":30,"shrineResistPct":10,"shrineDurSec":20,"shrineBarrierBack":3,"shrineCdSpeedPct":25,"shrineCdDurSec":10,"shrineAnswerCdSec":0.5},{"cost":25,"cd":20,"raphaelShield":1,"raphaelSkyDmgPerLayerPct":4,"raphaelIntervalPctPerLayer":3,"lightBlessIntervalSec":5,"lightBlessPct":40,"lightBlessStunChance":20,"lightBlessStunSec":1,"lightSlowPct":20,"lightResistPct":10,"lightDebuffDurSec":3,"shrineRootSec":5,"shrineDpsPct":50,"shrineSlowPct":40,"shrineResistPct":15,"shrineDurSec":20,"shrineBarrierBack":3,"shrineCdSpeedPct":35,"shrineCdDurSec":12,"shrineAnswerCdSec":0.5},{"cost":25,"cd":20,"raphaelShield":1,"raphaelSkyDmgPerLayerPct":5,"raphaelIntervalPctPerLayer":4,"lightBlessIntervalSec":5,"lightBlessPct":40,"lightBlessStunChance":20,"lightBlessStunSec":1,"lightSlowPct":20,"lightResistPct":10,"lightDebuffDurSec":3,"shrineRootSec":5,"shrineDpsPct":60,"shrineSlowPct":50,"shrineResistPct":20,"shrineDurSec":20,"shrineBarrierBack":3,"shrineCdSpeedPct":45,"shrineCdDurSec":15,"shrineAnswerCdSec":0.5}],"fate":"emotion"},{"id":"wan","name":"戏命师·妄","emoji":"🃏","star":5,"element":"dream","baseAtk":240,"limited":true,"skillName":"狂欢时刻","skillIcon":"🃏","desc":["被动：局内金币累积效率 +30%，每次答题正确额外获得 50 金币；作为队长入编时答题错误不扣金币。主动：狂欢时刻 12 秒，期间禁止释放其他英雄技能，妄每 3 秒发射彩带炮弹，对大范围敌人造成相当于攻击力 350% 的记忆伤害，Boss 额外受到 350 点真实伤害；期间答题正确延长狂欢时刻 6 秒（单次狂欢最多延长 18 秒）；作为队长入编时自身攻击力变为全队攻击力总和的 80%，技能威力 +15%","被动：局内金币累积效率 +45%，每次答题正确额外获得 50 金币；作为队长入编时答题错误不扣金币。主动：狂欢时刻 12 秒，期间禁止释放其他英雄技能，妄每 2.5 秒发射彩带炮弹，对大范围敌人造成相当于攻击力 420% 的记忆伤害，Boss 额外受到 350 点真实伤害；期间答题正确延长狂欢时刻 6 秒（单次狂欢最多延长 18 秒）；作为队长入编时自身攻击力变为全队攻击力总和的 80%，技能威力 +22%","被动：局内金币累积效率 +60%，每次答题正确额外获得 50 金币；作为队长入编时答题错误不扣金币。主动：狂欢时刻 12 秒，期间禁止释放其他英雄技能，妄每 2 秒发射彩带炮弹，对大范围敌人造成相当于攻击力 500% 的记忆伤害，Boss 额外受到 350 点真实伤害；期间答题正确延长狂欢时刻 6 秒（单次狂欢最多延长 18 秒）；作为队长入编时自身攻击力变为全队攻击力总和的 80%，技能威力 +30%"],"levels":[{"cost":75,"cd":45,"carnivalGoldBonus":50,"goldEff":30,"carnivalDur":9,"carnivalDmg":240,"carnivalBossTrue":350,"carnivalTickSec":3,"carnivalCaptainPct":15,"carnivalIntervalMul":1,"carnivalDmgPct":0,"wanExclude":1,"wanHintN":0},{"cost":75,"cd":45,"carnivalGoldBonus":50,"goldEff":45,"carnivalDur":9,"carnivalDmg":240,"carnivalBossTrue":350,"carnivalTickSec":2.5,"carnivalCaptainPct":22,"carnivalIntervalMul":1,"carnivalDmgPct":0,"wanExclude":1,"wanHintN":0},{"cost":75,"cd":45,"carnivalGoldBonus":50,"goldEff":60,"carnivalDur":9,"carnivalDmg":240,"carnivalBossTrue":350,"carnivalTickSec":2,"carnivalCaptainPct":30,"carnivalIntervalMul":1,"carnivalDmgPct":0,"wanExclude":2,"wanHintN":3}],"fate":"art"},{"id":"genie","name":"神灯","emoji":"🧞","star":4,"element":"dream","baseAtk":150,"limited":false,"skillName":"灯神祈愿","skillIcon":"🧞","desc":["被动：每 20 秒提示 1 题的答案，答对可延长狂欢时刻；每次答题正确，全队技能冷却 -0.3 秒；主动（建议在狂欢时刻结束后释放）：20 秒内每次答题无论对错都额外获得 50 金币，期间我方全体攻击力 +15% 持续 12 秒，释放时使最前方敌人定身 5 秒","被动：每 15 秒提示 1 题的答案，答对可延长狂欢时刻；每次答题正确，全队技能冷却 -0.4 秒；主动（建议在狂欢时刻结束后释放）：20 秒内每次答题无论对错都额外获得 60 金币，期间我方全体攻击力 +20% 持续 12 秒，释放时使最前方敌人定身 7 秒","被动：每 10 秒提示 1 题的答案，答对可延长狂欢时刻；每次答题正确，全队技能冷却 -0.5 秒；主动（建议在狂欢时刻结束后释放）：20 秒内每次答题无论对错都额外获得 80 金币，期间我方全体攻击力 +25% 持续 12 秒，释放时使最前方敌人定身 9 秒"],"levels":[{"cost":20,"cd":20,"genieHintSec":20,"genieWishGold":50,"genieWishDur":20,"genieAnswerCdSec":0.3,"genieAtkPct":15,"genieAtkDurSec":12,"genieRootSec":5},{"cost":20,"cd":20,"genieHintSec":15,"genieWishGold":60,"genieWishDur":20,"genieAnswerCdSec":0.4,"genieAtkPct":20,"genieAtkDurSec":12,"genieRootSec":7},{"cost":20,"cd":20,"genieHintSec":10,"genieWishGold":80,"genieWishDur":20,"genieAnswerCdSec":0.5,"genieAtkPct":25,"genieAtkDurSec":12,"genieRootSec":9}],"fate":"space"},{"id":"zhezhi","name":"折枝","emoji":"🌸","star":5,"element":"nature","baseAtk":240,"limited":true,"skillName":"山寺桃花开","skillIcon":"🌸","desc":["被动：每 12 秒累积 1 片花瓣（上限 6 片）。点亮桃花键后，升级机关金币不足时可用花瓣代为升级（每片花瓣抵 1000 金币）；编队内每有 1 名情感英雄，全队技能冷却 -8%（最多 -40%）。主动：山寺桃花开——全场飘落花瓣 30 秒，每秒对随机 2 名敌人造成相当于攻击力 100% 的情感伤害；连续命中同一敌人时攻击间隔 -0.1 秒（最低每 0.1 秒一次），额外造成 30 点真实伤害并使其减速 30%；每累计命中 20 次，定身最前方敌人 2 秒；作为队长入编时自身攻击力变为全队攻击力总和的 70%；技能期间机关攻击间隔 -45%、威力 +45%","被动：每 10 秒累积 1 片花瓣（上限 7 片）。点亮桃花键后，升级机关金币不足时可用花瓣代为升级（每片花瓣抵 1300 金币）；编队内每有 1 名情感英雄，全队技能冷却 -10%（最多 -50%）。主动：山寺桃花开——全场飘落花瓣 30 秒，每秒对随机 2 名敌人造成相当于攻击力 130% 的情感伤害；连续命中同一敌人时攻击间隔 -0.1 秒（最低每 0.1 秒一次），额外造成 50 点真实伤害并使其减速 30%；每累计命中 20 次，定身最前方敌人 2 秒；作为队长入编时自身攻击力变为全队攻击力总和的 75%；技能期间机关攻击间隔 -45%、威力 +45%","被动：每 8 秒累积 1 片花瓣（上限 8 片）。点亮桃花键后，升级机关金币不足时可用花瓣代为升级（每片花瓣抵 1600 金币）；编队内每有 1 名情感英雄，全队技能冷却 -12%（最多 -60%）。主动：山寺桃花开——全场飘落花瓣 30 秒，每秒对随机 2 名敌人造成相当于攻击力 160% 的情感伤害；连续命中同一敌人时攻击间隔 -0.1 秒（最低每 0.1 秒一次），额外造成 70 点真实伤害并使其减速 30%；每累计命中 20 次，定身最前方敌人 3 秒；作为队长入编时自身攻击力变为全队攻击力总和的 80%；技能期间机关攻击间隔 -45%、威力 +45%"],"levels":[{"cost":100,"cd":55,"zhezhiPetalSec":12,"zhezhiPetalMax":6,"zhezhiPetalGold":1000,"zhezhiEmotionCdPct":8,"zhezhiEmotionCdCapPct":40,"zhezhiDur":16,"zhezhiTargets":2,"zhezhiDmg":90,"zhezhiConsecDmg":30,"zhezhiSlowPct":30,"zhezhiRootEveryHits":20,"zhezhiRootSec":2,"zhezhiCaptainAtkPct":70,"zhezhiIntervalMul":0.55,"zhezhiStructDmgPct":45,"zzExclude":1,"zzHintN":0},{"cost":100,"cd":55,"zhezhiPetalSec":10,"zhezhiPetalMax":7,"zhezhiPetalGold":1300,"zhezhiEmotionCdPct":10,"zhezhiEmotionCdCapPct":50,"zhezhiDur":16,"zhezhiTargets":2,"zhezhiDmg":90,"zhezhiConsecDmg":50,"zhezhiSlowPct":30,"zhezhiRootEveryHits":20,"zhezhiRootSec":2,"zhezhiCaptainAtkPct":75,"zhezhiIntervalMul":0.55,"zhezhiStructDmgPct":45,"zzExclude":1,"zzHintN":0},{"cost":100,"cd":55,"zhezhiPetalSec":8,"zhezhiPetalMax":8,"zhezhiPetalGold":1600,"zhezhiEmotionCdPct":12,"zhezhiEmotionCdCapPct":60,"zhezhiDur":16,"zhezhiTargets":2,"zhezhiDmg":90,"zhezhiConsecDmg":70,"zhezhiSlowPct":30,"zhezhiRootEveryHits":20,"zhezhiRootSec":3,"zhezhiCaptainAtkPct":80,"zhezhiIntervalMul":0.55,"zhezhiStructDmgPct":45,"zzExclude":2,"zzHintN":3}],"fate":"art"},{"id":"heiran","name":"墨染","emoji":"🖌️","star":4,"element":"nature","baseAtk":162,"limited":false,"skillName":"墨竹点染","skillIcon":"🖌️","desc":["被动：每有 100 金币，全队攻击 +10%（上限 +60%），队长威力 +10%；主动：墨竹点染——队长位英雄的技能冷却立即 -8 秒（只对队长位生效），施放不消耗法力。该技能施放后立即进入冷却。","被动：每有 100 金币，全队攻击 +10%（上限 +75%），队长威力 +15%；主动：墨竹点染——队长位英雄的技能冷却立即 -10 秒（只对队长位生效），施放不消耗法力。该技能施放后立即进入冷却。","被动：每有 100 金币，全队攻击 +10%（上限 +90%），队长威力 +20%；主动：墨竹点染——队长位英雄的技能冷却立即 -12 秒（只对队长位生效），施放不消耗法力。该技能施放后立即进入冷却。"],"levels":[{"cost":20,"cd":20,"heiranTeamAtkPct":10,"heiranTeamAtkCapPct":60,"heiranCaptainPct":10,"heiranLeaderCdSec":8},{"cost":20,"cd":20,"heiranTeamAtkPct":10,"heiranTeamAtkCapPct":75,"heiranCaptainPct":15,"heiranLeaderCdSec":10},{"cost":20,"cd":20,"heiranTeamAtkPct":10,"heiranTeamAtkCapPct":90,"heiranCaptainPct":20,"heiranLeaderCdSec":12}],"fate":"art"},{"id":"mystic","name":"秘术师","emoji":"🔮","star":4,"element":"star","baseAtk":120,"limited":false,"skillName":"星辰秘法","skillIcon":"🔮","desc":["被动：局内始终锁定血量最高的敌人，每 0.5 秒造成相当于攻击力 6% 的理性伤害；主动：强化被动——锁定 3 名敌人，间隔 0.35 秒，伤害提升至相当于攻击力的 15%","被动：局内始终锁定血量最高的敌人，每 0.5 秒造成相当于攻击力 8% 的理性伤害；主动：强化被动——锁定 3 名敌人，间隔 0.35 秒，伤害提升至相当于攻击力的 20%","被动：局内始终锁定血量最高的敌人，每 0.5 秒造成相当于攻击力 10% 的理性伤害；主动：强化被动——锁定 3 名敌人，间隔 0.35 秒，伤害提升至相当于攻击力的 25%"],"levels":[{"cost":45,"cd":25,"mysticDotPct":6,"mysticDotInterval":0.5,"mysticLockCount":1,"mysticEnhancedLock":3,"mysticEnhancedInterval":0.35,"mysticEnhancedDotPct":15},{"cost":45,"cd":25,"mysticDotPct":8,"mysticDotInterval":0.5,"mysticLockCount":1,"mysticEnhancedLock":3,"mysticEnhancedInterval":0.35,"mysticEnhancedDotPct":20},{"cost":45,"cd":25,"mysticDotPct":10,"mysticDotInterval":0.5,"mysticLockCount":1,"mysticEnhancedLock":3,"mysticEnhancedInterval":0.35,"mysticEnhancedDotPct":25}],"fate":"logic"},{"id":"suiren","name":"燧人","emoji":"🪔","star":5,"element":"fire","baseAtk":180,"limited":false,"skillName":"余烬薪传","skillIcon":"🔥","desc":["被动：每 3 秒自动累积 1 层余烬（上限 8 层）；我方每造成 1 次记忆伤害额外 +1 层（每 0.5 秒最多 1 层）；每层使我方记忆伤害 +4%；能量回复效率 +10%；主动：引爆全部余烬，每层对随机敌人造成相当于攻击力 40% 的记忆伤害，并为全场敌人附加 3 层着火；随后 12 秒内敌人受到的记忆伤害 +15%","被动：每 3 秒自动累积 1 层余烬（上限 8 层）；我方每造成 1 次记忆伤害额外 +1 层（每 0.5 秒最多 1 层）；每层使我方记忆伤害 +5%；能量回复效率 +12%；主动：引爆全部余烬，每层对随机敌人造成相当于攻击力 50% 的记忆伤害，并为全场敌人附加 3 层着火；随后 12 秒内敌人受到的记忆伤害 +20%","被动：每 3 秒自动累积 1 层余烬（上限 8 层）；我方每造成 1 次记忆伤害额外 +1 层（每 0.5 秒最多 1 层）；每层使我方记忆伤害 +6%；能量回复效率 +15%；主动：引爆全部余烬，每层对随机敌人造成相当于攻击力 60% 的记忆伤害，并为全场敌人附加 3 层着火；随后 12 秒内敌人受到的记忆伤害 +25%"],"levels":[{"cost":30,"cd":20,"suirenEmberSec":3,"suirenEmberMax":8,"suirenEmberFirePct":4,"suirenDetDmg":40,"suirenVulnPct":15,"manaEff":10},{"cost":30,"cd":20,"suirenEmberSec":3,"suirenEmberMax":8,"suirenEmberFirePct":5,"suirenDetDmg":50,"suirenVulnPct":20,"manaEff":12},{"cost":30,"cd":20,"suirenEmberSec":3,"suirenEmberMax":8,"suirenEmberFirePct":6,"suirenDetDmg":60,"suirenVulnPct":25,"manaEff":15}],"fate":"life"},{"id":"xuenv","name":"冰雪女皇","emoji":"🧊","star":5,"element":"water","baseAtk":200,"limited":false,"skillName":"霜棺","skillIcon":"🧊","desc":["被动：对冻结或定身中的敌人造成的伤害 +35%；每次冻结敌人，自身技能冷却 -1 秒（每 10 秒最多 -3 秒）；主动：封锁随机 3 名敌人 3 秒（视为冻结），冰棺碎裂造成相当于攻击力 400% 的记忆伤害；命中已冻结目标时伤害 +50%，并对周围敌人范围伤害 75%","被动：对冻结或定身中的敌人造成的伤害 +40%；每次冻结敌人，自身技能冷却 -1 秒（每 10 秒最多 -3 秒）；主动：封锁随机 3 名敌人 4 秒（视为冻结），冰棺碎裂造成相当于攻击力 450% 的记忆伤害；命中已冻结目标时伤害 +50%，并对周围敌人范围伤害 75%","被动：对冻结或定身中的敌人造成的伤害 +45%；每次冻结敌人，自身技能冷却 -1 秒（每 10 秒最多 -3 秒）；主动：封锁随机 3 名敌人 5 秒（视为冻结），冰棺碎裂造成相当于攻击力 500% 的记忆伤害；命中已冻结目标时伤害 +50%，并对周围敌人范围伤害 75%"],"levels":[{"cost":40,"cd":25,"xuenvCtrlBonusPct":35,"xuenvCdReduceSec":1,"xuenvCdReduceMax":3,"xuenvLockSec":3,"xuenvDmg":400,"xuenvFrozenBonusPct":50,"xuenvSplashPct":75},{"cost":40,"cd":25,"xuenvCtrlBonusPct":40,"xuenvCdReduceSec":1,"xuenvCdReduceMax":3,"xuenvLockSec":4,"xuenvDmg":450,"xuenvFrozenBonusPct":50,"xuenvSplashPct":75},{"cost":40,"cd":25,"xuenvCtrlBonusPct":45,"xuenvCdReduceSec":1,"xuenvCdReduceMax":3,"xuenvLockSec":5,"xuenvDmg":500,"xuenvFrozenBonusPct":50,"xuenvSplashPct":75}],"fate":"life"},{"id":"diangong","name":"电工","emoji":"🔌","star":3,"element":"mech","baseAtk":100,"limited":false,"skillName":"并联回路","skillIcon":"⚡","desc":["被动：每答对 1 题累积 1 节电荷（上限 4 节），每节使我方理性伤害 +5%；答错扣 2 节（不清空）；主动：消耗全部电荷，向随机敌人弹射，每节 1 次，每次造成相当于攻击力 100% 的理性伤害；对同一目标连续命中每段 +20%（单次施放上限 +60%），最后一节附加定住 1 秒","被动：每答对 1 题累积 1 节电荷（上限 5 节），每节使我方理性伤害 +5%；答错扣 2 节（不清空）；主动：消耗全部电荷，向随机敌人弹射，每节 1 次，每次造成相当于攻击力 120% 的理性伤害；对同一目标连续命中每段 +20%（单次施放上限 +60%），最后一节附加定住 1 秒","被动：每答对 1 题累积 1 节电荷（上限 6 节），每节使我方理性伤害 +5%；答错扣 2 节（不清空）；主动：消耗全部电荷，向随机敌人弹射，每节 1 次，每次造成相当于攻击力 140% 的理性伤害；对同一目标连续命中每段 +20%（单次施放上限 +60%），最后一节附加定住 1 秒"],"levels":[{"cost":30,"cd":20,"diangongChargeMax":4,"diangongLtngBuffPct":5,"diangongWrongPenalty":2,"diangongDmg":100,"diangongStreakPct":20,"diangongStreakMaxPct":60,"diangongParalyzeSec":1},{"cost":30,"cd":20,"diangongChargeMax":5,"diangongLtngBuffPct":5,"diangongWrongPenalty":2,"diangongDmg":120,"diangongStreakPct":20,"diangongStreakMaxPct":60,"diangongParalyzeSec":1},{"cost":30,"cd":20,"diangongChargeMax":6,"diangongLtngBuffPct":5,"diangongWrongPenalty":2,"diangongDmg":140,"diangongStreakPct":20,"diangongStreakMaxPct":60,"diangongParalyzeSec":1}],"fate":"logic"},{"id":"zhupaoshi","name":"铸炮师","emoji":"🧨","star":4,"element":"mech","baseAtk":162,"limited":false,"skillName":"弹道解算","skillIcon":"💥","desc":["被动：机关攻击间隔 -8%，机关理性穿透 +10%；机关每次命中累积 1 层校准（上限 12 层，每波重置），每层使机关理性伤害 +2%；主动：15 秒内机关攻击附带范围伤害（对目标周围敌人造成相当于攻击力 70% 的理性伤害），机关威力 +25%，期间每 3 秒额外发射 1 发炮弹，造成相当于攻击力 180% 的理性伤害并使目标理性属性抗性 -20%","被动：机关攻击间隔 -10%，机关理性穿透 +15%；机关每次命中累积 1 层校准（上限 12 层，每波重置），每层使机关理性伤害 +2.5%；主动：15 秒内机关攻击附带范围伤害（对目标周围敌人造成相当于攻击力 85% 的理性伤害），机关威力 +35%，期间每 3 秒额外发射 1 发炮弹，造成相当于攻击力 220% 的理性伤害并使目标理性属性抗性 -20%","被动：机关攻击间隔 -12%，机关理性穿透 +20%；机关每次命中累积 1 层校准（上限 12 层，每波重置），每层使机关理性伤害 +3%；主动：15 秒内机关攻击附带范围伤害（对目标周围敌人造成相当于攻击力 100% 的理性伤害），机关威力 +45%，期间每 3 秒额外发射 1 发炮弹，造成相当于攻击力 260% 的理性伤害并使目标理性属性抗性 -20%"],"levels":[{"cost":40,"cd":25,"zhupaoshiIntervalPct":8,"zhupaoshiPenetratePct":10,"zhupaoshiCalibPct":2,"zhupaoshiCalibMax":12,"zhupaoshiSplashPct":70,"zhupaoshiPowerPct":25,"zhupaoshiCannonDmg":180,"zhupaoshiResistCutPct":20,"zhupaoshiDur":15},{"cost":40,"cd":25,"zhupaoshiIntervalPct":10,"zhupaoshiPenetratePct":15,"zhupaoshiCalibPct":2.5,"zhupaoshiCalibMax":12,"zhupaoshiSplashPct":85,"zhupaoshiPowerPct":35,"zhupaoshiCannonDmg":220,"zhupaoshiResistCutPct":20,"zhupaoshiDur":15},{"cost":40,"cd":25,"zhupaoshiIntervalPct":12,"zhupaoshiPenetratePct":20,"zhupaoshiCalibPct":3,"zhupaoshiCalibMax":12,"zhupaoshiSplashPct":100,"zhupaoshiPowerPct":45,"zhupaoshiCannonDmg":260,"zhupaoshiResistCutPct":20,"zhupaoshiDur":15}],"fate":"order"},{"id":"guanxing","name":"观星学徒","emoji":"🔭","star":3,"element":"star","baseAtk":80,"limited":false,"skillName":"星轨偏移","skillIcon":"🔭","desc":["被动：我方技能冷却 -5%；每 12 秒使随机 1 名队友当前冷却 -1 秒；能量回复 +8%；主动：10 秒内全队技能冷却速度 +35%，期间每次答对再使全队冷却 -0.5 秒","被动：我方技能冷却 -7%；每 12 秒使随机 1 名队友当前冷却 -1 秒；能量回复 +10%；主动：10 秒内全队技能冷却速度 +50%，期间每次答对再使全队冷却 -0.5 秒","被动：我方技能冷却 -9%；每 12 秒使随机 1 名队友当前冷却 -1 秒；能量回复 +12%；主动：10 秒内全队技能冷却速度 +65%，期间每次答对再使全队冷却 -0.5 秒"],"levels":[{"cost":20,"cd":20,"guanxingCdPct":5,"guanxingTickSec":12,"guanxingCdReduceSec":1,"guanxingDur":10,"guanxingCdSpeedPct":35,"guanxingAnswerCdSec":0.5,"manaEff":8},{"cost":20,"cd":20,"guanxingCdPct":7,"guanxingTickSec":12,"guanxingCdReduceSec":1,"guanxingDur":10,"guanxingCdSpeedPct":50,"guanxingAnswerCdSec":0.5,"manaEff":10},{"cost":20,"cd":20,"guanxingCdPct":9,"guanxingTickSec":12,"guanxingCdReduceSec":1,"guanxingDur":10,"guanxingCdSpeedPct":65,"guanxingAnswerCdSec":0.5,"manaEff":12}],"fate":"logic"},{"id":"shenghen","name":"圣痕骑士","emoji":"⚜️","star":5,"element":"order","baseAtk":200,"limited":false,"skillName":"圣痕解放","skillIcon":"⚜️","desc":["被动：每有 1 层城墙屏障，自身攻击 +6%；城墙满血时我方情感伤害 +15%；主动：消耗全部屏障（最多计 5 层），对全场敌人造成相当于攻击力 70% × 层数的情感伤害；消耗 ≥3 层时附加 2 秒定身，并立即为城墙补 1 层屏障","被动：每有 1 层城墙屏障，自身攻击 +8%；城墙满血时我方情感伤害 +20%；主动：消耗全部屏障（最多计 5 层），对全场敌人造成相当于攻击力 85% × 层数的情感伤害；消耗 ≥3 层时附加 2 秒定身，并立即为城墙补 1 层屏障","被动：每有 1 层城墙屏障，自身攻击 +10%；城墙满血时我方情感伤害 +25%；主动：消耗全部屏障（最多计 5 层），对全场敌人造成相当于攻击力 100% × 层数的情感伤害；消耗 ≥3 层时附加 2 秒定身，并立即为城墙补 1 层屏障"],"levels":[{"cost":50,"cd":30,"shenghenAtkPerBarrierPct":6,"shenghenSkyFullPct":15,"shenghenLayerMax":5,"shenghenDmgPerLayer":70,"shenghenRootSec":2,"shenghenBarrierBack":1},{"cost":50,"cd":30,"shenghenAtkPerBarrierPct":8,"shenghenSkyFullPct":20,"shenghenLayerMax":5,"shenghenDmgPerLayer":85,"shenghenRootSec":2,"shenghenBarrierBack":1},{"cost":50,"cd":30,"shenghenAtkPerBarrierPct":10,"shenghenSkyFullPct":25,"shenghenLayerMax":5,"shenghenDmgPerLayer":100,"shenghenRootSec":2,"shenghenBarrierBack":1}],"fate":"order"},{"id":"swordsman","name":"夜明","emoji":"🗡️","star":5,"element":"order","baseAtk":180,"limited":false,"skillName":"居合斩","skillIcon":"🗡️","desc":["被动：答题正确累积 1 层剑意（上限 5 层，波次间不重置），每层使自身情感伤害 +4%；主动：居合斩——消耗全部剑意，对全场敌人造成相当于攻击力 110% + 35% × 层数的情感伤害，每击杀 1 名敌人返还 10% 冷却（最多 50%）","被动：答题正确累积 1 层剑意（上限 5 层，波次间不重置），每层使自身情感伤害 +5%；主动：居合斩——消耗全部剑意，对全场敌人造成相当于攻击力 130% + 40% × 层数的情感伤害，每击杀 1 名敌人返还 10% 冷却（最多 50%）","被动：答题正确累积 1 层剑意（上限 5 层，波次间不重置），每层使自身情感伤害 +6%；主动：居合斩——消耗全部剑意，对全场敌人造成相当于攻击力 150% + 45% × 层数的情感伤害，每击杀 1 名敌人返还 10% 冷却（最多 50%）"],"levels":[{"cost":40,"cd":25,"swordIntentPct":4,"aoeBasePct":110,"aoePerStackPct":35,"killRefundPct":10},{"cost":40,"cd":25,"swordIntentPct":5,"aoeBasePct":130,"aoePerStackPct":40,"killRefundPct":10},{"cost":40,"cd":25,"swordIntentPct":6,"aoeBasePct":150,"aoePerStackPct":45,"killRefundPct":10}],"fate":"will"},{"id":"shopkeeper","name":"小掌柜","emoji":"🧮","star":4,"element":"order","baseAtk":150,"limited":false,"skillName":"金算盘·铜钱雨","skillIcon":"🧮","desc":["被动：每答对 2 题累积 1 枚铜钱（上限 6 枚），每枚使自身理性伤害 +2%；主动：金算盘·铜钱雨——撒出全部铜钱，每枚对随机 1 名敌人造成相当于攻击力 90% 的理性伤害；铜钱满 6 枚时，全场敌人理性抗性 -10% 持续 10 秒，并获得 30 金币","被动：每答对 2 题累积 1 枚铜钱（上限 6 枚），每枚使自身理性伤害 +3%；主动：金算盘·铜钱雨——撒出全部铜钱，每枚对随机 1 名敌人造成相当于攻击力 105% 的理性伤害；铜钱满 6 枚时，全场敌人理性抗性 -10% 持续 10 秒，并获得 30 金币","被动：每答对 2 题累积 1 枚铜钱（上限 6 枚），每枚使自身理性伤害 +4%；主动：金算盘·铜钱雨——撒出全部铜钱，每枚对随机 1 名敌人造成相当于攻击力 120% 的理性伤害；铜钱满 6 枚时，全场敌人理性抗性 -10% 持续 10 秒，并获得 30 金币"],"levels":[{"cost":30,"cd":20,"coinPct":2,"coinDmgPct":90,"coinMax":6,"resistCutPct":10,"resistDurSec":10,"bonusGold":30},{"cost":30,"cd":20,"coinPct":3,"coinDmgPct":105,"coinMax":6,"resistCutPct":10,"resistDurSec":10,"bonusGold":30},{"cost":30,"cd":20,"coinPct":4,"coinDmgPct":120,"coinMax":6,"resistCutPct":10,"resistDurSec":10,"bonusGold":30}],"fate":"space"},{"id":"falconer","name":"驭鹰人","emoji":"🦅","star":4,"element":"heaven","baseAtk":150,"limited":false,"skillName":"鹰击长空","skillIcon":"🦅","desc":["被动：答题正确累积 1 层鹰羽（上限 5 层），每层使自身对单体伤害 +5%；主动：鹰眼·裂空一击——放鹰扑击生命最高的敌人，造成相当于攻击力 350% 的情感伤害，目标生命每低 10% 伤害 +10%（残血斩杀），击杀返还 50% 技能冷却","被动：答题正确累积 1 层鹰羽（上限 5 层），每层使自身对单体伤害 +6%；主动：鹰眼·裂空一击——放鹰扑击生命最高的敌人，造成相当于攻击力 400% 的情感伤害，目标生命每低 10% 伤害 +10%（残血斩杀），击杀返还 50% 技能冷却","被动：答题正确累积 1 层鹰羽（上限 5 层），每层使自身对单体伤害 +7%；主动：鹰眼·裂空一击——放鹰扑击生命最高的敌人，造成相当于攻击力 450% 的情感伤害，目标生命每低 10% 伤害 +10%（残血斩杀），击杀返还 50% 技能冷却"],"levels":[{"cost":30,"cd":20,"featherPct":5,"strikePct":350,"executePerTenPct":10,"killRefundPct":50},{"cost":30,"cd":20,"featherPct":6,"strikePct":400,"executePerTenPct":10,"killRefundPct":50},{"cost":30,"cd":20,"featherPct":7,"strikePct":450,"executePerTenPct":10,"killRefundPct":50}],"fate":"life"},{"id":"archimedes","name":"高斯","emoji":"📐","star":5,"element":"mech","baseAtk":240,"limited":true,"skillName":"世界颠覆","skillIcon":"⚖️","desc":["被动：每答对 1 题累积 1 层「支点」（上限 6 层），每层使我方理性伤害 +5%、机关攻击间隔 -3%；满 6 层时机关攻击附带相当于攻击力 40% 的理性范围伤害；答题时排除 1 个错误答案。主动：世界颠覆——立起支点，将全场敌人向支点牵引并定身 3 秒，随后以支点为轴对全场敌人造成相当于攻击力 380% 的理性伤害；每消耗 1 层支点额外追加相当于攻击力 60% 的理性伤害（最多 360%）；技能结束时为城墙补 2 层屏障","被动：每答对 1 题累积 1 层「支点」（上限 6 层），每层使我方理性伤害 +6%、机关攻击间隔 -4%；满 6 层时机关攻击附带相当于攻击力 55% 的理性范围伤害；答题时排除 2 个错误答案。主动：世界颠覆——立起支点，将全场敌人向支点牵引并定身 4 秒，随后以支点为轴对全场敌人造成相当于攻击力 440% 的理性伤害；每消耗 1 层支点额外追加相当于攻击力 75% 的理性伤害（最多 450%）；技能结束时为城墙补 3 层屏障","被动：每答对 1 题累积 1 层「支点」（上限 6 层），每层使我方理性伤害 +7%、机关攻击间隔 -5%；满 6 层时机关攻击附带相当于攻击力 70% 的理性范围伤害；答题时排除 3 个错误答案。主动：世界颠覆——立起支点，将全场敌人向支点牵引并定身 5 秒，随后以支点为轴对全场敌人造成相当于攻击力 500% 的理性伤害；每消耗 1 层支点额外追加相当于攻击力 90% 的理性伤害（最多 540%）；技能结束时为城墙补 4 层屏障"],"levels":[{"cost":60,"cd":35,"archFulcrumDmgPct":5,"archFulcrumIntervalPct":3,"archFulcrumMax":6,"archSplashPct":40,"archExclude":1,"archPullSec":3,"archDmgPct":380,"archPerStackDmgPct":60,"archBarrierBack":2},{"cost":60,"cd":35,"archFulcrumDmgPct":6,"archFulcrumIntervalPct":4,"archFulcrumMax":6,"archSplashPct":55,"archExclude":2,"archPullSec":4,"archDmgPct":440,"archPerStackDmgPct":75,"archBarrierBack":3},{"cost":60,"cd":35,"archFulcrumDmgPct":7,"archFulcrumIntervalPct":5,"archFulcrumMax":6,"archSplashPct":70,"archExclude":3,"archPullSec":5,"archDmgPct":500,"archPerStackDmgPct":90,"archBarrierBack":4}],"fate":"reason"},{"id":"fengine","name":"差分机","emoji":"⚙️","star":4,"element":"mech","baseAtk":162,"limited":false,"skillName":"差分驱动","skillIcon":"⚙️","desc":["被动：每答对 1 题累积 1 层「算筹」（上限 6 层），每层使机关攻击间隔 -2%、我方理性伤害 +5%。主动：差分驱动——12 秒内机关攻击间隔 -25%、我方理性伤害 +15%，期间每 3 秒额外发射 1 发炮弹，对随机敌人造成相当于攻击力 200% 的理性伤害","被动：每答对 1 题累积 1 层「算筹」（上限 6 层），每层使机关攻击间隔 -3%、我方理性伤害 +6%。主动：差分驱动——14 秒内机关攻击间隔 -30%、我方理性伤害 +20%，期间每 3 秒额外发射 1 发炮弹，对随机敌人造成相当于攻击力 240% 的理性伤害","被动：每答对 1 题累积 1 层「算筹」（上限 6 层），每层使机关攻击间隔 -4%、我方理性伤害 +7%。主动：差分驱动——16 秒内机关攻击间隔 -35%、我方理性伤害 +25%，期间每 3 秒额外发射 1 发炮弹，对随机敌人造成相当于攻击力 280% 的理性伤害"],"levels":[{"cost":35,"cd":20,"fengineStackIntervalPct":2,"fengineStackDmgPct":5,"fengineStackMax":6,"fengineDur":12,"fengineIntervalPct":25,"fengineDmgPct":15,"fengineCannonDmg":200},{"cost":35,"cd":20,"fengineStackIntervalPct":3,"fengineStackDmgPct":6,"fengineStackMax":6,"fengineDur":14,"fengineIntervalPct":30,"fengineDmgPct":20,"fengineCannonDmg":240},{"cost":35,"cd":20,"fengineStackIntervalPct":4,"fengineStackDmgPct":7,"fengineStackMax":6,"fengineDur":16,"fengineIntervalPct":35,"fengineDmgPct":25,"fengineCannonDmg":280}],"fate":"logic"},{"id":"qin","name":"琴音","emoji":"🎼","star":5,"element":"star","baseAtk":190,"limited":false,"skillName":"旧日回响","skillIcon":"🎼","desc":["被动：每次造成记忆伤害累积 1 层「回声」（上限 8 层），每层使自身记忆伤害 +3%；满 8 层时对目标追加 1 次相当于攻击力 100% 的记忆伤害并定身 1 秒。主动：旧日回响——回放战场记忆，对全场敌人造成相当于攻击力 300% 的记忆伤害，并追加其本波已受伤害 10% 的真实伤害（单次封顶攻击力 300%）；随后 10 秒内我方记忆伤害 +15%","被动：每次造成记忆伤害累积 1 层「回声」（上限 8 层），每层使自身记忆伤害 +4%；满 8 层时对目标追加 1 次相当于攻击力 130% 的记忆伤害并定身 1 秒。主动：旧日回响——回放战场记忆，对全场敌人造成相当于攻击力 350% 的记忆伤害，并追加其本波已受伤害 12% 的真实伤害（单次封顶攻击力 350%）；随后 10 秒内我方记忆伤害 +20%","被动：每次造成记忆伤害累积 1 层「回声」（上限 8 层），每层使自身记忆伤害 +5%；满 8 层时对目标追加 1 次相当于攻击力 160% 的记忆伤害并定身 1 秒。主动：旧日回响——回放战场记忆，对全场敌人造成相当于攻击力 400% 的记忆伤害，并追加其本波已受伤害 15% 的真实伤害（单次封顶攻击力 400%）；随后 10 秒内我方记忆伤害 +25%"],"levels":[{"cost":55,"cd":35,"qinEchoPct":3,"qinEchoMax":8,"qinEchoDmgPct":110,"qinDmgPct":330,"qinBonusPct":11,"qinBonusCapPct":300,"qinBuffPct":16},{"cost":55,"cd":35,"qinEchoPct":4,"qinEchoMax":8,"qinEchoDmgPct":143,"qinDmgPct":385,"qinBonusPct":13,"qinBonusCapPct":350,"qinBuffPct":22},{"cost":55,"cd":35,"qinEchoPct":5,"qinEchoMax":8,"qinEchoDmgPct":176,"qinDmgPct":440,"qinBonusPct":16,"qinBonusCapPct":400,"qinBuffPct":28}],"fate":"memory"},{"id":"shiyiren","name":"拾遗人","emoji":"🧺","star":3,"element":"dream","baseAtk":90,"limited":false,"skillName":"旧物打捞","skillIcon":"🧺","desc":["被动：每答对 1 题额外获得 8 金币；我方记忆伤害 +6%。主动：旧物打捞——对随机 2 名敌人各造成相当于攻击力 130% 的记忆伤害，并使随机 2 名队友技能冷却 -1.2 秒","被动：每答对 1 题额外获得 12 金币；我方记忆伤害 +9%。主动：旧物打捞——对随机 2 名敌人各造成相当于攻击力 160% 的记忆伤害，并使随机 2 名队友技能冷却 -1.6 秒","被动：每答对 1 题额外获得 16 金币；我方记忆伤害 +12%。主动：旧物打捞——对随机 2 名敌人各造成相当于攻击力 190% 的记忆伤害，并使随机 2 名队友技能冷却 -2 秒"],"levels":[{"cost":20,"cd":20,"shiyirenGold":8,"shiyirenMemBuffPct":6,"shiyirenDmgPct":130,"shiyirenCdSec":1.2},{"cost":20,"cd":20,"shiyirenGold":12,"shiyirenMemBuffPct":9,"shiyirenDmgPct":160,"shiyirenCdSec":1.6},{"cost":20,"cd":20,"shiyirenGold":16,"shiyirenMemBuffPct":12,"shiyirenDmgPct":190,"shiyirenCdSec":2}],"fate":"memory"},{"id":"bell","name":"北境铃音","emoji":"🔔","star":5,"element":"water","baseAtk":200,"limited":false,"skillName":"霜铃诏","skillIcon":"❄️","desc":["被动·霜痕：冰霜区域持续叠加霜痕，叠满 3 层禁锢 0.8 秒；主动：指定位置生成冰霜区域 4 秒，每秒伤害并减速，消散时冻结 1.5 秒","被动·霜痕：叠满 3 层禁锢 1.0 秒；主动：冰霜区域 5 秒，伤害提高，消散时冻结 1.8 秒","被动·霜痕：叠满 3 层禁锢 1.2 秒；主动：冰霜区域 6 秒，伤害大幅提高，消散时冻结 2.2 秒"],"levels":[{"cost":35,"cd":20,"skillType":"frost","dps":70,"slow":40,"freeze":1.5,"r":0.15,"dur":4},{"cost":35,"cd":20,"skillType":"frost","dps":105,"slow":45,"freeze":1.8,"r":0.16,"dur":5},{"cost":35,"cd":20,"skillType":"frost","dps":145,"slow":50,"freeze":2.2,"r":0.17,"dur":6}],"fate":"art"},{"id":"ecko","name":"厄科","emoji":"🌟","star":5,"element":"star","baseAtk":180,"limited":false,"skillName":"圣墟祈颂","skillIcon":"✨","desc":["被动·芳息：每 5 秒自动释放微光，修复耐久最低的防御塔；主动：圣光光环，全塔增伤 20% 并回耐久，持续 5 秒","被动·芳息：每 4.5 秒释放；主动：全塔增伤 26%，持续 6 秒","被动·芳息：每 4 秒释放；主动：全塔增伤 32%，持续 7 秒"],"levels":[{"cost":20,"cd":20,"skillType":"aura","atk":1.2,"spd":0.95,"dur":5},{"cost":20,"cd":20,"skillType":"aura","atk":1.26,"spd":0.92,"dur":6},{"cost":20,"cd":20,"skillType":"aura","atk":1.32,"spd":0.88,"dur":7}],"fate":"art"},{"id":"bamboo","name":"青竹","emoji":"🎋","star":5,"element":"nature","baseAtk":180,"limited":false,"skillName":"竹月筹策","skillIcon":"🎍","desc":["被动·临楼：城楼高台释放时范围 +25%，减甲更强；主动：竹纹阵法，范围内敌人护甲 -30%，友方塔攻速提升","被动·临楼：范围 +30%；主动：护甲 -38%，攻速提升更多","被动·临楼：范围 +35%；主动：护甲 -45%，攻速提升显著"],"levels":[{"cost":30,"cd":20,"skillType":"shred","dps":40,"slow":20,"atk":1.15,"spd":0.85,"dur":6,"r":0.18,"armor":0.3},{"cost":30,"cd":20,"skillType":"shred","dps":60,"slow":25,"atk":1.22,"spd":0.82,"dur":7,"r":0.19,"armor":0.38},{"cost":30,"cd":20,"skillType":"shred","dps":85,"slow":30,"atk":1.3,"spd":0.78,"dur":8,"r":0.2,"armor":0.45}],"fate":"logic"},{"id":"ash","name":"灰烬","emoji":"🔥","star":3,"element":"fire","baseAtk":100,"limited":false,"skillName":"薪火承续","skillIcon":"🔥","desc":["被动·火种不灭：技能着火击杀后留下残火；主动：向路径投放火种，生成持续烈焰区域","被动：残火持续时间延长；主动：烈焰伤害提高","被动：残火更持久；主动：烈焰伤害大幅提高"],"levels":[{"cost":25,"cd":20,"skillType":"fire","dps":55,"slow":0,"dur":4,"r":0.16},{"cost":25,"cd":20,"skillType":"fire","dps":80,"slow":0,"dur":5,"r":0.17},{"cost":25,"cd":20,"skillType":"fire","dps":110,"slow":0,"dur":6,"r":0.18}],"fate":"life"},{"id":"pile","name":"筑桩师","emoji":"🧱","star":3,"element":"order","baseAtk":80,"limited":false,"skillName":"岩基构筑","skillIcon":"🪨","desc":["被动·凿岩：释放后被修复的塔缓慢自愈；主动：立即修复一座塔并附加岩石护盾","被动：自愈更快；主动：护盾更厚","被动：自愈显著；主动：护盾极厚"],"levels":[{"cost":20,"cd":20,"skillType":"aura","atk":1.1,"spd":0.75,"dur":5},{"cost":20,"cd":20,"skillType":"aura","atk":1.14,"spd":0.72,"dur":6},{"cost":20,"cd":20,"skillType":"aura","atk":1.18,"spd":0.68,"dur":7}],"fate":"order"},{"id":"ranger","name":"暗夜游侠","emoji":"🌒","star":4,"element":"dream","baseAtk":150,"limited":false,"skillName":"幽影淬矢","skillIcon":"🏹","desc":["被动·蚀毒：命中附加暗影毒素持续掉血；主动：射出淬毒弩箭，爆发暗影冲击，伤害并减速","被动：毒素更强；主动：冲击伤害提高","被动：毒素极强；主动：冲击伤害大幅提高"],"levels":[{"cost":25,"cd":20,"skillType":"fire","dps":45,"slow":28,"dur":4,"r":0.14},{"cost":25,"cd":20,"skillType":"fire","dps":65,"slow":33,"dur":5,"r":0.15},{"cost":25,"cd":20,"skillType":"fire","dps":90,"slow":38,"dur":6,"r":0.16}],"fate":"life"},{"id":"bellona","name":"贝洛娜","emoji":"🥁","star":4,"element":"order","baseAtk":130,"limited":false,"skillName":"振鼓齐鸣","skillIcon":"🥁","desc":["被动·军律：每隔一段时间奏响节拍，小幅提升附近塔攻速；主动：擂鼓鼓舞，范围内塔增伤且攻速加快","被动：节拍更频繁；主动：增益更强","被动：节拍密集；主动：增益极强"],"levels":[{"cost":25,"cd":20,"skillType":"aura","atk":1.25,"spd":0.8,"dur":5},{"cost":25,"cd":20,"skillType":"aura","atk":1.33,"spd":0.76,"dur":6},{"cost":25,"cd":20,"skillType":"aura","atk":1.42,"spd":0.72,"dur":7}],"fate":"will"},{"id":"bulwark","name":"坚垒","emoji":"🦁","star":4,"element":"order","baseAtk":150,"limited":false,"skillName":"狮吼轰击","skillIcon":"💥","desc":["被动·破甲：炮击命中后降低敌人防御；主动：引导火炮轰击指定区域，大范围爆破","被动：破甲更强；主动：爆破伤害提高","被动：破甲极强；主动：爆破伤害大幅提高"],"levels":[{"cost":25,"cd":20,"skillType":"blast","dps":120,"slow":0,"dur":2,"r":0.12},{"cost":25,"cd":20,"skillType":"blast","dps":175,"slow":0,"dur":2.5,"r":0.13},{"cost":25,"cd":20,"skillType":"blast","dps":240,"slow":0,"dur":3,"r":0.14}],"fate":"order"},{"id":"liangtian","name":"量天","emoji":"📐","star":4,"element":"star","baseAtk":150,"limited":false,"skillName":"棱晶寒矢","skillIcon":"❄️","desc":["被动·凝霜：命中附带短暂减速；主动：发射冰棱重弩，落点炸开冰晶，区域伤害并减速","被动：减速更强；主动：伤害提高","被动：减速显著；主动：伤害大幅提高"],"levels":[{"cost":25,"cd":20,"skillType":"frost","dps":60,"slow":45,"freeze":0,"r":0.13,"dur":3.5},{"cost":25,"cd":20,"skillType":"frost","dps":85,"slow":50,"freeze":0,"r":0.14,"dur":4},{"cost":25,"cd":20,"skillType":"frost","dps":115,"slow":55,"freeze":0,"r":0.15,"dur":4.5}],"fate":"life"},{"id":"relic","name":"遗迹巡矢","emoji":"🏛️","star":4,"element":"star","baseAtk":150,"limited":false,"skillName":"巡礼破魔矢","skillIcon":"✨","desc":["被动·遗迹共鸣：命中遗迹标记敌人伤害提升；主动：射出光箭，落点环形波纹，伤害并提升其受伤","被动：共鸣更强；主动：波纹伤害提高","被动：共鸣极强；主动：波纹伤害大幅提高"],"levels":[{"cost":30,"cd":20,"skillType":"blast","dps":95,"slow":15,"dur":2.5,"r":0.14},{"cost":30,"cd":20,"skillType":"blast","dps":135,"slow":20,"dur":3,"r":0.15},{"cost":30,"cd":20,"skillType":"blast","dps":185,"slow":25,"dur":3.5,"r":0.16}],"fate":"life"},{"id":"luban","name":"鲁班","emoji":"⚙️","star":5,"element":"mech","baseAtk":220,"limited":true,"skillName":"百机变","skillIcon":"🛠️","desc":["被动·榫卯：每答对 1 题积 1 层（上限 6，波次间保留），每层使防御塔攻击间隔 -3%、建造升级费用 -8%，满 6 层时新造的塔自动升到 2 级。主动·百机变：把一座塔临时改造成连弩台 / 投石机 / 火油柜之一，持续 20 秒，期间该塔理性伤害 +40%","被动·榫卯：每答对 1 题积 1 层（上限 6，波次间保留），每层使防御塔攻击间隔 -4%、建造升级费用 -8%，满 6 层时新造的塔自动升到 2 级。主动·百机变：把一座塔临时改造成连弩台 / 投石机 / 火油柜之一，持续 24 秒，期间该塔理性伤害 +55%","被动·榫卯：每答对 1 题积 1 层（上限 6，波次间保留），每层使防御塔攻击间隔 -5%、建造升级费用 -8%，满 6 层时新造的塔自动升到 2 级。主动·百机变：把一座塔临时改造成连弩台 / 投石机 / 火油柜之一，持续 28 秒，期间该塔理性伤害 +70%"],"levels":[{"cost":70,"cd":40,"lubanFormDur":20,"lubanFormDmgPct":40,"lubanLayerIntPct":3,"lubanLayerCostPct":8,"lubanExclude":1},{"cost":65,"cd":38,"lubanFormDur":24,"lubanFormDmgPct":55,"lubanLayerIntPct":4,"lubanLayerCostPct":8,"lubanExclude":1},{"cost":60,"cd":36,"lubanFormDur":28,"lubanFormDmgPct":70,"lubanLayerIntPct":5,"lubanLayerCostPct":8,"lubanExclude":2}],"fate":"order"},{"id":"lumiere","name":"卢米埃尔","emoji":"🎞️","star":5,"element":"star","baseAtk":220,"limited":true,"skillName":"影戏重演","skillIcon":"🎬","desc":["被动·胶片：每答对 1 题积 1 帧（上限 12），每满 3 帧全队技能冷却 -1 秒，并记录 8 秒内我方伤害最高的一次技能。主动·影戏重演：把记录里的技能原地重放一次，按 70% 威力结算；消耗 6 帧则 100% 威力重演并保留其控制","被动·胶片：每答对 1 题积 1 帧（上限 12），每满 3 帧全队技能冷却 -1.2 秒，并记录 8 秒内我方伤害最高的一次技能。主动·影戏重演：把记录里的技能原地重放一次，按 80% 威力结算；消耗 6 帧则 115% 威力重演并保留其控制","被动·胶片：每答对 1 题积 1 帧（上限 12），每满 3 帧全队技能冷却 -1.5 秒，并记录 8 秒内我方伤害最高的一次技能。主动·影戏重演：把记录里的技能原地重放一次，按 90% 威力结算；消耗 6 帧则 130% 威力重演并保留其控制"],"levels":[{"cost":60,"cd":45,"lumReplayPct":70,"lumReplayFullPct":100,"lumFrameMax":12,"lumFrameStep":3,"lumFrameCost":6,"lumFrameCdSec":1,"lumExclude":1,"lumHintN":0},{"cost":55,"cd":42,"lumReplayPct":80,"lumReplayFullPct":115,"lumFrameMax":12,"lumFrameStep":3,"lumFrameCost":6,"lumFrameCdSec":1.2,"lumExclude":1,"lumHintN":0},{"cost":50,"cd":38,"lumReplayPct":90,"lumReplayFullPct":130,"lumFrameMax":12,"lumFrameStep":3,"lumFrameCost":6,"lumFrameCdSec":1.5,"lumExclude":2,"lumHintN":3}],"fate":"art"},{"id":"palasha","name":"帕拉莎","emoji":"🩸","star":5,"element":"dream","baseAtk":210,"limited":true,"skillName":"碎心","skillIcon":"💔","desc":["被动·愈碎愈明：每失去 1 心，全队情感伤害 +12%、技能冷却速度 +10%（最多算 3 心）；剩 1 心时我方每 10 秒获得 1 层屏障。主动·碎心：自碎 1 心（不致死），全队情感伤害 +80%、机关威力 +50%，持续 12 秒，期间每次答对延长 1.5 秒（最多 9 秒）","被动·愈碎愈明：每失去 1 心，全队情感伤害 +15%、技能冷却速度 +12%（最多算 3 心）；剩 1 心时我方每 10 秒获得 1 层屏障。主动·碎心：自碎 1 心（不致死），全队情感伤害 +100%、机关威力 +60%，持续 14 秒，期间每次答对延长 1.5 秒（最多 9 秒）","被动·愈碎愈明：每失去 1 心，全队情感伤害 +18%、技能冷却速度 +14%（最多算 3 心）；剩 1 心时我方每 10 秒获得 1 层屏障。主动·碎心：自碎 1 心（不致死），全队情感伤害 +120%、机关威力 +70%，持续 16 秒，期间每次答对延长 1.5 秒（最多 9 秒）"],"levels":[{"cost":0,"cd":50,"pashaPerHeartPct":12,"pashaPerHeartCdPct":10,"pashaShieldSec":10,"pashaBuffPct":80,"pashaTowerPct":50,"pashaDur":12,"pashaExtend":1.5,"pashaExtendMax":9,"pashaBarrier":2,"pashaExclude":1},{"cost":0,"cd":48,"pashaPerHeartPct":15,"pashaPerHeartCdPct":12,"pashaShieldSec":10,"pashaBuffPct":100,"pashaTowerPct":60,"pashaDur":14,"pashaExtend":1.5,"pashaExtendMax":9,"pashaBarrier":2,"pashaExclude":1},{"cost":0,"cd":46,"pashaPerHeartPct":18,"pashaPerHeartCdPct":14,"pashaShieldSec":10,"pashaBuffPct":120,"pashaTowerPct":70,"pashaDur":16,"pashaExtend":1.5,"pashaExtendMax":9,"pashaBarrier":2,"pashaExclude":2}],"fate":"life"},{"id":"michael","name":"米迦勒","emoji":"🛡️","star":5,"element":"heaven","baseAtk":185,"limited":false,"skillName":"炽天之盾","skillIcon":"⚔️","desc":["被动·天军壁垒：城墙每次受到伤害，反击来源相当于攻击力 120% 的情感伤害（内置冷却 2 秒）；城墙满血时全队情感伤害 +15%。主动·炽天之盾：城墙获得 3 层圣盾，其间受到伤害 -40%，圣盾碎裂时对全场造成 300% 情感伤害","被动·天军壁垒：城墙每次受到伤害，反击来源相当于攻击力 150% 的情感伤害（内置冷却 2 秒）；城墙满血时全队情感伤害 +20%。主动·炽天之盾：城墙获得 3 层圣盾，其间受到伤害 -50%，圣盾碎裂时对全场造成 380% 情感伤害","被动·天军壁垒：城墙每次受到伤害，反击来源相当于攻击力 180% 的情感伤害（内置冷却 2 秒）；城墙满血时全队情感伤害 +25%。主动·炽天之盾：城墙获得 3 层圣盾，其间受到伤害 -60%，圣盾碎裂时对全场造成 460% 情感伤害"],"levels":[{"cost":45,"cd":30,"michaelCounterPct":120,"michaelCounterCdSec":2,"michaelShieldLayer":3,"michaelReducePct":40,"michaelBreakPct":300,"michaelSkyPct":15},{"cost":45,"cd":30,"michaelCounterPct":150,"michaelCounterCdSec":2,"michaelShieldLayer":3,"michaelReducePct":50,"michaelBreakPct":380,"michaelSkyPct":20},{"cost":45,"cd":30,"michaelCounterPct":180,"michaelCounterCdSec":2,"michaelShieldLayer":3,"michaelReducePct":60,"michaelBreakPct":460,"michaelSkyPct":25}],"fate":"order"},{"id":"hypatia","name":"希帕蒂娅","emoji":"📐","star":5,"element":"mech","baseAtk":185,"limited":false,"skillName":"抛物线","skillIcon":"📉","desc":["被动·圆锥曲线：每次造成理性伤害在目标位置留下 1 个焦点（上限 8），焦点之间连线扫过的敌人每 0.5 秒受到 40% 理性伤害。主动·抛物线：把前中段敌人拉向顶点并造成 260% 理性伤害，之后 6 秒内其理性抗性 -25%","被动·圆锥曲线：每次造成理性伤害留下 1 个焦点（上限 8），连线扫过的敌人每 0.5 秒受到 55% 理性伤害。主动·抛物线：拉向顶点并造成 320% 理性伤害，之后 6 秒内理性抗性 -32%","被动·圆锥曲线：每次造成理性伤害留下 1 个焦点（上限 8），连线扫过的敌人每 0.5 秒受到 70% 理性伤害。主动·抛物线：拉向顶点并造成 380% 理性伤害，之后 6 秒内理性抗性 -40%"],"levels":[{"cost":45,"cd":28,"hypDmgPct":260,"hypResistPct":25,"hypDur":6,"hypFocusPct":40},{"cost":45,"cd":28,"hypDmgPct":320,"hypResistPct":32,"hypDur":6,"hypFocusPct":55},{"cost":45,"cd":28,"hypDmgPct":380,"hypResistPct":40,"hypDur":6,"hypFocusPct":70}],"fate":"reason"},{"id":"nightwake","name":"夜未眠","emoji":"🌙","star":5,"element":"dream","baseAtk":175,"limited":false,"skillName":"彻夜","skillIcon":"🌌","desc":["被动·困意：敌人每移动 3 秒积 1 层困倦（上限 5，每层 -6% 移速），满 5 层陷入睡眠 2 秒（视为定身），醒来后 10 秒内受到记忆伤害 +25%。主动·彻夜：全场敌人立即 +2 层困倦，已睡眠的敌人受到 350% 记忆伤害并延长睡眠 2 秒","被动·困意：每层 -7% 移速，满 5 层睡眠 2.5 秒，醒后 10 秒受到记忆伤害 +30%。主动·彻夜：全场 +2 层困倦，睡眠中的敌人受到 420% 记忆伤害并延长睡眠 2.5 秒","被动·困意：每层 -8% 移速，满 5 层睡眠 3 秒，醒后 10 秒受到记忆伤害 +35%。主动·彻夜：全场 +2 层困倦，睡眠中的敌人受到 500% 记忆伤害并延长睡眠 3 秒"],"levels":[{"cost":40,"cd":26,"nightSlowPerStackPct":6,"nightSleepSec":2,"nightDmgPct":350,"nightVulnPct":25},{"cost":40,"cd":26,"nightSlowPerStackPct":7,"nightSleepSec":2.5,"nightDmgPct":420,"nightVulnPct":30},{"cost":40,"cd":26,"nightSlowPerStackPct":8,"nightSleepSec":3,"nightDmgPct":500,"nightVulnPct":35}],"fate":"life"},{"id":"hengji","name":"衡玑","emoji":"🔭","star":5,"element":"star","baseAtk":170,"limited":false,"skillName":"玉衡","skillIcon":"⭐","desc":["被动·璇玑：每波开始预先提示接下来 3 题的答案关键词；每答对 1 题积 1 层星度（上限 6），每层使全队记忆伤害 +4%。主动·玉衡：预判下一批敌人并预先施加 30% 易伤，同时让接下来 3 题高亮正确项","被动·璇玑：每波开始预先提示接下来 4 题的答案关键词；每答对 1 题积 1 层星度（上限 6），每层 +5%。主动·玉衡：预判敌人并预先施加 40% 易伤，同时让接下来 4 题高亮正确项","被动·璇玑：每波开始预先提示接下来 5 题的答案关键词；每答对 1 题积 1 层星度（上限 6），每层 +6%。主动·玉衡：预判敌人并预先施加 50% 易伤，同时让接下来 5 题高亮正确项"],"levels":[{"cost":35,"cd":25,"hengHintN":3,"hengStackPct":4,"hengVulnPct":30},{"cost":35,"cd":25,"hengHintN":4,"hengStackPct":5,"hengVulnPct":40},{"cost":35,"cd":25,"hengHintN":5,"hengStackPct":6,"hengVulnPct":50}],"fate":"logic"},{"id":"dagululu","name":"达古琉璐","emoji":"🐙","star":5,"element":"water","baseAtk":180,"limited":false,"skillName":"深海封印","skillIcon":"🌊","desc":["被动·深潜：被封印的敌人返回时最大生命 -15%（不致死）。主动·深海封印：把生命值最高的敌人拖入深海 3 秒（移出战场、不可被攻击也不攻击），返回时受到其已损失生命 40% 的记忆伤害（封顶攻击力 800%）","被动·深潜：返回时最大生命 -18%。主动·深海封印：封印 3.5 秒，返回时受到已损失生命 50% 的记忆伤害","被动·深潜：返回时最大生命 -22%。主动·深海封印：封印 4 秒，返回时受到已损失生命 60% 的记忆伤害"],"levels":[{"cost":55,"cd":35,"dagBanishSec":3,"dagReturnPct":40,"dagHpCutPct":15},{"cost":55,"cd":35,"dagBanishSec":3.5,"dagReturnPct":50,"dagHpCutPct":18},{"cost":55,"cd":35,"dagBanishSec":4,"dagReturnPct":60,"dagHpCutPct":22}],"fate":"space"},{"id":"xingdou","name":"星斗","emoji":"✨","star":5,"element":"star","baseAtk":175,"limited":false,"skillName":"七星","skillIcon":"🌠","desc":["被动·北斗注死：每 8 秒标记生命最高的敌人，其受到的任意伤害有 35% 转化为记忆伤害结算（吃记忆增伤）。主动·七星：标记 3 名敌人 10 秒，期间我方对其伤害 +30%，每次命中积 1 层星痕，满 10 层引爆 400% 记忆伤害","被动·北斗注死：伤害转化 42%。主动·七星：标记 3 名敌人，伤害 +38%，满 10 层引爆 480%","被动·北斗注死：伤害转化 50%。主动·七星：标记 3 名敌人，伤害 +46%，满 10 层引爆 560%"],"levels":[{"cost":40,"cd":26,"starMarkN":3,"starMarkDur":10,"starMarkAmpPct":30,"starEchoNeed":10,"starBurstPct":400,"starConvertPct":35},{"cost":40,"cd":26,"starMarkN":3,"starMarkDur":10,"starMarkAmpPct":38,"starEchoNeed":10,"starBurstPct":480,"starConvertPct":42},{"cost":40,"cd":26,"starMarkN":3,"starMarkDur":10,"starMarkAmpPct":46,"starEchoNeed":10,"starBurstPct":560,"starConvertPct":50}],"fate":"logic"},{"id":"qingdeng","name":"青灯夫人","emoji":"🏮","star":5,"element":"dream","baseAtk":170,"limited":false,"skillName":"青灯照夜","skillIcon":"🕯️","desc":["被动·引魂：敌人死亡时留下 1 盏鬼火（上限 6），鬼火每 2 秒对最近敌人造成 60% 攻击力的记忆伤害，不吃增益也不会被攻击。主动·青灯照夜：点燃全部鬼火，每盏造成 150% 记忆伤害并使其恐惧 1.5 秒（沿路径倒退）","被动·引魂：鬼火伤害 80%。主动·青灯照夜：每盏 190% 记忆伤害，恐惧 2 秒","被动·引魂：鬼火伤害 100%。主动·青灯照夜：每盏 230% 记忆伤害，恐惧 2.5 秒"],"levels":[{"cost":40,"cd":28,"qdGhostPct":60,"qdGhostMax":6,"qdIgnitePct":150,"qdFearSec":1.5},{"cost":40,"cd":28,"qdGhostPct":80,"qdGhostMax":6,"qdIgnitePct":190,"qdFearSec":2},{"cost":40,"cd":28,"qdGhostPct":100,"qdGhostMax":6,"qdIgnitePct":230,"qdFearSec":2.5}],"fate":"art"},{"id":"feixian","name":"绯弦","emoji":"🎻","star":5,"element":"star","baseAtk":175,"limited":false,"skillName":"断弦","skillIcon":"🎵","desc":["被动·弦鸣：每答对积 1 根弦（上限 5），每根使自身情感伤害 +6%。主动·断弦：对全场造成 220% 情感伤害，并给命中的敌人挂共鸣——其下一次受到的伤害 +80%（只生效一次）","被动·弦鸣：每根弦 +7%。主动·断弦：全场 280% 情感伤害，共鸣 +100%","被动·弦鸣：每根弦 +8%。主动·断弦：全场 340% 情感伤害，共鸣 +120%"],"levels":[{"cost":40,"cd":25,"fxDmgPct":220,"fxResonancePct":80,"fxStringPct":6},{"cost":40,"cd":25,"fxDmgPct":280,"fxResonancePct":100,"fxStringPct":7},{"cost":40,"cd":25,"fxDmgPct":340,"fxResonancePct":120,"fxStringPct":8}],"fate":"art"},{"id":"baihe","name":"白鹤","emoji":"🕊️","star":5,"element":"nature","baseAtk":170,"limited":false,"skillName":"长唳","skillIcon":"🎐","desc":["被动·鹤羽：每 10 秒给全队 1 层羽（上限 3），每层使城墙受到伤害 -15%，并免疫一次减速或冻结。主动·长唳：清除全场敌人的护盾与增益、驱散我方减益，随后 8 秒内全队闪避 +35%，闪避掉的城墙伤害转化为 1 心治疗（每场最多 3 次）","被动·鹤羽：每层 -18%。主动·长唳：闪避 +42%，持续 9 秒","被动·鹤羽：每层 -22%。主动·长唳：闪避 +50%，持续 10 秒"],"levels":[{"cost":35,"cd":25,"bhFeatherPct":15,"bhFeatherMax":3,"bhDodgePct":35,"bhDur":8},{"cost":35,"cd":25,"bhFeatherPct":18,"bhFeatherMax":3,"bhDodgePct":42,"bhDur":9},{"cost":35,"cd":25,"bhFeatherPct":22,"bhFeatherMax":3,"bhDodgePct":50,"bhDur":10}],"fate":"art"},{"id":"zuchongzhi","name":"祖冲之","emoji":"📏","star":4,"element":"mech","baseAtk":150,"limited":false,"skillName":"割圆","skillIcon":"⭕","desc":["被动·密率：每答对 3 题，机关下一次攻击额外多打 1 次（相当于攻击力 60% 的理性伤害）。主动·割圆：全场敌人被割圆 5 秒，其间每次受到理性伤害额外再受 40% 真实伤害","被动·密率：额外一击 75%。主动·割圆：追加 50% 真实伤害","被动·密率：额外一击 90%。主动·割圆：追加 60% 真实伤害"],"levels":[{"cost":30,"cd":20,"zcCirclePct":40,"zcCircleDur":5,"zcExtraPct":60},{"cost":30,"cd":20,"zcCirclePct":50,"zcCircleDur":5,"zcExtraPct":75},{"cost":30,"cd":20,"zcCirclePct":60,"zcCircleDur":5,"zcExtraPct":90}],"fate":"reason"},{"id":"shuangsheng","name":"双声","emoji":"🎤","star":4,"element":"star","baseAtk":145,"limited":false,"skillName":"回声","skillIcon":"🔁","desc":["被动·二重唱：每释放 1 次技能，30% 概率立即再释放 1 次（威力 50%）。主动·回声：对随机 2 名敌人各造成 180% 记忆伤害，若两名目标相邻则追加 120% 范围伤害","被动·二重唱：35% 概率再释放（威力 60%）。主动·回声：各 220% 记忆伤害","被动·二重唱：40% 概率再释放（威力 70%）。主动·回声：各 260% 记忆伤害"],"levels":[{"cost":30,"cd":22,"ssDmgPct":180,"ssAdjacentPct":120,"ssDoubleChance":30,"ssDoublePct":50},{"cost":30,"cd":22,"ssDmgPct":220,"ssAdjacentPct":140,"ssDoubleChance":35,"ssDoublePct":60},{"cost":30,"cd":22,"ssDmgPct":260,"ssAdjacentPct":160,"ssDoubleChance":40,"ssDoublePct":70}],"fate":"art"},{"id":"jiepai","name":"节拍","emoji":"🥁","star":4,"element":"star","baseAtk":135,"limited":false,"skillName":"踩点","skillIcon":"🎶","desc":["被动·节拍器：每次答对全队技能冷却 -0.4 秒；连对 3 题后全队攻击 +12% 持续 6 秒。主动·踩点：4 秒内每 0.5 秒对随机敌人造成 70% 情感伤害，期间每答对 1 题额外多打 1 拍","被动·节拍器：每次答对 -0.5 秒，连对 3 题全队攻击 +15%。主动·踩点：每拍 85%","被动·节拍器：每次答对 -0.6 秒，连对 3 题全队攻击 +18%。主动·踩点：每拍 100%"],"levels":[{"cost":25,"cd":18,"jpDmgPct":70,"jpDur":4,"jpTick":0.5,"jpAnswerCdSec":0.4,"jpAtkPct":12},{"cost":25,"cd":18,"jpDmgPct":85,"jpDur":4,"jpTick":0.5,"jpAnswerCdSec":0.5,"jpAtkPct":15},{"cost":25,"cd":18,"jpDmgPct":100,"jpDur":4,"jpTick":0.5,"jpAnswerCdSec":0.6,"jpAtkPct":18}],"fate":"art"},{"id":"layi","name":"蜡翼","emoji":"🕯️","star":4,"element":"fire","baseAtk":150,"limited":false,"skillName":"近日","skillIcon":"🔥","desc":["被动·蜡：每 20 秒获得 1 层蜡翼，每层使自身攻击 +25% 但城墙受到伤害 +5%（上限 3 层）。主动·近日：8 秒内自身攻击 +120%，结束时坠落对全场造成 350% 情感伤害并清空蜡翼","被动·蜡：每层 +30%。主动·近日：+145%，坠落 420%","被动·蜡：每层 +35%。主动·近日：+170%，坠落 500%"],"levels":[{"cost":30,"cd":25,"layiPerStackPct":25,"layiSelfPct":120,"layiCrashPct":350,"layiDur":8},{"cost":30,"cd":25,"layiPerStackPct":30,"layiSelfPct":145,"layiCrashPct":420,"layiDur":8},{"cost":30,"cd":25,"layiPerStackPct":35,"layiSelfPct":170,"layiCrashPct":500,"layiDur":8}],"fate":"art"},{"id":"tiexiu","name":"铁锈少女","emoji":"🔩","star":4,"element":"mech","baseAtk":150,"limited":false,"skillName":"锈雨","skillIcon":"🌧️","desc":["被动·锈蚀：被她命中的敌人护甲每秒 -4%（每层独立，上限 -40%）。主动·锈雨：范围内敌人受 200% 理性伤害，护甲 -30% 持续 8 秒","被动·锈蚀：每秒 -5%（上限 -50%）。主动·锈雨：240% 理性伤害","被动·锈蚀：每秒 -6%（上限 -60%）。主动·锈雨：280% 理性伤害"],"levels":[{"cost":30,"cd":20,"txDmgPct":200,"txArmorPct":30,"txArmorDur":8,"txRustPerSecPct":4,"txRustCapPct":40},{"cost":30,"cd":20,"txDmgPct":240,"txArmorPct":35,"txArmorDur":8,"txRustPerSecPct":5,"txRustCapPct":50},{"cost":30,"cd":20,"txDmgPct":280,"txArmorPct":40,"txArmorDur":8,"txRustPerSecPct":6,"txRustCapPct":60}],"fate":"order"},{"id":"caomengshi","name":"操梦师","emoji":"💤","star":4,"element":"dream","baseAtk":145,"limited":false,"skillName":"造梦","skillIcon":"🌙","desc":["被动·入梦：处于睡眠或定身中的敌人受到的记忆伤害 +20%。主动·造梦：随机 2 名敌人陷入梦境 3 秒（无法行动也不受伤害），醒来时受到 250% 记忆伤害","被动·入梦：受记忆伤害 +25%。主动·造梦：梦境 3.5 秒，醒来 300%","被动·入梦：受记忆伤害 +30%。主动·造梦：梦境 4 秒，醒来 350%"],"levels":[{"cost":30,"cd":24,"cmDreamSec":3,"cmWakePct":250,"cmSleepBonusPct":20},{"cost":30,"cd":24,"cmDreamSec":3.5,"cmWakePct":300,"cmSleepBonusPct":25},{"cost":30,"cd":24,"cmDreamSec":4,"cmWakePct":350,"cmSleepBonusPct":30}],"fate":"memory"},{"id":"icarus","name":"伊卡洛斯","emoji":"🕊️","star":4,"element":"heaven","baseAtk":145,"limited":false,"skillName":"光爆","skillIcon":"💡","desc":["被动·逐光：每答对 1 题给全队 1 层光（上限 10，本局不消失），每层使全队情感伤害 +3%。主动·光爆：消耗全部光，每层对随机敌人造成 40% 情感伤害；层数 ≥8 时额外为城墙补 1 层屏障","被动·逐光：每层 +3.5%。主动·光爆：每层 50%","被动·逐光：每层 +4%。主动·光爆：每层 60%"],"levels":[{"cost":30,"cd":26,"icPerLayerPct":40,"icLayerMax":10,"icTeamPerLayerPct":3},{"cost":30,"cd":26,"icPerLayerPct":50,"icLayerMax":10,"icTeamPerLayerPct":3.5},{"cost":30,"cd":26,"icPerLayerPct":60,"icLayerMax":10,"icTeamPerLayerPct":4}],"fate":"life"},{"id":"pascal","name":"帕斯卡","emoji":"🎲","star":4,"element":"mech","baseAtk":150,"limited":false,"skillName":"压强","skillIcon":"🌀","desc":["被动·帕斯卡赌注：每次释放技能有 50% 概率威力 +60%，50% 概率威力 -20%（期望仍为正）。主动·压强：对最密集的区域施加压力，范围内敌人受 180% 理性伤害并被压向中心","被动·赌注：+70% / -20%。主动·压强：220% 理性伤害","被动·赌注：+80% / -20%。主动·压强：260% 理性伤害"],"levels":[{"cost":25,"cd":18,"paDmgPct":180,"paGambleUpPct":60,"paGambleDownPct":20},{"cost":25,"cd":18,"paDmgPct":220,"paGambleUpPct":70,"paGambleDownPct":20},{"cost":25,"cd":18,"paDmgPct":260,"paGambleUpPct":80,"paGambleDownPct":20}],"fate":"reason"},{"id":"turing","name":"图灵","emoji":"🧮","star":4,"element":"mech","baseAtk":145,"limited":false,"skillName":"停机问题","skillIcon":"🔒","desc":["被动·译码：每答对 1 题积 1 层译码（上限 5），每层使下一题的读题保护时间 +1 秒。主动·停机问题：让一个敌人逻辑死锁 2 秒（无法行动也无法被选中），并对其造成 300% 伤害","被动·译码：每层读题保护 +1.2 秒。主动·停机问题：死锁 2.5 秒，360% 伤害","被动·译码：每层读题保护 +1.5 秒。主动·停机问题：死锁 3 秒，420% 伤害"],"levels":[{"cost":30,"cd":22,"turLockSec":2,"turDmgPct":300,"turDecodeMax":5,"turExtraSec":1},{"cost":30,"cd":22,"turLockSec":2.5,"turDmgPct":360,"turDecodeMax":5,"turExtraSec":1.2},{"cost":30,"cd":22,"turLockSec":3,"turDmgPct":420,"turDecodeMax":5,"turExtraSec":1.5}],"fate":"reason"},{"id":"tuoyinjia","name":"拓印家","emoji":"📜","star":4,"element":"dream","baseAtk":140,"limited":false,"skillName":"覆印","skillIcon":"🖨️","desc":["被动·拓片：敌人死亡时拓下它的一个特性（攻击 / 移速 / 生命）存为 1 张拓片（上限 3）。主动·覆印：把拓片覆印给全场敌人——攻高者削攻、速高者削速、血厚者削血，缓慢 8 秒","被动·拓片：上限 3 张。主动·覆印：削弱 20%","被动·拓片：上限 3 张。主动·覆印：削弱 25%"],"levels":[{"cost":30,"cd":24,"tyWeakenPct":15,"tyDur":8,"tySheetMax":3},{"cost":30,"cd":24,"tyWeakenPct":20,"tyDur":8,"tySheetMax":3},{"cost":30,"cd":24,"tyWeakenPct":25,"tyDur":8,"tySheetMax":3}],"fate":"memory"},{"id":"yaolishi","name":"药理师","emoji":"⚗️","star":4,"element":"nature","baseAtk":140,"limited":false,"skillName":"猛药","skillIcon":"💊","desc":["被动·调剂：每 15 秒为城墙回复 1 心（每场最多 6 次）。主动·猛药：全队攻击 +40% 持续 10 秒，期间城墙每秒 -1% 耐久（是药三分毒）","被动·调剂：每 13 秒回 1 心。主动·猛药：攻击 +48%","被动·调剂：每 11 秒回 1 心。主动·猛药：攻击 +56%"],"levels":[{"cost":30,"cd":25,"yaoAtkPct":40,"yaoDur":10,"yaoHeartSec":15,"yaoWallDrainPct":1},{"cost":30,"cd":25,"yaoAtkPct":48,"yaoDur":10,"yaoHeartSec":13,"yaoWallDrainPct":1},{"cost":30,"cd":25,"yaoAtkPct":56,"yaoDur":10,"yaoHeartSec":11,"yaoWallDrainPct":1}],"fate":"change"},{"id":"galileo","name":"伽利略","emoji":"🔭","star":4,"element":"heaven","baseAtk":150,"limited":false,"skillName":"落体","skillIcon":"⬇️","desc":["被动·望远镜：机关射程 +15%，对距离城墙最远的敌人伤害 +20%。主动·落体：对最远的 3 名敌人造成 220% 理性伤害，距离越远伤害越高（每远 10% 距离 +8%）","被动·望远镜：射程 +18%。主动·落体：260% 理性伤害","被动·望远镜：射程 +22%。主动·落体：300% 理性伤害"],"levels":[{"cost":30,"cd":20,"galDmgPct":220,"galFarBonusPct":8,"galRangePct":15},{"cost":30,"cd":20,"galDmgPct":260,"galFarBonusPct":8,"galRangePct":18},{"cost":30,"cd":20,"galDmgPct":300,"galFarBonusPct":8,"galRangePct":22}],"fate":"reason"},{"id":"zhushike","name":"逐时客","emoji":"⏳","star":4,"element":"star","baseAtk":135,"limited":false,"skillName":"抢时","skillIcon":"⏱️","desc":["被动·秒针：全队技能冷却速度 +8%。主动·抢时：全队当前技能冷却 -20%，并获得 3 秒时间加速（冷却速度 +100%）","被动·秒针：冷却速度 +10%。主动·抢时：-25%，加速 3.5 秒","被动·秒针：冷却速度 +12%。主动·抢时：-30%，加速 4 秒"],"levels":[{"cost":25,"cd":20,"zsCutPct":20,"zsSpeedPct":100,"zsDur":3,"zsPassiveCdPct":8},{"cost":25,"cd":20,"zsCutPct":25,"zsSpeedPct":100,"zsDur":3.5,"zsPassiveCdPct":10},{"cost":25,"cd":20,"zsCutPct":30,"zsSpeedPct":100,"zsDur":4,"zsPassiveCdPct":12}],"fate":"space"},{"id":"mo","name":"默","emoji":"🤫","star":4,"element":"dream","baseAtk":135,"limited":false,"skillName":"噤声","skillIcon":"🔇","desc":["被动·无声：被沉默的敌人无法释放技能（精英的加速、召唤、护盾全部失效）。主动·噤声：全场敌人沉默 4 秒，并造成 160% 情感伤害","被动·无声：沉默中的敌人移速额外 -15%。主动·噤声：4.5 秒，190%","被动·无声：沉默中的敌人移速额外 -25%。主动·噤声：5 秒，220%"],"levels":[{"cost":30,"cd":22,"moSilenceSec":4,"moDmgPct":160},{"cost":30,"cd":22,"moSilenceSec":4.5,"moDmgPct":190},{"cost":30,"cd":22,"moSilenceSec":5,"moDmgPct":220}],"fate":"art"},{"id":"muheng","name":"木蘅","emoji":"🌿","star":4,"element":"nature","baseAtk":130,"limited":false,"skillName":"成材","skillIcon":"🌳","desc":["被动·木纹：每 10 秒全队攻击 +4%（可叠 5 层，本局不消失）。主动·成材：立即获得 3 层木纹，并为城墙回复 2 心","被动·木纹：每层 +5%。主动·成材：获得 3 层，回 2 心","被动·木纹：每层 +6%。主动·成材：获得 3 层，回 3 心"],"levels":[{"cost":30,"cd":25,"mhAtkPerLayerPct":4,"mhLayerMax":5,"mhGainLayer":3,"mhHealHearts":2},{"cost":30,"cd":25,"mhAtkPerLayerPct":5,"mhLayerMax":5,"mhGainLayer":3,"mhHealHearts":2},{"cost":30,"cd":25,"mhAtkPerLayerPct":6,"mhLayerMax":5,"mhGainLayer":3,"mhHealHearts":3}],"fate":"life"},{"id":"chuipaoren","name":"吹泡人","emoji":"💧","star":3,"element":"mech","baseAtk":95,"limited":false,"skillName":"泡泡罩","skillIcon":"💧","desc":["被动：每 12 秒生成 1 个泡泡，可抵挡 1 次对城墙的攻击（上限 2）。主动：罩住 2 名敌人 2 秒（无法行动，可被击破），击破时对周围造成 100% 情感伤害","被动：泡泡上限 3 个。主动：罩住 3 名敌人 2 秒","被动：泡泡上限 4 个。主动：罩住 3 名敌人 2.5 秒"],"levels":[{"cost":25,"cd":20,"cpBubbleMax":2,"cpBubbleN":2,"cpBubbleSec":2,"cpBreakPct":100},{"cost":25,"cd":20,"cpBubbleMax":3,"cpBubbleN":3,"cpBubbleSec":2,"cpBreakPct":130},{"cost":25,"cd":20,"cpBubbleMax":4,"cpBubbleN":3,"cpBubbleSec":2.5,"cpBreakPct":160}],"fate":"life"},{"id":"jianyingren","name":"剪影人","emoji":"🌑","star":3,"element":"dream","baseAtk":90,"limited":false,"skillName":"召影","skillIcon":"👤","desc":["被动：敌人死亡有 20% 概率留下影子，影子按该敌人 30% 的属性自动攻击，持续 8 秒。主动：召唤 3 个影子持续 6 秒（不吃增益、不会被攻击）","被动：25% 概率，影子 40% 属性。主动：3 个影子 6 秒","被动：30% 概率，影子 50% 属性。主动：3 个影子 7 秒"],"levels":[{"cost":25,"cd":20,"jyGhostChance":20,"jySummonN":3,"jySummonSec":6,"jyGhostAttrPct":30},{"cost":25,"cd":20,"jyGhostChance":25,"jySummonN":3,"jySummonSec":6,"jyGhostAttrPct":40},{"cost":25,"cd":20,"jyGhostChance":30,"jySummonN":3,"jySummonSec":7,"jyGhostAttrPct":50}],"fate":"space"},{"id":"kezishi","name":"刻字师","emoji":"🔨","star":3,"element":"order","baseAtk":90,"limited":false,"skillName":"刻铭","skillIcon":"📝","desc":["被动：每答对 1 题在城墙刻 1 字（上限 10），每字使机关威力 +1.5%。主动：刻下「守」字，城墙获得 2 层屏障","被动：每字 +1.8%。主动：城墙获得 2 层屏障","被动：每字 +2.2%。主动：城墙获得 3 层屏障"],"levels":[{"cost":20,"cd":18,"kzPerWordPct":1.5,"kzWordMax":10,"kzBarrier":2},{"cost":20,"cd":18,"kzPerWordPct":1.8,"kzWordMax":10,"kzBarrier":2},{"cost":20,"cd":18,"kzPerWordPct":2.2,"kzWordMax":10,"kzBarrier":3}],"fate":"art"},{"id":"moyaoshi","name":"魔药师","emoji":"🧪","star":3,"element":"dream","baseAtk":95,"limited":false,"skillName":"毒瓶","skillIcon":"☠️","desc":["被动：我方情感伤害 +8%。主动：投掷药瓶，范围内 150% 情感伤害并中毒 4 秒（每秒 20%）","被动：情感伤害 +10%。主动：180% 情感伤害","被动：情感伤害 +12%。主动：210% 情感伤害"],"levels":[{"cost":25,"cd":20,"myDmgPct":150,"myPoisonPct":20,"myPoisonSec":4,"myEmotionPct":8},{"cost":25,"cd":20,"myDmgPct":180,"myPoisonPct":26,"myPoisonSec":4,"myEmotionPct":10},{"cost":25,"cd":20,"myDmgPct":210,"myPoisonPct":32,"myPoisonSec":4,"myEmotionPct":12}],"fate":"change"},{"id":"penjingshi","name":"盆景师","emoji":"🪴","star":3,"element":"nature","baseAtk":90,"limited":false,"skillName":"种树","skillIcon":"🌱","desc":["被动：每 15 秒在路旁种 1 棵小树，阻挡敌人 1.5 秒后消失。主动：种下大树阻挡 3 秒，并对周围造成 120% 记忆伤害","被动：小树阻挡 2 秒。主动：大树 3.5 秒","被动：小树阻挡 2.5 秒。主动：大树 4 秒，150% 记忆伤害"],"levels":[{"cost":20,"cd":18,"pjTreeSec":1.5,"pjBigSec":3,"pjBigDmgPct":120},{"cost":20,"cd":18,"pjTreeSec":2,"pjBigSec":3.5,"pjBigDmgPct":135},{"cost":20,"cd":18,"pjTreeSec":2.5,"pjBigSec":4,"pjBigDmgPct":150}],"fate":"life"},{"id":"tingzhuzhe","name":"停驻者","emoji":"🚦","star":3,"element":"order","baseAtk":85,"limited":false,"skillName":"红绿灯","skillIcon":"🟢","desc":["被动：每 20 秒让最前方的敌人停驻 1 秒。主动：红灯让全场敌人停驻 2 秒，绿灯让全队技能冷却 -15%（每次施放随机）","被动：停驻 1.2 秒。主动：红灯 2.5 秒","被动：停驻 1.5 秒。主动：红灯 3 秒"],"levels":[{"cost":25,"cd":20,"tzPassiveSec":1,"tzStopSec":2,"tzCdPct":15},{"cost":25,"cd":20,"tzPassiveSec":1.2,"tzStopSec":2.5,"tzCdPct":18},{"cost":25,"cd":20,"tzPassiveSec":1.5,"tzStopSec":3,"tzCdPct":22}],"fate":"space"},{"id":"xiaocaifeng","name":"小裁缝","emoji":"🧵","star":3,"element":"order","baseAtk":85,"limited":false,"skillName":"拆甲","skillIcon":"✂️","desc":["被动：每 2 波开始缝合城墙，回复 1 心。主动：裁掉目标的护甲衣，护甲 -25% 持续 6 秒","被动：每 2 波回 1 心。主动：护甲 -30%","被动：每 1 波回 1 心。主动：护甲 -35%"],"levels":[{"cost":25,"cd":20,"xcArmorPct":25,"xcArmorDur":6,"xcHealWave":2},{"cost":25,"cd":20,"xcArmorPct":30,"xcArmorDur":6,"xcHealWave":2},{"cost":25,"cd":20,"xcArmorPct":35,"xcArmorDur":6,"xcHealWave":1}],"fate":"life"},{"id":"xiubujiang","name":"修补匠","emoji":"🔧","star":3,"element":"mech","baseAtk":85,"limited":false,"skillName":"急修","skillIcon":"🛠️","desc":["被动：塔耐久低于 50% 时，每 10 秒自动修复 15%。主动：立即修复所有塔 25% 耐久，并让 1 座塔免费升 1 级（每场 2 次）","被动：自修 18%。主动：修复 30%","被动：自修 22%。主动：修复 35%"],"levels":[{"cost":25,"cd":22,"xbRepairPct":25,"xbSelfRepairPct":15,"xbFreeUp":1},{"cost":25,"cd":22,"xbRepairPct":30,"xbSelfRepairPct":18,"xbFreeUp":1},{"cost":25,"cd":22,"xbRepairPct":35,"xbSelfRepairPct":22,"xbFreeUp":1}],"fate":"order"},{"id":"huoqishi","name":"火漆师","emoji":"🕯️","star":3,"element":"order","baseAtk":90,"limited":false,"skillName":"盖章","skillIcon":"🔖","desc":["被动：每答对 1 题得 1 枚火漆（上限 5），每枚使金币收益 +4%。主动：给一个敌人盖章，封印 2 秒，受到的伤害 +25%","被动：每枚 +5%。主动：封印 2.5 秒，易伤 +30%","被动：每枚 +6%。主动：封印 3 秒，易伤 +35%"],"levels":[{"cost":25,"cd":20,"hqSealSec":2,"hqVulnPct":25,"hqGoldPerPct":4,"hqStampMax":5},{"cost":25,"cd":20,"hqSealSec":2.5,"hqVulnPct":30,"hqGoldPerPct":5,"hqStampMax":5},{"cost":25,"cd":20,"hqSealSec":3,"hqVulnPct":35,"hqGoldPerPct":6,"hqStampMax":5}],"fate":"art"},{"id":"zhongbiaojiang","name":"钟表匠","emoji":"⌚","star":3,"element":"mech","baseAtk":85,"limited":false,"skillName":"上弦","skillIcon":"🔩","desc":["被动：每 10 秒让随机 1 名队友技能冷却 -1.5 秒。主动：全队技能冷却速度 +8%，持续 5 秒","被动：每 10 秒 -1.8 秒。主动：冷却速度 +10%","被动：每 10 秒 -2.2 秒。主动：冷却速度 +12%"],"levels":[{"cost":20,"cd":18,"zbCdPct":8,"zbDur":5,"zbTickSec":10,"zbTickCutSec":1.5},{"cost":20,"cd":18,"zbCdPct":10,"zbDur":5,"zbTickSec":10,"zbTickCutSec":1.8},{"cost":20,"cd":18,"zbCdPct":12,"zbDur":5,"zbTickSec":10,"zbTickCutSec":2.2}],"fate":"memory"},{"id":"lingpaoyuan","name":"领跑员","emoji":"🏃","star":3,"element":"order","baseAtk":90,"limited":false,"skillName":"冲刺","skillIcon":"💨","desc":["被动：敌人每走 100 距离积 1 点进度，每点使机关攻速 +2%（上限 +10%）。主动：冲刺 8 秒，机关攻击间隔 -20%","被动：每点 +2.5%。主动：攻速 +24%","被动：每点 +3%。主动：攻速 +28%"],"levels":[{"cost":25,"cd":20,"lpPerPointPct":2,"lpCapPct":10,"lpSpdPct":20,"lpDur":8},{"cost":25,"cd":20,"lpPerPointPct":2.5,"lpCapPct":12,"lpSpdPct":24,"lpDur":8},{"cost":25,"cd":20,"lpPerPointPct":3,"lpCapPct":15,"lpSpdPct":28,"lpDur":8}],"fate":"will"},{"id":"zhushenjiang","name":"铸神匠","emoji":"⚒️","star":3,"element":"mech","baseAtk":95,"limited":false,"skillName":"熔炉爆发","skillIcon":"🔥","desc":["被动：每 20 秒锻出 1 枚铁片，每枚使所有塔耐久上限 +2%（上限 6）。主动：熔炉爆发，对范围内敌人造成 180% 情感伤害，并让 1 座塔耐久回满","被动：每枚 +2.5%。主动：210% 情感伤害","被动：每枚 +3%。主动：250% 情感伤害"],"levels":[{"cost":25,"cd":20,"zsjPlatePct":2,"zsjPlateMax":6,"zsjBurstPct":180},{"cost":25,"cd":20,"zsjPlatePct":2.5,"zsjPlateMax":6,"zsjBurstPct":210},{"cost":25,"cd":20,"zsjPlatePct":3,"zsjPlateMax":6,"zsjBurstPct":250}],"fate":"order"},{"id":"dengyuzhe","name":"灯语者","emoji":"🕯️","star":3,"element":"dream","baseAtk":90,"limited":false,"skillName":"掌灯","skillIcon":"💡","desc":["被动：每 12 秒点亮 1 盏灯（上限 4），灯照范围内敌人受到的伤害 +10%。主动：点亮全部灯，每盏造成 100% 记忆伤害，被照到的敌人暴露 4 秒（受到伤害 +15%）","被动：每盏 +12%。主动：每盏 115%，暴露 +18%","被动：每盏 +14%。主动：每盏 130%，暴露 +22%"],"levels":[{"cost":20,"cd":18,"dyLampPct":10,"dyLampMax":4,"dyDmgPct":100,"dyExposePct":15,"dyExposeDur":4},{"cost":20,"cd":18,"dyLampPct":12,"dyLampMax":4,"dyDmgPct":115,"dyExposePct":18,"dyExposeDur":4},{"cost":20,"cd":18,"dyLampPct":14,"dyLampMax":4,"dyDmgPct":130,"dyExposePct":22,"dyExposeDur":4}],"fate":"art"},{"id":"biluzhe","name":"笔录者","emoji":"📓","star":3,"element":"order","baseAtk":85,"limited":false,"skillName":"翻页","skillIcon":"📖","desc":["被动：记录每次答错的知识点，同一知识点再出现时自动排除 1 个错误选项。主动：翻页——立即换 1 道题，并排除 1 个错误选项（每场 3 次）","被动：记录 2 个知识点。主动：每场 4 次","被动：记录 3 个知识点。主动：每场 5 次"],"levels":[{"cost":20,"cd":18,"blWrongMem":1,"blRerollTimes":3,"blExclude":1},{"cost":20,"cd":18,"blWrongMem":2,"blRerollTimes":4,"blExclude":1},{"cost":20,"cd":18,"blWrongMem":3,"blRerollTimes":5,"blExclude":1}],"fate":"memory"},{"id":"medusa","name":"美杜莎","emoji":"🐍","star":4,"element":"dream","baseAtk":165,"limited":false,"skillName":"石化凝视","desc":["被动·蛇瞳凝视：每 3.5 秒给最前方敌人叠 1 层「注视」（上限 3 层），满层石化 1.2 秒；对石化中的敌人伤害 +25%。主动·石化凝视：石化至多 3 名敌人 3 秒（石像被打碎时爆裂，范围造成 180% 记忆伤害）","被动·蛇瞳凝视：每 3 秒叠 1 层「注视」（上限 3 层），满层石化 1.5 秒；对石化中的敌人伤害 +35%。主动·石化凝视：石化至多 4 名敌人 3.5 秒，石化中受伤 +50%，石像爆裂范围造成 230% 记忆伤害","被动·蛇瞳凝视：每 2.5 秒叠 1 层「注视」（上限 3 层），满层石化 1.8 秒；对石化中的敌人伤害 +45%。主动·石化凝视：石化至多 5 名敌人 4 秒，石化中受伤 +60%，石像爆裂范围造成 300% 记忆伤害"],"levels":[{"cost":30,"cd":22,"medusaStoneN":3,"medusaStoneSec":3,"medusaVulnPct":40,"medusaBurstPct":180,"medusaGazeSec":3.5,"medusaGazeStoneSec":1.2,"medusaVsStonePct":25},{"cost":30,"cd":20,"medusaStoneN":4,"medusaStoneSec":3.5,"medusaVulnPct":50,"medusaBurstPct":230,"medusaGazeSec":3,"medusaGazeStoneSec":1.5,"medusaVsStonePct":35},{"cost":30,"cd":18,"medusaStoneN":5,"medusaStoneSec":4,"medusaVulnPct":60,"medusaBurstPct":300,"medusaGazeSec":2.5,"medusaGazeStoneSec":1.8,"medusaVsStonePct":45}],"fate":"life"},{"id":"libai","name":"诗仙·李白","emoji":"🍶","star":5,"element":"fire","baseAtk":250,"limited":true,"skillName":"将进酒","desc":["被动·酒意：每答对 1 题累积 1 层酒意（上限 8 层）。每层使全队情感伤害 +5%、全队技能冷却速度 +2%。主动·将进酒（十步一剑）：对全场敌人造成 220% + 每层酒意 30% 的情感伤害（放完清空酒意），并定身 2.5 秒、挂 25% 易伤 8 秒；酒意达到 6 层时倍率 ×1.4，且释放后返还 25 能量；随后 6 秒机关攻击间隔 -25%、威力 +25%","被动·酒意：每答对 1 题累积 1 层酒意（上限 10 层）。每层使全队情感伤害 +6%、全队技能冷却速度 +3%。主动·将进酒（十步一剑）：对全场敌人造成 250% + 每层酒意 38% 的情感伤害（放完清空酒意），并定身 3 秒、挂 30% 易伤 8 秒；酒意达到 8 层时倍率 ×1.45 并返还 25 能量；随后 6 秒机关攻击间隔 -30%、威力 +30%","被动·酒意：每答对 1 题累积 1 层酒意（上限 12 层）。每层使全队情感伤害 +7%、全队技能冷却速度 +4%。主动·将进酒（十步一剑）：对全场敌人造成 280% + 每层酒意 45% 的情感伤害（放完清空酒意），并定身 3.5 秒、挂 35% 易伤 10 秒；酒意达到 10 层时倍率 ×1.5、返还 30 能量并立减 15 秒冷却；随后 6 秒机关攻击间隔 -35%、威力 +35%"],"levels":[{"cost":100,"cd":55,"lbBasePct":220,"lbPerWinePct":30,"lbWineMax":8,"lbFullAt":6,"lbFullMul":1.4,"lbRootSec":2.5,"lbVulnPct":25,"lbVulnDur":8,"lbManaBack":25,"lbCdCutSec":10,"lbBuffDur":6,"lbBuffSpdPct":25,"lbBuffAtkPct":25,"lbTeamPerPct":5,"lbCdPerWinePct":2,"lbExclude":1,"lbHintN":0},{"cost":100,"cd":55,"lbBasePct":250,"lbPerWinePct":38,"lbWineMax":10,"lbFullAt":8,"lbFullMul":1.45,"lbRootSec":3,"lbVulnPct":30,"lbVulnDur":8,"lbManaBack":25,"lbCdCutSec":12,"lbBuffDur":6,"lbBuffSpdPct":30,"lbBuffAtkPct":30,"lbTeamPerPct":6,"lbCdPerWinePct":3,"lbExclude":1,"lbHintN":0},{"cost":100,"cd":55,"lbBasePct":280,"lbPerWinePct":45,"lbWineMax":12,"lbFullAt":10,"lbFullMul":1.5,"lbRootSec":3.5,"lbVulnPct":35,"lbVulnDur":10,"lbManaBack":30,"lbCdCutSec":15,"lbBuffDur":6,"lbBuffSpdPct":35,"lbBuffAtkPct":35,"lbTeamPerPct":7,"lbCdPerWinePct":4,"lbExclude":2,"lbHintN":3}],"fate":"art"},{"id":"huayin","name":"偶像少女","emoji":"🎤","star":4,"element":"star","baseAtk":155,"limited":false,"skillName":"全场应援","desc":["被动·应援灯海：每答对 1 题积 1 层应援（上限 6 层）。每层使全队情感伤害 +3%、全队技能冷却速度 +1.5%。主动·全场应援：开唱 8 秒，每秒对随机 2 名敌人造成 110% 情感伤害，开唱瞬间给全场挂 12% 易伤 6 秒；期间机关威力 +22%、攻击间隔 -15%，每次答对延长领域 1 秒（最多 +5 秒）","被动·应援灯海：每答对 1 题积 1 层应援（上限 6 层）。每层使全队情感伤害 +3.5%、全队技能冷却速度 +2%。主动·全场应援：开唱 9 秒，每秒对随机 2 名敌人造成 135% 情感伤害，开唱瞬间给全场挂 14% 易伤 6 秒；期间机关威力 +26%、攻击间隔 -18%，每次答对延长领域 1 秒（最多 +5 秒）","被动·应援灯海：每答对 1 题积 1 层应援（上限 6 层）。每层使全队情感伤害 +4%、全队技能冷却速度 +2.5%。主动·全场应援：开唱 10 秒，每秒对随机 3 名敌人造成 160% 情感伤害，开唱瞬间给全场挂 16% 易伤 6 秒；期间机关威力 +30%、攻击间隔 -21%，每次答对延长领域 1 秒（最多 +5 秒）"],"levels":[{"cost":25,"cd":20,"hyTeamPerPct":3,"hyCdPerCheerPct":1.5,"hyCheerMax":6,"hyDur":8,"hyTick":1,"hyDmgPct":110,"hyN":2,"hyAtkPct":22,"hySpdPct":15,"hyVulnPct":12,"hyVulnDur":6,"hyExtendSec":1,"hyExtendMaxSec":5},{"cost":25,"cd":20,"hyTeamPerPct":3.5,"hyCdPerCheerPct":2,"hyCheerMax":6,"hyDur":9,"hyTick":1,"hyDmgPct":135,"hyN":2,"hyAtkPct":26,"hySpdPct":18,"hyVulnPct":14,"hyVulnDur":6,"hyExtendSec":1,"hyExtendMaxSec":5},{"cost":25,"cd":20,"hyTeamPerPct":4,"hyCdPerCheerPct":2.5,"hyCheerMax":6,"hyDur":10,"hyTick":1,"hyDmgPct":160,"hyN":3,"hyAtkPct":30,"hySpdPct":21,"hyVulnPct":16,"hyVulnDur":6,"hyExtendSec":1,"hyExtendMaxSec":5}],"fate":"emotion"},{"id":"starknight","name":"星骑士","emoji":"⚔️","star":3,"element":"heaven","baseAtk":90,"limited":false,"skillName":"星辉双斩","skillIcon":"⚔️","desc":["被动：我方情感伤害 +8%；主动：星辉双斩——对最前排敌人造成相当于攻击力 140% 的情感伤害并定身 1.5 秒，城墙获得 1 层屏障","被动：我方情感伤害 +10%；主动：星辉双斩——对最前排敌人造成相当于攻击力 180% 的情感伤害并定身 2 秒，城墙获得 1 层屏障","被动：我方情感伤害 +12%；主动：星辉双斩——对最前排敌人造成相当于攻击力 220% 的情感伤害并定身 2.5 秒，城墙获得 2 层屏障"],"levels":[{"cost":25,"cd":20,"manaEff":8,"sknEmotionPct":8,"sknDmgPct":140,"sknRootSec":1.5,"sknBarrier":1},{"cost":25,"cd":20,"manaEff":10,"sknEmotionPct":10,"sknDmgPct":180,"sknRootSec":2,"sknBarrier":1},{"cost":25,"cd":20,"manaEff":12,"sknEmotionPct":12,"sknDmgPct":220,"sknRootSec":2.5,"sknBarrier":2}],"fate":"life"},{"id":"magicalgirl","name":"魔法少女","emoji":"🌟","star":3,"element":"star","baseAtk":90,"limited":false,"skillName":"星辉祝福","skillIcon":"🌟","desc":["被动：我方记忆伤害 +8%；主动：星辉祝福——对全场敌人造成相当于攻击力 120% 的记忆伤害，祝福全队 5 秒内机关威力 +12%、攻击间隔 -10%","被动：我方记忆伤害 +10%；主动：星辉祝福——对全场敌人造成相当于攻击力 160% 的记忆伤害，祝福全队 6 秒内机关威力 +16%、攻击间隔 -14%","被动：我方记忆伤害 +12%；主动：星辉祝福——对全场敌人造成相当于攻击力 200% 的记忆伤害，祝福全队 7 秒内机关威力 +20%、攻击间隔 -18%"],"levels":[{"cost":20,"cd":20,"manaEff":8,"mgMemoryPct":8,"mgDmgPct":120,"mgAtkPct":12,"mgSpdPct":10,"mgDur":5},{"cost":20,"cd":20,"manaEff":10,"mgMemoryPct":10,"mgDmgPct":160,"mgAtkPct":16,"mgSpdPct":14,"mgDur":6},{"cost":20,"cd":20,"manaEff":12,"mgMemoryPct":12,"mgDmgPct":200,"mgAtkPct":20,"mgSpdPct":18,"mgDur":7}],"fate":"art"},{"id":"satan","name":"撒旦","emoji":"😈","star":4,"element":"dream","baseAtk":155,"limited":false,"skillName":"魔王黑焰","skillIcon":"😈","desc":["被动：我方记忆伤害 +10%；主动：魔王黑焰——对全场敌人造成相当于攻击力 180% 的记忆伤害，挂 25% 易伤（8 秒），黑焰灼烧 3 秒","被动：我方记忆伤害 +15%；主动：魔王黑焰——对全场敌人造成相当于攻击力 240% 的记忆伤害，挂 35% 易伤（8 秒），黑焰灼烧 4 秒","被动：我方记忆伤害 +20%；主动：魔王黑焰——对全场敌人造成相当于攻击力 300% 的记忆伤害，挂 45% 易伤（10 秒），黑焰灼烧 5 秒"],"levels":[{"cost":30,"cd":22,"manaEff":12,"satMemBuffPct":10,"satDmgPct":180,"satVulnPct":25,"satVulnDur":8,"satBurnSec":3},{"cost":30,"cd":22,"manaEff":13,"satMemBuffPct":15,"satDmgPct":240,"satVulnPct":35,"satVulnDur":8,"satBurnSec":4},{"cost":30,"cd":20,"manaEff":15,"satMemBuffPct":20,"satDmgPct":300,"satVulnPct":45,"satVulnDur":10,"satBurnSec":5}],"fate":"order"},{"id":"qinglong","name":"青龙","emoji":"🐉","star":4,"element":"nature","baseAtk":150,"limited":false,"skillName":"青龙风域","skillIcon":"🐉","desc":["被动：我方记忆伤害 +10%；主动：青龙风域——召唤风域持续 5 秒，每秒对随机敌人造成相当于攻击力 80% 的记忆伤害，并使其减速 25%","被动：我方记忆伤害 +15%；主动：青龙风域——召唤风域持续 6 秒，每秒对随机敌人造成相当于攻击力 105% 的记忆伤害，并使其减速 30%","被动：我方记忆伤害 +20%；主动：青龙风域——召唤风域持续 7 秒，每秒对随机敌人造成相当于攻击力 130% 的记忆伤害，并使其减速 35%"],"levels":[{"cost":30,"cd":22,"manaEff":12,"qlMemBuffPct":10,"qlDmgPct":80,"qlSlowPct":25,"qlDur":5},{"cost":30,"cd":22,"manaEff":13,"qlMemBuffPct":15,"qlDmgPct":105,"qlSlowPct":30,"qlDur":6},{"cost":30,"cd":20,"manaEff":15,"qlMemBuffPct":20,"qlDmgPct":130,"qlSlowPct":35,"qlDur":7}],"fate":"order"},{"id":"cybergirl","name":"赛博少女","emoji":"🤖","star":3,"element":"mech","baseAtk":90,"limited":false,"skillName":"赛博脉冲","skillIcon":"📡","desc":["被动：我方记忆伤害 +6%；主动：赛博脉冲——发射 3 枚数据弹随机打击敌人，每枚造成相当于攻击力 120% 的记忆伤害，并使其受伤 +12%（5 秒）","被动：我方记忆伤害 +9%；主动：赛博脉冲——发射 3 枚数据弹随机打击敌人，每枚造成相当于攻击力 150% 的记忆伤害，并使其受伤 +16%（5 秒）","被动：我方记忆伤害 +12%；主动：赛博脉冲——发射 3 枚数据弹随机打击敌人，每枚造成相当于攻击力 180% 的记忆伤害，并使其受伤 +20%（6 秒）"],"levels":[{"cost":22,"cd":20,"manaEff":8,"cyMemBuffPct":6,"cyDmgPct":120,"cyVulnPct":12,"cyVulnDur":5},{"cost":22,"cd":20,"manaEff":9,"cyMemBuffPct":9,"cyDmgPct":150,"cyVulnPct":16,"cyVulnDur":5},{"cost":22,"cd":18,"manaEff":10,"cyMemBuffPct":12,"cyDmgPct":180,"cyVulnPct":20,"cyVulnDur":6}],"fate":"logic"},{"id":"haiwang","name":"海望","emoji":"🧜","star":3,"element":"water","baseAtk":85,"limited":false,"skillName":"海之祝福","skillIcon":"🌊","desc":["被动：我方情感伤害 +6%；主动：海之祝福——全队攻击 +10% 并修复 8% 生命，持续 6 秒","被动：我方情感伤害 +9%；主动：海之祝福——全队攻击 +15% 并修复 10% 生命，持续 7 秒","被动：我方情感伤害 +12%；主动：海之祝福——全队攻击 +20% 并修复 12% 生命，持续 8 秒"],"levels":[{"cost":25,"cd":22,"manaEff":8,"hwEmotionPct":6,"hwAtkPct":10,"hwHealPct":8,"hwDur":6},{"cost":25,"cd":22,"manaEff":9,"hwEmotionPct":9,"hwAtkPct":15,"hwHealPct":10,"hwDur":7},{"cost":25,"cd":20,"manaEff":10,"hwEmotionPct":12,"hwAtkPct":20,"hwHealPct":12,"hwDur":8}],"fate":"life"},{"id":"chixiao","name":"赤霄","emoji":"👹","star":4,"element":"fire","baseAtk":150,"limited":false,"skillName":"焰刃重斩","skillIcon":"⚔️","desc":["被动：我方理性伤害 +10%；主动：焰刃重斩——突进斩向前排敌人，造成相当于攻击力 200% 的理性伤害，破甲使其受伤 +25%（6 秒），并定身 1.2 秒","被动：我方理性伤害 +15%；主动：焰刃重斩——突进斩向前排敌人，造成相当于攻击力 250% 的理性伤害，破甲使其受伤 +30%（7 秒），并定身 1.5 秒","被动：我方理性伤害 +20%；主动：焰刃重斩——突进斩向前排敌人，造成相当于攻击力 300% 的理性伤害，破甲使其受伤 +35%（8 秒），并定身 1.8 秒"],"levels":[{"cost":30,"cd":22,"manaEff":12,"cxReasonPct":10,"cxDmgPct":200,"cxArmorPct":25,"cxArmorDur":6,"cxRootSec":1.2},{"cost":30,"cd":22,"manaEff":13,"cxReasonPct":15,"cxDmgPct":250,"cxArmorPct":30,"cxArmorDur":7,"cxRootSec":1.5},{"cost":30,"cd":20,"manaEff":15,"cxReasonPct":20,"cxDmgPct":300,"cxArmorPct":35,"cxArmorDur":8,"cxRootSec":1.8}],"fate":"will"},{"id":"alice","name":"爱丽丝","emoji":"🕰️","star":4,"element":"dream","baseAtk":145,"limited":false,"skillName":"时滞领域","skillIcon":"⏳","desc":["被动：我方理性伤害 +10%；主动：时滞领域——使全场敌人受到相当于攻击力 150% 的理性伤害，减速 20%（6 秒）并定身 1 秒","被动：我方理性伤害 +15%；主动：时滞领域——使全场敌人受到相当于攻击力 190% 的理性伤害，减速 25%（7 秒）并定身 1.3 秒","被动：我方理性伤害 +20%；主动：时滞领域——使全场敌人受到相当于攻击力 230% 的理性伤害，减速 30%（8 秒）并定身 1.6 秒"],"levels":[{"cost":30,"cd":24,"manaEff":12,"alReasonPct":10,"alDmgPct":150,"alSlowPct":20,"alSlowDur":6,"alRootSec":1},{"cost":30,"cd":24,"manaEff":13,"alReasonPct":15,"alDmgPct":190,"alSlowPct":25,"alSlowDur":7,"alRootSec":1.3},{"cost":30,"cd":22,"manaEff":15,"alReasonPct":20,"alDmgPct":230,"alSlowPct":30,"alSlowDur":8,"alRootSec":1.6}],"fate":"logic"},{"id":"kyogenshi","name":"狂言师","emoji":"🎭","star":3,"element":"dream","baseAtk":85,"limited":false,"skillName":"咒言蛊惑","skillIcon":"🗣️","desc":["被动：我方情感伤害 +6%；主动：咒言蛊惑——对全场敌人造成相当于攻击力 110% 的情感伤害，并使其受伤 +10%（6 秒）","被动：我方情感伤害 +9%；主动：咒言蛊惑——对全场敌人造成相当于攻击力 140% 的情感伤害，并使其受伤 +14%（6 秒）","被动：我方情感伤害 +12%；主动：咒言蛊惑——对全场敌人造成相当于攻击力 170% 的情感伤害，并使其受伤 +18%（7 秒）"],"levels":[{"cost":22,"cd":20,"manaEff":8,"kyEmotionPct":6,"kyDmgPct":110,"kyVulnPct":10,"kyVulnDur":6},{"cost":22,"cd":20,"manaEff":9,"kyEmotionPct":9,"kyDmgPct":140,"kyVulnPct":14,"kyVulnDur":6},{"cost":22,"cd":18,"manaEff":10,"kyEmotionPct":12,"kyDmgPct":170,"kyVulnPct":18,"kyVulnDur":7}],"fate":"art"},{"id":"binder","name":"束缚者","emoji":"🦇","star":3,"element":"dream","baseAtk":85,"limited":false,"skillName":"提线束缚","skillIcon":"🧵","desc":["被动：我方记忆伤害 +6%；主动：提线束缚——丝线捆向前排敌人，造成相当于攻击力 130% 的记忆伤害，定身 1.2 秒并减速 20%（5 秒）","被动：我方记忆伤害 +9%；主动：提线束缚——丝线捆向前排敌人，造成相当于攻击力 160% 的记忆伤害，定身 1.5 秒并减速 25%（5 秒）","被动：我方记忆伤害 +12%；主动：提线束缚——丝线捆向前排敌人，造成相当于攻击力 190% 的记忆伤害，定身 1.8 秒并减速 30%（6 秒）"],"levels":[{"cost":25,"cd":20,"manaEff":8,"bdMemBuffPct":6,"bdDmgPct":130,"bdRootSec":1.2,"bdSlowPct":20,"bdSlowDur":5},{"cost":25,"cd":20,"manaEff":9,"bdMemBuffPct":9,"bdDmgPct":160,"bdRootSec":1.5,"bdSlowPct":25,"bdSlowDur":5},{"cost":25,"cd":18,"manaEff":10,"bdMemBuffPct":12,"bdDmgPct":190,"bdRootSec":1.8,"bdSlowPct":30,"bdSlowDur":6}],"fate":"space"},{"id":"ruibao","name":"瑞宝","emoji":"🐈‍⬛","star":3,"element":"dream","baseAtk":80,"limited":false,"skillName":"黑猫守护","skillIcon":"🐾","desc":["被动：我方记忆伤害 +6%；主动：黑猫守护——全队攻击 +8%，并回复 1 点心力，增益持续 6 秒","被动：我方记忆伤害 +9%；主动：黑猫守护——全队攻击 +12%，并回复 1 点心力，增益持续 7 秒","被动：我方记忆伤害 +12%；主动：黑猫守护——全队攻击 +16%，并回复 2 点心力，增益持续 8 秒"],"levels":[{"cost":20,"cd":18,"manaEff":8,"rbMemBuffPct":6,"rbAtkPct":8,"rbHearts":1,"rbDur":6},{"cost":20,"cd":18,"manaEff":9,"rbMemBuffPct":9,"rbAtkPct":12,"rbHearts":1,"rbDur":7},{"cost":20,"cd":16,"manaEff":10,"rbMemBuffPct":12,"rbAtkPct":16,"rbHearts":2,"rbDur":8}],"fate":"life"},{"id":"longjun","name":"圣龙君","emoji":"🐉","star":5,"element":"heaven","baseAtk":200,"limited":false,"skillName":"圣光龙冕","skillIcon":"👑","desc":["被动：我方记忆伤害 +10%；主动：圣光龙冕——金龙圣光笼罩全场，造成相当于攻击力 220% 的记忆伤害，城墙获得 2 层屏障，全队攻击 +25%，增益持续 8 秒","被动：我方记忆伤害 +15%；主动：圣光龙冕——金龙圣光笼罩全场，造成相当于攻击力 280% 的记忆伤害，城墙获得 3 层屏障，全队攻击 +32%，增益持续 10 秒","被动：我方记忆伤害 +20%；主动：圣光龙冕——金龙圣光笼罩全场，造成相当于攻击力 340% 的记忆伤害，城墙获得 4 层屏障，全队攻击 +40%，增益持续 12 秒"],"levels":[{"cost":40,"cd":30,"manaEff":15,"sljMemBuffPct":10,"sljDmgPct":220,"sljBarrier":2,"sljAtkPct":25,"sljDur":8},{"cost":40,"cd":28,"manaEff":16,"sljMemBuffPct":15,"sljDmgPct":280,"sljBarrier":3,"sljAtkPct":32,"sljDur":10},{"cost":40,"cd":26,"manaEff":18,"sljMemBuffPct":20,"sljDmgPct":340,"sljBarrier":4,"sljAtkPct":40,"sljDur":12}],"fate":"order"},{"id":"jiutail","name":"樱花九尾","emoji":"🦊","star":4,"element":"nature","baseAtk":150,"limited":false,"skillName":"狐魅樱吹雪","skillIcon":"🦊","desc":["被动：我方情感伤害 +10%；主动：狐魅樱吹雪——折扇散开狐火魅惑最强敌人，定身 3 秒并挂 20% 易伤（8 秒），造成相当于攻击力 120% 的情感伤害","被动：我方情感伤害 +15%；主动：狐魅樱吹雪——折扇散开狐火魅惑最强敌人，定身 4 秒并挂 28% 易伤（8 秒），造成相当于攻击力 160% 的情感伤害","被动：我方情感伤害 +20%；主动：狐魅樱吹雪——折扇散开狐火魅惑最强敌人，定身 5 秒并挂 36% 易伤（10 秒），造成相当于攻击力 200% 的情感伤害"],"levels":[{"cost":30,"cd":24,"manaEff":12,"jyEmotionPct":10,"jyDmgPct":120,"jyRootSec":3,"jyVulnPct":20,"jyVulnDur":8},{"cost":30,"cd":22,"manaEff":13,"jyEmotionPct":15,"jyDmgPct":160,"jyRootSec":4,"jyVulnPct":28,"jyVulnDur":8},{"cost":30,"cd":20,"manaEff":15,"jyEmotionPct":20,"jyDmgPct":200,"jyRootSec":5,"jyVulnPct":36,"jyVulnDur":10}],"fate":"emotion"},{"id":"leiming","name":"雷鸣骑士","emoji":"⚔️","star":4,"element":"mech","baseAtk":155,"limited":false,"skillName":"奔雷贯枪","skillIcon":"⚡","desc":["被动：我方理性伤害 +10%；主动：奔雷贯枪——长枪引雷狙击最强敌人，造成相当于攻击力 180% 的理性伤害并眩晕 2 秒，雷电溅射周围敌人","被动：我方理性伤害 +15%；主动：奔雷贯枪——长枪引雷狙击最强敌人，造成相当于攻击力 230% 的理性伤害并眩晕 2.5 秒，雷电溅射周围敌人","被动：我方理性伤害 +20%；主动：奔雷贯枪——长枪引雷狙击最强敌人，造成相当于攻击力 280% 的理性伤害并眩晕 3 秒，雷电溅射周围敌人"],"levels":[{"cost":30,"cd":22,"manaEff":12,"lmReasonPct":10,"lmDmgPct":180,"lmStunSec":2},{"cost":30,"cd":20,"manaEff":13,"lmReasonPct":15,"lmDmgPct":230,"lmStunSec":2.5},{"cost":30,"cd":18,"manaEff":15,"lmReasonPct":20,"lmDmgPct":280,"lmStunSec":3}],"fate":"order"},{"id":"canglong","name":"苍龙君","emoji":"🐲","star":5,"element":"star","baseAtk":200,"limited":false,"skillName":"苍龙观星","skillIcon":"🌌","desc":["被动：我方理性伤害 +10%；主动：苍龙观星——星轨笼罩全场，造成相当于攻击力 220% 的理性伤害，全队攻击 +25%，增益持续 8 秒","被动：我方理性伤害 +15%；主动：苍龙观星——星轨笼罩全场，造成相当于攻击力 280% 的理性伤害，全队攻击 +32%，增益持续 10 秒","被动：我方理性伤害 +20%；主动：苍龙观星——星轨笼罩全场，造成相当于攻击力 340% 的理性伤害，全队攻击 +40%，增益持续 12 秒"],"levels":[{"cost":40,"cd":30,"manaEff":15,"clReasonPct":10,"clDmgPct":220,"clAtkPct":25,"clDur":8},{"cost":40,"cd":28,"manaEff":16,"clReasonPct":15,"clDmgPct":280,"clAtkPct":32,"clDur":10},{"cost":40,"cd":26,"manaEff":18,"clReasonPct":20,"clDmgPct":340,"clAtkPct":40,"clDur":12}],"fate":"order"},{"id":"weixiu","name":"维修学徒","emoji":"🔧","star":3,"element":"mech","baseAtk":85,"limited":false,"skillName":"巧手检修","skillIcon":"🛠️","desc":["被动：我方理性伤害 +8%；主动：巧手检修——立即修复所有塔 20% 耐久","被动：我方理性伤害 +12%；主动：巧手检修——立即修复所有塔 25% 耐久","被动：我方理性伤害 +16%；主动：巧手检修——立即修复所有塔 30% 耐久"],"levels":[{"cost":25,"cd":22,"wxReasonPct":8,"xbRepairPct":20},{"cost":25,"cd":22,"wxReasonPct":12,"xbRepairPct":25},{"cost":25,"cd":22,"wxReasonPct":16,"xbRepairPct":30}],"fate":"order"},{"id":"cuifeng","name":"翠风游侠","emoji":"🏹","star":3,"element":"nature","baseAtk":90,"limited":false,"skillName":"翠风穿林","skillIcon":"🍃","desc":["被动：我方情感伤害 +8%；主动：翠风穿林——对前 3 名敌人造成相当于攻击力 130% 的情感伤害","被动：我方情感伤害 +12%；主动：翠风穿林——对前 3 名敌人造成相当于攻击力 160% 的情感伤害","被动：我方情感伤害 +16%；主动：翠风穿林——对前 3 名敌人造成相当于攻击力 190% 的情感伤害"],"levels":[{"cost":25,"cd":20,"cfEmotionPct":8,"volleyDmg":130},{"cost":25,"cd":20,"cfEmotionPct":12,"volleyDmg":160},{"cost":25,"cd":20,"cfEmotionPct":16,"volleyDmg":190}],"fate":"life"},{"id":"zhiyu","name":"治愈师","emoji":"💗","star":3,"element":"nature","baseAtk":80,"limited":false,"skillName":"圣光愈疗","skillIcon":"✨","desc":["被动：我方记忆伤害 +8%；主动：圣光愈疗——全队攻击 +10%，回复 1 点心力，增益持续 6 秒","被动：我方记忆伤害 +12%；主动：圣光愈疗——全队攻击 +14%，回复 1 点心力，增益持续 7 秒","被动：我方记忆伤害 +16%；主动：圣光愈疗——全队攻击 +18%，回复 2 点心力，增益持续 8 秒"],"levels":[{"cost":30,"cd":22,"zyMemBuffPct":8,"rbAtkPct":10,"rbHearts":1,"rbDur":6},{"cost":30,"cd":22,"zyMemBuffPct":12,"rbAtkPct":14,"rbHearts":1,"rbDur":7},{"cost":30,"cd":22,"zyMemBuffPct":16,"rbAtkPct":18,"rbHearts":2,"rbDur":8}],"fate":"life"}];
 const HERO_MAP = Object.fromEntries(HEROES.map(h=>[h.id,h]));
 
+/* ---------- 角色背景故事 & 语音集（文字版） ---------- */
+const HERO_STORY = {
+ "detective": "侦探，秩序属性、理性命运的守城英雄，凭技能「洞察全局」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "archer": "神射手，天穹属性、生命命运的守城英雄，凭技能「一箭穿云」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "alchemist": "炼金师，火炎属性、秩序命运的守城英雄，凭技能「淘金热浪」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "missionary": "牧师，天穹属性、情感命运的守城英雄，凭技能「起死回生」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "king": "国王，秩序属性、空间命运的守城英雄，凭技能「挥金如土」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "mermaid": "来自深海的美人鱼歌者，歌声能掀起浪潮。她记得每一条洄游的水路，也记得城墙被潮水围困时众人的坚守。冰与水在她掌心听候号令，退敌与守护皆是她的本分。",
+ "unicorn": "独角兽，自然属性、情感命运的守城英雄，凭技能「虹彩祝福」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "dragon": "从熔岩深处苏醒的远古魔龙，喷吐的烈焰足以焚毁一整波敌潮。它性情孤傲，不轻易与人亲近，却认可城墙前并肩死战的人。记忆中的灼痕是它最锋利的武器。",
+ "bomber": "轰炸狂，火炎属性、秩序命运的守城英雄，凭技能「狂轰乱炸」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "magician": "魔术师，梦魇属性、情感命运的守城英雄，凭技能「惊喜魔术」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "poseidon": "执掌四海的海神，三叉戟一挥便卷起冲天海龙卷。他在浪尖巡视疆域，最恨来犯之敌惊扰海域。答对每一道题，都能让他的力量更快重回战场。",
+ "mecha": "合金机甲，机械属性、秩序命运的守城英雄，凭技能「全弹发射」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "dracula": "在长夜中独居的血族伯爵，越近濒死越显凌厉。他以血为誓，与队伍共守边境；血色的拥抱既吞噬敌人，也燃尽自身的迟疑。变幻之力让他在战阵间来去自如。",
+ "fairy": "小仙子，自然属性、情感命运的守城英雄，凭技能「仙灵风」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "windwhisperer": "穿行于林梢与山脊的风语者，能听见风送来的军情。她的呼啸为队伍吹响反攻的号角，被击退的敌人在狂风里无处落脚。自然与空间的力量随风向流转。",
+ "cowboy": "西部荒原上来的神枪手，拔枪快如闪电。他守着自己的规矩，也替队伍守住城墙；逼近的敌人在他枪口下无一走脱。机械与秩序的力量，凝于他扣动扳机的一瞬。",
+ "meteor": "自天穹陨落的流星，拖着光尾砸向敌阵。它带来的不只是天火，还有战场上转瞬即逝的迅捷。生命之力护佑着它反复坠向最需要火力的位置。",
+ "navigator": "航海士，水冰属性、空间命运的守城英雄，凭技能「乘风破浪」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "scorching": "炽热，火炎属性、生命命运的守城英雄，凭技能「萤火微光」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "inquisitor": "审判官，梦魇属性、秩序命运的守城英雄，凭技能「有罪判决」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "raphael": "栖身光辉神祠的天使，以温柔的圣光庇佑城墙。她的屏障既挡下伤害，也让同伴的攻势更凌厉；情感之力在她掌心暖如晨曦。",
+ "wan": "戴着笑脸假面的戏命师，把整场守城当作一场盛大的狂欢。彩带与炮弹是他的台词，金币是他的底气；他执场时，答题失误也无损队伍的财货。艺术即他的战场。",
+ "genie": "神灯，梦魇属性、空间命运的守城英雄，凭技能「灯神祈愿」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "zhezhi": "山寺桃花随她的指尖盛开，落瓣既是诗行也是武器。她护着队内情感充沛的同伴，花瓣能代付机关的开销。自然与艺术在她手中化作一场漫山花开。",
+ "heiran": "墨染，自然属性、艺术命运的守城英雄，凭技能「墨竹点染」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "mystic": "秘术师，星辰属性、逻辑命运的守城英雄，凭技能「星辰秘法」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "suiren": "钻木取火的先民后人，掌中的余烬从未熄灭。他把火种一代代传下去，也把每一次记忆伤害汇成新的火苗。生命之力让余烬生生不息。",
+ "xuenv": "寒冰国度的女皇，抬手便封出一口冰棺。她偏爱冻结与定身，在冰面上从容调度战局。生命之力让寒意始终围绕她流转。",
+ "diangong": "电工，机械属性、逻辑命运的守城英雄，凭技能「并联回路」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "zhupaoshi": "铸炮师，机械属性、秩序命运的守城英雄，凭技能「弹道解算」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "guanxing": "观星学徒，星辰属性、逻辑命运的守城英雄，凭技能「星轨偏移」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "shenghen": "背负圣痕的骑士，以城墙屏障为盾。屏障越厚，他的攻势越烈；圣痕解放时，消耗的护佑会化作击退全场的锋芒。秩序之力是他的信条。",
+ "swordsman": "隐居月下的居合剑士，剑意随答题的准头层层凝练。出鞘一瞬，斩尽全场；每斩杀一人，剑意便再快一分。意志支撑他出刀不回头。",
+ "shopkeeper": "小掌柜，秩序属性、空间命运的守城英雄，凭技能「金算盘·铜钱雨」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "falconer": "驭鹰人，天穹属性、生命命运的守城英雄，凭技能「鹰击长空」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "archimedes": "以支点撬动世界的数学家，理性是他唯一的武器。每答对一题便垒起一层支点，待足够坚实，便颠覆全场战局。他相信算得清的战场，就守得住。",
+ "fengine": "差分机，机械属性、逻辑命运的守城英雄，凭技能「差分驱动」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "qin": "抱琴而立的旧日回响，琴弦里封存着往昔战事的记忆。她回放战场的记忆，让敌人再受一次旧创。记忆之力在她弦上反复回响。",
+ "shiyiren": "拾遗人，梦魇属性、记忆命运的守城英雄，凭技能「旧物打捞」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "bell": "北境铃音摇彻寒夜，霜铃一响，敌人便被禁锢在原地。她的铃声既是号令，也是冰原上最清冷的艺术。",
+ "ecko": "圣墟之间祈颂的歌者，芳息所至，全队火力愈盛。她以古老的颂辞为塔台加持，艺术与星辰在墟土上共鸣。",
+ "bamboo": "立在楼头的青竹，筹策之间算尽战局。她的箭出范围更广，出手亦愈疾。逻辑如竹节，节节分明。",
+ "ash": "灰烬，火炎属性、生命命运的守城英雄，凭技能「薪火承续」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "pile": "筑桩师，秩序属性、秩序命运的守城英雄，凭技能「岩基构筑」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "ranger": "暗夜游侠，梦魇属性、生命命运的守城英雄，凭技能「幽影淬矢」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "bellona": "贝洛娜，秩序属性、意志命运的守城英雄，凭技能「振鼓齐鸣」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "bulwark": "坚垒，秩序属性、秩序命运的守城英雄，凭技能「狮吼轰击」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "liangtian": "量天，星辰属性、生命命运的守城英雄，凭技能「棱晶寒矢」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "relic": "遗迹巡矢，星辰属性、生命命运的守城英雄，凭技能「巡礼破魔矢」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "luban": "匠师之祖鲁班，随身机关百件、榫卯随身。他每答对一题便攒下一层匠意，城墙的塔台在他手中升格、变形。机械与秩序，是他造物的根本。",
+ "lumiere": "掌着胶片与影戏的记录者，把队伍最凌厉的一击留在帧里重演。他记下八秒内的高光，待时机成熟便原样回放，威力随帧数倍增。艺术与星辰是他的光影。",
+ "palasha": "身披白纱、伴白骨龙骸的芭蕾舞者，心越破碎，攻势越炽烈。她自碎心脉为全队燃尽火力，哪怕只剩最后一心，也愿为守城起舞。生命之力在碎裂中绽放。",
+ "michael": "天军统帅米迦勒，盾出则城墙如铜墙铁壁。圣盾在身时伤害减半，碎裂瞬间反震全场；满血的城墙在他麾下坚不可摧。秩序与天穹之力，皆随他的盾落定。",
+ "hypatia": "钻研圆锥曲线的学者，在战场留下一个个焦点，连线扫过之处皆成她的领地。理性推演让她的弹道精准而凌厉。",
+ "nightwake": "彻夜不眠的守夜人，困意是她的武器。她一层层叠上睡意，待敌人沉沉睡去，再送出致命一击；醒后留下的创伤，久久难愈。梦魇与生命之力缠在她的夜色里。",
+ "hengji": "执掌玉衡的观星者，能预先看见接下来的题目与战局。她的星度越高，预判越准；易伤先挂在敌人身上，队伍出手便占得先机。逻辑如星轨，环环相扣。",
+ "dagululu": "深海中来的封印使，以身封镇强敌。她离开水域时生命受损，却以深海之力把敌人拖离战场；归来时，已损失的生命会化作反噬一击。空间与水冰随她沉潜。",
+ "xingdou": "执掌北斗星斗的射手，注死之箭经她之手伤害转化分明。她标记敌人，星层叠满便引爆全场；逻辑与星辰在她箭上排成北斗。",
+ "qingdeng": "提着青灯巡夜的夫人，灯火所照，游魂与敌寇皆被慑退。她的灯影引魂，恐惧随火光蔓延开来。梦魇与艺术，凝在一盏青灯里。",
+ "feixian": "断弦成歌的乐者，琴弦每添一根，她的共鸣便强一分。断弦一瞬，全场情感伤害随共鸣炸开。星辰与艺术，缠在将断未断的弦上。",
+ "baihe": "白鹤振翅，长唳穿林。她的羽层飘落，闪避随之攀升；一道鹤影掠过战场，来去如风。自然与艺术在她翅上舒展。",
+ "zuchongzhi": "祖冲之，机械属性、理性命运的守城英雄，凭技能「割圆」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "shuangsheng": "双声，星辰属性、艺术命运的守城英雄，凭技能「回声」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "jiepai": "节拍，星辰属性、艺术命运的守城英雄，凭技能「踩点」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "layi": "蜡翼，火炎属性、艺术命运的守城英雄，凭技能「近日」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "tiexiu": "铁锈少女，机械属性、秩序命运的守城英雄，凭技能「锈雨」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "caomengshi": "操梦师，梦魇属性、记忆命运的守城英雄，凭技能「造梦」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "icarus": "伊卡洛斯，天穹属性、生命命运的守城英雄，凭技能「光爆」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "pascal": "帕斯卡，机械属性、理性命运的守城英雄，凭技能「压强」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "turing": "图灵，机械属性、理性命运的守城英雄，凭技能「停机问题」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "tuoyinjia": "拓印家，梦魇属性、记忆命运的守城英雄，凭技能「覆印」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "yaolishi": "药理师，自然属性、变幻命运的守城英雄，凭技能「猛药」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "galileo": "伽利略，天穹属性、理性命运的守城英雄，凭技能「落体」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "zhushike": "逐时客，星辰属性、空间命运的守城英雄，凭技能「抢时」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "mo": "默，梦魇属性、艺术命运的守城英雄，凭技能「噤声」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "muheng": "木蘅，自然属性、生命命运的守城英雄，凭技能「成材」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "chuipaoren": "吹泡人，机械属性、生命命运的守城英雄，凭技能「泡泡罩」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "jianyingren": "剪影人，梦魇属性、空间命运的守城英雄，凭技能「召影」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "kezishi": "刻字师，秩序属性、艺术命运的守城英雄，凭技能「刻铭」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "moyaoshi": "魔药师，梦魇属性、变幻命运的守城英雄，凭技能「毒瓶」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "penjingshi": "盆景师，自然属性、生命命运的守城英雄，凭技能「种树」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "tingzhuzhe": "停驻者，秩序属性、空间命运的守城英雄，凭技能「红绿灯」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "xiaocaifeng": "小裁缝，秩序属性、生命命运的守城英雄，凭技能「拆甲」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "xiubujiang": "修补匠，机械属性、秩序命运的守城英雄，凭技能「急修」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "huoqishi": "火漆师，秩序属性、艺术命运的守城英雄，凭技能「盖章」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "zhongbiaojiang": "钟表匠，机械属性、记忆命运的守城英雄，凭技能「上弦」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "lingpaoyuan": "领跑员，秩序属性、意志命运的守城英雄，凭技能「冲刺」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "zhushenjiang": "铸神匠，机械属性、秩序命运的守城英雄，凭技能「熔炉爆发」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "dengyuzhe": "灯语者，梦魇属性、艺术命运的守城英雄，凭技能「掌灯」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "biluzhe": "笔录者，秩序属性、记忆命运的守城英雄，凭技能「翻页」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "medusa": "美杜莎，梦魇属性、生命命运的守城英雄，凭技能「石化凝视」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "libai": "酒剑双绝的诗仙，酒意一层层上涌，全队攻势与冷却随之水涨船高。他十步一剑，定身全场；醉到酣处，倍率翻倍、能量返还。火炎与艺术，都在他的酒壶里。",
+ "huayin": "偶像少女，星辰属性、情感命运的守城英雄，凭技能「全场应援」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "starknight": "星骑士，天穹属性、生命命运的守城英雄，凭技能「星辉双斩」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "magicalgirl": "魔法少女，星辰属性、艺术命运的守城英雄，凭技能「星辉祝福」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "satan": "撒旦，梦魇属性、秩序命运的守城英雄，凭技能「魔王黑焰」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "qinglong": "青龙，自然属性、秩序命运的守城英雄，凭技能「青龙风域」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "cybergirl": "赛博少女，机械属性、逻辑命运的守城英雄，凭技能「赛博脉冲」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "haiwang": "海望，水冰属性、生命命运的守城英雄，凭技能「海之祝福」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "chixiao": "赤霄，火炎属性、意志命运的守城英雄，凭技能「焰刃重斩」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "alice": "爱丽丝，梦魇属性、逻辑命运的守城英雄，凭技能「时滞领域」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "kyogenshi": "狂言师，梦魇属性、艺术命运的守城英雄，凭技能「咒言蛊惑」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "binder": "束缚者，梦魇属性、空间命运的守城英雄，凭技能「提线束缚」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "ruibao": "瑞宝，梦魇属性、生命命运的守城英雄，凭技能「黑猫守护」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "longjun": "承圣光之冕的圣龙君，金龙垂光护佑全场。龙冕之下，全队攻击大涨，城墙屏障层叠；记忆伤害随圣光一同洒落。天穹与秩序，是他的龙威所在。",
+ "jiutail": "樱花九尾，自然属性、情感命运的守城英雄，凭技能「狐魅樱吹雪」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "leiming": "雷鸣骑士，机械属性、秩序命运的守城英雄，凭技能「奔雷贯枪」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "canglong": "观星苍龙，盘桓星轨之间。他以星轨笼罩全场，理性伤害与全队攻击一并抬升；观星之眼，从不错过来敌。星辰与秩序，在他鳞上流转。",
+ "weixiu": "维修学徒，机械属性、秩序命运的守城英雄，凭技能「巧手检修」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "cuifeng": "翠风游侠，自然属性、生命命运的守城英雄，凭技能「翠风穿林」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。",
+ "zhiyu": "治愈师，自然属性、生命命运的守城英雄，凭技能「圣光愈疗」随队伍镇守边境，遇事沉稳，是队伍里可靠的一员。"
+};
+const HERO_VOICE = {
+ "detective": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「洞察全局」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "archer": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「一箭穿云」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "alchemist": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「淘金热浪」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "missionary": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「起死回生」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "king": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「挥金如土」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "mermaid": {
+  "intro": [
+   "潮水会为我让路，也会替我拦住敌人。",
+   "浪花，随我同去。"
+  ],
+  "normal": [
+   "听，水声近了。",
+   "别再靠近城墙。"
+  ],
+  "skill": [
+   "浪潮狂涌，卷退来敌！",
+   "水流听令，掀起屏障。"
+  ],
+  "ult": [
+   "冻结吧——浪潮将你推回起点！",
+   "海水倾巢，冻结七秒！"
+  ],
+  "win": [
+   "潮水退去，边境无恙。",
+   "回去吧，大海还在等我。"
+  ],
+  "touch": [
+   "你好呀，守城的伙伴。",
+   "别怕，水流会护着你。"
+  ]
+ },
+ "unicorn": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「虹彩祝福」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "dragon": {
+  "intro": [
+   "聒噪的小虫，也敢靠近我的领地？",
+   "烈焰已经备好。"
+  ],
+  "normal": [
+   "烧尽。",
+   "吐息。"
+  ],
+  "skill": [
+   "爆炎狂噬，吞噬一切！",
+   "火海铺开。"
+  ],
+  "ult": [
+   "吞掉所有杂兵——剩下的，受死！",
+   "烈焰吞没全场！"
+  ],
+  "win": [
+   "哼，蝼蚁散去。",
+   "沉睡之前，总算清净了。"
+  ],
+  "touch": [
+   "别吵醒我，除非有值得烧的敌人。",
+   "你的气息，我记下了。"
+  ]
+ },
+ "bomber": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「狂轰乱炸」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "magician": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「惊喜魔术」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "poseidon": {
+  "intro": [
+   "吾乃波塞冬，大海之主。",
+   "风暴已在海面集结。"
+  ],
+  "normal": [
+   "三叉戟，出击。",
+   "海水听命。"
+  ],
+  "skill": [
+   "海龙卷，席卷全场！",
+   "海神之怒。"
+  ],
+  "ult": [
+   "冻结八秒，海龙卷吞噬一切！",
+   "翻江倒海，来敌尽退！"
+  ],
+  "win": [
+   "海域重归平静。",
+   "退下吧，潮水已守住边界。"
+  ],
+  "touch": [
+   "陆地的伙伴，不必拘谨。",
+   "海浪会记住你的名字。"
+  ]
+ },
+ "mecha": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「全弹发射」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "dracula": {
+  "intro": [
+   "长夜漫漫，正好一战。",
+   "你的心跳，我听得一清二楚。"
+  ],
+  "normal": [
+   "血，不流血。",
+   "退。"
+  ],
+  "skill": [
+   "血之拥抱，奉上！",
+   "汲取生命力。"
+  ],
+  "ult": [
+   "把生命交出来——范围血蚀！",
+   "愈是绝境，我的血越滚烫。"
+  ],
+  "win": [
+   "长夜将尽，尚可一眠。",
+   "倒下的，都是不识相之人。"
+  ],
+  "touch": [
+   "别怕，我不吸你的血。",
+   "长夜里，有个伴也好。"
+  ]
+ },
+ "fairy": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「仙灵风」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "windwhisperer": {
+  "intro": [
+   "风来了，敌人也跟着来了。",
+   "听，风在报信。"
+  ],
+  "normal": [
+   "风，推一把。",
+   "散。"
+  ],
+  "skill": [
+   "风过之处，寸草不生！",
+   "狂风呼啸。"
+  ],
+  "ult": [
+   "全场狂风，把他们逼回起点！",
+   "风卷残云，全数击退！"
+  ],
+  "win": [
+   "风停了，边境守住了。",
+   "随风归去，下一战再见。"
+  ],
+  "touch": [
+   "风声说，你是个好人。"
+  ]
+ },
+ "cowboy": {
+  "intro": [
+   "枪已上膛，谁先来？",
+   "规矩很简单——守好这道墙。"
+  ],
+  "normal": [
+   "命中。",
+   "收枪。"
+  ],
+  "skill": [
+   "枪决，攒力待发！",
+   "枪口，对准最强的那个。"
+  ],
+  "ult": [
+   "射杀生命值最高的敌人！小怪一律撂倒！",
+   "一枪定胜负。"
+  ],
+  "win": [
+   "收工，回荒原喝杯酒。",
+   "城墙还在，就不算输。"
+  ],
+  "touch": [
+   "别碰我的枪，朋友。",
+   "你的赏金，我记下了。"
+  ]
+ },
+ "meteor": {
+  "intro": [
+   "流星已进入轨道。",
+   "看，天上又落下来一颗。"
+  ],
+  "normal": [
+   "坠落。",
+   "火光。"
+  ],
+  "skill": [
+   "天空陨落，十星连坠！",
+   "流星锁定目标。"
+  ],
+  "ult": [
+   "大范围流星火雨！",
+   "循着轨迹，砸向全场！"
+  ],
+  "win": [
+   "余烬散尽，边境无恙。",
+   "下次划过，记得抬头看。"
+  ],
+  "touch": [
+   "我不烫，放心碰。"
+  ]
+ },
+ "navigator": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「乘风破浪」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "scorching": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「萤火微光」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "inquisitor": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「有罪判决」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "raphael": {
+  "intro": [
+   "愿光辉护佑这道城墙。",
+   "神祠的门，为守城者敞开。"
+  ],
+  "normal": [
+   "圣光，护体。",
+   "赐福降临。"
+  ],
+  "skill": [
+   "光辉神祠，屏障加持！",
+   "光赐束束。"
+  ],
+  "ult": [
+   "光圈展开，定身全场！全队冷却加速！",
+   "光辉笼罩，敌寇止步！"
+  ],
+  "win": [
+   "圣光未曾熄灭，边境便安。",
+   "愿下一战，依旧有光。"
+  ],
+  "touch": [
+   "别怕，圣光一直都在。"
+  ]
+ },
+ "wan": {
+  "intro": [
+   "狂欢时刻，开场！",
+   "掌声呢？把敌人的惨叫当喝彩。"
+  ],
+  "normal": [
+   "彩带一发。",
+   "台步，走起。"
+  ],
+  "skill": [
+   "狂欢时刻，彩带炮弹齐射！",
+   "金币助兴，战场升温。"
+  ],
+  "ult": [
+   "全场记忆伤害，真实伤害追加！答对一秒，狂欢再续！",
+   "都留在我的舞台上！"
+  ],
+  "win": [
+   "谢幕——可惜他们没等到掌声。",
+   "今天的戏，值回票价。"
+  ],
+  "touch": [
+   "假面之下，你猜我在笑什么？"
+  ]
+ },
+ "genie": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「灯神祈愿」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "zhezhi": {
+  "intro": [
+   "山寺桃花，为你而开。",
+   "风一来，花瓣就落了。"
+  ],
+  "normal": [
+   "一瓣。",
+   "花影，流连。"
+  ],
+  "skill": [
+   "山寺桃花开，漫天落瓣！",
+   "花瓣攒积，机关可铸。"
+  ],
+  "ult": [
+   "全场花瓣倾泻，定身前敌！全队攻速提升！",
+   "桃花落处，敌寇止步！"
+  ],
+  "win": [
+   "花落尽了，城也守住了。",
+   "明年春天，再来山寺看桃。"
+  ],
+  "touch": [
+   "桃花很香，对不对？"
+  ]
+ },
+ "heiran": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「墨竹点染」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "mystic": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「星辰秘法」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "suiren": {
+  "intro": [
+   "火种，在我手里。",
+   "黑暗里，总得有团火。"
+  ],
+  "normal": [
+   "余烬，添一层。",
+   "火苗未熄。"
+  ],
+  "skill": [
+   "余烬薪传，引燃全场！",
+   "积蓄火种，以待爆发。"
+  ],
+  "ult": [
+   "引爆全部余烬，全场着火！记忆伤害提升！",
+   "薪火相传，烧退敌潮！"
+  ],
+  "win": [
+   "火传下去了，边境也守住了。",
+   "下一团火，还会再燃起。"
+  ],
+  "touch": [
+   "离火近一点，不冷。"
+  ]
+ },
+ "xuenv": {
+  "intro": [
+   "此地，将化为冰原。",
+   "跪下吧，接受冰霜的封印。"
+  ],
+  "normal": [
+   "冻。",
+   "冰霜凝。"
+  ],
+  "skill": [
+   "霜棺，封锁来敌！",
+   "冰棺碎裂，范围寒伤。"
+  ],
+  "ult": [
+   "随机三人，冰棺封冻五秒！已冻之敌，伤害翻倍！",
+   "冰封全场！"
+  ],
+  "win": [
+   "冰层厚了，边境就稳了。",
+   "春天来时，我会记得这场雪。"
+  ],
+  "touch": [
+   "我的手很凉，习惯就好。"
+  ]
+ },
+ "diangong": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「并联回路」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "zhupaoshi": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「弹道解算」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "guanxing": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「星轨偏移」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "shenghen": {
+  "intro": [
+   "圣痕在身，城墙在我。",
+   "骑士不退，敌寇难前。"
+  ],
+  "normal": [
+   "举盾。",
+   "屏障，稳固。"
+  ],
+  "skill": [
+   "圣痕解放，屏障化刃！",
+   "护佑尽出，攻防一体。"
+  ],
+  "ult": [
+   "屏障倾泻，全场情感伤害！三层以上，定身补盾！",
+   "以痕为誓，守护到底！"
+  ],
+  "win": [
+   "圣痕未褪，城池安在。",
+   "骑士的荣耀，属于这道墙。"
+  ],
+  "touch": [
+   "盾很沉，但我拿得稳。"
+  ]
+ },
+ "swordsman": {
+  "intro": [
+   "刀已出鞘，不必多言。",
+   "月下一战，正好。"
+  ],
+  "normal": [
+   "一斩。",
+   "收刀。"
+  ],
+  "skill": [
+   "居合斩，剑意齐发！",
+   "剑意，再添一层。"
+  ],
+  "ult": [
+   "全场情感伤害，斩尽来敌！击杀返还冷却！",
+   "拔刀——斩！"
+  ],
+  "win": [
+   "刀归鞘，月正圆。",
+   "下一个对手，值得我拔刀。"
+  ],
+  "touch": [
+   "别挡在我刀前。"
+  ]
+ },
+ "shopkeeper": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「金算盘·铜钱雨」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "falconer": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「鹰击长空」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "archimedes": {
+  "intro": [
+   "给我一个支点，我能撬动全场。",
+   "数字不会骗人。"
+  ],
+  "normal": [
+   "支点，加一层。",
+   "推演，继续。"
+  ],
+  "skill": [
+   "世界颠覆，牵引全场！",
+   "支点堆叠，理性增伤。"
+  ],
+  "ult": [
+   "支点牵引，定身五秒，全场理性重击！每层支点追加伤害！",
+   "颠覆——开战！"
+  ],
+  "win": [
+   "战局如方程，已解。",
+   "下一道题，我等着。"
+  ],
+  "touch": [
+   "别碰我的算稿，谢谢。"
+  ]
+ },
+ "fengine": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「差分驱动」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "qin": {
+  "intro": [
+   "一曲未尽，战事已起。",
+   "琴弦记得所有从前。"
+  ],
+  "normal": [
+   "弦音，回荡。",
+   "回声，累积。"
+  ],
+  "skill": [
+   "旧日回响，回放战忆！",
+   "回声叠满，追加重击。"
+  ],
+  "ult": [
+   "全场记忆伤害，追加已受伤害！记忆伤害提升！",
+   "旧响重现，重创来敌！"
+  ],
+  "win": [
+   "曲终，城安。",
+   "这段记忆，我会收好。"
+  ],
+  "touch": [
+   "琴音吵到你了吗？"
+  ]
+ },
+ "shiyiren": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「旧物打捞」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "bell": {
+  "intro": [
+   "铃响，冰封将至。",
+   "北境的夜，安静得只剩铃声。"
+  ],
+  "normal": [
+   "铃音，禁锢。",
+   "霜痕，叠一层。"
+  ],
+  "skill": [
+   "霜铃诏，冰霜领域展开！",
+   "禁锢叠满，定身一刻。"
+  ],
+  "ult": [
+   "冰霜区域消散，冻结来敌！",
+   "铃诏落下，全场封寒！"
+  ],
+  "win": [
+   "铃声歇了，边境守住了。",
+   "下次摇铃，记得是我。"
+  ],
+  "touch": [
+   "铃声清脆，对不对？"
+  ]
+ },
+ "ecko": {
+  "intro": [
+   "祈颂响起，墟土应声。",
+   "古老的歌，为守城者而唱。"
+  ],
+  "normal": [
+   "芳息，散。",
+   "颂辞，低吟。"
+  ],
+  "skill": [
+   "圣墟祈颂，全塔增伤！",
+   "芳息四落，火力助长。"
+  ],
+  "ult": [
+   "颂辞加护，全场增伤！",
+   "墟光庇佑，攻势更盛！"
+  ],
+  "win": [
+   "颂辞落尽，城池无恙。",
+   "墟土会记得这支歌。"
+  ],
+  "touch": [
+   "墟土的风，很温柔。"
+  ]
+ },
+ "bamboo": {
+  "intro": [
+   "竹月在楼，箭在弦上。",
+   "筹策已定，无需多言。"
+  ],
+  "normal": [
+   "一射。",
+   "竹影，掠过。"
+  ],
+  "skill": [
+   "竹月筹策，范围扩大！",
+   "箭步加快，护甲卸下。"
+  ],
+  "ult": [
+   "楼头青竹，箭雨全场！筹策无误，速战速决！",
+   "放箭！"
+  ],
+  "win": [
+   "月落楼头，城已守住。",
+   "竹下一箭，再待来敌。"
+  ],
+  "touch": [
+   "竹节很硬，别靠太近。"
+  ]
+ },
+ "ash": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「薪火承续」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "pile": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「岩基构筑」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "ranger": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「幽影淬矢」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "bellona": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「振鼓齐鸣」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "bulwark": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「狮吼轰击」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "liangtian": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「棱晶寒矢」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "relic": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「巡礼破魔矢」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "luban": {
+  "intro": [
+   "机关已备，榫卯就位。",
+   "我的造物，从不会辜负城墙。"
+  ],
+  "normal": [
+   "榫卯，咬合。",
+   "机关，转动。"
+  ],
+  "skill": [
+   "百机变，塔台改造！",
+   "匠意叠加，塔台升级。"
+  ],
+  "ult": [
+   "连弩台、投石机、火油柜，随我变形！机关理性伤害暴涨！",
+   "百机齐发，守牢城墙！"
+  ],
+  "win": [
+   "机关停转，城池安然。",
+   "下次动工，再请诸位旁观。"
+  ],
+  "touch": [
+   "小心机关，别夹了手。"
+  ]
+ },
+ "lumiere": {
+  "intro": [
+   "胶片已入卷，好戏开场。",
+   "最精彩的一击，我替你留着。"
+  ],
+  "normal": [
+   "一帧。",
+   "光影，定格。"
+  ],
+  "skill": [
+   "影戏重演，记录高光！",
+   "帧数累积，冷却加快。"
+  ],
+  "ult": [
+   "重演记录中的技能，满帧威力追加！把控制一并带回！",
+   "光影重现，重击全场！"
+  ],
+  "win": [
+   "胶片收尾，这一演圆满。",
+   "下一幕，记得留座。"
+  ],
+  "touch": [
+   "胶片怕光，凑近些。"
+  ]
+ },
+ "palasha": {
+  "intro": [
+   "碎掉的心，才跳得最响。",
+   "舞步已起，别挡在我身前。"
+  ],
+  "normal": [
+   "一旋。",
+   "裙摆，扬起。"
+  ],
+  "skill": [
+   "碎心，自碎一心！全队情感火力暴涨！",
+   "愈碎愈明，绝境反击。"
+  ],
+  "ult": [
+   "情感伤害拉满，机关威力翻倍！答对续时，战舞不停！",
+   "心碎，战起！"
+  ],
+  "win": [
+   "曲终，城安。心跳还在，便还能跳。"
+  ],
+  "touch": [
+   "我的心跳，你听见了吗？"
+  ]
+ },
+ "michael": {
+  "intro": [
+   "天军壁垒，在此列阵。",
+   "盾未落地，敌不得前。"
+  ],
+  "normal": [
+   "举盾。",
+   "圣盾，加护。"
+  ],
+  "skill": [
+   "炽天之盾，三层圣盾！",
+   "壁垒稳固，反击来敌。"
+  ],
+  "ult": [
+   "圣盾碎裂，全场反震！减伤护佑，城墙不破！",
+   "以盾为誓，守护到底！"
+  ],
+  "win": [
+   "天军收盾，边境无恙。",
+   "城墙仍在，便是凯旋。"
+  ],
+  "touch": [
+   "盾面很凉，站我身后。"
+  ]
+ },
+ "hypatia": {
+  "intro": [
+   "焦点已布，曲线已成。",
+   "数学不会算错战场。"
+  ],
+  "normal": [
+   "焦点，落一处。",
+   "推演，继续。"
+  ],
+  "skill": [
+   "抛物线，拉向顶点！焦点连线，持续灼伤。",
+   "理性命中，抗性削弱。"
+  ],
+  "ult": [
+   "全场抛物线重击，理性抗性大降！焦点齐扫，敌寇无所遁形！",
+   "开战！"
+  ],
+  "win": [
+   "曲线闭合，城已守住。",
+   "下一个问题，我接着算。"
+  ],
+  "touch": [
+   "算稿别乱翻，谢谢。"
+  ]
+ },
+ "nightwake": {
+  "intro": [
+   "夜深了，该困了。",
+   "别睁眼，睡吧。"
+  ],
+  "normal": [
+   "困意，叠一层。",
+   "夜色，压下。"
+  ],
+  "skill": [
+   "彻夜，全场困倦！睡眠者受重创！",
+   "困意叠加，睡去再来。"
+  ],
+  "ult": [
+   "全场叠困，睡眠重击并延长睡眠！醒后记忆伤害加剧！",
+   "长夜，困住他们！"
+  ],
+  "win": [
+   "天快亮了，城也守住了。",
+   "下一夜，我仍守在这里。"
+  ],
+  "touch": [
+   "熬夜对身体不好，跟我学学。"
+  ]
+ },
+ "hengji": {
+  "intro": [
+   "星轨已现，答案可推。",
+   "玉衡一转，预判来敌。"
+  ],
+  "normal": [
+   "星度，加一层。",
+   "星象，观测。"
+  ],
+  "skill": [
+   "玉衡，预判敌人易伤！接下来的题目，高亮正确项！",
+   "星度累积，推演精准。"
+  ],
+  "ult": [
+   "全场易伤先行，答案高亮！星轨笼罩，先机尽握！",
+   "观星，开战！"
+  ],
+  "win": [
+   "星轨落定，城安。",
+   "下一局星图，我再为你看。"
+  ],
+  "touch": [
+   "星子不烫，放心看。"
+  ]
+ },
+ "dagululu": {
+  "intro": [
+   "深潜之前，先封了你。",
+   "海底的封印，比你想得牢。"
+  ],
+  "normal": [
+   "深潜，蓄势。",
+   "水压，聚拢。"
+  ],
+  "skill": [
+   "深海封印，拖离战场！归时反噬已损生命！",
+   "深潜一击，封印到底。"
+  ],
+  "ult": [
+   "全场封印数秒，归来重创！深海之力，困住来敌！",
+   "下沉！"
+  ],
+  "win": [
+   "封印稳住，边境安宁。",
+   "回到深海前，再看一眼城墙。"
+  ],
+  "touch": [
+   "身上带着海水的凉意。"
+  ]
+ },
+ "xingdou": {
+  "intro": [
+   "北斗注死，箭无虚发。",
+   "星斗已列，目标锁定。"
+  ],
+  "normal": [
+   "星层，叠一叠。",
+   "箭离弦。"
+  ],
+  "skill": [
+   "七星，标记三名敌人！伤害提升，叠满引爆！",
+   "星斗落位，伤害转化。"
+  ],
+  "ult": [
+   "全场标记引爆，七星连珠！星层齐爆，重创来敌！",
+   "放箭！"
+  ],
+  "win": [
+   "星斗西沉，城已守住。",
+   "北斗再亮时，我还在。"
+  ],
+  "touch": [
+   "星箭很轻，别碰歪了。"
+  ]
+ },
+ "qingdeng": {
+  "intro": [
+   "灯明一处，夜退三分。",
+   "跟我灯影走，莫回头。"
+  ],
+  "normal": [
+   "灯焰，摇曳。",
+   "引魂，点灯。"
+  ],
+  "skill": [
+   "青灯照夜，鬼火伤害翻倍！",
+   "灯火所照，恐惧蔓延。"
+  ],
+  "ult": [
+   "全场鬼火齐发，震慑敌寇！青灯长明，群邪退避！",
+   "掌灯！"
+  ],
+  "win": [
+   "灯息，城安。明夜，我再提灯来。"
+  ],
+  "touch": [
+   "灯油别碰，会烫。"
+  ]
+ },
+ "feixian": {
+  "intro": [
+   "弦已绷好，就等一曲。",
+   "断弦之声，最是惊心。"
+  ],
+  "normal": [
+   "弦鸣，又一音。",
+   "指尖，离弦。"
+  ],
+  "skill": [
+   "断弦，全场情感重击！共鸣叠加，威力倍增！",
+   "弦音不绝，攻势不止。"
+  ],
+  "ult": [
+   "断弦共鸣，全场情感伤害！弦音炸响，敌寇止步！",
+   "拨弦——断！"
+  ],
+  "win": [
+   "弦落曲终，城安。下一根弦，我再为你调。"
+  ],
+  "touch": [
+   "琴弦很紧，别碰断了。"
+  ]
+ },
+ "baihe": {
+  "intro": [
+   "鹤唳一声，阵脚先乱。",
+   "羽翼已展，随时起飞。"
+  ],
+  "normal": [
+   "鹤羽，落一瓣。",
+   "振翅，闪避。"
+  ],
+  "skill": [
+   "长唳，闪避大幅提升！鹤羽护体，来去自如。",
+   "一飞冲天，躲开攻势。"
+  ],
+  "ult": [
+   "全场鹤影，闪避与攻势齐升！长唳穿林，击退来敌！",
+   "展翅！"
+  ],
+  "win": [
+   "鹤落城头，城已守住。风再起时，我便再飞。"
+  ],
+  "touch": [
+   "羽毛很轻，落你肩上了。"
+  ]
+ },
+ "zuchongzhi": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「割圆」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "shuangsheng": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「回声」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "jiepai": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「踩点」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "layi": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「近日」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "tiexiu": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「锈雨」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "caomengshi": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「造梦」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "icarus": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「光爆」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "pascal": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「压强」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "turing": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「停机问题」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "tuoyinjia": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「覆印」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "yaolishi": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「猛药」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "galileo": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「落体」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "zhushike": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「抢时」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "mo": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「噤声」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "muheng": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「成材」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "chuipaoren": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「泡泡罩」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "jianyingren": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「召影」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "kezishi": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「刻铭」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "moyaoshi": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「毒瓶」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "penjingshi": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「种树」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "tingzhuzhe": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「红绿灯」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "xiaocaifeng": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「拆甲」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "xiubujiang": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「急修」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "huoqishi": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「盖章」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "zhongbiaojiang": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「上弦」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "lingpaoyuan": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「冲刺」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "zhushenjiang": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「熔炉爆发」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "dengyuzhe": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「掌灯」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "biluzhe": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「翻页」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "medusa": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「石化凝视」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "libai": {
+  "intro": [
+   "将进酒，杯莫停——敌寇也不妨陪我一醉。",
+   "剑在手，酒在壶，城在身后。"
+  ],
+  "normal": [
+   "酒意，添一层。",
+   "一歌，一剑。"
+  ],
+  "skill": [
+   "将进酒，全场情感重击！定身并挂易伤！酒意助燃全队！",
+   "十步之内，剑不虚发。"
+  ],
+  "ult": [
+   "酒意酣畅，倍率翻倍，能量返还！全场定身，易伤缠身！",
+   "五花马，千金裘，呼儿将出换一战！"
+  ],
+  "win": [
+   "酒尽剑收，边境无恙。下次对饮，记得带壶好酒。"
+  ],
+  "touch": [
+   "酒香闻到了？再近点无妨。"
+  ]
+ },
+ "huayin": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「全场应援」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "starknight": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「星辉双斩」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "magicalgirl": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「星辉祝福」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "satan": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「魔王黑焰」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "qinglong": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「青龙风域」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "cybergirl": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「赛博脉冲」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "haiwang": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「海之祝福」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "chixiao": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「焰刃重斩」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "alice": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「时滞领域」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "kyogenshi": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「咒言蛊惑」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "binder": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「提线束缚」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "ruibao": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「黑猫守护」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "longjun": {
+  "intro": [
+   "圣光龙冕，加护全场。",
+   "龙威所及，敌寇退避。"
+  ],
+  "normal": [
+   "龙冕，垂光。",
+   "圣光，护体。"
+  ],
+  "skill": [
+   "圣光龙冕，全队攻击提升，城墙补盾！",
+   "龙光笼罩，记忆伤害洒落。"
+  ],
+  "ult": [
+   "金龙圣光全场，重击与屏障齐至！全队增益，守牢城池！",
+   "龙冕降临！"
+  ],
+  "win": [
+   "龙光敛去，边境安澜。龙威仍在，城池不倾。"
+  ],
+  "touch": [
+   "龙鳞很亮，别摸乱了。"
+  ]
+ },
+ "jiutail": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「狐魅樱吹雪」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "leiming": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「奔雷贯枪」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "canglong": {
+  "intro": [
+   "苍龙观星，战局了然。",
+   "星轨已现，来敌难逃。"
+  ],
+  "normal": [
+   "星轨，转一圈。",
+   "鳞光，亮起。"
+  ],
+  "skill": [
+   "苍龙观星，全队攻击提升！星轨笼罩，理性伤害洒落。",
+   "观星定位，预判战局。"
+  ],
+  "ult": [
+   "苍龙星轨全场，重击与增益齐至！理性之光，击退来敌！",
+   "盘星！"
+  ],
+  "win": [
+   "星轨收束，城已守住。苍龙归星，下一战再见。"
+  ],
+  "touch": [
+   "鳞甲微凉，站我身后无妨。"
+  ]
+ },
+ "weixiu": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「巧手检修」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "cuifeng": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「翠风穿林」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ },
+ "zhiyu": {
+  "intro": [
+   "跟上队伍，守住这道城墙。"
+  ],
+  "skill": [
+   "看我的「圣光愈疗」！"
+  ],
+  "win": [
+   "又守住了一城，诸位辛苦了。"
+  ],
+  "touch": [
+   "放心，我就在你身边。"
+  ]
+ }
+};
+const VOICE_GROUPS = [['intro','登场'],['normal','普攻'],['skill','技能'],['ult','大招'],['win','胜利'],['touch','触摸']];
+function heroStoryOf(h){ return (HERO_STORY[h.id] || ''); }
+function heroVoiceOf(h){ return HERO_VOICE[h.id] || null; }
+
 /* ---------- 数据层：敌人 ---------- */
 const ENEMIES_NORMAL = {"normal":[{"id":"green-goblin","emoji":"👹","name":"绿皮魔","element":"memory","hpMul":1.0,"speedMul":1.0,"trait":"最常见的杂兵，攻守均衡。","defense":[{"element":"memory","pct":5}]},{"id":"fire-drake","emoji":"🐲","name":"小火龙","element":"reason","hpMul":1.0,"speedMul":1.15,"trait":"展翅飞行，逼近速度明显更快。","defense":[{"element":"reason","pct":5}]},{"id":"raptor","emoji":"🦖","name":"迅猛龙","element":"reason","hpMul":0.85,"speedMul":1.25,"trait":"高机动脆皮，答错一题就可能冲脸。","defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"wind-wolf","emoji":"🐺","name":"疾风狼","element":"emotion","hpMul":0.8,"speedMul":1.35,"trait":"全场最快的敌人，血量极低。","defense":[{"element":"emotion","pct":5}],"flipX":true},{"id":"horn-demon","emoji":"👿","name":"红角魔","element":"emotion","hpMul":1.2,"speedMul":0.95,"trait":"血厚耐打，移动稍慢。","defense":[{"element":"emotion","pct":5}]},{"id":"giant-ape","emoji":"🦍","name":"巨猩","element":"memory","hpMul":1.5,"speedMul":0.8,"trait":"皮糙肉厚的大块头，走得慢但很难啃。","defense":[{"element":"memory","pct":5}]},{"id":"boar","emoji":"🐗","name":"狂暴野猪","element":"memory","hpMul":1.3,"speedMul":0.9,"trait":"血厚势沉，横冲直撞。","defense":[{"element":"memory","pct":5}],"flipX":true},{"id":"imp","emoji":"😈","name":"小恶魔","element":"emotion","hpMul":1.0,"speedMul":1.0,"trait":"与绿皮魔同级的普通敌人。","defense":[{"element":"emotion","pct":5}]},{"id":"iron-croc","emoji":"🐊","name":"铁甲鳄","element":"memory","hpMul":1.6,"speedMul":0.75,"trait":"全场最肉，移速最慢，攒满火力再收拾。","defense":[{"element":"memory","pct":5}]},{"id":"mouse","emoji":"🐭","name":"老鼠","element":"reason","hpMul":0.7,"speedMul":1.35,"trait":"又小又快，一溜烟就冲过来。","defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"fox","emoji":"🦊","name":"狐狸","element":"memory","hpMul":0.8,"speedMul":1.2,"trait":"动作敏捷，血量不高。","defense":[{"element":"memory","pct":5}],"flipX":true},{"id":"bear","emoji":"🐻","name":"棕熊","element":"memory","hpMul":1.5,"speedMul":0.85,"trait":"壮实耐打，速度一般。","defense":[{"element":"memory","pct":5}]},{"id":"cow","emoji":"🐮","name":"奶牛","element":"memory","hpMul":1.4,"speedMul":0.85,"trait":"敦厚结实，走得稳当。","defense":[{"element":"memory","pct":5}]},{"id":"lobster","emoji":"🦞","name":"龙虾","element":"memory","hpMul":1.2,"speedMul":0.95,"trait":"张牙舞爪，血量不错。","defense":[{"element":"memory","pct":5}]},{"id":"crab","emoji":"🦀","name":"螃蟹","element":"memory","hpMul":1.3,"speedMul":0.9,"trait":"横着走，壳还挺硬。","defense":[{"element":"memory","pct":5}]},{"id":"turtle","emoji":"🐢","name":"乌龟","element":"memory","hpMul":1.6,"speedMul":0.6,"trait":"走得极慢但非常耐打。","defense":[{"element":"memory","pct":5}],"flipX":true},{"id":"snake","emoji":"🐍","name":"毒蛇","element":"memory","hpMul":1.0,"speedMul":1.15,"trait":"蜿蜒爬行，速度不慢。","defense":[{"element":"memory","pct":5}]},{"id":"lizard","emoji":"🦎","name":"蜥蜴","element":"memory","hpMul":0.9,"speedMul":1.1,"trait":"反应灵敏的小家伙。","defense":[{"element":"memory","pct":5}],"flipX":true},{"id":"blowfish","emoji":"🐡","name":"河豚","element":"memory","hpMul":1.1,"speedMul":1.0,"trait":"圆滚滚的，中规中矩。","defense":[{"element":"memory","pct":5}]},{"id":"mosquito","emoji":"🦟","name":"蚊子","element":"reason","hpMul":0.6,"speedMul":1.4,"trait":"又小又烦人，飞得飞快。","defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"caterpillar","emoji":"🐛","name":"毛毛虫","element":"memory","hpMul":0.75,"speedMul":0.7,"trait":"慢慢蠕动，血量不高。","defense":[{"element":"memory","pct":5}]},{"id":"ant","emoji":"🐜","name":"蚂蚁","element":"memory","hpMul":0.85,"speedMul":0.9,"trait":"勤劳的小搬运工。","defense":[{"element":"memory","pct":5}],"flipX":true},{"id":"bee","emoji":"🐝","name":"蜜蜂","element":"reason","hpMul":0.8,"speedMul":1.1,"trait":"嗡嗡作响，飞得挺快。","defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"ladybug","emoji":"🐞","name":"瓢虫","element":"memory","hpMul":0.7,"speedMul":0.8,"trait":"慢悠悠的小圆点。","defense":[{"element":"memory","pct":5}],"flipX":true},{"id":"goblin","emoji":"👺","name":"哥布林","element":"memory","hpMul":1.0,"speedMul":1.05,"trait":"官方名 Goblin。手脚不干净的小偷：抵达城墙时会偷走 3 金币，免疫一切减速。","ability":"steal","abilityValue":3,"resist":[],"defense":[{"element":"memory","pct":5}]},{"id":"zombie","emoji":"🧟","name":"僵尸","element":"reason","hpMul":1.3,"speedMul":0.85,"trait":"官方名 Zombie。打不死的亡灵：被击杀时以 50% 血量复活一次，免疫眩晕与弱点标记。","ability":"revive","resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"scorpion","emoji":"🦂","name":"蝎子","element":"memory","hpMul":1.1,"speedMul":1.1,"trait":"官方名 Scorpion。尾针带毒：抵达城墙额外扣 1 颗心，火雨伤害减半。","ability":"venom","abilityValue":1,"resist":[],"defense":[{"element":"memory","pct":5}],"flipX":true},{"id":"tiger","emoji":"🐯","name":"猛虎","element":"memory","hpMul":1.3,"speedMul":1.05,"trait":"官方名 Tiger。血怒：血量低于 50% 时移速暴涨 60%，免疫眩晕。","ability":"berserk","abilityValue":0.6,"resist":[],"defense":[{"element":"memory","pct":5}]},{"id":"lion","emoji":"🦁","name":"狮王","element":"emotion","hpMul":1.4,"speedMul":0.95,"trait":"官方名 Lion。狮吼震城：抵达城墙额外扣 1 颗心，无法被弱点标记。","ability":"roar","abilityValue":1,"resist":[],"defense":[{"element":"emotion","pct":5}],"flipX":true},{"id":"bat","emoji":"🦇","name":"蝙蝠","element":"reason","hpMul":0.85,"speedMul":1.2,"trait":"官方名 Bat。夜袭：抵达城墙偷走 2 金币，飞行免疫减速。","ability":"steal","abilityValue":2,"resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"octopus","emoji":"🐙","name":"章鱼","element":"memory","hpMul":1.2,"speedMul":0.9,"trait":"官方名 Octopus。墨盾护体：受到的伤害减半，火雨再减半。","ability":"armor","abilityValue":0.5,"resist":[],"defense":[{"element":"memory","pct":5}]},{"id":"squid","emoji":"🦑","name":"鱿鱼","element":"memory","hpMul":1.0,"speedMul":1.0,"trait":"官方名 Squid。再生之躯：每秒回复 2% 最大血量，免疫减速且火雨减半。","ability":"regenerate","abilityValue":0.02,"resist":[],"defense":[{"element":"memory","pct":5}],"flipX":true},{"id":"spider","emoji":"🕷️","name":"毒蜘蛛","element":"memory","hpMul":1.1,"speedMul":1.1,"trait":"官方名 Spider。毒牙：抵达城墙额外扣 1 颗心，免疫眩晕与弱点标记。","ability":"venom","abilityValue":1,"resist":[],"defense":[{"element":"memory","pct":5}]},{"id":"sauropod","emoji":"🦕","name":"梁龙","element":"memory","hpMul":1.8,"speedMul":0.7,"trait":"官方名 Sauropod。厚皮巨兽：受到的伤害减半，免疫减速与眩晕。","ability":"armor","abilityValue":0.5,"resist":[],"defense":[{"element":"memory","pct":5}]},{"id":"ghost","emoji":"👻","name":"幽灵","element":"reason","hpMul":1.2,"speedMul":1.0,"trait":"官方名 Ghost。虚体：受到的伤害减半，免疫减速且无法被弱点标记。","ability":"armor","abilityValue":0.5,"resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"alien","emoji":"👽","name":"外星人","element":"reason","hpMul":1.5,"speedMul":0.85,"trait":"官方名 Alien。传送偷窃：抵达城墙偷走 3 金币，免疫眩晕且火雨减半。","ability":"steal","abilityValue":3,"resist":[],"defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"mars-golem","emoji":"🗿","name":"火星石魔","element":"emotion","hpMul":1.6,"speedMul":0.7,"trait":"火星霸主造出的岩石傀儡：皮糙肉厚走得慢，火雨伤害减半，免疫减速。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"abyss-kraken","emoji":"🦑","name":"深渊巨章","element":"memory","hpMul":1.5,"speedMul":0.8,"trait":"深渊里苏醒的巨型章鱼：每秒回复 2% 血量，抵达城墙额外扣 1 颗心。","ability":"regenerate","abilityValue":0.02,"defense":[{"element":"memory","pct":5}]},{"id":"lava-element","emoji":"🔥","name":"熔岩元素","element":"emotion","hpMul":1.2,"speedMul":1.1,"trait":"从岩浆里爬出的元素生物：血量低于 50% 时移速暴涨 50%，火雨伤害减半。","ability":"berserk","abilityValue":0.5,"resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"tundra-wolf","emoji":"🐺","name":"冰原雪狼","element":"memory","hpMul":1.0,"speedMul":1.3,"trait":"在冰原上疾驰的雪狼：移速极快，抵达城墙偷走 2 金币。","ability":"steal","abilityValue":2,"defense":[{"element":"memory","pct":5}],"flipX":true},{"id":"bridge-sentinel","emoji":"🤖","name":"舰桥哨兵","element":"reason","hpMul":1.2,"speedMul":0.95,"trait":"星舰上的巡逻机械卫兵：抵达城墙偷走 2 金币，免疫眩晕。","ability":"steal","abilityValue":2,"resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"stage-puppet","emoji":"🎎","name":"提线木偶","element":"reason","hpMul":1.0,"speedMul":1.15,"trait":"被舞台机关操纵的木偶：抵达城墙额外扣 1 颗心，火雨伤害减半。","ability":"venom","abilityValue":1,"resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"plateau-yak","emoji":"🦬","name":"高原牦牛","element":"memory","hpMul":1.4,"speedMul":0.8,"trait":"高原上的厚毛巨兽：皮糙肉厚走得慢，受到的伤害减三成，免疫减速。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"memory","pct":5}]},{"id":"moon-crystal","emoji":"🪨","name":"月面晶虫","element":"reason","hpMul":1.1,"speedMul":1.1,"trait":"月球表面爬行的晶体生物：每秒回复 2% 血量，火雨伤害减半。","ability":"regenerate","abilityValue":0.02,"resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"thunder-bird","emoji":"🐦","name":"雷鸟","element":"emotion","hpMul":0.9,"speedMul":1.2,"trait":"雷翼掠食者：飞行速度快，抵达城墙偷走 2 金币，免疫减速。","ability":"steal","abilityValue":2,"resist":[],"defense":[{"element":"emotion","pct":5}],"flipX":true},{"id":"electric-eel","emoji":"🐍","name":"电鳗","element":"emotion","hpMul":1.1,"speedMul":1.0,"trait":"周身放电的滑溜猎手：受到伤害减两成，火雨伤害减半。","ability":"armor","abilityValue":0.2,"resist":[],"defense":[{"element":"emotion","pct":5}],"flipX":true},{"id":"storm-wisp","emoji":"🌩️","name":"雷云精灵","element":"emotion","hpMul":0.8,"speedMul":1.3,"trait":"雷云凝聚的飘忽精灵：速度极快血量低，免疫减速。","resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"fire-salamander","emoji":"🦎","name":"火蜥蜴","element":"emotion","hpMul":1.2,"speedMul":1.0,"trait":"岩浆里钻出的烈火蜥蜴：血量低于 50% 时移速暴涨 50%，火雨伤害减半。","ability":"berserk","abilityValue":0.5,"resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"vulture","emoji":"🦅","name":"秃鹫","element":"reason","hpMul":0.9,"speedMul":1.15,"trait":"高空盘旋的食腐猛禽：飞行免疫减速，抵达城墙偷走 2 金币。","ability":"steal","abilityValue":2,"resist":[],"defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"iron-guard","emoji":"🛡️","name":"铁卫","element":"reason","hpMul":1.5,"speedMul":0.75,"trait":"披甲重装卫兵：受到伤害减三成，免疫眩晕。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"thunder-golem","emoji":"🗿","name":"雷暴巨像","element":"emotion","hpMul":1.6,"speedMul":0.72,"trait":"雷云凝成的巨型石像：皮糙肉厚走得慢，受到伤害减三成，免疫减速与眩晕。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"lightning-serpent","emoji":"🐍","name":"闪蛇","element":"emotion","hpMul":1.0,"speedMul":1.15,"trait":"电弧游走的雷蛇：抵达城墙偷走 2 金币，免疫减速。","ability":"steal","abilityValue":2,"resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"thunder-crow","emoji":"🐦","name":"雷鸦","element":"emotion","hpMul":0.85,"speedMul":1.25,"trait":"振翅带电的雷鸦：飞行免疫减速，抵达城墙额外扣 1 颗心。","ability":"venom","abilityValue":1,"resist":[],"defense":[{"element":"emotion","pct":5}],"flipX":true},{"id":"thunder-beast","emoji":"🐂","name":"雷鸣兽","element":"emotion","hpMul":1.3,"speedMul":0.9,"trait":"乌云化身的雷鸣巨兽：血量低于 50% 时移速暴涨 50%，免疫眩晕。","ability":"berserk","abilityValue":0.5,"resist":[],"defense":[{"element":"emotion","pct":5}],"flipX":true},{"id":"void-puppet","emoji":"🎎","name":"情感傀儡","element":"emotion","hpMul":1.0,"speedMul":1.1,"trait":"被情感丝线操纵的木偶：抵达城墙额外扣 1 颗心，免疫眩晕。","ability":"venom","abilityValue":1,"resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"void-wraith","emoji":"👻","name":"虚影幽魂","element":"emotion","hpMul":1.2,"speedMul":1.0,"trait":"舞台幕后游荡的虚影：受到伤害减三成，免疫减速。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"void-mask","emoji":"🎭","name":"空洞面具","element":"emotion","hpMul":0.8,"speedMul":1.3,"trait":"漂浮的戏台面具：速度极快血量低，免疫减速。","resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"void-jester","emoji":"🤡","name":"幻影小丑","element":"emotion","hpMul":1.1,"speedMul":1.15,"trait":"情感剧场的小丑：抵达城墙偷走 2 金币，火雨伤害减半。","ability":"steal","abilityValue":2,"resist":[],"defense":[{"element":"emotion","pct":5}],"flipX":true},{"id":"void-dancer","emoji":"💃","name":"情感舞者","element":"emotion","hpMul":0.9,"speedMul":1.2,"trait":"身影散作丝带的舞者：每秒回复 2% 血量，免疫减速。","ability":"regenerate","abilityValue":0.02,"resist":[],"defense":[{"element":"emotion","pct":5}],"flipX":true},{"id":"void-mannequin","emoji":"🗿","name":"空洞人偶","element":"emotion","hpMul":1.4,"speedMul":0.85,"trait":"橱窗里走出的无脸人偶：受到伤害减三成，免疫眩晕。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"wulin-boxer","emoji":"🥊","name":"铁拳武者","element":"reason","hpMul":1.1,"speedMul":1.1,"trait":"武林铁拳：血量低于 50% 时移速暴涨 50%，火雨伤害减半。","ability":"berserk","abilityValue":0.5,"resist":[],"defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"wulin-swordsman","emoji":"🗡️","name":"快剑客","element":"reason","hpMul":0.85,"speedMul":1.25,"trait":"轻功绝顶的剑客：速度极快血量低，免疫减速。","resist":[],"defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"wulin-monk","emoji":"🧘","name":"铁布衫武僧","element":"reason","hpMul":1.5,"speedMul":0.8,"trait":"金钟罩护体：受到伤害减三成，免疫眩晕。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"heaven-cherub","emoji":"👼","name":"圣光小天使","element":"reason","hpMul":0.8,"speedMul":1.3,"trait":"圣翼轻灵：速度极快血量低，免疫减速。","resist":[],"defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"heaven-guardian","emoji":"🛡️","name":"圣殿卫士","element":"reason","hpMul":1.4,"speedMul":0.85,"trait":"圣盾守护：受到伤害减三成，免疫眩晕。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"heaven-seraph","emoji":"🔥","name":"炽天使","element":"reason","hpMul":1.2,"speedMul":1.0,"trait":"圣焰炽翼：抵达城墙额外扣 1 颗心，火雨伤害减半。","ability":"venom","abilityValue":1,"resist":[],"defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"backstage-puppeteer","emoji":"🎭","name":"幕后操偶师","element":"emotion","hpMul":1.0,"speedMul":1.15,"trait":"暗线操偶：抵达城墙额外扣 1 颗心，免疫眩晕。","ability":"venom","abilityValue":1,"resist":[],"defense":[{"element":"emotion","pct":5}],"flipX":true},{"id":"backstage-stagehand","emoji":"🎪","name":"后台场务","element":"emotion","hpMul":1.3,"speedMul":0.9,"trait":"搬景换幕的场务：受到伤害减三成，免疫减速。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"backstage-shadow","emoji":"🌑","name":"幕后黑影","element":"emotion","hpMul":0.85,"speedMul":1.3,"trait":"藏身幕布后的黑影：速度极快血量低，免疫减速。","resist":[],"defense":[{"element":"emotion","pct":5}],"flipX":true},{"id":"fire-hound","emoji":"🐶","name":"烈焰猎犬","element":"emotion","hpMul":0.9,"speedMul":1.25,"trait":"浑身冒火的猎犬，速度快血量低。","defense":[{"element":"emotion","pct":5}]},{"id":"flame-serpent","emoji":"🐍","name":"炎鳞蛇","element":"emotion","hpMul":1.1,"speedMul":1.15,"trait":"吐着火星的毒蛇，火雨伤害减半。","resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"fire-beetle","emoji":"🪲","name":"熔火甲虫","element":"emotion","hpMul":1.4,"speedMul":0.8,"trait":"熔岩外壳：受到伤害减三成，火雨伤害减半。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"emotion","pct":5}]},{"id":"thunder-ram","emoji":"🐏","name":"雷角羊","element":"emotion","hpMul":1.2,"speedMul":1.0,"trait":"雷霆冲撞：血量低于 50% 时移速暴涨 50%。","ability":"berserk","abilityValue":0.5,"defense":[{"element":"emotion","pct":5}]},{"id":"star-butterfly","emoji":"🦋","name":"星尘蝶","element":"reason","hpMul":0.7,"speedMul":1.3,"trait":"星光织成的蝴蝶，飞得快血量低，免疫减速。","resist":[],"defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"nebula-jelly","emoji":"🐙","name":"星云水母","element":"reason","hpMul":1.3,"speedMul":0.8,"trait":"星云凝胶躯体：受到伤害减三成。","ability":"armor","abilityValue":0.3,"defense":[{"element":"reason","pct":5}]},{"id":"starlight-deer","emoji":"🦌","name":"星光鹿","element":"reason","hpMul":1.5,"speedMul":0.85,"trait":"星光自愈：每秒回复少量血量，免疫减速。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"star-owl","emoji":"🦉","name":"星夜猫头鹰","element":"reason","hpMul":0.9,"speedMul":1.15,"trait":"夜巡星眼：抵达城墙额外扣 1 颗心。","ability":"venom","abilityValue":1,"defense":[{"element":"reason","pct":5}]},{"id":"iron-rhino","emoji":"🦏","name":"铁甲犀牛","element":"reason","hpMul":1.6,"speedMul":0.7,"trait":"重甲铁犀：受到伤害减三成，免疫眩晕。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"reason","pct":5}]},{"id":"axe-bearer","emoji":"🪓","name":"斧头兵","element":"reason","hpMul":1.1,"speedMul":1.05,"trait":"挥斧猛攻：血量低于 50% 时移速暴涨 50%。","ability":"berserk","abilityValue":0.5,"defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"sky-horse","emoji":"🐎","name":"踏云天马","element":"reason","hpMul":1.0,"speedMul":1.2,"trait":"踏云疾驰，逼近速度更快，免疫减速。","resist":[],"defense":[{"element":"reason","pct":5}],"flipX":true},{"id":"elephant-king","emoji":"🐘","name":"草原象王","element":"memory","hpMul":3,"speedMul":0.72,"trait":"草原霸主·践踏狂暴：血量低于 50% 时移速暴涨 50%，免疫减速。","ability":"berserk","abilityValue":0.5,"resist":[],"defense":[{"element":"memory","pct":25}],"isBoss":true},{"id":"scorpion-king","emoji":"🦂","name":"沙暴蝎皇","element":"emotion","hpMul":3,"speedMul":0.85,"trait":"沙漠霸主·尾针剧毒：抵达城墙额外扣 2 颗心，火雨伤害减半。","ability":"venom","abilityValue":2,"resist":[],"defense":[{"element":"emotion","pct":25}],"isBoss":true},{"id":"whale-king","emoji":"🐋","name":"深海鲸王","element":"memory","hpMul":3,"speedMul":0.58,"trait":"深海霸主·鲸歌自愈：每秒回复 1% 血量，免疫减速且火雨减半。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"memory","pct":25}],"isBoss":true},{"id":"bat-king","emoji":"🦇","name":"情感蝠王","element":"emotion","hpMul":3,"speedMul":0.9,"trait":"洞穴霸主·情感掠袭：抵达城墙偷走 5 金币，免疫减速与眩晕。","ability":"steal","abilityValue":5,"resist":[],"defense":[{"element":"emotion","pct":25}],"isBoss":true},{"id":"leviathan-croc","emoji":"🐊","name":"深渊巨鳄","element":"reason","hpMul":3,"speedMul":0.74,"trait":"湖泊霸主·铁甲鳞皮：受到伤害 -40%，免疫减速。","ability":"armor","abilityValue":0.4,"resist":[],"defense":[{"element":"reason","pct":25}],"isBoss":true},{"id":"sky-eagle","emoji":"🦅","name":"理性鹰王","element":"reason","hpMul":3,"speedMul":0.95,"trait":"天空霸主·俯冲鹰啸：抵达城墙额外扣 1 颗心，免疫减速与眩晕。","ability":"roar","abilityValue":1,"resist":[],"defense":[{"element":"reason","pct":25}],"isBoss":true},{"id":"cosmic-core","emoji":"👾","name":"星核领主","element":"reason","hpMul":3,"speedMul":0.7,"trait":"宇宙霸主·星核回响：每秒回复 1% 血量，火雨减半且免疫弱点标记。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"reason","pct":25}],"isBoss":true},{"id":"treant-king","emoji":"🌳","name":"古木巨灵","element":"memory","hpMul":3,"speedMul":0.6,"trait":"森林霸主·巨木镇守：受到伤害 -35%，免疫减速、眩晕与弱点标记。","ability":"armor","abilityValue":0.35,"resist":[],"defense":[{"element":"memory","pct":25}],"isBoss":true},{"id":"mars-king","emoji":"👹","name":"火星霸主","element":"emotion","hpMul":3,"speedMul":0.8,"trait":"火星霸主·赤焰暴怒：血量低于 50% 时移速暴涨 60%，火雨伤害减半。","ability":"berserk","abilityValue":0.6,"resist":[],"defense":[{"element":"emotion","pct":25}],"isBoss":true},{"id":"abyss-king","emoji":"🐙","name":"深渊霸主","element":"memory","hpMul":3,"speedMul":0.7,"trait":"深渊霸主·暗流涌动：每秒回复 1% 血量，抵达城墙额外扣 1 颗心，火雨伤害减半。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"memory","pct":25}],"isBoss":true},{"id":"lava-king","emoji":"🔥","name":"熔岩君主","element":"emotion","hpMul":3,"speedMul":0.85,"trait":"熔岩君主·岩浆护体：受到伤害 -40%，免疫减速且火雨伤害减半。","ability":"armor","abilityValue":0.4,"resist":[],"defense":[{"element":"emotion","pct":25}],"isBoss":true},{"id":"tundra-king","emoji":"🧊","name":"冰原女王","element":"memory","hpMul":3,"speedMul":0.75,"trait":"冰原女王·极寒领域：抵达城墙额外扣 2 颗心，免疫减速与眩晕。","ability":"roar","abilityValue":2,"resist":[],"defense":[{"element":"memory","pct":25}],"isBoss":true},{"id":"bridge-king","emoji":"🧠","name":"星舰主脑","element":"reason","hpMul":3,"speedMul":0.8,"trait":"舰桥霸主·全息幻影：每秒回复 1% 血量，免疫眩晕与弱点标记。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"reason","pct":25}],"isBoss":true},{"id":"stage-king","emoji":"🎩","name":"舞台主宰","element":"emotion","hpMul":3,"speedMul":0.85,"trait":"舞台霸主·谢幕重击：抵达城墙额外扣 2 颗心，免疫减速。情感属性，不参与属性克制。","ability":"roar","abilityValue":2,"resist":[],"defense":[{"element":"emotion","pct":25}],"isBoss":true,"flipX":true},{"id":"plateau-king","emoji":"🦅","name":"雪峰鹰王","element":"memory","hpMul":3,"speedMul":0.7,"trait":"高原霸主·山岳之力：受到伤害 -40%，免疫减速与眩晕。","ability":"armor","abilityValue":0.4,"resist":[],"defense":[{"element":"memory","pct":25}],"isBoss":true},{"id":"moon-king","emoji":"🌑","name":"月宫领主","element":"reason","hpMul":3,"speedMul":0.75,"trait":"月球霸主·月华回响：抵达城墙偷走 5 金币，火雨伤害减半。","ability":"steal","abilityValue":5,"resist":[],"defense":[{"element":"reason","pct":25}],"isBoss":true},{"id":"thunder-king","emoji":"⛈️","name":"雷霆君主","element":"emotion","hpMul":3,"speedMul":0.78,"trait":"雷云霸主·万雷轰鸣：抵达城墙额外扣 2 颗心，免疫减速与眩晕。","ability":"roar","abilityValue":2,"resist":[],"defense":[{"element":"emotion","pct":25}],"isBoss":true},{"id":"wulin-king","emoji":"🥋","name":"武林盟主","element":"reason","hpMul":3,"speedMul":0.8,"trait":"武林霸主·内力爆发：血量低于 50% 时移速暴涨 50%，免疫眩晕。","ability":"berserk","abilityValue":0.5,"resist":[],"defense":[{"element":"reason","pct":25}],"isBoss":true,"flipX":true},{"id":"heaven-king","emoji":"⛪","name":"天堂之主","element":"reason","hpMul":3,"speedMul":0.78,"trait":"天堂霸主·圣光裁决：抵达城墙额外扣 2 颗心，免疫减速与眩晕。","ability":"roar","abilityValue":2,"resist":[],"defense":[{"element":"reason","pct":25}],"isBoss":true,"flipX":true},{"id":"backstage-king","emoji":"🎬","name":"幕后黑手","element":"emotion","hpMul":3,"speedMul":0.82,"trait":"幕后霸主·终幕降临：抵达城墙偷走 5 金币，免疫减速与眩晕。","ability":"steal","abilityValue":5,"resist":[],"defense":[{"element":"emotion","pct":25}],"isBoss":true,"flipX":true}],"elite":[{"id":"elite-elephant-king","emoji":"🐘","name":"精英战象","element":"memory","hpMul":1.9,"speedMul":0.88,"trait":"草原象王麾下的战象卫队：皮糙肉厚，血量低于 50% 时移速暴涨 30%。","ability":"berserk","abilityValue":0.3,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true},{"id":"elite-scorpion-king","emoji":"🦂","name":"精英毒蝎","element":"emotion","hpMul":1.8,"speedMul":0.95,"trait":"沙暴蝎皇的毒尾亲卫：抵达城墙额外扣 1 颗心，火雨伤害减半。","ability":"venom","abilityValue":1,"resist":[],"defense":[{"element":"emotion","pct":15}],"isElite":true},{"id":"elite-whale-king","emoji":"🐋","name":"精英巨鲸","element":"memory","hpMul":2.0,"speedMul":0.72,"trait":"深海鲸王的巡游先锋：每秒回复 1% 血量，免疫减速。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true,"flipX":true},{"id":"elite-bat-king","emoji":"🦇","name":"精英血蝠","element":"emotion","hpMul":1.7,"speedMul":1.05,"trait":"情感蝠王的夜袭队：抵达城墙偷走 3 金币，免疫减速。","ability":"steal","abilityValue":3,"resist":[],"defense":[{"element":"emotion","pct":15}],"isElite":true,"flipX":true},{"id":"elite-leviathan-croc","emoji":"🐊","name":"精英巨鳄","element":"reason","hpMul":2.0,"speedMul":0.85,"trait":"深渊巨鳄的近卫：受到伤害 -25%，免疫减速。","ability":"armor","abilityValue":0.25,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true,"flipX":true},{"id":"elite-sky-eagle","emoji":"🦅","name":"精英天鹰","element":"reason","hpMul":1.7,"speedMul":1.0,"trait":"理性鹰王的先锋：抵达城墙额外扣 1 颗心，免疫减速与眩晕。","ability":"roar","abilityValue":1,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true,"flipX":true},{"id":"elite-cosmic-core","emoji":"👾","name":"精英星核","element":"reason","hpMul":1.8,"speedMul":0.85,"trait":"星核领主的碎片守卫：每秒回复 1% 血量，火雨伤害减半。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true},{"id":"elite-treant-king","emoji":"🌳","name":"精英古木","element":"memory","hpMul":2.1,"speedMul":0.74,"trait":"古木巨灵的枝蔓卫：受到伤害 -25%，免疫减速。","ability":"armor","abilityValue":0.25,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true},{"id":"elite-mars-king","emoji":"👹","name":"精英炎魔","element":"emotion","hpMul":1.9,"speedMul":0.9,"trait":"火星霸主的炎兵：血量低于 50% 时移速暴涨 40%，火雨伤害减半。","ability":"berserk","abilityValue":0.4,"resist":[],"defense":[{"element":"emotion","pct":15}],"isElite":true},{"id":"elite-abyss-king","emoji":"🐙","name":"精英巨章","element":"memory","hpMul":1.8,"speedMul":0.85,"trait":"深渊霸主的触须：每秒回复 1% 血量，火雨伤害减半。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true},{"id":"elite-lava-king","emoji":"🔥","name":"精英熔岩","element":"emotion","hpMul":1.9,"speedMul":0.95,"trait":"熔岩君主的傀儡：受到伤害 -25%，免疫减速且火雨伤害减半。","ability":"armor","abilityValue":0.25,"resist":[],"defense":[{"element":"emotion","pct":15}],"isElite":true},{"id":"elite-tundra-king","emoji":"🧊","name":"精英冰姬","element":"memory","hpMul":1.8,"speedMul":0.9,"trait":"冰原女王的侍女：抵达城墙额外扣 1 颗心，免疫减速与眩晕。","ability":"roar","abilityValue":1,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true},{"id":"elite-bridge-king","emoji":"🧠","name":"精英机核","element":"reason","hpMul":1.8,"speedMul":0.9,"trait":"星舰主脑的分机：每秒回复 1% 血量，免疫眩晕。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true},{"id":"elite-stage-king","emoji":"🎩","name":"精英木偶","element":"reason","hpMul":1.7,"speedMul":0.95,"trait":"舞台主宰的提线偶：抵达城墙额外扣 1 颗心，免疫减速。","ability":"roar","abilityValue":1,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true},{"id":"elite-plateau-king","emoji":"🦅","name":"精英雪雕","element":"memory","hpMul":1.9,"speedMul":0.85,"trait":"雪峰鹰王的座骑：受到伤害 -30%，免疫减速与眩晕。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true},{"id":"elite-moon-king","emoji":"🌑","name":"精英月妖","element":"reason","hpMul":1.8,"speedMul":0.9,"trait":"月宫领主的信使：抵达城墙偷走 3 金币，火雨伤害减半。","ability":"steal","abilityValue":3,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true},{"id":"training-dummy","emoji":"🎯","name":"训练假人","element":"reason","hpMul":1,"speedMul":0,"trait":"训练假人：站在原地不动，只用来统计各方输出。","static":true}]};
 const ENEMIES_ELITE = [{"id":"elite-elephant-king","emoji":"🐘","name":"精英战象","element":"memory","hpMul":1.9,"speedMul":0.88,"trait":"草原象王麾下的战象卫队：皮糙肉厚，血量低于 50% 时移速暴涨 30%。","ability":"berserk","abilityValue":0.3,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true},{"id":"elite-scorpion-king","emoji":"🦂","name":"精英毒蝎","element":"emotion","hpMul":1.8,"speedMul":0.95,"trait":"沙暴蝎皇的毒尾亲卫：抵达城墙额外扣 1 颗心，火雨伤害减半。","ability":"venom","abilityValue":1,"resist":[],"defense":[{"element":"emotion","pct":15}],"isElite":true},{"id":"elite-whale-king","emoji":"🐋","name":"精英巨鲸","element":"memory","hpMul":2.0,"speedMul":0.72,"trait":"深海鲸王的巡游先锋：每秒回复 1% 血量，免疫减速。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true,"flipX":true},{"id":"elite-bat-king","emoji":"🦇","name":"精英血蝠","element":"emotion","hpMul":1.7,"speedMul":1.05,"trait":"情感蝠王的夜袭队：抵达城墙偷走 3 金币，免疫减速。","ability":"steal","abilityValue":3,"resist":[],"defense":[{"element":"emotion","pct":15}],"isElite":true,"flipX":true},{"id":"elite-leviathan-croc","emoji":"🐊","name":"精英巨鳄","element":"reason","hpMul":2.0,"speedMul":0.85,"trait":"深渊巨鳄的近卫：受到伤害 -25%，免疫减速。","ability":"armor","abilityValue":0.25,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true,"flipX":true},{"id":"elite-sky-eagle","emoji":"🦅","name":"精英天鹰","element":"reason","hpMul":1.7,"speedMul":1.0,"trait":"理性鹰王的先锋：抵达城墙额外扣 1 颗心，免疫减速与眩晕。","ability":"roar","abilityValue":1,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true,"flipX":true},{"id":"elite-cosmic-core","emoji":"👾","name":"精英星核","element":"reason","hpMul":1.8,"speedMul":0.85,"trait":"星核领主的碎片守卫：每秒回复 1% 血量，火雨伤害减半。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true},{"id":"elite-treant-king","emoji":"🌳","name":"精英古木","element":"memory","hpMul":2.1,"speedMul":0.74,"trait":"古木巨灵的枝蔓卫：受到伤害 -25%，免疫减速。","ability":"armor","abilityValue":0.25,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true},{"id":"elite-mars-king","emoji":"👹","name":"精英炎魔","element":"emotion","hpMul":1.9,"speedMul":0.9,"trait":"火星霸主的炎兵：血量低于 50% 时移速暴涨 40%，火雨伤害减半。","ability":"berserk","abilityValue":0.4,"resist":[],"defense":[{"element":"emotion","pct":15}],"isElite":true},{"id":"elite-abyss-king","emoji":"🐙","name":"精英巨章","element":"memory","hpMul":1.8,"speedMul":0.85,"trait":"深渊霸主的触须：每秒回复 1% 血量，火雨伤害减半。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true},{"id":"elite-lava-king","emoji":"🔥","name":"精英熔岩","element":"emotion","hpMul":1.9,"speedMul":0.95,"trait":"熔岩君主的傀儡：受到伤害 -25%，免疫减速且火雨伤害减半。","ability":"armor","abilityValue":0.25,"resist":[],"defense":[{"element":"emotion","pct":15}],"isElite":true},{"id":"elite-tundra-king","emoji":"🧊","name":"精英冰姬","element":"memory","hpMul":1.8,"speedMul":0.9,"trait":"冰原女王的侍女：抵达城墙额外扣 1 颗心，免疫减速与眩晕。","ability":"roar","abilityValue":1,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true},{"id":"elite-bridge-king","emoji":"🧠","name":"精英机核","element":"reason","hpMul":1.8,"speedMul":0.9,"trait":"星舰主脑的分机：每秒回复 1% 血量，免疫眩晕。","ability":"regenerate","abilityValue":0.01,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true},{"id":"elite-stage-king","emoji":"🎩","name":"精英木偶","element":"reason","hpMul":1.7,"speedMul":0.95,"trait":"舞台主宰的提线偶：抵达城墙额外扣 1 颗心，免疫减速。","ability":"roar","abilityValue":1,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true},{"id":"elite-plateau-king","emoji":"🦅","name":"精英雪雕","element":"memory","hpMul":1.9,"speedMul":0.85,"trait":"雪峰鹰王的座骑：受到伤害 -30%，免疫减速与眩晕。","ability":"armor","abilityValue":0.3,"resist":[],"defense":[{"element":"memory","pct":15}],"isElite":true},{"id":"elite-moon-king","emoji":"🌑","name":"精英月妖","element":"reason","hpMul":1.8,"speedMul":0.9,"trait":"月宫领主的信使：抵达城墙偷走 3 金币，火雨伤害减半。","ability":"steal","abilityValue":3,"resist":[],"defense":[{"element":"reason","pct":15}],"isElite":true},{"id":"training-dummy","emoji":"🎯","name":"训练假人","element":"reason","hpMul":1,"speedMul":0,"trait":"训练假人：站在原地不动，只用来统计各方输出。","static":true}];
@@ -7577,10 +9623,19 @@ function renderHeroDetail(id){
     ${used>0?`<button class="btn secondary mt8" style="width:100%" data-forget="${id}" ${matHave('forget')<1?'disabled':''}>💧 用遗忘水清零五维加点（点数回到未分配池）${matHave('forget')<1?' · 没有遗忘水':''}</button>`:''}
   </div>`;
 
+  const storyTxt = heroStoryOf(h);
   const cardStory = `<details class="hd-story">
     <summary>📖 角色故事</summary>
-    <p class="small" style="color:#9c8770;margin-top:6px">角色背景文案待补充，后续版本随英雄设定上线。</p>
+    <p class="small" style="color:#5a4a35;margin-top:6px">${storyTxt || '角色背景文案待补充，后续版本随英雄设定上线。'}</p>
   </details>`;
+  const cardVoice = (function(){
+    const v=heroVoiceOf(h); if(!v) return '';
+    const rows=VOICE_GROUPS.filter(g=>v[g[0]]&&v[g[0]].length).map(g=>
+      `<div style="padding:6px 0;border-top:1px dashed #efe6d3">
+        <b style="color:#c2571f">${g[1]}：</b>
+        <span class="small" style="color:#4a4136">${v[g[0]].join('；')}</span></div>`).join('');
+    return rows?`<details class="hd-story" open><summary>🎙️ 语音集</summary><div style="margin-top:6px">${rows}</div></details>`:'';
+  })();
 
   const art = heroArtSrc(h)?`<div class="hd-art"><img src="${heroArtSrc(h)}" alt="${h.name}"></div>`:'';
 
@@ -7620,6 +9675,8 @@ function renderHeroDetail(id){
         </div>
         ${cardLevel}
         ${cardBreak}
+        ${cardStory}
+        ${cardVoice}
         <div class="upcard">
           <div class="uptitle">能力加点 <span class="upstage">${used}/${ATTR_TOTAL}</span></div>
           <div class="upsub">升级得到的能力点，想加强哪项就点哪边。</div>
@@ -7656,6 +9713,7 @@ function renderHeroDetail(id){
       ${cardCone}
       ${cardAttr}
       ${cardStory}
+      ${cardVoice}
     </div>
   </div>`;
   }
