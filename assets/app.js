@@ -3850,6 +3850,13 @@ function teamPresetApply(i){
   try{ writeSaveData(currentSaveId(), D); }catch(e){}
   return true;
 }
+/* 当前队与「当前默认预设」同步：编队页增删英雄后，把当前队写回默认预设，
+   避免预设里残留旧队伍，在进战/重进时被当作默认配队覆盖回来。 */
+function syncCurrentPreset(){
+  const ts = teamsInit();
+  const mi = (typeof D.teamMain==='number' && D.teamMain>=0 && D.teamMain<ts.length) ? D.teamMain : 0;
+  ts[mi].team = (D.team||[]).slice(0,TEAM_MAX);
+}
 function logiTabs(active){
   const T = [['team','🛡️ 编队'],['fort','🏰 防御工事'],['bag','🎒 背包道具']];
   return `<div class="logitabs">${T.map(([k,nm])=>`<button class="ltab ${k===active?'on':''}" data-logi="${k}">${nm}</button>`).join('')}</div>`;
@@ -5438,7 +5445,8 @@ function openSettlePick(fromBag, kind){
     if(!Array.isArray(D.heroes)) D.heroes=[];
     if(!D.heroes.includes(id)) D.heroes.push(id);
     if(!Array.isArray(D.team)) D.team=[];
-    if(D.team.length<3 && !D.team.includes(id)) D.team.push(id);
+    if(D.team.length<TEAM_MAX && !D.team.includes(id)) D.team.push(id);
+    syncCurrentPreset();
     settleMailFinish();
     dropCard();
     try{ writeSaveData(currentSaveId(), D); }catch(e){}
@@ -6978,7 +6986,7 @@ PAGES.setup = function(){
   document.getElementById('clearAll').onclick = ()=>{ q.units = []; q.unit=''; writeSaveData(currentSaveId(),D); PAGES.setup(); };
   document.getElementById('goBattle').onclick = ()=>{
     if(!chosenUnits(q).length){ toast('请先选择至少一个单元'); return; }
-    try{ teamPresetApply(D.teamMain); }catch(e){}
+    try{ if(!D.team || !D.team.length) teamPresetApply(D.teamMain); }catch(e){}
     go('team', true);
   };
 };
@@ -7116,6 +7124,7 @@ PAGES.team = function(fromSetup){
       const i = D.team.indexOf(id);
       if(i>=0){ D.team.splice(i,1); }
       else { if(D.team.length>=TEAM_MAX){ D.team[TEAM_MAX-1]=id; toast(`编队已满，替换第 ${TEAM_MAX} 位`); } else D.team.push(id); }
+      syncCurrentPreset();
       writeSaveData(currentSaveId(), D);
       PAGES.team(fromSetup);
     });
@@ -7173,6 +7182,7 @@ PAGES.team = function(fromSetup){
     const drop = el.dataset.drop;
     if(!drop){ toast('从英雄库挑英雄放进来'); return; }
     D.team = D.team.filter(x=>x!==drop);
+    syncCurrentPreset();
     writeSaveData(currentSaveId(), D);
     PAGES.team(fromSetup);
   });
@@ -16348,7 +16358,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '16';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '17';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
