@@ -702,6 +702,8 @@ ART_UI.heroWide={xuenv:"@@A752@@",bell:"@@A134@@",ecko:"@@A135@@",shenghen:"@@A1
 
 /* 戏命师·妄 限定池专属横幅（2:1，去字版，文字由 UI 渲染） */
 const ART_PET={"yuyuan":"@@A152@@","ruibao":"@@A153@@"};
+/* 浮动桌宠专用：原眼睛已抠除挖洞（透明），眼球/眼白在头像层之下渲染 */
+const ART_PET_HOLE={"yuyuan":"@@A926@@","ruibao":"@@A927@@"};
 
 hydrateArt();   // 现在不转 Blob：统一用内嵌 data URI，兼容扫码页/微信/本地双击
 const IMG_TOWER = {}, IMG_TOWER_WALL = {};
@@ -6269,8 +6271,9 @@ function petFloatRender(){
     <div class="pf-wrap">
       <div class="pf-ava" data-pet-head="1">
         <div class="pf-head3d" id="petHead3d">
-          <img class="pf-head" id="petImg" data-p="${p.type}" src="${ART_PET[p.type]}" alt="${meta.name}">
+          <div class="pf-eyewhite" id="petEyeWhite"></div>
           <div class="pf-eyes" id="petEyes"></div>
+          <img class="pf-head" id="petImg" data-p="${p.type}" src="${ART_PET_HOLE[p.type]}" alt="${meta.name}">
           <span class="pf-hs pf-hs-nose" data-zone="nose"></span>
           <span class="pf-hs pf-hs-cl" data-zone="cheek-l"></span>
           <span class="pf-hs pf-hs-cr" data-zone="cheek-r"></span>
@@ -6295,8 +6298,12 @@ function petFloatRender(){
     </div>`;
   box.onmouseenter = ()=>{ if(box.classList.contains('dock-l')||box.classList.contains('dock-r')) box.classList.add('peek'); };
   box.onmouseleave = ()=>{ box.classList.remove('peek'); };
-  const eyesHost=box.querySelector('#petEyes'); const EY=PET_EYES[p.type];
-  if(eyesHost && EY){ eyesHost.innerHTML=EY.eyes.map((e,i)=>`<span class="pf-eye" data-eye="${i}" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%"><span class="pf-iris" style="background:${EY.iris}"></span><span class="pf-pupil"></span><span class="pf-glint"></span></span>`).join(''); }
+  const eyesHost=box.querySelector('#petEyes'); const whiteHost=box.querySelector('#petEyeWhite'); const EY=PET_EYES[p.type];
+  if(EY){
+    const mkEye=(e,i)=>`<span class="pf-eye" data-eye="${i}" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%;width:${(e.iw*100).toFixed(1)}%;height:${(e.iw*100).toFixed(1)}%"><span class="pf-iris" style="background:${EY.iris}"></span><span class="pf-pupil"></span><span class="pf-glint"></span></span>`;
+    if(whiteHost) whiteHost.innerHTML=EY.eyes.map(e=>`<span class="pf-wht" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%;width:${(e.w*100).toFixed(1)}%;height:${(e.w*100).toFixed(1)}%"></span>`).join('');
+    if(eyesHost) eyesHost.innerHTML=EY.eyes.map(mkEye).join('');
+  }
   petApplyPos();
 }
 
@@ -6420,7 +6427,9 @@ document.addEventListener('pointermove', e=>{
   let dx=(e.clientX-cx)/(r.width/2), dy=(e.clientY-cy)/(r.height/2);
   dx=Math.max(-1,Math.min(1,dx)); dy=Math.max(-1,Math.min(1,dy));
   h.style.transform='rotateY('+(dx*7).toFixed(1)+'deg) rotateX('+(-dy*6).toFixed(1)+'deg)';
-  const ex=(dx*3).toFixed(1), ey=(dy*2.5).toFixed(1);
+  const EY=PET_EYES[(D&&D.pet&&D.pet.type)||'yuyuan']||PET_EYES.yuyuan;
+  const mv=EY.mv||2.4;
+  const ex=Math.max(-mv,Math.min(mv,dx*2.4)).toFixed(1), ey=Math.max(-mv,Math.min(mv,dy*2.2)).toFixed(1);
   h.querySelectorAll('.pf-eye').forEach(el=>{ el.style.transform='translate(-50%,-50%) translate('+ex+'px,'+ey+'px)'; });
 });
 document.addEventListener('pointerup', petDrop);
@@ -6429,10 +6438,15 @@ document.addEventListener('pointercancel', petDrop);
 window.addEventListener('resize', ()=>{ petApplyPos(); });
 
 /* ---- 桌宠摸摸 / 喂食序列动画（透明背景，在桌宠位直接播放） ---- */
-/* 可动眼球：眼位(相对头像百分比)与虹膜配色；叠加在原头像上盖住旧虹膜瞳孔 */
+/* 可动眼球：眼位(相对头像百分比)、眼白/眼球直径占比、虹膜配色与眼眶可动限位；
+   分层：眼白层(底) → 眼球层 → 挖洞头像(上)。w=眼白直径占比, iw=眼球直径占比, mv=眼眶内可动像素 */
 const PET_EYES = {
-  yuyuan: { iris:'radial-gradient(circle at 36% 30%, #cf9f63 0%, #8a5727 72%, #5e3a18 100)', eyes:[{x:0.359,y:0.559},{x:0.604,y:0.476}] },
-  ruibao: { iris:'radial-gradient(circle at 36% 30%, #c4b497 0%, #8a7a5e 72%, #5f5240 100)', eyes:[{x:0.366,y:0.648},{x:0.646,y:0.564}] }
+  yuyuan: { iris:'radial-gradient(circle at 36% 30%, #FFE9A0 0%, #F0BE45 55%, #B9831F 100)', mv:2.4, eyes:[
+    {x:0.336,y:0.561,w:0.135,iw:0.095},
+    {x:0.595,y:0.459,w:0.135,iw:0.095}] },
+  ruibao: { iris:'radial-gradient(circle at 36% 30%, #C2F2C9 0%, #5CC474 55%, #2E7C46 100)', mv:2.4, eyes:[
+    {x:0.359,y:0.638,w:0.145,iw:0.102},
+    {x:0.623,y:0.561,w:0.145,iw:0.102}] }
 };
 const PET_ART = { glove:'art/904.webp', can:'art/905.webp', canOpen:'art/906.webp', meat:'art/907.webp' };
 let petAnimBusy=false;
@@ -6607,7 +6621,7 @@ PAGES.home = function(){
   const mainTiles = tiles.filter(t=>t[0]!=='quests');
   const hha = homeHeroArt();
   pg.innerHTML = `
-  <div class="home-heroart" aria-hidden="true">${hha?`<img class="hha-img${hha.cut?' cut':''}" src="${hha.src}" alt="${hha.name}">`:''}</div>
+  <div class="home-heroart" aria-hidden="true">${hha && !hha.cut?`<img class="hha-img" src="${hha.src}" alt="${hha.name}">`:''}</div>
   <div class="home-veil" aria-hidden="true"></div>
   <div class="home-shell">
     <div class="home-user">
@@ -6626,6 +6640,7 @@ PAGES.home = function(){
       <button class="sys-btn" data-go="cloud"><span class="sb-ic">☁️</span><span class="sb-nm">云存</span></button>
       <button class="sys-btn" data-go="guide"><span class="sb-ic">❓</span><span class="sb-nm">引导</span></button>
     </nav>
+    <div class="home-art" aria-hidden="true">${hha?`<img class="hha-art${hha.cut?' cut':''}" src="${hha.src}" alt="${hha.name}">`:''}</div>
     <div class="home-main">
       <button class="tile green main wide" data-go="modes">
         <span class="tico">⚔️</span>
@@ -16315,13 +16330,13 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '11';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '12';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
-  var URIS = new Array(900);
+  var URIS = new Array(930);
   var PNG = {};
-  for(var i=0;i<900;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp') + '?v=' + RES; }
+  for(var i=0;i<930;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp') + '?v=' + RES; }
 
   var TOK = /^@@A(\d+)@@$/;
   var n = 0;
@@ -16348,6 +16363,7 @@ window.RES_VER = '11';   // 资源版本指纹：发版递增，强制破旧缓�
   try{ walk(ART_TRE,0,seen); }catch(e){}
   try{ walk(HS_ART,0,seen); }catch(e){}
   try{ walk(ART_PET,0,seen); }catch(e){}
+  try{ walk(ART_PET_HOLE,0,seen); }catch(e){}
   try{ walk(ART_THUMB,0,seen); }catch(e){}
   try{ walk(AV_ART,0,seen); }catch(e){}
   try{ walk(CD_ART,0,seen); }catch(e){}
@@ -16380,6 +16396,7 @@ window.RES_VER = '11';   // 资源版本指纹：发版递增，强制破旧缓�
   var preSrc=[];
   try{ _collectArtSrc(ART_UI, preSrc, {heroWide:1}); }catch(e){}
   try{ _collectArtSrc(ART_PET, preSrc); }catch(e){}
+  try{ _collectArtSrc(ART_PET_HOLE, preSrc); }catch(e){}
   try{ _collectArtSrc(AV_ART, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_THUMB, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_TOWER, preSrc); }catch(e){}
