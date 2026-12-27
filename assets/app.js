@@ -6321,7 +6321,7 @@ function petFloatRender(){
   box.onmouseleave = ()=>{ box.classList.remove('peek'); };
   const eyesHost=box.querySelector('#petEyes'); const EY=PET_EYES[p.type];
   if(EY){
-    const mkEye=(e,i)=>`<span class="pf-eye" data-eye="${i}" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%;width:${(e.iw*100).toFixed(1)}%;height:${(e.iw*100).toFixed(1)}%"><span class="pf-iris" style="background:${EY.iris}"></span><span class="pf-pupil"></span><span class="pf-glint"></span></span>`;
+    const mkEye=(e,i)=>`<span class="pf-eye" data-eye="${i}" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%;width:${(e.iw*100).toFixed(1)}%"><span class="pf-iris" style="background:${EY.iris}"></span><span class="pf-pupil"></span><span class="pf-glint"></span></span>`;
     if(eyesHost) eyesHost.innerHTML=EY.eyes.map(mkEye).join('');
   }
   petApplyPos();
@@ -6462,11 +6462,11 @@ window.addEventListener('resize', ()=>{ petApplyPos(); });
    分层：眼球层 → 挖洞头像(上)。iw=瞳仁直径占比, mv=眼眶内可动像素 */
 const PET_EYES = {
   yuyuan: { iris:'radial-gradient(circle at 38% 32%, #FFEFA8 0%, #F2C24B 58%, #B9831F 100)', mv:2.4, eyes:[
-    {x:0.336,y:0.561,iw:0.102},
-    {x:0.595,y:0.459,iw:0.100}] },
+    {x:0.358,y:0.568,iw:0.092},
+    {x:0.610,y:0.465,iw:0.092}] },
   ruibao: { iris:'radial-gradient(circle at 38% 32%, #CFF5D6 0%, #5CC474 58%, #2E7C46 100)', mv:2.4, eyes:[
-    {x:0.359,y:0.638,iw:0.100},
-    {x:0.623,y:0.561,iw:0.104}] }
+    {x:0.357,y:0.651,iw:0.092},
+    {x:0.649,y:0.574,iw:0.092}] }
 };
 const PET_ART = { glove:'art/904.webp', can:'art/905.webp', canOpen:'art/906.webp', meat:'art/907.webp' };
 let petAnimBusy=false;
@@ -15942,7 +15942,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '20';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '21';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;

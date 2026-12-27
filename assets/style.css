@@ -505,7 +505,7 @@ h2{font-size:17px}
 /* 纯瞳仁：无眼白层，瞳仁直接落在挖洞内；头像层盖在眼球之上 */
 .pf-eyes{position:absolute;inset:0;z-index:1;pointer-events:none}
 .pf-head{position:relative;z-index:2}
-.pf-eye{position:absolute;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);will-change:transform}
+.pf-eye{position:absolute;aspect-ratio:1/1;height:auto;border-radius:50%;transform:translate(-50%,-50%);will-change:transform}
 .pf-eye .pf-iris{position:absolute;inset:0;border-radius:50%;overflow:hidden}
 .pf-eye .pf-pupil{position:absolute;left:50%;top:50%;width:52%;height:52%;transform:translate(-50%,-50%);border-radius:50%;background:#160d07}
 .pf-eye .pf-glint{position:absolute;width:20%;height:20%;left:24%;top:22%;border-radius:50%;background:#fff;opacity:.85}
