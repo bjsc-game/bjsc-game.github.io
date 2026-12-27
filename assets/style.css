@@ -427,25 +427,19 @@ h2{font-size:17px}
 
 /* 首页：左右分栏（左系统键 / 右主功能） */
 #page_home{position:relative}
-.home-heroart{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
-/* 兜底：未抠图英雄的原场景立绘，作左侧低透明度氛围底 */
-.home-heroart .hha-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left top;opacity:.35}
-body.land .home-heroart .hha-img{opacity:.5}
-/* 透明抠图立绘：贴左中，人物完整露出，右侧留给功能卡片；左侧让出竖排系统键列 */
-.home-heroart .hha-img.cut{position:absolute;inset:auto;left:70px;bottom:0;top:0;width:auto;height:100%;max-width:42%;
-  object-fit:contain;object-position:left center;opacity:1;
-  filter:drop-shadow(0 18px 22px rgba(40,55,35,.35))}
-body.land .home-heroart .hha-img.cut{opacity:1}
-.home-veil{position:absolute;inset:0;z-index:0;pointer-events:none;
+/* 英雄主色调染色层：叠在固定森林背景之上，随英雄切换 */
+.home-tint{position:absolute;inset:0;z-index:0;pointer-events:none;transition:opacity .3s ease}
+.home-veil{position:absolute;inset:0;z-index:1;pointer-events:none;
   background:
     linear-gradient(to bottom, rgba(255,255,255,.55) 0%, rgba(255,255,255,.15) 16%, rgba(255,255,255,0) 34%),
-    linear-gradient(to right, rgba(255,255,255,0) 42%, rgba(255,255,255,.32) 62%, rgba(255,255,255,.62) 100%)}
-/* 中间立绘列：夹在左侧系统键与右侧功能区之间，随布局自适应移动 */
-.home-art{flex:1 1 auto;min-width:0;display:flex;align-items:flex-end;justify-content:center;position:relative;overflow:hidden;min-height:120px}
-.home-art .hha-art{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:bottom center;pointer-events:none;
-  filter:drop-shadow(0 18px 22px rgba(40,55,35,.35))}
+    linear-gradient(to right, rgba(255,255,255,0) 42%, rgba(255,255,255,.30) 62%, rgba(255,255,255,.58) 100%)}
+/* 中间立绘列：夹在左侧系统键与右侧功能区之间，随布局自适应移动；立绘完整 contain，四边羽化融入背景 */
+.home-art{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;min-height:120px}
+.home-art .hha-art{height:100%;width:auto;max-width:100%;object-fit:contain;object-position:center center;pointer-events:none;
+  -webkit-mask-image:linear-gradient(to right, transparent 0, #000 13% 87%, transparent 100%),linear-gradient(to bottom, transparent 0, #000 15% 85%, transparent 100%);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(to right, transparent 0, #000 13% 87%, transparent 100%),linear-gradient(to bottom, transparent 0, #000 15% 85%, transparent 100%);
+  mask-composite:intersect}
 @media (max-width:620px){
-  .home-heroart .hha-img{opacity:.3}
   .home-art{display:none}
   .home-veil{background:linear-gradient(to bottom, rgba(255,255,255,.6) 0%, rgba(255,255,255,.35) 100%)}
 }
@@ -508,14 +502,13 @@ body.land .home-heroart .hha-img.cut{opacity:1}
   filter:drop-shadow(0 7px 12px rgba(50,35,10,.32));transition:transform .2s ease,filter .2s ease,opacity .2s}
 .pf-ava{flex:0 0 auto;display:flex;justify-content:center;background:none;border:0;box-shadow:none;padding:0}
 .pf-head3d{position:relative;display:inline-flex;align-items:center;justify-content:center;transform-style:preserve-3d;transition:transform .18s ease-out;will-change:transform}
-.pf-eyewhite{position:absolute;inset:0;z-index:0;pointer-events:none}
+/* 纯瞳仁：无眼白层，瞳仁直接落在挖洞内；头像层盖在眼球之上 */
 .pf-eyes{position:absolute;inset:0;z-index:1;pointer-events:none}
-.pf-wht{position:absolute;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px rgba(60,45,25,.12);transform:translate(-50%,-50%)}
 .pf-head{position:relative;z-index:2}
 .pf-eye{position:absolute;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);will-change:transform}
-.pf-eye .pf-iris{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(30,20,10,.35)}
-.pf-eye .pf-pupil{position:absolute;left:50%;top:50%;width:46%;height:46%;transform:translate(-50%,-50%);border-radius:50%;background:#1d120a}
-.pf-eye .pf-glint{position:absolute;width:24%;height:24%;left:26%;top:24%;border-radius:50%;background:#fff;opacity:.9}
+.pf-eye .pf-iris{position:absolute;inset:0;border-radius:50%;overflow:hidden}
+.pf-eye .pf-pupil{position:absolute;left:50%;top:50%;width:52%;height:52%;transform:translate(-50%,-50%);border-radius:50%;background:#160d07}
+.pf-eye .pf-glint{position:absolute;width:20%;height:20%;left:24%;top:22%;border-radius:50%;background:#fff;opacity:.85}
 .pf-hs{position:absolute;display:block;z-index:3;pointer-events:auto}
 .pf-hs-nose{left:31%;width:38%;top:24%;height:58%}
 .pf-hs-cl{left:0;width:31%;top:18%;height:64%}
@@ -1636,25 +1629,27 @@ body.land .page > p.small,body.land .page > p{background:rgba(253,251,245,.88);b
   padding:8px 14px;box-shadow:0 3px 12px rgba(40,60,30,.10)}
 body.land .card{box-shadow:0 6px 22px rgba(40,60,30,.12)}
 
-/* 首页：横版，左系统键 + 右主功能 */
-body.land #page_home.active{display:flex;flex-direction:column;padding:14px 26px 10px}
-body.land #page_home .home-shell{flex:1;width:100%;max-width:1180px;margin:0 auto}
-body.land #page_home .home-body{gap:16px;align-items:stretch}
-body.land #page_home .home-user{width:48%;max-width:600px;margin-left:auto}
-body.land #page_home .home-main{flex:0 0 48%;max-width:600px;margin-left:auto;gap:10px}
+/* 首页：横版，左系统键 + 右主功能；整页锁一屏，不滚动不裁切 */
+body.land #page_home.active{display:flex;flex-direction:column;flex:1;min-height:0;height:100%;max-width:none;overflow:hidden;padding:12px 24px 10px}
+body.land #page_home .home-shell{flex:1;min-height:0;width:100%;max-width:1180px;margin:0 auto}
+body.land #page_home .home-body{flex:1;min-height:0;gap:16px;align-items:stretch}
+body.land #page_home .home-user{width:48%;max-width:600px;margin-left:auto;padding:8px 12px}
+body.land #page_home .home-main{flex:0 0 48%;max-width:600px;margin-left:auto;min-height:0;gap:8px}
 body.land #page_home .home-art{min-height:0}
-body.land #page_home .home-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body.land #page_home .home-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 body.land #page_home .home-grid .tile.wide{grid-column:1/-1}
-body.land #page_home .tile{padding:11px 6px 9px;gap:1px}
-body.land #page_home .tile .tico{font-size:27px}
-body.land #page_home .tile .tname{font-size:15px}
-body.land #page_home .tile .tsub{font-size:10.5px}
-body.land #page_home .tile.main{flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;padding:10px 16px;text-align:left;min-height:62px}
-body.land #page_home .tile.main .tico{font-size:28px}
+body.land #page_home .tile{padding:8px 5px 7px;gap:2px}
+body.land #page_home .tile .tico{font-size:23px}
+body.land #page_home .tile .tname{font-size:13.5px}
+body.land #page_home .tile .tsub{font-size:10px;line-height:1.2}
+body.land #page_home .tile.main{flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;padding:8px 14px;text-align:left;min-height:54px}
+body.land #page_home .tile.main .tico{font-size:25px}
 body.land #page_home .tile.main .twide{align-items:flex-start;text-align:left}
 body.land #page_home .tile.main .tarrow{margin-left:auto}
-body.land #page_home .tile.main .tname{font-size:17px}
-body.land #page_home .tile.main .tsub{font-size:11px}
+body.land #page_home .tile.main .tname{font-size:16px}
+body.land #page_home .tile.main .tsub{font-size:10.5px}
+body.land #page_home .petcard{padding:9px;gap:10px;margin:0 0 4px}
+body.land #page_home .petart{width:96px;height:92px}
 
 /* ---------- 防御工事 · 科技树 ---------- */
 .skinpanel{margin:0 0 10px}
