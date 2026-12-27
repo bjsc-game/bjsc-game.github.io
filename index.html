@@ -1381,7 +1381,10 @@ button.matcard{font-family:inherit;text-align:center;cursor:pointer;width:100%;d
 .frcell{background:#fff;border:2px solid #EFE2CA;border-radius:16px;padding:9px 4px;text-align:center}
 .frcell.on{border-color:#7BB352}
 .frcell.lock{opacity:.55}
-.frring{width:62px;height:62px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:4px}
+.frring{width:62px;height:62px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;padding:0;position:relative}
+.frframewrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none}
+img.frframe{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:2}
+.frframewrap .fravatar{position:relative;z-index:1;display:flex;align-items:center;justify-content:center}
 .frnm{font-size:11px;font-weight:900;color:#3B2F26;margin-top:4px}
 .frcond{font-size:9px;color:#8B7A66;font-weight:700;line-height:1.3}
 .hcp{font-size:9px;color:#a2957d;font-weight:700}
@@ -8678,12 +8681,12 @@ const AV_UNLOCK = [
   {k:'ap', e:'🎖️', c:'linear-gradient(135deg,#D6C6F5,#6C53C0)', nm:'默契搭档', cond:'任一英雄熟练度 10 级', ok:()=>anyProfMax()},
 ];
 const FRAMES = [
-  {id:'f1', nm:'旧木框', cond:'默认拥有', mark:'', css:'linear-gradient(135deg,#E8D2AC,#B08A55)', ok:()=>true},
-  {id:'f2', nm:'藤蔓环', cond:'推层到第 5 层', mark:'🌿', css:'linear-gradient(135deg,#B7E4A2,#4E9E5B)', ok:()=>(D.highestLayer||1)>=5},
-  {id:'f3', nm:'鎏金环', cond:'推层到第 10 层', mark:'✨', css:'linear-gradient(135deg,#FFE7A6,#C99A2E)', ok:()=>(D.highestLayer||1)>=10},
-  {id:'f4', nm:'星轨环', cond:'任一英雄熟练度 10 级', mark:'🌟', css:'linear-gradient(135deg,#D3C6FA,#6C53C0)', ok:()=>anyProfMax()},
-  {id:'f5', nm:'龙纹环', cond:'推层到第 20 层', mark:'🐉', css:'linear-gradient(135deg,#A8E1E8,#2F7F8C)', ok:()=>(D.highestLayer||1)>=20},
-  {id:'f6', nm:'王冠环', cond:'完成全部新手任务', mark:'👑', css:'linear-gradient(135deg,#FFD98F,#D2601F)', ok:()=>newbieAllDone()},
+  {id:'f1', nm:'旧木框', cond:'默认拥有', art:'@@A892@@', mark:'', css:'linear-gradient(135deg,#E8D2AC,#B08A55)', ok:()=>true},
+  {id:'f2', nm:'藤蔓环', cond:'推层到第 5 层', art:'@@A893@@', mark:'🌿', css:'linear-gradient(135deg,#B7E4A2,#4E9E5B)', ok:()=>(D.highestLayer||1)>=5},
+  {id:'f3', nm:'鎏金环', cond:'推层到第 10 层', art:'@@A894@@', mark:'✨', css:'linear-gradient(135deg,#FFE7A6,#C99A2E)', ok:()=>(D.highestLayer||1)>=10},
+  {id:'f4', nm:'星轨环', cond:'任一英雄熟练度 10 级', art:'@@A895@@', mark:'🌟', css:'linear-gradient(135deg,#D3C6FA,#6C53C0)', ok:()=>anyProfMax()},
+  {id:'f5', nm:'龙纹环', cond:'推层到第 20 层', art:'@@A896@@', mark:'🐉', css:'linear-gradient(135deg,#A8E1E8,#2F7F8C)', ok:()=>(D.highestLayer||1)>=20},
+  {id:'f6', nm:'王冠环', cond:'完成全部新手任务', art:'@@A897@@', mark:'👑', css:'linear-gradient(135deg,#FFD98F,#D2601F)', ok:()=>newbieAllDone()},
 ];
 function frameOf(id){ return FRAMES.find(f=>f.id===id) || FRAMES[0]; }
 /* ---------- 名片线索手记（每张场景名片一句话，点开看） ---------- */
@@ -8846,13 +8849,17 @@ function avatarInner(size){
     if(src) return `<img src="${src}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;object-position:center 50%;display:block">`;
   }
   const p = AV_PRESETS.find(x=>x.k===av) || AV_UNLOCK.find(x=>x.k===av) || AV_PRESETS[0];
-  return `<span style="width:${size}px;height:${size}px;border-radius:50%;background:${p.c};display:flex;align-items:center;justify-content:center;font-size:${Math.round(size*0.46)}px;line-height:1">${(p.nm||'?').slice(0,1)}</span>`;
+  return `<span style="width:${size}px;height:${size}px;border-radius:50%;background:${p.c};display:flex;align-items:center;justify-content:center;font-size:${Math.round(size*0.46)}px;line-height:1">${p.e || (p.nm||'?').slice(0,1)}</span>`;
+}
+function frameAvatarHTML(f, size){
+  size = size || 52;
+  const img = f && f.art ? `<img class="frframe" src="${f.art}" alt="">` : '';
+  return `<span class="frframewrap" style="width:${size}px;height:${size}px">${img}<span class="fravatar">${avatarInner(Math.round(size*0.76))}</span></span>`;
 }
 function avatarHTML(size){
   size = size || 46;
   const f = frameOf(D && D.frame);
-  const mark = size >= 56 ? `<span class="frmark">${f.nm.slice(0,1)}</span>` : '';
-  return `<span class="acc-avawrap" style="width:${size}px;height:${size}px;background:${f.css}">${avatarInner(size - 8)}${mark}</span>`;
+  return frameAvatarHTML(f, size);
 }
 function avaList(){
   const L = AV_SYS.map(p=>({k:p.k, grp:'sys', img:avArtUrl(p.art), nm:p.nm, cond:p.cond, ok:()=>true}));
@@ -8981,7 +8988,7 @@ PAGES.profile = function(){
   const preview = `<div class="pcard small" style="${cardStyle(cur)}">
     <div class="pshade"></div>
     <div class="pcont">
-      <span class="acc-avawrap" style="width:52px;height:52px;background:${frameOf(D.frame||'f1').css}">${avatarInner(44)}</span>
+      ${frameAvatarHTML(frameOf(D.frame||'f1'), 52)}
       <div class="pinfo">
         <div class="pnm" style="font-size:17px">${D.name}</div>
         <div class="psb">Lv.${D.level} · 最高第 ${D.highestLayer} 层</div>
@@ -9027,9 +9034,9 @@ PAGES.profile = function(){
     <div class="frcellgrid">${FRAMES.map(f=>{
       const eq = (D.frame||'f1') === f.id;
       return `<button class="frcell ${f.ok()?'':'lock'} ${eq?'on':''}" data-fr="${f.id}" ${f.ok()?'':'disabled'}>
-        <span class="frring" style="background:${f.css}">${avatarInner(44)}</span>
+        ${frameAvatarHTML(f, 62)}
         <div class="frnm">${f.nm}${eq?' · 使用中':''}</div>
-        <div class="frcond">${f.ok()?(eq?'':'点击使用'):f.cond}</div>
+        <div class="frcond">获取渠道：${f.cond}${f.ok()&&!eq?' · 点击使用':''}</div>
       </button>`;
     }).join('')}</div>`;
   }
@@ -16031,9 +16038,9 @@ function hsStartLoop(){
 window.ART_VER = 0;
 (function(){
   var t0 = performance.now();
-  var URIS = new Array(888);
+  var URIS = new Array(898);
   var PNG = {};
-  for(var i=0;i<888;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp'); }
+  for(var i=0;i<898;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp'); }
 
   var TOK = /^@@A(\d+)@@$/;
   var n = 0;
@@ -16065,6 +16072,7 @@ window.ART_VER = 0;
   try{ walk(CD_ART,0,seen); }catch(e){}
   try{ walk(CD_THUMB,0,seen); }catch(e){}
   try{ if(typeof SEAL_ART!=='undefined') walk(SEAL_ART,0,seen); }catch(e){}
+  try{ if(typeof FRAMES!=='undefined') walk(FRAMES,0,seen); }catch(e){}
   try{
     if(typeof ART_BASE === 'string'){ var m=TOK.exec(ART_BASE); if(m){ ART_BASE = URIS[+m[1]]; n++; } }
     if(typeof ART_WALL === 'string'){ var m2=TOK.exec(ART_WALL); if(m2){ ART_WALL = URIS[+m2[1]]; n++; } }
