@@ -1816,8 +1816,9 @@ body.land #page_modes.duel-wide > .card{break-inside:avoid}
 <div id="bootScreen">
   <div class="bs-logo">边境守城</div>
   <div class="bs-sub">答题守城 · 网页版</div>
-  <div class="bs-bar"><i></i></div>
-  <div class="bs-tip" id="bsTip">正在装载美术资源…</div>
+  <div class="bs-pct" id="bsPct">0%</div>
+  <div class="bs-bar"><i id="bsBar"></i></div>
+  <div class="bs-tip" id="bsTip">正在载入资源…</div>
 </div>
 <style>
 #bootScreen{position:fixed;inset:0;z-index:99999;background:linear-gradient(170deg,#2b2418 0%,#4a3c26 55%,#6b5638 100%);
@@ -1825,10 +1826,9 @@ body.land #page_modes.duel-wide > .card{break-inside:avoid}
   font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;transition:opacity .45s ease}
 #bootScreen .bs-logo{font-size:34px;font-weight:900;letter-spacing:6px;text-shadow:0 4px 18px rgba(0,0,0,.5)}
 #bootScreen .bs-sub{font-size:12.5px;opacity:.72;letter-spacing:2px}
+#bootScreen .bs-pct{font-size:22px;font-weight:900;letter-spacing:1px;opacity:.95}
 #bootScreen .bs-bar{width:168px;height:5px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:16px}
-#bootScreen .bs-bar i{display:block;width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,#E8A33C,#F3D08A);
-  animation:bsslide 1.15s ease-in-out infinite}
-@keyframes bsslide{0%{transform:translateX(-110%)}100%{transform:translateX(330%)}}
+#bootScreen .bs-bar i{display:block;width:0%;height:100%;border-radius:99px;background:linear-gradient(90deg,#E8A33C,#F3D08A);transition:width .18s ease}
 #bootScreen .bs-tip{font-size:11.5px;opacity:.66;margin-top:4px}
 #bootScreen.gone{opacity:0;pointer-events:none}
 </style>
@@ -16088,20 +16088,51 @@ window.ART_VER = 0;
     var __ss=document.querySelectorAll('[style*="@@A"]');
     for(var __j=0;__j<__ss.length;__j++){ var __st=__ss[__j].getAttribute('style')||''; var __rd=__st.replace(/@@A(\d+)@@/g, function(_,d){ return URIS[+d]; }); if(__rd!==__st){ __ss[__j].setAttribute('style', __rd); } }
   }catch(e){}
-  try{ if(typeof IMG_TOWER!=='undefined'){ for(var k in IMG_TOWER) delete IMG_TOWER[k]; } }catch(e){}
-  try{ if(typeof IMG_TOWER_WALL!=='undefined'){ for(var kw in IMG_TOWER_WALL) delete IMG_TOWER_WALL[kw]; } }catch(e){}
-  try{ if(typeof IMG_MAP!=='undefined'){ for(var k2 in IMG_MAP) delete IMG_MAP[k2]; } }catch(e){}
-  try{ if(typeof IMG_BASE!=='undefined'){ IMG_BASE.im=null; } }catch(e){}
-  try{ if(typeof HS_IMG!=='undefined'){ for(var k3 in HS_IMG) delete HS_IMG[k3]; } }catch(e){}
-  try{ if(typeof IMG_CACHE!=='undefined'){ for(var k4 in IMG_CACHE) delete IMG_CACHE[k4]; if(typeof IMG_ORDER!=='undefined') IMG_ORDER.length=0; } }catch(e){}
-  try{ if(typeof NAV_CURRENT!=='undefined' && NAV_CURRENT && NAV_CURRENT!=='battle' && typeof showPage==='function') showPage(NAV_CURRENT); }catch(e){}
-  try{ if(typeof renderRes==='function') renderRes(); }catch(e){}
-  window.__ART_MS = Math.round(performance.now() - t0);
-  window.__ART_N = n;
-  try{
-    var bs = document.getElementById('bootScreen');
-    if(bs){ bs.classList.add('gone'); setTimeout(function(){ try{ bs.remove(); }catch(e){} }, 500); }
-  }catch(e){}
+  /* 收集首屏高频资源：UI / 桌宠 / 头像 / 英雄缩略图；宽幅立绘、地图、塔防与道具仍按需懒载 */
+  function _collectArtSrc(o, out, skip){
+    if(!o) return;
+    for(var k in o){ var v=o[k];
+      if(typeof v==='string'){ if(v && v.indexOf('art/')===0 && out.indexOf(v)<0) out.push(v); }
+      else if(v && typeof v==='object'){ if(!skip || !skip[k]) _collectArtSrc(v,out,skip); }
+    }
+  }
+  var preSrc=[];
+  try{ _collectArtSrc(ART_UI, preSrc, {heroWide:1}); }catch(e){}
+  try{ _collectArtSrc(ART_PET, preSrc); }catch(e){}
+  try{ _collectArtSrc(AV_ART, preSrc); }catch(e){}
+  try{ _collectArtSrc(ART_THUMB, preSrc); }catch(e){}
+
+  var bsBar=document.getElementById('bsBar'), bsPct=document.getElementById('bsPct'), bsTip=document.getElementById('bsTip');
+  function finishBoot(){
+    try{ if(typeof IMG_TOWER!=='undefined'){ for(var k in IMG_TOWER) delete IMG_TOWER[k]; } }catch(e){}
+    try{ if(typeof IMG_TOWER_WALL!=='undefined'){ for(var kw in IMG_TOWER_WALL) delete IMG_TOWER_WALL[kw]; } }catch(e){}
+    try{ if(typeof IMG_MAP!=='undefined'){ for(var k2 in IMG_MAP) delete IMG_MAP[k2]; } }catch(e){}
+    try{ if(typeof IMG_BASE!=='undefined'){ IMG_BASE.im=null; } }catch(e){}
+    try{ if(typeof HS_IMG!=='undefined'){ for(var k3 in HS_IMG) delete HS_IMG[k3]; } }catch(e){}
+    try{ if(typeof IMG_CACHE!=='undefined'){ for(var k4 in IMG_CACHE) delete IMG_CACHE[k4]; if(typeof IMG_ORDER!=='undefined') IMG_ORDER.length=0; } }catch(e){}
+    try{ if(typeof NAV_CURRENT!=='undefined' && NAV_CURRENT && NAV_CURRENT!=='battle' && typeof showPage==='function') showPage(NAV_CURRENT); }catch(e){}
+    try{ if(typeof renderRes==='function') renderRes(); }catch(e){}
+    window.__ART_MS = Math.round(performance.now() - t0);
+    window.__ART_N = n;
+    try{
+      var bs = document.getElementById('bootScreen');
+      if(bs){ bs.classList.add('gone'); setTimeout(function(){ try{ bs.remove(); }catch(e){} }, 500); }
+    }catch(e){}
+  }
+  (function runPreload(){
+    var total=preSrc.length, done=0, i=0, CONC=6;
+    function bump(){
+      done++; var p=total?done/total:1;
+      if(bsBar) bsBar.style.width=Math.round(p*100)+'%';
+      if(bsPct) bsPct.textContent=Math.round(p*100)+'%';
+      if(bsTip) bsTip.textContent = p<0.5?'正在载入界面资源…':'正在准备角色与头像…';
+      next();
+      if(done>=total) finishBoot();
+    }
+    function next(){ if(i>=total) return; var s=preSrc[i++]; var im=new Image(); im.onload=bump; im.onerror=bump; im.src=s; }
+    if(!total){ finishBoot(); return; }
+    for(var c=0;c<CONC;c++) next();
+  })();
 })();
 </script>
 
