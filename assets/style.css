@@ -1867,13 +1867,14 @@ body.land #page_modes.duel-wide > .card{break-inside:avoid}
 #bootScreen .bs-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px}
 #bootScreen .bs-logo-img{width:min(62vw,300px);height:auto;filter:drop-shadow(0 6px 16px rgba(20,30,12,.55))}
 #bootScreen .bs-sub{font-size:12.5px;opacity:.78;letter-spacing:2px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-#bootScreen .bs-run{position:relative;width:168px;height:54px;margin-top:4px}
-#bootScreen .bs-cat{position:absolute;bottom:0;left:0;width:46px;height:46px;display:block;
+#bootScreen .bs-run{position:relative;width:196px;height:50px;margin-top:6px}
+#bootScreen .bs-cat{position:absolute;bottom:0;left:0;width:44px;height:44px;display:block;
   background-size:contain;background-repeat:no-repeat;background-position:center bottom;will-change:transform}
-#bootScreen .bs-cat-b{transform:translateX(26px)}
+#bootScreen .bs-cat-b{transform:translateX(30px)}
 #bootScreen .bs-cat-a{transform:translateX(0)}
-#bootScreen .bs-pct{font-size:22px;font-weight:900;letter-spacing:1px;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.5)}
-#bootScreen .bs-bar{width:168px;height:5px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:10px}
+#bootScreen .bs-bar-row{display:flex;align-items:center;gap:8px;width:196px;margin-top:2px}
+#bootScreen .bs-pct{font-size:12.5px;font-weight:800;letter-spacing:.5px;min-width:36px;text-align:right;opacity:.95;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+#bootScreen .bs-bar{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
 #bootScreen .bs-bar i{display:block;width:0%;height:100%;border-radius:99px;background:linear-gradient(90deg,#E8A33C,#F3D08A);transition:width .18s ease}
 #bootScreen .bs-tip{font-size:11.5px;opacity:.7;margin-top:4px;text-shadow:0 1px 5px rgba(0,0,0,.5)}
 #bootScreen.gone{opacity:0;pointer-events:none}

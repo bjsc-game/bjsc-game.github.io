@@ -1,7 +1,7 @@
 # 命运（学科）与英雄 NetA 对照
 
 > 本轮重构：原 10 个旧命运（情感/理性/记忆/空间/秩序/变幻/生命/逻辑/意志/艺术）废止，改为对应 13 个学科的「命运」；原「光锥」更名「契印」，卡池更名「契印铭刻」，「凝练晶体」更名「契印晶石」。
-> 命运只决定可装备的契印类型，**不参与题目与伤害加成**；伤害仍由八属性（火炎/水冰/自然/机械/天穹/星辰/梦魇/秩序）决定。
+> 命运只决定可装备的契印类型，**不参与题目与伤害加成**；伤害仍由七属性（火炎/水冰/自然/机械/天穹/梦魇/雷电）决定，UR 英雄多为双属性（主+副），克制参照《洛克王国·世界》双属性取最优。旧星辰/秩序属性已废止，仅作旧档兜底。
 
 ## 一、13 科命运定义
 
@@ -28,8 +28,8 @@
 | 英雄 | id | 原型 NetA | 命运 |
 | --- | --- | --- | --- |
 | 折枝 | zhezhi | 李清照（宋代女词人，桃花诗行） | 言筌 |
-| 诗仙·李白 | libai | 李白（诗仙，《将进酒》） | 言筌 |
-| 高斯 | archimedes | 阿基米德（「支点撬动世界」）+ 高斯（显示名/数学家） | 推演 |
+| 李白 | libai | 李白（诗仙，《将进酒》） | 言筌 |
+| 阿基米德 | archimedes | 阿基米德（「支点撬动世界」）+ 高斯（数学家，旧显示名） | 推演 |
 | 祖冲之 | zuchongzhi | 祖冲之（割圆、圆周率） | 推演 |
 | 希帕蒂娅 | hypatia | 希帕蒂娅（古希腊数学家，圆锥曲线） | 推演 |
 | 帕斯卡 | pascal | 布莱士·帕斯卡（压强） | 格物 |
@@ -66,7 +66,7 @@
 
 | 英雄 | id | 疑似原型 | 当前命运 | 说明 |
 | --- | --- | --- | --- | --- |
-| 冰雪女皇 | xuenv | 冰雪女王（Elsa / 安徒生白雪皇后） | 生息 | 域外童话色彩，亦可归「诵译」 |
+| 凯瑟琳（冰之女皇） | xuenv | 冰雪女王（Elsa / 安徒生白雪皇后） | 生息 | 域外童话色彩，亦可归「诵译」 |
 | 蜡翼 | layi | 伊卡洛斯（蜡翼、「近日」） | 绘真 | 与 icarus 同原型，亦可归「经纬」 |
 | 雷鸣骑士 | leiming | 疑似雷神索尔（雷霆+长枪） | 意志 | 也可能为原创雷霆骑士 |
 | 赤霄 | chixiao | 赤霄剑（汉高祖斩蛇剑） | 意志 | 以古剑为原型的武者 |
@@ -87,7 +87,7 @@
 炼金师（alchemist）、炽热（scorching）、灰烬（ash）、药理师（yaolishi）、魔药师（moyaoshi）
 
 ### 生息
-美人鱼（mermaid）、独角兽（unicorn）、小仙子（fairy）、夜未眠（nightwake）、木蘅（muheng）、吹泡人（chuipaoren）、盆景师（penjingshi）、海望（haiwang）、瑞宝（ruibao）、翠风游侠（cuifeng）、治愈师（zhiyu）
+美人鱼（mermaid）、独角兽（unicorn）、小仙子（fairy）、夜未眠（nightwake）、木蘅（muheng）、波普（吹泡人）（chuipaoren）、盆景师（penjingshi）、海望（haiwang）、瑞宝（ruibao）、翠风游侠（cuifeng）、治愈师（zhiyu）
 
 ### 道法
 牧师（missionary）、国王（king）、审判官（inquisitor）、秘术师（mystic）、圣痕骑士（shenghen）、操梦师（caomengshi）、星骑士（starknight）
@@ -96,7 +96,7 @@
 拾遗人（shiyiren）、遗迹巡矢（relic）、拓印家（tuoyinjia）、笔录者（biluzhe）
 
 ### 经纬
-风语者（windwhisperer）、陨星（meteor）、航海士（navigator）、观星学徒（guanxing）、量天（liangtian）、达古琉璐（dagululu）、星斗（xingdou，北斗射手）
+风语者（windwhisperer）、陨星（meteor）、航海士（navigator）、占星学徒（guanxing）、量天（liangtian）、达古琉璐（dagululu）、星斗（xingdou，北斗射手）
 
 ### 意志
 神射手（archer）、轰炸狂（bomber）、西部牛仔（cowboy）、夜明（swordsman，居合剑士）、驭鹰人（falconer）、暗夜游侠（ranger）、坚垒（bulwark）、领跑员（lingpaoyuan）
@@ -105,10 +105,10 @@
 北境铃音（bell）、双声（shuangsheng）、节拍（jiepai）
 
 ### 绘真
-魔术师（magician）、戏命师·妄（wan）、墨染（heiran）、卢米埃尔（lumiere，电影发明人）、帕拉莎（palasha，亡灵芭蕾）、白鹤（baihe）、默（mo）、剪影人（jianyingren）、小裁缝（xiaocaifeng）、火漆师（huoqishi）、灯语者（dengyuzhe）、偶像少女（huayin）、魔法少女（magicalgirl）、狂言师（kyogenshi）、束缚者（binder）
+魔术师（magician）、妄（wan）、墨染（heiran）、卢米埃尔（lumiere，电影发明人）、帕拉莎（palasha，亡灵芭蕾）、白鹤（baihe）、默（mo）、剪影人（jianyingren）、小裁缝（xiaocaifeng）、火漆师（huoqishi）、灯语者（dengyuzhe）、偶像少女（huayin）、魔法少女（magicalgirl）、狂言师（kyogenshi）、束缚者（binder）
 
 ### 构序
-合金机甲（mecha）、小掌柜（shopkeeper）、差分机（fengine）、筑桩师（pile）、铁锈少女（tiexiu）、逐时客（zhushike）、停驻者（tingzhuzhe）、修补匠（xiubujiang）、钟表匠（zhongbiaojiang）、铸神匠（zhushenjiang）、赛博少女（cybergirl）、维修学徒（weixiu）
+合金机甲（mecha）、小掌柜（shopkeeper）、差分机（fengine）、筑桩师（pile）、铁锈少女（tiexiu）、逐时者（zhushike）、停驻者（tingzhuzhe）、修补匠（xiubujiang）、钟表匠（zhongbiaojiang）、铸神匠（zhushenjiang）、赛博少女（cybergirl）、维修学徒（weixiu）
 
 ## 五、契印（原光锥）配套改动
 
