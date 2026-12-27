@@ -6411,6 +6411,19 @@ document.addEventListener('click', e=>{
 });
 
 /* ---------- 页面：首页 ---------- */
+/* 首页左中立绘：取当前出战编队首位已拥有的英雄（优先宽版立绘） */
+function homeHeroArt(){
+  try{
+    const ids = Array.isArray(D.team) ? D.team : [];
+    const id = ids.find(x=>HERO_MAP[x] && (D.heroes||[]).includes(x));
+    if(id && HERO_MAP[id]){
+      const h = HERO_MAP[id];
+      const src = heroArtSrc(h) || heroThumbSrc(h) || (ART_UI.heroWide && ART_UI.heroWide[id]) || '';
+      if(src) return {src, name:h.name||''};
+    }
+  }catch(e){}
+  return null;
+}
 PAGES.home = function(){
   try{ settlePickRepair(); }catch(e){}
   try{ classHeroPatch(); }catch(e){}
@@ -6435,7 +6448,9 @@ PAGES.home = function(){
     ['tier','📖','攻略排行','英雄强度榜 · 强队排行榜','gold','wide'],
   ];
   const mainTiles = tiles.filter(t=>t[0]!=='quests');
+  const hha = homeHeroArt();
   pg.innerHTML = `
+  <div class="home-heroart" aria-hidden="true">${hha?`<img class="hha-img" src="${hha.src}" alt="${hha.name}">`:''}</div>
   <div class="home-shell">
     <div class="home-user">
       <div class="acct-ava">${avatarHTML(46)}</div>
@@ -16114,7 +16129,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '2';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '3';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;

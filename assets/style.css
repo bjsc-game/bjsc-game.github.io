@@ -426,7 +426,17 @@ h2{font-size:17px}
 .acct-go:active{transform:scale(.94)}
 
 /* 首页：左右分栏（左系统键 / 右主功能） */
-.home-shell{display:flex;flex-direction:column;gap:12px;width:100%;min-height:100%}
+#page_home{position:relative}
+.home-heroart{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.home-heroart .hha-img{position:absolute;left:0;bottom:0;height:100%;max-width:46%;object-fit:contain;object-position:left bottom;
+  -webkit-mask-image:linear-gradient(to right,#000 50%,transparent 96%),linear-gradient(to top,transparent 0,#000 12%,#000 88%,transparent 100%);
+  mask-image:linear-gradient(to right,#000 50%,transparent 96%),linear-gradient(to top,transparent 0,#000 12%,#000 88%,transparent 100%);
+  -webkit-mask-composite:source-in;mask-composite:intersect;
+  filter:drop-shadow(0 12px 20px rgba(40,60,30,.25))}
+@media (max-width:620px){
+  .home-heroart .hha-img{max-width:34%;opacity:.5}
+}
+.home-shell{display:flex;flex-direction:column;gap:12px;width:100%;min-height:100%;position:relative;z-index:1}
 .home-user{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.95);border:2px solid #fff;border-radius:22px;padding:10px 12px;box-shadow:0 10px 22px rgba(90,70,40,.16)}
 .home-user .hu-meta{flex:1;min-width:0}
 .home-body{display:flex;gap:12px;flex:1;align-items:flex-start;width:100%}
