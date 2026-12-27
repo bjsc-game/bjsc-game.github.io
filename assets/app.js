@@ -308,7 +308,7 @@ const ITEMS=[
  {id:'05',key:'iron', name:'铁矿', kind:'材料', desc:'突破 1~2 阶用。'},
  {id:'06',key:'copper',name:'铜矿',kind:'材料', desc:'突破 3~4 阶用。'},
  {id:'07',key:'mithril',name:'秘银矿',kind:'材料',desc:'突破 5 阶（满阶）用。'},
- {id:'08',key:'scroll',name:'经验卷轴',kind:'材料',desc:'英雄升级用，每升 1 级吃 1 张；主要来自知识点关和推层。'},
+ {id:'08',key:'scroll',name:'经验卷轴',kind:'材料',desc:'英雄升级用，每升 1 级吃 1 张；主要来自素材关和推层。'},
  {id:'09',key:'beer', name:'啤酒', kind:'道具', desc:'普通池用：单抽 1 瓶，十连 9 瓶。'},
  {id:'10',key:'wine', name:'红酒', kind:'道具', desc:'限定池用：单抽 1 瓶，十连 9 瓶。'},
  {id:'12',key:'cryE', name:'情感结晶',kind:'材料',emoji:'💗',desc:'旧版情感阵营突破材料（已下架，仅作旧存档兼容）。'},
@@ -481,7 +481,7 @@ function heroLvUp(id){
   const h = HERO_MAP[id]; const lv = heroLvOf(h);
   if(lv >= HERO_LV_MAX){ toast('已经 100 级（满级）'); return false; }
   if(heroLvNeedBreak(h)){ toast(`到 ${LV_BREAK_AT[heroLvBreakOf(h)]} 级了，先做突破才能继续升`); return false; }
-  if(matHave('scroll') < 1){ toast('经验卷轴不够：素材关的知识点关、推层胜利、错题整理都会给，商城也能买'); return false; }
+  if(matHave('scroll') < 1){ toast('经验卷轴不够：素材关、推层胜利、错题整理都会给，商城也能买'); return false; }
   matAdd('scroll', -1);   // 历练升级只吃经验卷轴
   heroLvMap()[id] = lv + 1;
   writeSaveData(currentSaveId(), D);
@@ -4868,7 +4868,7 @@ const TASK_DAILY = [
   {id:'d0', nm:'今天登录一次',   tip:'打开游戏就算，顺手把补给领了',   trk:'login',      need:1,  act:10, rw:{gem:20}},
   {id:'d1', nm:'打 1 局推层',   tip:'一局 18 体力，教学层免费',        trk:'battleDay',  need:1,  act:15, rw:{tea:1, gem:30}},
   {id:'d2', nm:'今天答对 20 题', tip:'推层里答题，错题会收进错题整理',   trk:'correctDay', need:20, act:20, rw:{scroll:3, gem:30}},
-  {id:'d3', nm:'素材关 1 次',   tip:'知识点、诗词成语、口算、单词斩都算',  trk:'playDay',    need:1,  act:15, rw:{scroll:3}},
+  {id:'d3', nm:'素材关 1 次',   tip:'口算冲刺、单词斩都算',  trk:'playDay',    need:1,  act:15, rw:{scroll:3}},
   {id:'d4', nm:'整理 1 道错题', tip:'错题整理 → 听讲解',               trk:'wrongDay',   need:1,  act:10, rw:{wood:10, gem:20}},
   {id:'d5', nm:'造 3 座机关塔', tip:'战斗里点空石台建造',               trk:'buildDay',   need:3,  act:15, rw:{gem:30}},
   {id:'d6', nm:'家园收一次作物', tip:'家园 → 田地/动物栏，成熟了点收获',   trk:'harvestDay', need:1,  act:15, rw:{feed:2, gem:20}},
@@ -12810,7 +12810,6 @@ function renderModes(){
   }
 
   const _pgm = document.getElementById('page_modes');
-  if(_pgm) _pgm.classList.toggle('duel-wide', MODE_TAB==='rogue' && FUN_TAB==='duel');
   if(_pgm) _pgm.classList.toggle('learn-grid', MODE_TAB==='learn');
   document.getElementById('page_modes').innerHTML = `
   <div class="card learnprog">
@@ -12832,7 +12831,6 @@ function renderModes(){
     openPlayMode(k);
   });
   document.querySelectorAll('[data-sweep]').forEach(b=>b.onclick=()=>sweepStage(b.dataset.sweep));
-  if(MODE_TAB === 'rogue') funBind();
   const gs = document.getElementById('goStage');
   if(gs) gs.onclick = ()=>{ if(isAdultMode()) go('team'); else go('setup'); };
   const rgs = document.getElementById('rgStartBtn');
@@ -12874,38 +12872,6 @@ const WORDS = [
   ['big','大的'],['small','小的'],['long','长的'],['short','短的'],['hot','热的'],['cold','冷的'],
   ['book','书'],['pencil','铅笔'],['ruler','尺子'],['eraser','橡皮'],['bag','书包'],
   ['window','窗户'],['door','门'],['table','桌子'],['chair','椅子'],['family','家庭'],
-];
-const KNOW = [
-  ['数学','三角形内角和','任意一个三角形的三个内角加起来都是 180°。知道了两个角，第三个角用 180° 减掉就行。'],
-  ['数学','面积单位换算','1 平方米 = 100 平方分米 = 10000 平方厘米；1 公顷 = 10000 平方米。'],
-  ['数学','0 是什么数','0 既不是正数也不是负数，它是正数和负数的分界点。'],
-  ['数学','圆周率','圆周长 ÷ 直径 = π ≈ 3.14。所以圆周长 = πd，圆面积 = πr²。'],
-  ['数学','负数比大小','负数比大小看绝对值：绝对值大的反而小。所以 -19℃ 比 -8℃ 更冷。'],
-  ['数学','除法与倒数','除以一个数，等于乘这个数的倒数。所以 ÷ 3/4 就是 × 4/3。'],
-  ['数学','长方形周长面积','长方形：周长 = (长 + 宽) × 2，面积 = 长 × 宽；正方形：周长 = 边长 × 4，面积 = 边长 × 边长。'],
-  ['数学','单位换算口诀','1 千米 = 1000 米，1 吨 = 1000 千克，1 时 = 60 分，1 分 = 60 秒。'],
-  ['语文','的地得怎么用','定语后面用"的"（红红的花），状语后面用"地"（飞快地跑），补语前面用"得"（跑得飞快）。'],
-  ['语文','比喻句三要素','比喻句要有本体、喻词、喻体，比如"月亮像一只小船"。'],
-  ['语文','反问改陈述','反问句改陈述句：去掉"难道、怎么"这类词，把问号改成句号，意思不变、语气变平。'],
-  ['语文','易错字','"再接再厉"不是"再接再励"；"迫不及待"不是"迫不急待"；"一如既往"不是"一如继往"。'],
-  ['语文','古诗常识','《静夜思》《望庐山瀑布》作者是李白；《春晓》作者是孟浩然；《咏柳》作者是贺知章。'],
-  ['语文','成语出处','"守株待兔"出自《韩非子》，"drawing snake"的故事告诉我们做事不要多此一举（画蛇添足）。'],
-  ['英语','第三人称单数','一般现在时里，he / she / it 后面的动词要加 s 或 es：He likes apples. She goes to school.'],
-  ['英语','be 动词搭配','I 用 am，he / she / it 用 is，you / we / they 用 are。'],
-  ['英语','名词复数','一般加 s；以 s、x、ch、sh 结尾加 es（bus→buses, box→boxes）；辅音字母 + y 变 y 为 i 加 es（baby→babies）。'],
-  ['英语','a 还是 an','看后面单词的第一个音素：辅音音素前用 a，元音音素前用 an。an apple，an hour，a university。'],
-  ['英语','形容词位置','形容词放在名词前面：a red apple，two big dogs。'],
-  ['科学','水的三态','标准大气压下，水 0℃ 结冰、100℃ 沸腾；水蒸气遇冷凝结成小水珠。'],
-  ['科学','光的传播','光在同种均匀介质里沿直线传播，所以有影子、有小孔成像。'],
-  ['科学','光合作用','植物在光照下，用二氧化碳和水制造养料，同时放出氧气。'],
-  ['科学','昼夜交替','地球自转一周约 24 小时，向着太阳的一面是白天，背着太阳的一面是黑夜。'],
-  ['科学','月相变化','月相从新月到满月再回到新月，一个周期约 29.5 天。'],
-  ['科学','声音的传播','声音靠介质传播，真空不能传声；声音在固体中传得最快。'],
-  ['科学','人体之最','人体最大的器官是皮肤，最长的骨头是大腿骨（股骨）。'],
-  ['常识','长城','长城始建于春秋战国时期，秦朝把各国的城墙连起来，才有了"万里长城"。'],
-  ['常识','一年有多少天','平年 365 天，闰年 366 天；能被 4 整除的年份一般是闰年，整百年要能被 400 整除。'],
-  ['常识','中国之最','长江是我国最长的河流，黄河是含沙量最大的河流，珠穆朗玛峰是世界最高峰。'],
-  ['常识','太阳系','太阳系有八大行星，从近到远是：水星、金星、地球、火星、木星、土星、天王星、海王星。'],
 ];
 const PLAY_TIMES = 2;               // 每关每天可玩 2 次
 /* 轻松学：两关（口算冲刺 / 单词斩），口算产经验卷轴，单词斩产万象结晶。
@@ -12985,7 +12951,7 @@ function sweepStage(k){
     if(pv && pv.classList.contains('active')) renderPlayView(); else if(typeof renderModes==='function') renderModes();
   };
 }
-let PLAY_VIEW = 'menu', MATCH = null, CARDS = null, MATH = null, POEM = null;
+let PLAY_VIEW = 'menu', MATCH = null, MATH = null;
 
 function playCountInit(){ const o = {}; PLAY_STAGES.forEach(s=>{ o[s.k] = 0; }); return o; }
 function playDayCheck(){
@@ -13034,8 +13000,6 @@ function renderPlayView(){
   if(!host) return;
   playDayCheck();
   if(PLAY_VIEW==='match') return renderMatch();
-  if(PLAY_VIEW==='cards') return renderCards();
-  if(PLAY_VIEW==='poem') return renderPoem();
   if(PLAY_VIEW==='math') return renderMath();
   host.innerHTML = `
   <div class="card">
@@ -13064,8 +13028,6 @@ function startGameByStage(k){
   if(!staminaSpend(STAMINA_COST.play, st.nm)) return;
   PLAY_STAGE = st.k;
   if(st.game==='match') startMatch();
-  else if(st.game==='cards') startCards();
-  else if(st.game==='poem') startPoem();
   else startMath();
 }
 function startMatch(){
@@ -13129,47 +13091,6 @@ function matchFinish(){
   }, 260);
 }
 
-/* —— 知识点翻牌 —— */
-function startCards(){
-  const pool = shuffleArr(KNOW).slice(0,6).map((k,i)=>({subj:k[0], title:k[1], body:k[2], open:false}));
-  CARDS = {list: pool, opened:0, used:false};
-  PLAY_VIEW='cards'; renderCards();
-}
-function renderCards(){
-  const host = document.getElementById('page_play');
-  const c = CARDS; const ST = playStage(PLAY_STAGE);
-  host.innerHTML = `
-  <div class="card">
-    <div style="font-weight:800;font-size:16px">${ST.nm} · 知识点翻牌</div>
-    <div class="small mt8">一张一张翻开看，看完 6 张就记住了。翻牌不考核、不限时，随便看。</div>
-    <div class="small mt8" style="color:#8b8069">已翻 ${c.opened}/6 · 过关给 ${playRewardTxt(PLAY_STAGE)}</div>
-  </div>
-  ${c.list.map((k,i)=>`<div class="card mt8" data-kc="${i}" style="cursor:pointer;border:2px solid ${k.open?'#e7dcc6':'#efe6d3'}">
-      ${k.open
-        ? `<div class="small" style="color:#a89b84">${k.subj}</div><div style="font-weight:800;margin:4px 0 6px">${k.title}</div><div style="font-size:14px;line-height:1.6">${k.body}</div>`
-        : `<div class="row" style="justify-content:space-between;align-items:center"><span class="small" style="color:#a89b84">${k.subj}</span><span style="font-weight:800">点开看这条知识 →</span></div>`}
-    </div>`).join('')}
-  <div id="cardsFoot" class="mt8">
-    <button class="btn secondary" style="width:100%" id="cBack">← 回轻松学</button>
-  </div>`;
-  host.querySelectorAll('[data-kc]').forEach(d=>d.onclick=()=>{
-    const k = c.list[Number(d.dataset.kc)];
-    if(!k.open){ k.open = true; c.opened++; renderCards(); if(c.opened>=6) cardsFinish(); }
-  });
-  const cb = document.getElementById('cBack');
-  if(cb) cb.onclick = ()=>{ PLAY_VIEW='menu'; renderPlayView(); };
-}
-function cardsFinish(){
-  const c = CARDS; if(c.used) return; c.used = true;
-  playUse(PLAY_STAGE);
-  const txt = playGrant(PLAY_STAGE);
-  setTimeout(()=>{
-    modal(`<h2>都看完了</h2><div class="card mt8 small"><p>6 条知识点已经翻完，下次遇到就是送分题。</p><p>获得素材：<b>${txt}</b></p></div>
-    <div class="row mt16"><button class="btn secondary" style="flex:1" id="pcAgain">再看一组</button><button class="btn" style="flex:1" id="pcBack">回轻松学</button></div>`);
-    document.getElementById('pcAgain').onclick = ()=>{ closeModal(); if(playLeft(PLAY_STAGE)>0) startGameByStage(PLAY_STAGE); else { PLAY_VIEW='menu'; renderPlayView(); toast('这一关今天的次数用完了'); } };
-    document.getElementById('pcBack').onclick = ()=>{ closeModal(); PLAY_VIEW='menu'; renderPlayView(); };
-  }, 300);
-}
 
 /* —— 口算冲刺 —— */
 function genMathQ(){
@@ -13271,120 +13192,6 @@ function mathFinish(){
   document.getElementById('pmHome').onclick = ()=>{ PLAY_VIEW='menu'; renderPlayView(); };
 }
 
-/* —— 诗词成语（语文 → 情感结晶） —— */
-const POEM_PAIRS = [
-  ['床前明月光','疑是地上霜'],['举头望明月','低头思故乡'],['白日依山尽','黄河入海流'],
-  ['欲穷千里目','更上一层楼'],['春眠不觉晓','处处闻啼鸟'],['夜来风雨声','花落知多少'],
-  ['锄禾日当午','汗滴禾下土'],['谁知盘中餐','粒粒皆辛苦'],['碧玉妆成一树高','万条垂下绿丝绦'],
-  ['不知细叶谁裁出','二月春风似剪刀'],['两个黄鹂鸣翠柳','一行白鹭上青天'],['窗含西岭千秋雪','门泊东吴万里船'],
-  ['迟日江山丽','春风花草香'],['泥融飞燕子','沙暖睡鸳鸯'],['千山鸟飞绝','万径人踪灭'],
-  ['孤舟蓑笠翁','独钓寒江雪'],['离离原上草','一岁一枯荣'],['野火烧不尽','春风吹又生'],
-  ['好雨知时节','当春乃发生'],['随风潜入夜','润物细无声'],['独在异乡为异客','每逢佳节倍思亲'],
-  ['遥知兄弟登高处','遍插茱萸少一人'],['日照香炉生紫烟','遥看瀑布挂前川'],['飞流直下三千尺','疑是银河落九天'],
-  ['停车坐爱枫林晚','霜叶红于二月花'],['远上寒山石径斜','白云生处有人家'],['月落乌啼霜满天','江枫渔火对愁眠'],
-  ['故人西辞黄鹤楼','烟花三月下扬州'],['孤帆远影碧空尽','唯见长江天际流'],['横看成岭侧成峰','远近高低各不同'],
-  ['不识庐山真面目','只缘身在此山中'],['天门中断楚江开','碧水东流至此回'],['两岸青山相对出','孤帆一片日边来'],
-];
-const IDIOM_WORDS = ['守株待兔','画蛇添足','亡羊补牢','掩耳盗铃','刻舟求剑','井底之蛙','拔苗助长','一诺千金',
-  '专心致志','再接再厉','迫不及待','一如既往','兴高采烈','目不转睛','聚精会神','全神贯注',
-  '一丝不苟','锲而不舍','孜孜不倦','完璧归赵','负荆请罪','卧薪尝胆','三顾茅庐','草船借箭','望梅止渴',
-  '杯弓蛇影','邯郸学步','南辕北辙','滥竽充数','悬梁刺股','程门立雪','胸有成竹','画龙点睛','朝三暮四'];
-const IDIOM_CLEAN = IDIOM_WORDS.filter(w=>w.length===4);
-function genPoemQ(){
-  if(Math.random() < 0.55){
-    const p = POEM_PAIRS[Math.floor(Math.random()*POEM_PAIRS.length)];
-    const others = POEM_PAIRS.filter(x=>x[1]!==p[1]);
-    const opts = new Set([p[1]]);
-    while(opts.size < 4){ opts.add(others[Math.floor(Math.random()*others.length)][1]); }
-    return {q:`「${p[0]}」的下一句是（　）。`, ans:p[1], opts:shuffleArr([...opts]),
-            why:`「${p[0]}，${p[1]}」，这两句本来就是连在一起的。`};
-  }
-  const w = IDIOM_CLEAN[Math.floor(Math.random()*IDIOM_CLEAN.length)];
-  const i = Math.floor(Math.random()*4);
-  const ans = w[i];
-  const shown = w.slice(0,i)+'□'+w.slice(i+1);
-  const pool = '天地人和心手目口山水风云日月星光明亮正大明';
-  const opts = new Set([ans]);
-  let g=0;
-  while(opts.size<4 && g++<80){
-    const ch = IDIOM_CLEAN[Math.floor(Math.random()*IDIOM_CLEAN.length)][Math.floor(Math.random()*4)];
-    if(ch && ch!==ans) opts.add(ch);
-  }
-  while(opts.size<4){ opts.add(pool[Math.floor(Math.random()*pool.length)]); }
-  return {q:`把成语补完整：${shown}（　）`, ans, opts:shuffleArr([...opts]), why:`完整成语是「${w}」。`};
-}
-function startPoem(){
-  POEM = {left:90, idx:0, total:8, right:0, q:null, ans:null, opts:[], over:false, used:false, tip:false};
-  PLAY_VIEW='poem';
-  nextPoemQ(); renderPoem(); playStopTimer();
-  window.__pt = setInterval(()=>{
-    if(!POEM || POEM.over){ playStopTimer(); return; }
-    if(!document.getElementById('ppWrap')){ playStopTimer(); return; }
-    POEM.left--;
-    const el = document.getElementById('ppTime');
-    if(el) el.textContent = POEM.left;
-    if(POEM.left<=0) poemFinish();
-  }, 1000);
-}
-function nextPoemQ(){ const g = genPoemQ(); POEM.q=g.q; POEM.ans=g.ans; POEM.opts=g.opts; POEM.why=g.why; POEM.idx++; }
-function renderPoem(){
-  const host = document.getElementById('page_play');
-  const m = POEM; if(!m || m.over) return;
-  const ST = playStage('poem');
-  host.innerHTML = `
-  <div id="ppWrap">
-    <div class="card">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <div style="font-weight:800;font-size:16px">🀄 诗词成语 · 情感结晶</div>
-        <div class="small">⏱ <b id="ppTime">${m.left}</b>s</div>
-      </div>
-      <div class="small mt8">第 ${m.idx} 题 / ${m.total} · 已答对 <b>${m.right}</b> 道 · 答对 6 道达标</div>
-      <div class="small mt8" style="color:#8b8069">达标给 ${playRewardTxt('poem')}，全对再加五成</div>
-    </div>
-    <div class="card mt8" style="text-align:center">
-      <div style="font-size:19px;font-weight:800;line-height:1.6;padding:12px 6px">${m.q}</div>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
-      ${m.opts.map(v=>`<button class="btn secondary" data-pp="${v}" style="min-height:52px;font-size:15px;font-weight:700;line-height:1.35;padding:8px 10px">${v}</button>`).join('')}
-    </div>
-  </div>`;
-  host.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{
-    if(!POEM || POEM.over) return;
-    const ok = b.dataset.pp === POEM.ans;
-    const isLast = POEM.idx >= POEM.total;
-    if(ok) POEM.right++;
-    if(!isLast) toast(ok? `答对了 ·${POEM.why}` : `答案是「${POEM.ans}」·${POEM.why}`);
-    if(isLast) return poemFinish();
-    nextPoemQ(); renderPoem();
-  });
-}
-function poemFinish(){
-  const m = POEM; if(!m || m.over) return;
-  m.over = true; playStopTimer();
-  const host = document.getElementById('page_play');
-  const pass = m.right >= 6;
-  let txt = '';
-  if(pass && !m.used){
-    m.used = true; playUse('poem');
-    const g0 = playStage('poem').give;
-    const bonus = Math.ceil((g0.cryE||0) * 0.5);
-    const extra = m.right >= m.total ? {cryE: bonus} : {};
-    txt = playGrant('poem', extra);
-    if(m.right >= m.total) txt += `（全对加奖 +${bonus}）`;
-  }
-  host.innerHTML = `
-  <div class="card">
-    <div style="font-weight:800;font-size:16px">🀄 本轮结果</div>
-    <div class="small mt8">答对 <b>${m.right}</b> / ${m.total} 道 · ${pass? '达标 ✅':'差一点，再练一轮'}</div>
-    ${pass? `<div class="small mt8">获得素材：<b>${txt||'今日奖励已领过'}</b></div>` : `<div class="small mt8" style="color:#8b8069">答对 6 道就有结晶，古诗接句和成语都能练，慢慢来。</div>`}
-  </div>
-  <button class="btn ${playLeft('poem')>0?'orange':'secondary'} mt8" style="width:100%" id="ppRestart">${playLeft('poem')>0? '再来一轮':'今天的次数用完了'}</button>
-  <button class="btn secondary mt8" style="width:100%" id="ppHome">回素材关</button>`;
-  const r = document.getElementById('ppRestart');
-  if(r) r.onclick = ()=>{ if(playLeft('poem')>0) startGameByStage('poem'); };
-  const h = document.getElementById('ppHome');
-  if(h) h.onclick = ()=>{ PLAY_VIEW='menu'; renderPlayView(); };
-}
 /* ---------- 卡池轮播（左右切换 / 圆点 / 滑动） ---------- */
 function poolNav(step){
   const n = window.__poolN||0;
@@ -14282,355 +14089,11 @@ function rogueTeamRow(){
   }).join('')}</div>`;
 }
 
-/* ================= 娱乐中心 · 英雄对战（3v3 简化版，参考七圣召唤） ================= */
-const DUEL_HP = 14, DUEL_AP = 6, DUEL_AP_AI = 5, DUEL_AP_MAX = 10;
-const DUEL_ELEM = {
-  reason:{ icon:'🧠', label:'理性', beat:'emotion' },
-  emotion:{ icon:'❤️', label:'情感', beat:'memory' },
-  memory:{ icon:'🕳️', label:'记忆', beat:'reason' }
-};
-let FUN_TAB = 'pick';
-let DUE = null;
-let DUEL_PICK = [];
-let DUEL_BUSY = false;
-let DUE_Q = null;            // 本回合待答的题
-let DUE_QF = '';             // 答题反馈
-
-function duelStat(h){
-  const st = h.star || 3;
-  return { hp: DUEL_HP, atk: 2 + (st>=5?2:st>=4?1:0), sk: 4 + (st>=5?2:st>=4?1:0) };
-}
-function duelMake(id){
-  const h = HERO_MAP[id]; if(!h) return null;
-  const st = duelStat(h);
-  return { id:h.id, name:h.name, elem:h.element||'reason', star:h.star||3,
-           hp:st.hp, maxHp:st.hp, atk:st.atk, sk:st.sk, cd:0 };
-}
-function duelIcon(h){ return elemIco(h.elem,'ets'); }
-function duelBeats(a,b){ return (DUEL_ELEM[a.elem]||{}).beat === b.elem; }
-function duelArt(id){
-  const h = HERO_MAP[id]; if(!h) return '';
-  return heroArtSrc(h) || heroThumbSrc(h) || '';
-}
-function duelLog(t){
-  if(!DUE) return;
-  DUE.log.push(t);
-  if(DUE.log.length > 4) DUE.log.shift();
-}
-
-/* ---------- 选人 ---------- */
-function duelPickBody(){
-  const own = (D.heroes||[]).filter(id=>HERO_MAP[id]);
-  const pool = own.length >= 3 ? own : ['detective','archer','alchemist'];
-  const picked = DUEL_PICK.filter(id=>pool.includes(id));
-  DUEL_PICK = picked;
-  const enough = picked.length === 3;
-  const card = id => {
-    const h = HERO_MAP[id];
-    const on = picked.includes(id);
-    return `<button class="duel-pick-card ${on?'on':''}" data-pick="${id}">
-      <img src="${heroThumbSrc(h)}" alt="${h.name}">
-      <div class="dpc-n">${on?(picked.indexOf(id)+1)+'. ':''}${h.name}</div>
-      <div class="dpc-e">${duelIcon(h)} ${RARITY_OF(h)}</div>
-    </button>`;
-  };
-  return `<div class="duel-wrap">
-  <div class="card">
-    <div style="font-weight:900;font-size:16px">🃏 英雄对战 · 3 对 3</div>
-    <div class="small mt8" style="line-height:1.75">带 <b>3 名英雄</b>上场，一个个打；<b>🧠理性 克 ❤️情感 克 🕳️记忆 克 🧠理性</b>，克制关系伤害 +2。每个英雄 14 点血，血打完换下一个，谁先打光对方 3 个谁赢。</div>
-    <div class="small mt8" style="color:#8b8069">纯娱乐：不耗体力，不产点券/材料，只记胜负场次。</div>
-  </div>
-  <div class="card mt8">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <div style="font-weight:800;font-size:14px">选 3 个英雄出场</div>
-      <div class="small" style="color:#8b8069">已选 ${picked.length}/3</div>
-    </div>
-    <div class="duel-pick-grid mt8">${pool.map(card).join('')}</div>
-  </div>
-  <button class="btn orange mt8 ${enough?'':'dimm'}" style="width:100%" id="duelStart" ${enough?'':'disabled'}>${enough?'开始对战':'再选 '+(3-picked.length)+' 个'}</button>
-  <button class="btn secondary mt8" style="width:100%" id="funBack">← 返回娱乐中心</button>
-  </div>`;
-}
-
-/* ---------- 开局 ---------- */
-function duelStart(){
-  const me = DUEL_PICK.slice(0,3).map(duelMake).filter(Boolean);
-  if(me.length<3){ toast('先选满 3 个英雄'); return; }
-  const used = {}; me.forEach(h=>used[h.id]=1);
-  // 对手按你的强度配：星级差不超过 1，避免新手 R 队撞上 SSR
-  const myAvg = me.reduce((n,h)=>n+(h.star||3),0)/3;
-  let pool = HEROES.filter(h=>!used[h.id] && Math.abs((h.star||3)-myAvg)<=1);
-  if(pool.length<3) pool = HEROES.filter(h=>!used[h.id] && Math.abs((h.star||3)-myAvg)<=2);
-  if(pool.length<3) pool = HEROES.filter(h=>!used[h.id]);
-  const foe = [];
-  while(foe.length<3 && pool.length){
-    const i = Math.floor(Math.random()*pool.length);
-    const fh = duelMake(pool.splice(i,1)[0].id);
-    if(fh){ fh.hp = fh.maxHp = 12; foe.push(fh); }
-  }
-  DUE = { me, foe, mi:0, fi:0, ap:DUEL_AP, turn:'me', over:0, round:1, log:[], fap:DUEL_AP_AI, us:[], fx:null };
-  duelLog('对战开始！你的「'+me[0].name+'」对上了「'+foe[0].name+'」');
-  duelQuiz();
-  renderModes();
-  setTimeout(()=>{ try{ const w=document.querySelector('.duel-wrap'); if(w) w.scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} }, 80);
-}
-
-/* ---------- 伤害 ---------- */
-function duelHit(from, to, base){
-  let dmg = base;
-  let tag = '';
-  if(duelBeats(from,to)){ dmg += 2; tag = '（克制 +2）'; }
-  to.hp = Math.max(0, to.hp - dmg);
-  if(DUE) DUE.fx = { side:(DUE.me && DUE.me.indexOf(to)>=0)?'me':'foe', dmg:dmg, crit:!!tag, ts:Date.now() };
-  duelLog(`${from.name} → ${to.name} 造成 ${dmg} 点${tag}`);
-  return to.hp <= 0;
-}
-function duelCheckDown(side){
-  const arr = side==='me' ? DUE.me : DUE.foe;
-  const idx = side==='me' ? DUE.mi : DUE.fi;
-  if(arr[idx].hp > 0) return false;
-  duelLog(`${arr[idx].name} 倒下了`);
-  const alive = arr.findIndex(h=>h.hp>0);
-  if(alive < 0){
-    DUE.over = side==='me' ? 2 : 1;
-    if(DUE.over===1){ D.duelWin = (D.duelWin||0)+1; }
-    else { D.duelLose = (D.duelLose||0)+1; }
-    try{ writeSaveData(currentSaveId(), D); }catch(e){}
-    duelLog(DUE.over===1 ? '你赢了！' : '你输了，再来一局');
-    return true;
-  }
-  if(side==='me') DUE.mi = alive; else DUE.fi = alive;
-  return true;
-}
-
-/* ---------- 玩家行动 ---------- */
-function duelAct(kind, arg){
-  if(!DUE || DUE.over || DUE.turn!=='me' || DUEL_BUSY) return;
-  if(DUE_Q){ toast('先把题答了'); return; }
-  const me = DUE.me[DUE.mi], foe = DUE.foe[DUE.fi];
-  if(kind==='atk'){
-    if(DUE.ap < 1){ toast('行动点不够了，结束回合'); return; }
-    DUE.ap -= 1;
-    duelHit(me, foe, me.atk);
-    duelCheckDown('foe');
-  } else if(kind==='sk'){
-    if(DUE.ap < 3){ toast('战技要 3 点行动点'); return; }
-    if(me.cd > 0){ toast('战技还在冷却（还要 '+me.cd+' 回合）'); return; }
-    DUE.ap -= 3; me.cd = 2;
-    duelHit(me, foe, me.sk);
-    duelCheckDown('foe');
-  } else if(kind==='switch'){
-    const i = +arg;
-    if(i === DUE.mi) return;
-    if(DUE.me[i].hp <= 0){ toast('这位已经倒下了'); return; }
-    if(DUE.ap < 1){ toast('换人要 1 点行动点'); return; }
-    DUE.ap -= 1; DUE.mi = i;
-    duelLog(`换成「${DUE.me[i].name}」上场`);
-  }
-  renderModes();
-}
-
-/* ---------- 回合切换 ---------- */
-function duelEndTurn(){
-  if(!DUE || DUE.over || DUE.turn!=='me' || DUEL_BUSY) return;
-  if(DUE_Q){ toast('先把题答了'); return; }
-  DUE.me.forEach(h=>{ if(h.cd>0) h.cd--; });
-  DUE.turn = 'foe';
-  DUE.fap = DUEL_AP_AI;
-  DUEL_BUSY = true;
-  renderModes();
-  duelAiStep();
-}
-function duelAiStep(){
-  if(!DUE || DUE.over){ DUEL_BUSY = false; return; }
-  const foe = DUE.foe[DUE.fi], me = DUE.me[DUE.mi];
-  let did = false;
-  if(DUE.fap >= 3 && foe.cd <= 0 && Math.random() < 0.45){ DUE.fap -= 3; foe.cd = 2; duelHit(foe, me, foe.sk); did = true; }
-  else if(DUE.fap >= 1){ DUE.fap -= 1; duelHit(foe, me, foe.atk); did = true; }
-  if(did){
-    duelCheckDown('me');
-    renderModes();
-    if(DUE.over){ DUEL_BUSY = false; renderModes(); return; }
-  }
-  if(DUE.fap > 0 && did){
-    setTimeout(duelAiStep, 560);
-  } else {
-    setTimeout(()=>{
-      if(!DUE || DUE.over){ DUEL_BUSY = false; return; }
-      DUE.foe.forEach(h=>{ if(h.cd>0) h.cd--; });
-      DUE.turn = 'me'; DUE.ap = DUEL_AP; DUE.round++;
-      duelQuiz();
-      DUEL_BUSY = false;
-      renderModes();
-    }, 430);
-  }
-}
-
-/* ---------- 棋盘 ---------- */
-function duelChip(h, i, side){
-  const cur = side==='me' ? DUE.mi : DUE.fi;
-  const dead = h.hp <= 0;
-  const p = Math.round(h.hp/h.maxHp*100);
-  return `<button class="duel-chip ${i===cur?'on':''} ${dead?'dead':''}" ${side==='me'?`data-sw="${i}"`:''}>
-    <img class="dc-img" src="${heroThumbSrc(HERO_MAP[h.id])}" alt="${h.name}">
-    <div class="dc-hp"><i style="width:${p}%"></i></div>
-    <div class="dc-n">${h.name}</div>
-  </button>`;
-}
-function duelSide(h, side){
-  const cls = side==='me' ? 'me' : 'foe';
-  const cdTxt = h.cd>0 ? `<span class="ds-cd">战技冷却 ${h.cd}</span>` : '';
-  const p = Math.round(h.hp/h.maxHp*100);
-  const fx = (DUE && DUE.fx && DUE.fx.side===side && (Date.now()-DUE.fx.ts) < 1300)
-    ? `<b class="ds-dmg">-${DUE.fx.dmg}${DUE.fx.crit?' 克制!':''}</b>` : '';
-  return `<div class="duel-side ${cls}">
-    <img class="ds-art" src="${duelArt(h.id)}" alt="${h.name}">
-    <div class="ds-info">
-      <div class="ds-name">${duelIcon(h)} ${h.name}${cdTxt}${fx}</div>
-      <div class="ds-hprow"><div class="ds-hpnum">${h.hp}/${h.maxHp}</div><div class="ds-track"><div class="ds-fill ${cls}" style="width:${p}%"></div></div></div>
-    </div>
-  </div>`;
-}
-function duelQuiz(){
-  DUE_Q = null; DUE_QF = '';
-  try{
-    if(!DUE) return;
-    if(!DUE.us) DUE.us = [];
-    let q = null;
-    for(let i=0;i<8;i++){
-      const cand = pickQuestion(D);
-      if(!cand) break;
-      q = cand;
-      const key = String(cand['题干']||'').slice(0,30) + '|' + String(cand['答案']||'');
-      if(DUE.us.indexOf(key) < 0){ DUE.us.push(key); break; }
-    }
-    if(q) DUE_Q = q;
-  }catch(e){}
-}
-function duelQuizPanel(){
-  if(DUE_Q){
-    const q = DUE_Q;
-    const keys = ['A','B','C','D'].filter(k=>q['选项'+k]);
-    return `<div class="dq-box">
-      <div class="dq-tag">📝 先答一道题：答对行动点 +2，答错 -2（错题会自动进错题本）</div>
-      <div class="dq-txt">${escT(q['题干']||'')}</div>
-      <div class="dq-opts">${keys.map(k=>`<button class="dq-opt" data-ans="${k}">${k}. ${escT(q['选项'+k])}</button>`).join('')}</div>
-    </div>`;
-  }
-  if(DUE && DUE.over) return '';
-  return DUE_QF ? `<div class="dq-fb ${DUE_QF.ok?'ok':'no'}">${DUE_QF.t}</div>` : '';
-}
-function duelAnswer(k){
-  if(!DUE || !DUE_Q || DUE.over) return;
-  const q = DUE_Q;
-  const right = (k === q['答案']);
-  if(right){
-    DUE.ap = Math.min(10, DUE.ap + 2);
-    DUE_QF = { ok:1, t:'✅ 答对了！本回合行动点 +2' };
-  } else {
-    DUE.ap = Math.max(2, DUE.ap - 2);
-    try{ pushWrong(q, k); }catch(e){}
-    DUE_QF = { ok:0, t:`❌ 答错了，行动点 -2。正确答案 ${q['答案']}. ${escT(q['选项'+q['答案']]||'')}` };
-  }
-  DUE_Q = null;
-  renderModes();
-}
-function duelBoard(){
-  const me = DUE.me[DUE.mi], foe = DUE.foe[DUE.fi];
-  const over = DUE.over;
-  const win = over===1;
-  const apDots = Array.from({length:DUEL_AP_MAX}, (_,i)=>`<i class="${i<DUE.ap?'on':''}"></i>`).join('');
-  const critA = duelBeats(me, foe);
-  return `<div class="duel-wrap">
-  <div class="duel-head">
-    <button class="duel-quit" id="duelQuit">‹ 退出</button>
-    <div class="duel-round">第 ${DUE.round} 回合 · ${over?'结束':(DUE.turn==='me'?'你的回合':'对手行动中…')}</div>
-  </div>
-  <div class="duel-strip">${DUE.foe.map((h,i)=>duelChip(h,i,'foe')).join('')}</div>
-  <div class="duel-arena">
-    ${duelSide(foe,'foe')}
-    <div class="duel-acts">
-      ${duelQuizPanel()}
-      <div class="duel-ap">${apDots}<span>${DUE.ap} / ${DUEL_AP_MAX}</span></div>
-      <div class="duel-btns">
-        <button class="db" data-duel="atk" ${over||DUE_Q||DUE.turn!=='me'||DUE.ap<1?'disabled':''}>⚔️ 普攻<span>1 点${critA?' · 克制 +2':''}</span></button>
-        <button class="db sk" data-duel="sk" ${over||DUE_Q||DUE.turn!=='me'||me.cd>0||DUE.ap<3?'disabled':''}>${me.cd>0?'战技 冷却 '+me.cd:'✨ 战技'}<span>3 点${critA?' · 克制 +2':''}</span></button>
-        <button class="db end" data-duel="end" ${over||DUE_Q||DUE.turn!=='me'?'disabled':''}>结束回合${(!over&&!DUE_Q&&DUE.turn==='me'&&DUE.ap>0)?`<span>还剩 ${DUE.ap} 点</span>`:''}</button>
-      </div>
-    </div>
-    ${duelSide(me,'me')}
-  </div>
-  <div class="duel-strip mine">${DUE.me.map((h,i)=>duelChip(h,i,'me')).join('')}</div>
-  <div class="duel-hint">点头像换人（1 点） · 血条归零自动换下一个</div>
-  <div class="duel-logbox">${DUE.log.slice(-3).map(t=>`<div>${t}</div>`).join('')}</div>
-  ${over?`<div class="duel-over ${win?'win':''}">
-    <div class="do-t">${win?'🏆 赢了！':'💀 输了'}</div>
-    <div class="do-s">战绩：${D.duelWin||0} 胜 ${D.duelLose||0} 负 · 本局打了 ${DUE.round} 回合</div>
-    <div class="row mt8"><button class="btn secondary" style="flex:1" id="duelAgain">再来一局</button><button class="btn" style="flex:1" id="duelHome">返回</button></div>
-  </div>`:''}
-</div>`;
-}
 
 /* ---------- 娱乐中心 ---------- */
 function funHubBody(){
-  if(FUN_TAB==='rogue'){
-    return `<button class="btn secondary" id="funBack" style="width:100%">‹ 返回娱乐中心</button>` + rogueTabBody();
-  }
-  return `<div class="card">
-    <div style="font-weight:900;font-size:17px">🎮 娱乐模式</div>
-    <div class="small mt8" style="color:#8b8069">纯娱乐：不耗体力、不产材料，随便玩。</div>
-  </div>
-  <div class="fun-two">
-    <button class="fun-card rogue" data-fun="rogue">
-      <div class="fc-ico">🎲</div>
-      <div class="fc-body">
-        <div class="fc-t">乱斗模式</div>
-        <div class="fc-s">模拟抽卡 · 40 层爬塔。每层抽临时英雄，再三选一拿增益。</div>
-        <div class="fc-tag">历史最高 第 ${D.rogueBest||0} 层</div>
-      </div>
-    </button>
-  </div>`;
+  return rogueTabBody();
 }
-function funBind(){
-  const fb = document.getElementById('funBack');
-  if(fb) fb.onclick = ()=>{ FUN_TAB = 'pick'; renderModes(); };
-  document.querySelectorAll('[data-fun]').forEach(b=>b.onclick=()=>{ FUN_TAB = b.dataset.fun; renderModes(); });
-  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
-    const id = b.dataset.pick;
-    const i = DUEL_PICK.indexOf(id);
-    if(i>=0) DUEL_PICK.splice(i,1);
-    else { if(DUEL_PICK.length>=3){ toast('最多 3 个，先点掉一个'); return; } DUEL_PICK.push(id); }
-    renderModes();
-  });
-  const ds = document.getElementById('duelStart');
-  if(ds) ds.onclick = ()=>duelStart();
-  document.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>duelAct('switch', b.dataset.sw));
-  document.querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>duelAnswer(b.dataset.ans));
-  document.querySelectorAll('[data-duel]').forEach(b=>b.onclick=()=>{
-    const k = b.dataset.duel;
-    if(k==='end') duelEndTurn(); else duelAct(k);
-  });
-  const dq = document.getElementById('duelQuit');
-  if(dq) dq.onclick = ()=>{
-    if(DUE && !DUE.over && !dq.dataset.armed){
-      dq.dataset.armed='1'; dq.textContent='再点一次退出';
-      setTimeout(()=>{ if(dq){ dq.removeAttribute('data-armed'); dq.textContent='‹ 退出'; } }, 3000);
-      return;
-    }
-    const mid = DUE && !DUE.over; DUE=null; DUEL_BUSY=false; FUN_TAB='duel'; renderModes();
-    if(mid) toast('退出这一局，本局不算战绩');
-  };
-  const da = document.getElementById('duelAgain');
-  if(da) da.onclick = ()=>duelStart();
-  const dh = document.getElementById('duelHome');
-  if(dh) dh.onclick = ()=>{ DUE=null; FUN_TAB='pick'; renderModes(); };
-}
-function duelBody(){
-  if(!DUE) return duelPickBody();
-  return duelBoard();
-}
-
-/* --- 入口：开始守城 → 🎲 娱乐乱斗 --- */
 function rogueTabBody(){
   const best = D.rogueBest||0, runs = D.rogueRuns||0;
   const cont = rogueOn() && ROGUE.started;
@@ -15026,6 +14489,7 @@ const HS_ART={"wheat":"@@A154@@","wheat_1":"@@A155@@","wheat_2":"@@A156@@","whea
 /* 设计坐标 1280x760，整体按 min 缩放居中；所有交互用 hsPick 反算 */
 const HS_DESIGN = { W: 1280, H: 760 };
 const HS = { raf:null, view:null };
+let HS_AGENT_LAST = null;   // 最近一次桌宠代理结算结果（供 HUD 展示）
 const HS_TW = 168, HS_TH = 88;          // 等距瓦片宽高
 const HS_COLS = 4, HS_ROWS = 4;
 
@@ -15139,6 +14603,7 @@ function hsState(d){
   if(typeof s.coin !== 'number') s.coin = 60;
   if(!s.today || typeof s.today !== 'object') s.today = {};
   if(!s.quest || typeof s.quest !== 'object') s.quest = {};
+  if(!s.agent || typeof s.agent !== 'object') s.agent = { t: Date.now(), wood:0, stone:0, iron:0, scroll:0, feed:0, crops:0, pens:0 };
   hsQuestEnsure(s);
   return s;
 }
@@ -15199,6 +14664,63 @@ function hsToday(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()
 function hsInv(k){ const s=hsState(); return s.inv[k]||0; }
 function hsInvAdd(k,n){ const s=hsState(); s.inv[k]=(s.inv[k]||0)+n; }
 function hsInvTake(k,n){ const s=hsState(); if((s.inv[k]||0)<n) return false; s.inv[k]-=n; if(!s.inv[k]) delete s.inv[k]; return true; }
+
+/* ---------- 桌宠代理家园 ----------
+   饱食充足（≥PET_BUFF_MIN）时，桌宠离线自动代收成熟作物 / 畜产，并按在营规模折算对外材料。
+   代理产出只进背包 / 家园粮仓，不计入每日委托进度（不调 hsTickRev），也不领委托玉币。 */
+function hsAgentOnDuty(){
+  const p = petInit(D);
+  return !!(p.type && p.full >= PET_BUFF_MIN);
+}
+function hsAgentSettle(){
+  const s = hsState();
+  const p = petInit(D);
+  const res = { active:false, hrs:0, got:{}, crops:0, pens:0, msg:'' };
+  if(!p.type){ res.msg='还没领养桌宠，无法代为经营'; return res; }
+  const now = Date.now();
+  const hrs = Math.max(0, Math.min(8, (now - s.agent.t)/3600000));  // 单次结算封顶 8 小时
+  res.hrs = hrs;
+  if(p.full < PET_BUFF_MIN){ res.msg='桌宠没吃饱，先喂饱再让它帮忙经营'; s.agent.t = now; return res; }
+  if(hrs < 0.02){ res.active = true; res.msg='桌宠正在家里看家'; return res; }
+
+  // 1) 代理代收成熟作物 / 畜产（进粮仓，不计委托进度）
+  s.plots.forEach((pl)=>{
+    if(hsPlotReady(pl)){
+      const c=HS_CROPS[pl.c]; const n=c.out+(pl.w?1:0);
+      hsInvAdd(pl.c, n); s.stat.harvest+=n; res.crops++;
+      pl.st=1; pl.c=null; pl.t=0; pl.w=0;
+    }
+  });
+  s.pens.forEach((pen)=>{
+    const a=HS_ANIMALS[pen.a];
+    if(a && hsPenReady(pen)){
+      const n=pen.fed?a.feedOut:1;
+      hsInvAdd(a.prod,n); res.pens++;
+      pen.t=now; pen.fed=0;
+    }
+  });
+
+  // 2) 折算对外材料（按在营地块 / 动物规模加成；不进委托、不领玉币）
+  const fields = s.plots.filter(pl=>pl.st>0).length;
+  const animals = s.pens.filter(pen=>HS_ANIMALS[pen.a]).length;
+  const scale = Math.min(1, (fields+animals)/6);
+  const per = { wood:2, stone:1, iron:0.5, scroll:0.2, feed:1 };
+  Object.keys(per).forEach(k=>{
+    const v = Math.floor(per[k]*hrs*scale);
+    if(v>0){ matAdd(k, v); s.agent[k] = (s.agent[k]||0)+v; res.got[k]=v; }
+  });
+  s.agent.crops += res.crops; s.agent.pens += res.pens;
+
+  // 3) 代理干活消耗饱食
+  p.full = Math.max(0, p.full - hrs*1.5);
+  p.t = now;
+  s.agent.t = now;
+
+  res.active = true;
+  res.msg = `桌宠代管 ${hrs.toFixed(1)} 小时：代收作物 ${res.crops} 批、畜产 ${res.pens} 批`;
+  hsSave();
+  return res;
+}
 
 function hsPlowCostAt(idx){
   const plots = hsState().plots;
@@ -16078,6 +15600,10 @@ function hsRenderHud(){
   const ripe = s.plots.filter(hsPlotReady).length;
   const pens = s.pens.filter(hsPenReady).length;
   const left = hsStealLeft();
+  const onDuty = hsAgentOnDuty();
+  const agentPill = onDuty
+    ? `<div class="hs-pill" title="饱食充足，桌宠会自动代收成熟作物并折算材料">🐾 代理中</div>`
+    : `<div class="hs-pill" title="桌宠吃饱（≥30）后才会代为经营">🐾 代管未开</div>`;
   const hud = document.getElementById('hsHud');
   if(!hud) return;
   hud.innerHTML = `
@@ -16087,6 +15613,7 @@ function hsRenderHud(){
       <div class="hs-pill">可摘 ${ripe}</div>
       <div class="hs-pill">可收 ${pens}</div>
       <div class="hs-pill">偷菜 ${left}/${HS_STEAL_MAX}</div>
+      ${agentPill}
     </div>
     <div class="hs-hud-right">
       <button class="hs-btn ${hsQuestClaimable()?'hot':''}" data-hs="quest">委托${hsQuestClaimable()?(' '+hsQuestClaimable()):''}</button>
@@ -16244,7 +15771,8 @@ function hsOpenPanel(kind, extra){
           </div>
           ${got? '<span class="q-tag">已领</span>' : `<button class="btn sm ${ok?'orange':'ghost'}" data-hsq="${q.id}" ${ok?'':'disabled'}>领取</button>`}
         </div>`;}).join('')}</div>
-      <div class="hs-p-foot small">今日已领 ${doneN}/${qs.length} · 明天 0 点刷新 · 现有的 ${s.coin||0} 玉币</div>`;
+      <div class="hs-p-foot small">今日已领 ${doneN}/${qs.length} · 明天 0 点刷新 · 现有的 ${s.coin||0} 玉币</div>
+      <div class="hs-p-foot small" style="margin-top:6px">🐾 桌宠代管累计：木材 ${s.agent.wood} · 石矿 ${s.agent.stone} · 铁矿 ${s.agent.iron} · 卷轴 ${s.agent.scroll} · 食粮 ${s.agent.feed}（代管不进本委托进度）</div>`;
   } else if(kind==='help'){
     html = `<div class="hs-p-head"><b>家园玩法</b><button class="hs-x" data-hsclose="1">✕</button></div>
       <div class="hs-help">
@@ -16252,6 +15780,7 @@ function hsOpenPanel(kind, extra){
         <p><b>牧场</b>：动物栏养鸡鸭羊牛，它们会在圈里溜达。喂饲料产量翻倍；点动物能摸一摸。</p>
         <p><b>工坊</b>：玉米+白菜配饲料；麦子磨面粉、面粉+蛋烤面包；草莓+南瓜熬果酱；羊毛纺线。做好的东西在「仓库」里卖玉币。</p>
         <p><b>邻居</b>：每天 5 次去邻居家摘熟菜，18% 概率被狗发现。邻居也会来回访，可能留下饲料，也可能顺手摘你一颗。</p>
+        <p><b>🐾 桌宠代管</b>：桌宠吃饱（≥30）时会在家自动代收成熟作物、畜产，并按在营规模折算木材、矿石、经验卷轴和食粮；代管干活会慢慢消耗饱食，饿了就停。<b>代管产出不计入每日委托进度，也不领委托玉币。</b></p>
         <p><b>玉币</b>：收获作物、摘邻居的菜会掉一点；主要靠「委托」每天领。开荒、种子、动物、动物栏都花玉币，不用动你的玉币。</p>
         <p class="small">所有计时都按真实时间走，关掉游戏也在长。</p>
       </div>`;
@@ -16371,6 +15900,18 @@ PAGES.hs = function(){
   const pg = document.getElementById('page_hs');
   const s = hsState();
   hsNeighborBack();
+  const agentRes = hsAgentSettle();
+  HS_AGENT_LAST = agentRes;
+  if(agentRes.active && (agentRes.crops || agentRes.pens || Object.keys(agentRes.got).length)){
+    const g = agentRes.got;
+    const parts = [];
+    if(g.wood) parts.push('木材×'+g.wood);
+    if(g.stone) parts.push('石矿×'+g.stone);
+    if(g.iron) parts.push('铁矿×'+g.iron);
+    if(g.scroll) parts.push('经验卷轴×'+g.scroll);
+    if(g.feed) parts.push('食粮×'+g.feed);
+    toast('🐾 桌宠代管收获：' + (parts.length? parts.join(' · ') : '代收成熟作物'));
+  }
   pg.innerHTML = `
     <div class="hs-wrap" id="hsWrap">
       <canvas id="hsCv"></canvas>
@@ -16399,7 +15940,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '18';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '19';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16819,10 +16360,6 @@ window.RES_VER = '18';   // 资源版本指纹：发版递增，强制破旧缓�
       if(typeof MATH!=='undefined' && MATH && !MATH.over && document.querySelector('[data-pm]')){
         var mb = [].slice.call(document.querySelectorAll('[data-pm]')).filter(function(x){ return String(x.dataset.pm)===String(MATH.ans); })[0];
         if(mb){ mb.click(); return; }
-      }
-      if(typeof POEM!=='undefined' && POEM && !POEM.over && document.querySelector('[data-pp]')){
-        var pb = [].slice.call(document.querySelectorAll('[data-pp]')).filter(function(x){ return String(x.dataset.pp)===String(POEM.ans); })[0];
-        if(pb){ pb.click(); return; }
       }
       if(typeof MATCH!=='undefined' && MATCH && !MATCH.over && document.querySelector('[data-mc]')){
         var cs = MATCH.cards, a1 = -1, a2 = -1;
