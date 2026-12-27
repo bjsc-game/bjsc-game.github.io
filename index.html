@@ -6,19 +6,27 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>边境守城·复刻版</title>
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body>
 <div id="bootScreen">
-  <div class="bs-logo">边境守城</div>
-  <div class="bs-sub">答题守城 · 网页版</div>
-  <div class="bs-pct" id="bsPct">0%</div>
-  <div class="bs-bar"><i id="bsBar"></i></div>
-  <div class="bs-tip" id="bsTip">正在载入资源…</div>
+  <div class="bs-bg" aria-hidden="true"></div>
+  <div class="bs-mask" aria-hidden="true"></div>
+  <div class="bs-inner">
+    <img class="bs-logo-img" src="art/128.webp" alt="边境守城">
+    <div class="bs-sub">答题守城 · 网页版</div>
+    <div class="bs-run" id="bsRun">
+      <span class="bs-cat bs-cat-b" id="bsCatB"></span>
+      <span class="bs-cat bs-cat-a" id="bsCatA"></span>
+    </div>
+    <div class="bs-pct" id="bsPct">0%</div>
+    <div class="bs-bar"><i id="bsBar"></i></div>
+    <div class="bs-tip" id="bsTip">正在载入资源…</div>
+  </div>
 </div>
 <div id="app"></div>
 <div class="modal-mask" id="modalMask"><div class="modal" id="modalBody"></div></div>
 <div id="toast"></div>
-<script src="assets/app.js?v=4"></script>
+<script src="assets/app.js?v=5"></script>
 </body>
 </html>

@@ -6212,7 +6212,16 @@ function petFloatRender(){
   box.className = 'on' + (wasOpen?' open':'');
   box.innerHTML = `
     <div class="pf-wrap">
-      <div class="pf-ava" data-pet-head="1"><img class="pf-head" id="petImg" data-p="${p.type}" src="${ART_PET[p.type]}" alt="${meta.name}"></div>
+      <div class="pf-ava" data-pet-head="1">
+        <div class="pf-head3d" id="petHead3d">
+          <img class="pf-head" id="petImg" data-p="${p.type}" src="${ART_PET[p.type]}" alt="${meta.name}">
+          <div class="pf-eyes" id="petEyes"></div>
+          <span class="pf-hs pf-hs-nose" data-zone="nose"></span>
+          <span class="pf-hs pf-hs-cl" data-zone="cheek-l"></span>
+          <span class="pf-hs pf-hs-cr" data-zone="cheek-r"></span>
+        </div>
+      </div>
+      <div class="pf-anim" id="petAnim"></div>
       <div class="pf-bars" data-pet-head="1">
         <div class="pf-bar full"><i style="width:${Math.round(p.full)}%"></i></div>
         <div class="pf-bar mood"><i style="width:${Math.round(p.mood)}%"></i></div>
@@ -6231,6 +6240,8 @@ function petFloatRender(){
     </div>`;
   box.onmouseenter = ()=>{ if(box.classList.contains('dock-l')||box.classList.contains('dock-r')) box.classList.add('peek'); };
   box.onmouseleave = ()=>{ box.classList.remove('peek'); };
+  const eyesHost=box.querySelector('#petEyes'); const EY=PET_EYES[p.type];
+  if(eyesHost && EY){ eyesHost.innerHTML=EY.eyes.map((e,i)=>`<span class="pf-eye" data-eye="${i}" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%"><span class="pf-iris" style="background:${EY.iris}"></span><span class="pf-pupil"></span><span class="pf-glint"></span></span>`).join(''); }
   petApplyPos();
 }
 
@@ -6272,22 +6283,36 @@ function petFixPop(){
   else { pop.style.top='auto'; pop.style.bottom='calc(100% + 10px)'; }
 }
 let petPress=null;
+const PET_FINE = !!(window.matchMedia && matchMedia('(pointer:fine)').matches);
 document.addEventListener('pointerdown', e=>{
   const head = (e.target && e.target.closest) ? e.target.closest('[data-pet-head]') : null;
   if(!head) return;
   const box=document.getElementById('petFloat'); if(!box) return;
+  const zoneEl = (e.target.closest) ? e.target.closest('[data-zone]') : null;
+  const zone = zoneEl ? zoneEl.dataset.zone : 'nose';
+  // 脸颊两侧：揪脸弹性回弹，不拖动位置
+  if(zone==='cheek-l'||zone==='cheek-r'){
+    petPress={id:e.pointerId, box, pinch:true, zone};
+    box.classList.remove('pinch-l','pinch-r');
+    void box.offsetWidth;
+    box.classList.add(zone==='cheek-l'?'pinch-l':'pinch-r');
+    if(navigator.vibrate) try{ navigator.vibrate(6); }catch(_){}
+    return;
+  }
   const r=box.getBoundingClientRect();
-  petPress={id:e.pointerId, sx:e.clientX, sy:e.clientY, ox:r.left, oy:r.top, box, active:false, moved:false};
+  petPress={id:e.pointerId, sx:e.clientX, sy:e.clientY, ox:r.left, oy:r.top, box, active:false, moved:false, pinch:false};
   petPress.timer=setTimeout(()=>{
     if(!petPress) return;
     petPress.active=true;
     box.classList.add('dragging');
     box.classList.remove('open');
+    resetPetHead();
     if(navigator.vibrate) try{ navigator.vibrate(8); }catch(_){}
   }, 200);
 }, {passive:true});
 document.addEventListener('pointermove', e=>{
   if(!petPress || e.pointerId!==petPress.id) return;
+  if(petPress.pinch) return;
   const dx=e.clientX-petPress.sx, dy=e.clientY-petPress.sy;
   if(!petPress.active){
     if(Math.hypot(dx,dy)>10){ clearTimeout(petPress.timer); petPress=null; }
@@ -6304,6 +6329,10 @@ function petDrop(){
   if(!petPress) return;
   const pr=petPress; petPress=null; clearTimeout(pr.timer);
   const box=pr.box; if(!box) return;
+  if(pr.pinch){
+    setTimeout(()=>{ box.classList.remove('pinch-l','pinch-r'); }, 340);
+    return;
+  }
   box.classList.remove('dragging');
   if(!pr.active) return;
   const w=box.offsetWidth||96, h=box.offsetHeight||132;
@@ -6321,45 +6350,106 @@ function petDrop(){
   petSetPos({x:nx, y:ny, dock});
   window.__petClickBlock=Date.now()+450;
 }
+/* 头部 3D 微转（仅桌面端、展开态），按压拖动时复位 */
+function resetPetHead(){
+  const h=document.getElementById('petHead3d'); if(h) h.style.transform='';
+}
+document.addEventListener('pointermove', e=>{
+  if(!PET_FINE) return;
+  const box=document.getElementById('petFloat');
+  if(!box || !box.classList.contains('open')) return;
+  if(petPress && petPress.active) return;
+  const h=document.getElementById('petHead3d'); if(!h) return;
+  const r=h.getBoundingClientRect();
+  const cx=r.left+r.width/2, cy=r.top+r.height/2;
+  let dx=(e.clientX-cx)/(r.width/2), dy=(e.clientY-cy)/(r.height/2);
+  dx=Math.max(-1,Math.min(1,dx)); dy=Math.max(-1,Math.min(1,dy));
+  h.style.transform='rotateY('+(dx*7).toFixed(1)+'deg) rotateX('+(-dy*6).toFixed(1)+'deg)';
+  const ex=(dx*3).toFixed(1), ey=(dy*2.5).toFixed(1);
+  h.querySelectorAll('.pf-eye').forEach(el=>{ el.style.transform='translate(-50%,-50%) translate('+ex+'px,'+ey+'px)'; });
+});
 document.addEventListener('pointerup', petDrop);
 document.addEventListener('pointercancel', petDrop);
 
 window.addEventListener('resize', ()=>{ petApplyPos(); });
 
+/* ---- 桌宠摸摸 / 喂食序列动画（透明背景，在桌宠位直接播放） ---- */
+/* 可动眼球：眼位(相对头像百分比)与虹膜配色；叠加在原头像上盖住旧虹膜瞳孔 */
+const PET_EYES = {
+  yuyuan: { iris:'radial-gradient(circle at 36% 30%, #cf9f63 0%, #8a5727 72%, #5e3a18 100)', eyes:[{x:0.359,y:0.559},{x:0.604,y:0.476}] },
+  ruibao: { iris:'radial-gradient(circle at 36% 30%, #c4b497 0%, #8a7a5e 72%, #5f5240 100)', eyes:[{x:0.366,y:0.648},{x:0.646,y:0.564}] }
+};
+const PET_ART = { glove:'art/904.webp', can:'art/905.webp', canOpen:'art/906.webp', meat:'art/907.webp' };
+let petAnimBusy=false;
+function petAnimHost(){ return document.getElementById('petAnim'); }
+function petAnimClear(){ const h=petAnimHost(); if(h) h.innerHTML=''; }
+function petMakeEl(cls, src){
+  const h=petAnimHost(); if(!h) return null;
+  const s=document.createElement('img'); s.className='pa '+cls; s.src=src; h.appendChild(s); return s;
+}
+function petPlayPat(cb){
+  const host=petAnimHost(); if(!host){ cb&&cb(); return; }
+  host.innerHTML='';
+  const glove=petMakeEl('pa-glove', PET_ART.glove);
+  setTimeout(()=>glove&&glove.classList.add('stroke-l'),180);
+  setTimeout(()=>glove&&glove.classList.add('stroke-r'),620);
+  setTimeout(()=>{ glove&&glove.classList.add('leave'); },1180);
+  setTimeout(()=>{ host.innerHTML=''; cb&&cb(); },1480);
+}
+function petPlayFeed(cb){
+  const host=petAnimHost(); if(!host){ cb&&cb(); return; }
+  host.innerHTML='';
+  const can=petMakeEl('pa-can', PET_ART.can);
+  setTimeout(()=>{ if(can) can.src=PET_ART.canOpen; },520);
+  const meat=petMakeEl('pa-meat', PET_ART.meat);
+  if(meat) meat.style.opacity='0';
+  setTimeout(()=>{ if(meat) meat.classList.add('fly'); },920);
+  setTimeout(()=>{ host.innerHTML=''; cb&&cb(); },1500);
+}
 function petDoFeed(){
   const p = petTick(D);
   const hasFeed = matHave('feed') > 0;
   if(!hasFeed && matHave('wood') < PET_FEED_COST){ toast('食粮和木材都不够，去家园收点庄稼'); return; }
   if(p.full >= 99){ toast('它已经很饱了，晚点再喂'); return; }
-  if(hasFeed){
-    matSpend({feed:1});
-    p.full = Math.min(100, p.full + 32);
-    p.mood = Math.min(100, p.mood + 8);
-  } else {
-    matAdd('wood', -PET_FEED_COST);
-    p.full = Math.min(100, p.full + 24);
-    p.mood = Math.min(100, p.mood + 6);
-  }
-  p.love = Math.min(100, p.love + 2);
-  homeRun('feed');
-  writeSaveData(currentSaveId(), D); renderRes(); petFloatRender();
-  refreshFarmIfActive();
-  toast(`${PETS[p.type].name} 吃得很香`);
-  petFly('🍖');
+  if(petAnimBusy) return;
+  petAnimBusy = true;
+  const img = document.getElementById('petImg');
+  if(img){ img.classList.add('pat'); }
+  petPlayFeed(()=>{
+    if(hasFeed){
+      matSpend({feed:1});
+      p.full = Math.min(100, p.full + 32);
+      p.mood = Math.min(100, p.mood + 8);
+    } else {
+      matAdd('wood', -PET_FEED_COST);
+      p.full = Math.min(100, p.full + 24);
+      p.mood = Math.min(100, p.mood + 6);
+    }
+    p.love = Math.min(100, p.love + 2);
+    homeRun('feed');
+    writeSaveData(currentSaveId(), D); renderRes(); petFloatRender();
+    refreshFarmIfActive();
+    toast(`${PETS[p.type].name} 吃得很香`);
+    petFly('🍖');
+    petAnimBusy = false;
+  });
 }
 function petDoPat(){
   const p = petTick(D);
   const now = Date.now();
   if(now - (p.lastPat||0) < PET_PAT_COOL){ toast('它还在回味刚才那下～'); petFly('💤'); return; }
+  if(petAnimBusy) return;
+  petAnimBusy = true;
   p.lastPat = now;
-  p.mood = Math.min(100, p.mood + 5);
-  p.love = Math.min(100, p.love + 1.5);
-  homeRun('pat');
-  writeSaveData(currentSaveId(), D);
-  const img = document.getElementById('petImg');
-  if(img){ img.classList.add('pat'); setTimeout(()=>img.classList.remove('pat'), 420); }
-  petFly(Math.random() < 0.5 ? '❤️' : '✨');
-  petFloatRender(); refreshFarmIfActive();
+  petPlayPat(()=>{
+    p.mood = Math.min(100, p.mood + 5);
+    p.love = Math.min(100, p.love + 1.5);
+    homeRun('pat');
+    writeSaveData(currentSaveId(), D);
+    petFly(Math.random() < 0.5 ? '❤️' : '✨');
+    petFloatRender(); refreshFarmIfActive();
+    petAnimBusy = false;
+  });
 }
 /* 未成年模式：桌宠预设问答 */
 const PET_QUESTIONS = [
@@ -16167,7 +16257,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '4';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '5';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16240,6 +16330,15 @@ window.RES_VER = '4';   // 资源版本指纹：发版递增，强制破旧缓�
   try{ _collectArtSrc(ART_TRE, preSrc); }catch(e){}
 
   var bsBar=document.getElementById('bsBar'), bsPct=document.getElementById('bsPct'), bsTip=document.getElementById('bsTip');
+  var bsCatA=document.getElementById('bsCatA'), bsCatB=document.getElementById('bsCatB');
+  var RUN_A=['art/900.webp','art/901.webp'], RUN_B=['art/902.webp','art/903.webp'];
+  ['art/900.webp','art/901.webp','art/902.webp','art/903.webp','art/904.webp','art/905.webp','art/906.webp','art/907.webp'].forEach(function(u){ var im=new Image(); im.src=u; });
+  function bsRunFrame(){
+    var t=(Date.now()/260)|0;
+    if(bsCatA) bsCatA.style.backgroundImage="url('"+RUN_A[t%2]+"')";
+    if(bsCatB) bsCatB.style.backgroundImage="url('"+RUN_B[t%2]+"')";
+  }
+  bsRunFrame(); setInterval(bsRunFrame,260);
   function finishBoot(){
     try{ if(typeof IMG_TOWER!=='undefined'){ for(var k in IMG_TOWER) delete IMG_TOWER[k]; } }catch(e){}
     try{ if(typeof IMG_TOWER_WALL!=='undefined'){ for(var kw in IMG_TOWER_WALL) delete IMG_TOWER_WALL[kw]; } }catch(e){}
@@ -16263,6 +16362,9 @@ window.RES_VER = '4';   // 资源版本指纹：发版递增，强制破旧缓�
       if(bsBar) bsBar.style.width=Math.round(p*100)+'%';
       if(bsPct) bsPct.textContent=Math.round(p*100)+'%';
       if(bsTip) bsTip.textContent = p<0.5?'正在载入界面资源…':'正在准备角色与头像…';
+      var maxX=122, xA=Math.round(p*maxX), xB=Math.max(0,xA-26);
+      if(bsCatA) bsCatA.style.transform='translateX('+xA+'px)';
+      if(bsCatB) bsCatB.style.transform='translateX('+xB+'px)';
       next();
       if(done>=total) finishBoot();
     }
