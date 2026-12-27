@@ -4599,6 +4599,7 @@ function buildShell(){
 function renderTop(title, back){
   const _tb = document.getElementById('topbar');
   if(!_tb) return;
+  _tb.classList.remove('home-topbar');
   _tb.innerHTML = `
     ${back?`<button class="iconbtn" onclick="navBack()" title="返回上一页">🏠</button>`:`<button class="iconbtn" data-nav="saves" title="切换账号 / 换头像" style="padding:0;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center">${avatarInner(34)}</button>`}
     <div class="title">${title}</div>
@@ -6414,6 +6415,7 @@ PAGES.home = function(){
   try{ settlePickRepair(); }catch(e){}
   try{ classHeroPatch(); }catch(e){}
   renderTop('边境守城', false);
+  document.getElementById('topbar').classList.add('home-topbar');
   const pg = document.getElementById('page_home');
   if(!pg) return;
   pg.style.backgroundImage = `url(${ART_UI.home})`;
@@ -6432,35 +6434,40 @@ PAGES.home = function(){
     ['wrong','📕','错题整理', unWrong? `待复习 ${unWrong} 题 · 听讲解换素材` : '答错自动收录 · 听讲解','green'],
     ['tier','📖','攻略排行','英雄强度榜 · 强队排行榜','gold','wide'],
   ];
+  const mainTiles = tiles.filter(t=>t[0]!=='quests');
   pg.innerHTML = `
-  <div class="home-hero">
-    <img src="${ART_UI.title}" alt="边境守城">
-    <div class="home-tagline">答题驱动塔防 · 网页版</div>
-  </div>
-  <div class="home-card">
-    <div class="acct-row">
+  <div class="home-shell">
+    <div class="home-user">
       <div class="acct-ava">${avatarHTML(46)}</div>
-      <div style="flex:1;min-width:0">
+      <div class="hu-meta">
         <div class="acct-name">${D.name}<span class="${accLocked()?'sv-lock':'sv-warn'}">${accLocked()?'🔒 已上锁':'⚠️ 未设密码'}</span></div>
-        <div class="acct-sub">Lv.${D.level} · 最高第 ${D.highestLayer} 层 · 点券 ${D.gems}</div>
+        <div class="acct-sub">Lv.${D.level} · 最高第 ${D.highestLayer} 层</div>
       </div>
       <button class="acct-go" data-go="account">›</button>
     </div>
+    <div class="home-body">
+    <nav class="home-sys">
+      <button class="sys-btn" data-go="quests"><span class="sb-ic">📋</span><span class="sb-nm">任务</span></button>
+      <button class="sys-btn" data-go="peers"><span class="sb-ic">👥</span><span class="sb-nm tsub">好友</span></button>
+      <button class="sys-btn" data-go="account"><span class="sb-ic">⚙️</span><span class="sb-nm">设置</span></button>
+      <button class="sys-btn" data-go="cloud"><span class="sb-ic">☁️</span><span class="sb-nm">云存</span></button>
+      <button class="sys-btn" data-go="guide"><span class="sb-ic">❓</span><span class="sb-nm">引导</span></button>
+    </nav>
+    <div class="home-main">
+      <button class="tile green main wide" data-go="modes">
+        <span class="tico">⚔️</span>
+        <span class="twide"><span class="tname">开始守城</span><span class="tsub">推层守城 · 轻松学 · 错题复习 · 最高第 ${D.highestLayer} 层</span></span>
+        <span class="tarrow">›</span>
+      </button>
+      ${petCardHtml()}
+      <div class="home-grid">
+        ${mainTiles.map(([k,ic,nm,sub,c,wide])=>`<button class="tile ${c}${wide?' wide':''}" data-go="${k}">
+          <span class="tico">${ic}</span><span class="tname">${nm}</span><span class="tsub">${sub}</span></button>`).join('')}
+      </div>
+    </div>
   </div>
-  <div class="tilegrid">
-    <button class="tile green main" data-go="modes">
-      <span class="tico">⚔️</span>
-      <span class="twide"><span class="tname">开始守城</span><span class="tsub">推层守城 · 轻松学 · 错题复习 · 最高第 ${D.highestLayer} 层</span></span>
-      <span class="tarrow">›</span>
-    </button>
-    ${tiles.map(([k,ic,nm,sub,c,wide])=>`<button class="tile ${c}${wide?' wide':''}" data-go="${k}">
-      <span class="tico">${ic}</span><span class="tname">${nm}</span><span class="tsub">${sub}</span></button>`).join('')}
-  </div>
-  ${petCardHtml()}
-  <p class="home-foot">答对续火力 · 答错熄火扣金币 ·<button class="footlink" data-go="guide">📖 攻略</button> · <button class="footlink" id="openGuide">❓ 新手引导</button></p>`;
+</div>`;
   document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ if(b.dataset.go==='checkin'){ openCheckin(); return; } go(b.dataset.go); });
-  const og = document.getElementById('openGuide');
-  if(og) og.onclick = ()=>showGuide();
   bindPet();
   petFloatRender();
   try{ if(typeof peersBadge==='function') peersBadge(); }catch(e){}
@@ -16107,7 +16114,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '1';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '2';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
