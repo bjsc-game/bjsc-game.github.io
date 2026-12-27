@@ -644,6 +644,9 @@ function heroArtSrc(h){
   if(sk && ART[sk.art]) return ART[sk.art];
   return ART[h.id] || '';
 }
+/* 首页主视觉：已离线抠好的透明立绘（编号见 art/908 起），未收录的英雄回退场景立绘 */
+const ART_CUT={detective:908,archer:909,alchemist:910};
+function homeArtUrl(id){ const n=ART_CUT[id]; return n? ('art/'+n+'.webp?v='+(window.RES_VER||'')) : ''; }
 /* 通用无图徽章：名称首字，替代 emoji 图标 */
 function artBadge(name, cls){
   const ch = String(name||'?').slice(0,1);
@@ -6518,8 +6521,10 @@ function homeHeroArt(){
     const id = ids.find(x=>HERO_MAP[x] && (D.heroes||[]).includes(x));
     if(id && HERO_MAP[id]){
       const h = HERO_MAP[id];
+      const cut = homeArtUrl(id);
+      if(cut) return {src:cut, cut:true, name:h.name||''};
       const src = heroArtSrc(h) || heroThumbSrc(h) || (ART_UI.heroWide && ART_UI.heroWide[id]) || '';
-      if(src) return {src, name:h.name||''};
+      if(src) return {src, cut:false, name:h.name||''};
     }
   }catch(e){}
   return null;
@@ -6550,7 +6555,8 @@ PAGES.home = function(){
   const mainTiles = tiles.filter(t=>t[0]!=='quests');
   const hha = homeHeroArt();
   pg.innerHTML = `
-  <div class="home-heroart" aria-hidden="true">${hha?`<img class="hha-img" src="${hha.src}" alt="${hha.name}">`:''}</div>
+  <div class="home-heroart" aria-hidden="true">${hha?`<img class="hha-img${hha.cut?' cut':''}" src="${hha.src}" alt="${hha.name}">`:''}</div>
+  <div class="home-veil" aria-hidden="true"></div>
   <div class="home-shell">
     <div class="home-user">
       <div class="acct-ava">${avatarHTML(46)}</div>
@@ -16257,7 +16263,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '5';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '6';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16328,6 +16334,7 @@ window.RES_VER = '5';   // 资源版本指纹：发版递增，强制破旧缓�
   try{ _collectArtSrc(ART_ITEM, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_ELEM, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_TRE, preSrc); }catch(e){}
+  try{ for(var _ck in ART_CUT){ var _cu='art/'+ART_CUT[_ck]+'.webp?v='+RES; if(preSrc.indexOf(_cu)<0) preSrc.push(_cu); } }catch(e){}
 
   var bsBar=document.getElementById('bsBar'), bsPct=document.getElementById('bsPct'), bsTip=document.getElementById('bsTip');
   var bsCatA=document.getElementById('bsCatA'), bsCatB=document.getElementById('bsCatB');
