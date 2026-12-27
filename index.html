@@ -8873,7 +8873,7 @@ function avaList(){
 }
 function avaCell(a){
   const eq = (D.avatar||'p1') === a.k;
-  const inner = a.img ? `<img src="${a.img}" alt="">` : `<span style="background:${a.c}">${(a.nm||'?').slice(0,1)}</span>`;
+  const inner = a.img ? `<img src="${a.img}" alt="">` : `<span style="background:${a.c}">${a.e || (a.nm||'?').slice(0,1)}</span>`;
   return `<button class="avcell ${a.ok()?'':'lock'} ${eq?'on':''}" data-av="${a.k}" ${a.ok()?'':'disabled'}>
         <span class="avring">${inner}</span>
         <div class="avnm">${a.nm}${eq?' · 使用中':''}</div>
@@ -9094,7 +9094,7 @@ function accPickAvatar(){
   <p class="small">可以选一个将军徽记，也可以拍照或从相册里选一张。</p>
   <div class="avgrid mt12">
     ${AV_SYS.map(p=>`<button class="avpick ${cur===p.k?'on':''}" data-avp="${p.k}"><span style="background:none"><img src="${avArtUrl(p.art)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block"></span></button>`).join('')}
-    ${AV_PRESETS.map(p=>`<button class="avpick ${cur===p.k?'on':''}" data-avp="${p.k}"><span style="background:${p.c}">${p.nm.slice(0,1)}</span></button>`).join('')}
+    ${AV_PRESETS.map(p=>`<button class="avpick ${cur===p.k?'on':''}" data-avp="${p.k}"><span style="background:${p.c}">${p.e || p.nm.slice(0,1)}</span></button>`).join('')}
   </div>
   <input type="file" id="avCam" accept="image/*" capture="environment" style="display:none">
   <input type="file" id="avLib" accept="image/*" style="display:none">
