@@ -2964,8 +2964,11 @@ function sanitizeSave(raw){
   if(!Array.isArray(d.equip) || typeof d.equip !== 'object') d.equip = {};
   ['gems','jade','level','exp','wallLv','highestLayer','weaponSeq','created','endlessLv','endlessBest'].forEach(k=>{ if(typeof d[k]!=='number') d[k]=def[k]||0; });
   // 游玩模式由生日身份锁定：有生日按成年/未成年判定，缺生日的旧档兜底为未成年
-  if(isAdultAge(d.birthday)) d.ageMode = 'adult';
-  else d.ageMode = 'minor';
+  // 测试账户（龙龙老师）豁免锁定，可在账户页手动切换两种模式做测试
+  if(!isTeacherName(d.name)){
+    if(isAdultAge(d.birthday)) d.ageMode = 'adult';
+    else d.ageMode = 'minor';
+  }
   if(typeof d.coins!=='number') d.coins = 0;
   fixHeroIds(d);
   /* 瑞宝为全员免费兜底英雄：旧存档缺少时先标记待领，登录后弹窗由玩家确认入编，不覆盖已有进度 */
@@ -4071,20 +4074,30 @@ function ensureTeacherAccount(){
     if(!t){
       t = { id:'teacher', name:TEACHER_NAME, pwd:TEA_PWD, created:Date.now() };
       list.push(t);
+      Storage.set('saves', list);
+      writeSaveData('teacher', sanitizeSave(freshSaveData(TEACHER_NAME)));
     }else{
-      // 清掉其余同名的重复教师记录
+      // 清掉其余同名的重复教师记录；已有测试账户保留其进度与手动选择的模式，不覆盖数据
       for(let i=list.length-1;i>=0;i--){ if(list[i]!==t && isTeacherName(list[i].name)) list.splice(i,1); }
       if(t.name!==TEACHER_NAME) t.name=TEACHER_NAME;
       if(!t.pwd) t.pwd=TEA_PWD;
+      Storage.set('saves', list);
     }
-    Storage.set('saves', list);
-    writeSaveData('teacher', sanitizeSave(freshSaveData(TEACHER_NAME)));
     return t;
   }catch(e){ return null; }
 }
 function IS_TEACHER(){
   if(window.__TEACHER) return true;
   try{ const m = accMetaOf(currentSaveId()); return !!m && isTeacherName(m.name); }catch(e){ return false; }
+}
+/* 测试账户专用：在成年 / 未成年模式间自由切换，便于分别测试两条玩法线；普通账户调用直接拒绝 */
+function switchAgeMode(mode){
+  if(!IS_TEACHER()){ toast('普通账户模式已锁定，不可切换'); return; }
+  D.ageMode = (mode==='adult') ? 'adult' : 'minor';
+  writeSaveData(currentSaveId(), D);
+  toast(D.ageMode==='adult' ? '已切换到成年模式（免答题，机关常驻火力）' : '已切换到未成年模式（答题驱动战斗）');
+  try{ buildShell(); }catch(e){}
+  go('home');
 }
 function escT(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
 function pwdOk(v){ return /^[0-9]{4,8}$/.test(String(v||'')); }
@@ -9229,7 +9242,10 @@ PAGES.account = function(){
     <div style="font-weight:800;font-size:14px">🎮 游玩模式</div>
     <div class="small mt8" style="color:#8b7a62;line-height:1.7">
       当前：<b>${isAdultMode() ? '🧑 成年模式' : '🧒 未成年模式'}</b>（${isAdultMode() ? '免答题，机关常驻火力、能量自回' : '答题驱动战斗，纯答题也能过关'}）<br>
-      模式由注册时的身份验证锁定，进入游戏后不可切换。
+      ${IS_TEACHER()?`<div class="row mt8">
+        <button class="btn ${isAdultMode()?'orange':'secondary'}" style="flex:1" id="modeAdult">🧑 成年模式</button>
+        <button class="btn ${isMinorMode()?'orange':'secondary'}" style="flex:1" id="modeMinor">🧒 未成年模式</button>
+      </div><p class="small mt8" style="color:#c07a1e">测试账户：可自由切换两种模式进行测试。</p>`:`模式由注册时的身份验证锁定，进入游戏后不可切换。`}
     </div>
   </div>
   <div class="card">
@@ -9312,6 +9328,9 @@ PAGES.account = function(){
   document.getElementById('accPwd').onclick = ()=>accPwd();
   document.getElementById('accToTreasure').onclick = ()=>go('treasure');
   document.getElementById('accSwitch').onclick = ()=>switchAccount();
+  const _mA=document.getElementById('modeAdult'), _mM=document.getElementById('modeMinor');
+  if(_mA) _mA.onclick=()=>switchAgeMode('adult');
+  if(_mM) _mM.onclick=()=>switchAgeMode('minor');
   document.getElementById('accGrade').onchange = (e)=>{
     const g = +e.target.value;
     if(!D.question) D.question = {};
