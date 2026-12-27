@@ -648,8 +648,8 @@ body.land .sealwall{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 .poolstage{position:relative;height:min(54vh,470px);overflow:hidden;background:#F7F1E7}
 .poolstage:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(247,241,231,.72) 0%,rgba(247,241,231,0) 14%,rgba(247,241,231,0) 86%,rgba(247,241,231,.8) 100%)}
 .poolstage .pbg{position:absolute;inset:-32px;background-size:cover;background-position:center;filter:blur(44px) saturate(1.02);opacity:.5;transform:scale(1.1)}
-.poolstage .pimg{position:relative;width:100%;height:100%;object-fit:contain;display:block}
-.poolstage.wide{height:auto;aspect-ratio:2 / 1;max-height:none;max-width:880px;margin:0 auto}.poolstage.wide .pimg{object-fit:contain;object-position:center;filter:brightness(1.06) saturate(1.04)}body.land #page_shop.active{display:flex;flex-direction:column;overflow:hidden}
+.poolstage .pimg{position:relative;width:100%;height:100%;object-fit:cover;display:block}
+.poolstage.wide{height:auto;aspect-ratio:2 / 1;max-height:none;max-width:880px;margin:0 auto}.poolstage.wide .pimg{object-fit:cover;object-position:center 30%;filter:brightness(1.06) saturate(1.04)}body.land #page_shop.active{display:flex;flex-direction:column;overflow:hidden}
 body.land #page_shop .poolviewer{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 body.land #page_shop .poolinfo{flex:0 0 auto}
 body.land #page_shop .recordcard{flex:0 0 auto;max-height:132px;overflow:auto}
@@ -717,7 +717,7 @@ body.land #page_shop .poolinfo .chips::-webkit-scrollbar{height:0}
 .pdots{position:absolute;left:0;right:0;bottom:10px;display:flex;gap:6px;justify-content:center;z-index:3}
 .pdot{width:7px;height:7px;border-radius:50%;background:rgba(70,60,45,.32);transition:.2s}
 .pdot.on{width:18px;border-radius:4px;background:#F08C1E}
-.poolinfo{padding:12px 14px 14px}
+.poolinfo{padding:12px 14px 14px;background:linear-gradient(180deg,rgba(255,253,248,0) 0%,rgba(255,253,248,.9) 30%,rgba(255,253,248,.96) 100%)}
 .emptyart.big{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#9c8f79;font-weight:900;font-size:17px;background:repeating-linear-gradient(45deg,#F3EADA,#F3EADA 12px,#EDE1CE 12px,#EDE1CE 24px)}
 
 .poolart .emptyart{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#9c8f79;background:repeating-linear-gradient(45deg,#F3EADA,#F3EADA 10px,#EFE4D2 10px,#EFE4D2 20px);font-weight:800;font-size:15px}
