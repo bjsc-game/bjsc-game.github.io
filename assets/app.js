@@ -3090,7 +3090,7 @@ function freshSaveData(name){
     highestLayer: 1,
     pity: {normal:0, echo:0, limited:0},
     shards: {},   // 英雄碎片：技能升级只吃这个
-    skillLv: {},  // {英雄:{entry:入场, passive:被动, ult:决战, link:连携}} 各 1~10
+    skillLv: {},  // {英雄:{ult:决战技}} 各 1~10
     heroLv: {},   // 历练等级 1~100
     heroLvExp: {},// 历练经验
     heroLvBreak: {},// 突破次数 0~4
@@ -15399,7 +15399,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '43';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '44';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -15730,7 +15730,7 @@ window.RES_VER = '43';   // 资源版本指纹：发版递增，强制破旧缓�
       D.shard = D.shard || {}; D.breaks = D.breaks || {};
       ids.forEach(function(id){
         D.heroLv[id]=100; D.heroLvBreak[id]=4; D.heroLvExp[id]=0;
-        D.skillLv[id]={entry:10,passive:10,ult:10,link:10}; D.shard[id]=9999; D.breaks[id]=5;
+        D.skillLv[id]={ult:10}; D.shard[id]=9999; D.breaks[id]=5;
       });
 
       /* 2) 宝物 / 名片 / 头像框全解锁 */
