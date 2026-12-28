@@ -7183,12 +7183,12 @@ const _shopRender = function(){
   POOLS.push({
     key:'normal', title:'🏰 普通招募', art:ART_UI.recruitWide, wide:true, badge:`共 ${HEROES.filter(h=>!h.limited).length} 位英雄`, hot:false,
     meta: '',
-    chips: normalSSR.map(h=>`<span class="herochip">${heroMini(h)}${h.name}<span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></span>`).join(''),
+    chips: normalSSR.map(h=>`<span class="herochip">${heroMini(h)}${h.name}<span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></span>`).join(''),
     btns: `<button class="btn orange" data-pool="normal" data-n="1" ${matHave('beer')<1?'disabled':''}>单抽 · ${itemIc('09','🍺')}1</button>
         <button class="btn secondary" data-pool="normal" data-n="10" ${matHave('beer')<9?'disabled':''}>十连 · ${itemIc('09','🍺')}9</button>
         <button class="btn sm" data-rates="normal">中奖率说明</button>`
   });
-  const invChip = (h, tier)=> h ? `<button class="btn ghost" data-invite="${h.id}" data-tier="${tier}" style="padding:7px 11px;font-size:13px;box-shadow:none">${heroMini(h)} ${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></button>` : '';
+  const invChip = (h, tier)=> h ? `<button class="btn ghost" data-invite="${h.id}" data-tier="${tier}" style="padding:7px 11px;font-size:13px;box-shadow:none">${heroMini(h)} ${h.name} <span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></button>` : '';
   POOLS.push({
     key:'invited', title:'🌟 特邀招募', art:(invSSR&&ART_UI.heroWide&&ART_UI.heroWide[invSSR.id])||artInv, wide:true, empty:!invPicked, badge:(invPicked?'本期 UP':'待选 UP'), hot:true,
     meta: `<b>自选概率 UP：</b>可分别自选 1 位 <b>SSR</b>、1 位 <b>SR</b>、1 位 <b>R</b> 进入 UP。
@@ -7207,7 +7207,7 @@ const _shopRender = function(){
     if(!open) return;   // 只渲染当前排期窗口内开放的限定池
     const w=limWindow(p);
     POOLS.push({
-      key:'lim_'+h.id, title:`${heroMini(h)} ${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>`,
+      key:'lim_'+h.id, title:`${heroMini(h)} ${h.name} <span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>`,
       art: (ART_UI.heroWide && ART_UI.heroWide[h.id]) || heroArtSrc(h) || heroThumbSrc(h) || ART_UI.recruit,
       wide: true,
       badge:'限定 UP · 开放中', hot:true,
@@ -7777,7 +7777,7 @@ function renderHeroDetail(id){
   const ownedCount = items.filter(it=>!!skinOwnMap().hero[it.key]).length;
   const cardSkin = `<div class="upcard hd-wardrobe">
     <div class="uptitle">英雄衣橱 <span class="upstage">${items.length?`${ownedCount}/${items.length} 套`:'只有默认外观'}</span></div>
-    <div class="upsub">${items.length?'点下面的卡片换外观，立绘、头像和战斗里会一起变':`${h.name} 目前只有一套默认外观，以后上架新皮肤会出现在这里`}</div>
+    ${items.length?'':`<div class="upsub">暂无其他外观</div>`}
     <div class="wr-grid">
       <button class="wr-cell${skinOn?'':' on'}" data-skin="">
         <div class="wr-pic"><img src="${ART[id]||''}" alt="默认外观">${skinOn?'':'<span class="wr-badge">穿着中</span>'}</div>
@@ -7791,12 +7791,12 @@ function renderHeroDetail(id){
       </button>`;
       }).join('')}
     </div>
-    <div class="wr-tip">${items.length ? (ownedCount ? '皮肤只改外观，穿着时攻击 +2%，就这一点加成，不影响平衡' : '这套还没解锁 · 去「王城商城 → 皮肤」买') : '以后上架新外观，抽到就会出现在这里'}</div>
+    <div class="wr-tip">${items.length ? (ownedCount ? '外观攻击 +2%' : '未解锁') : '暂无其他外观'}</div>
   </div>`;
 
   const cardLevel = `<details class="upcard hd-det">
     <summary class="uptitle">历练养成 <span class="upstage">Lv.${hl}/${HERO_LV_MAX}</span></summary>
-    <div class="upsub">每升 1 级<b>消耗 1 张经验卷轴</b>；每 20 级要一次历练突破才能继续升（${isMinorMode()?'万能素材':'木材 + 该属性结晶'}）。</div>
+    <div class="upsub">升级消耗经验卷轴 ×1；突破需 ${isMinorMode()?'万能素材':'木材 + 属性结晶'}。</div>
     <div style="height:9px;background:#efe6d3;border-radius:5px;overflow:hidden;margin:9px 0 5px">
       <div style="height:100%;width:${expPct}%;background:linear-gradient(90deg,#f0b95c,#e08a35)"></div>
     </div>
@@ -7806,7 +7806,7 @@ function renderHeroDetail(id){
       `<button class="btn mt8" style="width:100%" data-lvup="${id}" ${scrollN<1?'disabled':''}>升级 → Lv.${hl+1}（卷轴 ×1 · 持有 ${scrollN}）</button>
        <button class="btn secondary mt8" style="width:100%" data-lvbulk="${id}">⬆️ 一键升到下一道关隘</button>`}
     <div class="break-block mt8">
-      <div class="upsub">阶位突破（${isMinorMode()?'吃万能素材':'吃木材 + 铁矿 / 铜矿 / 秘银'}）：每阶攻击 +6% → 当前 +${brk*6}%。</div>
+      <div class="upsub">每阶攻击 +6% · 当前 +${brk*6}%</div>
       ${bc?`<div class="upcost">${costText(bc)}</div><button class="btn orange mt8" style="width:100%" data-brk="${id}">突破至 ${brk+1} 阶</button>`
           :`<div class="updone">已满阶（+30% 攻击）</div>`}
     </div>
@@ -9436,7 +9436,7 @@ PAGES.account = function(){
       return `<div class="hcell ${ok?'':'lock'}">
         ${src?`<img src="${src}" alt="${h.name}">`:`<div class="hnoimg">${(h.name||'?').slice(0,1)}</div>`}
         <div class="hcn">${ok?h.name:'???'}</div>
-        <div class="hcs"><span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></div>
+        <div class="hcs"><span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></div>
         <div class="hcl">${ok?('Lv.'+lv):'未获得'}</div>
         ${ok?`<div class="hcp">熟练 ${heroProfLv(h.id)}/10</div>`:''}
       </div>`;
@@ -15462,7 +15462,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '71';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '72';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
