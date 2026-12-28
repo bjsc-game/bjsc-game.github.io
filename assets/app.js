@@ -299,7 +299,7 @@ const ITEMS=[
 ];
 const ITEM_BY_KEY=Object.fromEntries(ITEMS.map(i=>[i.key,i]));
 const WALL_MAX=10, BREAK_MAX=5;
-const SKILL_LV_MAX=10;                 // 技能养成：入场/被动/决战/连携各 Lv1~10
+const SKILL_LV_MAX=10;                 // 技能养成：主动决战技 Lv1~10
 const HERO_LV_MAX=100;                 // 历练等级上限
 const LV_BREAK_AT=[20,40,60,80];       // 每 20 级一次突破
 // 突破结晶归并到三类现有材料（火炎/梦魇→情感；机械/天穹/雷电→理性；水冰/自然→记忆）
@@ -7568,7 +7568,7 @@ PAGES.heroes = function(){
     </div></div>
     <div class="fcount">显示 ${list.length} / ${HEROES.length} 位英雄</div>
   </div>
-  <p class="small" style="margin:4px 4px 10px">👆 点你有的英雄卡片，能做两件事：<b>练级</b>（1~100 级，每升 1 级吃 1 张经验卷轴）、<b>升技能</b>（入场技 / 被动技 / 决战技 / 连携技各 10 级，各自吃<b>这个英雄的碎片</b>）。没得到的英雄也能点开看大图和技能，只是颜色会变暗；要用啤酒 / 红酒抽到才能练。</p>
+  <p class="small" style="margin:4px 4px 10px">👆 点你有的英雄卡片，能做两件事：<b>练级</b>（1~100 级，每升 1 级吃 1 张经验卷轴）、<b>升技能</b>（决战技 10 级，吃<b>这个英雄的碎片</b>）。没得到的英雄也能点开看大图和技能，只是颜色会变暗；要用啤酒 / 红酒抽到才能练。</p>
   <div class="recordcard" style="margin:0 4px 10px"><b>⚔ 七属性克制表</b>
     <div class="small mt8" style="line-height:2">${ELEM_NEW.map(e=>{const d=ELEM_DEFS[e];const bs=(ELEM_BEATS[e]||[]).map(be=>`<span style="color:${ELEM_DEFS[be].color}">${ELEM_DEFS[be].cn}</span>`).join('、');return `<span style="color:${d.color}">${d.ico}${d.cn}</span>→${bs}`;}).join('　')}</div>
     <div class="small" style="color:#8b7a62">克制方对被克方伤害 +30%，被克方打克制方 -15%；同属性不加成。属性决定伤害，<b>命运</b>决定可装备的契印类型。</div>
@@ -8263,10 +8263,7 @@ function minorCleanTxt(s){
 function minorSkillSummary(h){
   const main = minorCleanTxt(heroDescTxt(h));
   const rows = [
-    ['入场技','战斗一开始就自动发动，帮队伍开个好头。'],
-    ['被动技','一直跟着队伍生效，让这位英雄更好用。'],
-    ['决战技','攒够能量放出的大招，关键时刻给敌人狠狠一击。'],
-    ['连携技','队友放大招时，他会一起出手帮忙。']
+    ['决战技','冷却转好后手动放出的大招，关键时刻给敌人狠狠一击。']
   ];
   if(main) rows.push(['拿手本领', main]);
   return rows;
@@ -8533,8 +8530,8 @@ PAGES.guide = function(){
     <p class="small mt8"><b>铁矿 / 铜矿 / 秘银矿</b>：英雄阶位突破 1~5 阶（配合木材），每阶攻击 +6%（满阶 +30%），后段需要铜矿、秘银。</p>
     <p class="small mt8"><b>经验卷轴</b>：英雄历练每升 1 级吃 1 张（Lv1~100），是英雄养成的主力消耗；5 张也能换 1 张英雄碎片。</p>
     <p class="small mt8"><b>属性结晶</b>：情感 / 理性 / 记忆三色，对应属性英雄每 20 级突破时消耗，推层和商城都能拿。</p>
-    <p class="small mt8"><b>技能质变节点</b>：主动 Lv2 答对减技能冷却 1 秒、Lv4 技能期间答对追加齐射、Lv6 连对满 3 放技能威力 ×1.6；被动 Lv2 答对多回蓝、Lv4 每局 2 次答错不断连对、Lv8 技能冷却 -15%。这些不是数值堆叠，会直接改手感。</p>
-    <p class="small mt8"><b>英雄碎片</b>：英雄入场 / 被动 / 决战 / 连携四类技能升级的唯一材料，打关胜利、抽到重复英雄都给；<b>经验卷轴</b>可 5 张换 1 张碎片，不再直接升级技能。</p>
+    <p class="small mt8"><b>技能质变节点</b>：Lv2 答对减技能冷却、Lv4 每局 2 次答错不断连对、Lv6 连对满 3 放技能威力 ×1.6、Lv8 范围与持续扩大并定身。这些不是数值堆叠，会直接改手感。</p>
+    <p class="small mt8"><b>英雄碎片</b>：英雄决战技升级的唯一材料，打关胜利、抽到重复英雄都给；<b>经验卷轴</b>可 5 张换 1 张碎片，不再直接升级技能。</p>
     <p class="small mt8">来源：通关按层数掉落（层数越高，铁矿/铜矿/秘银越多），也可以在商城「购买」用点券补货。</p>
     `}
   </div>
@@ -15345,7 +15342,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '38';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '39';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
