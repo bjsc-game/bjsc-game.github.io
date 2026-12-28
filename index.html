@@ -62,6 +62,7 @@ body{
   position:absolute;right:10px;bottom:9px;font-size:11px;font-weight:800;color:#fff;
   background:rgba(0,0,0,.42);border-radius:8px;padding:2px 8px;backdrop-filter:blur(3px);
 }
+.game .thumb .ver[hidden]{display:none}
 .game .body{padding:13px 14px 15px;display:flex;flex-direction:column;gap:6px;flex:1}
 .game .name{font-size:17px;font-weight:900}
 .game .desc{font-size:12.5px;color:var(--ink2);line-height:1.55;flex:1}
@@ -117,8 +118,9 @@ body{
    新增一个游戏，只需要在这里加一条：
    - href：该游戏的地址。同仓库子目录写 "./目录名/"，独立仓库写 "/仓库名/"
    - thumb：封面图路径（相对本站根目录）
-   - ver：版本号，显示在封面右下角
-   例：{key:'pinyin', href:'/pinyin/', name:'拼音大冒险', ver:'v1',
+   - verSrc：版本号来源页面，默认取 href + "index.html"；大厅会自动读取里面的 ?v=NN
+   - verFallback：读取失败时的兜底版本号（可不填，不填就不显示角标）
+   例：{key:'pinyin', href:'/pinyin/', name:'拼音大冒险',
         desc:'...', tags:['语文','作答闯关'], thumb:'/pinyin/art/cover.webp'}
 ============================================ */
 var GAMES = [
@@ -126,7 +128,6 @@ var GAMES = [
     key:'bjsc',
     href:'./bjsc/',
     name:'边境守城',
-    ver:'v55',
     desc:'答对题才有火力，守住城墙、养英雄、建家园。语文数学都能出题。',
     tags:['答题守城','英雄养成','全班共用'],
     thumb:'./bjsc/art/128.webp'
@@ -141,8 +142,9 @@ function renderGames(){
   for(var i=0;i<GAMES.length;i++){
     var g = GAMES[i];
     html += '<a class="game" href="' + g.href + '">' +
+      // 版本角标先留空，读到版本号再显示，避免闪现一个过期数字
       '<div class="thumb"><img src="' + g.thumb + '" alt="' + g.name + '">' +
-        (g.ver ? '<span class="ver">' + g.ver + '</span>' : '') + '</div>' +
+        '<span class="ver" data-ver-for="' + g.key + '" hidden></span></div>' +
       '<div class="body">' +
         '<div class="name">' + g.name + '</div>' +
         '<div class="desc">' + g.desc + '</div>' +
@@ -158,6 +160,33 @@ function renderGames(){
     '</div>';
   $('gameGrid').innerHTML = html;
   $('gameCount').textContent = GAMES.length + ' 个已上线';
+}
+
+/* ================= 版本号：从各游戏的入口页自动读取 =================
+   游戏发版时会把入口里的 assets/app.js?v=NN 改掉，这里顺着读出来，
+   大厅角标就跟着更新，不用手工改版本号。
+   读不到（离线、本地 file:// 打开、对方仓库还没上线）就保持不显示。
+============================================================== */
+async function readVer(src){
+  try{
+    var r = await fetch(src, {cache:'no-store'});
+    if(!r.ok) return '';
+    var t = await r.text();
+    var m = t.match(/app\.js\?v=([0-9][0-9A-Za-z.]*)/) || t.match(/\?v=([0-9][0-9A-Za-z.]*)/);
+    return m ? 'v' + m[1] : '';
+  }catch(e){ return ''; }
+}
+
+async function fillVersions(){
+  for(var i=0;i<GAMES.length;i++){
+    var g = GAMES[i];
+    var src = g.verSrc || (g.href.replace(/\/?$/, '/') + 'index.html');
+    var v = await readVer(src);
+    if(!v && g.verFallback) v = g.verFallback;
+    if(!v) continue;
+    var el = document.querySelector('[data-ver-for="' + g.key + '"]');
+    if(el){ el.textContent = v; el.hidden = false; }
+  }
 }
 
 /* 有本机存档时，给一个「继续上次」快捷入口；不自动跳转，进不进由自己决定 */
@@ -176,6 +205,7 @@ function renderResume(){
 
 renderGames();
 renderResume();
+fillVersions();
 </script>
 </body>
 </html>
