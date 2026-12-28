@@ -4695,7 +4695,6 @@ function renderTop(title, back){
   _tb.innerHTML = `
     ${back?`<button class="iconbtn" onclick="navBack()" title="返回上一页">🏠</button>`:`<button class="iconbtn" data-nav="saves" title="切换账号 / 换头像" style="padding:0;overflow:hidden;border-radius:50%;display:flex;align-items:center;justify-content:center">${avatarInner(34)}</button>`}
     <div class="title">${title}</div>
-    <span class="cloudbadge" title="${cloudReady()?'已登录云端，进度可换设备同步':'离线游客，进度只在本机'}">${cloudReady()?'☁️':'🚪'}</span>
     <button class="iconbtn" data-guide="1" title="重看新手引导">❓</button>
     <button class="iconbtn" data-nav="home">🏰</button>`;
   app.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
@@ -5316,9 +5315,6 @@ function mailTake(id, silent){
     D.settleGranted = 1;
     D.settleKind = m.pickNew ? 'new' : 'old';
     if(!D.settleMailDone) setTimeout(()=>openSettlePick(false, D.settleKind), 320);
-  }
-  if(m.cloud && typeof cloudApi === 'function'){
-    try{ cloudApi('/api/mailClaim', {token: cloudCfg().token, id: m.cloud}).catch(()=>{}); }catch(e){}
   }
   if(!silent){
     try{ writeSaveData(currentSaveId(), D); }catch(e){}
@@ -6439,9 +6435,7 @@ PAGES.home = function(){
     <div class="home-body">
     <nav class="home-sys">
       <button class="sys-btn" data-go="quests"><span class="sb-ic">📋</span><span class="sb-nm">任务</span></button>
-      <button class="sys-btn" data-go="peers"><span class="sb-ic">👥</span><span class="sb-nm tsub">好友</span></button>
       <button class="sys-btn" data-go="account"><span class="sb-ic">⚙️</span><span class="sb-nm">设置</span></button>
-      <button class="sys-btn" data-go="cloud"><span class="sb-ic">☁️</span><span class="sb-nm">云存</span></button>
       <button class="sys-btn" data-go="guide"><span class="sb-ic">❓</span><span class="sb-nm">引导</span></button>
     </nav>
     <div class="home-art">
@@ -6472,7 +6466,6 @@ PAGES.home = function(){
   document.querySelectorAll('[data-ha]').forEach(b=>b.onclick=()=>cycleHomeArt(Number(b.dataset.ha)));
   bindPet();
   petFloatRender();
-  try{ if(typeof peersBadge==='function') peersBadge(); }catch(e){}
   if(!D.guideSeen){
     clearTimeout(window.__gT);
     window.__gT = setTimeout(()=>{
@@ -9372,18 +9365,10 @@ PAGES.account = function(){
       </div><p class="small mt8" style="color:#c07a1e">测试账户：可自由切换两种模式进行测试。</p>`:`模式由注册时的身份验证锁定，进入游戏后不可切换。`}
     </div>
   </div>
-  <div class="card">
-    <div style="font-weight:800;font-size:14px">☁️ 班级云（可选 · 需要老师开服务器）</div>
-    <div class="small mt8" style="color:#8b7a62;line-height:1.7">老师在自己电脑上开一个小服务，全班就能共用存档、互赠礼物、老师看班级数据。<b>没开也没关系</b>，进度照常保存在本机。</div>
-    <div class="row mt8">
-      <button class="btn secondary" style="flex:1" id="accCloud">☁️ 进入班级云</button>
-      <button class="btn secondary" style="flex:1" id="accPeers">👫 同学互赠</button>
-    </div>
-  </div>
   <div class="card" style="display:flex;gap:10px;align-items:center;justify-content:space-between">
     <div>
       <div style="font-weight:800;font-size:14px">👤 账号</div>
-      <div class="small" style="color:#8b7a62">当前：${D.name}${cloudReady()?' · ☁️ 已连接':' · 🚪 单机'}</div>
+      <div class="small" style="color:#8b7a62">当前：${D.name}</div>
     </div>
     <button class="btn secondary" id="accSwitch">切换账号</button>
   </div>
@@ -9467,8 +9452,6 @@ PAGES.account = function(){
       b.onclick=()=>{ Sfx.volume(map[i][0]); toast('音效音量：'+map[i][1]); Sfx.correct(); };
     });
   }
-  const _cBtn=document.getElementById('accCloud'); if(_cBtn) _cBtn.onclick=()=>go('cloud');
-  const _pBtn=document.getElementById('accPeers'); if(_pBtn) _pBtn.onclick=()=>go('peers');
   document.getElementById('clearSave').onclick = ()=>{
     accNeedPwd(()=>{
       modal(`<h2>清空存档</h2><p>将重置「${D.name}」的全部进度，确定吗？</p>
@@ -13339,7 +13322,6 @@ function endBattle(win){
   stopBattle();
   addExp(D, B.expGain + (win?30:10));
   statAdd('battle',1);
-  try{ if(typeof cloudReady==='function' && cloudReady() && cloudCfg().auto) cloudSync(true); }catch(e){}
   // 局内金币只用于本局造塔，不结算到局外；局外统一用点券
   const _mapId = B.map ? B.map.id : 'desert';
   const isHard = !!B.hard;
@@ -13959,7 +13941,6 @@ if(savedId && saveData(savedId)){
   try{ if(typeof ensureInvitedPool==='function') ensureInvitedPool(D); }catch(e){}
   writeSaveData(savedId, D);
   PAGES.saves();
-  setTimeout(()=>{ try{ cloudBootPrompt(); }catch(e){} }, 700);
 }
 else { PAGES.saves(); }
 /* 定时自动保存 + 离开页面前落盘，避免重开丢档 */
@@ -15442,7 +15423,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '67';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '68';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
