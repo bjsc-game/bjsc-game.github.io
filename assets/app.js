@@ -10834,6 +10834,11 @@ function skillPlan(h, L){
   if(st==='aura')  return {exec:'buff', atk:L.atk||1.15, spd:L.spd||0.9, dur:L.dur||6, heal:0.3};
   return {exec:'global', pct:150};
 }
+/* 奶妈类技能：给场上驻守英雄单位回血（明日方舟式，群体奶），pct 为 maxHp 比例（小数） */
+function healHeroUnits(pct){
+  if(!B || !B.towers || !B.towers.length || pct<=0) return;
+  B.towers.forEach(t=>{ t.hp = Math.min(t.maxHp, t.hp + t.maxHp*pct); pulse(t.slot.x, t.slot.y, '#7fd18f', 0.05); });
+}
 const SKILL_RULES = [
   ['lbBasePct', L=>({exec:'global', pct:L.lbBasePct, per:L.lbPerWinePct, root:L.lbRootSec, vuln:L.lbVulnPct, vulnDur:L.lbVulnDur, buff:{atk:1+(L.lbBuffAtkPct||25)/100, spd:1-(L.lbBuffSpdPct||25)/100, dur:L.lbBuffDur||6}, exclude:L.lbExclude, hintN:L.lbHintN})],
   ['medusaStoneN', L=>({exec:'control', n:L.medusaStoneN, freeze:L.medusaStoneSec||3, stone:1, vuln:L.medusaVulnPct||40, stoneVs:L.medusaVsStonePct||35, burst:L.medusaBurstPct||180, dmgPct:90})],
@@ -11000,7 +11005,7 @@ function skillEffectText(h){
   if(p.exec==='storm') return `开启 ${p.sec||5}s 领域，每 ${p.tick||1}s 结算一次${p.freeze?'，命中冻结 '+p.freeze+'s':''}${p.knock?'，持续击退':''}`;
   if(p.exec==='control' && p.stone) return `石化 ${p.n||1} 名敌人 ${p.freeze}s（石化中受伤 +${p.stoneVs||35}%，石像被打碎时爆裂范围伤害）`;
   if(p.exec==='control') return p.freeze? `冻结 ${p.n||1} 名敌人 ${p.freeze}s（冻结中受伤 +20%）` : (p.knock? '把敌人击退并减速' : '定身/减速最强敌人'+(p.vuln?'并挂易伤':''));
-  if(p.exec==='buff') return p.cdcut? `立刻减少队长的技能冷却 ${p.cdcut}s` : '全塔增伤提速，并修复受损防御塔';
+  if(p.exec==='buff') return p.cdcut? `立刻减少队长的技能冷却 ${p.cdcut}s` : '全队增伤提速，并治愈受损队友';
   if(p.exec==='zone') return `${ELEM_NAME[h.element]||''}区域持续伤害${p.freeze?'并冻结':''}${p.armor?'并破甲':''}${p.slow?'并减速':''}`;
   return '对全场敌人造成伤害';
 }
@@ -11187,9 +11192,9 @@ function runSkill(h, L, SK, plan){
       break;
     }
     case 'heal': {
-      B.hearts = Math.min(B.heartsCap, B.hearts + (plan.hearts||2));
-      B.towers.forEach(t=>{ t.hp = Math.min(t.maxHp, t.hp + t.maxHp*0.35); pulse(t.slot.x, t.slot.y, '#7fd18f', 0.05); });
-      tag = `城墙 +${plan.hearts||2} 心`;
+      const healPct = (plan.hearts||2) * 0.12;
+      healHeroUnits(healPct);
+      tag = `治愈队友 +${Math.round(healPct*100)}%`;
       break;
     }
     case 'buff': {
@@ -11201,10 +11206,10 @@ function runSkill(h, L, SK, plan){
         tag = `冷却 -${plan.cdcut}s`;
       } else {
         B.towerBuff = {atk:plan.atk||1.15, spd:plan.spd||0.9, until:B.time+(plan.dur||6)*1000};
-        if(plan.hearts){ B.hearts = Math.min(B.heartsCap, B.hearts + plan.hearts); }
-        if(plan.heal) B.towers.forEach(t=>{ t.hp = Math.min(t.maxHp, t.hp + t.maxHp*plan.heal); pulse(t.slot.x, t.slot.y, '#7fd18f', 0.06); });
-        B.floats.push({text:`🛠 全塔强化${plan.heal?'并修复':''}`, x:0.5, y:0.5, life:1.2, color:'#5a9e6a'});
-        tag = plan.heal? '增伤+修复' : '全塔增伤';
+        const healPct = (plan.heal||0) + (plan.hearts ? plan.hearts*0.12 : 0);
+        if(healPct>0) healHeroUnits(healPct);
+        B.floats.push({text:`🛠 全队强化${healPct>0?'并治愈':''}`, x:0.5, y:0.5, life:1.2, color:'#5a9e6a'});
+        tag = healPct>0? '增伤+治愈' : '全队增伤';
       }
       break;
     }
@@ -15528,7 +15533,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '29';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '30';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
