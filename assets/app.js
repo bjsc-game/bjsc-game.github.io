@@ -261,7 +261,7 @@ function makeSlots(){
     if(!inside(x,y)) return false;
     if(!farFromOtherRoutes(l,x,y,routeThr)) return false;
     if(tooClose(x,y,slotThr)) return false;
-    out.push({key:`s${seq++}`, lane:l, x, y, kind, tower:null, rubble:false, hitAt:0});
+    out.push({key:`s${seq++}`, lane:l, x, y, p, kind, tower:null, rubble:false, hitAt:0});
     return true;
   };
   const place = (kind, n, offs, routeThrs, slotThrs)=>{
@@ -291,7 +291,7 @@ function makeSlots(){
         if(!out.some(s=>s.lane===l && Math.abs(s.y-p)<0.02)){
           const a=lanePos(l,p);
           if(inside(a.x,a.y) && !tooClose(a.x,a.y,0.05)){
-            out.push({key:`s${seq++}`, lane:l, x:a.x, y:a.y, kind: out.filter(s=>s.kind==='melee').length<2?'melee':'ranged', tower:null, rubble:false, hitAt:0});
+            out.push({key:`s${seq++}`, lane:l, x:a.x, y:a.y, p, kind: out.filter(s=>s.kind==='melee').length<2?'melee':'ranged', tower:null, rubble:false, hitAt:0});
           }
         }
       });
@@ -900,6 +900,9 @@ const HERO_MAP = Object.fromEntries(HEROES.map(h=>[h.id,h]));
 /* 远近战归类（#143）：默认远程，显式列入近战集合。近战武器=刀剑枪盾锤斧拳 / 骑士近卫重装巨兽；弓箭、枪械、法器、法术、音波、召唤、辅助、奶妈一律远程。 */
 const MELEE_IDS = new Set(['dragon','dracula','shenghen','swordsman','michael','starknight','chixiao','leiming']);
 function heroWeapon(id){ return MELEE_IDS.has(id) ? 'melee' : 'ranged'; }
+/* 锁精英/BOSS 天赋（#143 批次④）：普攻目标选择不受远近规则约束，优先 Boss > 精英 > 普通，同级取最靠前。
+   依据技能文案：生命最高 / 最强 / 精英·Boss 专属。 */
+const HUNT_IDS = new Set(['cowboy','falconer','inquisitor','dagululu','jiutail','leiming','dragon']);
 
 /* ---------- 角色背景故事 & 语音集（文字版） ---------- */
 const HERO_STORY = {
@@ -10476,12 +10479,46 @@ function autoDeployHeroes(){
     const k = elemTowerType(h.element);
     const meta = TOWER_META[k];
     const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1));
-    const t = {type:k, lane:slot.lane, slot, hp:hp0, maxHp:hp0, cd:0, heroId:h.id, hero:h, weapon:heroWeapon(h.id)};
+    const t = {type:k, lane:slot.lane, slot, hp:hp0, maxHp:hp0, cd:0, heroId:h.id, hero:h, weapon:heroWeapon(h.id), blocked:[]};
     const nr0 = nearestRoute(slot.x, slot.y), tp0 = lanePos(nr0.lane, nr0.p);
     t.aim = Math.atan2((tp0.y-slot.y)*CH, (tp0.x-slot.x)*CW); t.aimAng = t.aim;
     slot.tower = t; slot.rubble = false;
     B.towers.push(t);
   });
+}
+
+/* #143 批次③：方舟式近战阻挡。近战位单位最多挡 3 名同路敌人，满员后第 4 名起挤过；
+   远程位单位不阻挡。被挡敌人停在单位身前并挂阻挡关系；单位阵亡 / 敌人死亡即释放。 */
+const MELEE_BLOCK_MAX = 3;
+const MELEE_BLOCK_GAP = 0.018;
+function releaseBlock(m){
+  if(!m.blocker) return;
+  const i = (m.blocker.blocked||[]).indexOf(m);
+  if(i>=0) m.blocker.blocked.splice(i,1);
+  m.blocker = null;
+}
+function tryBlockMelee(m){
+  if(m.blocker){
+    if(!m.blocker.blocked || m.blocker.blocked.indexOf(m) < 0) m.blocker = null;
+  }
+  if(m.blocker){
+    const sl = m.blocker.slot;
+    if(m.progress > sl.p - MELEE_BLOCK_GAP) m.progress = sl.p - MELEE_BLOCK_GAP;
+    return true;
+  }
+  let best = null, bp = 1e9;
+  B.slots.forEach(sl=>{
+    if(!sl.tower || sl.tower.weapon!=='melee') return;
+    if(sl.lane!==m.lane || sl.p==null) return;
+    if(sl.p <= m.progress) return;
+    if(sl.p-m.progress < bp){ bp=sl.p-m.progress; best=sl; }
+  });
+  if(!best) return false;
+  const tw = best.tower;
+  if((tw.blocked||[]).length >= MELEE_BLOCK_MAX) return false;  // 满员：挤过
+  tw.blocked.push(m); m.blocker = tw;
+  if(m.progress > best.p-MELEE_BLOCK_GAP) m.progress = best.p-MELEE_BLOCK_GAP;
+  return true;
 }
 
 /* 催战（参考 KR 提前开波）：提前把下一波敌人叫来，立刻拿赏金，但压力更大 */
@@ -10516,13 +10553,25 @@ function updateWaveLine(){
 function sortTargets(t){
   const meta = TOWER_META[t.type] || TOWER_META.arrow;
   const R = CW * (meta.range || 0.3);
-  let best = null, bp = -1;
   const ms = B.monsters;
+  const inRange = m => m && m.alive && m.px!=null && m.progress>0.02 && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= R;
+  const hunt = HUNT_IDS.has(t.heroId);
+  const score = m => {
+    if(hunt){ const rank=(m.def && m.def.isBoss)?2:(m.elite?1:0); return rank*1000 + m.progress; }
+    if(t.weapon==='melee') return m.progress;                 // 近战：最靠前（阻挡内优先，见下）
+    return -pxDist(m.px, m.py, t.slot.x, t.slot.y);           // 远程：最近
+  };
+  let best = null, bp = -1e18;
+  // 近战优先攻击自己阻挡的敌人
+  if(t.weapon==='melee' && (t.blocked||[]).length){
+    for(const m of t.blocked){ if(!inRange(m)) continue; const s=score(m); if(s>bp){ bp=s; best=m; } }
+    if(best) return [best];
+  }
   for(let i=0;i<ms.length;i++){
     const m = ms[i];
-    if(!m || !m.alive || m.px==null || m.progress<=0.02) continue;
-    if(pxDist(m.px, m.py, t.slot.x, t.slot.y) > R) continue;
-    if(m.progress > bp){ bp = m.progress; best = m; }
+    if(!inRange(m)) continue;
+    const s = score(m);
+    if(s > bp){ bp = s; best = m; }
   }
   return best ? [best] : [];
 }
@@ -11547,6 +11596,7 @@ function killMonster(m){
   // 死后复活：以 45% 血复生一次（不给金币，要打第二次）
   if(hasAffix(m,'revive') && !m.revived){
     m.revived = true; m.hp = m.maxHp*0.45; m.reviveAt = B.time;
+    if(m.blocker) releaseBlock(m);
     const RP = monsterPos(m);
     B.floats.push({text:'💀 死后复活·复生', absX:RP.x, absY:RP.y-0.07, life:1.3, color:'#8c8c8c', big:true});
     burstSparks(m, '#b9b3a6', 12);
@@ -11568,6 +11618,7 @@ function killMonster(m){
     B.floats.push({text:'🪨 石像爆裂', absX:_MPB.x, absY:_MPB.y-0.066, life:1.1, color:'#d99a26'});
     burstSparks(m, '#d99a26', 14);
   }
+  if(m.blocker) releaseBlock(m);
   m.alive = false;
   B.kills++;
   // 收藏埋点：主线/高难才写图鉴，娱乐模式不污染正式收集
@@ -11700,6 +11751,7 @@ function updateBattle(dt, now){
     const slowed = B.time < m.slowUntil ? (1-m.slowPct/100) : 1;
     const rage = (ab==='berserk' && m.hp < m.maxHp*0.5) ? 1+av : 1;
     const halt = (frozen || stunned) ? 0 : 1;
+    const blocked = tryBlockMelee(m) ? 0 : 1;   // #143 近战阻挡：被挡停在单位身前
     // 战吼：附近同路敌人被带快
     let auraMul = 1;
     if(!ab){ for(const o of B.monsters){ if(o!==m && o.alive && o.def && o.def.ability==='roar' && o.lane===m.lane && Math.abs(o.progress-m.progress) < 0.12){ auraMul = 1.18; break; } } }
@@ -11730,7 +11782,7 @@ function updateBattle(dt, now){
     const _p0 = m.progress;
     /* 速度硬顶：不管层数/机制/高难怎么叠，单只敌人走完全程最快也要 ~18 秒
        （乱斗 16 秒），保证"读完一道题还来得及"，不至于眼睁睁看着它冲进城门。 */
-    const stepRate = m.speed * m.rate * speedMul * stallRush * slowed * rage * auraMul * halt * cineHold * dt;
+    const stepRate = m.speed * m.rate * speedMul * stallRush * slowed * rage * auraMul * halt * blocked * cineHold * dt;
     const capStep = (B.rogue ? 1/16 : 1/18) * dt;
     m.progress += Math.min(stepRate, capStep);
     if(m.progress < _p0 - 1e-9) m.faceDir = 1; else if(m.progress > _p0 + 1e-9) m.faceDir = -1;
@@ -11751,6 +11803,7 @@ function updateBattle(dt, now){
         B.floats.push({text:`-${bite}`, absX:tp.x, y:tp.y-0.05, life:0.5, color:'#e8623c', small:true});
         if(tp.tower.hp <= 0){
           const dead = tp.tower;
+          (dead.blocked||[]).forEach(releaseBlock);
           B.towers = B.towers.filter(x=>x!==dead);
           tp.tower = null; tp.rubble = true;
           if(B.selectedTower===dead) B.selectedTower = null;
@@ -11761,6 +11814,7 @@ function updateBattle(dt, now){
       }
     }
     if(m.progress >= 1){
+      if(m.blocker) releaseBlock(m);
       m.alive = false;
       let hearts = m.elite?2:1;
       if(ab==='venom' || ab==='roar') hearts += av;
@@ -15430,7 +15484,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '47';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '48';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
