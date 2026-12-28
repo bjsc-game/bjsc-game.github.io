@@ -1,0 +1,1799 @@
+{
+  "exportedAt": "2026-12-28T09:23:52.256Z",
+  "note": "本机 localStorage 存档脱敏快照；已剥离明文密码 pwd 与刷满的钱包/材料/碎片测试值，本地 localStorage 原始数据未改动。",
+  "keys": {
+    "currentSave": "\"teacher\"",
+    "saves": [
+      {
+        "id": "teacher",
+        "name": "龙龙老师",
+        "created": 1798447726047
+      }
+    ],
+    "save_teacher": {
+      "name": "龙龙老师",
+      "created": 1798447726048,
+      "coins": 0,
+      "gems": 600,
+      "jade": 20,
+      "level": 60,
+      "exp": 0,
+      "heroes": [
+        "detective",
+        "archer",
+        "alchemist",
+        "missionary",
+        "king",
+        "mermaid",
+        "unicorn",
+        "dragon",
+        "bomber",
+        "magician",
+        "poseidon",
+        "mecha",
+        "dracula",
+        "fairy",
+        "windwhisperer",
+        "cowboy",
+        "meteor",
+        "navigator",
+        "scorching",
+        "inquisitor",
+        "raphael",
+        "wan",
+        "genie",
+        "zhezhi",
+        "heiran",
+        "mystic",
+        "suiren",
+        "katherine",
+        "diangong",
+        "zhupaoshi",
+        "guanxing",
+        "shenghen",
+        "swordsman",
+        "shopkeeper",
+        "falconer",
+        "gauss",
+        "fengine",
+        "qin",
+        "shiyiren",
+        "bell",
+        "ecko",
+        "bamboo",
+        "ash",
+        "pile",
+        "ranger",
+        "bellona",
+        "bulwark",
+        "liangtian",
+        "relic",
+        "luban",
+        "lumiere",
+        "palasha",
+        "michael",
+        "hypatia",
+        "nightwake",
+        "hengji",
+        "dagululu",
+        "xingdou",
+        "qingdeng",
+        "feixian",
+        "baihe",
+        "zuchongzhi",
+        "shuangsheng",
+        "jiepai",
+        "layi",
+        "tiexiu",
+        "caomengshi",
+        "icarus",
+        "pascal",
+        "turing",
+        "tuoyinjia",
+        "yaolishi",
+        "galileo",
+        "zhushike",
+        "mo",
+        "muheng",
+        "bopu",
+        "jianyingren",
+        "kezishi",
+        "moyaoshi",
+        "penjingshi",
+        "tingzhuzhe",
+        "xiaocaifeng",
+        "xiubujiang",
+        "huoqishi",
+        "zhongbiaojiang",
+        "lingpaoyuan",
+        "zhushenjiang",
+        "dengyuzhe",
+        "biluzhe",
+        "medusa",
+        "libai",
+        "huayin",
+        "starknight",
+        "magicalgirl",
+        "satan",
+        "qinglong",
+        "cybergirl",
+        "haiwang",
+        "chixiao",
+        "alice",
+        "kyogenshi",
+        "binder",
+        "ruibao",
+        "longjun",
+        "jiutail",
+        "leiming",
+        "canglong",
+        "weixiu",
+        "cuifeng",
+        "zhiyu"
+      ],
+      "heroLevels": {},
+      "team": [
+        "detective",
+        "archer",
+        "alchemist"
+      ],
+      "breaks": {
+        "detective": 5,
+        "archer": 5,
+        "alchemist": 5,
+        "missionary": 5,
+        "king": 5,
+        "mermaid": 5,
+        "unicorn": 5,
+        "dragon": 5,
+        "bomber": 5,
+        "magician": 5,
+        "poseidon": 5,
+        "mecha": 5,
+        "dracula": 5,
+        "fairy": 5,
+        "windwhisperer": 5,
+        "cowboy": 5,
+        "meteor": 5,
+        "navigator": 5,
+        "scorching": 5,
+        "inquisitor": 5,
+        "raphael": 5,
+        "wan": 5,
+        "genie": 5,
+        "zhezhi": 5,
+        "heiran": 5,
+        "mystic": 5,
+        "suiren": 5,
+        "katherine": 5,
+        "diangong": 5,
+        "zhupaoshi": 5,
+        "guanxing": 5,
+        "shenghen": 5,
+        "swordsman": 5,
+        "shopkeeper": 5,
+        "falconer": 5,
+        "gauss": 5,
+        "fengine": 5,
+        "qin": 5,
+        "shiyiren": 5,
+        "bell": 5,
+        "ecko": 5,
+        "bamboo": 5,
+        "ash": 5,
+        "pile": 5,
+        "ranger": 5,
+        "bellona": 5,
+        "bulwark": 5,
+        "liangtian": 5,
+        "relic": 5,
+        "luban": 5,
+        "lumiere": 5,
+        "palasha": 5,
+        "michael": 5,
+        "hypatia": 5,
+        "nightwake": 5,
+        "hengji": 5,
+        "dagululu": 5,
+        "xingdou": 5,
+        "qingdeng": 5,
+        "feixian": 5,
+        "baihe": 5,
+        "zuchongzhi": 5,
+        "shuangsheng": 5,
+        "jiepai": 5,
+        "layi": 5,
+        "tiexiu": 5,
+        "caomengshi": 5,
+        "icarus": 5,
+        "pascal": 5,
+        "turing": 5,
+        "tuoyinjia": 5,
+        "yaolishi": 5,
+        "galileo": 5,
+        "zhushike": 5,
+        "mo": 5,
+        "muheng": 5,
+        "bopu": 5,
+        "jianyingren": 5,
+        "kezishi": 5,
+        "moyaoshi": 5,
+        "penjingshi": 5,
+        "tingzhuzhe": 5,
+        "xiaocaifeng": 5,
+        "xiubujiang": 5,
+        "huoqishi": 5,
+        "zhongbiaojiang": 5,
+        "lingpaoyuan": 5,
+        "zhushenjiang": 5,
+        "dengyuzhe": 5,
+        "biluzhe": 5,
+        "medusa": 5,
+        "libai": 5,
+        "huayin": 5,
+        "starknight": 5,
+        "magicalgirl": 5,
+        "satan": 5,
+        "qinglong": 5,
+        "cybergirl": 5,
+        "haiwang": 5,
+        "chixiao": 5,
+        "alice": 5,
+        "kyogenshi": 5,
+        "binder": 5,
+        "ruibao": 5,
+        "longjun": 5,
+        "jiutail": 5,
+        "leiming": 5,
+        "canglong": 5,
+        "weixiu": 5,
+        "cuifeng": 5,
+        "zhiyu": 5
+      },
+      "wallLv": 10,
+      "mats": {
+        "wood": 30,
+        "stone": 30,
+        "iron": 6,
+        "copper": 3,
+        "mithril": 1,
+        "scroll": 5,
+        "beer": 10,
+        "wine": 3,
+        "sweep": 3,
+        "tea": 2
+      },
+      "treasures": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "recruitRecords": [],
+      "invited": null,
+      "invitedSSR": null,
+      "invitedSR": null,
+      "invitedR": null,
+      "invitedPool": [],
+      "invitedHistory": [],
+      "invitedWeek": null,
+      "question": {
+        "vol": "上册",
+        "subject": "chinese",
+        "edition": "统编版2024",
+        "grade": 5,
+        "units": [
+          "第一单元 万物有灵"
+        ]
+      },
+      "highestLayer": 100,
+      "pity": {
+        "normal": 0,
+        "echo": 0,
+        "limited": 0
+      },
+      "shards": {},
+      "skillLv": {
+        "detective": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "archer": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "alchemist": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "missionary": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "king": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "mermaid": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "unicorn": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "dragon": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "bomber": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "magician": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "poseidon": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "mecha": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "dracula": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "fairy": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "windwhisperer": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "cowboy": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "meteor": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "navigator": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "scorching": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "inquisitor": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "raphael": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "wan": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "genie": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "zhezhi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "heiran": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "mystic": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "suiren": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "katherine": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "diangong": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "zhupaoshi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "guanxing": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "shenghen": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "swordsman": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "shopkeeper": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "falconer": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "gauss": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "fengine": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "qin": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "shiyiren": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "bell": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "ecko": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "bamboo": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "ash": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "pile": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "ranger": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "bellona": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "bulwark": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "liangtian": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "relic": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "luban": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "lumiere": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "palasha": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "michael": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "hypatia": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "nightwake": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "hengji": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "dagululu": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "xingdou": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "qingdeng": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "feixian": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "baihe": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "zuchongzhi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "shuangsheng": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "jiepai": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "layi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "tiexiu": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "caomengshi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "icarus": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "pascal": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "turing": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "tuoyinjia": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "yaolishi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "galileo": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "zhushike": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "mo": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "muheng": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "bopu": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "jianyingren": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "kezishi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "moyaoshi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "penjingshi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "tingzhuzhe": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "xiaocaifeng": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "xiubujiang": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "huoqishi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "zhongbiaojiang": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "lingpaoyuan": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "zhushenjiang": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "dengyuzhe": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "biluzhe": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "medusa": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "libai": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "huayin": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "starknight": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "magicalgirl": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "satan": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "qinglong": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "cybergirl": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "haiwang": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "chixiao": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "alice": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "kyogenshi": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "binder": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "ruibao": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "longjun": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "jiutail": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "leiming": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "canglong": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "weixiu": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "cuifeng": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        },
+        "zhiyu": {
+          "entry": 10,
+          "passive": 10,
+          "ult": 10,
+          "link": 10
+        }
+      },
+      "heroLv": {
+        "detective": 100,
+        "archer": 100,
+        "alchemist": 100,
+        "missionary": 100,
+        "king": 100,
+        "mermaid": 100,
+        "unicorn": 100,
+        "dragon": 100,
+        "bomber": 100,
+        "magician": 100,
+        "poseidon": 100,
+        "mecha": 100,
+        "dracula": 100,
+        "fairy": 100,
+        "windwhisperer": 100,
+        "cowboy": 100,
+        "meteor": 100,
+        "navigator": 100,
+        "scorching": 100,
+        "inquisitor": 100,
+        "raphael": 100,
+        "wan": 100,
+        "genie": 100,
+        "zhezhi": 100,
+        "heiran": 100,
+        "mystic": 100,
+        "suiren": 100,
+        "katherine": 100,
+        "diangong": 100,
+        "zhupaoshi": 100,
+        "guanxing": 100,
+        "shenghen": 100,
+        "swordsman": 100,
+        "shopkeeper": 100,
+        "falconer": 100,
+        "gauss": 100,
+        "fengine": 100,
+        "qin": 100,
+        "shiyiren": 100,
+        "bell": 100,
+        "ecko": 100,
+        "bamboo": 100,
+        "ash": 100,
+        "pile": 100,
+        "ranger": 100,
+        "bellona": 100,
+        "bulwark": 100,
+        "liangtian": 100,
+        "relic": 100,
+        "luban": 100,
+        "lumiere": 100,
+        "palasha": 100,
+        "michael": 100,
+        "hypatia": 100,
+        "nightwake": 100,
+        "hengji": 100,
+        "dagululu": 100,
+        "xingdou": 100,
+        "qingdeng": 100,
+        "feixian": 100,
+        "baihe": 100,
+        "zuchongzhi": 100,
+        "shuangsheng": 100,
+        "jiepai": 100,
+        "layi": 100,
+        "tiexiu": 100,
+        "caomengshi": 100,
+        "icarus": 100,
+        "pascal": 100,
+        "turing": 100,
+        "tuoyinjia": 100,
+        "yaolishi": 100,
+        "galileo": 100,
+        "zhushike": 100,
+        "mo": 100,
+        "muheng": 100,
+        "bopu": 100,
+        "jianyingren": 100,
+        "kezishi": 100,
+        "moyaoshi": 100,
+        "penjingshi": 100,
+        "tingzhuzhe": 100,
+        "xiaocaifeng": 100,
+        "xiubujiang": 100,
+        "huoqishi": 100,
+        "zhongbiaojiang": 100,
+        "lingpaoyuan": 100,
+        "zhushenjiang": 100,
+        "dengyuzhe": 100,
+        "biluzhe": 100,
+        "medusa": 100,
+        "libai": 100,
+        "huayin": 100,
+        "starknight": 100,
+        "magicalgirl": 100,
+        "satan": 100,
+        "qinglong": 100,
+        "cybergirl": 100,
+        "haiwang": 100,
+        "chixiao": 100,
+        "alice": 100,
+        "kyogenshi": 100,
+        "binder": 100,
+        "ruibao": 100,
+        "longjun": 100,
+        "jiutail": 100,
+        "leiming": 100,
+        "canglong": 100,
+        "weixiu": 100,
+        "cuifeng": 100,
+        "zhiyu": 100
+      },
+      "heroLvExp": {
+        "detective": 0,
+        "archer": 0,
+        "alchemist": 0,
+        "missionary": 0,
+        "king": 0,
+        "mermaid": 0,
+        "unicorn": 0,
+        "dragon": 0,
+        "bomber": 0,
+        "magician": 0,
+        "poseidon": 0,
+        "mecha": 0,
+        "dracula": 0,
+        "fairy": 0,
+        "windwhisperer": 0,
+        "cowboy": 0,
+        "meteor": 0,
+        "navigator": 0,
+        "scorching": 0,
+        "inquisitor": 0,
+        "raphael": 0,
+        "wan": 0,
+        "genie": 0,
+        "zhezhi": 0,
+        "heiran": 0,
+        "mystic": 0,
+        "suiren": 0,
+        "katherine": 0,
+        "diangong": 0,
+        "zhupaoshi": 0,
+        "guanxing": 0,
+        "shenghen": 0,
+        "swordsman": 0,
+        "shopkeeper": 0,
+        "falconer": 0,
+        "gauss": 0,
+        "fengine": 0,
+        "qin": 0,
+        "shiyiren": 0,
+        "bell": 0,
+        "ecko": 0,
+        "bamboo": 0,
+        "ash": 0,
+        "pile": 0,
+        "ranger": 0,
+        "bellona": 0,
+        "bulwark": 0,
+        "liangtian": 0,
+        "relic": 0,
+        "luban": 0,
+        "lumiere": 0,
+        "palasha": 0,
+        "michael": 0,
+        "hypatia": 0,
+        "nightwake": 0,
+        "hengji": 0,
+        "dagululu": 0,
+        "xingdou": 0,
+        "qingdeng": 0,
+        "feixian": 0,
+        "baihe": 0,
+        "zuchongzhi": 0,
+        "shuangsheng": 0,
+        "jiepai": 0,
+        "layi": 0,
+        "tiexiu": 0,
+        "caomengshi": 0,
+        "icarus": 0,
+        "pascal": 0,
+        "turing": 0,
+        "tuoyinjia": 0,
+        "yaolishi": 0,
+        "galileo": 0,
+        "zhushike": 0,
+        "mo": 0,
+        "muheng": 0,
+        "bopu": 0,
+        "jianyingren": 0,
+        "kezishi": 0,
+        "moyaoshi": 0,
+        "penjingshi": 0,
+        "tingzhuzhe": 0,
+        "xiaocaifeng": 0,
+        "xiubujiang": 0,
+        "huoqishi": 0,
+        "zhongbiaojiang": 0,
+        "lingpaoyuan": 0,
+        "zhushenjiang": 0,
+        "dengyuzhe": 0,
+        "biluzhe": 0,
+        "medusa": 0,
+        "libai": 0,
+        "huayin": 0,
+        "starknight": 0,
+        "magicalgirl": 0,
+        "satan": 0,
+        "qinglong": 0,
+        "cybergirl": 0,
+        "haiwang": 0,
+        "chixiao": 0,
+        "alice": 0,
+        "kyogenshi": 0,
+        "binder": 0,
+        "ruibao": 0,
+        "longjun": 0,
+        "jiutail": 0,
+        "leiming": 0,
+        "canglong": 0,
+        "weixiu": 0,
+        "cuifeng": 0,
+        "zhiyu": 0
+      },
+      "heroLvBreak": {
+        "detective": 4,
+        "archer": 4,
+        "alchemist": 4,
+        "missionary": 4,
+        "king": 4,
+        "mermaid": 4,
+        "unicorn": 4,
+        "dragon": 4,
+        "bomber": 4,
+        "magician": 4,
+        "poseidon": 4,
+        "mecha": 4,
+        "dracula": 4,
+        "fairy": 4,
+        "windwhisperer": 4,
+        "cowboy": 4,
+        "meteor": 4,
+        "navigator": 4,
+        "scorching": 4,
+        "inquisitor": 4,
+        "raphael": 4,
+        "wan": 4,
+        "genie": 4,
+        "zhezhi": 4,
+        "heiran": 4,
+        "mystic": 4,
+        "suiren": 4,
+        "katherine": 4,
+        "diangong": 4,
+        "zhupaoshi": 4,
+        "guanxing": 4,
+        "shenghen": 4,
+        "swordsman": 4,
+        "shopkeeper": 4,
+        "falconer": 4,
+        "gauss": 4,
+        "fengine": 4,
+        "qin": 4,
+        "shiyiren": 4,
+        "bell": 4,
+        "ecko": 4,
+        "bamboo": 4,
+        "ash": 4,
+        "pile": 4,
+        "ranger": 4,
+        "bellona": 4,
+        "bulwark": 4,
+        "liangtian": 4,
+        "relic": 4,
+        "luban": 4,
+        "lumiere": 4,
+        "palasha": 4,
+        "michael": 4,
+        "hypatia": 4,
+        "nightwake": 4,
+        "hengji": 4,
+        "dagululu": 4,
+        "xingdou": 4,
+        "qingdeng": 4,
+        "feixian": 4,
+        "baihe": 4,
+        "zuchongzhi": 4,
+        "shuangsheng": 4,
+        "jiepai": 4,
+        "layi": 4,
+        "tiexiu": 4,
+        "caomengshi": 4,
+        "icarus": 4,
+        "pascal": 4,
+        "turing": 4,
+        "tuoyinjia": 4,
+        "yaolishi": 4,
+        "galileo": 4,
+        "zhushike": 4,
+        "mo": 4,
+        "muheng": 4,
+        "bopu": 4,
+        "jianyingren": 4,
+        "kezishi": 4,
+        "moyaoshi": 4,
+        "penjingshi": 4,
+        "tingzhuzhe": 4,
+        "xiaocaifeng": 4,
+        "xiubujiang": 4,
+        "huoqishi": 4,
+        "zhongbiaojiang": 4,
+        "lingpaoyuan": 4,
+        "zhushenjiang": 4,
+        "dengyuzhe": 4,
+        "biluzhe": 4,
+        "medusa": 4,
+        "libai": 4,
+        "huayin": 4,
+        "starknight": 4,
+        "magicalgirl": 4,
+        "satan": 4,
+        "qinglong": 4,
+        "cybergirl": 4,
+        "haiwang": 4,
+        "chixiao": 4,
+        "alice": 4,
+        "kyogenshi": 4,
+        "binder": 4,
+        "ruibao": 4,
+        "longjun": 4,
+        "jiutail": 4,
+        "leiming": 4,
+        "canglong": 4,
+        "weixiu": 4,
+        "cuifeng": 4,
+        "zhiyu": 4
+      },
+      "attrPts": {},
+      "wrongBook": [],
+      "wrongDay": "",
+      "wrongStudied": 0,
+      "pet": {
+        "type": null,
+        "full": 68.71015377777779,
+        "mood": 78.95199994444442,
+        "love": 0,
+        "t": 1798449177125,
+        "lastPat": 0
+      },
+      "avatar": "p1",
+      "birthday": "",
+      "frame": "f1",
+      "card": "cd_default",
+      "heroUse": {},
+      "home": {
+        "plots": [
+          {
+            "c": null,
+            "t": 0
+          },
+          {
+            "c": null,
+            "t": 0
+          },
+          {
+            "c": null,
+            "t": 0
+          }
+        ],
+        "pens": [
+          {
+            "a": "hen",
+            "t": 1798447726048
+          }
+        ]
+      },
+      "mine": {
+        "spots": [
+          {
+            "miner": null,
+            "t": 0
+          },
+          {
+            "miner": null,
+            "t": 0
+          },
+          {
+            "miner": null,
+            "t": 0
+          }
+        ]
+      },
+      "workshop": {
+        "helper": null,
+        "t": 0
+      },
+      "forge": null,
+      "weapons": [
+        {
+          "u": 1,
+          "def": "w_iron"
+        },
+        {
+          "u": 2,
+          "def": "w_copper"
+        },
+        {
+          "u": 3,
+          "def": "w_mithril"
+        },
+        {
+          "u": 4,
+          "def": "w_star"
+        },
+        {
+          "u": 5,
+          "def": "w_dagger"
+        },
+        {
+          "u": 6,
+          "def": "w_shield"
+        }
+      ],
+      "equip": {},
+      "weaponSeq": 6,
+      "lightCones": [],
+      "equipCone": {},
+      "coneSeq": 0,
+      "conePity": 0,
+      "conePityUp": 0,
+      "conePurple": 0,
+      "cloud": {
+        "url": "http://127.0.0.1:8123",
+        "code": "",
+        "name": "",
+        "token": "",
+        "auto": true,
+        "last": 0
+      },
+      "rogueBest": 0,
+      "rogueRuns": 0,
+      "rogueAck": 0,
+      "endlessLv": 51,
+      "endlessBest": 0,
+      "codexKill": {},
+      "codexMap": {},
+      "codexFarm": {},
+      "seals": {},
+      "killStat": {
+        "normal": 0,
+        "elite": 0,
+        "boss": 0
+      },
+      "flags": {
+        "ruibaoPending": false
+      },
+      "ageMode": "minor",
+      "mail": [
+        {
+          "id": "compTowerSkin",
+          "from": "边境守城开发组",
+          "ttl": "塔皮下架补偿",
+          "body": "此前上线的三款防御塔皮肤（圣诞雪夜 / 新春灯会 / 梦见敦煌）已随驻守单位改版下线，原价退回：2800 点券，请收下。",
+          "items": {
+            "gem": 2800
+          },
+          "t": 1798449708484,
+          "got": false
+        },
+        {
+          "id": "comp1222",
+          "from": "边境守城开发组",
+          "ttl": "资源调整补偿",
+          "body": "这次又改了图鉴头像和招募横幅，来回折腾给你添麻烦了。一点心意：啤酒×30、红酒×30，收下吧，谢谢包容。",
+          "items": {
+            "beer": 30,
+            "wine": 30
+          },
+          "t": 1798447736961,
+          "got": false
+        },
+        {
+          "id": "week_2026-12-28",
+          "from": "班主任",
+          "ttl": "本周班级小目标",
+          "body": "本周大家一起守城：完成「活动任务」里的三条，还能再领一份奖励。",
+          "items": {
+            "tea": 2
+          },
+          "t": 1798447736954,
+          "got": false
+        },
+        {
+          "id": "daily_2026-12-28",
+          "from": "班级信箱",
+          "ttl": "每日补给",
+          "body": "今天的一点心意：一杯绿茶、一捆木材。记得先去轻松学热热身。",
+          "items": {
+            "tea": 1,
+            "wood": 10
+          },
+          "t": 1798447736953,
+          "got": false
+        },
+        {
+          "id": "welcome",
+          "from": "班主任",
+          "ttl": "欢迎来到边境守城",
+          "body": "第 1 层是教学层，输了不扣东西，先熟悉一下造塔和答题。累了就喝杯茶。",
+          "items": {
+            "tea": 2,
+            "scroll": 3
+          },
+          "t": 1798447736953,
+          "got": false
+        }
+      ],
+      "teams": [
+        {
+          "team": [
+            "detective",
+            "archer",
+            "alchemist"
+          ],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        }
+      ],
+      "qRecent": [],
+      "pityUp": {},
+      "skins": {},
+      "checkin": {
+        "days": {},
+        "act": {},
+        "month": "2026-12",
+        "monthDays": 0,
+        "monthClaimed": false
+      },
+      "teamMain": 0,
+      "saveVersion": 1,
+      "hs": {
+        "plots": [
+          {
+            "st": 1,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 1,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 1,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 1,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          }
+        ],
+        "pens": [
+          {
+            "a": "hen",
+            "t": 1798447736952,
+            "fed": 1
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          }
+        ],
+        "craft": [],
+        "inv": {},
+        "steal": {
+          "day": "",
+          "n": 0
+        },
+        "pet": {
+          "mood": 60
+        },
+        "stat": {
+          "harvest": 0,
+          "steal": 0,
+          "craft": 0
+        },
+        "coin": 60,
+        "today": {
+          "day": "2026-12-28",
+          "harvest": 0,
+          "water": 0,
+          "plant": 0,
+          "collect": 0,
+          "craft": 0,
+          "steal": 0,
+          "pet": 0,
+          "plow": 0
+        },
+        "quest": {
+          "day": "2026-12-28",
+          "claimed": {},
+          "ids": [
+            "harvest",
+            "craft",
+            "collect",
+            "pet"
+          ]
+        },
+        "agent": {
+          "t": 1798447736952,
+          "wood": 0,
+          "stone": 0,
+          "iron": 0,
+          "scroll": 0,
+          "feed": 0,
+          "crops": 0,
+          "pens": 0
+        }
+      },
+      "mailInit": 1,
+      "mailDaily": "2026-12-28",
+      "mailWeek": "2026-12-28",
+      "stamina": {
+        "cur": 100,
+        "t": 1798449828017
+      },
+      "taskDone": {
+        "n": {},
+        "d": {
+          "key": "2026-12-28",
+          "ids": {}
+        },
+        "w": {
+          "key": "2026-12-28",
+          "ids": {}
+        },
+        "e": {
+          "key": "2026-12-28",
+          "ids": {}
+        }
+      },
+      "stat": {
+        "build": 0,
+        "correct": 0,
+        "recruit": 0,
+        "battle": 0,
+        "play": 0,
+        "wrong": 0,
+        "day": {
+          "key": "2026-12-28",
+          "correct": 0,
+          "battle": 0,
+          "play": 0,
+          "wrong": 0,
+          "build": 0,
+          "harvest": 0
+        },
+        "week": {
+          "key": "2026-12-28",
+          "correct": 0,
+          "battle": 0,
+          "play": 0,
+          "build": 0
+        }
+      },
+      "act": {
+        "day": {
+          "key": "2026-12-28",
+          "got": {}
+        },
+        "week": {
+          "key": "2026-12-28",
+          "got": {}
+        }
+      },
+      "comp1222": 1,
+      "shard": {},
+      "guideSeen": 1,
+      "homeArt": "ruibao",
+      "playDay": "2026-12-28",
+      "playCount": {
+        "math": 0,
+        "match": 0
+      },
+      "sweepDay": "2026-12-28",
+      "tips": {
+        "codex": 1
+      },
+      "compTowerSkin": 1
+    }
+  }
+}

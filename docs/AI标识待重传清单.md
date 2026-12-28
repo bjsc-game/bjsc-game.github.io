@@ -13,6 +13,8 @@
 
 **待重传素材合计：43 个文件**（立绘 20 + 缩略图 20 + 视频 3），已按原编号打包在本清单同目录的压缩包内，文件名带原编号便于对照替换。
 
+> 改名同步：清单按最新英雄键名更新。三英雄历史改名对照为 `archimedes → gauss`（高斯）、`xuenv → katherine`（凯瑟琳）、`chuipaoren → bopu`（波普）；本清单内仅 `xuenv` 一项涉及，已标注为现用 `katherine`。素材文件名/编号以 `art/`、`videos/` 下实际路径为准，替换时保持编号与格式不变即可。
+
 ## 二、为什么「下载无 AI 标识」后仍有水印
 
 - 当前仓库里的水印是**生成素材时就嵌入画面右下角**的字标，属于画面内容的一部分；导出/下载环节若未真正触发去标选项，或素材在更早一批次已带标，重新下载并不会自动抹除已烧录进画面的字。
@@ -30,7 +32,7 @@
 | 33 | fairy | 小仙子 | `art/33.webp` | 960x1280 | `art_33_fairy_小仙子.webp` |
 | 34 | falconer | 驭鹰人 | `art/34.webp` | 960x1280 | `art_34_falconer_驭鹰人.webp` |
 | 36 | genie | 神灯 | `art/36.webp` | 960x1280 | `art_36_genie_神灯.webp` |
-| 37 | guanxing | 观星学徒 | `art/37.webp` | 960x1280 | `art_37_guanxing_观星学徒.webp` |
+| 37 | guanxing | 占星学徒 | `art/37.webp` | 960x1280 | `art_37_guanxing_占星学徒.webp` |
 | 39 | inquisitor | 审判官 | `art/39.webp` | 960x1280 | `art_39_inquisitor_审判官.webp` |
 | 40 | king | 国王 | `art/40.webp` | 960x1280 | `art_40_king_国王.webp` |
 | 43 | mermaid | 美人鱼 | `art/43.webp` | 960x1280 | `art_43_mermaid_美人鱼.webp` |
@@ -42,7 +44,7 @@
 | 54 | shopkeeper | 小掌柜 | `art/54.webp` | 960x1280 | `art_54_shopkeeper_小掌柜.webp` |
 | 55 | suiren | 燧人 | `art/55.webp` | 960x1280 | `art_55_suiren_燧人.webp` |
 | 56 | swordsman | 夜明 | `art/56.webp` | 960x1280 | `art_56_swordsman_夜明.webp` |
-| 60 | xuenv | 冰雪女皇 | `art/60.webp` | 960x1280 | `art_60_xuenv_冰雪女皇.webp` |
+| 60 | katherine | 凯瑟琳（原 xuenv / 冰雪女皇） | `art/60.webp` | 960x1280 | `art_60_katherine_凯瑟琳.webp` |
 
 ## 四、待重传：立绘缩略图（20 张）
 
@@ -57,7 +59,7 @@
 | 510 | fairy | 小仙子 | `art/510.webp` | 320x427 | `thumb_510_fairy.webp` |
 | 511 | falconer | 驭鹰人 | `art/511.webp` | 320x427 | `thumb_511_falconer.webp` |
 | 515 | genie | 神灯 | `art/515.webp` | 320x427 | `thumb_515_genie.webp` |
-| 516 | guanxing | 观星学徒 | `art/516.webp` | 320x427 | `thumb_516_guanxing.webp` |
+| 516 | guanxing | 占星学徒 | `art/516.webp` | 320x427 | `thumb_516_guanxing.webp` |
 | 522 | inquisitor | 审判官 | `art/522.webp` | 320x427 | `thumb_522_inquisitor.webp` |
 | 526 | king | 国王 | `art/526.webp` | 320x427 | `thumb_526_king.webp` |
 | 534 | mermaid | 美人鱼 | `art/534.webp` | 320x427 | `thumb_534_mermaid.webp` |
@@ -69,7 +71,7 @@
 | 557 | shopkeeper | 小掌柜 | `art/557.webp` | 320x427 | `thumb_557_shopkeeper.webp` |
 | 562 | suiren | 燧人 | `art/562.webp` | 320x427 | `thumb_562_suiren.webp` |
 | 563 | swordsman | 夜明 | `art/563.webp` | 320x427 | `thumb_563_swordsman.webp` |
-| 574 | xuenv | 冰雪女皇 | `art/574.webp` | 320x427 | `thumb_574_xuenv.webp` |
+| 574 | katherine | 凯瑟琳（原 xuenv） | `art/574.webp` | 320x427 | `thumb_574_katherine.webp` |
 
 ## 五、待重传：视频（3 个）
 
