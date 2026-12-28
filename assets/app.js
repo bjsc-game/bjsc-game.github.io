@@ -3118,8 +3118,8 @@ const PLAYER_LEVEL_MAX = 60;
 const MANA_REGEN_PER_SEC = 4;
 const MANA_REGEN_IDLE = 0.5;   // 非教学层的被动能量回复：极低，能量主要靠答对题攒
 const RARITY_OF = h => h.limited ? 'UR' : (h.star===5?'SSR':h.star===4?'SR':'R');
-const RARITY_CINE = {};   /* 演出视频暂停：先用立绘演出，等新素材再开 {UR:1,SSR:1} */
-function hasCine(h){ return h && RARITY_CINE[RARITY_OF(h)] ? true : false; }
+/* 技能演出视频仅 UR（限定）英雄保留；SSR/SR/R 一律走系统卡片动画，不播 mp4 */
+function hasCine(h){ return !!(h && h.limited); }
 const ELEM_NAME = {emotion:'情感',reason:'理性',memory:'记忆',fire:'火炎',water:'水冰',nature:'自然',mech:'机械',heaven:'天穹',dream:'梦魇',lightning:'雷电',star:'星辰'};
 const ELEM_CLS = {emotion:'emotion',reason:'reason',memory:'memory'};
 
@@ -7550,7 +7550,7 @@ function showGachaDetail(){
   const drawCard = (r, h)=>{
     const src = heroArtSrc(h);
     let svOK = false;
-    try{ svOK = (r.kind==='hero') && h.limited && hasCine(h); }catch(e){}
+    try{ svOK = (r.kind==='hero') && hasCine(h); }catch(e){}
     box.innerHTML = `<div class="gcard">
       ${src?`<img class="gcard-art" src="${src}" alt="${h.name}">`:''}
       <div class="gcard-veil"></div><div class="gcard-shine"></div>
@@ -7919,7 +7919,6 @@ function __ensureVidPackUnused(){
   window.__VID_STATE = 2;
   return true;
 }
-window.hasSkillVideo = function(id){ return svHas(id); };
 /* 站点模式（http/https）直接按需请求 videos/<id>.mp4，不再解析 50MB 内嵌包；
    单文件 / file:// 才解析 vidpack 的 base64，两者互为兜底。 */
 function svIsHttp(){
@@ -8115,18 +8114,6 @@ function battleSkillShow(h){
       onEnd:function(){ try{ if(B) B.paused = false; }catch(e){} }});
   }catch(e){ try{ if(B) B.paused = false; }catch(e2){} }
 }
-/* 出金演出：每位 5★ 英雄第一次抽到时播完整演出，之后不再播 */
-function goldVideoOnce(id){
-  try{
-    if(!svHas(id)) return false;
-    D.svGold = D.svGold || {};
-    if(D.svGold[id]) return false;
-    D.svGold[id] = 1;
-    try{ writeSaveData(currentSaveId(), D); }catch(e){}
-    return true;
-  }catch(e){ return false; }
-}
-
 function showHeroModal(id){ go('herodetail', id); }
 window.showHeroModal = showHeroModal;
 
@@ -15466,7 +15453,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '36';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '37';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
