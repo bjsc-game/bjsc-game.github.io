@@ -10514,7 +10514,7 @@ function autoDeployHeroes(){
     const k = elemTowerType(h.element);
     const meta = TOWER_META[k];
     const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1));
-    const t = {type:k, lane:slot.lane, slot, level:1, mode:'first', invested:0, hp:hp0, maxHp:hp0, cd:0, heroId:h.id, hero:h};
+    const t = {type:k, lane:slot.lane, slot, hp:hp0, maxHp:hp0, cd:0, heroId:h.id, hero:h};
     const nr0 = nearestRoute(slot.x, slot.y), tp0 = lanePos(nr0.lane, nr0.p);
     t.aim = Math.atan2((tp0.y-slot.y)*CH, (tp0.x-slot.x)*CW); t.aimAng = t.aim;
     slot.tower = t; slot.rubble = false;
@@ -11238,7 +11238,7 @@ function runSkill(h, L, SK, plan){
       const towers = B.towers.slice();
       if(!towers.length){ tag = '无塔可改'; break; }
       let t = (B.selectedTower && towers.includes(B.selectedTower)) ? B.selectedTower
-              : towers.slice().sort((a,b)=>b.level-a.level)[0];
+              : towers.slice().sort((a,b)=>(b.hp||0)-(a.hp||0))[0];
       const live0 = aliveList();
       const bossy = live0.some(m=>m.def.isBoss || m.elite);
       const dens = Math.max(0, ...[0,1,2].map(l=>live0.filter(m=>m.lane===l).length));
@@ -11381,12 +11381,10 @@ function runSkill(h, L, SK, plan){
       B.towers.forEach(t=>{ t.hp = Math.min(t.maxHp, t.hp + t.maxHp*((plan.pct||25)/100)); pulse(t.slot.x, t.slot.y, '#7fd18f', 0.05); });
       B.freeUp = B.freeUp===undefined ? 2 : B.freeUp;
       if(B.freeUp > 0){
-        const tt = B.towers.slice().sort((a,b)=>a.level-b.level)[0];
-        if(tt && (typeof towerMaxLv==='function') && tt.level < towerMaxLv(tt.type)){
-          tt.level++; tt.maxHp = Math.round(tt.maxHp*1.15); tt.hp = tt.maxHp; B.freeUp--; tag2 = ' · 免费升级';
-        }
+        const tt = B.towers.slice().sort((a,b)=>(a.hp||0)-(b.hp||0))[0];
+        if(tt){ tt.maxHp = Math.round(tt.maxHp*1.15); tt.hp = tt.maxHp; B.freeUp--; tag2 = ' · 额外强化'; }
       }
-      tag = `全塔 +${plan.pct||25}%${tag2}`;
+      tag = `全队 +${plan.pct||25}%${tag2}`;
       break;
     }
     case 'requestion': {
@@ -12010,7 +12008,7 @@ function updateBattle(dt, now){
       if(!_tg.length) return;
       const _fm = fireMulNow();
       const _bf = (158 + towerHeroAtk(t)*0.3) * ((B.layer||1)<=1?1.3:1)
-                * (1 + Math.max(0,(B.layer||1)-1)*0.07) * _fm * (B.atkMul||1) * (t.formDmg||1) * (1+(t.level-1)*0.1);
+                * (1 + Math.max(0,(B.layer||1)-1)*0.07) * _fm * (B.atkMul||1) * (t.formDmg||1);
       if(t.form==='crossbow'){
         t.cd = 1000;
         const _t0 = _tg[0];
@@ -12039,26 +12037,19 @@ function updateBattle(dt, now){
     // 答题激励：只有答对题后一段时间里机关才满火力输出，挂机不答题会自动降火
     const fireMul = fireMulNow();   // 只有答对题后机关才满火力，挂机不答题会一路降到 7%
     const baseDmg = (158 + towerHeroAtk(t)*0.3) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1);
-    const lvBonus = 1 + (t.level-1)*0.1;
-    let dmg = baseDmg * lvBonus * towerDmgMul(t.type) * (1 + petBuffTower()) * (1 + wpnTowerBuff());
+    let dmg = baseDmg * towerDmgMul(t.type) * (1 + petBuffTower()) * (1 + wpnTowerBuff());
     const targets = sortTargets(t);
     if(targets.length===0) return;
     t.cd = (t.type==='rune'?2600:2200) * (burst?0.65:1) * (buff?buff.spd:1) * (1 + (1-fireMul)*1.5) * towerCdMul(t.type) * (B.tCdMul||1) / Math.max(0.2, towerSpeedMul());
     if(t.type==='arrow'){
-      let shots=1, crit=false, mark=false;
-      if(t.level>=1){ dmg*=1.1; shots=2; }
-      if(t.level>=2){ dmg*=1.2; shots=3; mark=true; }
-      if(t.level>=3){ dmg*=1.4*(1+towerSpecBoost(t.type)); mark=true; crit=Math.random()<0.3; }
+      dmg *= 1.1;
+      const shots=2;
       for(let i=0;i<Math.min(shots, targets.length);i++){
-        let d = dmg; if(crit && i===0) d*=1.5;
-        if(mark) targets[i].marked = true;
         addShot(t, targets[i], 'bolt');
-        hitEnemy(targets[i], d, meta.element, t.heroId);
+        hitEnemy(targets[i], dmg, meta.element, t.heroId);
       }
     } else if(t.type==='cannon'){
-      if(t.level>=1) dmg*=1.1;
-      if(t.level>=2) dmg*=1.2;
-      if(t.level>=3) dmg*=1.4*(1+towerSpecBoost(t.type));
+      dmg *= 1.1;
       if(targets[0]) addShot(t, targets[0], 'shell');
       targets.forEach(m=>hitEnemy(m, dmg, meta.element, t.heroId));
     } else if(t.type==='rune'){
@@ -12067,7 +12058,7 @@ function updateBattle(dt, now){
       addShot(t, inRange[0], 'rune');
       inRange.forEach(m=>{
         m.slowUntil = B.time + 1400;
-        m.slowPct = Math.max(m.slowPct, (45 + (t.level-1)*6) * (1 + (t.level>=3 ? towerSpecBoost(t.type) : 0)));
+        m.slowPct = Math.max(m.slowPct, 45);
         hitEnemy(m, dmg*0.35, meta.element, t.heroId);
       });
       B.floats.push({text:'❄ 束缚', absX:t.slot.x, absY:t.slot.y-0.06, life:0.7, color:'#4a9fe0'});
@@ -12075,7 +12066,7 @@ function updateBattle(dt, now){
       const m = targets[0];
       addShot(t, m, 'slash');
       m.slowUntil = B.time + 900;
-      m.slowPct = Math.max(m.slowPct, (40 + (t.level-1)*5) * (1 + (t.level>=3 ? towerSpecBoost(t.type) : 0)));
+      m.slowPct = Math.max(m.slowPct, 40);
       hitEnemy(m, dmg*0.5, meta.element, t.heroId);
     }
   });
@@ -13019,7 +13010,7 @@ function drawBattle(){
     const meta = TOWER_META[t.type] || TOWER_META.arrow;
     const av = t.heroId ? heroAvImage(t.heroId) : null;
     const tim = (!t.heroId) ? towerImage(towerArtKey(t.type)) : null;
-    const size = base * (1 + 0.10*(t.level-1));
+    const size = base;
     ctx.beginPath(); ctx.ellipse(x, y+size*0.06, size*0.30, size*0.075, 0, 0, Math.PI*2);
     ctx.fillStyle='rgba(0,0,0,.20)'; ctx.fill();
     const kick = (t.kick && B.time - t.kick < 110) ? 2.5 : 0;
@@ -13076,29 +13067,6 @@ function drawBattle(){
       ctx.fillStyle = '#ff4d3d';
       ctx.beginPath(); ctx.ellipse(x, y-size*0.42, size*0.34, size*0.42, 0, 0, Math.PI*2); ctx.fill();
       ctx.globalAlpha = 1;
-    }
-    const lvTxt = t.level>=4 ? 'MAX' : (['','I','II','III'][t.level-1]||'');
-    if(t.level<=1){ /* 1 级不挂牌，避免出现像石子的空牌 */ }
-    else {
-    ctx.font = 'bold 9px sans-serif'; ctx.textAlign='center';
-    const bw = ctx.measureText(lvTxt).width + 10, bh = 13;
-    const bx = x + size*0.315, by = y + size*0.055;
-    ctx.beginPath();
-    const rr = bh/2;
-    ctx.moveTo(bx-bw/2+rr, by); ctx.lineTo(bx+bw/2-rr, by);
-    ctx.quadraticCurveTo(bx+bw/2, by, bx+bw/2, by+rr);
-    ctx.lineTo(bx+bw/2, by+bh-rr);
-    ctx.quadraticCurveTo(bx+bw/2, by+bh, bx+bw/2-rr, by+bh);
-    ctx.lineTo(bx-bw/2+rr, by+bh);
-    ctx.quadraticCurveTo(bx-bw/2, by+bh, bx-bw/2, by+bh-rr);
-    ctx.lineTo(bx-bw/2, by+rr);
-    ctx.quadraticCurveTo(bx-bw/2, by, bx-bw/2+rr, by);
-    ctx.closePath();
-    ctx.fillStyle = t.level>=4 ? 'rgba(240,168,30,.96)' : 'rgba(248,242,228,.94)';
-    ctx.fill();
-    ctx.strokeStyle = t.level>=4 ? 'rgba(120,80,10,.5)' : 'rgba(150,132,104,.6)'; ctx.lineWidth=1; ctx.stroke();
-    ctx.fillStyle = t.level>=4 ? '#3d2a05' : '#4a4032';
-    ctx.fillText(lvTxt, bx, by+9.5);
     }
     if(t.hp < t.maxHp){
       const hw = size*0.56, hh = 4.5, hx = x-hw/2, hy = y + size*0.145;
@@ -15520,7 +15488,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '32';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '33';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
