@@ -662,7 +662,7 @@ body.land .sealwall{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 body.land #page_shop .poolviewer{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 body.land #page_shop .poolinfo{flex:0 0 auto}
 body.land #page_shop .recordcard{flex:0 0 auto;max-height:132px;overflow:auto}
-body.land .poolstage.wide{aspect-ratio:auto;width:100%;height:clamp(150px,calc(100vh - 480px),330px);flex:0 0 auto;min-height:0;max-height:none;max-width:880px;margin:0 auto}
+body.land .poolstage.wide{aspect-ratio:auto;width:100%;height:clamp(150px,calc(100vh - 480px),330px);flex:0 0 auto;min-height:0;max-height:none;margin:0 auto}
 body.land .poolstage.wide .pimg{object-position:center}
 @media (max-height:800px){
   body.land #page_shop .recordcard{display:none}
@@ -683,7 +683,7 @@ body.land #page_shop .poolinfo .chips::-webkit-scrollbar{height:0}
 .walletbar .witem{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-width:0}
 .walletbar .witem .wn{display:inline-flex;align-items:center;gap:3px;font-style:normal}
 .walletbar .witem .wv{font-weight:900;font-size:14px}
-.poolstage.wide:after{background:linear-gradient(180deg,rgba(247,241,231,.12) 0%,rgba(247,241,231,0) 8%,rgba(0,0,0,0) 100%)}
+.poolstage.wide:after{background:linear-gradient(180deg,rgba(43,30,15,.34) 0%,rgba(43,30,15,.14) 32%,rgba(43,30,15,.14) 68%,rgba(43,30,15,.38) 100%)}
 .parrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.86);color:#5B6B48;font-size:24px;font-weight:900;line-height:36px;text-align:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);z-index:3;padding:0}
 .parrow.l{left:8px}.parrow.r{right:8px}
 .ptip{position:absolute;top:calc(50% + 23px);font-size:10px;line-height:1.1;color:#5B6B48;background:rgba(255,255,255,.93);border-radius:9px;padding:3px 5px;white-space:nowrap;z-index:3;box-shadow:0 1px 6px rgba(0,0,0,.15);max-width:52px;overflow:hidden;text-overflow:ellipsis;pointer-events:none;text-align:center}
@@ -726,7 +726,7 @@ body.land #page_shop .poolinfo .chips::-webkit-scrollbar{height:0}
 .pbadge{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.94);color:#5B6B48;font-size:11px;font-weight:900;padding:4px 9px;border-radius:999px;z-index:3}
 .pbadge.hot{background:linear-gradient(180deg,#FFB448,#FF8A1F);color:#fff}
 .pdots{position:absolute;left:0;right:0;bottom:10px;display:flex;gap:6px;justify-content:center;z-index:3}
-.pdot{width:7px;height:7px;border-radius:50%;background:rgba(70,60,45,.32);transition:.2s}
+.pdot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55);transition:.2s}
 .pdot.on{width:18px;border-radius:4px;background:#F08C1E}
 .poolinfo{padding:12px 14px 14px;background:linear-gradient(180deg,rgba(255,253,248,0) 0%,rgba(255,253,248,.9) 30%,rgba(255,253,248,.96) 100%)}
 .emptyart.big{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#9c8f79;font-weight:900;font-size:17px;background:repeating-linear-gradient(45deg,#F3EADA,#F3EADA 12px,#EDE1CE 12px,#EDE1CE 24px)}
@@ -1570,7 +1570,7 @@ body.land #page_shop .shop-main .poolviewer{flex:0 0 auto}
 body.land #page_shop .shop-main .recordcard{max-height:none;overflow:visible}
 body.land .shop-main .poolstage.wide{
   --sh:clamp(190px,calc(100vh - 362px),340px);
-  height:var(--sh);width:min(100%,calc(var(--sh) * 2));aspect-ratio:auto;
+  height:var(--sh);width:100%;aspect-ratio:auto;
   max-width:none;margin:0 auto;border-radius:18px;overflow:hidden}
 /* 选英雄时：整宽一行摆四位，卡片更竖、更好点 */
 body.land .shop-main .poolstage.pick{

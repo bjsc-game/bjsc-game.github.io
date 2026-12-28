@@ -7118,7 +7118,7 @@ const _shopRender = function(){
   const POOLS = [];
   POOLS.push({
     key:'normal', title:'🏰 普通招募', art:ART_UI.recruitWide, wide:true, badge:`共 ${HEROES.filter(h=>!h.limited).length} 位英雄`, hot:false,
-    meta: `老英雄都在这儿 · 5★ 0.8%（全 ${normalSSR.length} 位老英雄）· 4★ 5.1% · 80 抽必出 5★ · 每次 1 瓶啤酒`,
+    meta: '',
     chips: normalSSR.map(h=>`<span class="herochip">${heroMini(h)}${h.name}<span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></span>`).join(''),
     btns: `<button class="btn orange" data-pool="normal" data-n="1" ${matHave('beer')<1?'disabled':''}>单抽 · ${itemIc('09','🍺')}1</button>
         <button class="btn secondary" data-pool="normal" data-n="10" ${matHave('beer')<9?'disabled':''}>十连 · ${itemIc('09','🍺')}9</button>
@@ -7205,7 +7205,7 @@ const _shopRender = function(){
         <button data-pnav="1">${poolShort(POOLS[(SHOP_POOL+1)%POOLS.length])} ›</button>
       </div>
       <div class="pooltitle">${cur.title}</div>
-      <div class="poolmeta">${cur.meta}</div>
+      ${cur.meta?`<div class="poolmeta">${cur.meta}</div>`:''}
       ${cur.chips?`<div class="chips">${cur.chips}</div>`:''}
       <div class="poolbtns">${cur.btns}</div>
       <div class="small poolhint" style="text-align:center;margin-top:10px;color:#a89b84">‹ ${poolShort(POOLS[(SHOP_POOL-1+POOLS.length)%POOLS.length])} · 当前 ${poolShort(cur)} · ${poolShort(POOLS[(SHOP_POOL+1)%POOLS.length])} ›</div>
@@ -15420,7 +15420,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '60';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '61';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
