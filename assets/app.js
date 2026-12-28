@@ -5273,6 +5273,14 @@ function mailInit(d){
       body:'这次又改了图鉴头像和招募横幅，来回折腾给你添麻烦了。一点心意：啤酒×30、红酒×30，收下吧，谢谢包容。',
       items:{beer:30, wine:30}, t:Date.now(), got:false});
   }
+  /* 防御塔皮肤下线补偿：曾持有塔皮的老档 / 测试账号一次性退回三塔皮原价合计 2800 点券（圣诞雪夜800 + 新春灯会800 + 梦见敦煌1200），只发一次 */
+  const _hadTowerSkin = d.towerSkin && typeof d.towerSkin === 'object' && Object.keys(d.towerSkin).length;
+  if(!d.compTowerSkin && (_hadTowerSkin || isTeacherName(d.name))){
+    d.compTowerSkin = 1; changed = true;
+    d.mail.unshift({id:'compTowerSkin', from:'边境守城开发组', ttl:'塔皮下架补偿',
+      body:'此前上线的三款防御塔皮肤（圣诞雪夜 / 新春灯会 / 梦见敦煌）已随驻守单位改版下线，原价退回：2800 点券，请收下。',
+      items:{gem:2800}, t:Date.now(), got:false});
+  }
   /* 旧版本删档补偿：只发给从班级备份还原来的存档，且只发一次 */
   if(d.classNo && !d.settleMailDone){
     if(!d.mail.some(x=>x.id === 'settle_'+d.classNo)){
@@ -15458,7 +15466,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '34';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '35';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
