@@ -13858,6 +13858,7 @@ function startRogueBattle(mapId){
     if(_mod.slotMul) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*_mod.slotMul)));
     if(_mod.range) Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]*_mod.range; });
   }
+  autoDeployHeroes();   // 临时队伍驻守开火（对齐正式局；此前漏调导致乱斗单位不开普攻）
   renderBattleShell();
   go('battle');
   if(!B.adult){ pickQuestion(D); renderQuestion(); }
@@ -15451,7 +15452,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '53';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '54';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
