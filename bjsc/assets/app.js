@@ -330,6 +330,13 @@ function shardOf(id, d){ return shardMap(d)[id] || 0; }
 function shardAdd(id, n, d){ const m = shardMap(d); m[id] = Math.max(0, (m[id]||0) + n); return m[id]; }
 function shardSpend(id, n){ const m = shardMap(); if((m[id]||0) < n) return false; m[id] -= n; return true; }
 
+/* ---------- 规则4：碎片仅用于合成英雄；阈值/重复转换/溢出折点券 ---------- */
+const SHARD_NEED = {R:30, SR:50, SSR:80, UR:100};   // 合成所需碎片
+const SHARD_DUP = 30;                              // 重复抽到已拥有英雄，各稀有度统一转 30 碎片
+const SHARD_TO_TICKET = {R:20, SR:50, SSR:100, UR:300}; // 1 碎片折 N 点券（高稀有更值钱，口径 B）
+function shardNeed(h){ return SHARD_NEED[RARITY_OF(h)]; }
+function shardTicket(h){ return SHARD_TO_TICKET[RARITY_OF(h)]; }
+
 /* ---------- 技能养成（单一主动决战技，Lv1~10，只吃英雄碎片） ---------- */
 const SKILL_KIND_LABEL = {ult:'决战技'};
 function skillLvMap(d){ d=d||D; d.skillLv=d.skillLv||{}; return d.skillLv; }
@@ -7060,7 +7067,6 @@ function poolShort(p){
   return '';
 }
 const _shopRender = function(){
-  firstTip('shop', isMinorMode()?'点券直接招募，通关新层送英雄卡':'啤酒招募普通和特邀，红酒招募限定');
   renderTop('王城商城', true);
   ensureInvitedPool(D);
   const normalSSR = HEROES.filter(h=>h.star===5 && !h.limited && OLD_SSR11.includes(h.id));
@@ -7566,7 +7572,7 @@ function showGachaDetail(){
       <div class="gcard-veil"></div><div class="gcard-shine"></div>
       <div class="gcard-side">角色卡</div>
       <div class="gcard-brand">边境守城</div>
-      <div class="gcard-rar">${RARITY_OF(h)}</div>
+      <div class="gcard-rar ${RARITY_OF(h)}">${RARITY_OF(h)}</div>
       <div class="gcard-new">NEW</div>
       <div class="gcard-info">
         <div class="gcard-name">${h.name}</div>
@@ -7619,7 +7625,7 @@ const RAR_ORDER={UR:4,SSR:3,SR:2,R:1};
 function showHeroPreview(h){
   const src = heroArtSrc(h) || heroThumbSrc(h) || '';
   const sk = (h.desc && h.desc[0]) ? h.desc[0] : '技能详情待获得后查看';
-  modal(`<h2>${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></h2>
+  modal(`<h2>${h.name} <span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></h2>
     ${src?`<img src="${src}" alt="${h.name}" style="width:100%;max-height:44vh;object-fit:contain;object-position:center top;border-radius:14px;margin:8px 0">`:''}
     <p class="small">${elemTagsHtml(h,'ets')} · 基础攻击 ${h.baseAtk||'—'}${h.limited?' · <b style="color:#c2571f">限定</b>':''}</p>
     <div class="card mt8 small" style="border-left:3px solid #c2571f">${sk}</div>
@@ -7644,7 +7650,7 @@ PAGES.heroes = function(){
         ${h.limited?'<span class="htag">限定</span>':''}
         <div class="hinfo">
           <div class="hname">${h.name}</div>
-          <div class="hrar"><span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></div>
+          <div class="hrar"><span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></div>
         </div>
       </div>`;
     }).join('')}
@@ -7652,7 +7658,6 @@ PAGES.heroes = function(){
     return;
   }
   /* 后勤整备 · 英雄页：筛选 + 列表 + 详情养成 */
-  firstTip('codex','点你有的英雄就能升级；没得到的也能看，只是会变暗');
   renderTop('英雄', true);
   const owned = new Set(D.heroes);
   let list = HEROES.slice();
@@ -7682,10 +7687,9 @@ PAGES.heroes = function(){
     </div></div>
     <div class="fcount">显示 ${list.length} / ${HEROES.length} 位英雄</div>
   </div>
-  <p class="small" style="margin:4px 4px 10px">👆 点你有的英雄卡片，能做两件事：<b>练级</b>（1~100 级，每升 1 级吃 1 张经验卷轴）、<b>升技能</b>（决战技 10 级，吃<b>这个英雄的碎片</b>）。没得到的英雄也能点开看大图和技能，只是颜色会变暗；要用啤酒 / 红酒抽到才能练。</p>
   <div class="recordcard" style="margin:0 4px 10px"><b>⚔ 七属性克制表</b>
     <div class="small mt8" style="line-height:2">${ELEM_NEW.map(e=>{const d=ELEM_DEFS[e];const bs=(ELEM_BEATS[e]||[]).map(be=>`<span style="color:${ELEM_DEFS[be].color}">${ELEM_DEFS[be].cn}</span>`).join('、');return `<span style="color:${d.color}">${d.ico}${d.cn}</span>→${bs}`;}).join('　')}</div>
-    <div class="small" style="color:#8b7a62">克制方对被克方伤害 +30%，被克方打克制方 -15%；同属性不加成。属性决定伤害，<b>命运</b>决定可装备的契印类型。</div>
+    <div class="small" style="color:#8b7a62">克制方对被克方伤害 +30%，被克方打克制方 -15%；同属性不加成。</div>
   </div>
   <div class="hgrid">
   ${list.map(h=>{
@@ -7697,8 +7701,8 @@ PAGES.heroes = function(){
       ${h.limited?'<span class="htag">限定</span>':''}
       <div class="hinfo">
         <div class="hname">${h.name}</div>
-        <div class="hrar"><span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span><span class="elemchip">${elemTagsHtml(h,'ets')}</span></div>
-        <div class="hlv">${has?`Lv.${hlv}${sh?` · 碎片${sh}`:''}`:'未获得'}</div>
+        <div class="hrar"><span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span><span class="elemchip">${elemTagsHtml(h,'ets')}</span></div>
+        <div class="hlv">${has?`Lv.${hlv}`:`${sh}/${shardNeed(h)}`}</div>
       </div>
     </div>`;
   }).join('')}
@@ -7728,14 +7732,15 @@ function renderHeroDetail(id){
   const needBrk = heroLvNeedBreak(h), brkCost = needBrk ? heroLvBreakCost(h) : null;
   const brk = (D.breaks||{})[id]||0, bc = brk<BREAK_MAX ? breakCost(brk) : null;
   const skl = skillLvOf(id), U = skl.ult;
+  const role = heroRole(h);
   const expPct = Math.min(100, hl/HERO_LV_MAX*100);
   const coneCur = (typeof coneOfHero==='function') ? coneOfHero(id) : null;
   const cardCone = `<details class="upcard hd-det">
     <summary class="uptitle">契印 <span class="upstage">${coneCur?coneCur.nm:'未装备'}</span></summary>
-    <div class="upsub">契印按<b>命运</b>装备，命运不符不可装；专属契印仅对应英雄可用。</div>
+    <div class="upsub">专属契印仅对应英雄可用。</div>
     ${coneCur?`<div class="card mt8 small" style="border-left:3px solid #E8A33C"><b>${coneCur.nm}</b> · ${coneCur.desc}</div>
       <div class="row mt8"><button class="btn secondary" style="flex:1" data-hcone="${id}">更换契印</button><button class="btn ghost" data-hconeunequip="${id}">卸下</button></div>`
-      :`<div class="card mt8 small">还没装契印。去「商城 · 契印铭刻」抽取。</div>
+      :`<div class="card mt8 small">还没装契印</div>
         <button class="btn secondary mt8" style="width:100%" data-hcone="${id}">选择契印</button>`}
   </details>`;
 
@@ -7781,33 +7786,6 @@ function renderHeroDetail(id){
     </div>
   </details>`;
 
-  const cardSkill = `<details class="upcard hd-det">
-    <summary class="uptitle">技能 <span class="upstage">碎片 ${shardOf(id)} 张</span></summary>
-    <div class="upsub">技能可升到 Lv.${SKILL_LV_MAX}，升级只消耗本英雄碎片，逐级递增。</div>
-    ${(()=>{
-      const cur=U, need=skillUpCost('ult',cur), maxed=cur>=SKILL_LV_MAX;
-      return `<div class="skill-row">
-        <div class="skill-meta"><b>决战技</b><span class="upstage">Lv.${cur}/${SKILL_LV_MAX}</span></div>
-        ${maxed?'<div class="updone">已满级</div>':`<button class="btn secondary sm" data-skillup="ult">碎片 ${need} 升级</button>`}
-      </div>`;
-    })()}
-  </details>`;
-
-
-  const storyTxt = heroStoryOf(h);
-  const cardStory = `<details class="hd-story">
-    <summary>📖 角色故事</summary>
-    <p class="small" style="color:#5a4a35;margin-top:6px">${storyTxt || '角色背景文案待补充，后续版本随英雄设定上线。'}</p>
-  </details>`;
-  const cardVoice = (function(){
-    const v=heroVoiceOf(h); if(!v) return '';
-    const rows=VOICE_GROUPS.filter(g=>v[g[0]]&&v[g[0]].length).map(g=>
-      `<div style="padding:6px 0;border-top:1px dashed #efe6d3">
-        <b style="color:#c2571f">${g[1]}：</b>
-        <span class="small" style="color:#4a4136">${v[g[0]].join('；')}</span></div>`).join('');
-    return rows?`<details class="hd-story"><summary>🎙️ 语音集</summary><div style="margin-top:6px">${rows}</div></details>`:'';
-  })();
-
   const art = heroArtSrc(h)?`<div class="hd-art"><img src="${heroArtSrc(h)}" alt="${h.name}"></div>`:'';
 
   let html;
@@ -7822,8 +7800,8 @@ function renderHeroDetail(id){
           ${art}
           <div class="hd-id">
             <button class="btn secondary hd-back" data-hdback>← 返回图鉴</button>
-            <h2>${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>${h.limited?' <span class="tag">限定</span>':''}</h2>
-            <div class="hd-line">${elemTagsHtml(h,'ets')} · 命运 ${((FATE_DEFS[h.fate]||{}).ico||'')}${(FATE_DEFS[h.fate]||{}).cn||h.fate}</div>
+            <h2>${h.name} <span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>${h.limited?' <span class="rar-tag limited">限定</span>':''}</h2>
+            <div class="hd-line">${elemTagsHtml(h,'ets')}${role?` · ${ROLE_DEF[role].cn}`:''} · Lv.${hl}</div>
             <div class="hd-line">综合战力：<b style="font-size:18px;color:#c2571f">${ps}</b> · ${minorPowerTier(ps)}</div>
           </div>
         </div>
@@ -7832,12 +7810,9 @@ function renderHeroDetail(id){
         ${cardSkin}
         <details class="upcard hd-det">
           <summary class="uptitle">技能概览</summary>
-          <div class="upsub">这里只说他大概会做什么，具体数字进战斗自己感受就好。</div>
           ${summaryRows}
         </details>
         ${cardLevel}
-        ${cardStory}
-        ${cardVoice}
       </div>
     </div>`;
   } else {
@@ -7848,19 +7823,14 @@ function renderHeroDetail(id){
         ${art}
         <div class="hd-id">
           <button class="btn secondary hd-back" data-hdback>← 返回图鉴</button>
-          <h2>${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>${h.limited?' <span class="tag">限定</span>':''}</h2>
-          <div class="hd-line">${elemTagsHtml(h,'ets')} · 命运 ${((FATE_DEFS[h.fate]||{}).ico||'')}${(FATE_DEFS[h.fate]||{}).cn||h.fate} · 攻击 <b>${heroAtkOf(h)}</b>（基础 ${h.baseAtk}）</div>
-          <div class="hd-line">历练 Lv.${hl}/${HERO_LV_MAX} · 突破 ${hb}/4 · 阶位 ${brk}/5</div>
-          <div class="hd-line">技能 Lv.${U} ｜ 碎片 <b>${shardOf(id)}</b> 张</div>
+          <h2>${h.name} <span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>${h.limited?' <span class="rar-tag limited">限定</span>':''}</h2>
+          <div class="hd-line">${elemTagsHtml(h,'ets')}${role?` · ${ROLE_DEF[role].cn}`:''} · Lv.${hl}</div>
         </div>
       </div>
     </div>
     <div class="hd-main">
       ${cardSkin}
       <div class="hd-two">${cardLevel}${cardCone}</div>
-      ${cardSkill}
-      ${cardStory}
-      ${cardVoice}
     </div>
   </div>`;
   }
@@ -7900,7 +7870,6 @@ function renderHeroDetail(id){
     toast(`${h.name} 换上了「${sk.name}」`);
     renderHeroDetail(id);
   });
-  pg&&pg.querySelectorAll('[data-skillup]').forEach(b=>b.onclick=()=>{ if(skillUp(id)) renderHeroDetail(id); });
   const hcone = pg&&pg.querySelector(`[data-hcone="${id}"]`);
   if(hcone) hcone.onclick = ()=>{ openHeroConePick(id); };
   const hconeune = pg&&pg.querySelector(`[data-hconeunequip="${id}"]`);
@@ -15473,7 +15442,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '66';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '67';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
