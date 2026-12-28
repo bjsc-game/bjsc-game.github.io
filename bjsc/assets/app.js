@@ -7182,14 +7182,16 @@ const _shopRender = function(){
     <div class="poolstage${cur.wide?' wide':''}${cur.empty?' pick':''}">
       ${cur.art?`<div class="pbg" style="background-image:url('${cur.art}')"></div><img class="pimg" src="${cur.art}" alt="${cur.title}">`:''}
       ${cur.empty?`<div class="invhintbar">👇 分别在 SSR / SR / R 三档各选一位 UP</div>`:''}
-      ${cur.key==='invited'?`<div class="invpick">
-        ${[['SSR','SSR',invSSRlist],['SR','SR',invSRlist],['R','R',invRlist]].map(([tier,label,list])=>`
-          <div class="inv-tier"><div class="inv-tier-t">${label} 位</div>
-          <div class="inv-tier-row">${list.map(h=>`<button class="invcard" data-invite="${h.id}" data-tier="${tier}" aria-label="选择 ${h.name}作为${label}UP">
-            <img src="${(ART_UI.heroWide&&ART_UI.heroWide[h.id])||heroArtSrc(h)||heroThumbSrc(h)}" alt="${h.name}">
-            <span class="ivtag">${RARITY_OF(h)}</span>
-            <span>${heroMini(h)} ${h.name}</span></button>`).join('')}</div>
-          </div>`).join('')}
+      ${cur.key==='invited'?`<div class="invpick3">
+        <button class="invslot" data-open-inv="SR" style="--ar:1/1" aria-label="选择 SR UP">
+          ${invSR?`<img src="${heroThumbSrc(invSR)}" alt="${invSR.name}"><span class="ivtag">SR</span><span class="isname">${heroMini(invSR)} ${invSR.name}</span>`:`<span class="isempty">＋ 待选 SR</span>`}
+        </button>
+        <button class="invslot ssr" data-open-inv="SSR" style="--ar:2/1" aria-label="选择 SSR UP">
+          ${invSSR?`<img src="${(ART_UI.heroWide&&ART_UI.heroWide[invSSR.id])||heroArtSrc(invSSR)||heroThumbSrc(invSSR)}" alt="${invSSR.name}"><span class="ivtag">SSR</span><span class="isname">${heroMini(invSSR)} ${invSSR.name}</span>`:`<span class="isempty">＋ 待选 SSR</span>`}
+        </button>
+        <button class="invslot" data-open-inv="R" style="--ar:1/1" aria-label="选择 R UP">
+          ${invR?`<img src="${heroThumbSrc(invR)}" alt="${invR.name}"><span class="ivtag">R</span><span class="isname">${heroMini(invR)} ${invR.name}</span>`:`<span class="isempty">＋ 待选 R</span>`}
+        </button>
       </div>`:''}
       <button class="parrow l" data-pnav="-1" aria-label="上一个池：${poolShort(POOLS[(SHOP_POOL-1+POOLS.length)%POOLS.length])}">‹</button>
       <span class="ptip l">${poolShort(POOLS[(SHOP_POOL-1+POOLS.length)%POOLS.length])}</span>
@@ -7214,19 +7216,34 @@ const _shopRender = function(){
   ${isMinorMode()?'':limitedScheduleCard()}
   <div class="recordcard"><b>招募记录</b>${D.recruitRecords.slice(0,10).map(r=>`<p class="small mt8">${r}</p>`).join('')||'<p class="small mt8">暂无</p>'}</div>`;
   document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
-  document.querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>{
-    const id = b.dataset.invite, tier = b.dataset.tier;
-    const field = tier==='SSR' ? 'invitedSSR' : tier==='SR' ? 'invitedSR' : 'invitedR';
-    modal(`<h2>确认选择</h2><p>${tier} 位特邀 UP 确定为「${HERO_MAP[id].name}」？选定后抽出该英雄即退出 UP 位。</p>
-    <div class="row mt16"><button class="btn secondary" onclick="closeModal()">再想想</button><button class="btn" id="confirmInvite">确认</button></div>`);
-    document.getElementById('confirmInvite').onclick = ()=>{
-      D[field] = id;
-      D.invited = D.invitedSSR;
-      writeSaveData(currentSaveId(), D);
-      closeModal(); PAGES.shop();
-      try{ toast(`已选「${HERO_MAP[id].name}」为 ${tier} UP`); }catch(e){}
-    };
-  });
+  const bindInviteCards=(scope)=>{
+    (scope||document).querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>{
+      const id = b.dataset.invite, tier = b.dataset.tier;
+      const field = tier==='SSR' ? 'invitedSSR' : tier==='SR' ? 'invitedSR' : 'invitedR';
+      modal(`<h2>确认选择</h2><p>${tier} 位特邀 UP 确定为「${HERO_MAP[id].name}」？选定后抽出该英雄即退出 UP 位。</p>
+      <div class="row mt16"><button class="btn secondary" onclick="closeModal()">再想想</button><button class="btn" id="confirmInvite">确认</button></div>`);
+      document.getElementById('confirmInvite').onclick = ()=>{
+        D[field] = id;
+        D.invited = D.invitedSSR;
+        writeSaveData(currentSaveId(), D);
+        closeModal(); PAGES.shop();
+        try{ toast(`已选「${HERO_MAP[id].name}」为 ${tier} UP`); }catch(e){}
+      };
+    });
+  };
+  const openInvPick=(tier)=>{
+    const list = tier==='SSR'?invSSRlist:tier==='SR'?invSRlist:invRlist;
+    const curId = tier==='SSR'?D.invitedSSR:tier==='SR'?D.invitedSR:D.invitedR;
+    const cards = list.map(h=>`<button class="invcard${h.id===curId?' on':''}" data-invite="${h.id}" data-tier="${tier}" aria-label="选择 ${h.name}作为${tier}UP">
+      <img src="${heroThumbSrc(h)}" alt="${h.name}">
+      <span class="ivtag">${RARITY_OF(h)}</span>
+      <span>${heroMini(h)} ${h.name}</span></button>`).join('');
+    modal(`<h2>选择 ${tier} UP</h2><div class="invgrid">${cards}</div>
+      <div class="row mt16"><button class="btn secondary" onclick="closeModal()">取消</button></div>`);
+    bindInviteCards(document.getElementById('modalBody'));
+  };
+  bindInviteCards(document);
+  document.querySelectorAll('[data-open-inv]').forEach(b=>b.onclick=()=>openInvPick(b.dataset.openInv));
   document.querySelectorAll('[data-rates]').forEach(b=>b.onclick=()=>showRates(b.dataset.rates));
   document.querySelectorAll('[data-pool]').forEach(b=>b.onclick=()=>{
     const pool = b.dataset.pool, n = +b.dataset.n;
@@ -15420,7 +15437,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '61';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '62';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
