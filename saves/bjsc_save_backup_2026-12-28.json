@@ -1,135 +1,51 @@
 {
-  "exportedAt": "2026-12-28T09:23:52.256Z",
-  "note": "本机 localStorage 存档脱敏快照；已剥离明文密码 pwd 与刷满的钱包/材料/碎片测试值，本地 localStorage 原始数据未改动。",
+  "exportedAt": "2026-12-28T18:21:08+08:00",
+  "note": "全班存档脱敏快照（5 个账号）；已剥离明文密码 pwd、重置钱包/材料/碎片测试值、清空云端凭据；本地 localStorage 原始数据未改动，其余进度结构原样保留。",
   "keys": {
-    "currentSave": "\"teacher\"",
+    "currentSave": "teacher",
     "saves": [
       {
         "id": "teacher",
         "name": "龙龙老师",
-        "created": 1798447726047
+        "created": 1798251332155
+      },
+      {
+        "id": "s1798031139446",
+        "name": "周铂袁",
+        "created": 1798031022671
+      },
+      {
+        "id": "s1798031224281",
+        "name": "周铂珊",
+        "created": 1798031215900
+      },
+      {
+        "id": "s1798033612991",
+        "name": "林炜皓",
+        "created": 1798033593860
+      },
+      {
+        "id": "s1798251228141",
+        "name": "少羽",
+        "created": 1797861733422
       }
     ],
     "save_teacher": {
       "name": "龙龙老师",
-      "created": 1798447726048,
+      "created": 1798251332155,
       "coins": 0,
       "gems": 600,
       "jade": 20,
-      "level": 60,
+      "level": 1,
       "exp": 0,
       "heroes": [
         "detective",
         "archer",
         "alchemist",
-        "missionary",
-        "king",
-        "mermaid",
-        "unicorn",
-        "dragon",
-        "bomber",
-        "magician",
-        "poseidon",
-        "mecha",
-        "dracula",
-        "fairy",
-        "windwhisperer",
-        "cowboy",
-        "meteor",
-        "navigator",
-        "scorching",
-        "inquisitor",
-        "raphael",
-        "wan",
-        "genie",
-        "zhezhi",
-        "heiran",
-        "mystic",
-        "suiren",
-        "katherine",
-        "diangong",
-        "zhupaoshi",
-        "guanxing",
-        "shenghen",
-        "swordsman",
-        "shopkeeper",
-        "falconer",
-        "gauss",
-        "fengine",
-        "qin",
-        "shiyiren",
-        "bell",
-        "ecko",
-        "bamboo",
-        "ash",
-        "pile",
-        "ranger",
-        "bellona",
-        "bulwark",
-        "liangtian",
-        "relic",
-        "luban",
-        "lumiere",
-        "palasha",
-        "michael",
-        "hypatia",
-        "nightwake",
-        "hengji",
-        "dagululu",
-        "xingdou",
-        "qingdeng",
-        "feixian",
-        "baihe",
-        "zuchongzhi",
-        "shuangsheng",
-        "jiepai",
-        "layi",
-        "tiexiu",
-        "caomengshi",
-        "icarus",
-        "pascal",
-        "turing",
-        "tuoyinjia",
-        "yaolishi",
-        "galileo",
-        "zhushike",
-        "mo",
-        "muheng",
-        "bopu",
-        "jianyingren",
-        "kezishi",
-        "moyaoshi",
-        "penjingshi",
-        "tingzhuzhe",
-        "xiaocaifeng",
-        "xiubujiang",
-        "huoqishi",
-        "zhongbiaojiang",
-        "lingpaoyuan",
-        "zhushenjiang",
-        "dengyuzhe",
-        "biluzhe",
-        "medusa",
-        "libai",
-        "huayin",
-        "starknight",
-        "magicalgirl",
-        "satan",
-        "qinglong",
-        "cybergirl",
-        "haiwang",
-        "chixiao",
-        "alice",
-        "kyogenshi",
-        "binder",
         "ruibao",
-        "longjun",
-        "jiutail",
-        "leiming",
-        "canglong",
-        "weixiu",
-        "cuifeng",
-        "zhiyu"
+        "lumiere",
+        "luban",
+        "palasha"
       ],
       "heroLevels": {},
       "team": [
@@ -137,120 +53,8 @@
         "archer",
         "alchemist"
       ],
-      "breaks": {
-        "detective": 5,
-        "archer": 5,
-        "alchemist": 5,
-        "missionary": 5,
-        "king": 5,
-        "mermaid": 5,
-        "unicorn": 5,
-        "dragon": 5,
-        "bomber": 5,
-        "magician": 5,
-        "poseidon": 5,
-        "mecha": 5,
-        "dracula": 5,
-        "fairy": 5,
-        "windwhisperer": 5,
-        "cowboy": 5,
-        "meteor": 5,
-        "navigator": 5,
-        "scorching": 5,
-        "inquisitor": 5,
-        "raphael": 5,
-        "wan": 5,
-        "genie": 5,
-        "zhezhi": 5,
-        "heiran": 5,
-        "mystic": 5,
-        "suiren": 5,
-        "katherine": 5,
-        "diangong": 5,
-        "zhupaoshi": 5,
-        "guanxing": 5,
-        "shenghen": 5,
-        "swordsman": 5,
-        "shopkeeper": 5,
-        "falconer": 5,
-        "gauss": 5,
-        "fengine": 5,
-        "qin": 5,
-        "shiyiren": 5,
-        "bell": 5,
-        "ecko": 5,
-        "bamboo": 5,
-        "ash": 5,
-        "pile": 5,
-        "ranger": 5,
-        "bellona": 5,
-        "bulwark": 5,
-        "liangtian": 5,
-        "relic": 5,
-        "luban": 5,
-        "lumiere": 5,
-        "palasha": 5,
-        "michael": 5,
-        "hypatia": 5,
-        "nightwake": 5,
-        "hengji": 5,
-        "dagululu": 5,
-        "xingdou": 5,
-        "qingdeng": 5,
-        "feixian": 5,
-        "baihe": 5,
-        "zuchongzhi": 5,
-        "shuangsheng": 5,
-        "jiepai": 5,
-        "layi": 5,
-        "tiexiu": 5,
-        "caomengshi": 5,
-        "icarus": 5,
-        "pascal": 5,
-        "turing": 5,
-        "tuoyinjia": 5,
-        "yaolishi": 5,
-        "galileo": 5,
-        "zhushike": 5,
-        "mo": 5,
-        "muheng": 5,
-        "bopu": 5,
-        "jianyingren": 5,
-        "kezishi": 5,
-        "moyaoshi": 5,
-        "penjingshi": 5,
-        "tingzhuzhe": 5,
-        "xiaocaifeng": 5,
-        "xiubujiang": 5,
-        "huoqishi": 5,
-        "zhongbiaojiang": 5,
-        "lingpaoyuan": 5,
-        "zhushenjiang": 5,
-        "dengyuzhe": 5,
-        "biluzhe": 5,
-        "medusa": 5,
-        "libai": 5,
-        "huayin": 5,
-        "starknight": 5,
-        "magicalgirl": 5,
-        "satan": 5,
-        "qinglong": 5,
-        "cybergirl": 5,
-        "haiwang": 5,
-        "chixiao": 5,
-        "alice": 5,
-        "kyogenshi": 5,
-        "binder": 5,
-        "ruibao": 5,
-        "longjun": 5,
-        "jiutail": 5,
-        "leiming": 5,
-        "canglong": 5,
-        "weixiu": 5,
-        "cuifeng": 5,
-        "zhiyu": 5
-      },
-      "wallLv": 10,
+      "breaks": {},
+      "wallLv": 1,
       "mats": {
         "wood": 30,
         "stone": 30,
@@ -263,1071 +67,40 @@
         "sweep": 3,
         "tea": 2
       },
-      "treasures": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1,
-        1
-      ],
+      "treasures": [],
       "recruitRecords": [],
       "invited": null,
-      "invitedSSR": null,
-      "invitedSR": null,
-      "invitedR": null,
       "invitedPool": [],
       "invitedHistory": [],
       "invitedWeek": null,
       "question": {
+        "subject": "math",
+        "edition": "北师大版2024",
+        "grade": 4,
         "vol": "上册",
-        "subject": "chinese",
-        "edition": "统编版2024",
-        "grade": 5,
-        "units": [
-          "第一单元 万物有灵"
-        ]
+        "units": []
       },
-      "highestLayer": 100,
+      "highestLayer": 1,
       "pity": {
         "normal": 0,
         "echo": 0,
         "limited": 0
       },
       "shards": {},
-      "skillLv": {
-        "detective": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "archer": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "alchemist": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "missionary": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "king": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "mermaid": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "unicorn": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "dragon": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "bomber": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "magician": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "poseidon": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "mecha": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "dracula": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "fairy": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "windwhisperer": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "cowboy": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "meteor": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "navigator": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "scorching": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "inquisitor": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "raphael": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "wan": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "genie": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "zhezhi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "heiran": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "mystic": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "suiren": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "katherine": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "diangong": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "zhupaoshi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "guanxing": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "shenghen": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "swordsman": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "shopkeeper": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "falconer": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "gauss": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "fengine": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "qin": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "shiyiren": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "bell": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "ecko": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "bamboo": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "ash": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "pile": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "ranger": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "bellona": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "bulwark": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "liangtian": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "relic": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "luban": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "lumiere": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "palasha": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "michael": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "hypatia": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "nightwake": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "hengji": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "dagululu": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "xingdou": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "qingdeng": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "feixian": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "baihe": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "zuchongzhi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "shuangsheng": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "jiepai": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "layi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "tiexiu": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "caomengshi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "icarus": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "pascal": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "turing": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "tuoyinjia": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "yaolishi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "galileo": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "zhushike": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "mo": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "muheng": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "bopu": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "jianyingren": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "kezishi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "moyaoshi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "penjingshi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "tingzhuzhe": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "xiaocaifeng": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "xiubujiang": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "huoqishi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "zhongbiaojiang": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "lingpaoyuan": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "zhushenjiang": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "dengyuzhe": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "biluzhe": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "medusa": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "libai": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "huayin": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "starknight": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "magicalgirl": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "satan": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "qinglong": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "cybergirl": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "haiwang": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "chixiao": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "alice": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "kyogenshi": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "binder": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "ruibao": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "longjun": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "jiutail": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "leiming": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "canglong": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "weixiu": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "cuifeng": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        },
-        "zhiyu": {
-          "entry": 10,
-          "passive": 10,
-          "ult": 10,
-          "link": 10
-        }
-      },
-      "heroLv": {
-        "detective": 100,
-        "archer": 100,
-        "alchemist": 100,
-        "missionary": 100,
-        "king": 100,
-        "mermaid": 100,
-        "unicorn": 100,
-        "dragon": 100,
-        "bomber": 100,
-        "magician": 100,
-        "poseidon": 100,
-        "mecha": 100,
-        "dracula": 100,
-        "fairy": 100,
-        "windwhisperer": 100,
-        "cowboy": 100,
-        "meteor": 100,
-        "navigator": 100,
-        "scorching": 100,
-        "inquisitor": 100,
-        "raphael": 100,
-        "wan": 100,
-        "genie": 100,
-        "zhezhi": 100,
-        "heiran": 100,
-        "mystic": 100,
-        "suiren": 100,
-        "katherine": 100,
-        "diangong": 100,
-        "zhupaoshi": 100,
-        "guanxing": 100,
-        "shenghen": 100,
-        "swordsman": 100,
-        "shopkeeper": 100,
-        "falconer": 100,
-        "gauss": 100,
-        "fengine": 100,
-        "qin": 100,
-        "shiyiren": 100,
-        "bell": 100,
-        "ecko": 100,
-        "bamboo": 100,
-        "ash": 100,
-        "pile": 100,
-        "ranger": 100,
-        "bellona": 100,
-        "bulwark": 100,
-        "liangtian": 100,
-        "relic": 100,
-        "luban": 100,
-        "lumiere": 100,
-        "palasha": 100,
-        "michael": 100,
-        "hypatia": 100,
-        "nightwake": 100,
-        "hengji": 100,
-        "dagululu": 100,
-        "xingdou": 100,
-        "qingdeng": 100,
-        "feixian": 100,
-        "baihe": 100,
-        "zuchongzhi": 100,
-        "shuangsheng": 100,
-        "jiepai": 100,
-        "layi": 100,
-        "tiexiu": 100,
-        "caomengshi": 100,
-        "icarus": 100,
-        "pascal": 100,
-        "turing": 100,
-        "tuoyinjia": 100,
-        "yaolishi": 100,
-        "galileo": 100,
-        "zhushike": 100,
-        "mo": 100,
-        "muheng": 100,
-        "bopu": 100,
-        "jianyingren": 100,
-        "kezishi": 100,
-        "moyaoshi": 100,
-        "penjingshi": 100,
-        "tingzhuzhe": 100,
-        "xiaocaifeng": 100,
-        "xiubujiang": 100,
-        "huoqishi": 100,
-        "zhongbiaojiang": 100,
-        "lingpaoyuan": 100,
-        "zhushenjiang": 100,
-        "dengyuzhe": 100,
-        "biluzhe": 100,
-        "medusa": 100,
-        "libai": 100,
-        "huayin": 100,
-        "starknight": 100,
-        "magicalgirl": 100,
-        "satan": 100,
-        "qinglong": 100,
-        "cybergirl": 100,
-        "haiwang": 100,
-        "chixiao": 100,
-        "alice": 100,
-        "kyogenshi": 100,
-        "binder": 100,
-        "ruibao": 100,
-        "longjun": 100,
-        "jiutail": 100,
-        "leiming": 100,
-        "canglong": 100,
-        "weixiu": 100,
-        "cuifeng": 100,
-        "zhiyu": 100
-      },
-      "heroLvExp": {
-        "detective": 0,
-        "archer": 0,
-        "alchemist": 0,
-        "missionary": 0,
-        "king": 0,
-        "mermaid": 0,
-        "unicorn": 0,
-        "dragon": 0,
-        "bomber": 0,
-        "magician": 0,
-        "poseidon": 0,
-        "mecha": 0,
-        "dracula": 0,
-        "fairy": 0,
-        "windwhisperer": 0,
-        "cowboy": 0,
-        "meteor": 0,
-        "navigator": 0,
-        "scorching": 0,
-        "inquisitor": 0,
-        "raphael": 0,
-        "wan": 0,
-        "genie": 0,
-        "zhezhi": 0,
-        "heiran": 0,
-        "mystic": 0,
-        "suiren": 0,
-        "katherine": 0,
-        "diangong": 0,
-        "zhupaoshi": 0,
-        "guanxing": 0,
-        "shenghen": 0,
-        "swordsman": 0,
-        "shopkeeper": 0,
-        "falconer": 0,
-        "gauss": 0,
-        "fengine": 0,
-        "qin": 0,
-        "shiyiren": 0,
-        "bell": 0,
-        "ecko": 0,
-        "bamboo": 0,
-        "ash": 0,
-        "pile": 0,
-        "ranger": 0,
-        "bellona": 0,
-        "bulwark": 0,
-        "liangtian": 0,
-        "relic": 0,
-        "luban": 0,
-        "lumiere": 0,
-        "palasha": 0,
-        "michael": 0,
-        "hypatia": 0,
-        "nightwake": 0,
-        "hengji": 0,
-        "dagululu": 0,
-        "xingdou": 0,
-        "qingdeng": 0,
-        "feixian": 0,
-        "baihe": 0,
-        "zuchongzhi": 0,
-        "shuangsheng": 0,
-        "jiepai": 0,
-        "layi": 0,
-        "tiexiu": 0,
-        "caomengshi": 0,
-        "icarus": 0,
-        "pascal": 0,
-        "turing": 0,
-        "tuoyinjia": 0,
-        "yaolishi": 0,
-        "galileo": 0,
-        "zhushike": 0,
-        "mo": 0,
-        "muheng": 0,
-        "bopu": 0,
-        "jianyingren": 0,
-        "kezishi": 0,
-        "moyaoshi": 0,
-        "penjingshi": 0,
-        "tingzhuzhe": 0,
-        "xiaocaifeng": 0,
-        "xiubujiang": 0,
-        "huoqishi": 0,
-        "zhongbiaojiang": 0,
-        "lingpaoyuan": 0,
-        "zhushenjiang": 0,
-        "dengyuzhe": 0,
-        "biluzhe": 0,
-        "medusa": 0,
-        "libai": 0,
-        "huayin": 0,
-        "starknight": 0,
-        "magicalgirl": 0,
-        "satan": 0,
-        "qinglong": 0,
-        "cybergirl": 0,
-        "haiwang": 0,
-        "chixiao": 0,
-        "alice": 0,
-        "kyogenshi": 0,
-        "binder": 0,
-        "ruibao": 0,
-        "longjun": 0,
-        "jiutail": 0,
-        "leiming": 0,
-        "canglong": 0,
-        "weixiu": 0,
-        "cuifeng": 0,
-        "zhiyu": 0
-      },
-      "heroLvBreak": {
-        "detective": 4,
-        "archer": 4,
-        "alchemist": 4,
-        "missionary": 4,
-        "king": 4,
-        "mermaid": 4,
-        "unicorn": 4,
-        "dragon": 4,
-        "bomber": 4,
-        "magician": 4,
-        "poseidon": 4,
-        "mecha": 4,
-        "dracula": 4,
-        "fairy": 4,
-        "windwhisperer": 4,
-        "cowboy": 4,
-        "meteor": 4,
-        "navigator": 4,
-        "scorching": 4,
-        "inquisitor": 4,
-        "raphael": 4,
-        "wan": 4,
-        "genie": 4,
-        "zhezhi": 4,
-        "heiran": 4,
-        "mystic": 4,
-        "suiren": 4,
-        "katherine": 4,
-        "diangong": 4,
-        "zhupaoshi": 4,
-        "guanxing": 4,
-        "shenghen": 4,
-        "swordsman": 4,
-        "shopkeeper": 4,
-        "falconer": 4,
-        "gauss": 4,
-        "fengine": 4,
-        "qin": 4,
-        "shiyiren": 4,
-        "bell": 4,
-        "ecko": 4,
-        "bamboo": 4,
-        "ash": 4,
-        "pile": 4,
-        "ranger": 4,
-        "bellona": 4,
-        "bulwark": 4,
-        "liangtian": 4,
-        "relic": 4,
-        "luban": 4,
-        "lumiere": 4,
-        "palasha": 4,
-        "michael": 4,
-        "hypatia": 4,
-        "nightwake": 4,
-        "hengji": 4,
-        "dagululu": 4,
-        "xingdou": 4,
-        "qingdeng": 4,
-        "feixian": 4,
-        "baihe": 4,
-        "zuchongzhi": 4,
-        "shuangsheng": 4,
-        "jiepai": 4,
-        "layi": 4,
-        "tiexiu": 4,
-        "caomengshi": 4,
-        "icarus": 4,
-        "pascal": 4,
-        "turing": 4,
-        "tuoyinjia": 4,
-        "yaolishi": 4,
-        "galileo": 4,
-        "zhushike": 4,
-        "mo": 4,
-        "muheng": 4,
-        "bopu": 4,
-        "jianyingren": 4,
-        "kezishi": 4,
-        "moyaoshi": 4,
-        "penjingshi": 4,
-        "tingzhuzhe": 4,
-        "xiaocaifeng": 4,
-        "xiubujiang": 4,
-        "huoqishi": 4,
-        "zhongbiaojiang": 4,
-        "lingpaoyuan": 4,
-        "zhushenjiang": 4,
-        "dengyuzhe": 4,
-        "biluzhe": 4,
-        "medusa": 4,
-        "libai": 4,
-        "huayin": 4,
-        "starknight": 4,
-        "magicalgirl": 4,
-        "satan": 4,
-        "qinglong": 4,
-        "cybergirl": 4,
-        "haiwang": 4,
-        "chixiao": 4,
-        "alice": 4,
-        "kyogenshi": 4,
-        "binder": 4,
-        "ruibao": 4,
-        "longjun": 4,
-        "jiutail": 4,
-        "leiming": 4,
-        "canglong": 4,
-        "weixiu": 4,
-        "cuifeng": 4,
-        "zhiyu": 4
-      },
+      "skillLv": {},
+      "heroLv": {},
+      "heroLvExp": {},
+      "heroLvBreak": {},
       "attrPts": {},
       "wrongBook": [],
       "wrongDay": "",
       "wrongStudied": 0,
       "pet": {
         "type": null,
-        "full": 68.71015377777779,
-        "mood": 78.95199994444442,
+        "full": 70,
+        "mood": 80,
         "love": 0,
-        "t": 1798449177125,
+        "t": 1798251332155,
         "lastPat": 0
       },
       "avatar": "p1",
@@ -1353,7 +126,7 @@
         "pens": [
           {
             "a": "hen",
-            "t": 1798447726048
+            "t": 1798251332155
           }
         ]
       },
@@ -1378,42 +151,11 @@
         "t": 0
       },
       "forge": null,
-      "weapons": [
-        {
-          "u": 1,
-          "def": "w_iron"
-        },
-        {
-          "u": 2,
-          "def": "w_copper"
-        },
-        {
-          "u": 3,
-          "def": "w_mithril"
-        },
-        {
-          "u": 4,
-          "def": "w_star"
-        },
-        {
-          "u": 5,
-          "def": "w_dagger"
-        },
-        {
-          "u": 6,
-          "def": "w_shield"
-        }
-      ],
+      "weapons": [],
       "equip": {},
-      "weaponSeq": 6,
-      "lightCones": [],
-      "equipCone": {},
-      "coneSeq": 0,
-      "conePity": 0,
-      "conePityUp": 0,
-      "conePurple": 0,
+      "weaponSeq": 0,
       "cloud": {
-        "url": "http://127.0.0.1:8123",
+        "url": "",
         "code": "",
         "name": "",
         "token": "",
@@ -1434,22 +176,418 @@
         "elite": 0,
         "boss": 0
       },
-      "flags": {
-        "ruibaoPending": false
+      "mail": [],
+      "teams": [],
+      "qRecent": [],
+      "pityUp": {},
+      "skins": {},
+      "checkin": {},
+      "teamMain": 0,
+      "techPts": 0,
+      "techPtsUsed": 0,
+      "saveVersion": 1
+    },
+    "save_s1798031139446": {
+      "name": "周铂袁",
+      "created": 1798031022671,
+      "coins": 0,
+      "gems": 600,
+      "jade": 20,
+      "level": 4,
+      "exp": 10,
+      "heroes": [
+        "detective",
+        "archer",
+        "alchemist",
+        "king",
+        "mermaid",
+        "dragon",
+        "bomber",
+        "magician",
+        "mecha",
+        "dracula",
+        "fairy",
+        "navigator",
+        "scorching",
+        "inquisitor",
+        "zhezhi",
+        "mystic",
+        "poseidon",
+        "huoqishi",
+        "diangong",
+        "ash",
+        "shiyiren",
+        "zhushenjiang",
+        "tingzhuzhe",
+        "penjingshi",
+        "lingpaoyuan",
+        "genie",
+        "xiubujiang",
+        "xiaocaifeng",
+        "kezishi",
+        "pile",
+        "bulwark",
+        "chuipaoren",
+        "zhongbiaojiang",
+        "guanxing",
+        "zhushike",
+        "biluzhe",
+        "zuchongzhi",
+        "dengyuzhe",
+        "jiepai",
+        "jianyingren",
+        "relic",
+        "moyaoshi",
+        "unicorn",
+        "fengine"
+      ],
+      "heroLevels": {},
+      "team": [
+        "zhezhi",
+        "poseidon",
+        "dracula"
+      ],
+      "breaks": {},
+      "wallLv": 1,
+      "mats": {
+        "wood": 30,
+        "stone": 30,
+        "iron": 6,
+        "copper": 3,
+        "mithril": 1,
+        "scroll": 5,
+        "beer": 10,
+        "wine": 3,
+        "sweep": 3,
+        "tea": 2
       },
-      "ageMode": "minor",
-      "mail": [
+      "treasures": [],
+      "recruitRecords": [
+        "2026/12/23 21:22:13 · 10连 · 重复英雄 炽热，转 炽热碎片 ×12、重复英雄 灰烬，转 灰烬碎片 ×12、重复英雄 笔录者，转 笔录者碎片 ×12、重复英雄 观星学徒，转 观星学徒碎片 ×12、获得 青竹 碎片 ×3、重复英雄 航海士，转 航海士碎片 ×12、获得 剪影人 碎片 ×3、重复英雄 电工，转 电工碎片 ×12、重复英雄 剪影人，转 剪影人碎片 ×12、新英雄：差分机",
+        "2026/12/23 21:22:07 · 10连 · 获得 停驻者 碎片 ×3、重复英雄 修补匠，转 修补匠碎片 ×12、重复英雄 航海士，转 航海士碎片 ×12、重复英雄 刻字师，转 刻字师碎片 ×12、获得 双声 碎片 ×3、新英雄：魔药师、重复英雄 观星学徒，转 观星学徒碎片 ×12、获得 美人鱼 碎片 ×3、获得 火漆师 碎片 ×3、新英雄：独角兽",
+        "2026/12/23 21:22:02 · 10连 · 获得 逐时客 碎片 ×3、重复英雄 灰烬，转 灰烬碎片 ×12、重复英雄 停驻者，转 停驻者碎片 ×12、获得 祖冲之 碎片 ×3、重复英雄 电工，转 电工碎片 ×12、重复英雄 钟表匠，转 钟表匠碎片 ×12、获得 夜明 碎片 ×3、获得 木蘅 碎片 ×3、新英雄：剪影人、新英雄：遗迹巡矢",
+        "2026/12/23 21:21:20 · 10连 · 重复英雄 笔录者，转 笔录者碎片 ×12、重复英雄 笔录者，转 笔录者碎片 ×12、重复英雄 笔录者，转 笔录者碎片 ×12、重复英雄 盆景师，转 盆景师碎片 ×12、重复英雄 刻字师，转 刻字师碎片 ×12、重复英雄 炼金师，转 炼金师碎片 ×12、获得 23 点券、重复英雄 吹泡人，转 吹泡人碎片 ×12、重复英雄 吹泡人，转 吹泡人碎片 ×12、新英雄：节拍",
+        "2026/12/23 21:18:52 · 10连 · 新英雄：灯语者、获得 蜡翼 碎片 ×3、获得 停驻者 碎片 ×3、重复英雄 盆景师，转 盆景师碎片 ×12、获得 24 点券、获得 合金机甲 碎片 ×3、重复英雄 神射手，转 神射手碎片 ×12、重复英雄 拾遗人，转 拾遗人碎片 ×12、重复英雄 航海士，转 航海士碎片 ×12、重复英雄 小仙子，转 小仙子碎片 ×12",
+        "2026/12/23 21:18:36 · 10连 · 获得 28 点券、重复英雄 炽热，转 炽热碎片 ×12、获得 遗迹巡矢 碎片 ×3、获得 火漆师 碎片 ×3、获得 青灯夫人 碎片 ×3、重复英雄 神射手，转 神射手碎片 ×12、重复英雄 拾遗人，转 拾遗人碎片 ×12、新英雄：笔录者、获得 34 点券、新英雄：祖冲之",
+        "2026/12/23 21:18:24 · 10连 · 重复英雄 拾遗人，转 拾遗人碎片 ×12、重复英雄 侦探，转 侦探碎片 ×12、重复英雄 神射手，转 神射手碎片 ×12、重复英雄 航海士，转 航海士碎片 ×12、重复英雄 神射手，转 神射手碎片 ×12、重复英雄 领跑员，转 领跑员碎片 ×12、重复英雄 小裁缝，转 小裁缝碎片 ×12、重复英雄 小裁缝，转 小裁缝碎片 ×12、重复英雄 炽热，转 炽热碎片 ×12、新英雄：逐时客",
+        "2026/12/23 21:18:17 · 10连 · 重复英雄 停驻者，转 停驻者碎片 ×12、新英雄：吹泡人、重复英雄 炼金师，转 炼金师碎片 ×12、新英雄：钟表匠、重复英雄 电工，转 电工碎片 ×12、新英雄：观星学徒、重复英雄 合金机甲，转 合金机甲碎片 ×12、重复英雄 铸神匠，转 铸神匠碎片 ×12、重复英雄 合金机甲，转 合金机甲碎片 ×12、重复英雄 领跑员，转 领跑员碎片 ×12",
+        "2026/12/23 21:17:56 · 10连 · 重复英雄 航海士，转 航海士碎片 ×12、重复英雄 灰烬，转 灰烬碎片 ×12、重复英雄 筑桩师，转 筑桩师碎片 ×12、获得 航海士 碎片 ×3、重复英雄 筑桩师，转 筑桩师碎片 ×12、重复英雄 铸神匠，转 铸神匠碎片 ×12、重复英雄 神射手，转 神射手碎片 ×12、重复英雄 领跑员，转 领跑员碎片 ×12、获得 差分机 碎片 ×3、重复英雄 小仙子，转 小仙子碎片 ×12",
+        "2026/12/23 21:17:52 · 10连 · 获得 厄科 碎片 ×3、获得 16 点券、重复英雄 远古魔龙，转 远古魔龙碎片 ×12、新英雄：小裁缝、重复英雄 电工，转 电工碎片 ×12、重复英雄 修补匠，转 修补匠碎片 ×12、新英雄：刻字师、获得 逐时客 碎片 ×3、新英雄：筑桩师、新英雄：坚垒",
+        "2026/12/23 21:17:47 · 10连 · 获得 魔药师 碎片 ×3、获得 吹泡人 碎片 ×3、新英雄：停驻者、新英雄：盆景师、重复英雄 铸神匠，转 铸神匠碎片 ×12、获得 观星学徒 碎片 ×3、新英雄：领跑员、新英雄：神灯、获得 灯语者 碎片 ×3、新英雄：修补匠",
+        "2026/12/23 21:17:33 · 10连 · 新英雄：火漆师、获得 领跑员 碎片 ×3、重复英雄 炽热，转 炽热碎片 ×12、重复英雄 炽热，转 炽热碎片 ×12、新英雄：电工、重复英雄 小仙子，转 小仙子碎片 ×12、新英雄：灰烬、新英雄：拾遗人、新英雄：铸神匠、重复英雄 航海士，转 航海士碎片 ×12"
+      ],
+      "invited": "ecko",
+      "invitedPool": [
+        "ecko",
+        "nightwake",
+        "hengji",
+        "bamboo"
+      ],
+      "invitedHistory": [
+        "ecko"
+      ],
+      "invitedWeek": "2026-12-21",
+      "question": {
+        "subject": "math",
+        "edition": "北师大版2024",
+        "grade": 6,
+        "vol": "上册",
+        "units": [
+          "第一单元 分数除法"
+        ],
+        "unit": ""
+      },
+      "highestLayer": 5,
+      "pity": {
+        "normal": 17,
+        "echo": 0,
+        "limited": 0,
+        "lim_lumiere": 50,
+        "invited": 30
+      },
+      "shards": {},
+      "skillLv": {},
+      "heroLv": {},
+      "heroLvExp": {},
+      "heroLvBreak": {},
+      "attrPts": {},
+      "wrongBook": [
         {
-          "id": "compTowerSkin",
-          "from": "边境守城开发组",
-          "ttl": "塔皮下架补偿",
-          "body": "此前上线的三款防御塔皮肤（圣诞雪夜 / 新春灯会 / 梦见敦煌）已随驻守单位改版下线，原价退回：2800 点券，请收下。",
-          "items": {
-            "gem": 2800
-          },
-          "t": 1798449708484,
-          "got": false
+          "k": "数学|六年级上册|第一单元 分数除法|1/4 ÷ 3/4 =（　）。",
+          "pick": "B",
+          "at": 1798032426926,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "1/4 ÷ 3/4 =（　）。",
+            "选项A": "1/3",
+            "选项B": "4/12",
+            "选项C": "3/16",
+            "选项D": "5/7",
+            "答案": "A",
+            "解析": "除以一个分数等于乘它的倒数，约分后是 1/3",
+            "科目": "数学",
+            "年级": "六年级上册",
+            "单元": "第一单元 分数除法"
+          }
         },
+        {
+          "k": "数学|六年级上册|第一单元 分数除法|8/9 ÷ 1/2 =（　）。",
+          "pick": "B",
+          "at": 1798032417127,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "8/9 ÷ 1/2 =（　）。",
+            "选项A": "8/18",
+            "选项B": "17/3",
+            "选项C": "16/9",
+            "选项D": "16/92",
+            "答案": "C",
+            "解析": "除以一个分数等于乘它的倒数，约分后是 16/9",
+            "科目": "数学",
+            "年级": "六年级上册",
+            "单元": "第一单元 分数除法"
+          }
+        },
+        {
+          "k": "数学|六年级上册|第一单元 分数除法|一堆煤的 2/5 是 40 吨，这堆煤共（ ）吨。",
+          "pick": "D",
+          "at": 1798031714022,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "一堆煤的 2/5 是 40 吨，这堆煤共（ ）吨。",
+            "选项A": "200",
+            "选项B": "100",
+            "选项C": "50",
+            "选项D": "110",
+            "答案": "B",
+            "解析": "已知部分求整体用除法：40 ÷ 2/5 = 100。",
+            "科目": "数学",
+            "年级": "六年级上册",
+            "单元": "第一单元 分数除法"
+          }
+        },
+        {
+          "k": "数学|六年级上册|第一单元 分数除法|一堆煤的 3/5 是 15 吨，这堆煤共（ ）吨。",
+          "pick": "B",
+          "at": 1798031688629,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "一堆煤的 3/5 是 15 吨，这堆煤共（ ）吨。",
+            "选项A": "25",
+            "选项B": "12",
+            "选项C": "50",
+            "选项D": "35",
+            "答案": "A",
+            "解析": "已知部分求整体用除法：15 ÷ 3/5 = 25。",
+            "科目": "数学",
+            "年级": "六年级上册",
+            "单元": "第一单元 分数除法"
+          }
+        },
+        {
+          "k": "数学|六年级上册|第一单元 分数除法|3/7 的倒数是（ ）。",
+          "pick": "A",
+          "at": 1798031587554,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "3/7 的倒数是（ ）。",
+            "选项A": "3/7",
+            "选项B": "4/7",
+            "选项C": "7/3",
+            "选项D": "7/4",
+            "答案": "C",
+            "解析": "把分子分母交换位置。",
+            "科目": "数学",
+            "年级": "六年级上册",
+            "单元": "第一单元 分数除法"
+          }
+        }
+      ],
+      "wrongDay": "2026-12-23",
+      "wrongStudied": 0,
+      "pet": {
+        "type": "ruibao",
+        "full": 28.14519377777778,
+        "mood": 53.492969944444425,
+        "love": 0,
+        "t": 1798033601138,
+        "lastPat": 0
+      },
+      "avatar": "p1",
+      "birthday": "",
+      "frame": "f1",
+      "card": "cd_default",
+      "heroUse": {
+        "zhezhi": 4,
+        "dragon": 1,
+        "dracula": 4,
+        "poseidon": 3
+      },
+      "home": {
+        "plots": [
+          {
+            "c": null,
+            "t": 0
+          },
+          {
+            "c": null,
+            "t": 0
+          },
+          {
+            "c": null,
+            "t": 0
+          }
+        ],
+        "pens": [
+          {
+            "a": "hen",
+            "t": 1798031022671
+          }
+        ]
+      },
+      "mine": {
+        "spots": [
+          {
+            "miner": null,
+            "t": 0
+          },
+          {
+            "miner": null,
+            "t": 0
+          },
+          {
+            "miner": null,
+            "t": 0
+          }
+        ]
+      },
+      "workshop": {
+        "helper": null,
+        "t": 0
+      },
+      "forge": null,
+      "weapons": [],
+      "equip": {},
+      "weaponSeq": 0,
+      "cloud": {
+        "url": "",
+        "code": "",
+        "name": "",
+        "token": "",
+        "auto": true,
+        "last": 0
+      },
+      "rogueBest": 0,
+      "rogueRuns": 0,
+      "rogueAck": 0,
+      "endlessLv": 51,
+      "endlessBest": 0,
+      "codexKill": {
+        "starlight-deer": 1798031456391,
+        "fire-salamander": 1798031462408,
+        "lightning-serpent": 1798031467973,
+        "abyss-kraken": 1798031479032,
+        "backstage-shadow": 1798031479032,
+        "iron-guard": 1798031479032,
+        "tundra-king": 1798031491109,
+        "treant-king": 1798031491110,
+        "elite-treant-king": 1798031492486,
+        "elite-stage-king": 1798031495352,
+        "sky-horse": 1798031498832,
+        "fire-drake": 1798031501930,
+        "caterpillar": 1798031509814,
+        "lion": 1798031509815,
+        "sky-eagle": 1798031516211,
+        "moon-king": 1798031524809,
+        "thunder-king": 1798031526950,
+        "snake": 1798031526951,
+        "cow": 1798031538425,
+        "lobster": 1798031543265,
+        "imp": 1798031562548,
+        "tundra-wolf": 1798031566981,
+        "ghost": 1798031574917,
+        "thunder-crow": 1798031575913,
+        "backstage-stagehand": 1798031595276,
+        "void-jester": 1798031595276,
+        "sauropod": 1798031650644,
+        "elite-abyss-king": 1798031659692,
+        "void-dancer": 1798031668406,
+        "elite-mars-king": 1798031675408,
+        "giant-ape": 1798031675408,
+        "thunder-ram": 1798031677271,
+        "alien": 1798031677320,
+        "lava-king": 1798031686052,
+        "wulin-boxer": 1798031702932,
+        "iron-croc": 1798031714295,
+        "fire-hound": 1798031715811,
+        "bee": 1798032224219,
+        "leviathan-croc": 1798032261292,
+        "mosquito": 1798032267021,
+        "vulture": 1798032267022,
+        "elite-cosmic-core": 1798032271839,
+        "void-wraith": 1798032279483,
+        "bear": 1798032279484,
+        "bridge-king": 1798032309009,
+        "moon-crystal": 1798032313395,
+        "mouse": 1798032317660,
+        "axe-bearer": 1798032333606,
+        "spider": 1798032341688,
+        "mars-king": 1798032364915,
+        "heaven-cherub": 1798032368581,
+        "backstage-king": 1798032377995,
+        "ant": 1798032379103,
+        "bridge-sentinel": 1798032383444,
+        "elite-lava-king": 1798032398473,
+        "elite-sky-eagle": 1798032401223,
+        "blowfish": 1798032403445,
+        "storm-wisp": 1798032410159,
+        "cosmic-core": 1798032414587,
+        "wulin-swordsman": 1798032438560,
+        "star-owl": 1798032442763,
+        "lava-element": 1798032521876,
+        "backstage-puppeteer": 1798032526909,
+        "wind-wolf": 1798032541110,
+        "heaven-seraph": 1798032562432,
+        "bat": 1798032610022,
+        "star-butterfly": 1798032614453,
+        "wulin-king": 1798032658909,
+        "fire-beetle": 1798032665873,
+        "heaven-guardian": 1798032680454
+      },
+      "codexMap": {
+        "desert": {
+          "n": 1,
+          "hard": 0
+        },
+        "grassland": {
+          "n": 1,
+          "hard": 0
+        },
+        "forest": {
+          "n": 1,
+          "hard": 0
+        },
+        "lake": {
+          "n": 1,
+          "hard": 0
+        }
+      },
+      "codexFarm": {
+        "pen_hen": 1,
+        "pumpkin": 4
+      },
+      "seals": {},
+      "killStat": {
+        "normal": 86,
+        "elite": 10,
+        "boss": 22
+      },
+      "mail": [
         {
           "id": "comp1222",
           "from": "边境守城开发组",
@@ -1459,22 +597,24 @@
             "beer": 30,
             "wine": 30
           },
-          "t": 1798447736961,
-          "got": false
+          "t": 1798031139472,
+          "got": true,
+          "gotT": 1798031800650
         },
         {
-          "id": "week_2026-12-28",
+          "id": "week_2026-12-21",
           "from": "班主任",
           "ttl": "本周班级小目标",
           "body": "本周大家一起守城：完成「活动任务」里的三条，还能再领一份奖励。",
           "items": {
             "tea": 2
           },
-          "t": 1798447736954,
-          "got": false
+          "t": 1798031022677,
+          "got": true,
+          "gotT": 1798031800650
         },
         {
-          "id": "daily_2026-12-28",
+          "id": "daily_2026-12-23",
           "from": "班级信箱",
           "ttl": "每日补给",
           "body": "今天的一点心意：一杯绿茶、一捆木材。记得先去轻松学热热身。",
@@ -1482,7 +622,636 @@
             "tea": 1,
             "wood": 10
           },
-          "t": 1798447736953,
+          "t": 1798031022677,
+          "got": true,
+          "gotT": 1798031800650
+        },
+        {
+          "id": "boost_6801",
+          "from": "班主任",
+          "ttl": "养成补给 · 把英雄练起来",
+          "body": "这一批是养英雄用的：经验卷轴够两个英雄各升到 50 级，木材和结晶够做完两次历练突破；扫荡券 30 张，刷素材关不用一局局打。升级在「图鉴收藏 → 英雄 → 历练养成」。",
+          "items": {
+            "scroll": 120,
+            "wood": 1200,
+            "cryE": 60,
+            "cryR": 60,
+            "cryM": 60,
+            "sweep": 30
+          },
+          "t": 1798031022677,
+          "got": true,
+          "gotT": 1798031800650
+        },
+        {
+          "id": "settle_6801",
+          "from": "边境守城开发组",
+          "ttl": "旧版本删档补偿",
+          "body": "感谢你陪边境守城走过测试期。这次换新版本，旧的闯关进度要清回第 1 层，但你练出来的英雄、道具、记录都给你留着。这份补给请收下：25000 点券、一张英雄自选卡、一张改名卡。",
+          "items": {
+            "gem": 25000,
+            "rename": 1
+          },
+          "pickHero": true,
+          "t": 1798031022677,
+          "got": true,
+          "gotT": 1798031800650
+        },
+        {
+          "id": "welcome",
+          "from": "班主任",
+          "ttl": "欢迎来到边境守城",
+          "body": "第 1 层是教学层，输了不扣东西，先熟悉一下造塔和答题。累了就喝杯茶。",
+          "items": {
+            "tea": 2,
+            "scroll": 3
+          },
+          "t": 1798031022677,
+          "got": true,
+          "gotT": 1798031800650
+        }
+      ],
+      "teams": [
+        {
+          "team": [
+            "detective",
+            "archer",
+            "alchemist"
+          ]
+        },
+        {
+          "team": []
+        },
+        {
+          "team": []
+        }
+      ],
+      "skins": {
+        "archimedes": true,
+        "zhezhi": true,
+        "wan": true
+      },
+      "qRecent": [
+        1225250847,
+        903489686,
+        -839044914,
+        -403090798,
+        -1465592689,
+        348872227,
+        48458767,
+        -645892907,
+        -1686971261,
+        -1327807876,
+        -1134339076,
+        -1758995696,
+        -1425850928,
+        607037665,
+        -1850683687,
+        -1818210925,
+        943257108,
+        17601692,
+        -1290594479,
+        -636534885,
+        1322617811,
+        1882655697,
+        1590047703,
+        309414673,
+        1073578275,
+        76816921,
+        -545641907,
+        -2117318566,
+        -1236288871
+      ],
+      "pityUp": {},
+      "teamMain": 0,
+      "techPts": 6,
+      "techPtsUsed": 0,
+      "saveVersion": 1,
+      "classNo": "6801",
+      "grade": "6年级",
+      "oldHighestLayer": 1,
+      "guideSeen": true,
+      "tutorialDone": true,
+      "settlePending": true,
+      "legacy": {
+        "date": "2026-12-12",
+        "maxKill": 7,
+        "maxDmg": 0,
+        "ladder": 340
+      },
+      "stamina": {
+        "cur": 33,
+        "t": 1798033352014
+      },
+      "taskDone": {
+        "n": {
+          "n3": true,
+          "n1": true
+        },
+        "d": {
+          "key": "2026-12-23",
+          "ids": {
+            "d0": true,
+            "d1": true,
+            "d4": true,
+            "d5": true,
+            "d2": true
+          }
+        },
+        "w": {
+          "key": "2026-12-21",
+          "ids": {}
+        },
+        "e": {
+          "key": "2026-12-21",
+          "ids": {}
+        }
+      },
+      "stat": {
+        "build": 24,
+        "correct": 21,
+        "recruit": 12,
+        "battle": 5,
+        "play": 0,
+        "wrong": 5,
+        "day": {
+          "key": "2026-12-23",
+          "correct": 21,
+          "battle": 5,
+          "play": 0,
+          "wrong": 5,
+          "build": 24,
+          "harvest": 0
+        },
+        "week": {
+          "key": "2026-12-21",
+          "correct": 21,
+          "battle": 5,
+          "play": 0,
+          "build": 24
+        },
+        "build_cannon": 11,
+        "build_arrow": 5,
+        "build_rune": 5,
+        "build_hero": 3
+      },
+      "act": {
+        "day": {
+          "key": "2026-12-23",
+          "got": {
+            "20": true,
+            "40": true,
+            "60": true
+          }
+        },
+        "week": {
+          "key": "2026-12-21",
+          "got": {}
+        }
+      },
+      "mailInit": 1,
+      "boostMailDone": 1,
+      "mailDaily": "2026-12-23",
+      "mailWeek": "2026-12-21",
+      "hs": {
+        "plots": [
+          {
+            "st": 2,
+            "c": "pumpkin",
+            "t": 1798032640355,
+            "w": 1
+          },
+          {
+            "st": 2,
+            "c": "pumpkin",
+            "t": 1798032640905,
+            "w": 1
+          },
+          {
+            "st": 2,
+            "c": "pumpkin",
+            "t": 1798032638824,
+            "w": 1
+          },
+          {
+            "st": 2,
+            "c": "pumpkin",
+            "t": 1798032641512,
+            "w": 1
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          }
+        ],
+        "pens": [
+          {
+            "a": "hen",
+            "t": 1798032711405,
+            "fed": 1,
+            "b": 1798031022678
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          }
+        ],
+        "craft": [],
+        "inv": {
+          "feed": 3,
+          "egg": 2,
+          "pumpkin": 12
+        },
+        "steal": {
+          "day": "2026-12-23",
+          "n": 0
+        },
+        "pet": {
+          "mood": 60
+        },
+        "stat": {
+          "harvest": 12,
+          "steal": 0,
+          "craft": 0
+        },
+        "coin": 52,
+        "today": {
+          "day": "2026-12-23",
+          "harvest": 4,
+          "water": 8,
+          "plant": 8,
+          "collect": 1,
+          "craft": 0,
+          "steal": 0,
+          "pet": 11,
+          "plow": 0
+        },
+        "quest": {
+          "day": "2026-12-23",
+          "claimed": {},
+          "ids": [
+            "harvest",
+            "water",
+            "craft",
+            "plant"
+          ]
+        },
+        "backDay": "2026-12-23",
+        "selPlot": null
+      },
+      "comp1222": 1,
+      "tips": {
+        "codex": 1,
+        "shop": 1
+      },
+      "playDay": "2026-12-23",
+      "playCount": {
+        "know": 0,
+        "poem": 0,
+        "math": 0,
+        "match": 0
+      },
+      "sweepDay": "2026-12-23",
+      "curMap": "lake",
+      "tech": {},
+      "towerSkin": {
+        "arrow": "cny",
+        "cannon": "cny",
+        "rune": "cny",
+        "hero": "cny"
+      },
+      "hardUnlocked": "lake",
+      "levelGot": {
+        "2": 1,
+        "3": 1,
+        "4": 1
+      },
+      "settleGranted": 1,
+      "settleKind": "old",
+      "settleMailDone": true,
+      "buyWeek": {
+        "key": "2026-12-21",
+        "used": {
+          "beer|10": 3
+        }
+      },
+      "limFirst10": "2026-12-23",
+      "skinOwn": {
+        "tower": {
+          "xmas": 1,
+          "cny": 1,
+          "dh": 1
+        },
+        "hero": {
+          "zhezhi": 1,
+          "archimedes": 1,
+          "wan": 1
+        }
+      }
+    },
+    "save_s1798031224281": {
+      "name": "周铂珊",
+      "created": 1798031215900,
+      "coins": 0,
+      "gems": 600,
+      "jade": 20,
+      "level": 1,
+      "exp": 0,
+      "heroes": [
+        "detective",
+        "king",
+        "mermaid",
+        "unicorn",
+        "dragon",
+        "bomber",
+        "magician",
+        "fairy",
+        "navigator",
+        "scorching",
+        "inquisitor",
+        "genie",
+        "zhezhi",
+        "heiran",
+        "mystic",
+        "suiren",
+        "mecha"
+      ],
+      "heroLevels": {},
+      "team": [
+        "detective",
+        "king",
+        "mermaid"
+      ],
+      "breaks": {},
+      "wallLv": 1,
+      "mats": {
+        "wood": 30,
+        "stone": 30,
+        "iron": 6,
+        "copper": 3,
+        "mithril": 1,
+        "scroll": 5,
+        "beer": 10,
+        "wine": 3,
+        "sweep": 3,
+        "tea": 2
+      },
+      "treasures": [],
+      "recruitRecords": [],
+      "invited": null,
+      "invitedPool": [
+        "bamboo",
+        "nightwake",
+        "ecko",
+        "baihe"
+      ],
+      "invitedHistory": [],
+      "invitedWeek": "2026-12-21",
+      "question": {
+        "subject": "math",
+        "edition": "北师大版2024",
+        "grade": 4,
+        "vol": "上册",
+        "units": []
+      },
+      "highestLayer": 1,
+      "pity": {
+        "normal": 0,
+        "echo": 0,
+        "limited": 0
+      },
+      "shards": {},
+      "skillLv": {},
+      "heroLv": {},
+      "heroLvExp": {},
+      "heroLvBreak": {},
+      "attrPts": {},
+      "wrongBook": [],
+      "wrongDay": "",
+      "wrongStudied": 0,
+      "pet": {
+        "type": "ruibao",
+        "full": 69.94404533333332,
+        "mood": 79.95453683333332,
+        "love": 0,
+        "t": 1798031281211,
+        "lastPat": 0
+      },
+      "avatar": "p1",
+      "birthday": "",
+      "frame": "f1",
+      "card": "cd_default",
+      "heroUse": {},
+      "home": {
+        "plots": [
+          {
+            "c": null,
+            "t": 0
+          },
+          {
+            "c": null,
+            "t": 0
+          },
+          {
+            "c": null,
+            "t": 0
+          }
+        ],
+        "pens": [
+          {
+            "a": "hen",
+            "t": 1798031215900
+          }
+        ]
+      },
+      "mine": {
+        "spots": [
+          {
+            "miner": null,
+            "t": 0
+          },
+          {
+            "miner": null,
+            "t": 0
+          },
+          {
+            "miner": null,
+            "t": 0
+          }
+        ]
+      },
+      "workshop": {
+        "helper": null,
+        "t": 0
+      },
+      "forge": null,
+      "weapons": [],
+      "equip": {},
+      "weaponSeq": 0,
+      "cloud": {
+        "url": "",
+        "code": "",
+        "name": "",
+        "token": "",
+        "auto": true,
+        "last": 0
+      },
+      "rogueBest": 0,
+      "rogueRuns": 0,
+      "rogueAck": 0,
+      "endlessLv": 51,
+      "endlessBest": 0,
+      "codexKill": {},
+      "codexMap": {},
+      "codexFarm": {},
+      "seals": {},
+      "killStat": {
+        "normal": 0,
+        "elite": 0,
+        "boss": 0
+      },
+      "mail": [
+        {
+          "id": "comp1222",
+          "from": "边境守城开发组",
+          "ttl": "资源调整补偿",
+          "body": "这次又改了图鉴头像和招募横幅，来回折腾给你添麻烦了。一点心意：啤酒×30、红酒×30，收下吧，谢谢包容。",
+          "items": {
+            "beer": 30,
+            "wine": 30
+          },
+          "t": 1798031224288,
+          "got": false
+        },
+        {
+          "id": "week_2026-12-21",
+          "from": "班主任",
+          "ttl": "本周班级小目标",
+          "body": "本周大家一起守城：完成「活动任务」里的三条，还能再领一份奖励。",
+          "items": {
+            "tea": 2
+          },
+          "t": 1798031215910,
+          "got": false
+        },
+        {
+          "id": "daily_2026-12-23",
+          "from": "班级信箱",
+          "ttl": "每日补给",
+          "body": "今天的一点心意：一杯绿茶、一捆木材。记得先去轻松学热热身。",
+          "items": {
+            "tea": 1,
+            "wood": 10
+          },
+          "t": 1798031215910,
+          "got": false
+        },
+        {
+          "id": "boost_7625",
+          "from": "班主任",
+          "ttl": "养成补给 · 把英雄练起来",
+          "body": "这一批是养英雄用的：经验卷轴够两个英雄各升到 50 级，木材和结晶够做完两次历练突破；扫荡券 30 张，刷素材关不用一局局打。升级在「图鉴收藏 → 英雄 → 历练养成」。",
+          "items": {
+            "scroll": 120,
+            "wood": 1200,
+            "cryE": 60,
+            "cryR": 60,
+            "cryM": 60,
+            "sweep": 30
+          },
+          "t": 1798031215910,
+          "got": false
+        },
+        {
+          "id": "settle_7625",
+          "from": "边境守城开发组",
+          "ttl": "旧版本删档补偿",
+          "body": "感谢你陪边境守城走过测试期。这次换新版本，旧的闯关进度要清回第 1 层，但你练出来的英雄、道具、记录都给你留着。这份补给请收下：25000 点券、一张英雄自选卡、一张改名卡。",
+          "items": {
+            "gem": 25000,
+            "rename": 1
+          },
+          "pickHero": true,
+          "t": 1798031215910,
           "got": false
         },
         {
@@ -1494,7 +1263,7 @@
             "tea": 2,
             "scroll": 3
           },
-          "t": 1798447736953,
+          "t": 1798031215910,
           "got": false
         }
       ],
@@ -1502,60 +1271,94 @@
         {
           "team": [
             "detective",
-            "archer",
-            "alchemist"
-          ],
-          "heroes": []
+            "king",
+            "mermaid"
+          ]
         },
         {
-          "team": [],
-          "heroes": []
+          "team": []
         },
         {
-          "team": [],
-          "heroes": []
-        },
-        {
-          "team": [],
-          "heroes": []
-        },
-        {
-          "team": [],
-          "heroes": []
-        },
-        {
-          "team": [],
-          "heroes": []
-        },
-        {
-          "team": [],
-          "heroes": []
-        },
-        {
-          "team": [],
-          "heroes": []
-        },
-        {
-          "team": [],
-          "heroes": []
-        },
-        {
-          "team": [],
-          "heroes": []
+          "team": []
         }
       ],
+      "skins": {},
       "qRecent": [],
       "pityUp": {},
-      "skins": {},
-      "checkin": {
-        "days": {},
-        "act": {},
-        "month": "2026-12",
-        "monthDays": 0,
-        "monthClaimed": false
-      },
       "teamMain": 0,
+      "techPts": 0,
+      "techPtsUsed": 0,
       "saveVersion": 1,
+      "classNo": "7625",
+      "grade": "6年级",
+      "oldHighestLayer": 12,
+      "guideSeen": true,
+      "tutorialDone": false,
+      "settlePending": true,
+      "legacy": {
+        "date": "2026-12-12",
+        "maxKill": 0,
+        "maxDmg": 0,
+        "ladder": 220
+      },
+      "mechaPatched": 1,
+      "stamina": {
+        "cur": 100,
+        "t": 1798031288833
+      },
+      "taskDone": {
+        "n": {},
+        "d": {
+          "key": "2026-12-23",
+          "ids": {}
+        },
+        "w": {
+          "key": "2026-12-21",
+          "ids": {}
+        },
+        "e": {
+          "key": "2026-12-21",
+          "ids": {}
+        }
+      },
+      "stat": {
+        "build": 0,
+        "correct": 0,
+        "recruit": 0,
+        "battle": 0,
+        "play": 0,
+        "wrong": 0,
+        "day": {
+          "key": "2026-12-23",
+          "correct": 0,
+          "battle": 0,
+          "play": 0,
+          "wrong": 0,
+          "build": 0,
+          "harvest": 0
+        },
+        "week": {
+          "key": "2026-12-21",
+          "correct": 0,
+          "battle": 0,
+          "play": 0,
+          "build": 0
+        }
+      },
+      "act": {
+        "day": {
+          "key": "2026-12-23",
+          "got": {}
+        },
+        "week": {
+          "key": "2026-12-21",
+          "got": {}
+        }
+      },
+      "mailInit": 1,
+      "boostMailDone": 1,
+      "mailDaily": "2026-12-23",
+      "mailWeek": "2026-12-21",
       "hs": {
         "plots": [
           {
@@ -1658,7 +1461,7 @@
         "pens": [
           {
             "a": "hen",
-            "t": 1798447736952,
+            "t": 1798031215911,
             "fed": 1
           },
           {
@@ -1693,7 +1496,7 @@
         },
         "coin": 60,
         "today": {
-          "day": "2026-12-28",
+          "day": "2026-12-23",
           "harvest": 0,
           "water": 0,
           "plant": 0,
@@ -1704,57 +1507,1549 @@
           "plow": 0
         },
         "quest": {
-          "day": "2026-12-28",
+          "day": "2026-12-23",
           "claimed": {},
           "ids": [
             "harvest",
-            "craft",
-            "collect",
-            "pet"
+            "water",
+            "pet",
+            "plant"
           ]
-        },
-        "agent": {
-          "t": 1798447736952,
-          "wood": 0,
-          "stone": 0,
-          "iron": 0,
-          "scroll": 0,
-          "feed": 0,
-          "crops": 0,
-          "pens": 0
         }
       },
-      "mailInit": 1,
-      "mailDaily": "2026-12-28",
-      "mailWeek": "2026-12-28",
+      "comp1222": 1
+    },
+    "save_s1798033612991": {
+      "name": "林炜皓",
+      "created": 1798033593860,
+      "coins": 0,
+      "gems": 600,
+      "jade": 20,
+      "level": 4,
+      "exp": 80,
+      "heroes": [
+        "detective",
+        "archer",
+        "alchemist",
+        "missionary",
+        "king",
+        "mermaid",
+        "unicorn",
+        "dragon",
+        "bomber",
+        "magician",
+        "poseidon",
+        "mecha",
+        "dracula",
+        "fairy",
+        "windwhisperer",
+        "cowboy",
+        "meteor",
+        "navigator",
+        "scorching",
+        "inquisitor",
+        "wan",
+        "genie",
+        "zhezhi",
+        "mystic",
+        "suiren",
+        "xuenv",
+        "diangong",
+        "shenghen",
+        "dengyuzhe",
+        "jianyingren",
+        "penjingshi",
+        "lingpaoyuan",
+        "huoqishi",
+        "heiran",
+        "zhushenjiang",
+        "xiubujiang",
+        "ash",
+        "shiyiren",
+        "biluzhe",
+        "zuchongzhi",
+        "xiaocaifeng",
+        "liangtian",
+        "zhongbiaojiang",
+        "tuoyinjia",
+        "moyaoshi",
+        "layi",
+        "kezishi",
+        "shuangsheng",
+        "pile",
+        "muheng",
+        "chuipaoren",
+        "zhushike",
+        "guanxing",
+        "jiepai",
+        "relic",
+        "bulwark",
+        "tingzhuzhe"
+      ],
+      "heroLevels": {},
+      "team": [
+        "wan",
+        "zhezhi",
+        "dragon"
+      ],
+      "breaks": {},
+      "wallLv": 1,
+      "mats": {
+        "wood": 30,
+        "stone": 30,
+        "iron": 6,
+        "copper": 3,
+        "mithril": 1,
+        "scroll": 5,
+        "beer": 10,
+        "wine": 3,
+        "sweep": 3,
+        "tea": 2
+      },
+      "treasures": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        1
+      ],
+      "recruitRecords": [
+        "2026/12/23 22:12:11 · 1连 · 重复英雄 炽热，转 炽热碎片 ×12",
+        "2026/12/23 22:12:03 · 1连 · 重复英雄 航海士，转 航海士碎片 ×12",
+        "2026/12/23 22:11:59 · 1连 · 重复英雄 侦探，转 侦探碎片 ×12",
+        "2026/12/23 22:11:53 · 1连 · 重复英雄 停驻者，转 停驻者碎片 ×12",
+        "2026/12/23 22:11:50 · 1连 · 重复英雄 灯语者，转 灯语者碎片 ×12",
+        "2026/12/23 22:11:47 · 1连 · 重复英雄 刻字师，转 刻字师碎片 ×12",
+        "2026/12/23 22:11:44 · 1连 · 重复英雄 观星学徒，转 观星学徒碎片 ×12",
+        "2026/12/23 22:11:40 · 1连 · 重复英雄 筑桩师，转 筑桩师碎片 ×12",
+        "2026/12/23 22:11:34 · 1连 · 重复英雄 火漆师，转 火漆师碎片 ×12",
+        "2026/12/23 22:11:24 · 1连 · 获得 神灯 碎片 ×3",
+        "2026/12/23 22:11:21 · 1连 · 重复英雄 吹泡人，转 吹泡人碎片 ×12",
+        "2026/12/23 22:11:16 · 1连 · 获得 秘术师 碎片 ×3",
+        "2026/12/23 22:11:12 · 1连 · 重复英雄 吹泡人，转 吹泡人碎片 ×12",
+        "2026/12/23 22:11:09 · 1连 · 重复英雄 盆景师，转 盆景师碎片 ×12",
+        "2026/12/23 22:10:43 · 10连 · 获得 操梦师 碎片 ×3、重复英雄 火漆师，转 火漆师碎片 ×12、重复英雄 侦探，转 侦探碎片 ×12、重复英雄 剪影人，转 剪影人碎片 ×12、重复英雄 牧师，转 牧师碎片 ×12、重复英雄 灯语者，转 灯语者碎片 ×12、重复英雄 神射手，转 神射手碎片 ×12、获得 琴音 碎片 ×3、重复英雄 墨染，转 墨染碎片 ×12、重复英雄 筑桩师，转 筑桩师碎片 ×12",
+        "2026/12/23 22:10:09 · 10连 · 重复英雄 铸神匠，转 铸神匠碎片 ×12、重复英雄 剪影人，转 剪影人碎片 ×12、重复英雄 灯语者，转 灯语者碎片 ×12、重复英雄 修补匠，转 修补匠碎片 ×12、重复英雄 牧师，转 牧师碎片 ×12、重复英雄 炼金师，转 炼金师碎片 ×12、重复英雄 剪影人，转 剪影人碎片 ×12、重复英雄 观星学徒，转 观星学徒碎片 ×12、获得 火漆师 碎片 ×3、重复英雄 审判官，转 审判官碎片 ×12",
+        "2026/12/23 22:10:04 · 10连 · 重复英雄 领跑员，转 领跑员碎片 ×12、重复英雄 修补匠，转 修补匠碎片 ×12、重复英雄 灯语者，转 灯语者碎片 ×12、获得 燧人 碎片 ×3、重复英雄 灰烬，转 灰烬碎片 ×12、重复英雄 小裁缝，转 小裁缝碎片 ×12、重复英雄 剪影人，转 剪影人碎片 ×12、重复英雄 拾遗人，转 拾遗人碎片 ×12、重复英雄 电工，转 电工碎片 ×12、新英雄：坚垒",
+        "2026/12/23 22:09:58 · 10连 · 重复英雄 拾遗人，转 拾遗人碎片 ×12、获得 观星学徒 碎片 ×3、重复英雄 修补匠，转 修补匠碎片 ×12、重复英雄 灰烬，转 灰烬碎片 ×12、获得 铸炮师 碎片 ×3、重复英雄 侦探，转 侦探碎片 ×12、获得 默 碎片 ×3、重复英雄 盆景师，转 盆景师碎片 ×12、获得 钟表匠 碎片 ×3、新英雄：遗迹巡矢",
+        "2026/12/23 22:09:43 · 10连 · 获得 西部牛仔 碎片 ×3、重复英雄 钟表匠，转 钟表匠碎片 ×12、重复英雄 侦探，转 侦探碎片 ×12、获得 美人鱼 碎片 ×3、重复英雄 西部牛仔，转 西部牛仔碎片 ×12、重复英雄 盆景师，转 盆景师碎片 ×12、获得 合金机甲 碎片 ×3、获得 星斗 碎片 ×3、重复英雄 钟表匠，转 钟表匠碎片 ×12、重复英雄 电工，转 电工碎片 ×12",
+        "2026/12/23 22:09:27 · 10连 · 获得 刻字师 碎片 ×3、重复英雄 炽热，转 炽热碎片 ×12、重复英雄 修补匠，转 修补匠碎片 ×12、获得 青竹 碎片 ×3、获得 合金机甲 碎片 ×3、获得 量天 碎片 ×3、获得 独角兽 碎片 ×3、重复英雄 神射手，转 神射手碎片 ×12、重复英雄 钟表匠，转 钟表匠碎片 ×12、新英雄：节拍",
+        "2026/12/23 22:09:22 · 10连 · 重复英雄 火漆师，转 火漆师碎片 ×12、重复英雄 刻字师，转 刻字师碎片 ×12、新英雄：逐时客、重复英雄 神射手，转 神射手碎片 ×12、获得 航海士 碎片 ×3、重复英雄 钟表匠，转 钟表匠碎片 ×12、获得 小裁缝 碎片 ×3、重复英雄 火漆师，转 火漆师碎片 ×12、重复英雄 盆景师，转 盆景师碎片 ×12、新英雄：观星学徒",
+        "2026/12/23 22:08:46 · 10连 · 获得 青灯夫人 碎片 ×3、新英雄：吹泡人、获得 双声 碎片 ×3、获得 国王 碎片 ×3、获得 白鹤 碎片 ×3、获得 拉斐尔 碎片 ×3、获得 陨星 碎片 ×3、获得 国王 碎片 ×3、获得 42 点券、重复英雄 木蘅，转 木蘅碎片 ×12",
+        "2026/12/23 22:08:38 · 10连 · 重复英雄 修补匠，转 修补匠碎片 ×12、获得 远古魔龙 碎片 ×3、重复英雄 火漆师，转 火漆师碎片 ×12、重复英雄 炽热，转 炽热碎片 ×12、获得 合金机甲 碎片 ×3、重复英雄 牧师，转 牧师碎片 ×12、重复英雄 铸神匠，转 铸神匠碎片 ×12、获得 燧人 碎片 ×3、重复英雄 火漆师，转 火漆师碎片 ×12、新英雄：木蘅",
+        "2026/12/23 22:08:34 · 10连 · 获得 遗迹巡矢 碎片 ×3、重复英雄 魔药师，转 魔药师碎片 ×12、重复英雄 牧师，转 牧师碎片 ×12、重复英雄 炽热，转 炽热碎片 ×12、获得 青竹 碎片 ×3、获得 差分机 碎片 ×3、新英雄：刻字师、重复英雄 侦探，转 侦探碎片 ×12、获得 默 碎片 ×3、新英雄：双声",
+        "2026/12/23 22:08:28 · 10连 · 重复英雄 盆景师，转 盆景师碎片 ×12、获得 厄科 碎片 ×3、获得 青灯夫人 碎片 ×3、新英雄：魔药师、重复英雄 灰烬，转 灰烬碎片 ×12、获得 电工 碎片 ×3、重复英雄 炼金师，转 炼金师碎片 ×12、新英雄：蜡翼、重复英雄 笔录者，转 笔录者碎片 ×12、重复英雄 炼金师，转 炼金师碎片 ×12",
+        "2026/12/23 22:08:09 · 10连 · 获得 25 点券、新英雄：钟表匠、获得 琴音 碎片 ×3、重复英雄 火漆师，转 火漆师碎片 ×12、重复英雄 炼金师，转 炼金师碎片 ×12、获得 牧师 碎片 ×3、重复英雄 炽热，转 炽热碎片 ×12、重复英雄 钟表匠，转 钟表匠碎片 ×12、重复英雄 侦探，转 侦探碎片 ×12、新英雄：拓印家",
+        "2026/12/23 22:07:56 · 10连 · 重复英雄 铸神匠，转 铸神匠碎片 ×12、获得 遗迹巡矢 碎片 ×3、重复英雄 灰烬，转 灰烬碎片 ×12、重复英雄 火漆师，转 火漆师碎片 ×12、获得 修补匠 碎片 ×3、重复英雄 火漆师，转 火漆师碎片 ×12、获得 神灯 碎片 ×3、重复英雄 神射手，转 神射手碎片 ×12、新英雄：小裁缝、新英雄：量天",
+        "2026/12/23 22:07:42 · 10连 · 新英雄：修补匠、重复英雄 盆景师，转 盆景师碎片 ×12、获得 36 点券、新英雄：灰烬、新英雄：拾遗人、重复英雄 航海士，转 航海士碎片 ×12、获得 达古琉璐 碎片 ×3、新英雄：笔录者、获得 拉斐尔 碎片 ×3、新英雄：祖冲之",
+        "2026/12/23 22:07:33 · 10连 · 获得 药理师 碎片 ×3、获得 星斗 碎片 ×3、重复英雄 炽热，转 炽热碎片 ×12、重复英雄 炼金师，转 炼金师碎片 ×12、获得 魔术师 碎片 ×3、新英雄：墨染、重复英雄 领跑员，转 领跑员碎片 ×12、新英雄：铸神匠、获得 铸神匠 碎片 ×3、获得 绯弦 碎片 ×3",
+        "2026/12/23 22:07:26 · 10连 · 新英雄：灯语者、获得 钟表匠 碎片 ×3、重复英雄 炽热，转 炽热碎片 ×12、重复英雄 轰炸狂，转 轰炸狂碎片 ×12、新英雄：剪影人、新英雄：盆景师、重复英雄 灯语者，转 灯语者碎片 ×12、新英雄：领跑员、获得 独角兽 碎片 ×3、新英雄：火漆师"
+      ],
+      "invited": "nightwake",
+      "invitedPool": [
+        "hengji",
+        "xingdou",
+        "nightwake",
+        "hypatia"
+      ],
+      "invitedHistory": [
+        "nightwake"
+      ],
+      "invitedWeek": "2026-12-21",
+      "question": {
+        "subject": "chinese",
+        "edition": "北师大版2024",
+        "grade": 5,
+        "vol": "上册",
+        "units": [
+          "第一单元 万物有灵"
+        ],
+        "unit": ""
+      },
+      "highestLayer": 7,
+      "pity": {
+        "normal": 36,
+        "echo": 0,
+        "limited": 0,
+        "lim_lumiere": 68,
+        "invited": 15
+      },
+      "shards": {},
+      "skillLv": {},
+      "heroLv": {},
+      "heroLvExp": {},
+      "heroLvBreak": {},
+      "attrPts": {},
+      "wrongBook": [
+        {
+          "k": "语文|五年级上册|第一单元 万物有灵|《白鹭》的作者是（ ）。",
+          "pick": "D",
+          "at": 1798034620220,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "《白鹭》的作者是（ ）。",
+            "选项A": "郭沫若",
+            "选项B": "巴金",
+            "选项C": "老舍",
+            "选项D": "叶圣陶",
+            "答案": "A",
+            "解析": "《白鹭》是郭沫若的散文。",
+            "科目": "语文",
+            "年级": "五年级上册",
+            "单元": "第一单元 万物有灵"
+          }
+        },
+        {
+          "k": "语文|五年级上册|第一单元 万物有灵|把成语补充完整：自相□盾，□ 里应填（　）。",
+          "pick": "A",
+          "at": 1798034602024,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "把成语补充完整：自相□盾，□ 里应填（　）。",
+            "选项A": "止",
+            "选项B": "勃",
+            "选项C": "次",
+            "选项D": "矛",
+            "答案": "D",
+            "解析": "完整成语是「自相矛盾」",
+            "科目": "语文",
+            "年级": "五年级上册",
+            "单元": "第一单元 万物有灵"
+          }
+        },
+        {
+          "k": "语文|五年级上册|第一单元 万物有灵|「弯弯的月亮像一只小船。」这句话使用的修辞手法是（　）。",
+          "pick": "B",
+          "at": 1798034348145,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "「弯弯的月亮像一只小船。」这句话使用的修辞手法是（　）。",
+            "选项A": "夸张",
+            "选项B": "拟人",
+            "选项C": "比喻",
+            "选项D": "排比",
+            "答案": "C",
+            "解析": "把事物当作另一类事物来写",
+            "科目": "语文",
+            "年级": "五年级上册",
+            "单元": "第一单元 万物有灵"
+          }
+        },
+        {
+          "k": "语文|五年级上册|第一单元 万物有灵|「春天像个害羞的小姑娘。」这句话使用的修辞手法是（　）。",
+          "pick": "D",
+          "at": 1798034135907,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "「春天像个害羞的小姑娘。」这句话使用的修辞手法是（　）。",
+            "选项A": "比喻",
+            "选项B": "排比",
+            "选项C": "夸张",
+            "选项D": "拟人",
+            "答案": "A",
+            "解析": "把事物当作另一类事物来写",
+            "科目": "语文",
+            "年级": "五年级上册",
+            "单元": "第一单元 万物有灵"
+          }
+        },
+        {
+          "k": "语文|五年级上册|第一单元 万物有灵|《桂花雨》中母亲说「这里的桂花再香，也比不上家乡院子里的桂花」，表达了（ ）。",
+          "pick": "B",
+          "at": 1798034170621,
+          "mastered": 0,
+          "n": 2,
+          "q": {
+            "题干": "《桂花雨》中母亲说「这里的桂花再香，也比不上家乡院子里的桂花」，表达了（ ）。",
+            "选项A": "对家乡的思念",
+            "选项B": "对桂花的讨厌",
+            "选项C": "对杭州的喜爱",
+            "选项D": "对花的偏爱",
+            "答案": "A",
+            "解析": "母亲借桂花表达浓浓的思乡之情。",
+            "科目": "语文",
+            "年级": "五年级上册",
+            "单元": "第一单元 万物有灵"
+          }
+        },
+        {
+          "k": "语文|五年级上册|第一单元 万物有灵|「桂林的山真奇啊，像老人，像巨象，像骆驼。」这句话使用的修辞手法是（　）。",
+          "pick": "D",
+          "at": 1798034067284,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "「桂林的山真奇啊，像老人，像巨象，像骆驼。」这句话使用的修辞手法是（　）。",
+            "选项A": "排比",
+            "选项B": "比喻",
+            "选项C": "夸张",
+            "选项D": "拟人",
+            "答案": "A",
+            "解析": "句子连用三个以上结构相似的短语",
+            "科目": "语文",
+            "年级": "五年级上册",
+            "单元": "第一单元 万物有灵"
+          }
+        },
+        {
+          "k": "语文|五年级上册|第一单元 万物有灵|《白鹭》中「色素的配合，身段的大小，一切都是（ ）」。",
+          "pick": "A",
+          "at": 1798033857741,
+          "mastered": 0,
+          "n": 1,
+          "q": {
+            "题干": "《白鹭》中「色素的配合，身段的大小，一切都是（ ）」。",
+            "选项A": "美丽的",
+            "选项B": "奇怪的",
+            "选项C": "独特的",
+            "选项D": "适宜的",
+            "答案": "D",
+            "解析": "课文说白鹭一切都很适宜。",
+            "科目": "语文",
+            "年级": "五年级上册",
+            "单元": "第一单元 万物有灵"
+          }
+        }
+      ],
+      "wrongDay": "2026-12-23",
+      "wrongStudied": 0,
+      "pet": {
+        "type": "ruibao",
+        "full": 5.615334222222228,
+        "mood": 39.45776505555556,
+        "love": 0,
+        "t": 1798035170963,
+        "lastPat": 0
+      },
+      "avatar": "p1",
+      "birthday": "",
+      "frame": "f1",
+      "card": "cd_default",
+      "heroUse": {
+        "wan": 6,
+        "zhezhi": 6,
+        "dragon": 6
+      },
+      "home": {
+        "plots": [
+          {
+            "c": null,
+            "t": 0
+          },
+          {
+            "c": null,
+            "t": 0
+          },
+          {
+            "c": null,
+            "t": 0
+          }
+        ],
+        "pens": [
+          {
+            "a": "hen",
+            "t": 1798033593860
+          }
+        ]
+      },
+      "mine": {
+        "spots": [
+          {
+            "miner": null,
+            "t": 0
+          },
+          {
+            "miner": null,
+            "t": 0
+          },
+          {
+            "miner": null,
+            "t": 0
+          }
+        ]
+      },
+      "workshop": {
+        "helper": null,
+        "t": 0
+      },
+      "forge": null,
+      "weapons": [],
+      "equip": {},
+      "weaponSeq": 0,
+      "cloud": {
+        "url": "",
+        "code": "",
+        "name": "",
+        "token": "",
+        "auto": true,
+        "last": 0
+      },
+      "rogueBest": 0,
+      "rogueRuns": 0,
+      "rogueAck": 0,
+      "endlessLv": 51,
+      "endlessBest": 0,
+      "codexKill": {
+        "mosquito": 1798033799577,
+        "tundra-king": 1798033809498,
+        "star-butterfly": 1798033809498,
+        "horn-demon": 1798033810514,
+        "void-mannequin": 1798033810514,
+        "wulin-monk": 1798033810514,
+        "backstage-king": 1798033810514,
+        "storm-wisp": 1798033879078,
+        "wulin-boxer": 1798033881279,
+        "blowfish": 1798033883762,
+        "scorpion-king": 1798033887182,
+        "heaven-cherub": 1798033887183,
+        "tiger": 1798033890679,
+        "giant-ape": 1798033890679,
+        "elephant-king": 1798033900440,
+        "elite-lava-king": 1798033901124,
+        "elite-whale-king": 1798033905022,
+        "bridge-sentinel": 1798033908889,
+        "wind-wolf": 1798033910972,
+        "cosmic-core": 1798033915537,
+        "heaven-king": 1798033920111,
+        "sky-eagle": 1798033920111,
+        "thunder-golem": 1798033928901,
+        "sauropod": 1798033931200,
+        "thunder-beast": 1798033937098,
+        "void-wraith": 1798033939315,
+        "fire-salamander": 1798033946148,
+        "green-goblin": 1798033947114,
+        "octopus": 1798033948362,
+        "moon-king": 1798033965241,
+        "wulin-swordsman": 1798033967408,
+        "caterpillar": 1798034017595,
+        "lava-king": 1798034020177,
+        "elite-leviathan-croc": 1798034100191,
+        "elite-stage-king": 1798034106822,
+        "heaven-seraph": 1798034115589,
+        "stage-king": 1798034129085,
+        "fire-drake": 1798034129086,
+        "leviathan-croc": 1798034132299,
+        "cow": 1798034132478,
+        "void-dancer": 1798034138483,
+        "spider": 1798034141099,
+        "thunder-king": 1798034144247,
+        "stage-puppet": 1798034155310,
+        "thunder-crow": 1798034201982,
+        "lava-element": 1798034210264,
+        "plateau-yak": 1798034229975,
+        "thunder-ram": 1798034258101,
+        "lightning-serpent": 1798034260602,
+        "alien": 1798034271199,
+        "imp": 1798034275664,
+        "vulture": 1798034277996,
+        "iron-guard": 1798034286195,
+        "bat-king": 1798034289927,
+        "bear": 1798034291094,
+        "zombie": 1798034303890,
+        "axe-bearer": 1798034341763,
+        "crab": 1798034358393,
+        "treant-king": 1798034386652,
+        "backstage-puppeteer": 1798034406314,
+        "elite-treant-king": 1798034408489,
+        "void-jester": 1798034412962,
+        "abyss-kraken": 1798034417412,
+        "boar": 1798034422844,
+        "tundra-wolf": 1798034431574,
+        "bat": 1798034509222,
+        "iron-croc": 1798034548680,
+        "elite-abyss-king": 1798034553145,
+        "sky-horse": 1798034564158,
+        "elite-cosmic-core": 1798034575605,
+        "star-owl": 1798034578838,
+        "ghost": 1798034652870,
+        "nebula-jelly": 1798034657262,
+        "void-puppet": 1798034658534,
+        "moon-crystal": 1798034684945,
+        "lobster": 1798034692294,
+        "turtle": 1798034732096,
+        "mouse": 1798034752406,
+        "fire-hound": 1798034791684
+      },
+      "codexMap": {
+        "desert": {
+          "n": 1,
+          "hard": 0
+        },
+        "grassland": {
+          "n": 1,
+          "hard": 0
+        },
+        "forest": {
+          "n": 1,
+          "hard": 0
+        },
+        "lake": {
+          "n": 1,
+          "hard": 0
+        },
+        "deepsea": {
+          "n": 1,
+          "hard": 0
+        },
+        "cave": {
+          "n": 1,
+          "hard": 0
+        }
+      },
+      "codexFarm": {},
+      "seals": {},
+      "killStat": {
+        "normal": 120,
+        "elite": 12,
+        "boss": 28
+      },
+      "mail": [
+        {
+          "id": "daily_2026-12-24",
+          "from": "班级信箱",
+          "ttl": "每日补给",
+          "body": "今天的一点心意：一杯绿茶、一捆木材。记得先去轻松学热热身。",
+          "items": {
+            "tea": 1,
+            "wood": 10
+          },
+          "t": 1798099777978,
+          "got": false
+        },
+        {
+          "id": "comp1222",
+          "from": "边境守城开发组",
+          "ttl": "资源调整补偿",
+          "body": "这次又改了图鉴头像和招募横幅，来回折腾给你添麻烦了。一点心意：啤酒×30、红酒×30，收下吧，谢谢包容。",
+          "items": {
+            "beer": 30,
+            "wine": 30
+          },
+          "t": 1798033612999,
+          "got": true,
+          "gotT": 1798033677708
+        },
+        {
+          "id": "week_2026-12-21",
+          "from": "班主任",
+          "ttl": "本周班级小目标",
+          "body": "本周大家一起守城：完成「活动任务」里的三条，还能再领一份奖励。",
+          "items": {
+            "tea": 2
+          },
+          "t": 1798033593866,
+          "got": true,
+          "gotT": 1798033677708
+        },
+        {
+          "id": "daily_2026-12-23",
+          "from": "班级信箱",
+          "ttl": "每日补给",
+          "body": "今天的一点心意：一杯绿茶、一捆木材。记得先去轻松学热热身。",
+          "items": {
+            "tea": 1,
+            "wood": 10
+          },
+          "t": 1798033593866,
+          "got": true,
+          "gotT": 1798033677708
+        },
+        {
+          "id": "boost_7043",
+          "from": "班主任",
+          "ttl": "养成补给 · 把英雄练起来",
+          "body": "这一批是养英雄用的：经验卷轴够两个英雄各升到 50 级，木材和结晶够做完两次历练突破；扫荡券 30 张，刷素材关不用一局局打。升级在「图鉴收藏 → 英雄 → 历练养成」。",
+          "items": {
+            "scroll": 120,
+            "wood": 1200,
+            "cryE": 60,
+            "cryR": 60,
+            "cryM": 60,
+            "sweep": 30
+          },
+          "t": 1798033593866,
+          "got": true,
+          "gotT": 1798033677708
+        },
+        {
+          "id": "settle_7043",
+          "from": "边境守城开发组",
+          "ttl": "旧版本删档补偿",
+          "body": "感谢你陪边境守城走过测试期。这次换新版本，旧的闯关进度要清回第 1 层，但你练出来的英雄、道具、记录都给你留着。这份补给请收下：25000 点券、一张英雄自选卡、一张改名卡。",
+          "items": {
+            "gem": 25000,
+            "rename": 1
+          },
+          "pickHero": true,
+          "t": 1798033593866,
+          "got": true,
+          "gotT": 1798033677708
+        },
+        {
+          "id": "welcome",
+          "from": "班主任",
+          "ttl": "欢迎来到边境守城",
+          "body": "第 1 层是教学层，输了不扣东西，先熟悉一下造塔和答题。累了就喝杯茶。",
+          "items": {
+            "tea": 2,
+            "scroll": 3
+          },
+          "t": 1798033593866,
+          "got": true,
+          "gotT": 1798033677708
+        }
+      ],
+      "teams": [
+        {
+          "team": [
+            "detective",
+            "archer",
+            "alchemist"
+          ],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        }
+      ],
+      "skins": {},
+      "qRecent": [
+        -45187282,
+        -154954600,
+        931351684,
+        1275075535,
+        191051554,
+        931351684,
+        -1680591210,
+        -1696202164,
+        191051554,
+        -267784067,
+        -1239082082,
+        -1221445687,
+        191051554,
+        931351684,
+        -1861259926,
+        901298226,
+        191051554,
+        -1838784564,
+        1477027685,
+        1329373211,
+        1023737143,
+        1849833887,
+        931351684,
+        637788297,
+        2095425787,
+        -344176428,
+        -2018550608,
+        -45187282,
+        201312805,
+        1926839915,
+        931351684,
+        -995952409,
+        931351684,
+        1357382599
+      ],
+      "pityUp": {
+        "invited": 1
+      },
+      "teamMain": 0,
+      "techPts": 6,
+      "techPtsUsed": 0,
+      "saveVersion": 1,
+      "classNo": "7043",
+      "grade": "5年级",
+      "oldHighestLayer": 30,
+      "guideSeen": true,
+      "tutorialDone": true,
+      "settlePending": true,
+      "legacy": {
+        "date": "2026-12-12",
+        "maxKill": 21,
+        "maxDmg": 0,
+        "ladder": 140
+      },
       "stamina": {
         "cur": 100,
-        "t": 1798449828017
+        "t": 1798099778058
       },
       "taskDone": {
-        "n": {},
+        "n": {
+          "n3": true,
+          "n1": true,
+          "n2": true,
+          "n5": true,
+          "n7": true
+        },
         "d": {
-          "key": "2026-12-28",
-          "ids": {}
+          "key": "2026-12-23",
+          "ids": {
+            "d0": true,
+            "d2": true,
+            "d1": true,
+            "d4": true,
+            "d5": true
+          }
         },
         "w": {
-          "key": "2026-12-28",
-          "ids": {}
+          "key": "2026-12-21",
+          "ids": {
+            "w1": true,
+            "w4": true
+          }
         },
         "e": {
-          "key": "2026-12-28",
-          "ids": {}
+          "key": "2026-12-21",
+          "ids": {
+            "e1": true
+          }
         }
       },
       "stat": {
-        "build": 0,
-        "correct": 0,
-        "recruit": 0,
-        "battle": 0,
+        "build": 42,
+        "correct": 22,
+        "recruit": 30,
+        "battle": 7,
         "play": 0,
-        "wrong": 0,
+        "wrong": 8,
         "day": {
-          "key": "2026-12-28",
+          "key": "2026-12-23",
+          "correct": 22,
+          "battle": 7,
+          "play": 0,
+          "wrong": 8,
+          "build": 42,
+          "harvest": 0
+        },
+        "week": {
+          "key": "2026-12-21",
+          "correct": 22,
+          "battle": 7,
+          "play": 0,
+          "build": 42
+        },
+        "build_arrow": 8,
+        "build_rune": 8,
+        "build_hero": 1,
+        "build_cannon": 25
+      },
+      "act": {
+        "day": {
+          "key": "2026-12-23",
+          "got": {
+            "20": true,
+            "40": true,
+            "60": true
+          }
+        },
+        "week": {
+          "key": "2026-12-21",
+          "got": {}
+        }
+      },
+      "mailInit": 1,
+      "boostMailDone": 1,
+      "mailDaily": "2026-12-24",
+      "mailWeek": "2026-12-21",
+      "hs": {
+        "plots": [
+          {
+            "st": 1,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 1,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 1,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 1,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          }
+        ],
+        "pens": [
+          {
+            "a": "hen",
+            "t": 1798033593866,
+            "fed": 1
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          }
+        ],
+        "craft": [],
+        "inv": {},
+        "steal": {
+          "day": "",
+          "n": 0
+        },
+        "pet": {
+          "mood": 60
+        },
+        "stat": {
+          "harvest": 0,
+          "steal": 0,
+          "craft": 0
+        },
+        "coin": 60,
+        "today": {
+          "day": "2026-12-23",
+          "harvest": 0,
+          "water": 0,
+          "plant": 0,
+          "collect": 0,
+          "craft": 0,
+          "steal": 0,
+          "pet": 0,
+          "plow": 0
+        },
+        "quest": {
+          "day": "2026-12-23",
+          "claimed": {},
+          "ids": [
+            "harvest",
+            "plant",
+            "pet",
+            "collect"
+          ]
+        }
+      },
+      "comp1222": 1,
+      "settleGranted": 1,
+      "settleKind": "old",
+      "pickCards": 1,
+      "pickRepaired": 1,
+      "playDay": "2026-12-23",
+      "playCount": {
+        "know": 0,
+        "poem": 0,
+        "math": 0,
+        "match": 0
+      },
+      "sweepDay": "2026-12-23",
+      "curMap": "",
+      "tech": {},
+      "towerSkin": {},
+      "levelGot": {
+        "2": 1,
+        "3": 1,
+        "4": 1
+      },
+      "hardUnlocked": "cave",
+      "tips": {
+        "shop": 1
+      },
+      "limFirst10": "2026-12-23",
+      "buyWeek": {
+        "key": "2026-12-21",
+        "used": {
+          "beer|10": 5
+        }
+      }
+    },
+    "save_s1798251228141": {
+      "name": "少羽",
+      "created": 1797861733422,
+      "coins": 0,
+      "gems": 600,
+      "jade": 20,
+      "level": 3,
+      "exp": 50,
+      "heroes": [
+        "detective",
+        "archer",
+        "alchemist",
+        "missionary",
+        "king",
+        "mermaid",
+        "unicorn",
+        "dragon",
+        "bomber",
+        "magician",
+        "poseidon",
+        "mecha",
+        "dracula",
+        "fairy",
+        "windwhisperer",
+        "cowboy",
+        "meteor",
+        "navigator",
+        "scorching",
+        "inquisitor",
+        "raphael",
+        "wan",
+        "genie",
+        "zhezhi",
+        "heiran",
+        "mystic",
+        "suiren",
+        "katherine",
+        "diangong",
+        "zhupaoshi",
+        "guanxing",
+        "shenghen",
+        "lingpaoyuan",
+        "tingzhuzhe",
+        "bopu",
+        "dengyuzhe",
+        "pile",
+        "liangtian",
+        "moyaoshi",
+        "xiubujiang",
+        "xiaocaifeng",
+        "biluzhe",
+        "penjingshi",
+        "huoqishi",
+        "yaolishi",
+        "ash",
+        "shiyiren",
+        "jianyingren",
+        "kyogenshi",
+        "zhushenjiang",
+        "weixiu",
+        "kezishi",
+        "huayin",
+        "binder",
+        "cuifeng",
+        "zhiyu",
+        "zhongbiaojiang",
+        "magicalgirl"
+      ],
+      "heroLevels": {},
+      "team": [
+        "wan",
+        "zhezhi",
+        "dragon"
+      ],
+      "breaks": {},
+      "wallLv": 1,
+      "mats": {
+        "wood": 30,
+        "stone": 30,
+        "iron": 6,
+        "copper": 3,
+        "mithril": 1,
+        "scroll": 5,
+        "beer": 10,
+        "wine": 3,
+        "sweep": 3,
+        "tea": 2
+      },
+      "treasures": [],
+      "recruitRecords": [
+        "2026/12/26 10:30:42 · 1连 · 新英雄：魔法少女",
+        "2026/12/26 10:30:39 · 1连 · 重复英雄 盆景师，转 盆景师碎片 ×12",
+        "2026/12/26 10:30:35 · 1连 · 重复英雄 魔药师，转 魔药师碎片 ×12",
+        "2026/12/26 10:30:32 · 1连 · 获得 燧人 碎片 ×3",
+        "2026/12/26 10:29:12 · 1连 · 重复英雄 领跑员，转 领跑员碎片 ×12",
+        "2026/12/26 10:29:09 · 1连 · 获得 合金机甲 碎片 ×3",
+        "2026/12/26 10:29:05 · 1连 · 获得 遗迹巡矢 碎片 ×3",
+        "2026/12/26 10:28:52 · 10连 · 新英雄：束缚者、获得 图灵 碎片 ×3、获得 赤霄 碎片 ×3、获得 魔法少女 碎片 ×3、新英雄：翠风游侠、新英雄：治愈师、新英雄：钟表匠、重复英雄 盆景师，转 盆景师碎片 ×12、重复英雄 吹泡人，转 吹泡人碎片 ×12、重复英雄 冰雪女皇，转 冰雪女皇碎片 ×12",
+        "2026/12/26 10:28:45 · 10连 · 获得 贝洛娜 碎片 ×3、获得 审判官 碎片 ×3、重复英雄 炼金师，转 炼金师碎片 ×12、重复英雄 航海士，转 航海士碎片 ×12、重复英雄 神射手，转 神射手碎片 ×12、获得 治愈师 碎片 ×3、重复英雄 航海士，转 航海士碎片 ×12、重复英雄 航海士，转 航海士碎片 ×12、获得 魔术师 碎片 ×3、新英雄：偶像少女",
+        "2026/12/26 10:28:37 · 10连 · 获得 拓印家 碎片 ×3、获得 米迦勒 碎片 ×3、获得 北境铃音 碎片 ×3、获得 狂言师 碎片 ×3、重复英雄 领跑员，转 领跑员碎片 ×12、获得 电工 碎片 ×3、重复英雄 观星学徒，转 观星学徒碎片 ×12、新英雄：铸神匠、重复英雄 轰炸狂，转 轰炸狂碎片 ×12、新英雄：维修学徒",
+        "2026/12/26 10:27:40 · 10连 · 重复英雄 吹泡人，转 吹泡人碎片 ×12、新英雄：剪影人、获得 木蘅 碎片 ×3、新英雄：狂言师、获得 魔法少女 碎片 ×3、获得 拓印家 碎片 ×3、重复英雄 修补匠，转 修补匠碎片 ×12、重复英雄 修补匠，转 修补匠碎片 ×12、获得 星斗 碎片 ×3、重复英雄 轰炸狂，转 轰炸狂碎片 ×12",
+        "2026/12/21 22:06:25 · 1连 · 重复英雄 国王，转 国王碎片 ×12",
+        "2026/12/21 22:06:22 · 1连 · 重复英雄 电工，转 电工碎片 ×12",
+        "2026/12/21 22:06:17 · 1连 · 重复英雄 铸炮师，转 铸炮师碎片 ×12",
+        "2026/12/21 22:06:11 · 1连 · 新英雄：拾遗人",
+        "2026/12/21 22:06:02 · 10连 · 获得 铸炮师 碎片 ×3、重复英雄 电工，转 电工碎片 ×12、重复英雄 航海士，转 航海士碎片 ×12、获得 蜡翼 碎片 ×3、重复英雄 观星学徒，转 观星学徒碎片 ×12、新英雄：灰烬、重复英雄 吹泡人，转 吹泡人碎片 ×12、获得 默 碎片 ×3、重复英雄 修补匠，转 修补匠碎片 ×12、重复英雄 铸炮师，转 铸炮师碎片 ×12",
+        "2026/12/21 22:05:53 · 10连 · 新英雄：笔录者、获得 轰炸狂 碎片 ×3、新英雄：盆景师、获得 冰雪女皇 碎片 ×3、获得 青灯夫人 碎片 ×3、获得 领跑员 碎片 ×3、获得 41 点券、新英雄：火漆师、重复英雄 电工，转 电工碎片 ×12、新英雄：药理师",
+        "2026/12/21 22:05:44 · 10连 · 重复英雄 炽热，转 炽热碎片 ×12、获得 45 点券、新英雄：修补匠、重复英雄 量天，转 量天碎片 ×12、新英雄：小裁缝、获得 灯语者 碎片 ×3、获得 暗夜游侠 碎片 ×3、获得 灰烬 碎片 ×3、获得 轰炸狂 碎片 ×3、重复英雄 侦探，转 侦探碎片 ×12",
+        "2026/12/21 22:05:07 · 10连 · 新英雄：灯语者、重复英雄 神射手，转 神射手碎片 ×12、获得 蜡翼 碎片 ×3、重复英雄 炽热，转 炽热碎片 ×12、获得 冰雪女皇 碎片 ×3、新英雄：筑桩师、重复英雄 筑桩师，转 筑桩师碎片 ×12、新英雄：量天、新英雄：魔药师、重复英雄 领跑员，转 领跑员碎片 ×12",
+        "2026/12/21 22:05:03 · 10连 · 新英雄：领跑员、获得 观星学徒 碎片 ×3、新英雄：停驻者、重复英雄 炼金师，转 炼金师碎片 ×12、重复英雄 电工，转 电工碎片 ×12、重复英雄 航海士，转 航海士碎片 ×12、重复英雄 侦探，转 侦探碎片 ×12、获得 钟表匠 碎片 ×3、获得 小裁缝 碎片 ×3、重复英雄 国王，转 国王碎片 ×12"
+      ],
+      "invited": null,
+      "invitedSSR": null,
+      "invitedSR": null,
+      "invitedR": null,
+      "invitedPool": [
+        "xingdou",
+        "hypatia",
+        "ecko",
+        "qingdeng"
+      ],
+      "invitedHistory": [],
+      "invitedWeek": "2026-12-21",
+      "question": {
+        "subject": "math",
+        "edition": "北师大版2024",
+        "grade": 4,
+        "vol": "上册",
+        "units": [
+          "第三单元 乘法"
+        ],
+        "unit": ""
+      },
+      "highestLayer": 4,
+      "pity": {
+        "normal": 7,
+        "echo": 0,
+        "limited": 0,
+        "lim_luban": 54
+      },
+      "shards": {},
+      "skillLv": {},
+      "heroLv": {
+        "mecha": 80
+      },
+      "heroLvExp": {},
+      "heroLvBreak": {
+        "mecha": 3
+      },
+      "attrPts": {},
+      "wrongBook": [],
+      "wrongDay": "2026-12-26",
+      "wrongStudied": 0,
+      "pet": {
+        "type": "ruibao",
+        "full": 0,
+        "mood": 0,
+        "love": 8.5,
+        "t": 1798251803428,
+        "lastPat": 1797862049859
+      },
+      "avatar": "p1",
+      "birthday": "",
+      "frame": "f1",
+      "card": "cd_default",
+      "heroUse": {
+        "wan": 3,
+        "zhezhi": 3,
+        "dragon": 3
+      },
+      "home": {
+        "plots": [
+          {
+            "c": null,
+            "t": 0
+          },
+          {
+            "c": null,
+            "t": 0
+          },
+          {
+            "c": null,
+            "t": 0
+          }
+        ],
+        "pens": [
+          {
+            "a": "hen",
+            "t": 1797861733422
+          }
+        ],
+        "runDay": "2026-12-21",
+        "run": {
+          "harvest": 0,
+          "mine": 0,
+          "work": 0,
+          "forge": 0,
+          "feed": 2,
+          "pat": 3
+        },
+        "tasksDay": "2026-12-21",
+        "tasks": [
+          {
+            "key": "work",
+            "desc": "在工坊完成 1 次帮工",
+            "jade": 14,
+            "done": false,
+            "claim": false
+          },
+          {
+            "key": "mine",
+            "desc": "派 1 位英雄去矿场采矿",
+            "jade": 14,
+            "done": false,
+            "claim": false
+          },
+          {
+            "key": "feed",
+            "desc": "喂饱桌宠 1 次",
+            "jade": 10,
+            "done": false,
+            "claim": false
+          }
+        ],
+        "rebuildDone": false,
+        "rebuild": {
+          "planted": false,
+          "bought": true
+        }
+      },
+      "mine": {
+        "spots": [
+          {
+            "miner": null,
+            "t": 0
+          },
+          {
+            "miner": null,
+            "t": 0
+          },
+          {
+            "miner": null,
+            "t": 0
+          }
+        ]
+      },
+      "workshop": {
+        "helper": null,
+        "t": 0
+      },
+      "forge": null,
+      "weapons": [],
+      "equip": {},
+      "weaponSeq": 0,
+      "lightCones": [],
+      "equipCone": {},
+      "coneSeq": 0,
+      "conePity": 0,
+      "conePityUp": 0,
+      "conePurple": 0,
+      "cloud": {
+        "url": "",
+        "code": "",
+        "name": "",
+        "token": "",
+        "auto": true,
+        "last": 0
+      },
+      "rogueBest": 0,
+      "rogueRuns": 0,
+      "rogueAck": 0,
+      "endlessLv": 51,
+      "endlessBest": 0,
+      "codexKill": {
+        "void-dancer": 1797862300955,
+        "wulin-monk": 1797862309320,
+        "tiger": 1797862312537,
+        "fire-salamander": 1797862320235,
+        "heaven-guardian": 1797862345821,
+        "lion": 1797862345823,
+        "bee": 1797862345823,
+        "sky-horse": 1797862345823,
+        "moon-king": 1797862656652,
+        "snake": 1797862656653,
+        "scorpion-king": 1797862668281,
+        "boar": 1797862673463,
+        "star-butterfly": 1797862682644,
+        "horn-demon": 1797862689076,
+        "cosmic-core": 1797862733998,
+        "whale-king": 1797862740363,
+        "elite-elephant-king": 1797862741396,
+        "elite-bridge-king": 1797862743979,
+        "lava-king": 1797862749844,
+        "mouse": 1797862752060,
+        "elephant-king": 1797862756242,
+        "green-goblin": 1797862758332,
+        "tundra-king": 1797862770305,
+        "cow": 1797862771522,
+        "storm-wisp": 1797862774020,
+        "caterpillar": 1797862783802,
+        "fire-beetle": 1797862788651,
+        "leviathan-croc": 1797862793100,
+        "heaven-king": 1797862827291,
+        "iron-rhino": 1797862834060,
+        "plateau-yak": 1797862839272,
+        "fire-drake": 1797862842087,
+        "void-mask": 1797862845336,
+        "void-mannequin": 1797862863483,
+        "spider": 1797862886626,
+        "elite-stage-king": 1797862887726,
+        "elite-bat-king": 1797862891008,
+        "bear": 1797862902580,
+        "mars-golem": 1797862904155,
+        "goblin": 1797862982119,
+        "thunder-ram": 1797862984335,
+        "backstage-puppeteer": 1797862987218,
+        "fire-hound": 1797863001081,
+        "ant": 1797863019181,
+        "abyss-king": 1797863068453,
+        "treant-king": 1797863070664,
+        "elite-lava-king": 1797863074329,
+        "elite-cosmic-core": 1797863077312,
+        "squid": 1797863079528,
+        "wind-wolf": 1797863080977,
+        "flame-serpent": 1797863085410,
+        "vulture": 1797863085907,
+        "thunder-crow": 1797863085907,
+        "lizard": 1797863087310,
+        "void-wraith": 1797863109939,
+        "wulin-boxer": 1797863170993,
+        "lightning-serpent": 1797863193669,
+        "stage-king": 1797863238072,
+        "elite-sky-eagle": 1797863249393,
+        "elite-treant-king": 1797863249394,
+        "imp": 1797863255734,
+        "thunder-beast": 1797863272271,
+        "alien": 1797863272271,
+        "bat-king": 1797863281278,
+        "wulin-king": 1797863284443
+      },
+      "codexMap": {
+        "desert": {
+          "n": 3,
+          "hard": 1
+        }
+      },
+      "codexFarm": {},
+      "seals": {},
+      "killStat": {
+        "normal": 71,
+        "elite": 8,
+        "boss": 20
+      },
+      "flags": {
+        "ruibaoPending": true
+      },
+      "ageMode": "minor",
+      "mail": [
+        {
+          "id": "week_2026-12-28",
+          "from": "班主任",
+          "ttl": "本周班级小目标",
+          "body": "本周大家一起守城：完成「活动任务」里的三条，还能再领一份奖励。",
+          "items": {
+            "tea": 2
+          },
+          "t": 1798450395560,
+          "got": false
+        },
+        {
+          "id": "daily_2026-12-28",
+          "from": "班级信箱",
+          "ttl": "每日补给",
+          "body": "今天的一点心意：一杯绿茶、一捆木材。记得先去轻松学热热身。",
+          "items": {
+            "tea": 1,
+            "wood": 10
+          },
+          "t": 1798450395554,
+          "got": false
+        },
+        {
+          "id": "daily_2026-12-26",
+          "from": "班级信箱",
+          "ttl": "每日补给",
+          "body": "今天的一点心意：一杯绿茶、一捆木材。记得先去轻松学热热身。",
+          "items": {
+            "tea": 1,
+            "wood": 10
+          },
+          "t": 1798251208857,
+          "got": true,
+          "gotT": 1798251257576
+        },
+        {
+          "id": "comp1222",
+          "from": "边境守城开发组",
+          "ttl": "资源调整补偿",
+          "body": "这次又改了图鉴头像和招募横幅，来回折腾给你添麻烦了。一点心意：啤酒×30、红酒×30，收下吧，谢谢包容。",
+          "items": {
+            "beer": 30,
+            "wine": 30
+          },
+          "t": 1798251208857,
+          "got": true,
+          "gotT": 1798251259975
+        },
+        {
+          "id": "daily_2026-12-22",
+          "from": "班级信箱",
+          "ttl": "每日补给",
+          "body": "今天的一点心意：一杯绿茶、一捆木材。记得先去轻松学热热身。",
+          "items": {
+            "tea": 1,
+            "wood": 10
+          },
+          "t": 1797932873890,
+          "got": true,
+          "gotT": 1798251259975
+        },
+        {
+          "id": "week_2026-12-21",
+          "from": "班主任",
+          "ttl": "本周班级小目标",
+          "body": "本周大家一起守城：完成「活动任务」里的三条，还能再领一份奖励。",
+          "items": {
+            "tea": 2
+          },
+          "t": 1797861733431,
+          "got": true,
+          "gotT": 1797861776395
+        },
+        {
+          "id": "daily_2026-12-21",
+          "from": "班级信箱",
+          "ttl": "每日补给",
+          "body": "今天的一点心意：一杯绿茶、一捆木材。记得先去轻松学热热身。",
+          "items": {
+            "tea": 1,
+            "wood": 10
+          },
+          "t": 1797861733431,
+          "got": true,
+          "gotT": 1797861776395
+        },
+        {
+          "id": "boost_0533",
+          "from": "班主任",
+          "ttl": "养成补给 · 把英雄练起来",
+          "body": "这一批是养英雄用的：经验卷轴够两个英雄各升到 50 级，木材和结晶够做完两次历练突破；扫荡券 30 张，刷素材关不用一局局打。升级在「图鉴收藏 → 英雄 → 历练养成」。",
+          "items": {
+            "scroll": 120,
+            "wood": 1200,
+            "cryE": 60,
+            "cryR": 60,
+            "cryM": 60,
+            "sweep": 30
+          },
+          "t": 1797861733431,
+          "got": true,
+          "gotT": 1797861776395
+        },
+        {
+          "id": "settle_0533",
+          "from": "边境守城开发组",
+          "ttl": "旧版本删档补偿",
+          "body": "感谢你陪边境守城走过测试期。这次换新版本，旧的闯关进度要清回第 1 层，但你练出来的英雄、道具、记录都给你留着。这份补给请收下：25000 点券、一张英雄自选卡、一张改名卡。",
+          "items": {
+            "gem": 25000,
+            "rename": 1
+          },
+          "pickHero": true,
+          "t": 1797861733431,
+          "got": true,
+          "gotT": 1797861776395
+        },
+        {
+          "id": "welcome",
+          "from": "班主任",
+          "ttl": "欢迎来到边境守城",
+          "body": "第 1 层是教学层，输了不扣东西，先熟悉一下造塔和答题。累了就喝杯茶。",
+          "items": {
+            "tea": 2,
+            "scroll": 3
+          },
+          "t": 1797861733431,
+          "got": true,
+          "gotT": 1797861776395
+        }
+      ],
+      "teams": [
+        {
+          "team": [
+            "detective",
+            "archer",
+            "alchemist"
+          ],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        },
+        {
+          "team": [],
+          "heroes": []
+        }
+      ],
+      "skins": {
+        "ruibao": "ruibao_dh"
+      },
+      "qRecent": [
+        -1727160342,
+        -1831794173,
+        -1852168609,
+        192815542,
+        -2050166034,
+        -1422573153,
+        -455585604,
+        -376304244,
+        -1186470676,
+        -1936749695,
+        1068609354,
+        -1048944804,
+        127692773,
+        -582181341,
+        398509233,
+        -983529404,
+        1313688292,
+        -762944096,
+        -1325450841,
+        266680583,
+        -874018314,
+        -1248198875,
+        -221509787
+      ],
+      "pityUp": {},
+      "teamMain": 0,
+      "techPts": 5,
+      "techPtsUsed": 0,
+      "saveVersion": 1,
+      "classNo": "0533",
+      "grade": "4年级",
+      "oldHighestLayer": 30,
+      "guideSeen": true,
+      "tutorialDone": true,
+      "settlePending": true,
+      "legacy": {
+        "date": "2026-12-12",
+        "maxKill": 33,
+        "maxDmg": 27816,
+        "ladder": 520
+      },
+      "stamina": {
+        "cur": 100,
+        "t": 1798450415646
+      },
+      "taskDone": {
+        "n": {
+          "n3": true,
+          "n1": true,
+          "n2": true,
+          "n5": true,
+          "n7": true
+        },
+        "d": {
+          "key": "2026-12-26",
+          "ids": {
+            "d0": true
+          }
+        },
+        "w": {
+          "key": "2026-12-21",
+          "ids": {
+            "w1": true,
+            "w4": true
+          }
+        },
+        "e": {
+          "key": "2026-12-21",
+          "ids": {
+            "e1": true
+          }
+        }
+      },
+      "stat": {
+        "build": 24,
+        "correct": 12,
+        "recruit": 20,
+        "battle": 6,
+        "play": 0,
+        "wrong": 10,
+        "day": {
+          "key": "2026-12-26",
           "correct": 0,
           "battle": 0,
           "play": 0,
@@ -1763,37 +3058,239 @@
           "harvest": 0
         },
         "week": {
-          "key": "2026-12-28",
-          "correct": 0,
-          "battle": 0,
+          "key": "2026-12-21",
+          "correct": 12,
+          "battle": 6,
           "play": 0,
-          "build": 0
-        }
+          "build": 24
+        },
+        "build_cannon": 13,
+        "build_rune": 1,
+        "build_arrow": 2,
+        "build_hero": 8
       },
       "act": {
         "day": {
-          "key": "2026-12-28",
+          "key": "2026-12-26",
           "got": {}
         },
         "week": {
-          "key": "2026-12-28",
+          "key": "2026-12-21",
           "got": {}
         }
       },
-      "comp1222": 1,
-      "shard": {},
-      "guideSeen": 1,
-      "homeArt": "ruibao",
-      "playDay": "2026-12-28",
+      "mailInit": 1,
+      "boostMailDone": 1,
+      "mailDaily": "2026-12-28",
+      "mailWeek": "2026-12-28",
+      "hs": {
+        "plots": [
+          {
+            "st": 2,
+            "c": "wheat",
+            "t": 1797862070942,
+            "w": 1
+          },
+          {
+            "st": 2,
+            "c": "wheat",
+            "t": 1797862074656,
+            "w": 1
+          },
+          {
+            "st": 2,
+            "c": "wheat",
+            "t": 1797862041326,
+            "w": 0
+          },
+          {
+            "st": 2,
+            "c": "wheat",
+            "t": 1797862091237,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          },
+          {
+            "st": 0,
+            "c": null,
+            "t": 0,
+            "w": 0
+          }
+        ],
+        "pens": [
+          {
+            "a": "hen",
+            "t": 1797861733432,
+            "fed": 1,
+            "b": 1797861733432
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          },
+          {
+            "a": null,
+            "t": 0,
+            "fed": 0
+          }
+        ],
+        "craft": [],
+        "inv": {},
+        "steal": {
+          "day": "2026-12-21",
+          "n": 0
+        },
+        "pet": {
+          "mood": 60
+        },
+        "stat": {
+          "harvest": 0,
+          "steal": 0,
+          "craft": 0
+        },
+        "coin": 56,
+        "today": {
+          "day": "2026-12-26",
+          "harvest": 0,
+          "water": 0,
+          "plant": 0,
+          "collect": 0,
+          "craft": 0,
+          "steal": 0,
+          "pet": 0,
+          "plow": 0
+        },
+        "quest": {
+          "day": "2026-12-26",
+          "claimed": {},
+          "ids": [
+            "harvest",
+            "collect",
+            "craft",
+            "water"
+          ]
+        },
+        "backDay": "2026-12-21",
+        "selPlot": null
+      },
+      "settleGranted": 1,
+      "buyWeek": {
+        "key": "2026-12-21",
+        "used": {}
+      },
+      "playDay": "2026-12-21",
       "playCount": {
+        "know": 0,
+        "poem": 0,
         "math": 0,
         "match": 0
       },
-      "sweepDay": "2026-12-28",
+      "sweepDay": "2026-12-21",
+      "curMap": "desert",
+      "tech": {},
+      "towerSkin": {},
+      "hardUnlocked": "desert",
+      "levelGot": {
+        "2": 1,
+        "3": 1
+      },
+      "hardCleared": {
+        "desert": 1
+      },
+      "pickCards": 1,
+      "pickRepaired": 1,
+      "checkin": {
+        "days": {
+          "2026-12-26": "normal",
+          "2026-12-25": "makeup"
+        },
+        "act": {},
+        "month": "2026-12",
+        "monthDays": 0,
+        "monthClaimed": false
+      },
+      "comp1222": 1,
       "tips": {
+        "shop": 1,
         "codex": 1
       },
-      "compTowerSkin": 1
+      "skinOwn": {
+        "tower": {},
+        "hero": {
+          "ruibao_dh": 1
+        }
+      }
     }
   }
 }
