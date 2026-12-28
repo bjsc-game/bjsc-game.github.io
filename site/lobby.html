@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#FDF6E9">
+<!-- SITE:LOBBY v1 -->
+<title>边境游戏站 · 班级游戏厅</title>
+<style>
+:root{
+  --bg:#FDF6E9; --card:#FFFDF8; --ink:#3B2F26; --ink2:#8B7A66;
+  --green:#5FA83A; --greenD:#3F7C22;
+  --shadow:0 10px 26px rgba(90,66,30,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); background:var(--bg); font-size:15px; line-height:1.6;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(255,214,140,.30), transparent 42%),
+    radial-gradient(circle at 88% 0%, rgba(140,200,110,.22), transparent 40%),
+    linear-gradient(180deg,#FFFCF3,#FDF6E9 60%,#F7EDDA);
+  background-attachment:fixed;
+}
+.wrap{max-width:880px;margin:0 auto;padding:22px 16px 40px}
+
+/* 头部 */
+.hero{text-align:center;padding:10px 0 6px}
+.hero .badge{display:inline-block;font-size:12px;font-weight:700;color:var(--greenD);background:#EAF5DF;border:1.5px solid #CDE5B6;border-radius:999px;padding:3px 12px;letter-spacing:.04em}
+.hero h1{font-size:clamp(26px,6.4vw,36px);font-weight:900;letter-spacing:.02em;margin:12px 0 4px}
+.hero p{font-size:13.5px;color:var(--ink2)}
+
+/* 继续上次 */
+.resume{
+  display:flex;align-items:center;gap:12px;margin:20px 0 4px;padding:12px 14px;
+  background:linear-gradient(180deg,#FFFDF8,#FFF6E4);border:1.5px solid #F3DFB8;
+  border-radius:16px;box-shadow:0 6px 16px rgba(120,88,40,.10);text-decoration:none;color:inherit;
+}
+.resume:active{transform:scale(.995)}
+.resume .ri{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#FFEAC4}
+.resume .rt{flex:1;min-width:0}
+.resume .rt b{font-size:14.5px}
+.resume .rt span{display:block;font-size:12px;color:var(--ink2)}
+.resume .ra{font-size:13.5px;font-weight:800;color:#fff;background:var(--green);border-radius:10px;padding:7px 14px;white-space:nowrap}
+
+/* 分区标题 */
+.sec{display:flex;align-items:baseline;gap:8px;margin:26px 2px 12px}
+.sec h2{font-size:17px;font-weight:900}
+.sec span{font-size:12.5px;color:var(--ink2)}
+
+/* 游戏卡片 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:14px}
+.game{
+  display:flex;flex-direction:column;background:var(--card);border:1.5px solid #F3E6CE;
+  border-radius:20px;overflow:hidden;text-decoration:none;color:inherit;
+  box-shadow:var(--shadow);transition:transform .12s,box-shadow .12s;
+}
+.game:active{transform:translateY(1px) scale(.994);box-shadow:0 6px 16px rgba(90,66,30,.16)}
+.game .thumb{position:relative;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:#2b2418;overflow:hidden}
+.game .thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.game .thumb .ver{
+  position:absolute;right:10px;bottom:9px;font-size:11px;font-weight:800;color:#fff;
+  background:rgba(0,0,0,.42);border-radius:8px;padding:2px 8px;backdrop-filter:blur(3px);
+}
+.game .thumb .ver[hidden]{display:none}
+.game .body{padding:13px 14px 15px;display:flex;flex-direction:column;gap:6px;flex:1}
+.game .name{font-size:17px;font-weight:900}
+.game .desc{font-size:12.5px;color:var(--ink2);line-height:1.55;flex:1}
+.game .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.game .tag{font-size:11.5px;font-weight:700;color:#7A6A4E;background:#FBF2DE;border-radius:8px;padding:2px 8px}
+.game .go{
+  margin-top:11px;text-align:center;font-size:15px;font-weight:800;color:#fff;
+  background:linear-gradient(180deg,#6FBB46,#4E9630);border-radius:12px;padding:10px;
+  box-shadow:0 3px 0 #3F7C22;
+}
+/* 预留位：未上线的游戏 */
+.slot{
+  border:2px dashed #E0D0B2;border-radius:20px;background:rgba(255,255,255,.42);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  padding:30px 18px;text-align:center;color:#A08E72;min-height:214px;
+}
+.slot .ico{font-size:26px;opacity:.55}
+.slot b{font-size:14.5px;color:#8B7A66}
+.slot span{font-size:12px;line-height:1.6;max-width:230px}
+
+/* 页脚 */
+.foot{margin-top:30px;text-align:center;font-size:12px;color:#A08E72;line-height:1.9}
+.foot .rule{display:block;height:1px;background:linear-gradient(90deg,transparent,#E7D8BC,transparent);margin:0 0 14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== 头部 ===== -->
+  <header class="hero">
+    <div class="badge">龙龙老师的班级游戏厅</div>
+    <h1>边境游戏站</h1>
+    <p>各游戏独立运行、独立存档，点进去就是自己的进度</p>
+  </header>
+
+  <!-- ===== 继续上次（有本地存档时才显示） ===== -->
+  <div id="resumeBox"></div>
+
+  <!-- ===== 游戏列表 ===== -->
+  <div class="sec"><h2>全部游戏</h2><span id="gameCount"></span></div>
+  <div class="grid" id="gameGrid"></div>
+
+  <!-- ===== 页脚 ===== -->
+  <p class="foot">
+    <span class="rule"></span>
+    每个游戏第一次进入需要账号名 + 密码，密码忘了找老师重置<br>
+    换设备时请在游戏内「备份 / 导入换机码」搬存档，浏览器清理数据会丢档
+  </p>
+</div>
+
+<script>
+/* ================= 游戏清单 =================
+   新增一个游戏，只需要在这里加一条：
+   - href：该游戏的地址。同仓库子目录写 "./目录名/"，独立仓库写 "/仓库名/"
+   - thumb：封面图路径（相对本站根目录）
+   - verSrc：版本号来源页面，默认取 href + "index.html"；大厅会自动读取里面的 ?v=NN
+   - verFallback：读取失败时的兜底版本号（可不填，不填就不显示角标）
+   例：{key:'pinyin', href:'/pinyin/', name:'拼音大冒险',
+        desc:'...', tags:['语文','作答闯关'], thumb:'/pinyin/art/cover.webp'}
+============================================ */
+var GAMES = [
+  {
+    key:'bjsc',
+    href:'./bjsc/',
+    name:'边境守城',
+    desc:'答对题才有火力，守住城墙、养英雄、建家园。语文数学都能出题。',
+    tags:['答题守城','英雄养成','全班共用'],
+    thumb:'./bjsc/art/128.webp'
+  }
+];
+
+/* ================= 渲染 ================= */
+var $ = function(id){ return document.getElementById(id); };
+
+function renderGames(){
+  var html = '';
+  for(var i=0;i<GAMES.length;i++){
+    var g = GAMES[i];
+    html += '<a class="game" href="' + g.href + '">' +
+      // 版本角标先留空，读到版本号再显示，避免闪现一个过期数字
+      '<div class="thumb"><img src="' + g.thumb + '" alt="' + g.name + '">' +
+        '<span class="ver" data-ver-for="' + g.key + '" hidden></span></div>' +
+      '<div class="body">' +
+        '<div class="name">' + g.name + '</div>' +
+        '<div class="desc">' + g.desc + '</div>' +
+        '<div class="tags">' + (g.tags||[]).map(function(t){ return '<span class="tag">' + t + '</span>'; }).join('') + '</div>' +
+        '<div class="go">进 入</div>' +
+      '</div></a>';
+  }
+  // 预留位：还没上线的游戏占一格，说明还会增加，而不是放一个点不开的死链接
+  html += '<div class="slot">' +
+    '<div class="ico">＋</div>' +
+    '<b>新游戏开发中</b>' +
+    '<span>每个游戏一个独立仓库，做好后会自动出现在这一页</span>' +
+    '</div>';
+  $('gameGrid').innerHTML = html;
+  $('gameCount').textContent = GAMES.length + ' 个已上线';
+}
+
+/* ================= 版本号：从各游戏的入口页自动读取 =================
+   游戏发版时会把入口里的 assets/app.js?v=NN 改掉，这里顺着读出来，
+   大厅角标就跟着更新，不用手工改版本号。
+   读不到（离线、本地 file:// 打开、对方仓库还没上线）就保持不显示。
+============================================================== */
+async function readVer(src){
+  try{
+    var r = await fetch(src, {cache:'no-store'});
+    if(!r.ok) return '';
+    var t = await r.text();
+    var m = t.match(/app\.js\?v=([0-9][0-9A-Za-z.]*)/) || t.match(/\?v=([0-9][0-9A-Za-z.]*)/);
+    return m ? 'v' + m[1] : '';
+  }catch(e){ return ''; }
+}
+
+async function fillVersions(){
+  for(var i=0;i<GAMES.length;i++){
+    var g = GAMES[i];
+    var src = g.verSrc || (g.href.replace(/\/?$/, '/') + 'index.html');
+    var v = await readVer(src);
+    if(!v && g.verFallback) v = g.verFallback;
+    if(!v) continue;
+    var el = document.querySelector('[data-ver-for="' + g.key + '"]');
+    if(el){ el.textContent = v; el.hidden = false; }
+  }
+}
+
+/* 有本机存档时，给一个「继续上次」快捷入口；不自动跳转，进不进由自己决定 */
+function renderResume(){
+  var box = $('resumeBox');
+  var hit = null;
+  for(var i=0;i<GAMES.length;i++){
+    try{ if(localStorage.getItem('bjsc_v1_saves') && GAMES[i].key==='bjsc') hit = GAMES[i]; }catch(e){}
+  }
+  if(!hit){ box.innerHTML = ''; return; }
+  box.innerHTML = '<a class="resume" href="' + hit.href + '">' +
+    '<div class="ri">🎮</div>' +
+    '<div class="rt"><b>继续上次：' + hit.name + '</b><span>这台设备上还留着你的进度</span></div>' +
+    '<div class="ra">接着玩</div></a>';
+}
+
+renderGames();
+renderResume();
+fillVersions();
+</script>
+</body>
+</html>
