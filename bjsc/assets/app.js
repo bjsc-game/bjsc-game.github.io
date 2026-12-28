@@ -4287,27 +4287,13 @@ function renderTeacherSaves(){
     ${vis.length<SAVE_SLOTS
       ? `<button class="save-new mt8" data-act="new">＋ 注册新账号（${vis.length}/${SAVE_SLOTS}）</button>`
       : `<p class="small center mt8">存档位已满（${SAVE_SLOTS}/${SAVE_SLOTS}），删一个才能再建</p>`}
-    <button class="btn secondary mt8" style="width:100%" data-act="import">📥 已玩过？导入换机码 / 备份文件</button>
-    <div class="row mt8" style="gap:8px">
-      <button class="btn secondary" style="flex:1" data-act="backup">💾 备份全部存档</button>
-      <button class="btn secondary" style="flex:1" data-act="restoreall">📂 从备份还原</button>
-    </div>
-    ${trashList().length?`<button class="btn secondary mt8" style="width:100%" data-act="trash">🗑 回收站（${trashList().length}）· 可恢复误删的存档</button>`:''}
-    <p class="small center mt8" style="opacity:.75">账号名 + 密码就是你的钥匙，别人登不进你的存档；换手机用上面的备份搬过去</p>
+    <p class="small center mt8" style="opacity:.75">账号名 + 密码就是你的钥匙，别人登不进你的存档</p>
   </div>
   <button data-act="teahidden" title="教师入口" style="position:fixed;left:10px;bottom:10px;z-index:30;width:36px;height:30px;opacity:0;pointer-events:auto;background:transparent;border:0;color:transparent;padding:0;cursor:default;border-radius:999px">师</button>`;
   app.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click', e=>{
     e.stopPropagation();
     const act = b.dataset.act;
-    if(act==='import'){ openImport(); return; }
-    if(act==='backup'){ exportAllSaves(); return; }
-    if(act==='restoreall'){ importAllSaves(); return; }
-    if(act==='trash'){ openTrash(); return; }
     if(act==='new'){ openRegAcc(); return; }
-    if(act==='import'){ openImport(); return; }
-    if(act==='backup'){ exportAllSaves(); return; }
-    if(act==='restoreall'){ importAllSaves(); return; }
-    if(act==='trash'){ openTrash(); return; }
     if(act==='reset'){ openTeacherReset(b.closest('.savecard').dataset.id); return; }
     if(act==='teahidden'){ ensureTeacherAccount(); gateEnter('teacher'); return; }
     {
@@ -4334,10 +4320,7 @@ function renderLogin(){
       <input id="loginPwd" class="login-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="请输入密码">
       <p class="small" id="loginErr" style="color:#c2571f;min-height:18px;margin:8px 2px 0"></p>
       <button class="btn" style="width:100%;margin-top:10px" id="loginGo">登 录</button>
-      <div class="row mt12" style="gap:8px">
-        <button class="btn secondary" style="flex:1" data-act="new">注册新账号</button>
-        <button class="btn secondary" style="flex:1" data-act="import">导入换机码</button>
-      </div>
+      <button class="btn secondary mt12" style="width:100%" data-act="new">注册新账号</button>
       <p class="small center mt12" style="opacity:.75;line-height:1.7">账号名和密码是你的钥匙，别人看不到你的进度；忘记密码请找老师重置</p>
     </div>
   </div>
@@ -4371,7 +4354,6 @@ function renderLogin(){
     e.stopPropagation();
     const act = b.dataset.act;
     if(act==='new'){ openRegAcc(); return; }
-    if(act==='import'){ openImport(); return; }
     if(act==='teahidden'){ ensureTeacherAccount(); gateEnter('teacher'); return; }
   }));
   setTimeout(function(){ try{ nameEl.focus(); }catch(e){} }, 60);
@@ -4622,7 +4604,7 @@ function doDelSave(id){
   Storage.del('save_'+id+'__bak');
   if(currentSaveId() === id) Storage.del('currentSave');
   closeModal(); PAGES.saves();
-  toast('已移入回收站，7 天内可恢复');
+  toast('存档已删除');
 }
 /* 老师端：清掉某个账号的密码，学生下次进来重新设 */
 function openTeacherReset(id){
@@ -5715,7 +5697,7 @@ PAGES.cloud = function(){
     <div style="font-weight:800;font-size:15px">☁️ 班级云端（可选）</div>
     <div class="small mt8">不上云也能照常玩，进度只在这台设备上。连上以后：<b>换设备接着玩</b>、<b>成绩汇总给老师</b>、<b>收到老师发的班级邮件</b>。</div>
     <div class="small mt8" style="color:#8b8069">服务器是老师电脑上开的一个小服务，同一个 WiFi 就能连，不用花钱、不用域名。</div>
-    <div class="small mt8" style="color:#8b8069">不弄服务器也没关系：换设备用「账户信息 → 备份 / 换设备」里的换机码搬，一样不会丢。</div>
+    <div class="small mt8" style="color:#8b8069">不连服务器也能照常玩，进度保存在本机。</div>
   </div>
   <div class="card">
     <div class="clrow"><span class="cllb">服务器地址</span><input class="clin" id="clUrl" value="${c.url || ''}" placeholder="http://192.168.1.23:8787"></div>
@@ -9368,18 +9350,10 @@ PAGES.account = function(){
   </div>
   <div class="card">
     <div style="font-weight:800;font-size:14px">☁️ 班级云（可选 · 需要老师开服务器）</div>
-    <div class="small mt8" style="color:#8b7a62;line-height:1.7">老师在自己电脑上开一个小服务，全班就能共用存档、互赠礼物、老师看班级数据。<b>没开也没关系</b>，上面「备份 / 换设备」一样能搬存档。</div>
+    <div class="small mt8" style="color:#8b7a62;line-height:1.7">老师在自己电脑上开一个小服务，全班就能共用存档、互赠礼物、老师看班级数据。<b>没开也没关系</b>，进度照常保存在本机。</div>
     <div class="row mt8">
       <button class="btn secondary" style="flex:1" id="accCloud">☁️ 进入班级云</button>
       <button class="btn secondary" style="flex:1" id="accPeers">👫 同学互赠</button>
-    </div>
-  </div>
-  <div class="card">
-    <div style="font-weight:800;font-size:14px">🔄 备份 / 换设备</div>
-    <div class="small mt8" style="color:#8b7a62;line-height:1.7">换手机、换电脑时把进度搬过去；也建议每周存一份留底。不需要服务器。</div>
-    <div class="row mt8">
-      <button class="btn" style="flex:1" id="accTransfer">📤 导出换机码</button>
-      <button class="btn secondary" style="flex:1" id="accImport">📥 导入</button>
     </div>
   </div>
   <div class="card" style="display:flex;gap:10px;align-items:center;justify-content:space-between">
@@ -9471,8 +9445,6 @@ PAGES.account = function(){
   }
   const _cBtn=document.getElementById('accCloud'); if(_cBtn) _cBtn.onclick=()=>go('cloud');
   const _pBtn=document.getElementById('accPeers'); if(_pBtn) _pBtn.onclick=()=>go('peers');
-  const _trBtn=document.getElementById('accTransfer'); if(_trBtn) _trBtn.onclick=()=>openTransfer();
-  const _imBtn=document.getElementById('accImport'); if(_imBtn) _imBtn.onclick=()=>openImport();
   document.getElementById('clearSave').onclick = ()=>{
     accNeedPwd(()=>{
       modal(`<h2>清空存档</h2><p>将重置「${D.name}」的全部进度，确定吗？</p>
@@ -15446,7 +15418,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '58';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '59';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
