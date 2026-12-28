@@ -467,40 +467,37 @@ function costText(cost){
 }
 const WEEK_CN=['周日','周一','周二','周三','周四','周五','周六'];
 const LIMITED_POOLS=[
-  {heroId:'luban',      label:'鲁班'},
-  {heroId:'gauss', label:'高斯'},
+  {heroId:'luban',      label:'鲁班',   s:'2026-12-29', e:'2026-12-31'},
+  {heroId:'libai',      label:'李白',   s:'2027-01-01', e:'2027-01-16'},
+  {heroId:'gauss',      label:'高斯'},
   {heroId:'lumiere',    label:'卢米埃尔'},
   {heroId:'zhezhi',     label:'折枝'},
   {heroId:'palasha',    label:'帕拉莎'},
   {heroId:'wan',        label:'妄'},
-  {heroId:'libai',      label:'李白'},
 ];
-/* 限定池双周轮换：每位限定英雄连续开放 14 天（一个双周窗口），7 位依次轮换，整轮 98 天。
-   锚点 2026-01-05（周一）起算，跨周期按 98 天取模。 */
-const LIM_ANCHOR = new Date(2026, 0, 5);
-const LIM_WIN = 14;
-const LIM_CYCLE = LIMITED_POOLS.length * LIM_WIN;
-function _dayDiff(a, b){ return Math.floor((new Date(a).setHours(0,0,0,0) - new Date(b).setHours(0,0,0,0)) / 86400000); }
-function limDayIdx(){ const d=_dayDiff(new Date(), LIM_ANCHOR); return ((d % LIM_CYCLE)+LIM_CYCLE)%LIM_CYCLE; }
-function limWindow(p){
-  const i = LIMITED_POOLS.indexOf(p);
-  const start = new Date(LIM_ANCHOR); start.setDate(start.getDate()+i*LIM_WIN);
-  const end = new Date(start); end.setDate(end.getDate()+LIM_WIN-1);
-  return {start, end};
+/* 限定池按显式日期窗口开放：s/e 为本地日期(YYYY-MM-DD)；未填 s/e 的池暂未排期，不开放。
+   后续排期由运营手动补充。 */
+function _limD(s){ return s ? new Date(s+'T00:00:00') : null; }
+function limWindow(p){ return {start:_limD(p.s), end:_limD(p.e)}; }
+function fmtMD(d){ return d ? `${d.getMonth()+1}月${d.getDate()}日` : '—'; }
+function limitedOpen(p){
+  const s=_limD(p.s), e=_limD(p.e);
+  if(!s || !e) return false;
+  const t=new Date(); t.setHours(0,0,0,0);
+  return t>=s && t<=e;
 }
-function fmtMD(d){ return `${d.getMonth()+1}月${d.getDate()}日`; }
-function limitedOpen(p){ const i=LIMITED_POOLS.indexOf(p); const x=limDayIdx(); return x>=i*LIM_WIN && x<(i+1)*LIM_WIN; }
 function limitedToday(){ return LIMITED_POOLS.filter(limitedOpen); }
 function limitedScheduleCard(){
   const open = limitedToday();
   const chips=LIMITED_POOLS.map(p=>{
     const on=limitedOpen(p); const w=limWindow(p);
-    return `<span class="herochip" style="${on?'outline:2px solid #E8A33C;background:#FFF3DA':''}">${p.label} ${heroMini(HERO_MAP[p.heroId])}${HERO_MAP[p.heroId].name}${on?' · 开放中':''}<span style="opacity:.7"> ${fmtMD(w.start)}–${fmtMD(w.end)}</span></span>`;
+    const rng = p.s ? `${fmtMD(w.start)}–${fmtMD(w.end)}` : '待排期';
+    return `<span class="herochip" style="${on?'outline:2px solid #E8A33C;background:#FFF3DA':''}">${p.label} ${heroMini(HERO_MAP[p.heroId])}${HERO_MAP[p.heroId].name}${on?' · 开放中':''}<span style="opacity:.7"> ${rng}</span></span>`;
   }).join('');
   const tip = open.length
-    ? `本期开放：<b>${open.map(p=>HERO_MAP[p.heroId].name).join('、')}</b>，窗口 <b>${fmtMD(limWindow(open[0]).start)} 至 ${fmtMD(limWindow(open[0]).end)}</b>。每位限定角色连续开放两周，到期轮换下一位。`
-    : '当前不在任何限定开放窗口内，轮换到下一位即可招募。';
-  return `<div class="recordcard" style="margin-top:10px"><b>限定池 · 双周轮换安排</b>
+    ? `本期开放：<b>${open.map(p=>HERO_MAP[p.heroId].name).join('、')}</b>，窗口 <b>${fmtMD(limWindow(open[0]).start)} 至 ${fmtMD(limWindow(open[0]).end)}</b>。`
+    : '当前不在任何限定开放窗口内，后续角色排期待公布。';
+  return `<div class="recordcard" style="margin-top:10px"><b>限定池排期</b>
     <div class="row mt8" style="flex-wrap:wrap;gap:6px">${chips}</div>
     <p class="small mt8" style="color:#8b6b3a">${tip} 概率与保底跟着每位角色自己的池子累计，不会因为轮换清零。</p></div>`;
 }
@@ -7013,9 +7010,11 @@ function limFirst10Left(){ try{ return (D && D.limFirst10===todayKey()) ? 0 : 1;
 function limNextDayName(){
   try{
     const open=limitedToday();
-    if(open.length){ const i=LIMITED_POOLS.indexOf(open[0]); const nx=LIMITED_POOLS[(i+1)%LIMITED_POOLS.length]; return HERO_MAP[nx.heroId].name; }
-    const x=limDayIdx(); const i=Math.floor(x/LIM_WIN); const nx=LIMITED_POOLS[(i+1)%LIMITED_POOLS.length];
-    return HERO_MAP[nx.heroId] ? HERO_MAP[nx.heroId].name : '';
+    const startAt = open.length ? LIMITED_POOLS.indexOf(open[0])+1 : 0;
+    for(let k=startAt;k<LIMITED_POOLS.length;k++){
+      if(LIMITED_POOLS[k].s) return HERO_MAP[LIMITED_POOLS[k].heroId].name;
+    }
+    return '';
   }catch(e){ return ''; }
 }
 function poolShort(p){
@@ -7058,7 +7057,7 @@ const _shopRender = function(){
       </div>`;}).join('')}</div>
     <div class="recordcard"><b>💡 说明</b>${isMinorMode()
       ?`<p class="small mt8">万能素材用来升级和突破英雄；点券可以直接在这里招募。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
-      :`<p class="small mt8">啤酒招募普通池（常规 / 特邀），红酒招募限定池（每两周轮换一位，开放窗口见各限定卡公示）。<b>点券只在这两件事上花：商城购物、招募</b>。招募道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 招募券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多招募，只能往前打或认真答题。</p>`}</div>`;
+      :`<p class="small mt8">啤酒招募普通池（常规 / 特邀），红酒招募限定池（按排期窗口开放，起止日期见各限定卡公示）。<b>点券只在这两件事上花：商城购物、招募</b>。招募道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 招募券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多招募，只能往前打或认真答题。</p>`}</div>`;
     document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
     document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
       const k=b.dataset.buy,n=+b.dataset.n,price=+b.dataset.price;
@@ -7140,7 +7139,7 @@ const _shopRender = function(){
   const _nextNm = limNextDayName();
   LIMITED_POOLS.forEach(p=>{
     const h=HERO_MAP[p.heroId], open=limitedOpen(p), pity=D.pity?.['lim_'+h.id]||0;
-    if(!open) return;   // 只渲染当前双周窗口内开放的限定池
+    if(!open) return;   // 只渲染当前排期窗口内开放的限定池
     const w=limWindow(p);
     POOLS.push({
       key:'lim_'+h.id, title:`${heroMini(h)} ${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>`,
@@ -15437,7 +15436,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '62';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '63';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
