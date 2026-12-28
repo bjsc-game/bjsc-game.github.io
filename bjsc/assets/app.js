@@ -879,6 +879,11 @@ const HERO_MAP = Object.fromEntries(HEROES.map(h=>[h.id,h]));
 /* 远近战归类（#143）：默认远程，显式列入近战集合。近战=放路径上挡怪的槽位（攻击弹道形态不受此影响，坚垒即为近战位、远程远攻）；弓箭、枪械、法器、法术、音波、召唤、辅助、奶妈一律远程。归类按拍板：魔龙远程；坚垒/李白/波塞冬/铸神匠近战，刻字师远程。 */
 const MELEE_IDS = new Set(['dracula','shenghen','swordsman','michael','starknight','chixiao','leiming','bulwark','libai','poseidon','zhushenjiang']);
 function heroWeapon(id){ return MELEE_IDS.has(id) ? 'melee' : 'ranged'; }
+/* 近战站位、但远程攻击特效的角色：占近战位/可阻挡，普攻弹道走远程形态（不挥刀光）。
+   坚垒=引导火炮区域轰击；雷鸣骑士=长枪引雷狙击最强敌人，均为远程打击。 */
+const REMOTE_MELEE_IDS = new Set(['bulwark','leiming']);
+/* 攻击形态：真近战挥砍出刀光；其余（含上述近战位远攻者）走元素远程弹道 */
+function heroAttackKind(id){ return (heroWeapon(id)==='melee' && !REMOTE_MELEE_IDS.has(id)) ? 'melee' : 'ranged'; }
 /* 锁精英/BOSS 天赋（#143 批次④）：普攻目标选择不受远近规则约束，优先 Boss > 精英 > 普通，同级取最靠前。
    依据技能文案：生命最高 / 最强 / 精英·Boss 专属。 */
 const HUNT_IDS = new Set(['cowboy','falconer','inquisitor','dagululu','jiutail','leiming','dragon']);
@@ -10433,10 +10438,14 @@ function elemTowerType(elem){
   switch(elem){
     case 'fire': case 'dream': return 'cannon';
     case 'water': return 'rune';
-    case 'heaven': return 'hero';
-    case 'nature': case 'mech': case 'lightning':
+    case 'heaven': case 'nature': case 'mech': case 'lightning':
     default: return 'arrow';
   }
+}
+/* 驻守单位弹道形态：近战挥砍→刀光(hero)；远程→按元素取光弹/炮弹/法环 */
+function attackTowerType(id, elem){
+  if(heroAttackKind(id)==='melee') return 'hero';
+  return elemTowerType(elem);
 }
 const IMG_HERO_AV = {};
 function heroAvImage(hid){
@@ -10455,7 +10464,7 @@ function autoDeployHeroes(){
     let slot = (wp==='melee' ? meleeFree : rangedFree).shift();
     if(!slot) slot = (wp==='melee' ? rangedFree : meleeFree).shift();
     if(!slot) return;
-    const k = elemTowerType(h.element);
+    const k = attackTowerType(h.id, h.element);
     const meta = TOWER_META[k];
     const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1));
     const t = {type:k, lane:slot.lane, slot, hp:hp0, maxHp:hp0, cd:0, heroId:h.id, hero:h, weapon:heroWeapon(h.id), blocked:[]};
@@ -13212,11 +13221,17 @@ function drawBattle(){
         ctx.globalAlpha = 1;
       } else if(f.kind==='shell'){
         ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI*2);
-        ctx.fillStyle = '#ffd27a'; ctx.fill();
-        ctx.strokeStyle = 'rgba(90,60,20,.5)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = f.color; ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x-1.2, y-1.2, 1.6, 0, Math.PI*2);
+        ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill();
       } else if(f.kind==='slash'){
-        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = f.color; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(x1, y1, 14, -0.9, 0.9); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(x1, y1, 14, -0.9, 0.9); ctx.stroke();
+        ctx.globalAlpha = 1;
       } else if(f.kind==='rune'){
         ctx.strokeStyle = f.color; ctx.globalAlpha = 0.7*(1-k);
         ctx.beginPath(); ctx.ellipse(x1, y1, 18+26*k, 12+18*k, 0, 0, Math.PI*2); ctx.stroke();
@@ -15431,7 +15446,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '57';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '58';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
