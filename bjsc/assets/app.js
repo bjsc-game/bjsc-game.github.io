@@ -10440,10 +10440,12 @@ function elemTowerType(elem){
 }
 const IMG_HERO_AV = {};
 function heroAvImage(hid){
-  if(!IMG_HERO_AV[hid]){ const im=new Image(); im.src=heroAvaUrl(hid); IMG_HERO_AV[hid]=im; }
+  const h = HERO_MAP[hid];
+  const u = h ? heroThumbSrc(h) : '';
+  if(!IMG_HERO_AV[hid]){ const im=new Image(); im.src=u; IMG_HERO_AV[hid]=im; }
   return IMG_HERO_AV[hid];
 }
-/* 开局自动把编队英雄铺到塔位（英雄替代防御塔，槽位放证件照） */
+/* 开局自动把编队英雄铺到槽位（英雄替代防御塔，槽位放立绘缩略图） */
 function autoDeployHeroes(){
   if(!B || !B.team) return;
   const meleeFree = B.slots.filter(s=>!s.tower && s.kind==='melee');
@@ -10457,8 +10459,6 @@ function autoDeployHeroes(){
     const meta = TOWER_META[k];
     const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1));
     const t = {type:k, lane:slot.lane, slot, hp:hp0, maxHp:hp0, cd:0, heroId:h.id, hero:h, weapon:heroWeapon(h.id), blocked:[]};
-    const nr0 = nearestRoute(slot.x, slot.y), tp0 = lanePos(nr0.lane, nr0.p);
-    t.aim = Math.atan2((tp0.y-slot.y)*CH, (tp0.x-slot.x)*CW); t.aimAng = t.aim;
     slot.tower = t; slot.rubble = false;
     B.towers.push(t);
   });
@@ -10559,9 +10559,12 @@ function towerHeroAtk(t){
   const h = (B.team||[]).find(x=>x.id===hd) || HERO_MAP[hd];
   return h ? heroAtkOf(h) : 100;
 }
-/* 开火表现：箭矢 / 炮弹 / 刀光 */
+/* 开火表现：光弹 / 抛物线 / 法环 / 刀光（特效颜色跟随英雄自身元素，不再用旧塔型元素） */
 function addShot(t, m, kind){
   const sm = TOWER_META[t.type] || TOWER_META.arrow;
+  const hd = t.heroId || (t.hero && t.hero.id);
+  const hh = hd ? HERO_MAP[hd] : null;
+  const he = (t.hero && t.hero.element) || (hh && hh.element) || sm.element;
   if(!B.fx) B.fx = [];
   if(B.fx.length > 40) B.fx.shift();
   const MP = monsterPos(m);
@@ -10569,10 +10572,9 @@ function addShot(t, m, kind){
     kind, x0:t.slot.x, y0:t.slot.y,
     x1:MP.x, y1:MP.y,
     t0:B.time, dur: kind==='shell'?280:170,
-    color: ELEM_COLOR[sm.element] || '#ffe6a8'
+    color: ELEM_COLOR[he] || '#ffe6a8'
   });
   t.kick = B.time;
-  t.aim = Math.atan2((MP.y - t.slot.y)*CH, (MP.x - t.slot.x)*CW);
 }
 
 /* 伤害结算：护甲特性 + 元素抗性（敌人图鉴里的防御百分比终于生效） */
@@ -12997,36 +12999,13 @@ function drawBattle(){
       ctx.fillStyle='#FFFDF8'; ctx.fill();
       ctx.strokeStyle='rgba(240,168,30,.9)'; ctx.lineWidth=2; ctx.stroke();
       ctx.clip();
-      ctx.drawImage(av, ax, ay, d, d);
+      // 竖版缩略立绘按正方形 cover：取上半身（脸），避免整张压进圆框拉变形
+      const nw=av.naturalWidth, nh=av.naturalHeight;
+      const sh=Math.min(nw, nh), sx=0, sy=Math.max(0,(nh-sh)*0.12);
+      ctx.drawImage(av, sx, sy, nw, sh, ax, ay, d, d);
       ctx.restore();
     } else {
       ctx.font='22px sans-serif'; ctx.textAlign='center'; ctx.fillText('🏯', x, y);
-    }
-    // 朝向：塔顶指向当前目标的炮口/灵环（建筑立绘是等轴图，不能整体旋转，用这个说明"面朝哪边"）
-    if(t.aim!=null){
-      const want = t.aim;
-      if(t.aimAng==null) t.aimAng = want;
-      else { let d0 = ((want - t.aimAng + Math.PI*3) % (Math.PI*2)) - Math.PI; t.aimAng += d0*0.25; }
-      const ac = ELEM_COLOR[meta.element] || '#ffd76a';
-      // 炮管贴在头像圆边缘、朝目标方向伸出，不再画在头像内部
-      const _r = size*0.43, _cy = y - size*0.43;
-      const ax = x + Math.cos(t.aimAng)*_r, ay = _cy + Math.sin(t.aimAng)*_r;
-      ctx.save();
-      ctx.translate(ax, ay); ctx.rotate(t.aimAng);
-      // 炮口/枪管：一段朝目标的短管 + 管口光点，说明"这座塔此刻瞄向哪"
-      const bl = size*0.17, bwid = size*0.026;
-      ctx.beginPath();
-      ctx.moveTo(0, -bwid); ctx.lineTo(bl-bwid, -bwid); ctx.quadraticCurveTo(bl, -bwid, bl, 0);
-      ctx.quadraticCurveTo(bl, bwid, bl-bwid, bwid); ctx.lineTo(0, bwid); ctx.closePath();
-      ctx.fillStyle='rgba(62,54,44,.86)'; ctx.fill();
-      ctx.strokeStyle='rgba(246,238,214,.5)'; ctx.lineWidth=1; ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, 0, bwid*1.5, 0, Math.PI*2);
-      ctx.fillStyle='rgba(38,34,28,.9)'; ctx.fill();
-      const gl = ctx.createRadialGradient(bl, 0, 0, bl, 0, size*0.05);
-      gl.addColorStop(0, ac); gl.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.beginPath(); ctx.arc(bl, 0, size*0.05, 0, Math.PI*2); ctx.fillStyle=gl; ctx.fill();
-      ctx.beginPath(); ctx.arc(bl, 0, size*0.016, 0, Math.PI*2); ctx.fillStyle=ac; ctx.fill();
-      ctx.restore();
     }
     if(t.slot.hitAt && B.time - t.slot.hitAt < 160){
       ctx.globalAlpha = 0.30 * (1 - (B.time-t.slot.hitAt)/160);
@@ -15452,7 +15431,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '56';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '57';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
