@@ -6017,6 +6017,7 @@ function petFloatRender(){
     <div class="pf-wrap">
       <div class="pf-ava" data-pet-head="1">
         <div class="pf-head3d" id="petHead3d">
+          <div class="pf-eyewhite" id="petEyeWhite"></div>
           <div class="pf-eyes" id="petEyes"></div>
           <img class="pf-head" id="petImg" data-p="${p.type}" src="${ART_PET_HOLE[p.type]}" alt="${meta.name}">
           <span class="pf-hs pf-hs-nose" data-zone="nose"></span>
@@ -6043,9 +6044,10 @@ function petFloatRender(){
     </div>`;
   box.onmouseenter = ()=>{ if(box.classList.contains('dock-l')||box.classList.contains('dock-r')) box.classList.add('peek'); };
   box.onmouseleave = ()=>{ box.classList.remove('peek'); };
-  const eyesHost=box.querySelector('#petEyes'); const EY=PET_EYES[p.type];
+  const eyesHost=box.querySelector('#petEyes'); const whiteHost=box.querySelector('#petEyeWhite'); const EY=PET_EYES[p.type];
   if(EY){
     const mkEye=(e,i)=>`<span class="pf-eye" data-eye="${i}" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%;width:${(e.iw*100).toFixed(1)}%"><span class="pf-iris" style="background:${EY.iris}"></span><span class="pf-pupil"></span><span class="pf-glint"></span></span>`;
+    if(whiteHost) whiteHost.innerHTML=EY.eyes.map(e=>`<span class="pf-wht" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%;width:${(e.w*100).toFixed(1)}%;height:${(e.w*100).toFixed(1)}%"></span>`).join('');
     if(eyesHost) eyesHost.innerHTML=EY.eyes.map(mkEye).join('');
   }
   petApplyPos();
@@ -6182,15 +6184,15 @@ document.addEventListener('pointercancel', petDrop);
 window.addEventListener('resize', ()=>{ petApplyPos(); });
 
 /* ---- 桌宠摸摸 / 喂食序列动画（透明背景，在桌宠位直接播放） ---- */
-/* 可动瞳仁：眼位(相对头像百分比)、瞳仁直径占比、虹膜配色与眼眶可动限位；
-   分层：眼球层 → 挖洞头像(上)。iw=瞳仁直径占比, mv=眼眶内可动像素 */
+/* 可动眼球：眼位(相对头像百分比)、眼白/眼球直径占比、虹膜配色与眼眶可动限位；
+   分层：眼白层(底) → 眼球层 → 挖洞头像(上)。w=眼白直径占比, iw=眼球直径占比, mv=眼眶内可动像素 */
 const PET_EYES = {
   yuyuan: { iris:'radial-gradient(circle at 38% 32%, #FFEFA8 0%, #F2C24B 58%, #B9831F 100)', mv:2.4, eyes:[
-    {x:0.358,y:0.568,iw:0.092},
-    {x:0.610,y:0.465,iw:0.092}] },
+    {x:0.358,y:0.568,w:0.108,iw:0.098},
+    {x:0.610,y:0.465,w:0.108,iw:0.098}] },
   ruibao: { iris:'radial-gradient(circle at 38% 32%, #CFF5D6 0%, #5CC474 58%, #2E7C46 100)', mv:2.4, eyes:[
-    {x:0.357,y:0.651,iw:0.092},
-    {x:0.649,y:0.574,iw:0.092}] }
+    {x:0.357,y:0.651,w:0.111,iw:0.100},
+    {x:0.649,y:0.574,w:0.111,iw:0.100}] }
 };
 const PET_ART = { glove:'art/904.webp', can:'art/905.webp', canOpen:'art/906.webp', meat:'art/907.webp' };
 let petAnimBusy=false;
@@ -15418,7 +15420,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '59';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '60';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
