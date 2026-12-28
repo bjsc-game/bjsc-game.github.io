@@ -5,7 +5,6 @@
    ===================================================== */
 
 /* ---------- 数据层：英雄 ---------- */
-const ART_TOWER={"book":"@@A0@@","bell":"@@A1@@","rune":"@@A2@@","gate":"@@A3@@","xmas_book":"@@A4@@","xmas_bell":"@@A5@@","xmas_rune":"@@A6@@","xmas_gate":"@@A7@@","cny_book":"@@A8@@","cny_bell":"@@A9@@","cny_rune":"@@A10@@","cny_gate":"@@A11@@","dh_book":"@@A12@@","dh_bell":"@@A13@@","dh_rune":"@@A14@@","dh_gate":"@@A15@@"};
 let ART_WALL="@@A16@@";
 let ART_BASE="@@A17@@";
 const TOWER_RANGE_BASE = {arrow:0.30, cannon:0.26, rune:0.34, hero:0.17};
@@ -15,6 +14,7 @@ const TOWER_META={
   rune:{name:'减速型', element:'memory', range:0.34, hp:120},
   hero:{name:'阻拦型', element:'reason', range:0.17, hp:200},
 };
+/* ================= 行军路线系统：每张地图单独设计，从单路直线到三路蛇形 ================= */
 /* 皮肤三档定价：UR 最贵（配专属动画）｜SSR 稍次｜SR/R 同价、无动画最便宜 */
 const HERO_SKIN_PRICE = {
   wan:2300, zhezhi:2300, gauss:2300, lumiere_dual:2300, luban_star:2300, palasha_death:2300, libai_umbrella:2300,   // UR 档
@@ -34,18 +34,6 @@ function heroSkinOwned(skinKey){
   if(D && D.skins && D.skins[skinKey]) return true;
   return !!skinOwnMap().hero[skinKey];
 }
-/* 哪些塔立绘需要水平镜像：只翻"门阶/正门偏左"的那几张，让所有塔统一朝右。
-   左右判定按底部门阶位置逐张核对过，对称的图不翻，
-   否则会把房子的受光方向翻反，看着更别扭。 */
-const TOWER_MIRROR = new Set([
-  'book','xmas_book','xmas_gate','cny_book','cny_rune','cny_gate','dh_book','dh_bell','dh_rune'
-]);
-function towerMirrorOf(key){ return TOWER_MIRROR.has(key); }
-function towerArtKey(type){
-  const m = TOWER_META[type]; if(!m) return '';
-  return m.art;
-}
-/* ================= 行军路线系统：每张地图单独设计，从单路直线到三路蛇形 ================= */
 const GEO_ASPECT = 1.55;   // 归一化坐标换算成"设计像素"的纵横比（只用于算路程与法线）
 const MAP_ROUTES = {
   desert:    [[[0.95,0.50],[0.10,0.50]]],
@@ -634,16 +622,6 @@ const ART_PET={"yuyuan":"@@A152@@","ruibao":"@@A153@@"};
 const ART_PET_HOLE={"yuyuan":"@@A926@@","ruibao":"@@A927@@"};
 
 hydrateArt();   // 现在不转 Blob：统一用内嵌 data URI，兼容扫码页/微信/本地双击
-const IMG_TOWER = {}, IMG_TOWER_WALL = {};
-function towerImage(key){
-  if(!ART_TOWER[key]) return null;
-  if(!IMG_TOWER[key]){ const im=new Image(); im.src=ART_TOWER[key]; IMG_TOWER[key]=im; }
-  return IMG_TOWER[key];
-}
-function wallImage(){
-  if(!IMG_TOWER_WALL.im){ const im=new Image(); im.src=ART_WALL; IMG_TOWER_WALL.im=im; }
-  return IMG_TOWER_WALL.im;
-}
 const IMG_BASE={};
 function baseImage(){
   if(!IMG_BASE.im){ const im=new Image(); im.src=ART_BASE; IMG_BASE.im=im; }
@@ -13010,7 +12988,6 @@ function drawBattle(){
     const x = W*t.slot.x, y = H*t.slot.y;
     const meta = TOWER_META[t.type] || TOWER_META.arrow;
     const av = t.heroId ? heroAvImage(t.heroId) : null;
-    const tim = (!t.heroId) ? towerImage(towerArtKey(t.type)) : null;
     const size = base;
     ctx.beginPath(); ctx.ellipse(x, y+size*0.06, size*0.30, size*0.075, 0, 0, Math.PI*2);
     ctx.fillStyle='rgba(0,0,0,.20)'; ctx.fill();
@@ -13024,16 +13001,6 @@ function drawBattle(){
       ctx.clip();
       ctx.drawImage(av, ax, ay, d, d);
       ctx.restore();
-    } else if(tim && tim.complete && tim.naturalWidth){
-      const key = towerArtKey(t.type);
-      if(towerMirrorOf(key)){
-        ctx.save(); ctx.translate(x, y + size*0.0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(tim, -size/2, -size*0.9 + kick, size, size);
-        ctx.restore();
-      } else {
-        ctx.drawImage(tim, x-size/2, y-size*0.9 + kick, size, size);
-      }
     } else {
       ctx.font='22px sans-serif'; ctx.textAlign='center'; ctx.fillText('🏯', x, y);
     }
@@ -15486,7 +15453,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '51';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '52';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -15571,8 +15538,6 @@ window.RES_VER = '51';   // 资源版本指纹：发版递增，强制破旧缓�
   }
   bsRunFrame(); setInterval(bsRunFrame,130);
   function finishBoot(){
-    try{ if(typeof IMG_TOWER!=='undefined'){ for(var k in IMG_TOWER) delete IMG_TOWER[k]; } }catch(e){}
-    try{ if(typeof IMG_TOWER_WALL!=='undefined'){ for(var kw in IMG_TOWER_WALL) delete IMG_TOWER_WALL[kw]; } }catch(e){}
     try{ if(typeof IMG_MAP!=='undefined'){ for(var k2 in IMG_MAP) delete IMG_MAP[k2]; } }catch(e){}
     try{ if(typeof IMG_BASE!=='undefined'){ IMG_BASE.im=null; } }catch(e){}
     try{ if(typeof HS_IMG!=='undefined'){ for(var k3 in HS_IMG) delete HS_IMG[k3]; } }catch(e){}
