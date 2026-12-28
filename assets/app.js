@@ -236,43 +236,68 @@ function routeInfo(id){
   const len = g.reduce((a,x)=>a+x.len, 0) / g.length;
   return {n:rs.length, bends, len};
 }
-/* 路旁塔位：沿每条路线均分取点，向两侧法线偏移，避开其它路线与已有槽位 */
-function makeSlots(off0, thr0){
-  const build = (off, routeThr, slotThr)=>{
-    const out = [];
-    const perRoute = ROUTE_GEOM.length <= 1 ? 7 : (ROUTE_GEOM.length === 2 ? 6 : 5);
-    ROUTE_GEOM.forEach((g, l)=>{
-      for(let i=0;i<perRoute;i++){
-        const p = 0.11 + (0.78*i)/Math.max(1, perRoute-1);
-        const a = lanePos(l, Math.max(0.012, p-0.012)), b = lanePos(l, Math.min(0.988, p+0.012));
-        const dx = b.x-a.x, dy = b.y-a.y;
-        const L = Math.hypot(dx, dy) || 1e-6;
-        let nx = -dy/L, ny = dx/L;
-        const mx = Math.max(Math.abs(nx), Math.abs(ny), 0.35);
-        const sc = off / mx;
-        let placed = null;
-        // 左右交替铺，塔才会真的分在路两侧
-        [(i%2===0?1:-1), (i%2===0?-1:1)].forEach(sgn=>{
-          if(placed) return;
-          const x = a.x + nx*sc*sgn, y = a.y + ny*sc*sgn;
-          if(x < 0.072 || x > 0.938 || y < 0.072 || y > 0.95) return;
-          for(let k=0;k<ROUTE_GEOM.length;k++){ if(k!==l && distToRoute(k, x, y) < routeThr) return; }
-          for(const s of out){
-            if(Math.hypot(s.x-x, (s.y-y)/0.86) < slotThr) return;   // 椭圆判定：横向放宽、纵向收紧
-          }
-          if(out.length >= 12) return;
-          placed = {x, y};
-        });
-        if(!placed) continue;
-        out.push({key:`s${l}_${i}`, lane:l, x:placed.x, y:placed.y, tower:null, rubble:false, hitAt:0});
-      }
-    });
-    return out;
+/* 槽位（#143）：每图 5 个。路径上=近战位(melee)，路径外=远程位(ranged)；默认 2 近战 / 3 远程。
+   候选点按路径参数贪心选取，邻路距离/槽间距分档放宽兜底，保证每图稳定凑满 5 槽。 */
+function makeSlots(){
+  const out = [];
+  const routes = ROUTE_GEOM;
+  const meleeP = [0.22, 0.42, 0.62, 0.82];
+  const rangedP = [0.14, 0.34, 0.54, 0.74, 0.90];
+  let seq = 0;
+  const inside = (x,y)=> x>=0.072 && x<=0.938 && y>=0.072 && y<=0.95;
+  const tooClose = (x,y,thr)=> out.some(s=>Math.hypot(s.x-x,(s.y-y)/0.86)<thr);
+  const farFromOtherRoutes = (l,x,y,thr)=>{
+    for(let k=0;k<routes.length;k++) if(k!==l && distToRoute(k,x,y)<thr) return false;
+    return true;
   };
-  let res = build(off0||0.066, thr0||0.056, 0.112);
-  if(res.length < 5) res = build(0.058, 0.050, 0.100);
-  if(res.length < 4) res = build(0.054, 0.046, 0.092);
-  return res;
+  const tryAdd = (kind,l,p,off,side,routeThr,slotThr)=>{
+    const a = lanePos(l, Math.max(0.012,p-0.012)), b = lanePos(l, Math.min(0.988,p+0.012));
+    let x=a.x, y=a.y;
+    if(kind==='ranged' && off){
+      const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy)||1e-6;
+      const nx=-dy/L, ny=dx/L, mx=Math.max(Math.abs(nx),Math.abs(ny),0.35), sc=off/mx;
+      x=a.x+nx*sc*side; y=a.y+ny*sc*side;
+    }
+    if(!inside(x,y)) return false;
+    if(!farFromOtherRoutes(l,x,y,routeThr)) return false;
+    if(tooClose(x,y,slotThr)) return false;
+    out.push({key:`s${seq++}`, lane:l, x, y, kind, tower:null, rubble:false, hitAt:0});
+    return true;
+  };
+  const place = (kind, n, offs, routeThrs, slotThrs)=>{
+    for(let tier=0; tier<routeThrs.length; tier++){
+      if(out.filter(s=>s.kind===kind).length>=n) break;
+      const routeThr=routeThrs[tier], slotThr=slotThrs[tier], off=offs[tier]||offs[offs.length-1];
+      const ps = kind==='melee'?meleeP:rangedP;
+      for(let round=0; round<2 && out.filter(s=>s.kind===kind).length<n; round++){
+        routes.forEach((g,l)=>{
+          ps.forEach((p,pi)=>{
+            if(out.filter(s=>s.kind===kind).length>=n) return;
+            if(kind==='melee') tryAdd('melee', l, p, 0, 1, routeThr, slotThr);
+            else tryAdd('ranged', l, p, off, (pi+round)%2?1:-1, routeThr, slotThr);
+          });
+        });
+      }
+    }
+  };
+  place('melee', 2, [], [0.056,0.04,0.02], [0.112,0.09,0.06]);
+  place('ranged', 3, [0.066,0.055,0.045], [0.05,0.035,0.02], [0.112,0.085,0.06]);
+  // 绝对兜底：仍不足 5 个时，沿路径直接补点（放宽邻路检查，仅保界内与不重叠）
+  if(out.length < 5){
+    routes.forEach((g,l)=>{
+      if(out.length>=5) return;
+      rangedP.forEach(p=>{
+        if(out.length>=5) return;
+        if(!out.some(s=>s.lane===l && Math.abs(s.y-p)<0.02)){
+          const a=lanePos(l,p);
+          if(inside(a.x,a.y) && !tooClose(a.x,a.y,0.05)){
+            out.push({key:`s${seq++}`, lane:l, x:a.x, y:a.y, kind: out.filter(s=>s.kind==='melee').length<2?'melee':'ranged', tower:null, rubble:false, hitAt:0});
+          }
+        }
+      });
+    });
+  }
+  return out;
 }
 const ART_ELEM={emotion:"@@A765@@", reason:"@@A766@@", memory:"@@A767@@"};
 const ART_ITEM={ "01":"@@A241@@","02":"@@A242@@","03":"@@A243@@","04":"@@A244@@","05":"@@A245@@","06":"@@A246@@","07":"@@A247@@","08":"@@A248@@","09":"@@A249@@","10":"@@A250@@","11":"@@A251@@","12":"@@A18@@","13":"@@A19@@","14":"@@A20@@","15":"@@A21@@","16":"@@A22@@","17":"@@A23@@" ,"18":"@@A253@@","19":"@@A685@@","20":"@@A686@@","21":"@@A687@@","22":"@@A18@@" };
@@ -10310,7 +10335,7 @@ function startBattle(mapId, hard, endless){
     if(_mod.gold)  B.goldMul = (B.goldMul||1) * _mod.gold;
     if(_mod.gold0) B.gold = Math.round(B.gold * _mod.gold0);
     if(_mod.tCd)   B.tCdMul *= _mod.tCd;
-    if(_mod.slotMul) B.slots = B.slots.slice(0, Math.max(6, Math.floor(B.slots.length*_mod.slotMul)));
+    if(_mod.slotMul) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*_mod.slotMul)));
     if(_mod.pack)   B.packAdd = (_mod.pack|0);
     if(_mod.regen)  B.regen = _mod.regen;
     if(_mod.range) Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]*_mod.range; });
@@ -10326,7 +10351,7 @@ function startBattle(mapId, hard, endless){
     if(aff.eSpd)  B.eSpdMul = (B.eSpdMul||1) * aff.eSpd;
     if(aff.gold0) B.gold = Math.round(B.gold * aff.gold0);
     if(aff.tCd)   B.tCdMul *= aff.tCd;
-    if(aff.slotMul) B.slots = B.slots.slice(0, Math.max(6, Math.floor(B.slots.length*aff.slotMul)));
+    if(aff.slotMul) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*aff.slotMul)));
     if(aff.pack)  B.packAdd = (B.packAdd||0) + (aff.pack|0);
     if(aff.regen) B.regen = Math.max(B.regen||0, aff.regen);
     if(aff.range) Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]*aff.range; });
@@ -10339,7 +10364,7 @@ function startBattle(mapId, hard, endless){
     if(rule.goldMul < 1) B.gold = Math.round(B.gold * rule.goldMul);
     else B.gold += 60;   // 对应文案：开局金币 +60
     if(rule.heartMinus){ B.hearts = Math.max(1, B.hearts-1); B.heartsCap = B.hearts; }
-    if(rule.slotCut < 1) B.slots = B.slots.slice(0, Math.max(6, Math.floor(B.slots.length*rule.slotCut)));
+    if(rule.slotCut < 1) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*rule.slotCut)));
     setTimeout(()=>{ if(B&&B.running) toast('⚔ 高难模式：' + rule.text, 2600); }, 800);
   }
   renderBattleShell();
@@ -10441,9 +10466,13 @@ function heroAvImage(hid){
 /* 开局自动把编队英雄铺到塔位（英雄替代防御塔，槽位放证件照） */
 function autoDeployHeroes(){
   if(!B || !B.team) return;
-  const free = B.slots.filter(s=>!s.tower);
+  const meleeFree = B.slots.filter(s=>!s.tower && s.kind==='melee');
+  const rangedFree = B.slots.filter(s=>!s.tower && s.kind==='ranged');
   B.team.forEach(h=>{
-    const slot = free.shift(); if(!slot) return;
+    const wp = heroWeapon(h.id);
+    let slot = (wp==='melee' ? meleeFree : rangedFree).shift();
+    if(!slot) slot = (wp==='melee' ? rangedFree : meleeFree).shift();
+    if(!slot) return;
     const k = elemTowerType(h.element);
     const meta = TOWER_META[k];
     const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1));
@@ -13805,7 +13834,7 @@ function startRogueBattle(mapId){
     if(_mod.gold) B.goldMul = _mod.gold;
     if(_mod.gold0) B.gold = Math.round(B.gold * _mod.gold0);
     if(_mod.tCd)  B.tCdMul *= _mod.tCd;
-    if(_mod.slotMul) B.slots = B.slots.slice(0, Math.max(6, Math.floor(B.slots.length*_mod.slotMul)));
+    if(_mod.slotMul) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*_mod.slotMul)));
     if(_mod.range) Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]*_mod.range; });
   }
   renderBattleShell();
@@ -15401,7 +15430,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '46';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '47';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
