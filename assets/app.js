@@ -10451,8 +10451,6 @@ function autoDeployHeroes(){
     B.towers.push(t);
   });
 }
-function buildTower(){ /* 已下线：手动建塔交互随防御塔体系移除 */ }
-function upgradeTower(){ /* 已下线：塔升级交互随防御塔体系移除 */ }
 
 /* 催战（参考 KR 提前开波）：提前把下一波敌人叫来，立刻拿赏金，但压力更大 */
 function rushWave(){
@@ -15399,7 +15397,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '45';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '46';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -15593,7 +15591,6 @@ window.RES_VER = '45';   // 资源版本指纹：发版递增，强制破旧缓�
     hit:     function(){ if(!gate('ht',45)) return; noise(880, 0.03, 0.05, 0, 0.9); },
     kill:    function(){ if(!gate('kl',95)) return; tone(330, 0.09, 'triangle', 0.04, 0, 170); },
     heart:   function(){ if(!gate('hr',140)) return; tone(150, 0.34, 'sine', 0.2, 0, 54); noise(300, 0.05, 0.2, 0, 0.7); },
-    build:   function(){ tone(392, 0.06, 'square', 0.055); tone(587, 0.09, 'square', 0.045, 0.05); },
     coin:    function(){ if(!gate('cn',30)) return; tone(1760, 0.05, 'square', 0.032); },
     win:     function(){ if(!gate('wn',1200)) return; [523,659,784,1047].forEach(function(f,i){ tone(f, 0.22, 'sine', 0.095, i*0.12); }); },
     lose:    function(){ if(!gate('ls',1200)) return; [392,330,262,196].forEach(function(f,i){ tone(f, 0.3, 'triangle', 0.085, i*0.14); }); },
@@ -15665,9 +15662,7 @@ window.RES_VER = '45';   // 资源版本指纹：发版递增，强制破旧缓�
     };
   })();
 
-  wrap('buildTower', function(r){ if(r !== false) Sfx.build(); });
   wrap('endBattle', function(r, args){ try{ if(args && args[0]) Sfx.win(); else Sfx.lose(); }catch(e){} });
-  wrap('upgradeTower', function(r){ if(r !== false) Sfx.build(); });
 
   (function(){
     var o = window.rollOnce;
