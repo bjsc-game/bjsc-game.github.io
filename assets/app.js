@@ -5890,9 +5890,7 @@ async function cloudGiftClaim(id){
 
 /* ---------- 防御工事：城墙（塔科技树已下线） ---------- */
 
-/* 战斗内塔加成：科技树下线后均为基准值，保留函数名供战斗调用 */
-function towerDmgMul(type){ return 1; }
-function towerCdMul(type){ return 1; }
+
 
 
 PAGES.fort = function(){
@@ -12015,10 +12013,10 @@ function updateBattle(dt, now){
     // 答题激励：只有答对题后一段时间里机关才满火力输出，挂机不答题会自动降火
     const fireMul = fireMulNow();   // 只有答对题后机关才满火力，挂机不答题会一路降到 7%
     const baseDmg = (158 + towerHeroAtk(t)*0.3) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1);
-    let dmg = baseDmg * towerDmgMul(t.type) * (1 + petBuffTower()) * (1 + wpnTowerBuff());
+    let dmg = baseDmg * (1 + petBuffTower()) * (1 + wpnTowerBuff());
     const targets = sortTargets(t);
     if(targets.length===0) return;
-    t.cd = (t.type==='rune'?2600:2200) * (burst?0.65:1) * (buff?buff.spd:1) * (1 + (1-fireMul)*1.5) * towerCdMul(t.type) * (B.tCdMul||1) / Math.max(0.2, towerSpeedMul());
+    t.cd = (t.type==='rune'?2600:2200) * (burst?0.65:1) * (buff?buff.spd:1) * (1 + (1-fireMul)*1.5) * (B.tCdMul||1) / Math.max(0.2, towerSpeedMul());
     if(t.type==='arrow'){
       dmg *= 1.1;
       const shots=2;
@@ -15453,7 +15451,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '52';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '53';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
