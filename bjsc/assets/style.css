@@ -658,11 +658,11 @@ body.land .sealwall{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 .poolstage:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(247,241,231,.72) 0%,rgba(247,241,231,0) 14%,rgba(247,241,231,0) 86%,rgba(247,241,231,.8) 100%)}
 .poolstage .pbg{position:absolute;inset:-32px;background-size:cover;background-position:center;filter:blur(44px) saturate(1.02);opacity:.5;transform:scale(1.1)}
 .poolstage .pimg{position:relative;width:100%;height:100%;object-fit:cover;display:block}
-.poolstage.wide{height:auto;aspect-ratio:2 / 1;max-height:none;max-width:880px;margin:0 auto}.poolstage.wide .pimg{object-fit:cover;object-position:center 30%;filter:brightness(1.06) saturate(1.04)}body.land #page_shop.active{display:flex;flex-direction:column;overflow:hidden}
+.poolstage.wide{height:auto;aspect-ratio:2 / 1;max-height:min(56vh,520px);max-width:880px;margin:0 auto}.poolstage.wide .pimg{object-fit:contain;object-position:center;filter:brightness(1.06) saturate(1.04)}body.land #page_shop.active{display:flex;flex-direction:column;overflow:hidden}
 body.land #page_shop .poolviewer{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 body.land #page_shop .poolinfo{flex:0 0 auto}
 body.land #page_shop .recordcard{flex:0 0 auto;max-height:132px;overflow:auto}
-body.land .poolstage.wide{aspect-ratio:auto;width:100%;height:clamp(150px,calc(100vh - 480px),330px);flex:0 0 auto;min-height:0;max-height:none;margin:0 auto}
+body.land .poolstage.wide{aspect-ratio:2/1;width:100%;height:auto;max-height:min(56vh,520px);flex:0 0 auto;min-height:0;max-width:880px;margin:0 auto}
 body.land .poolstage.wide .pimg{object-position:center}
 @media (max-height:800px){
   body.land #page_shop .recordcard{display:none}
@@ -1580,13 +1580,12 @@ body.land #page_shop .shop-main .poolinfo .chips{flex-wrap:wrap;overflow:visible
 body.land #page_shop .shop-main .poolviewer{flex:0 0 auto}
 body.land #page_shop .shop-main .recordcard{max-height:none;overflow:visible}
 body.land .shop-main .poolstage.wide{
-  --sh:clamp(190px,calc(100vh - 362px),340px);
-  height:var(--sh);width:100%;aspect-ratio:auto;
+  aspect-ratio:2/1;height:auto;width:100%;max-height:min(56vh,520px);
   max-width:none;margin:0 auto;border-radius:18px;overflow:hidden}
 /* 选英雄时：整宽一行摆四位，卡片更竖、更好点 */
 body.land .shop-main .poolstage.pick{
   --sh:clamp(250px,calc(100vh - 412px),360px);
-  height:var(--sh);width:100%}
+  aspect-ratio:auto;height:var(--sh);width:100%}
 body.land .shop-main .poolstage.pick .invpick{grid-template-columns:repeat(4,minmax(0,1fr))}
 body.land #page_peers.active{column-count:unset!important;column-width:auto!important;max-width:1180px}
 body.land #page_codex.active{column-count:unset!important;column-width:auto!important;max-width:1260px}
