@@ -10599,7 +10599,7 @@ function hitEnemy(m, amount, element, src){
   if(m.vulnUntil && B.time < m.vulnUntil) d *= 1 + (m.vulnPct||0)/100;             // 易伤
   if(m.starMarkUntil && B.time < m.starMarkUntil) d *= 1 + (m.starMarkAmp||0)/100;  // 星斗·星标
   if(m.weakenUntil && B.time < m.weakenUntil) d *= 0.85;                            // 拓印家·削弱
-  d *= (typeof teamElemMul==='function') ? teamElemMul(element) : 1;                 // 全队属性增伤（新角色被动）
+  d *= (typeof teamElemMul==='function') ? teamElemMul(element) : 1;                 // 全队属性增伤（英雄天赋光环）
   const _coneHero = (B && B._curH && B._curH.id) || (typeof src==='string' && HERO_MAP[src] && src) || (B && B.team && B.team[0]);
   const _coneDef = coneOfHero(_coneHero);
   d *= 1 + coneDmgMul(_coneHero);                                                    // 契印独立增伤乘区
@@ -11570,7 +11570,7 @@ function updateBattle(dt, now){
   const _hyH = (B.team && B.team.find(h=>h.id==='huayin')) || null;
   const _hyCdMul = _hyH ? (1 + ((B.stacks&&B.stacks.cheer)||0)*((stackLv(_hyH).hyCdPerCheerPct||0)/100)) : 1;
   for(const k in B.skillCd){ if(B.skillCd[k]>0){ B.skillCd[k]=Math.max(0,B.skillCd[k]-dt/1000*cdm*_lbWineMul*_hyCdMul); } }
-  /* 美杜莎·蛇瞳凝视（被动）：定时给最前方敌人叠注视，满 3 层石化 */
+  /* 美杜莎·蛇瞳凝视（英雄天赋）：定时给最前方敌人叠注视，满 3 层石化 */
   if(!B.paused && B.team && B.team.some(h=>h.id==='medusa')){
     const _mh = B.team.find(h=>h.id==='medusa');
     const _L = (typeof stackLv==='function'?stackLv(_mh):_mh.levels[0]) || (_mh.levels&&_mh.levels[0]) || {};
@@ -11795,7 +11795,7 @@ function updateBattle(dt, now){
     });
     B.zones = B.zones.filter(z=>B.time < z.until + 1200);
   }
-  // 新角色被动：时间累积型 / 周期型
+  // 英雄天赋：时间累积型 / 周期型常驻效果
   if(B.team && B.team.length){
     B.ptNext = B.ptNext || {}; B.stacks = B.stacks || {};
     const _due = (k, ms) => {
