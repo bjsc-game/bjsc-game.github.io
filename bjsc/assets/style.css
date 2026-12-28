@@ -2027,3 +2027,4 @@ body.land #page_team .presetbox .prow{margin-bottom:0}
 .login-label{display:block;font-size:13px;font-weight:700;color:#7E6C56;margin:0 2px 6px}
 .login-input{width:100%;box-sizing:border-box}
 .login-card .btn{margin-top:4px}
+.cone-banner{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:14px;margin:0 0 10px;display:block}

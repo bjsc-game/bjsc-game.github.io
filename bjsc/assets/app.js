@@ -616,7 +616,7 @@ const ART_MAP={"desert":"@@A76@@","grassland":"@@A77@@","forest":"@@A78@@","lake
 /* ---------- 第 33–50 关：18 张新地图地面贴图 ---------- */
 Object.assign(ART_MAP, {meltworks:"@@A108@@",saltflat:"@@A109@@",snowridge:"@@A110@@",rootcourt:"@@A111@@",stardust:"@@A112@@",thundertower:"@@A113@@",bloodaltar:"@@A114@@",gearworks:"@@A115@@",shadowwalk:"@@A116@@",tidebreak:"@@A117@@",sandtomb:"@@A118@@",crystalcave:"@@A119@@",forgeheart:"@@A120@@",silentsnow:"@@A121@@",floatingstones:"@@A122@@",rustfort:"@@A123@@",auroraplain:"@@A124@@",finalgate:"@@A125@@"});
 
-const ART_UI={"recruitWide": "@@A126@@","home": "@@A127@@", "title": "@@A128@@", "recruit":"@@A129@@", "gold": "@@A130@@", "gem": "@@A131@@", "exp": "@@A132@@"};
+const ART_UI={"recruitWide": "@@A126@@","home": "@@A127@@", "title": "@@A128@@", "recruit":"@@A129@@", "gold": "@@A130@@", "gem": "@@A131@@", "exp": "@@A132@@", "coneBanner":"@@A940@@"};
 ART_UI.heroWide={katherine:"@@A752@@",bell:"@@A134@@",ecko:"@@A135@@",shenghen:"@@A136@@",swordsman:"@@A137@@",wan:"@@A138@@",dracula:"@@A139@@",zhezhi:"@@A140@@",raphael:"@@A141@@",poseidon:"@@A142@@",suiren:"@@A143@@",qin:"@@A144@@",mermaid:"@@A145@@",cowboy:"@@A146@@",dragon:"@@A147@@",gauss:"@@A148@@",meteor:"@@A149@@",windwhisperer:"@@A150@@",bamboo:"@@A151@@",luban:"@@A761@@",lumiere:"@@A683@@",palasha:"@@A684@@",michael:"@@A753@@",hypatia:"@@A754@@",nightwake:"@@A755@@",hengji:"@@A757@@",dagululu:"@@A756@@",xingdou:"@@A758@@",qingdeng:"@@A762@@",feixian:"@@A759@@",baihe:"@@A760@@",longjun:"@@A877@@",canglong:"@@A878@@",libai:"@@A879@@"};
 
 
@@ -7381,6 +7381,7 @@ function renderShopCone(tabBar){
     </div>`;
   };
   document.getElementById('page_shop').innerHTML = tabBar + `
+  <img class="cone-banner" src="${ART_UI.coneBanner}" alt="契印铭刻">
   <div class="walletbar"><span class="witem"><em class="wn">${itemIc('22','🔮')}契印晶石</em><b class="wv">${crystal}</b></span><span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span></div>
   <div class="recordcard" style="margin-top:10px">
     <b>🔮 契印铭刻 · 概率与保底</b>
@@ -15455,13 +15456,13 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '69';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '70';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
-  var URIS = new Array(940);
+  var URIS = new Array(941);
   var PNG = {};
-  for(var i=0;i<940;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp') + '?v=' + RES; }
+  for(var i=0;i<941;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp') + '?v=' + RES; }
 
   var TOK = /^@@A(\d+)@@$/;
   var n = 0;
