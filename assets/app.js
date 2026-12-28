@@ -8098,7 +8098,7 @@ PAGES.bestiary = function(){
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
       ${AFFIX_KEYS.map(k=>{const a=AFFIX[k];return `<span class="echip" style="border-color:${a.color}66;color:${a.color}">${a.mark} ${a.name} · ${a.desc}</span>`}).join('')}
     </div>
-    <p class="mt8" style="opacity:.8">破解：塔伤害吃「护甲」，技能伤害吃「技能盾 / 抗法伤」；控制流怕「硬皮甲」，单点爆发怕「分裂」，能量流怕「吸能量」。哪条特性多，就换另一条线打。</p>
+    <p class="mt8" style="opacity:.8">破解：塔伤害吃「护甲」，技能伤害吃「技能盾 / 抗法伤」；控制流怕「硬皮甲」，单点爆发怕「分裂」。哪条特性多，就换另一条线打。</p>
   </div>
   <div class="egrid">
   ${list.map(e=>{
@@ -8467,7 +8467,7 @@ PAGES.guide = function(){
   </div>
   <div class="card">
     <h2>核心玩法</h2>
-    <p class="small mt8">敌人从右侧出怪口沿当前地图的行军路线冲向左侧城墙（有的地图 1 条直路，有的地图 3 条并进、带 U 形折返）。驻守英雄开火靠答题维持：答对一题，全场火力拉满（前四层 30 秒、更深层 22 秒，连对可叠加到 40 秒以上），并结算金币、对全场敌人打一发齐射；超过这个时长还不答题，火力会慢慢衰减（最低只剩 7% 火力），敌人还会加速冲城；能量也几乎不再自动回复，技能同样要等你答对才够劲。答错只扣 2 金币、连对清零，火力不会倒退；但一直不答对，火力一路衰减，基本打不动。敌人摸到城墙就掉心，心掉光即失守。</p>
+    <p class="small mt8">敌人从右侧出怪口沿当前地图的行军路线冲向左侧城墙（有的地图 1 条直路，有的地图 3 条并进、带 U 形折返）。驻守英雄开火靠答题维持：答对一题，全场火力拉满（前四层 30 秒、更深层 22 秒，连对可叠加到 40 秒以上），并结算金币、对全场敌人打一发齐射；超过这个时长还不答题，火力会慢慢衰减（最低只剩 7% 火力），敌人还会加速冲城。答错只扣 2 金币、连对清零，火力不会倒退；但一直不答对，火力一路衰减，基本打不动。敌人摸到城墙就掉心，心掉光即失守。</p>
   </div>
   <div class="card">
     <h2>⚔️ 攻击形态</h2>
@@ -8480,14 +8480,13 @@ PAGES.guide = function(){
     <p class="small mt8"><b>抗法伤 →</b> 技能伤害 -45%，这座场就要把英雄养起来。</p>
     <p class="small mt8"><b>硬皮甲 →</b> 控一次就获得 2.5 秒免疫，冻结连不起来，改成"控住立刻爆发"。</p>
     <p class="small mt8"><b>分裂 →</b> 死后裂成两只小体，单点秒杀反向帮它刷数量，用范围清。</p>
-    <p class="small mt8"><b>吸能量 →</b> 每秒吸走能量，优先集火它，否则技能根本转不起来。</p>
     <p class="small mt8"><b>叫帮手 →</b> 半血召两只随从，尽量在半血前用控制+爆发带走。</p>
     <p class="small mt8"><b>死后复活 →</b> 死后 45% 血复生一次，留一手第二段爆发。</p>
   </div>
   <div class="card">
     <h2>编队与技能</h2>
-    <p class="small mt8">最多 3 名英雄上场，第一位是队长（耗 1× 能量与冷却）；其余队员也能放，但耗 <b>1.25×</b> 能量、冷却 <b>1.15×</b>，按钮上标 <b>·1.25×</b>。战斗中点亮英雄头像就能放技能。</p>
-    <p class="small mt8"><b>能量</b>：上限 <b>240</b>，每秒回 <b>4</b>，<b>答对一题额外 +6</b>（连对每 2 连再多 +1，最多 +10）。每个技能按钮右下角的 <b>⚡数字</b> 就是它的能量价，灰底红字表示当前不够；技能强度越高价越贵、冷却越长（15~110 能量 / 20~55 秒）。</p>
+    <p class="small mt8">最多 <b>5</b> 名英雄上场，第一位是队长（冷却 <b>1×</b>）；其余队员也能放，但冷却 <b>1.15×</b>，按钮上标 <b>·1.15×CD</b>。战斗中点亮英雄头像就能放技能。</p>
+    <p class="small mt8"><b>冷却制</b>：技能不再有能量条，按钮读秒转好即可释放；技能强度越高，冷却越长（约 20~55 秒）。灰底表示当前还在冷却。</p>
     <p class="small mt8"><b>演出分级</b>：UR 全屏切入（立绘铺满＋技能名＋三道全线冲击波）、SSR 中幅切入（单道冲击波）、SR/R 左下小窗提示。过场约 1 秒内敌人原地定格，不会趁你看动画偷家。</p>
   </div>
   <div class="card">
@@ -9283,7 +9282,7 @@ PAGES.account = function(){
   <div class="card">
     <div style="font-weight:800;font-size:14px">🎮 游玩模式</div>
     <div class="small mt8" style="color:#8b7a62;line-height:1.7">
-      当前：<b>${isAdultMode() ? '🧑 成年模式' : '🧒 未成年模式'}</b>（${isAdultMode() ? '免答题，英雄常驻火力、能量自回' : '答题驱动战斗，纯答题也能过关'}）<br>
+      当前：<b>${isAdultMode() ? '🧑 成年模式' : '🧒 未成年模式'}</b>（${isAdultMode() ? '免答题，英雄常驻火力' : '答题驱动战斗，纯答题也能过关'}）<br>
       ${IS_TEACHER()?`<div class="row mt8">
         <button class="btn ${isAdultMode()?'orange':'secondary'}" style="flex:1" id="modeAdult">🧑 成年模式</button>
         <button class="btn ${isMinorMode()?'orange':'secondary'}" style="flex:1" id="modeMinor">🧒 未成年模式</button>
@@ -10281,8 +10280,8 @@ function startBattle(mapId, hard, endless){
   if(!B.adult){ pickQuestion(D); renderQuestion(); }
   if(layer<=1){   // 教学层：把最要紧的三件事按节奏说一遍
     setTimeout(()=>{ if(B&&B.running) toast('🎓 教学层：下方答题区答对题目，驻守英雄才会开火'); }, 1400);
-    setTimeout(()=>{ if(B&&B.running) toast('答对一题 → 全场火力全开 + 金币 + 能量；答错 → 只扣 2 金币'); }, 5200);
-    setTimeout(()=>{ if(B&&B.running) toast('下方答题：英雄才开火、金币和能量也靠它，攒够能量才能放英雄大招'); }, 9000);
+    setTimeout(()=>{ if(B&&B.running) toast('答对一题 → 全场火力全开 + 金币；答错 → 只扣 2 金币'); }, 5200);
+    setTimeout(()=>{ if(B&&B.running) toast('下方答题：英雄才开火、金币也靠它；英雄大招等冷却转好即可释放'); }, 9000);
   }
   if(battleLoop) cancelAnimationFrame(battleLoop);
   let last = performance.now();
@@ -15342,7 +15341,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '39';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '40';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
