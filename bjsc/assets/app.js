@@ -881,6 +881,23 @@ function heroWeapon(id){ return MELEE_IDS.has(id) ? 'melee' : 'ranged'; }
 const REMOTE_MELEE_IDS = new Set(['bulwark','leiming']);
 /* 攻击形态：真近战挥砍出刀光；其余（含上述近战位远攻者）走元素远程弹道 */
 function heroAttackKind(id){ return (heroWeapon(id)==='melee' && !REMOTE_MELEE_IDS.has(id)) ? 'melee' : 'ranged'; }
+
+/* ---------- 规则1 / 21 / 23：五职能 + 三维度（槽位 / 放置归类 / 射程档） ----------
+   归类集中在 HERO_ROLE 映射表（逐人核定后回填）；未列入的英雄由现有 melee/ranged 集合派生默认，
+   返回 null 表示「待核定」，UI 做兜底，不在此凭空猜测定位。 */
+const ROLE_DEF = {
+  warrior:{cn:'战士'}, tank:{cn:'坦克'}, shooter:{cn:'射手'}, mage:{cn:'法师'}, support:{cn:'辅助'}
+};
+const RANGE_DEF = {
+  near:{cn:'近', mul:1}, mid:{cn:'中', mul:3}, far:{cn:'远', mul:5}, farx:{cn:'极远', mul:7}
+};
+// 逐人覆盖表：{id:{role, slot, deploy, range}}；slot: ground/high，deploy: melee/ranged，range: near/mid/far/farx
+const HERO_ROLE = {};
+function heroRole(h){ const r=HERO_ROLE[h.id]; return r&&r.role||null; }
+function heroSlot(h){ const r=HERO_ROLE[h.id]; if(r&&r.slot) return r.slot; return heroWeapon(h.id)==='melee'?'ground':'high'; }
+function heroDeploy(h){ const r=HERO_ROLE[h.id]; return r&&r.deploy||heroWeapon(h.id); }
+function heroRange(h){ const r=HERO_ROLE[h.id]; if(r&&r.range) return r.range; return heroWeapon(h.id)==='melee'?'near':'far'; }
+function heroRangeMul(h){ const rd=RANGE_DEF[heroRange(h)]; return rd?rd.mul:1; }
 /* 锁精英/BOSS 天赋（#143 批次④）：普攻目标选择不受远近规则约束，优先 Boss > 精英 > 普通，同级取最靠前。
    依据技能文案：生命最高 / 最强 / 精英·Boss 专属。 */
 const HUNT_IDS = new Set(['cowboy','falconer','inquisitor','dagululu','jiutail','leiming','dragon']);
@@ -4442,7 +4459,7 @@ function claimRuibaoPopup(){
       <div style="font-size:15px;font-weight:800;margin-bottom:4px">🎁 免费英雄 · 瑞宝</div>
       <div style="font-size:12.5px;color:#8b8069;margin-bottom:12px">签到活动已结束，特为所有玩家补发黑猫看板娘</div>
       <img src="${art}" alt="${h.name}" style="width:150px;height:150px;object-fit:cover;border-radius:14px;margin:0 auto 12px;display:block;background:#2b2418">
-      <div style="font-size:14px;font-weight:700">${h.emoji||''} ${h.name}</div>
+      <div style="font-size:14px;font-weight:700">${h.name}</div>
       <div style="font-size:12px;color:#8b8069;margin:4px 0 14px">${h.skillName||''}</div>
       <button class="btn orange" style="width:100%" id="rbClaimBtn">收下瑞宝</button>
     </div>`);
@@ -15456,7 +15473,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '65';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '66';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
