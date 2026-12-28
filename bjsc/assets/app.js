@@ -7983,7 +7983,11 @@ function __svStyle(){
     '.svMask.full .svBigPlay{font-size:40px}',
     '.sv-gacha .svBox{width:min(96vw,520px)}',
     '.sv-gacha .svStage{box-shadow:0 0 0 2px rgba(255,214,120,.6),0 0 64px rgba(255,178,58,.55),0 22px 60px rgba(0,0,0,.65)}',
-    '.sv-battle{background:rgba(6,5,8,.95)}',
+    '.sv-battle{background:transparent;inset:auto;left:6px;top:0;bottom:0;z-index:900;display:flex;align-items:center;justify-content:flex-start;animation:none;padding:0}',
+    '.sv-battle .svBox{width:min(26vh,280px);aspect-ratio:9/16;max-height:100%;gap:0}',
+    '.sv-battle .svStage{border-radius:0;box-shadow:none;flex:1;display:flex;min-height:0}',
+    '.sv-battle .svStage video{width:100%;height:100%;max-height:100%;object-fit:cover;object-position:center}',
+    '.sv-battle .svLoad{background:transparent}',
     'body.svLock{overflow:hidden}'
   ].join('\n');
   document.head.appendChild(st);
@@ -8012,15 +8016,17 @@ function playSkillVideo(id, opts){
   closeSkillVideo();
   __svStyle();
   var full = false;
+  var bare = mode === 'battle';   // 规则18：对局视频无框悬浮窗：去头部/进度条/跳过/提示
   var mask = document.createElement('div');
   mask.className = 'svMask sv-' + mode + (full ? ' full' : '');
-  var head = full ? ''
+  var head = (full||bare) ? ''
     : '<div class="svTop"><div class="svTitle">' + (opts.title || (h.name + ' · ' + h.skillName)) + '</div><button class="svX" type="button">✕</button></div>';
-  var bar = full ? '' : '<div class="svBar"><div class="svFill"></div></div>';
-  var tip = full ? '' : '<div class="svTip">' + (mode==='detail' ? '点画面暂停 / 继续 · Esc 关闭' : '点击「跳过」直接进入下一步') + '</div>';
+  var bar = (full||bare) ? '' : '<div class="svBar"><div class="svFill"></div></div>';
+  var tip = (full||bare) ? '' : '<div class="svTip">' + (mode==='detail' ? '点画面暂停 / 继续 · Esc 关闭' : '点击「跳过」直接进入下一步') + '</div>';
+  var skip = bare ? '' : '<div class="svSkip">跳过 ▶</div>';
   mask.innerHTML = '<div class="svBox">'
     + head
-    + '<div class="svStage"><video playsinline webkit-playsinline preload="auto"></video><div class="svLoad">技能演算中…</div><div class="svBigPlay">▶</div><div class="svSkip">跳过 ▶</div></div>'
+    + '<div class="svStage"><video playsinline webkit-playsinline preload="auto"></video><div class="svLoad">技能演算中…</div><div class="svBigPlay">▶</div>' + skip + '</div>'
     + bar + tip
     + '</div>';
   document.body.appendChild(mask);
@@ -8076,8 +8082,8 @@ function playSkillVideo(id, opts){
     if(ld){ ld.textContent = '视频加载失败'; ld.style.display = 'flex'; }
     setTimeout(finish, 900);
   });
-  mask.querySelector('.svX').onclick = finish;
-  mask.querySelector('.svSkip').onclick = (e)=>{ e.stopPropagation(); finish(); };
+  var _svX = mask.querySelector('.svX'); if(_svX) _svX.onclick = finish;
+  var _svSkip = mask.querySelector('.svSkip'); if(_svSkip) _svSkip.onclick = (e)=>{ e.stopPropagation(); finish(); };
   stage.onclick = ()=>{
     if(mask.classList.contains('ended')){ try{ v.currentTime=0; v.play(); }catch(e){} mask.classList.remove('ended'); svNext=1.2; svEnded=false; return; }
     if(v.paused){ try{ v.play(); }catch(e){} } else { try{ v.pause(); }catch(e){} }
@@ -15456,7 +15462,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '70';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '71';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
