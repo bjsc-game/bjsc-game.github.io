@@ -259,6 +259,7 @@ function makeSlots(){
       x=a.x+nx*sc*side; y=a.y+ny*sc*side;
     }
     if(!inside(x,y)) return false;
+    if(kind==='ranged' && distToRoute(l,x,y) < 0.045) return false;  // 远程位须留在路径外，避开折返折弯段
     if(!farFromOtherRoutes(l,x,y,routeThr)) return false;
     if(tooClose(x,y,slotThr)) return false;
     out.push({key:`s${seq++}`, lane:l, x, y, p, kind, tower:null, rubble:false, hitAt:0});
@@ -8566,7 +8567,7 @@ PAGES.guide = function(){
   </div>
   <div class="card">
     <h2>⚔️ 攻击形态</h2>
-    <p class="small mt8">驻守英雄按自身元素派生不同的攻击形态：<b>单体连射型</b>（主力输出）、<b>范围震荡型</b>（清理密集小怪）、<b>减速控场型</b>（拖住中前段敌人）、<b>血厚阻拦型</b>（挡住最前敌人并持续掉血）。</p>
+    <p class="small mt8">驻守英雄按自身元素派生不同的攻击形态：<b>单体连射型</b>（主力输出）、<b>范围震荡型</b>（清理密集小怪）、<b>减速控场型</b>（拖住中前段敌人）、<b>血厚阻拦型</b>（近战位挡在路径上，最多拦 3 名敌人并持续承伤）。</p>
   </div>
   <div class="card">
     <h2>⚙️ 敌人特性怎么打</h2>
@@ -8599,8 +8600,8 @@ PAGES.guide = function(){
     <p class="small mt8">概率：SSR/UR 0.8%（出时 50% 为池内 UP，歪一次下次必中）· SR 5.1% · R 60% · 碎片 30%，其余为点券。第 74 抽起软保底、80 抽硬保底，每个池子单独记保底计数、跨周累计。</p>
   </div>`}
   <div class="card">
-    <h2>驻守与催战</h2>
-    <p class="small mt8">驻守英雄会自动<b>优先攻击最靠近城门的敌人</b>，不用手动设置。</p>
+    <h2>槽位与驻守</h2>
+    <p class="small mt8">每张图有 <b>5</b> 个槽位：路径上的 <b>⚔ 近战位</b>会挡住最多 3 名同路敌人（满员后其余挤过），优先打自己挡住的敌人；路径外的 <b>🏹 远程位</b>不阻挡，优先打离自己最近的敌人。少数带「锁定最强 / 生命最高 / 精英·Boss」天赋的英雄不受此限，会优先打 Boss 与精英。</p>
     <p class="small mt8"><b>催战</b>：把下一波敌人提前叫来，立刻拿 20 金币，但场上压力更大。每一波只能催一次——缺钱时用它换节奏，稳的时候别乱按。</p>
   </div>
   <div class="card">
@@ -12984,8 +12985,9 @@ function drawBattle(){
       ctx.save(); ctx.setLineDash([5,4]);
       ctx.strokeStyle = `rgba(255,240,206,${(0.42+0.3*pulse).toFixed(2)})`; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.restore();
-      ctx.font = 'bold ' + Math.max(11, base*0.24|0) + 'px sans-serif'; ctx.textAlign='center';
-      ctx.fillStyle = 'rgba(255,246,228,.85)'; ctx.fillText('+', x, y + ph*0.42);
+      ctx.font = 'bold ' + Math.max(12, base*0.27|0) + 'px sans-serif'; ctx.textAlign='center';
+      ctx.fillStyle = sl.kind==='melee' ? 'rgba(255,214,150,.92)' : 'rgba(178,224,255,.92)';
+      ctx.fillText(sl.kind==='melee' ? '⚔' : '🏹', x, y + ph*0.44);
     }
     if(B.selectedSlot===sl && !sl.tower){
       ctx.beginPath(); ctx.ellipse(x, y, pw*0.66, ph*0.72, 0, 0, Math.PI*2);
@@ -15484,7 +15486,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '48';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '49';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
