@@ -1342,11 +1342,7 @@ button.matcard{font-family:inherit;text-align:center;cursor:pointer;width:100%;d
 .gqb{width:28px;height:28px;border-radius:9px;border:none;background:#F3E7D3;color:#7a6448;font-size:16px;font-weight:800;cursor:pointer}
 .gqb:disabled{opacity:.4}
 
-/* ---------- 防御工事 ---------- */
-.techhead{display:flex;align-items:center;gap:14px}
-.thleft{text-align:center;padding-right:14px;border-right:2px dashed #EFE2CA;min-width:88px}
-.thpt{font-size:22px;font-weight:800;color:#B4761C;line-height:1.2}
-.thright{flex:1;line-height:1.7}
+/* ---------- 防御工事：城墙 ---------- */
 .tchead{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:2px dashed #F0E6D4}
 .tchead b{font-size:15px}
 .tchead span.small{display:block;color:#8b8069;font-size:11px;margin-top:1px}
@@ -1586,8 +1582,6 @@ body.land #page_fort.active{column-count:unset!important;column-width:auto!impor
   display:block!important;height:auto!important;padding-bottom:14px}
 body.land #page_fort .forttop{grid-template-columns:320px minmax(0,1fr);align-items:start;gap:12px}
 body.land #page_fort .wallcard{height:auto}
-body.land #page_fort .treepanel{padding:10px 14px 8px;display:block;margin-bottom:10px}
-body.land #page_fort .treewrap{height:520px;min-height:0}
 body.land #page_fort .skinrow{grid-template-columns:repeat(auto-fit,minmax(150px,180px));justify-content:center}
 body.land #page_fort .skcell{min-height:128px}
 body.land #page_fort .skcell img{height:88px}
@@ -1597,12 +1591,10 @@ body.land #page_fort .skcell img{height:88px}
     grid-template-rows:auto auto auto;gap:12px;align-content:start;padding-bottom:96px}
   body.land #page_fort .forttop{grid-column:1/-1;grid-row:1;margin-bottom:0}
   body.land #page_fort .skinpanel{grid-column:1;grid-row:2;margin:0;align-self:start}
-  body.land #page_fort .treepanel{grid-column:2;grid-row:2;margin:0}
   body.land #page_fort .skinhead{display:block;line-height:1.45}
   body.land #page_fort .skinhead .small{display:block;margin-top:2px}
   body.land #page_fort .skinrow{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   body.land #page_fort .skcell{min-height:118px}
-  body.land #page_fort .treewrap{height:max(440px,calc(100vh - 340px))}
   body.land #page_fort .fortnote{grid-column:1/-1;grid-row:3;margin:0 2px}
 }
 body.land #page_codex .tilegrid{grid-template-columns:repeat(4,minmax(0,1fr));width:100%!important;max-width:none!important}
@@ -1662,44 +1654,6 @@ body.land #page_home .petart{width:96px;height:92px}
 @media(min-width:760px){.skinrow{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.skcell img{height:104px}}
 .forttop{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px}
 @media(min-width:520px){.forttop{grid-template-columns:1fr 1fr}}
-.techhead{display:flex;align-items:center;gap:14px}
-.techtabs{display:flex;gap:7px;overflow-x:auto;padding:1px 1px 8px;scrollbar-width:none}
-.techtabs::-webkit-scrollbar{display:none}
-.ttab{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1.6px solid #E6D8BB;background:#FFFDF6;border-radius:13px;
-  padding:7px 12px;font-size:12.5px;font-weight:800;color:#8B7A5C;font-family:inherit;cursor:pointer;white-space:nowrap}
-.ttab i{font-style:normal;font-size:10.5px;font-weight:800;color:#B09257;background:#F6EDD8;border-radius:8px;padding:1px 5px}
-.ttab.on{background:linear-gradient(180deg,#FFC55E,#F0A81E);border-color:#DC9312;color:#3A2A10;box-shadow:0 4px 12px rgba(240,168,30,.32)}
-.ttab.on i{background:rgba(255,255,255,.6);color:#8a5b10}
-.treepanel{padding:10px 10px 8px}
-.treewrap{position:relative;height:326px;border-radius:18px;overflow:hidden;touch-action:none;cursor:grab;
-  border:1.6px solid #EEDFBE;
-  background:radial-gradient(circle at 26% 16%,#FFFCF1 0%,#FAF2DF 55%,#F2E6CB 100%)}
-.treewrap.grabbing{cursor:grabbing}
-.treewrap:after{content:'';position:absolute;inset:0;pointer-events:none;
-  background-image:radial-gradient(rgba(190,165,120,.20) 1px,transparent 1px);background-size:16px 16px;opacity:.55}
-.treecanvas{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
-.tlink{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.tnode{position:absolute;width:126px;height:74px;border-radius:15px;background:#FFFDF7;border:2px solid #E3D4B6;
-  box-shadow:0 4px 13px rgba(120,95,60,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:2px;padding:6px 5px;cursor:pointer;user-select:none;transition:transform .08s}
-.tnode:active{transform:scale(.97)}
-.tni{font-size:17px;line-height:1}
-.tnn{font-size:11.5px;font-weight:800;color:#4B3A22;text-align:center;line-height:1.18}
-.tnc{position:absolute;right:-7px;top:-9px;min-width:20px;text-align:center;background:#FFF4D8;border:1.5px solid #EAC77E;
-  color:#8A5B10;border-radius:999px;font-size:10.5px;font-weight:800;padding:1px 5px;line-height:1.4}
-.tnode.done{background:linear-gradient(180deg,#FFF5D8,#FFE2A2);border-color:#E8A13C;box-shadow:0 4px 14px rgba(232,161,60,.28)}
-.tnode.done .tnc{background:#E8A13C;border-color:#C8871F;color:#fff}
-.tnode.done .tnn{color:#7A4E0C}
-.tnode.can{border-color:#5AA85A;box-shadow:0 0 0 3px rgba(90,168,90,.17),0 6px 15px rgba(90,168,90,.16);animation:tpulse 2.1s ease-in-out infinite}
-@keyframes tpulse{0%,100%{box-shadow:0 0 0 3px rgba(90,168,90,.14),0 6px 15px rgba(90,168,90,.14)}50%{box-shadow:0 0 0 6px rgba(90,168,90,.05),0 6px 15px rgba(90,168,90,.22)}}
-.tnode.lock{opacity:.6;filter:grayscale(.4)}
-.tnode.wait{opacity:.82}
-.tnlock{position:absolute;left:5px;top:3px;font-size:10px}
-.treefoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px}
-.treezoom{display:flex;gap:5px}
-.tzbtn{border:1.5px solid #E4D6B8;background:#FFFDF6;border-radius:10px;min-width:34px;height:28px;font-size:12px;font-weight:800;
-  color:#8B7A5C;font-family:inherit;cursor:pointer;padding:0 8px}
-.tzbtn:active{background:#F6EDD8}
 .mndone{margin-top:10px;font-size:13px;font-weight:800;text-align:center}
 
 /* ---------- 后勤整备 ---------- */

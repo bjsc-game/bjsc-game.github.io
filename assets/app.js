@@ -3234,7 +3234,7 @@ function sanitizeSave(raw){
   if(Array.isArray(d.skins)){ const _so={}; d.skins.forEach(function(k){ if(typeof k==='string') _so[k]=true; }); d.skins=_so; }
   arr.forEach(k=>{ if(!Array.isArray(d[k])) d[k] = Array.isArray(def[k])? def[k].slice() : []; });
   obj.forEach(k=>{ if(!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = Object.assign({}, def[k]||{}); });
-  ['teamMain','techPts','techPtsUsed','wrongStudied','weaponSeq','rogueBest','rogueRuns','rogueAck','coneSeq','conePity','conePityUp','conePurple'].forEach(k=>{ if(typeof d[k]!=='number' || !isFinite(d[k])) d[k]=typeof def[k]==='number'?def[k]:0; });
+  ['teamMain','wrongStudied','weaponSeq','rogueBest','rogueRuns','rogueAck','coneSeq','conePity','conePityUp','conePurple'].forEach(k=>{ if(typeof d[k]!=='number' || !isFinite(d[k])) d[k]=typeof def[k]==='number'?def[k]:0; });
   if(!Array.isArray(d.invitedPool)) d.invitedPool = [];
   if(!Array.isArray(d.weapons)) d.weapons = [];
   if(!Array.isArray(d.equip) || typeof d.equip !== 'object') d.equip = {};
@@ -5247,7 +5247,7 @@ function taskClaim(g, id){
 }
 
 /* ---------- 将军升级奖励（给账号等级） ---------- */
-function levelRewardOf(lv){ return {tea:1, gem: 30 + lv * 10, tech:1}; }
+function levelRewardOf(lv){ return {tea:1, gem: 30 + lv * 10}; }
 function levelUpReward(d, from, to){
   if(!d || d !== D) return;
   d.levelGot = d.levelGot || {};
@@ -5256,9 +5256,8 @@ function levelUpReward(d, from, to){
     if(d.levelGot[lv]) continue;
     d.levelGot[lv] = 1;
     const rw = levelRewardOf(lv);
-    Object.keys(rw).forEach(k=>{ if(k !== 'tech') matAdd(k, rw[k]); });
-    D.techPts = (D.techPts || 0) + (rw.tech || 0); D.techPtsUsed = D.techPtsUsed || 0;
-    parts.push(`Lv.${lv} 绿茶×${rw.tea}、点券×${rw.gem}、科技点×${rw.tech}`);
+    Object.keys(rw).forEach(k=>matAdd(k, rw[k]));
+    parts.push(`Lv.${lv} 绿茶×${rw.tea}、点券×${rw.gem}`);
   }
   if(!parts.length) return;
   try{ writeSaveData(currentSaveId(), D); }catch(e){}
@@ -5922,194 +5921,23 @@ async function cloudGiftClaim(id){
   }catch(e){ toast('领取失败：' + e.message); }
 }
 
-/* ---------- 防御工事：城墙 + 防御塔科技 ---------- */
-const TECH_MAX_LV = 4;                      // 点满"解锁专精"后塔才到 4 级
-const TECH_TREES = {
-  arrow: { nm:'速射塔', element:'reason', ic:'📖', nodes:[
-    {id:'arrow_d1', ic:'🎯', nm:'火力 I',  desc:'速射塔伤害 +10%', cost:1, x:20,  y:120, px:142, py:14},
-    {id:'arrow_d2', ic:'⚔️', nm:'火力 II', desc:'速射塔伤害再 +15%', cost:2, req:'arrow_d1', x:160, y:44, px:12, py:112},
-    {id:'arrow_s1', ic:'⏱️', nm:'装填更快',    desc:'速射塔攻击间隔 -8%', cost:2, req:'arrow_d1', x:160, y:196, px:272, py:112},
-    {id:'arrow_x',  ic:'🎖️', nm:'开放满级',    desc:'速射塔可以升到专精 III（4 级）', cost:3, req:'arrow_d2', x:300, y:44, px:12, py:210},
-    {id:'arrow_s2', ic:'🌀', nm:'连射更快',    desc:'速射塔攻击间隔再 -7%', cost:2, req:'arrow_s1', x:300, y:196, px:272, py:210},
-    {id:'arrow_g',  ic:'🪙', nm:'开局给钱',      desc:'开局金币 +20（四塔科技共享）', cost:1, req:'arrow_d1', x:300, y:306, px:142, py:210},
-    {id:'arrow_x2', ic:'✨', nm:'满级更强',    desc:'专精 III 的伤害加成再 +50%', cost:3, req:'arrow_x', x:440, y:44, px:12, py:308},
-    {id:'arrow_a',  ic:'🛡️', nm:'同阵营加成',    desc:'每座速射塔让理性英雄技能伤害 +6%（最多叠 2 座）', cost:4, req:'arrow_x', x:440, y:150, px:272, py:308},
-    {id:'arrow_a2', ic:'💫', nm:'加成更强',    desc:'阵营共鸣每座由 +6% 提升到 +9%', cost:3, req:'arrow_a', x:580, y:150, px:272, py:406},
-  ]},
-  cannon: { nm:'群攻塔', element:'emotion', ic:'🔔', nodes:[
-    {id:'cannon_d1', ic:'🎯', nm:'火力 I',  desc:'群攻塔伤害 +10%', cost:1, x:20,  y:120, px:142, py:14},
-    {id:'cannon_d2', ic:'⚔️', nm:'火力 II', desc:'群攻塔伤害再 +15%', cost:2, req:'cannon_d1', x:160, y:44, px:12, py:112},
-    {id:'cannon_s1', ic:'⏱️', nm:'装填更快',    desc:'群攻塔攻击间隔 -8%', cost:2, req:'cannon_d1', x:160, y:196, px:272, py:112},
-    {id:'cannon_x',  ic:'🎖️', nm:'开放满级',    desc:'群攻塔可以升到专精 III（4 级）', cost:3, req:'cannon_d2', x:300, y:44, px:12, py:210},
-    {id:'cannon_s2', ic:'🌀', nm:'连射更快',    desc:'群攻塔攻击间隔再 -7%', cost:2, req:'cannon_s1', x:300, y:196, px:272, py:210},
-    {id:'cannon_g',  ic:'🪙', nm:'开局给钱',      desc:'开局金币 +20（四塔科技共享）', cost:1, req:'cannon_d1', x:300, y:306, px:142, py:210},
-    {id:'cannon_x2', ic:'✨', nm:'满级更强',    desc:'专精 III 的伤害加成再 +50%', cost:3, req:'cannon_x', x:440, y:44, px:12, py:308},
-    {id:'cannon_a',  ic:'🛡️', nm:'同阵营加成',    desc:'每座群攻塔让情感英雄技能伤害 +6%（最多叠 2 座）', cost:4, req:'cannon_x', x:440, y:150, px:272, py:308},
-    {id:'cannon_a2', ic:'💫', nm:'加成更强',    desc:'阵营共鸣每座由 +6% 提升到 +9%', cost:3, req:'cannon_a', x:580, y:150, px:272, py:406},
-  ]},
-  rune: { nm:'减速塔', element:'memory', ic:'🔯', nodes:[
-    {id:'rune_d1', ic:'🎯', nm:'符力贯通 I',  desc:'减速塔伤害 +10%', cost:1, x:20,  y:120, px:142, py:14},
-    {id:'rune_d2', ic:'⚔️', nm:'符力贯通 II', desc:'减速塔伤害再 +15%', cost:2, req:'rune_d1', x:160, y:44, px:12, py:112},
-    {id:'rune_s1', ic:'⏱️', nm:'符速改良',    desc:'减速塔攻击间隔 -8%', cost:2, req:'rune_d1', x:160, y:196, px:272, py:112},
-    {id:'rune_x',  ic:'🎖️', nm:'开放满级',    desc:'减速塔可以升到专精 III（4 级）', cost:3, req:'rune_d2', x:300, y:44, px:12, py:210},
-    {id:'rune_s2', ic:'🌀', nm:'符速联动',    desc:'减速塔攻击间隔再 -7%', cost:2, req:'rune_s1', x:300, y:196, px:272, py:210},
-    {id:'rune_g',  ic:'🪙', nm:'开局给钱',      desc:'开局金币 +20（四塔科技共享）', cost:1, req:'rune_d1', x:300, y:306, px:142, py:210},
-    {id:'rune_x2', ic:'✨', nm:'满级更强',    desc:'专精 III 的减速与伤害再 +50%', cost:3, req:'rune_x', x:440, y:44, px:12, py:308},
-    {id:'rune_a',  ic:'🛡️', nm:'同阵营加成',    desc:'每座减速塔让记忆英雄技能伤害 +6%（最多叠 2 座）', cost:4, req:'rune_x', x:440, y:150, px:272, py:308},
-    {id:'rune_a2', ic:'💫', nm:'加成更强',    desc:'阵营共鸣每座由 +6% 提升到 +9%', cost:3, req:'rune_a', x:580, y:150, px:272, py:406},
-  ]},
-  hero: { nm:'阻拦塔', element:'reason', ic:'🛡️', nodes:[
-    {id:'hero_d1', ic:'🎯', nm:'卫戍操练 I',  desc:'阻拦塔伤害 +10%', cost:1, x:20,  y:120, px:142, py:14},
-    {id:'hero_d2', ic:'⚔️', nm:'卫戍操练 II', desc:'阻拦塔伤害再 +15%', cost:2, req:'hero_d1', x:160, y:44, px:12, py:112},
-    {id:'hero_s1', ic:'⏱️', nm:'更替轮值',    desc:'阻拦塔攻击间隔 -8%', cost:2, req:'hero_d1', x:160, y:196, px:272, py:112},
-    {id:'hero_x',  ic:'🎖️', nm:'开放满级',    desc:'阻拦塔可以升到专精 III（4 级）', cost:3, req:'hero_d2', x:300, y:44, px:12, py:210},
-    {id:'hero_s2', ic:'🌀', nm:'轮值联动',    desc:'阻拦塔攻击间隔再 -7%', cost:2, req:'hero_s1', x:300, y:196, px:272, py:210},
-    {id:'hero_g',  ic:'🪙', nm:'开局给钱',      desc:'开局金币 +20（四塔科技共享）', cost:1, req:'hero_d1', x:300, y:306, px:142, py:210},
-    {id:'hero_x2', ic:'✨', nm:'满级更强',    desc:'专精 III 的伤害加成再 +50%', cost:3, req:'hero_x', x:440, y:44, px:12, py:308},
-    {id:'hero_a',  ic:'🛡️', nm:'同阵营加成',    desc:'每座阻拦塔让理性英雄技能伤害 +6%（最多叠 2 座）', cost:4, req:'hero_x', x:440, y:150, px:272, py:308},
-    {id:'hero_a2', ic:'💫', nm:'加成更强',    desc:'阵营共鸣每座由 +6% 提升到 +9%', cost:3, req:'hero_a', x:580, y:150, px:272, py:406},
-  ]},
-};
-function techInit(d){
-  d = d || D;
-  if(!d || typeof d !== 'object') return {pts:0, done:{}};
-  if(!d.techPtsUsed || typeof d.techPtsUsed !== 'number') d.techPtsUsed = 0;
-  // 应得科技点 = 初始 3 + 将军每升 1 级 1 点；做一次对账，老档和漏发都能补齐且不会重复发
-  const _exp = Math.max(0, (d.level || 1) - 1) + 3;
-  const _have = (typeof d.techPts === 'number' ? d.techPts : 0) + d.techPtsUsed;
-  if(typeof d.techPts !== 'number' || _have < _exp) d.techPts = _exp - d.techPtsUsed;
-  if(!d.tech || typeof d.tech !== 'object') d.tech = {};
-  return {pts:d.techPts, done:d.tech};
-}
-function techOf(id){ const t = techInit(); return t.done[id] ? 1 : 0; }
-function techCanBuy(id){
-  const t = techInit();
-  if(t.done[id]) return false;
-  let node = null;
-  Object.keys(TECH_TREES).forEach(k=>TECH_TREES[k].nodes.forEach(n=>{ if(n.id === id) node = n; }));
-  if(!node) return false;
-  if(node.req && !t.done[node.req]) return false;
-  return t.pts >= node.cost;
-}
-function techBuy(id){
-  const t = techInit();
-  if(t.done[id]){ toast('已经研究过了'); return false; }
-  let node = null;
-  Object.keys(TECH_TREES).forEach(k=>TECH_TREES[k].nodes.forEach(n=>{ if(n.id === id) node = n; }));
-  if(!node) return false;
-  if(node.req && !t.done[node.req]){ toast('要先研究前置科技'); return false; }
-  if(t.pts < node.cost){ toast('科技点不够，将军每升 1 级给 1 点'); return false; }
-  t.done[id] = 1; t.pts -= node.cost; D.techPts = t.pts; D.techPtsUsed = (D.techPtsUsed||0) + node.cost;
-  writeSaveData(currentSaveId(), D);
-  toast(`⚙ 已研究：${node.nm}`);
-  PAGES.fort();
-  return true;
-}
-/* 战斗内的科技加成 */
-function towerDmgMul(type){
-  let m = 1;
-  if(techOf(type + '_d1')) m += 0.10;
-  if(techOf(type + '_d2')) m += 0.15;
-  return m;
-}
-function towerCdMul(type){ return (techOf(type + '_s1') ? 0.92 : 1) * (techOf(type + '_s2') ? 0.93 : 1); }
-function techStartGold(){ let n=0; Object.keys(TECH_TREES).forEach(k=>{ if(techOf(k + '_g')) n++; }); return n*20; }
-function towerMaxLv(type){ return techOf(type + '_x') ? TECH_MAX_LV : 3; }
-function towerSpecBoost(type){ return techOf(type + '_x2') ? 0.5 : 0; }
-function towerAuraOf(elem){
-  if(typeof B === 'undefined' || !B || !Array.isArray(B.towers)) return 0;
-  let n = 0;
-  B.towers.forEach(t=>{
-    if(!t) return;
-    const meta = TOWER_META[t.type];
-    if(meta && normElem(meta.element) === normElem(elem) && techOf(t.type + '_a')) n++;
-  });
-  const per = techOf('arrow_a2') || techOf('cannon_a2') || techOf('rune_a2') || techOf('hero_a2') ? 0.09 : 0.06;
-  let per2 = 0.06;
-  if(B && Array.isArray(B.towers)){
-    for(const tw of B.towers){
-      if(!tw) continue;
-      const mt = TOWER_META[tw.type];
-      if(mt && normElem(mt.element) === normElem(elem) && techOf(tw.type + '_a2')){ per2 = 0.09; break; }
-    }
-  }
-  return Math.min(2, n) * per2;
-}
+/* ---------- 防御工事：城墙（塔科技树已下线） ---------- */
+const TOWER_MAX_LV = 3;   // 驻守单位最高等级（原"专精 III 科技解锁"已移除）
 
-let FORT_TAB = 'arrow';
-let FORT_PAN = null;
-function fortNodeFind(id){
-  let out = null;
-  Object.keys(TECH_TREES).forEach(k=>TECH_TREES[k].nodes.forEach(n=>{ if(n.id === id) out = {node:n, tree:TECH_TREES[k]}; }));
-  return out;
-}
-const TREE_LAND = {w:726, h:400}, TREE_PORT = {w:410, h:494};
-let FORT_DIM = {w:726, h:400};
-function fortTreeHTML(type){
-  const tree = TECH_TREES[type], t = techInit();
-  const narrow = innerWidth < 620;
-  const dim = narrow ? TREE_PORT : TREE_LAND;
-  FORT_DIM = dim;
-  const pos = n => narrow ? {x:n.px, y:n.py} : {x:n.x, y:n.y};
-  const lines = tree.nodes.filter(n=>n.req).map(n=>{
-    const p = tree.nodes.find(m=>m.id === n.req); if(!p) return '';
-    const a = pos(p), b = pos(n);
-    const on = !!t.done[n.req] && !!t.done[n.id], reach = !!t.done[n.req];
-    let d;
-    if(narrow){
-      const x1 = a.x + 63, y1 = a.y + 74, x2 = b.x + 63, y2 = b.y, mid = (y1 + y2) / 2;
-      d = `M${x1} ${y1} V${mid} H${x2} V${y2}`;
-    }else{
-      const x1 = a.x + 126, y1 = a.y + 37, x2 = b.x, y2 = b.y + 37, mid = (x1 + x2) / 2;
-      d = `M${x1} ${y1} H${mid} V${y2} H${x2}`;
-    }
-    return `<path d="${d}" fill="none" stroke="${on?'#E8A13C':reach?'#CBBA92':'#E0D5BE'}" stroke-width="${on?3.2:2.2}"${reach?'':' stroke-dasharray="6 6"'} stroke-linecap="round"/>`;
-  }).join('');
-  const nodes = tree.nodes.map(n=>{
-    const done = !!t.done[n.id], pre = n.req && !t.done[n.req], can = !done && !pre && t.pts >= n.cost;
-    const cls = done ? 'done' : pre ? 'lock' : can ? 'can' : 'wait';
-    const q = pos(n);
-    return `<div class="tnode ${cls}" style="left:${q.x}px;top:${q.y}px" data-tnode="${n.id}">
-      ${pre ? '<span class="tnlock">🔒</span>' : ''}
-      <span class="tni">${(n.nm||'?').slice(0,1)}</span>
-      <span class="tnn">${n.nm}</span>
-      <span class="tnc">${done ? '✔' : n.cost}</span>
-    </div>`;
-  }).join('');
-  return `<div class="treecanvas" style="width:${dim.w}px;height:${dim.h}px">
-    <svg class="tlink" width="${dim.w}" height="${dim.h}">${lines}</svg>${nodes}</div>`;
-}
-function fortNodeModal(id){
-  const hit = fortNodeFind(id); if(!hit) return;
-  const n = hit.node, t = techInit();
-  const done = !!t.done[id];
-  const preNm = (n.req && !t.done[n.req]) ? (fortNodeFind(n.req) || {}).node : null;
-  const can = !done && !preNm && t.pts >= n.cost;
-  modal(`<h2>${n.nm}</h2>
-    <div class="small" style="margin:-4px 0 10px">${hit.tree.nm} · 消耗 ⚙${n.cost}</div>
-    <div style="background:#FFF9EC;border:1.5px solid #F0E4CB;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.55;color:#4a3a22">${n.desc}</div>
-    ${done ? '<div class="mndone" style="color:#3f7a2f">✔ 已研究，永久生效</div>'
-      : preNm ? `<div class="mndone" style="color:#B4761C">🔒 需先研究「${preNm.nm}」</div>`
-      : can ? `<button class="btn orange" style="width:100%;margin-top:10px" id="techGo">研究（⚙${n.cost}）</button>`
-      : `<div class="mndone" style="color:#C0492B">科技点不足（现有 ⚙${t.pts}）</div>`}
-    <button class="btn secondary" style="width:100%;margin-top:8px" id="techClose">关闭</button>`);
-  const g = document.getElementById('techGo');
-  if(g) g.onclick = ()=>{ closeModal(); techBuy(id); };
-  const c = document.getElementById('techClose');
-  if(c) c.onclick = closeModal;
-}
+/* 战斗内塔加成：科技树下线后均为基准值，保留函数名供战斗调用 */
+function towerDmgMul(type){ return 1; }
+function towerCdMul(type){ return 1; }
+function towerMaxLv(type){ return TOWER_MAX_LV; }
+function towerSpecBoost(type){ return 0; }
+function towerAuraOf(elem){ return 0; }
+
+
 PAGES.fort = function(){
   renderTop('后勤整备', true);
-  const t = techInit();
   const wl = D.wallLv || 1, wh = wallHearts(wl), wc = wl < WALL_MAX ? wallCost(wl) : null;
-  const type = TECH_TREES[FORT_TAB] ? FORT_TAB : 'arrow';
 
   document.getElementById('page_fort').innerHTML = `
   <div class="forttop">
-    <div class="card techhead">
-      <div class="thleft"><div class="thpt">⚙ <b>${t.pts}</b></div><div class="small">可用科技点</div></div>
-      <div class="thright small">将军 <b>Lv.${D.level}</b> · 每升 1 级 +1 点<br><span style="color:#8b8069">研究后永久生效</span></div>
-    </div>
     <div class="wallcard">
       <img class="wallimg" src="${ART_WALL}" alt="城墙">
       <div class="wallinfo">
@@ -6120,64 +5948,7 @@ PAGES.fort = function(){
       </div>
     </div>
   </div>
-
-  <div class="card treepanel">
-    <div class="techtabs">${Object.keys(TECH_TREES).map(k=>{
-      const tr = TECH_TREES[k], got = tr.nodes.filter(n=>t.done[n.id]).length;
-      return `<button class="ttab ${k===type?'on':''}" data-ttab="${k}">${tr.nm}<i>${got}/${tr.nodes.length}</i></button>`;
-    }).join('')}</div>
-    <div class="treewrap" id="treeWrap">${fortTreeHTML(type)}</div>
-    <div class="treefoot">
-      <span class="small">拖动可平移 · 点节点看详情和研究</span>
-      <div class="treezoom"><button class="tzbtn" data-tz="-">－</button><button class="tzbtn" data-tz="0">复位</button><button class="tzbtn" data-tz="+">＋</button></div>
-    </div>
-  </div>
-  <p class="small fortnote" style="color:#8b8069;margin:2px 2px 14px">${isMinorMode()?'城墙吃万能素材，不花点券':'城墙吃木材和石矿，不花点券'}；不点「解锁专精」的话，塔最高只能到 3 级（专精 II）。</p>`;
-
-  document.querySelectorAll('[data-ttab]').forEach(b=>b.onclick=()=>{ FORT_TAB = b.dataset.ttab; FORT_PAN = null; PAGES.fort(); });
-
-  const wrap = document.getElementById('treeWrap');
-  const cv = wrap.querySelector('.treecanvas');
-  const applyPan = ()=>{ cv.style.transform = `translate(${FORT_PAN.x}px,${FORT_PAN.y}px) scale(${FORT_PAN.z})`; };
-  const fitPan = ()=>{
-    const r = wrap.getBoundingClientRect();
-    const vw = r.width || wrap.clientWidth, vh = r.height || wrap.clientHeight;
-    const fit = Math.min((vw - 10) / FORT_DIM.w, (vh - 10) / FORT_DIM.h);
-    const z = Math.min(1.45, Math.max(0.5, fit));
-    FORT_PAN = {z, x:Math.max(3, (vw - FORT_DIM.w*z)/2), y:Math.max(3, (vh - FORT_DIM.h*z)/2)};
-    applyPan();
-  };
-  if(!FORT_PAN){ fitPan(); requestAnimationFrame(fitPan); } else applyPan();
-
-  let drag = false, sx = 0, sy = 0, ox = 0, oy = 0, moved = 0;
-  wrap.addEventListener('pointerdown', e=>{
-    if(e.target.closest('.tnode')) return;
-    drag = true; moved = 0; sx = e.clientX; sy = e.clientY; ox = FORT_PAN.x; oy = FORT_PAN.y;
-    wrap.classList.add('grabbing');
-    try{ wrap.setPointerCapture(e.pointerId); }catch(err){}
-  });
-  wrap.addEventListener('pointermove', e=>{
-    if(!drag) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
-    FORT_PAN.x = ox + dx; FORT_PAN.y = oy + dy; applyPan();
-  });
-  const endDrag = ()=>{ drag = false; wrap.classList.remove('grabbing'); };
-  wrap.addEventListener('pointerup', endDrag);
-  wrap.addEventListener('pointercancel', endDrag);
-  wrap.addEventListener('pointerleave', endDrag);
-  wrap.querySelectorAll('[data-tnode]').forEach(el=>el.onclick=()=>{ if(moved > 8) return; fortNodeModal(el.dataset.tnode); });
-
-  document.querySelectorAll('[data-tz]').forEach(b=>b.onclick=()=>{
-    const k = b.dataset.tz;
-    if(k === '0'){ FORT_PAN = null; return fitPan(); }
-    const vw = wrap.clientWidth, vh = wrap.clientHeight;
-    const nz = Math.max(0.5, Math.min(1.7, FORT_PAN.z * (k === '+' ? 1.18 : 0.85)));
-    const cx = vw / 2, cy = vh / 2;
-    FORT_PAN.x = cx - (cx - FORT_PAN.x) * (nz / FORT_PAN.z);
-    FORT_PAN.y = cy - (cy - FORT_PAN.y) * (nz / FORT_PAN.z);
-    FORT_PAN.z = nz; applyPan();
-  });
+  <p class="small fortnote" style="color:#8b8069;margin:2px 2px 14px">${isMinorMode()?'城墙吃万能素材，不花点券':'城墙吃木材和石矿，不花点券'}。</p>`;
 
   const wu = document.getElementById('wallUp');
   if(wu) wu.onclick = ()=>{
@@ -10554,7 +10325,7 @@ function startBattle(mapId, hard, endless){
   B = {
     layer, wave: 1, wavesPerLayer: 3,
     hearts: wallHearts(D.wallLv||1), heartsCap: wallHearts(D.wallLv||1),
-    gold: 260 + Math.max(0, layer-1)*14 + (typeof techStartGold==='function'?techStartGold():0), mana: layer<=1?60:25, manaMax: 240,   // 开局金币随层数缓涨（实测末层盈余过多，25/层→14/层）
+    gold: 260 + Math.max(0, layer-1)*14, mana: layer<=1?60:25, manaMax: 240,   // 开局金币随层数缓涨（实测末层盈余过多，25/层→14/层）
     monsters: [], towers: [], slots: makeSlots(), selectedSlot: null, towerLost: 0,
     warriors: [], projectiles: [], floats: [],
     marked: null,
@@ -10757,7 +10528,7 @@ function upgradeTower(t){
   if(!t) return;
   const capLv = towerMaxLv(t.type);
   if(t.level >= capLv){
-    toast(t.level >= TECH_MAX_LV ? '已经满级' : `满级了：到「防御工事」研究「${TOWER_META[t.type].name} · 解锁专精」才能升到专精 III`);
+    toast('已经满级');
     return;
   }
   const cost = Math.round(TOWER_COSTS[t.type]['up'+t.level] * towerCostMul() * rarityCostMul(t.heroId));
@@ -11007,10 +10778,10 @@ function renderTowerPanel(){
   const _elem = _h ? _h.element : meta.element;
   box.style.display='block';
   box.innerHTML = `
-    <div class="tp-head"><b>${_title}</b><span class="tp-lv">${sel.level>=TECH_MAX_LV?'MAX':'Lv.'+sel.level}</span><button class="tp-x" data-tpclose="1">×</button></div>
+    <div class="tp-head"><b>${_title}</b><span class="tp-lv">${sel.level>=TOWER_MAX_LV?'MAX':'Lv.'+sel.level}</span><button class="tp-x" data-tpclose="1">×</button></div>
     <div class="tp-meta">${ELEM_NAME[_elem]||ELEM_NAME[meta.element]}伤害 · 间隔 ${T}s · 第${sel.lane+1}路</div>
     <div class="tp-hp"><div class="tp-hpbar"><i class="${hpPct<40?'low':''}" style="width:${hpPct}%"></i></div><span>${Math.ceil(sel.hp)}/${sel.maxHp}</span></div>
-    <button class="tp-up" data-tpup="1" ${upCost&&B.gold>=upCost?'':'disabled'}>${upCost?`升级 → ${['','','专精 I','专精 II','专精 III'][sel.level+1]} · ${upCost}💰`:(sel.level>=TECH_MAX_LV?'已满级':'🔒 需科技解锁专精 III')}</button>
+    <button class="tp-up" data-tpup="1" ${upCost&&B.gold>=upCost?'':'disabled'}>${upCost?`升级 → ${['','','专精 I','专精 II','专精 III'][sel.level+1]} · ${upCost}💰`:'已满级'}</button>
     <button class="tp-sell" data-tpsell="1">回收 +${refund}💰</button>`;
   box.querySelector('[data-tpclose]').onclick = ()=>{ B.selectedTower=null; renderTowerPanel(); };
   const upBtn = box.querySelector('[data-tpup]');
@@ -15821,7 +15592,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '27';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '28';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16178,9 +15949,6 @@ window.RES_VER = '27';   // 资源版本指纹：发版递增，强制破旧缓�
       D.mats = D.mats || {};
       ['wood','stone','iron','copper','mithril'].forEach(function(k){ D.mats[k]=99999; });
       ['scroll','beer','wine','sweep','tea','feed','cryE','cryR','cryM'].forEach(function(k){ D.mats[k]=9999; });
-      D.tech = D.tech || {};
-      try{ Object.keys(TECH_TREES).forEach(function(tp){ TECH_TREES[tp].nodes.forEach(function(nd){ D.tech[nd.id]=1; }); }); }catch(e){}
-      D.techPts = 999; D.techPtsUsed = 0;
       D.stamina = D.stamina || {}; D.stamina.cur = 100; D.stamina.t = Date.now();
 
       /* 4) 武器全给 */
