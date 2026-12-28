@@ -29,7 +29,7 @@
 | --- | --- | --- | --- |
 | 折枝 | zhezhi | 李清照（宋代女词人，桃花诗行） | 言筌 |
 | 李白 | libai | 李白（诗仙，《将进酒》） | 言筌 |
-| 高斯 | archimedes | 阿基米德（「支点撬动世界」）+ 高斯（数学家） | 推演 |
+| 高斯 | gauss | 阿基米德（「支点撬动世界」）+ 高斯（数学家） | 推演 |
 | 祖冲之 | zuchongzhi | 祖冲之（割圆、圆周率） | 推演 |
 | 希帕蒂娅 | hypatia | 希帕蒂娅（古希腊数学家，圆锥曲线） | 推演 |
 | 帕斯卡 | pascal | 布莱士·帕斯卡（压强） | 格物 |
@@ -66,7 +66,7 @@
 
 | 英雄 | id | 疑似原型 | 当前命运 | 说明 |
 | --- | --- | --- | --- | --- |
-| 凯瑟琳 | xuenv | 冰雪女王（Elsa / 安徒生白雪皇后） | 生息 | 域外童话色彩，亦可归「诵译」 |
+| 凯瑟琳 | katherine | 冰雪女王（Elsa / 安徒生白雪皇后） | 生息 | 域外童话色彩，亦可归「诵译」 |
 | 蜡翼 | layi | 伊卡洛斯（蜡翼、「近日」） | 绘真 | 与 icarus 同原型，亦可归「经纬」 |
 | 雷鸣骑士 | leiming | 疑似雷神索尔（雷霆+长枪） | 意志 | 也可能为原创雷霆骑士 |
 | 赤霄 | chixiao | 赤霄剑（汉高祖斩蛇剑） | 意志 | 以古剑为原型的武者 |
@@ -87,7 +87,7 @@
 炼金师（alchemist）、炽热（scorching）、灰烬（ash）、药理师（yaolishi）、魔药师（moyaoshi）
 
 ### 生息
-美人鱼（mermaid）、独角兽（unicorn）、小仙子（fairy）、夜未眠（nightwake）、木蘅（muheng）、波普（chuipaoren）、盆景师（penjingshi）、海望（haiwang）、瑞宝（ruibao）、翠风游侠（cuifeng）、治愈师（zhiyu）
+美人鱼（mermaid）、独角兽（unicorn）、小仙子（fairy）、夜未眠（nightwake）、木蘅（muheng）、波普（bopu）、盆景师（penjingshi）、海望（haiwang）、瑞宝（ruibao）、翠风游侠（cuifeng）、治愈师（zhiyu）
 
 ### 道法
 牧师（missionary）、国王（king）、审判官（inquisitor）、秘术师（mystic）、圣痕骑士（shenghen）、操梦师（caomengshi）、星骑士（starknight）
