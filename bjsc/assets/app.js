@@ -6361,13 +6361,17 @@ document.addEventListener('click', e=>{
 
 /* ---------- 页面：首页 ---------- */
 /* 首页立绘可自由切换：已拥有英雄列表，顺序与英雄库一致 */
-function homeArtList(){ return (D.heroes||[]).filter(x=>HERO_MAP[x]); }
+function homeFavList(){
+  const owned = (D.heroes||[]).filter(x=>HERO_MAP[x]);
+  const favs = Array.isArray(D.homeFavs) ? D.homeFavs.filter(x=>HERO_MAP[x] && owned.includes(x)) : [];
+  return favs.length ? favs : owned;
+}
+function homeArtList(){ return homeFavList(); }
 function homeArtId(){
   const list = homeArtList();
   if(!list.length) return 'ruibao';
   let id = D.homeArt;
-  if(!id || !list.includes(id)) id = 'ruibao';
-  if(!list.includes(id)) id = list[0];
+  if(!id || !list.includes(id)) id = list[0];
   return id;
 }
 function cycleHomeArt(dir){
@@ -6379,6 +6383,30 @@ function cycleHomeArt(dir){
   D.homeArt = list[i];
   try{ writeSaveData(currentSaveId(), D); }catch(e){}
   PAGES.home();
+}
+function openFavPicker(){
+  const owned=(D.heroes||[]).filter(x=>HERO_MAP[x]);
+  let favs=(Array.isArray(D.homeFavs)?D.homeFavs.filter(x=>owned.includes(x)):[]).slice(0,5);
+  const rows=owned.map(id=>{
+    const h=HERO_MAP[id], on=favs.includes(id), cut=homeArtUrl(id);
+    return `<button class="fav-cell${on?' on':''}" data-favid="${id}">
+      <img src="${cut||heroThumbSrc(h)||''}" alt=""><span>${h.name}</span>${on?'<b>♥</b>':''}</button>`;
+  }).join('');
+  modal(`<h2>最爱英雄 <span class="small">最多 5 位，首页立绘轮流展示</span></h2>
+    <div class="fav-grid">${rows||'<p class="small">还没有已拥有的英雄</p>'}</div>
+    <div class="row mt16"><button class="btn orange" id="favDone" style="width:100%">完成</button></div>`);
+  document.querySelectorAll('[data-favid]').forEach(bt=>bt.onclick=()=>{
+    const id=bt.dataset.favid, i=favs.indexOf(id);
+    if(i>=0) favs.splice(i,1);
+    else{ if(favs.length>=5){ toast('最多选择 5 位'); return; } favs.push(id); }
+    openFavPicker();
+  });
+  document.getElementById('favDone').onclick=()=>{
+    D.homeFavs=favs;
+    if(!favs.includes(D.homeArt)) D.homeArt=favs[0]||homeArtList()[0];
+    try{writeSaveData(currentSaveId(),D);}catch(e){}
+    closeModal(); PAGES.home();
+  };
 }
 function homeHeroArt(){
   try{
@@ -6442,6 +6470,7 @@ PAGES.home = function(){
       ${homeArtList().length>1?`<button class="ha-arrow ha-prev" data-ha="-1" aria-label="上一位">‹</button>`:''}
       ${hha?`<img class="hha-art${hha.cut?' cut':''}" src="${hha.src}" alt="${hha.name}">`:''}
       ${homeArtList().length>1?`<button class="ha-arrow ha-next" data-ha="1" aria-label="下一位">›</button>`:''}
+      <button class="ha-fav" data-fav title="选择最爱英雄">♥</button>
     </div>
     <div class="home-main">
       <button class="tile green main wide" data-go="modes">
@@ -6464,6 +6493,9 @@ PAGES.home = function(){
     go(pg);
   });
   document.querySelectorAll('[data-ha]').forEach(b=>b.onclick=()=>cycleHomeArt(Number(b.dataset.ha)));
+  const _favBtn=document.querySelector('[data-fav]'); if(_favBtn) _favBtn.onclick=openFavPicker;
+  clearInterval(window.__homeArtT);
+  if(homeArtList().length>1) window.__homeArtT=setInterval(()=>cycleHomeArt(1),15000);
   bindPet();
   petFloatRender();
   if(!D.guideSeen){
@@ -15423,7 +15455,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '68';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '69';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
