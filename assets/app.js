@@ -10,10 +10,10 @@ let ART_WALL="@@A16@@";
 let ART_BASE="@@A17@@";
 const TOWER_RANGE_BASE = {arrow:0.30, cannon:0.26, rune:0.34, hero:0.17};
 const TOWER_META={
-  arrow:{name:'单体型', art:'book', desc:'连射·打单个', element:'reason', range:0.30, hp:140},
-  cannon:{name:'群攻型', art:'bell', desc:'爆炸·打一片', element:'emotion', range:0.26, hp:170},
-  rune:{name:'减速型', art:'rune', desc:'减速·拖住敌人', element:'memory', range:0.34, hp:120},
-  hero:{name:'阻拦型', art:'gate', desc:'血厚·拦住敌人', element:'reason', range:0.17, hp:200},
+  arrow:{name:'单体型', element:'reason', range:0.30, hp:140},
+  cannon:{name:'群攻型', element:'emotion', range:0.26, hp:170},
+  rune:{name:'减速型', element:'memory', range:0.34, hp:120},
+  hero:{name:'阻拦型', element:'reason', range:0.17, hp:200},
 };
 /* 皮肤三档定价：UR 最贵（配专属动画）｜SSR 稍次｜SR/R 同价、无动画最便宜 */
 const HERO_SKIN_PRICE = {
@@ -15486,7 +15486,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '50';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '51';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -15513,7 +15513,6 @@ window.RES_VER = '50';   // 资源版本指纹：发版递增，强制破旧缓�
   try{ walk(ART,0,seen); }catch(e){}
   try{ walk(ART_MAP,0,seen); }catch(e){}
   try{ walk(ART_UI,0,seen); }catch(e){}
-  try{ walk(ART_TOWER,0,seen); }catch(e){}
   try{ walk(ART_ITEM,0,seen); }catch(e){}
   try{ walk(ART_ELEM,0,seen); }catch(e){}
   try{ walk(ART_TRE,0,seen); }catch(e){}
@@ -15555,7 +15554,6 @@ window.RES_VER = '50';   // 资源版本指纹：发版递增，强制破旧缓�
   try{ _collectArtSrc(ART_PET_HOLE, preSrc); }catch(e){}
   try{ _collectArtSrc(AV_ART, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_THUMB, preSrc); }catch(e){}
-  try{ _collectArtSrc(ART_TOWER, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_ITEM, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_ELEM, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_TRE, preSrc); }catch(e){}
