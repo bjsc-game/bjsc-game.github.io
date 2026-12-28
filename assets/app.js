@@ -4236,6 +4236,13 @@ window.openTrash = openTrash;
 
 PAGES.saves = function(){
   migratePwdMeta();
+  // 老师（当前登录教师账号）看到全班管理列表；学生只看到账号密码登录框，不展示任何账号与进度
+  if(IS_TEACHER()){ renderTeacherSaves(); return; }
+  renderLogin();
+};
+
+/* 教师管理页：全班账号卡片、重置密码、备份/还原/回收站（仅教师可见） */
+function renderTeacherSaves(){
   const list = saveList();
   const vis = list.filter(function(x){ return !isTeacherName(x.name); });
   app.innerHTML = `
@@ -4295,6 +4302,65 @@ PAGES.saves = function(){
     }
   }));
 };
+
+/* 学生登录页：只输账号名+密码，不列出任何账号、等级、英雄数等信息 */
+function renderLogin(){
+  app.innerHTML = `
+  <div class="saves-bg" style="background-image:url(${ART_UI.home})"></div>
+  <div class="saves-wrap">
+    <div class="saves-logo">
+      <img src="${ART_UI.title}" alt="边境守城">
+      <div class="saves-sub">登录你的账号</div>
+    </div>
+    <div class="login-card">
+      <label class="login-label" for="loginName">账号名</label>
+      <input id="loginName" class="login-input" maxlength="10" autocomplete="username" placeholder="请输入账号名">
+      <label class="login-label" for="loginPwd" style="margin-top:14px">密码</label>
+      <input id="loginPwd" class="login-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="请输入密码">
+      <p class="small" id="loginErr" style="color:#c2571f;min-height:18px;margin:8px 2px 0"></p>
+      <button class="btn" style="width:100%;margin-top:10px" id="loginGo">登 录</button>
+      <div class="row mt12" style="gap:8px">
+        <button class="btn secondary" style="flex:1" data-act="new">注册新账号</button>
+        <button class="btn secondary" style="flex:1" data-act="import">导入换机码</button>
+      </div>
+      <p class="small center mt12" style="opacity:.75;line-height:1.7">账号名和密码是你的钥匙，别人看不到你的进度；忘记密码请找老师重置</p>
+    </div>
+  </div>
+  <button data-act="teahidden" title="教师入口" style="position:fixed;left:10px;bottom:10px;z-index:30;width:36px;height:30px;opacity:0;pointer-events:auto;background:transparent;border:0;color:transparent;padding:0;cursor:default;border-radius:999px">师</button>`;
+  const errEl = document.getElementById('loginErr');
+  const nameEl = document.getElementById('loginName');
+  const pwdEl = document.getElementById('loginPwd');
+  const doLogin = function(){
+    const name = (nameEl.value||'').trim();
+    const pwd = pwdEl.value||'';
+    if(!name){ errEl.textContent='请输入账号名'; nameEl.focus(); return; }
+    if(!pwd){ errEl.textContent='请输入密码'; pwdEl.focus(); return; }
+    const m = saveList().find(function(s){ return s.name===name; });
+    if(!m){
+      // 账号不存在：统一提示，不透露账号是否存在
+      errEl.textContent='账号或密码不正确，请再试一次';
+      pwdEl.value=''; pwdEl.focus(); return;
+    }
+    // 老账号还没设密码：先引导设密码（设好即进入）
+    if(!m.pwd){ openSetPwd(m.id); return; }
+    if(accHash(pwd)!==m.pwd){
+      errEl.textContent='账号或密码不正确，请再试一次';
+      pwdEl.value=''; pwdEl.focus(); return;
+    }
+    accBoot(m.id);
+  };
+  document.getElementById('loginGo').onclick = doLogin;
+  pwdEl.onkeydown = function(ev){ if(ev.key==='Enter') doLogin(); };
+  nameEl.onkeydown = function(ev){ if(ev.key==='Enter') pwdEl.focus(); };
+  app.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click', e=>{
+    e.stopPropagation();
+    const act = b.dataset.act;
+    if(act==='new'){ openRegAcc(); return; }
+    if(act==='import'){ openImport(); return; }
+    if(act==='teahidden'){ ensureTeacherAccount(); gateEnter('teacher'); return; }
+  }));
+  setTimeout(function(){ try{ nameEl.focus(); }catch(e){} }, 60);
+}
 
 /* ---------- 账号密码：注册 / 登录 / 改密 / 老师重置 ---------- */
 const TEACHER_NAME = '龙龙老师';

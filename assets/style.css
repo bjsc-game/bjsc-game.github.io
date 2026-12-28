@@ -1986,3 +1986,8 @@ body.land #page_team .presetbox .prow{margin-bottom:0}
 .prow.dragging{opacity:.45;border-style:dashed}
 .logi-quick{display:flex;gap:8px;margin-top:10px}
 .logi-quick .pbtn{flex:1}
+/* 学生登录页：账号密码登录框（不展示账号列表） */
+.login-card{max-width:380px;margin:16px auto 0;padding:20px 18px 16px;background:rgba(255,255,255,.86);border:1.5px solid #EFE2CC;border-radius:18px;box-shadow:0 12px 28px rgba(90,66,30,.14)}
+.login-label{display:block;font-size:13px;font-weight:700;color:#7E6C56;margin:0 2px 6px}
+.login-input{width:100%;box-sizing:border-box}
+.login-card .btn{margin-top:4px}
