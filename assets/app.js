@@ -278,7 +278,7 @@ const REBUILD_RATE = 0.6;
 const ART_ELEM={emotion:"@@A765@@", reason:"@@A766@@", memory:"@@A767@@"};
 const ART_ITEM={ "01":"@@A241@@","02":"@@A242@@","03":"@@A243@@","04":"@@A244@@","05":"@@A245@@","06":"@@A246@@","07":"@@A247@@","08":"@@A248@@","09":"@@A249@@","10":"@@A250@@","11":"@@A251@@","12":"@@A18@@","13":"@@A19@@","14":"@@A20@@","15":"@@A21@@","16":"@@A22@@","17":"@@A23@@" ,"18":"@@A253@@","19":"@@A685@@","20":"@@A686@@","21":"@@A687@@","22":"@@A18@@" };
 const ITEMS=[
- {id:'01',key:'coin', name:'金币', kind:'货币', desc:'局内货币，用来建造和升级机关。'},
+ {id:'01',key:'coin', name:'金币', kind:'货币', desc:'局内货币，战斗中提升英雄实力用。'},
  {id:'02',key:'gem',  name:'点券', kind:'货币', desc:'通用货币，可在商城购买券与材料。'},
  {id:'03',key:'wood', name:'木材', kind:'材料', desc:'强化城墙、突破英雄都要用，一直很缺。'},
  {id:'04',key:'stone',name:'石矿', kind:'材料', desc:'城墙强化的主要材料。'},
@@ -612,8 +612,8 @@ function heroArtSrc(h){
   if(sk && ART[sk.art]) return ART[sk.art];
   return ART[h.id] || '';
 }
-/* 首页主视觉：已离线抠好的透明立绘（编号见 art/908 起），未收录的英雄回退场景立绘 */
-const ART_CUT={archer:909,alchemist:910};
+/* 首页主视觉：历史离线裁切表已全部下线，统一回退完整立绘 */
+const ART_CUT={};
 function homeArtUrl(id){ const n=ART_CUT[id]; return n? ('art/'+n+'.webp?v='+(window.RES_VER||'')) : ''; }
 /* 首页主背景主色调（取英雄横图四角背景色）：切换英雄时据此给背景染色，消除灰白割裂 */
 const HERO_BG={
@@ -4862,8 +4862,7 @@ function statAdd(k, n){
 
 /* ---------- 任务系统（新手 / 每日 / 活动） ---------- */
 const TASK_NEWBIE = [
-  {id:'n1', nm:'造第一座机关塔',   tip:'战斗里点空石台，花金币造塔',      trk:'build',       need:1,   rw:{tea:1, gem:60}},
-  {id:'n2', nm:'累计答对 10 道题', tip:'答对才会让塔持续开火',            trk:'correct',     need:10,  rw:{tea:1, scroll:3}},
+  {id:'n2', nm:'累计答对 10 道题', tip:'答对才会让英雄持续开火',            trk:'correct',     need:10,  rw:{tea:1, scroll:3}},
   {id:'n3', nm:'凑满 3 人编队',    tip:'编队页选 1 名队长 + 2 名队员',    trk:'team',        need:3,   rw:{tea:1, wood:20}},
   {id:'n4', nm:'城墙升到 Lv.2',    tip:'背包与强化页，用木材和石矿强化',  trk:'wall',        need:2,   rw:{tea:1, stone:20}},
   {id:'n5', nm:'招募 1 名英雄',    tip:'商城 → 招募，用啤酒或红酒',      trk:'recruit',     need:1,   rw:{tea:2, gem:100}},
@@ -4876,14 +4875,12 @@ const TASK_DAILY = [
   {id:'d2', nm:'今天答对 20 题', tip:'推层里答题，错题会收进错题整理',   trk:'correctDay', need:20, act:20, rw:{scroll:3, gem:30}},
   {id:'d3', nm:'素材关 1 次',   tip:'口算冲刺、单词斩都算',  trk:'playDay',    need:1,  act:15, rw:{scroll:3}},
   {id:'d4', nm:'整理 1 道错题', tip:'错题整理 → 听讲解',               trk:'wrongDay',   need:1,  act:10, rw:{wood:10, gem:20}},
-  {id:'d5', nm:'造 3 座机关塔', tip:'战斗里点空石台建造',               trk:'buildDay',   need:3,  act:15, rw:{gem:30}},
   {id:'d6', nm:'家园收一次作物', tip:'家园 → 田地/动物栏，成熟了点收获',   trk:'harvestDay', need:1,  act:15, rw:{feed:2, gem:20}},
 ];
 const TASK_WEEK = [
   {id:'w1', nm:'本周守城 5 次',   tip:'推层算一次，输了也算',       trk:'battleWeek',  need:5,   act:20, rw:{gem:80}},
   {id:'w2', nm:'本周答对 100 题', tip:'推层 + 轻松学都计入',        trk:'correctWeek', need:100, act:25, rw:{scroll:6}},
   {id:'w3', nm:'本周素材关 3 次', tip:'四关轮着练，别只刷一关',        trk:'playWeek',    need:3,   act:20, rw:{sweep:1}},
-  {id:'w4', nm:'本周造塔 15 座',  tip:'拆了也能再建，别怕浪费',      trk:'buildWeek',   need:15,  act:15, rw:{wood:40}},
   {id:'w5', nm:'推层最高到第 8 层', tip:'历史最高纪录达到就算',       trk:'layer',       need:8,   act:20, rw:{gem:100}},
 ];
 const TASK_EVENT = [
@@ -10524,39 +10521,8 @@ function autoDeployHeroes(){
     B.towers.push(t);
   });
 }
-function buildTower(slot, k){
-  const meta = TOWER_META[k]; if(!meta) return;
-  if(B.hardRule && B.hardRule.ban === k){ toast(`高难限制：本关禁用${B.hardRule.banName}`); return; }
-  const cost = Math.round(TOWER_COSTS[k].build * (slot.rubble ? REBUILD_RATE : 1) * (B.buildMul||1) * towerCostMul());
-  if(B.gold < cost){ toast('金币不足'); return; }
-  B.gold -= cost;
-  const hp0 = Math.round((meta.hp + ((B.rogue?1:(D.wallLv||1))-1)*25) * (B.towerHpMul||1));   // 城墙等级越高，塔基越结实（乱斗固定 1 级）
-  const t = {type:k, lane:slot.lane, slot, level:1, mode:'first', invested:cost, hp:hp0, maxHp:hp0, cd:0};
-  // 出生朝向：先朝着自己那条路（真打起来会转向锁定的敌人）
-  const nr0 = nearestRoute(slot.x, slot.y), tp0 = lanePos(nr0.lane, nr0.p);
-  t.aim = Math.atan2((tp0.y-slot.y)*CH, (tp0.x-slot.x)*CW); t.aimAng = t.aim;
-  slot.tower = t; slot.rubble = false;
-  B.towers.push(t);
-  statAdd('build',1);
-  statAdd('build_'+k,1);   // 分塔型统计：收藏馆「四种机关都用过」用得上
-  B.selectedTower = t; B.selectedSlot = null;
-  toast(`${slot.rubble?'重建':'建造'}${meta.name}（第${slot.lane+1}路）`);
-  renderTowerPanel(); renderBuildbar(); renderRes();
-}
-function upgradeTower(t){
-  if(!t) return;
-  const capLv = towerMaxLv(t.type);
-  if(t.level >= capLv){
-    toast('已经满级');
-    return;
-  }
-  const cost = Math.round(TOWER_COSTS[t.type]['up'+t.level] * towerCostMul() * rarityCostMul(t.heroId));
-  if(B.gold < cost){ toast('金币不足'); return; }
-  B.gold -= cost; t.level++; t.invested = (t.invested||0) + cost;
-  t.maxHp += 40; t.hp = Math.min(t.maxHp, t.hp + 40);
-  toast(`${TOWER_META[t.type].name} 升级至 ${['','','专精 I','专精 II','专精 III'][t.level]}`);
-  renderTowerPanel(); renderBuildbar(); renderRes();
-}
+function buildTower(){ /* 已下线：手动建塔交互随防御塔体系移除 */ }
+function upgradeTower(){ /* 已下线：塔升级交互随防御塔体系移除 */ }
 
 /* 催战（参考 KR 提前开波）：提前把下一波敌人叫来，立刻拿赏金，但压力更大 */
 function rushWave(){
@@ -11846,7 +11812,7 @@ function updateBattle(dt, now){
           tp.tower = null; tp.rubble = true;
           if(B.selectedTower===dead) B.selectedTower = null;
           B.towerLost = (B.towerLost||0) + 1;
-          B.floats.push({text:'塔被攻陷', absX:tp.x, y:tp.y-0.10, life:1.6, color:'#e2483c', big:true});
+          B.floats.push({text:'驻守英雄失守', absX:tp.x, y:tp.y-0.10, life:1.6, color:'#e2483c', big:true});
           if(typeof renderTowerPanel==='function'){ renderTowerPanel(); renderBuildbar(); }
         }
       }
@@ -13613,16 +13579,15 @@ var ROGUE = {
 };
 /* 局内增益（每过一层三选一，可叠加） */
 const RG_BUFFS = [
-  {id:'atk',    nm:'机关淬火', ch:'攻', c:'#F06A3A', ds:'所有塔伤害 +12%'},
-  {id:'rng',    nm:'视野开拓', ch:'程', c:'#3E7CB1', ds:'所有塔射程 +8%'},
-  {id:'hp',     nm:'工事加固', ch:'血', c:'#8A6D3B', ds:'塔的血量 +20%'},
+  {id:'atk',    nm:'淬火淬炼', ch:'攻', c:'#F06A3A', ds:'所有驻守英雄伤害 +12%'},
+  {id:'rng',    nm:'视野开拓', ch:'程', c:'#3E7CB1', ds:'所有驻守英雄射程 +8%'},
+  {id:'hp',     nm:'工事加固', ch:'血', c:'#8A6D3B', ds:'驻守英雄血量 +20%'},
   {id:'gold',   nm:'金币调拨', ch:'金', c:'#C99A2E', ds:'每层开局金币 +60'},
   {id:'kill',   nm:'战场缴获', ch:'赏', c:'#C99A2E', ds:'击杀金币 +25%'},
   {id:'mana',   nm:'能量储备', ch:'能', c:'#8B5CF6', ds:'开局能量 +30'},
   {id:'volley', nm:'齐射强化', ch:'射', c:'#3E7CB1', ds:'答对齐射伤害 +25%'},
   {id:'fire',   nm:'士气高涨', ch:'火', c:'#E2553A', ds:'答对火力时长 +25%'},
   {id:'heart',  nm:'城墙加固', ch:'墙', c:'#5FA866', ds:'城墙 +1 心（最多 +2）', max:2},
-  {id:'build',  nm:'廉价工事', ch:'造', c:'#6B7B8C', ds:'造塔费用 -12%（最多 -36%）', max:3},
   {id:'luck',   nm:'欧气附体', ch:'运', c:'#5FA866', ds:'下一次抽卡必出 4★ 以上（一次性）'},
   {id:'res',    nm:'共鸣回响', ch:'鸣', c:'#8B5CF6', ds:'随机一位在队英雄共鸣 +1（一次性）'},
 ];
@@ -13948,7 +13913,6 @@ function startRogueBattle(mapId){
   B.killGoldMul = 1 + 0.25*(bf.kill||0);
   B.volleyMul = 1 + 0.25*(bf.volley||0);
   B.fireMul = 1 + 0.25*(bf.fire||0);
-  B.buildMul = Math.max(0.55, 1 - 0.12*(bf.build||0));
   Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k] * (B.rangeMul||1); });
   const _mod = (typeof MAP_MODS!=='undefined' && MAP_MODS[bmap.id]) || null;
   B.mod = _mod;
@@ -15556,7 +15520,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '31';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '32';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
