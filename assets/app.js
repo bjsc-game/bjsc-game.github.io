@@ -10302,7 +10302,6 @@ function startBattle(mapId, hard, endless){
     kills: 0, correct: 0, wrong: 0, expGain: 0, goldGain: 0,
     selectedTower: null, zones: [], towerBuff: null,
   };
-  autoDeployHeroes();   // 编队英雄自动驻守塔位
   try{ const _e = echoBest(); if(_e.pct) setTimeout(()=>toast(`⚡ 同属性回响：${ECHO_CN[_e.elem]} ×${_e.n}，${ECHO_CN[_e.elem]}英雄攻击 +${_e.pct}%`), 1400); }catch(e){}
   // 地图机制
   const _mod = (typeof MAP_MODS!=='undefined' && MAP_MODS[bmap.id]) || null;
@@ -10347,6 +10346,7 @@ function startBattle(mapId, hard, endless){
     if(rule.slotCut < 1) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*rule.slotCut)));
     setTimeout(()=>{ if(B&&B.running) toast('⚔ 高难模式：' + rule.text, 2600); }, 800);
   }
+  autoDeployHeroes();   // 编队英雄驻守：所有地图/无尽/高难槽位切片完成后再部署，避免单位挂到被切槽位
   renderBattleShell();
   go('battle');
   if(!B.adult){ pickQuestion(D); renderQuestion(); }
@@ -15452,7 +15452,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '54';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '55';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
