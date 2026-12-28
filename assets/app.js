@@ -613,7 +613,7 @@ function heroArtSrc(h){
   return ART[h.id] || '';
 }
 /* 首页主视觉：已离线抠好的透明立绘（编号见 art/908 起），未收录的英雄回退场景立绘 */
-const ART_CUT={detective:908,archer:909,alchemist:910};
+const ART_CUT={archer:909,alchemist:910};
 function homeArtUrl(id){ const n=ART_CUT[id]; return n? ('art/'+n+'.webp?v='+(window.RES_VER||'')) : ''; }
 /* 首页主背景主色调（取英雄横图四角背景色）：切换英雄时据此给背景染色，消除灰白割裂 */
 const HERO_BG={
@@ -6376,11 +6376,29 @@ document.addEventListener('click', e=>{
 });
 
 /* ---------- 页面：首页 ---------- */
-/* 首页左中立绘：取当前出战编队首位已拥有的英雄（优先宽版立绘） */
+/* 首页立绘可自由切换：已拥有英雄列表，顺序与英雄库一致 */
+function homeArtList(){ return (D.heroes||[]).filter(x=>HERO_MAP[x]); }
+function homeArtId(){
+  const list = homeArtList();
+  if(!list.length) return 'ruibao';
+  let id = D.homeArt;
+  if(!id || !list.includes(id)) id = 'ruibao';
+  if(!list.includes(id)) id = list[0];
+  return id;
+}
+function cycleHomeArt(dir){
+  const list = homeArtList();
+  if(list.length<2) return;
+  let i = list.indexOf(homeArtId());
+  if(i<0) i = 0;
+  i = (i + dir + list.length) % list.length;
+  D.homeArt = list[i];
+  try{ writeSaveData(currentSaveId(), D); }catch(e){}
+  PAGES.home();
+}
 function homeHeroArt(){
   try{
-    const ids = Array.isArray(D.team) ? D.team : [];
-    const id = ids.find(x=>HERO_MAP[x] && (D.heroes||[]).includes(x));
+    const id = homeArtId();
     if(id && HERO_MAP[id]){
       const h = HERO_MAP[id];
       const cut = homeArtUrl(id);
@@ -6438,7 +6456,11 @@ PAGES.home = function(){
       <button class="sys-btn" data-go="cloud"><span class="sb-ic">☁️</span><span class="sb-nm">云存</span></button>
       <button class="sys-btn" data-go="guide"><span class="sb-ic">❓</span><span class="sb-nm">引导</span></button>
     </nav>
-    <div class="home-art" aria-hidden="true">${hha?`<img class="hha-art${hha.cut?' cut':''}" src="${hha.src}" alt="${hha.name}">`:''}</div>
+    <div class="home-art">
+      ${homeArtList().length>1?`<button class="ha-arrow ha-prev" data-ha="-1" aria-label="上一位">‹</button>`:''}
+      ${hha?`<img class="hha-art${hha.cut?' cut':''}" src="${hha.src}" alt="${hha.name}">`:''}
+      ${homeArtList().length>1?`<button class="ha-arrow ha-next" data-ha="1" aria-label="下一位">›</button>`:''}
+    </div>
     <div class="home-main">
       <button class="tile green main wide" data-go="modes">
         <span class="tico">⚔️</span>
@@ -6459,6 +6481,7 @@ PAGES.home = function(){
     if(pg==='logi'){ pg=LOGI_TAB||'heroes'; HERO_CODEX_VIEW=false; }   // 后勤整备直达当前子页，不经中转页污染返回栈
     go(pg);
   });
+  document.querySelectorAll('[data-ha]').forEach(b=>b.onclick=()=>cycleHomeArt(Number(b.dataset.ha)));
   bindPet();
   petFloatRender();
   try{ if(typeof peersBadge==='function') peersBadge(); }catch(e){}
@@ -15533,7 +15556,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '30';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '31';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
