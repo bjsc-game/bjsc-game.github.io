@@ -15,23 +15,13 @@ const TOWER_META={
   rune:{name:'减速塔', art:'rune', desc:'减速·拖住敌人', element:'memory', range:0.34, hp:120},
   hero:{name:'阻拦塔', art:'gate', desc:'血厚·拦住敌人', element:'reason', range:0.17, hp:200},
 };
-/* ---------- 防御塔皮肤：只换外观，不动数值 ---------- */
-const TOWER_SKIN_DEFS = [
-  {id:'xmas', name:'圣诞雪夜', ic:'🎄', note:'松枝雪顶 · 彩灯铃铛'},
-  {id:'cny',  name:'新春灯会', ic:'🏮', note:'红绸灯笼 · 金纹福结'},
-  {id:'dh',   name:'梦见敦煌', ic:'🐫', note:'藻井飞天 · 石青金箔'},
-];
-function towerSkinMap(d){ d = d || D; if(!d.towerSkin || typeof d.towerSkin !== 'object') d.towerSkin = {}; return d.towerSkin; }
-function towerSkinOf(type){ if(typeof D === 'undefined' || !D) return ''; return towerSkinMap()[type] || ''; }
-/* 皮肤：商城购买解锁，给微量属性加成（塔 +2% 伤害 / 英雄 +2% 攻击） */
-const TOWER_SKIN_PRICE = {xmas:800, cny:800, dh:1200};
 /* 皮肤三档定价：UR 最贵（配专属动画）｜SSR 稍次｜SR/R 同价、无动画最便宜 */
 const HERO_SKIN_PRICE = {
   wan:2300, zhezhi:2300, archimedes:2300, lumiere_dual:2300, luban_star:2300, palasha_death:2300, libai_umbrella:2300,   // UR 档
   dracula_blood:1800,                                          // SSR 档
   ruibao_xmas:800, ruibao_dh:800, ruibao_cny:800              // SR/R 档
 };
-const TOWER_SKIN_BUFF = 0.02, HERO_SKIN_BUFF = 0.02;
+const HERO_SKIN_BUFF = 0.02;
 function skinOwnMap(d){
   d = d || D;
   if(!d.skinOwn || typeof d.skinOwn !== 'object') d.skinOwn = {};
@@ -39,25 +29,13 @@ function skinOwnMap(d){
   if(!d.skinOwn.hero || typeof d.skinOwn.hero !== 'object') d.skinOwn.hero = {};
   return d.skinOwn;
 }
-function towerSkinOwned(id){
-  if(!id) return true;
-  const tm = towerSkinMap();
-  if(tm.arrow===id||tm.cannon===id||tm.rune===id||tm.hero===id) return true;   // 老档已在用的当已拥有
-  return !!skinOwnMap().tower[id];
-}
 function heroSkinOwned(skinKey){
   if(!skinKey) return false;
   if(D && D.skins && D.skins[skinKey]) return true;
   return !!skinOwnMap().hero[skinKey];
 }
-function applyTowerSkinAll(id){
-  const m = towerSkinMap();
-  ['arrow','cannon','rune','hero'].forEach(k=>{ if(id) m[k]=id; else delete m[k]; });
-  writeSaveData(currentSaveId(), D);
-  toast(id ? `四座塔都换上了「${(TOWER_SKIN_DEFS.find(x=>x.id===id)||{}).name||id}」` : '四座塔换回默认外观');
-}
 /* 哪些塔立绘需要水平镜像：只翻"门阶/正门偏左"的那几张，让所有塔统一朝右。
-   左右判定按底部门阶位置逐张核对过（book/bell/rune/gate + 三套皮肤），对称的图不翻，
+   左右判定按底部门阶位置逐张核对过，对称的图不翻，
    否则会把房子的受光方向翻反，看着更别扭。 */
 const TOWER_MIRROR = new Set([
   'book','xmas_book','xmas_gate','cny_book','cny_rune','cny_gate','dh_book','dh_bell','dh_rune'
@@ -65,8 +43,7 @@ const TOWER_MIRROR = new Set([
 function towerMirrorOf(key){ return TOWER_MIRROR.has(key); }
 function towerArtKey(type){
   const m = TOWER_META[type]; if(!m) return '';
-  const sk = towerSkinOf(type);
-  return (sk && ART_TOWER[sk + '_' + m.art]) ? (sk + '_' + m.art) : m.art;
+  return m.art;
 }
 /* ================= 行军路线系统：每张地图单独设计，从单路直线到三路蛇形 ================= */
 const GEO_ASPECT = 1.55;   // 归一化坐标换算成"设计像素"的纵横比（只用于算路程与法线）
@@ -4681,7 +4658,6 @@ function buildShell(){
     <div class="page" id="page_shop"></div>
     <div class="page" id="page_heroes"></div>
     <div class="page" id="page_herodetail"></div>
-    <div class="page" id="page_skillscreen"></div>
     <div class="page" id="page_bestiary"></div>
     <div class="page" id="page_maps"></div>
     <div class="page" id="page_hard"></div>
@@ -6004,7 +5980,6 @@ function towerDmgMul(type){
   let m = 1;
   if(techOf(type + '_d1')) m += 0.10;
   if(techOf(type + '_d2')) m += 0.15;
-  if(towerSkinOf(type)) m += TOWER_SKIN_BUFF;   // 皮肤微量加成
   return m;
 }
 function towerCdMul(type){ return (techOf(type + '_s1') ? 0.92 : 1) * (techOf(type + '_s2') ? 0.93 : 1); }
@@ -7915,129 +7890,7 @@ PAGES.heroes = function(){
 
 
 let HERO_DETAIL_ID=null;
-let SKILL_SCREEN_KIND='ult';   // 技能专精页当前选中的技能
 PAGES.herodetail=function(id){ if(id) HERO_DETAIL_ID=id; renderTop('英雄详情', true); renderHeroDetail(HERO_DETAIL_ID); };
-
-/* ---------- 技能专精（独立页面）：从英雄详情页进入 ---------- */
-function skillUltiMul(lv){
-  let m = 1 + 0.055*(lv-1);
-  if(lv>=3) m *= 1.08;
-  if(lv>=10) m *= 1.15;
-  return m;
-}
-function skillBaseDmg(h){
-  const L = (h.levels && h.levels[0]) || {};
-  const p = skillPlan(h, L);
-  return p.pct || p.dps || p.dmgPct || p.hpPct || 150;
-}
-/* 数值对比行：[label, 当前值, 满级值]；控制/易伤等不随等级变化的字段两列相同 */
-function skillStatRows(h, kind, lv){
-  const rows=[];
-  if(kind==='ult'){
-    const base = skillBaseDmg(h);
-    const cur = Math.round(base*skillUltiMul(lv));
-    const max = Math.round(base*skillUltiMul(SKILL_LV_MAX));
-    rows.push(['伤害倍率', cur+'%', max+'%']);
-    const L = (h.levels && h.levels[0]) || {};
-    const p = skillPlan(h, L);
-    const ctrl = p.freeze? `冻结 ${p.freeze}s` : (p.root? `定身 ${p.root}s` : (p.stunLast? `定住 ${p.stunLast}s` : (p.knock? '击退 + 减速' : (p.n? `控制 ${p.n} 名敌人` : '—'))));
-    rows.push(['控制效果', ctrl, ctrl]);
-    rows.push(['脆弱（易伤）', p.vuln? p.vuln+'%' : '—', p.vuln? p.vuln+'%' : '—']);
-    const dur = p.sec||p.vulnDur||p.dur||0;
-    rows.push(['持续时间', dur? dur+'s' : '—', dur? dur+'s' : '—']);
-  } else if(kind==='passive'){
-    const atk = lv => Math.round((lv-1)*0.6 + (lv>=3?2:0) + (lv>=6?6:0) + (lv>=10?4:0));
-    rows.push(['攻击加成', '+'+atk(lv)+'%', '+'+atk(SKILL_LV_MAX)+'%']);
-    rows.push(['答对回蓝', lv>=2? '+3' : '—', '+3']);
-    rows.push(['默契护连对', lv>=4? '2 次/局' : '—', '2 次/局']);
-    rows.push(['冷却缩减', lv>=8? '15%' : '—', '15%']);
-  } else if(kind==='entry'){
-    const t = ENTRY_TIER[rarityTier(h)]; const m = 1+0.06*(lv-1);
-    rows.push(['全队攻击加成', '+'+Math.round(t.atkPct*m)+'%', '+'+Math.round(t.atkPct*(1+0.06*(SKILL_LV_MAX-1)))+'%']);
-    rows.push(['开局能量', Math.round(t.mana*m), Math.round(t.mana*(1+0.06*(SKILL_LV_MAX-1)))]);
-  } else {
-    const t = LINK_TIER[rarityTier(h)]; const m = 1+0.06*(lv-1);
-    rows.push(['助战打击倍率', Math.round(t.pct*m)+'%', Math.round(t.pct*(1+0.06*(SKILL_LV_MAX-1)))+'%']);
-    rows.push(['助战回蓝', t.mana? Math.round(t.mana*m) : '—', t.mana? Math.round(t.mana*(1+0.06*(SKILL_LV_MAX-1))) : '—']);
-  }
-  const cost = lv<SKILL_LV_MAX ? skillUpCost(kind,lv) : 0;
-  rows.push(['技能消耗（碎片）', cost? cost+' 片' : '已满级', cost? cost+' 片' : '已满级']);
-  return rows;
-}
-function skillDescOf(h, kind){
-  if(kind==='ult') return skillEffectText(h);
-  if(kind==='entry') return entryDescOf(h);
-  if(kind==='link') return linkDescOf(h);
-  return (h.desc && h.desc[2]) || '被动技能：按等级强化英雄攻击与战斗续航，质变节点在 Lv.2 / 4 / 6 / 8。';
-}
-function renderSkillScreen(id){
-  const h = HERO_MAP[id];
-  if(!h){ go('heroes'); return; }
-  prefetchHeroArt(h);
-  const skl = skillLvOf(id);
-  const KINDS=['entry','passive','ult','link'];
-  if(!KINDS.includes(SKILL_SCREEN_KIND)) SKILL_SCREEN_KIND='ult';
-  const cur = skl[SKILL_SCREEN_KIND];
-  const cost = cur<SKILL_LV_MAX ? skillUpCost(SKILL_SCREEN_KIND, cur) : 0;
-  const nodes = SKILL_NODES[SKILL_SCREEN_KIND].map(nd=>{
-    const on = cur>=nd.lv;
-    return `<div style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px dashed rgba(255,255,255,.12)">
-      <div style="width:32px;flex:none;font-size:11px;font-weight:800;text-align:center;border-radius:6px;padding:2px 0;background:${on?'#f6c453':'rgba(255,255,255,.14)'};color:${on?'#5a431a':'#c9b996'}">Lv.${nd.lv}</div>
-      <div class="small" style="flex:1;min-width:0;line-height:1.45;color:${on?'#f3ead9':'#a99a7d'}">${nd.evolve?`<b style="color:#ffb86b">质变</b> · `:''}${nd.text}${on?' ✅':''}</div>
-    </div>`;
-  }).join('');
-  const statRows = skillStatRows(h, SKILL_SCREEN_KIND, cur).map(([label, c, x])=>`
-    <div class="ss-row">
-      <span class="ss-label">${label}</span>
-      <span class="ss-val">${c}</span>
-      <span class="ss-val">${x}</span>
-    </div>`).join('');
-  const listBtn = KINDS.map(k=>{
-    const lv = skl[k]; const on = k===SKILL_SCREEN_KIND;
-    return `<button class="ss-tab ${on?'on':''}" data-sstab="${k}">
-      <span class="ss-tab-name">${SKILL_KIND_LABEL[k]}</span>
-      <span class="ss-tab-lv">Lv.${lv}/${SKILL_LV_MAX}</span>
-    </button>`;
-  }).join('');
-  const pg = document.getElementById('page_skillscreen');
-  if(!pg) return;
-  pg.innerHTML = `
-  <div class="ss-wrap">
-    <div class="ss-head">
-      ${heroArtSrc(h)?`<img class="ss-head-art" src="${heroArtSrc(h)}" alt="${h.name}">`:''}
-      <div class="ss-head-id">
-        <h2>${h.name} <span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>${h.limited?' <span class="tag">限定</span>':''}</h2>
-        <div class="hd-line">${elemTagsHtml(h,'ets')} · 碎片 <b>${shardOf(id)}</b></div>
-      </div>
-    </div>
-    <div class="ss-body">
-      <div class="ss-list">${listBtn}</div>
-      <div class="ss-detail">
-        <div class="ss-detail-head">
-          <div>
-            <div class="ss-detail-title">${SKILL_KIND_LABEL[SKILL_SCREEN_KIND]} <span class="upstage">Lv.${cur}/${SKILL_LV_MAX}</span></div>
-            <div class="small" style="margin-top:6px;color:#d8c8a8">${skillDescOf(h, SKILL_SCREEN_KIND)}</div>
-          </div>
-        </div>
-        <div class="ss-cmp">
-          <div class="ss-cmp-head"><span></span><span>当前 Lv.${cur}</span><span>专精后 Lv.${SKILL_LV_MAX}</span></div>
-          ${statRows}
-        </div>
-        <div class="ss-nodes">
-          <div class="small" style="font-weight:800;color:#e7d8ba;margin-bottom:4px">节点成长（质变 Lv.2 / 4 / 6 / 9）</div>
-          ${nodes}
-        </div>
-        ${cur<SKILL_LV_MAX
-          ?`<button class="btn orange mt8" style="width:100%" data-ssup="${id}" ${shardOf(id)<cost?'disabled':''}>升到 Lv.${cur+1} · 碎片 ${cost}</button>`
-          :`<div class="updone">${SKILL_KIND_LABEL[SKILL_SCREEN_KIND]}已满级</div>`}
-      </div>
-    </div>
-  </div>`;
-  pg.querySelectorAll('[data-sstab]').forEach(b=>b.onclick=()=>{ SKILL_SCREEN_KIND=b.dataset.sstab; renderSkillScreen(id); });
-  const up = pg.querySelector('[data-ssup]');
-  if(up) up.onclick=()=>{ if(skillUp(id, SKILL_SCREEN_KIND)) renderSkillScreen(id); };
-}
-PAGES.skillscreen=function(id){ if(id) HERO_DETAIL_ID=id; renderTop('技能加点', true); renderSkillScreen(HERO_DETAIL_ID); };
 
 function renderHeroDetail(id){
   const h = HERO_MAP[id];
@@ -11155,10 +11008,6 @@ function renderSkillBtns(){
     </button>`;
   }).join('');
   box.querySelectorAll('[data-skill]').forEach(b=>b.onclick=()=>castSkill(b.dataset.skill));
-}
-function manaCostOf(h){
-  const cost = h.levels?.[0]?.cost||0;
-  return Math.max(0, Math.min(120, Math.round(cost)));
 }
 function castSkill(id){
   const h = HERO_MAP[id]; if(!h || !B.team.some(x=>x.id===id)) return;
@@ -15942,7 +15791,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '21';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '22';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16333,7 +16182,7 @@ window.RES_VER = '21';   // 资源版本指纹：发版递增，强制破旧缓�
       }catch(e){}
 
       /* 5) 编队兜底 */
-      if(!Array.isArray(D.team) || !D.team.length) D.team = ids.slice(0,3);
+      if(!Array.isArray(D.team) || !D.team.length) D.team = ids.slice(0,TEAM_MAX);
 
       /* 6) 局内金币（造塔测试） */
       if(typeof B!=='undefined' && B && typeof B.gold==='number' && B.gold < 5000) B.gold = 99999;

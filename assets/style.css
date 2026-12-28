@@ -1032,33 +1032,6 @@ input:focus,select:focus{border-color:var(--green)}
   .hd-id{width:100%}
   .hd-main{display:flex;flex-direction:column;gap:10px}
 }
-/* 技能专精独立页 */
-.ss-wrap{display:flex;flex-direction:column;gap:10px}
-.ss-head{display:flex;gap:12px;align-items:center;background:#FFFDF8;border:2px solid #fff;border-radius:18px;padding:12px;box-shadow:0 6px 14px rgba(120,95,60,.12)}
-.ss-head-art{width:64px;height:76px;border-radius:12px;object-fit:cover;flex:none}
-.ss-head-id{flex:1;min-width:0}
-.ss-head-id h2{font-size:17px;margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.ss-body{display:flex;flex-direction:column;gap:10px}
-.ss-list{display:flex;flex-direction:column;gap:10px}
-.ss-tab{display:flex;justify-content:space-between;align-items:center;background:#FFFDF8;border:2px solid #fff;border-radius:16px;padding:12px 14px;box-shadow:0 6px 14px rgba(120,95,60,.12);cursor:pointer;font:inherit}
-.ss-tab.on{border-color:#E0A33C;background:#FFF6E6;box-shadow:0 0 0 2px #FFF3D6}
-.ss-tab-name{font-size:14px;font-weight:800;color:#5a4326}
-.ss-tab-lv{font-size:12px;font-weight:800;color:#c07a1e}
-.ss-detail{background:#3b332a;color:#f3ead9;border-radius:18px;padding:14px;box-shadow:0 8px 18px rgba(80,60,30,.25)}
-.ss-detail-title{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
-.ss-cmp{margin-top:12px;border:1px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden}
-.ss-cmp-head,.ss-row{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;padding:8px 12px;font-size:12.5px}
-.ss-cmp-head{color:#c9b996;font-weight:800;border-bottom:1px solid rgba(255,255,255,.12)}
-.ss-row{border-top:1px dashed rgba(255,255,255,.1)}
-.ss-label{color:#d8c8a8}
-.ss-val{font-weight:800;color:#fff;text-align:right}
-.ss-nodes{margin-top:12px;background:rgba(255,255,255,.06);border-radius:14px;padding:10px 12px}
-.ss-nodes .small{color:#e7d8ba}
-@media(min-width:900px){
-  .ss-body{flex-direction:row;align-items:start}
-  .ss-list{width:220px;flex:none}
-  .ss-detail{flex:1}
-}
 /* 攻略排行：英雄强度榜 / 主流强队榜 */
 #page_tier.active{display:flex;flex-direction:column;align-items:center}
 #page_tier .gw-wrap{width:100%;max-width:640px}
