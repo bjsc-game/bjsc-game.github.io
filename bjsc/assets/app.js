@@ -748,7 +748,7 @@ function skillCinematic(h, label){
     <div class="skx-box">
       <div class="skx-rar">${rar}${h.limited?' · 限定':''}</div>
       <div class="skx-name">${chars}</div>
-      <div class="skx-hero">${h.name} · 技能 Lv.${heroSkillLv(h)}</div>
+      <div class="skx-hero">${h.name}</div>
       <div class="skx-bar"><i></i></div>
     </div>
     <div class="skx-burst b1"></div><div class="skx-burst b2"></div><div class="skx-burst b3"></div>
@@ -3835,9 +3835,17 @@ function showPage(page, ...args){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   const el = document.getElementById('page_'+page);
   if(el) el.classList.add('active');
+  syncResbar(page);
   (PAGES[page]||(()=>{}))(...args);
   if(typeof closeGuide==='function' && document.getElementById('guideLayer')) closeGuide(true);
   if(typeof petFloatRender==='function') petFloatRender();
+}
+/* 顶部资源条仅在首页 / 商城 / 家园显示，其余页面整条隐藏 */
+const RESBAR_PAGES = new Set(['home','shop','hs']);
+function syncResbar(page){
+  const rb = document.getElementById('resbar');
+  if(!rb) return;
+  rb.style.display = RESBAR_PAGES.has(page) ? '' : 'none';
 }
 function go(page, ...args){
   const prev=NAV_CURRENT;
@@ -5913,8 +5921,17 @@ function itemIc(id, emoji, cls){
   return src ? `<img class="${cls||'ic16'}" src="${src}" alt="">` : (emoji||'');
 }
 function _activePageEl(){ return document.querySelector('.page.active'); }
-function savePageScroll(){ const pg=_activePageEl(); return pg?pg.scrollTop:0; }
-function restorePageScroll(y){ if(y==null) return; requestAnimationFrame(()=>{ const pg=_activePageEl(); if(pg) pg.scrollTop=y; }); }
+/* 横屏部分页面（如商城）.page 自身 overflow:hidden，真实滚动容器是内部 .shop-main；
+   取可纵向滚动的最内层元素，避免 scrollTop 恒 0 导致重渲染后弹回顶部（规则13）。 */
+function _scrollEl(){
+  const pg = document.querySelector('.page.active');
+  if(!pg) return null;
+  const inner = pg.querySelector('.shop-main');
+  if(inner && /auto|scroll/.test(getComputedStyle(inner).overflowY)) return inner;
+  return pg;
+}
+function savePageScroll(){ const el=_scrollEl(); return el?el.scrollTop:0; }
+function restorePageScroll(y){ if(y==null) return; requestAnimationFrame(()=>{ const el=_scrollEl(); if(el) el.scrollTop=y; }); }
 function renderRes(){
 
 
@@ -7578,7 +7595,7 @@ function showRates(pool){
 }
 
 /* ---------- 页面：英雄图鉴 ---------- */
-let HF = {sort:'default', rar:'all', elem:'all'};
+let HF = {sort:'default', rar:'all', elem:'all', query:''};
 let HERO_CODEX_VIEW=false;   // true：收藏馆内只读英雄图鉴（仅立绘/名/稀有度）；false：后勤整备英雄页（筛选+详情养成）
 const RAR_ORDER={UR:4,SSR:3,SR:2,R:1};
 /* 未解锁英雄：只做浏览（立绘 / 档位 / 属性 / 技能说明），不开放任何养成操作 */
@@ -7622,14 +7639,17 @@ PAGES.heroes = function(){
   renderTop('英雄', true);
   const owned = new Set(D.heroes);
   let list = HEROES.slice();
+  if(HF.query){ const q=HF.query.trim().toLowerCase(); if(q) list=list.filter(h=>h.name.toLowerCase().includes(q)); }
   if(HF.rar!=='all') list = list.filter(h=>RARITY_OF(h)===HF.rar);
   if(HF.elem!=='all') list = list.filter(h=>elemListOf(h).includes(HF.elem));
-  if(HF.sort==='rarity') list.sort((a,b)=>RAR_ORDER[RARITY_OF(b)]-RAR_ORDER[RARITY_OF(a)] || a.name.localeCompare(b.name,'zh'));
-  else if(HF.sort==='atk') list.sort((a,b)=>b.baseAtk-a.baseAtk);
-  else list.sort((a,b)=>(owned.has(b.id)?1:0)-(owned.has(a.id)?1:0) || RAR_ORDER[RARITY_OF(b)]-RAR_ORDER[RARITY_OF(a)]);
+  const ownedRank=(a,b)=>(owned.has(b.id)?1:0)-(owned.has(a.id)?1:0);
+  if(HF.sort==='rarity') list.sort((a,b)=>ownedRank(a,b) || RAR_ORDER[RARITY_OF(b)]-RAR_ORDER[RARITY_OF(a)] || a.name.localeCompare(b.name,'zh'));
+  else if(HF.sort==='atk') list.sort((a,b)=>ownedRank(a,b) || b.baseAtk-a.baseAtk);
+  else list.sort((a,b)=>ownedRank(a,b) || RAR_ORDER[RARITY_OF(b)]-RAR_ORDER[RARITY_OF(a)]);
   const chip=(on,attr,val,txt)=>`<button class="fchip ${on?'on':''}" ${attr}="${val}">${txt}</button>`;
   document.getElementById('page_heroes').innerHTML = `
   <div class="filtercard">
+    <div class="fline"><span class="flabel">搜索</span><input id="hf-query" class="fsearch" type="text" placeholder="按英雄名搜索" value="${HF.query}"></div>
     <div class="fline"><span class="flabel">排序</span><div class="fchips">
       ${chip(HF.sort==='default','data-sort','default','默认')}
       ${chip(HF.sort==='rarity','data-sort','rarity','档位')}
@@ -7654,14 +7674,14 @@ PAGES.heroes = function(){
   ${list.map(h=>{
     const has = owned.has(h.id);
     const src = heroThumbSrc(h) || '';
-    const hlv = heroLvOf(h), skl = skillLvOf(h.id), sh = shardOf(h.id);
+    const hlv = heroLvOf(h), sh = shardOf(h.id);
     return `<div class="hcard ${has?'':'lock'} ${RARITY_OF(h)}" data-hid="${h.id}">
       ${src?`<img src="${src}" alt="${h.name}">`:`<div class="hph">❓</div>`}
       ${h.limited?'<span class="htag">限定</span>':''}
       <div class="hinfo">
         <div class="hname">${h.name}</div>
         <div class="hrar"><span class="tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span><span class="elemchip">${elemTagsHtml(h,'ets')}</span></div>
-        <div class="hlv">${has?`Lv.${hlv} · 技能 Lv.${skl.ult}${sh?` · 碎片${sh}`:''}`:'未获得'}</div>
+        <div class="hlv">${has?`Lv.${hlv}${sh?` · 碎片${sh}`:''}`:'未获得'}</div>
       </div>
     </div>`;
   }).join('')}
@@ -7670,6 +7690,8 @@ PAGES.heroes = function(){
   document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{ HF.sort=b.dataset.sort; PAGES.heroes(); });
   document.querySelectorAll('[data-rar]').forEach(b=>b.onclick=()=>{ HF.rar=b.dataset.rar; PAGES.heroes(); });
   document.querySelectorAll('[data-elem]').forEach(b=>b.onclick=()=>{ HF.elem=b.dataset.elem; PAGES.heroes(); });
+  const qb=document.getElementById('hf-query');
+  if(qb){ qb.value=HF.query; qb.oninput=()=>{ HF.query=qb.value; const pos=qb.selectionStart; PAGES.heroes(); const nb=document.getElementById('hf-query'); if(nb){ nb.focus(); nb.setSelectionRange(pos,pos); } }; }
   document.querySelectorAll('[data-hid]').forEach(el=>el.onclick=()=>{
     const h = HERO_MAP[el.dataset.hid];
     if(!D.heroes.includes(h.id)){ showHeroPreview(h); return; }
@@ -8116,7 +8138,6 @@ PAGES.bag = function(){
       ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${(it.name||'').slice(0,1)}</div>`}
       <div class="matname">${it.name}</div>
       <div class="matnum">×${matHave(k)}</div>
-      <div class="matuse">${it.desc}</div>
       ${k==='tea'?`<button class="btn orange sm" style="width:100%;margin-top:6px" data-teause="1">喝一杯 · 体力 +${TEA_HEAL}</button>`:''}
     </div>`;};
   document.getElementById('page_bag').innerHTML = `
@@ -8129,8 +8150,7 @@ PAGES.bag = function(){
     ${(D.shardTickets||0)>0?`<button class="matcard pickcard" data-useShard="1"><img class="maticon" src="${ART_ITEM['21']}" alt=""><div class="matname">自选英雄碎片</div><div class="matnum">×${D.shardTickets}</div><div class="matuse">点这里选一位英雄，得碎片 ×1</div></button>`:''}
   </div>`:''}
   <div class="secttitle">道具</div>
-  <div class="matgrid">${itemKeys.map(cell).join('')}</div>
-  <p class="small mt8">去英雄图鉴，点你有的英雄就能突破、升技能。</p>`;
+  <div class="matgrid">${itemKeys.map(cell).join('')}</div>`;
   const tu=document.querySelector('#page_bag [data-teause]');
   if(tu) tu.onclick=()=>teaUse();
   document.querySelectorAll('#page_bag [data-usePick]').forEach(b=>b.onclick=()=>openSettlePick(true, b.getAttribute('data-usePick')));
@@ -15436,7 +15456,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '64';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '65';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
