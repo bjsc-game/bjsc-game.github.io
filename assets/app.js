@@ -10467,13 +10467,9 @@ function renderBattleShell(){
 
 function renderBuildbar(){
   const bar = document.getElementById('buildbar'); if(!bar || !B) return;
-  const total = B.slots.length, built = B.slots.filter(s=>s.tower).length, rub = B.slots.filter(s=>s.rubble).length;
-  const avgLv = built ? (B.towers.reduce((a,t)=>a+t.level,0)/built).toFixed(1) : '0';
   bar.innerHTML = `<div style="font-size:12px;color:#5a4a36;line-height:1.5;text-align:center">
-    🗺 ${B.map.name} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🏗 路旁塔位 <b>${built}/${total}</b>　平均等级 ${avgLv}${rub?`　<span style="color:#b4523a">废墟 ${rub}</span>`:''}<br>
-    <span style="font-size:11px;opacity:.75">点空石台建造 · 点塔升级或回收 · 塔会被敌人拆掉</span></div>`;
+    🗺 ${B.map.name} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.slots.filter(s=>s.tower).length}/${B.slots.length}</div>`;
 }
-const TOWER_KEYS = ['arrow','cannon','rune','hero'];
 /* 英雄属性 → 驻守战斗形态（普攻分派：群攻/减速/速射/阻拦） */
 function elemTowerType(elem){
   switch(elem){
@@ -10750,51 +10746,20 @@ function renderTowerPanel(){
   const box = document.getElementById('towerPanel'); if(!box) return;
   const t = B.selectedTower;
   if(t && !B.towers.includes(t)) B.selectedTower = null;
-  const sel = B.selectedTower, slot = B.selectedSlot;
-  // 空槽位 / 废墟：选择塔种
-  if(!sel && slot && !slot.tower){
-    box.style.display='block';
-    box.innerHTML = `
-      <div class="tp-head"><b>${slot.rubble?'废墟 · 可重建':'空槽位'}</b><span class="tp-lv">第${slot.lane+1}路</span><button class="tp-x" data-tpclose="1">×</button></div>
-      <div class="tp-meta">建在路旁，不挡行军${slot.rubble?` · 重建 ${Math.round(REBUILD_RATE*100)}% 价`:''}</div>
-      <div class="tp-build">${TOWER_KEYS.map(k=>{
-        const c = Math.round(TOWER_COSTS[k].build*(slot.rubble?REBUILD_RATE:1));
-        return `<button class="bcell" data-tpbuild="${k}" ${B.gold<c?'disabled':''}>
-          <img src="${ART_TOWER[towerArtKey(k)]}" alt=""><b>${TOWER_META[k].name}</b><span>${c}💰</span><i class="bdesc">${TOWER_META[k].desc}</i></button>`;
-      }).join('')}</div>`;
-    box.querySelector('[data-tpclose]').onclick = ()=>{ B.selectedSlot=null; renderTowerPanel(); };
-    box.querySelectorAll('[data-tpbuild]').forEach(b=>b.onclick=()=>buildTower(slot, b.dataset.tpbuild));
-    return;
-  }
+  const sel = B.selectedTower;
+  // 空槽位不再弹出手动建造面板（塔经营玩法已下线，英雄开局自动驻守）
   if(!sel){ box.style.display='none'; box.innerHTML=''; return; }
-  const meta = TOWER_META[sel.type];
-  const refund = Math.round((sel.invested||0)*0.7);
-  const T = {arrow:2.2, cannon:2.2, rune:2.6, hero:2.2}[sel.type];
-  const capLv = towerMaxLv(sel.type);
-  const upCost = sel.level<capLv ? TOWER_COSTS[sel.type]['up'+sel.level] : null;
-  const hpPct = Math.max(0, Math.min(100, sel.hp/sel.maxHp*100));
   const _h = sel.heroId ? HERO_MAP[sel.heroId] : null;
-  const _title = _h ? _h.name : meta.name;
-  const _elem = _h ? _h.element : meta.element;
+  const _meta = TOWER_META[sel.type] || TOWER_META.arrow;
+  const _title = _h ? _h.name : _meta.name;
+  const _elem = _h ? _h.element : _meta.element;
+  const hpPct = Math.max(0, Math.min(100, sel.hp/sel.maxHp*100));
   box.style.display='block';
   box.innerHTML = `
-    <div class="tp-head"><b>${_title}</b><span class="tp-lv">${sel.level>=TOWER_MAX_LV?'MAX':'Lv.'+sel.level}</span><button class="tp-x" data-tpclose="1">×</button></div>
-    <div class="tp-meta">${ELEM_NAME[_elem]||ELEM_NAME[meta.element]}伤害 · 间隔 ${T}s · 第${sel.lane+1}路</div>
-    <div class="tp-hp"><div class="tp-hpbar"><i class="${hpPct<40?'low':''}" style="width:${hpPct}%"></i></div><span>${Math.ceil(sel.hp)}/${sel.maxHp}</span></div>
-    <button class="tp-up" data-tpup="1" ${upCost&&B.gold>=upCost?'':'disabled'}>${upCost?`升级 → ${['','','专精 I','专精 II','专精 III'][sel.level+1]} · ${upCost}💰`:'已满级'}</button>
-    <button class="tp-sell" data-tpsell="1">回收 +${refund}💰</button>`;
+    <div class="tp-head"><b>${_title}</b><span class="tp-lv">第${sel.lane+1}路</span><button class="tp-x" data-tpclose="1">×</button></div>
+    <div class="tp-meta">${ELEM_NAME[_elem]||ELEM_NAME[_meta.element]}驻守 · 第${sel.lane+1}路</div>
+    <div class="tp-hp"><div class="tp-hpbar"><i class="${hpPct<40?'low':''}" style="width:${hpPct}%"></i></div><span>${Math.ceil(sel.hp)}/${sel.maxHp}</span></div>`;
   box.querySelector('[data-tpclose]').onclick = ()=>{ B.selectedTower=null; renderTowerPanel(); };
-  const upBtn = box.querySelector('[data-tpup]');
-  if(upBtn) upBtn.onclick = ()=>upgradeTower(sel);
-  box.querySelector('[data-tpsell]').onclick = ()=>{
-    const back = Math.round((sel.invested||0)*0.7);
-    B.gold += back; B.goldGain += back;
-    sel.slot.tower = null; sel.slot.rubble = false;
-    B.towers = B.towers.filter(x=>x!==sel);
-    B.selectedTower = null;
-    renderTowerPanel(); renderBuildbar(); renderRes();
-    toast(`已回收${_title}，返还 ${back} 金币`);
-  };
 }
 function renderSkillBtns(){
   const box = document.getElementById('skillBtns'); if(!box) return;
@@ -12872,7 +12837,6 @@ document.addEventListener('touchend', e=>{
 function onCanvasClick(e){
   const rect = e.target.getBoundingClientRect();
   const x = (e.clientX-rect.left)/rect.width, y = (e.clientY-rect.top)/rect.height;
-  // 先点已建的塔
   let hit = null;
   B.slots.forEach(sl=>{
     if(!sl.tower) return;
@@ -12881,36 +12845,8 @@ function onCanvasClick(e){
   if(hit){
     B.selectedTower = hit.tower; B.selectedSlot = null; renderTowerPanel(); return;
   }
-  // 再点空槽位 / 废墟
-  let free = null;
-  B.slots.forEach(sl=>{
-    if(sl.tower) return;
-    if(Math.hypot(x-sl.x, (y-sl.y)*1.7) < 0.075) free = sl;
-  });
-  B.selectedTower = null; B.selectedSlot = free;
-  renderTowerPanel();
-}
-function towerPos(t){ return {x:t.slot.x, y:t.slot.y}; }
-
-function onCanvasClick(e){
-  const rect = e.target.getBoundingClientRect();
-  const x = (e.clientX-rect.left)/rect.width, y = (e.clientY-rect.top)/rect.height;
-  // 先点已建的塔
-  let hit = null;
-  B.slots.forEach(sl=>{
-    if(!sl.tower) return;
-    if(Math.hypot(x-sl.x, (y-sl.y)*1.35) < 0.10) hit = sl;
-  });
-  if(hit){
-    B.selectedTower = hit.tower; B.selectedSlot = null; renderTowerPanel(); return;
-  }
-  // 再点空槽位 / 废墟
-  let free = null;
-  B.slots.forEach(sl=>{
-    if(sl.tower) return;
-    if(Math.hypot(x-sl.x, (y-sl.y)*1.7) < 0.075) free = sl;
-  });
-  B.selectedTower = null; B.selectedSlot = free;
+  // 空槽位不选中（手动建造已下线）
+  B.selectedTower = null; B.selectedSlot = null;
   renderTowerPanel();
 }
 function towerPos(t){ return {x:t.slot.x, y:t.slot.y}; }
@@ -15592,7 +15528,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '28';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '29';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
