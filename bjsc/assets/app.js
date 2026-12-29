@@ -10215,7 +10215,7 @@ function killMonster(m){
       else ks.normal = (ks.normal||0) + 1;
     }catch(e){}
   }
-  const gold = Math.round((m.elite ? GOLD_PER_KILL.elite : GOLD_PER_KILL.normal) * (B.killGoldMul||1));
+  const gold = Math.round((m.elite ? GOLD_PER_KILL.elite : GOLD_PER_KILL.normal) * (B.killGoldMul||1) * (B.goldMul||1));
   addGold(gold);
   const KP = monsterPos(m);
   B.floats.push({text:`+${gold}💰`, absX:KP.x, absY:KP.y-0.045, life:0.8, color:'#e8a13c'});
@@ -10225,7 +10225,7 @@ function killMonster(m){
 
 function updateBattle(dt, now){
   B.time += dt;
-  addGold(ECO.costPerSec * dt/1000);   // 方舟式：费用随时间匀速回复，封顶
+  addGold(ECO.costPerSec * dt/1000 * (B.goldMul||1));   // 方舟式：费用随时间匀速回复，封顶；地图/词缀金币倍率生效
   syncCvSize();
   // 法力已移除：技能改为冷却制，不再有能量回复
   // 技能冷却
@@ -10665,7 +10665,7 @@ function updateBattle(dt, now){
   });
   // 波次结束判定
   if(B.waveSpawned >= B.waveTotal && B.monsters.filter(m=>m.alive).length===0){
-    addGold(32);
+    addGold(Math.round(32 * (B.goldMul||1)));
     if(B.wave < B.wavesPerLayer){ B.wave++; B.waveSpawned = 0; B.waveTotal = 0; B.rushUsedWave = null; }
     else { endBattle(true); return; }
   }
@@ -14057,7 +14057,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '104';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '105';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
