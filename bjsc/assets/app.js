@@ -339,9 +339,38 @@ function spendGold(n){
 /* ---------- 局内技能专精 6 档：每局刷新、不存档、金币升级消耗递增 ---------- */
 const SPEC_MAX = 6;
 const SPEC_GOLD = [8, 14, 22, 32, 44, 58];          // 从档1逐档升级到档2..6 的金币（方舟式局内强化量级）
-const SPEC_LEVEL_MAP = [0,0,1,1,2,2];                    // 6 档 → 现有 levels 三档参数映射（双档过渡）
+const SPEC_LEVEL_MAP = [0,0,1,1,2,2];                    // 旧三档锚点索引（保留兼容）
+/* 6 档在 levels 三档锚点间的连续位置：档1=L0、档2=L0.5、档3=L1、档4=L1.5、档5=L2、档6=L2 强化 */
+const SPEC_POS = [0, 0.5, 1, 1.5, 2, 2];
 function specLevelOf(spec){ return SPEC_LEVEL_MAP[Math.min(SPEC_MAX, Math.max(1, spec))-1] || 0; }
 function specUpgradeCost(spec){ if(spec>=SPEC_MAX) return null; return SPEC_GOLD[spec-1]; }
+/* 按专精档取技能参数：相邻 levels 线性插值，整数字段四舍五入；档6 基础参数沿用满锚点，差距由威力乘区与满档特效体现 */
+/* 数量/层数/心数/目标/排除数等计数字段：插值后取整并保底不低于锚点最大值；伤害/百分比/持续/DPS 类跟随锚点线性插值 */
+const SPEC_QTY_FIELD = /(_N$|N$|Count|Targets|Target|Exclude|Hearts|Heart|Barrier|Reroll|GainLayer|StoneN|MarkN|Feather|Stamp|Word|Lamp|Ghost|Bubble|Hint|FullAt|Summon|CheerMax|WineMax|LayerMax|EchoNeed|EmberMax|ExtendMax|FrameMax|ChargeMax|FulcrumMax|HealWave|ShieldLayer|Freeze|Heal$|Targets$)/i;
+function levelAt(h, spec){
+  const L = h && h.levels || [];
+  if(L.length===0) return {};
+  if(L.length===1) return Object.assign({}, L[0]);
+  const sp = Math.min(SPEC_MAX, Math.max(1, spec||1));
+  const p = SPEC_POS[sp-1];
+  const a = Math.min(L.length-1, Math.floor(p));
+  const b = Math.min(L.length-1, Math.ceil(p));
+  const La = L[a]||{}, Lb = L[b]||{};
+  const t = b>a ? p-a : 0;
+  const out = {};
+  for(const k of new Set([...Object.keys(La), ...Object.keys(Lb)])){
+    const va = La[k], vb = Lb[k];
+    if(typeof va==="string" || typeof vb==="string"){ out[k] = vb!=null?vb:va; continue; }
+    const val = t===0 ? va : (vb*t + va*(1-t));
+    if(SPEC_QTY_FIELD.test(k)){
+      const hi = Math.max(...L.map(x=>Number.isFinite(x[k])?x[k]:-Infinity));
+      out[k] = Math.max(Math.round(hi), Math.round(val));
+    } else {
+      out[k] = Math.round(val*100)/100;
+    }
+  }
+  return out;
+}
 const LV_BREAK_AT=[20,40,60,80];       // 每 20 级一次突破
 // 突破结晶归并到三类现有材料（火炎/梦魇→情感；机械/天穹/雷电→理性；水冰/自然→记忆）
 const CRY_KEY={fire:'cryE',dream:'cryE',life:'cryE',art:'cryE',logic:'cryR',mech:'cryR',order:'cryR',space:'cryR',heaven:'cryR',lightning:'cryR',water:'cryM',nature:'cryM',star:'cryM',emotion:'cryE',reason:'cryR',memory:'cryM'};
@@ -911,10 +940,10 @@ const HERO_ROLE = {
     range: "mid"
   },
   king: {
-    role: "tank",
-    slot: "ground",
-    deploy: "melee",
-    range: "near"
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
   },
   mermaid: {
     role: "mage",
@@ -929,10 +958,10 @@ const HERO_ROLE = {
     range: "mid"
   },
   dragon: {
-    role: "warrior",
-    slot: "ground",
-    deploy: "melee",
-    range: "near"
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
   },
   bomber: {
     role: "mage",
@@ -1145,10 +1174,10 @@ const HERO_ROLE = {
     range: "far"
   },
   pile: {
-    role: "tank",
-    slot: "ground",
-    deploy: "melee",
-    range: "near"
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
   },
   ranger: {
     role: "shooter",
@@ -1163,9 +1192,9 @@ const HERO_ROLE = {
     range: "mid"
   },
   bulwark: {
-    role: "tank",
+    role: "mage",
     slot: "ground",
-    deploy: "melee",
+    deploy: "ranged",
     range: "far"
   },
   liangtian: {
@@ -1337,10 +1366,10 @@ const HERO_ROLE = {
     range: "far"
   },
   muheng: {
-    role: "tank",
-    slot: "ground",
-    deploy: "melee",
-    range: "near"
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
   },
   bopu: {
     role: "mage",
@@ -1355,10 +1384,10 @@ const HERO_ROLE = {
     range: "far"
   },
   kezishi: {
-    role: "tank",
-    slot: "ground",
-    deploy: "melee",
-    range: "near"
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
   },
   moyaoshi: {
     role: "mage",
@@ -1367,10 +1396,10 @@ const HERO_ROLE = {
     range: "far"
   },
   penjingshi: {
-    role: "tank",
-    slot: "ground",
-    deploy: "melee",
-    range: "near"
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
   },
   tingzhuzhe: {
     role: "support",
@@ -1409,7 +1438,7 @@ const HERO_ROLE = {
     range: "mid"
   },
   zhushenjiang: {
-    role: "warrior",
+    role: "support",
     slot: "ground",
     deploy: "melee",
     range: "near"
@@ -1445,7 +1474,7 @@ const HERO_ROLE = {
     range: "far"
   },
   starknight: {
-    role: "warrior",
+    role: "tank",
     slot: "ground",
     deploy: "melee",
     range: "near"
@@ -1499,10 +1528,10 @@ const HERO_ROLE = {
     range: "far"
   },
   binder: {
-    role: "warrior",
-    slot: "ground",
-    deploy: "melee",
-    range: "near"
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
   },
   ruibao: {
     role: "support",
@@ -1511,10 +1540,10 @@ const HERO_ROLE = {
     range: "mid"
   },
   longjun: {
-    role: "tank",
-    slot: "ground",
-    deploy: "melee",
-    range: "near"
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
   },
   jiutail: {
     role: "mage",
@@ -1525,7 +1554,7 @@ const HERO_ROLE = {
   leiming: {
     role: "shooter",
     slot: "ground",
-    deploy: "melee",
+    deploy: "ranged",
     range: "farx"
   },
   canglong: {
@@ -9212,7 +9241,7 @@ function castSkill(id){
   let SK = skillPowerMul(h);   // 决战技等级 × 节点加成
   let c6 = 0;
   if(_slv>=5 && (B.combo||0)>=3){ SK *= 1.6; c6 = 1; }   // 专精 5 档：连对满 3 时爆发
-  const L = (h.levels && h.levels[specLevelOf(_slv)]) || h.levels?.[0] || {};
+  const L = levelAt(h, _slv);
   const plan = skillPlan(h, L);
   if(_slv>=6){          // 专精满档：范围与持续拉大，命中定身
     if(plan.sec) plan.sec = plan.sec*1.2;
@@ -9664,7 +9693,7 @@ function runSkill(h, L, SK, plan){
     /* ===== 新角色专属执行器 ===== */
     case 'towerform': {
       const towers = B.towers.slice();
-      if(!towers.length){ tag = '无塔可改'; break; }
+      if(!towers.length){ tag = '无可改造单位'; break; }
       let t = (B.selectedTower && towers.includes(B.selectedTower)) ? B.selectedTower
               : towers.slice().sort((a,b)=>(b.hp||0)-(a.hp||0))[0];
       const live0 = aliveList();
@@ -9897,7 +9926,7 @@ const STACK_META = {
   libai:{k:'wine', maxKey:'lbWineMax', every:1, max:12, name:'酒意'},
   huayin:{k:'cheer', maxKey:'hyCheerMax', every:1, max:6, name:'应援'},
 };
-function stackLv(h){ const sp=heroSkillLv(h); return h.levels[specLevelOf(sp)] || h.levels[0]; }
+function stackLv(h){ const sp=heroSkillLv(h); return levelAt(h, sp); }
 function stackMax(h){ const d=STACK_META[h.id]; if(!d) return 0; const L=stackLv(h); return L[d.maxKey] || d.max || 5; }
 function stackOf(h){ return (B.stacks && B.stacks[STACK_META[h.id].k]) || 0; }
 function gainAnswerStacks(){
@@ -11872,7 +11901,7 @@ function endBattle(win){
   modal(`<h2>${win?'守城成功':'城墙失守'}</h2>
   <div class="card mt8 small">
     <p>击杀敌人：${B.kills}</p><p>答对 ${B.correct} 题 / 答错 ${B.wrong} 题 · 最高连对 ×${B.bestCombo||0}</p>
-    <p>催战次数：${B.rushed||0}${B.towerLost?` · 被攻陷塔 ${B.towerLost}`:''}</p>
+    <p>催战次数：${B.rushed||0}${B.towerLost?` · 驻守单位被击破 ${B.towerLost}`:''}</p>
     <p>本局战斗金币：${B.goldGain}（局内用，不带走）</p><p>获得 ${itemIc('02','💎')}点券：+${gemReward} <span style="color:#8b8069">（${gemNote}）</span> · 经验：${B.expGain + (win?30:10)}</p>
     ${beerGain && isAdultMode()?`<p>抽卡券：${itemIc('09','🍺')}<b>啤酒 ×${beerGain}</b>（首通奖励）</p>`:''}
     ${minorGrant?`<p>🎁 通关赠卡：<b>${minorGrant.text}</b></p>`:''}
@@ -13903,7 +13932,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '89';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '90';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
