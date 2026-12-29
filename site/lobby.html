@@ -56,8 +56,11 @@ body{
   box-shadow:var(--shadow);transition:transform .12s,box-shadow .12s;
 }
 .game:active{transform:translateY(1px) scale(.994);box-shadow:0 6px 16px rgba(90,66,30,.16)}
-.game .thumb{position:relative;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#33451F,#232F18);overflow:hidden}
-.game .thumb img{width:100%;height:100%;object-fit:contain;display:block}
+.game .thumb{position:relative;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:linear-gradient(180deg, rgba(35,47,24,.38), rgba(35,47,24,.48)),
+    url("/bjsc/art/bg_land.webp") center/cover no-repeat;
+}
+.game .thumb img{width:86%;height:86%;object-fit:contain;display:block}
 .game .thumb .ver{
   position:absolute;right:10px;bottom:9px;font-size:11px;font-weight:800;color:#fff;
   background:rgba(0,0,0,.42);border-radius:8px;padding:2px 8px;backdrop-filter:blur(3px);
