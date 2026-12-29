@@ -1536,7 +1536,8 @@ function drawDarkness(ctx){
   /* 手电：近身一小圈 + 朝向前方的一束 */
   var lit = P.light && P.bat > 0;
   var px = P.x - cam.x, py = P.y - cam.y;
-  var R = lit ? 118 : 78;
+  var hideK = G.hiding ? 0.42 : 1;   /* 躲进去以后，能看见的那一小块也缩掉 */
+  var R = (lit ? 118 : 78) * hideK;
   var g = lx.createRadialGradient(px, py, 6, px, py, R);
   g.addColorStop(0, 'rgba(0,0,0,1)');
   g.addColorStop(0.6, 'rgba(0,0,0,.9)');
@@ -1545,7 +1546,7 @@ function drawDarkness(ctx){
   lx.beginPath(); lx.arc(px, py, R, 0, 6.3); lx.fill();
 
   if(lit){
-    var reach = 315, sp = 0.56;
+    var reach = 315 * hideK, sp = 0.56 * (G.hiding ? 0.62 : 1);
     var gc = lx.createRadialGradient(px, py, 24, px, py, reach);
     gc.addColorStop(0, 'rgba(0,0,0,.96)');
     gc.addColorStop(0.5, 'rgba(0,0,0,.80)');
