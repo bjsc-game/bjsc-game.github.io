@@ -5565,7 +5565,7 @@ function showGachaDetail(){
     box.classList.add('on');
     box.onclick = ()=>render();
     const gsb = box.querySelector('[data-gsv]');
-    if(gsb) gsb.onclick = (e)=>{ e.stopPropagation(); playSkillVideo(h.id); };
+    if(gsb) gsb.onclick = (e)=>{ e.stopPropagation(); playSkillVideo(h.id, {mode:'gacha'}); };
   };
   wrap.classList.add('done');
   if(queue.length) render();
@@ -5908,9 +5908,9 @@ function __svStyle(){
     '.svMask{position:fixed;inset:0;z-index:99999;background:#0a0708;display:flex;align-items:center;justify-content:center;padding:10px;animation:svIn .18s ease-out}',
     '@keyframes svIn{from{opacity:0}to{opacity:1}}',
     '.svBox{width:min(96vw,470px);max-height:97vh;display:flex;flex-direction:column;gap:8px;position:relative}',
-    '.svTop{display:flex;align-items:center;gap:10px;color:#f3ead9}',
+    '.svTop{position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:10px}',
     '.svTitle{flex:1;min-width:0;font-size:13.5px;line-height:1.4;color:#ffe6b8;font-weight:700}',
-    '.svX{width:34px;height:34px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#f3ead9;font-size:16px;line-height:1;cursor:pointer}',
+    '.svX{width:34px;height:34px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.45);color:#f3ead9;font-size:16px;line-height:1;cursor:pointer}',
     '.svX:active{background:rgba(255,255,255,.22)}',
     '.svStage{position:relative;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 18px 46px rgba(0,0,0,.55)}',
     '.svStage video{display:block;width:100%;max-height:78vh;object-fit:contain;background:#000}',
@@ -5930,8 +5930,9 @@ function __svStyle(){
     '.svMask.full .svStage{border-radius:0;box-shadow:none;flex:1;display:flex;min-height:0}',
     '.svMask.full .svStage video{width:100%;height:100%;max-height:100%;object-fit:contain}',
     '.svMask.full .svBigPlay{font-size:40px}',
-    '.sv-gacha .svBox{width:min(96vw,520px)}',
-    '.sv-gacha .svStage{box-shadow:0 0 0 2px rgba(255,214,120,.6),0 0 64px rgba(255,178,58,.55),0 22px 60px rgba(0,0,0,.65)}',
+    '.svMask.sv-detail .svBox, .svMask.sv-gacha .svBox{width:100%;max-height:100%;height:100%;gap:0}',
+    '.svMask.sv-detail .svStage, .svMask.sv-gacha .svStage{border-radius:0;box-shadow:none;flex:1;display:flex;min-height:0}',
+    '.svMask.sv-detail .svStage video, .svMask.sv-gacha .svStage video{width:100%;height:100%;max-height:100%;object-fit:contain}',
     '.sv-battle{background:transparent;inset:auto;left:6px;top:0;bottom:0;z-index:900;display:flex;align-items:center;justify-content:flex-start;animation:none;padding:0}',
     '.sv-battle .svBox{width:min(26vh,280px);aspect-ratio:9/16;max-height:100%;gap:0}',
     '.sv-battle .svStage{border-radius:0;box-shadow:none;flex:1;display:flex;min-height:0}',
@@ -5965,14 +5966,13 @@ function playSkillVideo(id, opts){
   closeSkillVideo();
   __svStyle();
   var full = false;
-  var bare = mode === 'battle';   // 规则18：对局视频无框悬浮窗：去头部/进度条/跳过/提示
+  var battle = mode === 'battle';   // 规则18：对局左侧小窗；其余模式无框全屏
   var mask = document.createElement('div');
   mask.className = 'svMask sv-' + mode + (full ? ' full' : '');
-  var head = (full||bare) ? ''
-    : '<div class="svTop"><div class="svTitle">' + (opts.title || (h.name + ' · ' + h.skillName)) + '</div><button class="svX" type="button">✕</button></div>';
-  var bar = (full||bare) ? '' : '<div class="svBar"><div class="svFill"></div></div>';
-  var tip = (full||bare) ? '' : '<div class="svTip">' + (mode==='detail' ? '点画面暂停 / 继续 · Esc 关闭' : '点击「跳过」直接进入下一步') + '</div>';
-  var skip = bare ? '' : '<div class="svSkip">跳过 ▶</div>';
+  var head = mode==='detail' ? '<div class="svTop"><button class="svX" type="button">✕</button></div>' : '';
+  var bar = '';
+  var tip = '';
+  var skip = '';
   mask.innerHTML = '<div class="svBox">'
     + head
     + '<div class="svStage"><video playsinline webkit-playsinline preload="auto"></video><div class="svLoad">技能演算中…</div><div class="svBigPlay">▶</div>' + skip + '</div>'
@@ -6012,12 +6012,12 @@ function playSkillVideo(id, opts){
   }
   v.addEventListener('playing', ()=>{ mask.classList.add('playing'); mask.classList.remove('paused'); svProbe(); if(svHasAudio===false) svSfx('skillShow'); });
   v.addEventListener('timeupdate', ()=>{
-    if(v.duration) fill.style.width = (v.currentTime/v.duration*100).toFixed(1)+'%';
+    if(fill&&v.duration) fill.style.width = (v.currentTime/v.duration*100).toFixed(1)+'%';
     svTick();
     if(opts.maxSecs && v.currentTime >= opts.maxSecs){ svSfx('skillEnd'); finish(); }
   });
   v.addEventListener('ended', ()=>{
-    fill.style.width = '100%';
+    if(fill) fill.style.width = '100%';
     if(mode==='detail'){ mask.classList.add('ended'); mask.classList.remove('playing'); }
     else setTimeout(finish, 240);
   });
@@ -13395,7 +13395,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '73';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '74';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
