@@ -70,6 +70,12 @@ body{
   background-repeat:no-repeat;
 }
 .game .thumb.thumb-soon img{width:86%;height:86%}
+.game .thumb.thumb-bg{
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+.game .thumb.thumb-bg img{width:86%;height:86%}
 .game .thumb .ver{
   position:absolute;right:10px;bottom:9px;font-size:11px;font-weight:800;color:#fff;
   background:rgba(0,0,0,.42);border-radius:8px;padding:2px 8px;backdrop-filter:blur(3px);
@@ -164,7 +170,8 @@ var GAMES = [
     name:'逃离自习室',
     desc:'熄灯后从教学楼逃出去：答题开锁、钻桌底躲追捕，别让「AI罪」看见你。',
     tags:['微恐潜行','答题解密','单人'],
-    thumb:'../escape/art/cover.jpg'
+    cover:'../escape/art/cover.jpg',
+    title:'../escape/art/title.webp'
   },
   {
     key:'cards',
@@ -172,7 +179,8 @@ var GAMES = [
     name:'百卡乱斗',
     desc:'组卡组、算回合，用卡牌随从与对手一决高下。',
     tags:['回合制','卡牌对战'],
-    thumb:'../cards/art/cover.jpg'
+    cover:'../cards/art/cover.jpg',
+    title:'../cards/art/title.webp'
   },
   {
     key:'skyscraper',
@@ -240,9 +248,13 @@ function renderGames(){
       continue;
     }
     online++;
+    var hasCover = g.cover && g.title;
+    var thumbCls = 'thumb' + (g.key==='bjsc' ? ' thumb-sc' : (hasCover ? ' thumb-bg' : ''));
+    var coverStyle = hasCover ? ' style="background-image:linear-gradient(180deg, rgba(24,30,18,.34), rgba(24,30,18,.44)),url(\'' + g.cover + '\')"' : '';
+    var thumbImg = g.title || g.thumb;
     html += '<a class="game" href="' + g.href + '">' +
       // 版本角标先留空，读到版本号再显示，避免闪现一个过期数字
-      '<div class="thumb' + (g.key==='bjsc' ? ' thumb-sc' : '') + '"><img src="' + g.thumb + '" alt="' + g.name + '">' +
+      '<div class="' + thumbCls + '"' + coverStyle + '><img src="' + thumbImg + '" alt="' + g.name + '">' +
         '<span class="ver" data-ver-for="' + g.key + '" hidden></span></div>' +
       '<div class="body">' +
         '<div class="name">' + g.name + '</div>' +
