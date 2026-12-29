@@ -10593,7 +10593,7 @@ function updateBattle(dt, now){
       const _tg = sortTargets(t);
       if(!_tg.length) return;
       const _fm = fireMulNow();
-      const _bf = (158 + towerHeroAtk(t)*0.3) * ((B.layer||1)<=1?1.3:1)
+      const _bf = towerHeroAtk(t)*0.3 * ((B.layer||1)<=1?1.3:1)
                 * (1 + Math.max(0,(B.layer||1)-1)*0.07) * _fm * (B.atkMul||1) * (t.formDmg||1);
       if(t.form==='crossbow'){
         t.cd = 1000;
@@ -10625,7 +10625,7 @@ function updateBattle(dt, now){
     const psv = t.heroId ? passiveStat(t.heroId) : {};
     const _atkH = t.heroId ? HERO_MAP[t.heroId] : null;
     const atkElem = _atkH && heroIsPhysRole(_atkH) ? 'phys' : meta.element;  // 物理职业普攻物理轨
-    const baseDmg = (158 + towerHeroAtk(t)*heroNormalAtkMul(_atkH)) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1) * auraAtkMul();
+    const baseDmg = towerHeroAtk(t)*heroNormalAtkMul(_atkH) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1) * auraAtkMul();
     let dmg = baseDmg * (1 + petBuffTower()) * (1 + wpnTowerBuff()) * (psv.selfDmg||1);
     const targets = sortTargets(t);
     if(targets.length===0) return;
@@ -14059,7 +14059,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '109';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '110';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
