@@ -1030,7 +1030,7 @@ const HERO_ROLE = {
     range: "mid"
   },
   inquisitor: {
-    role: "mage",
+    role: "shooter",
     slot: "high",
     deploy: "ranged",
     range: "far"
@@ -1192,7 +1192,7 @@ const HERO_ROLE = {
     range: "mid"
   },
   bulwark: {
-    role: "mage",
+    role: "shooter",
     slot: "ground",
     deploy: "ranged",
     range: "far"
@@ -1252,7 +1252,7 @@ const HERO_ROLE = {
     range: "mid"
   },
   dagululu: {
-    role: "mage",
+    role: "shooter",
     slot: "high",
     deploy: "ranged",
     range: "far"
@@ -1438,7 +1438,7 @@ const HERO_ROLE = {
     range: "mid"
   },
   zhushenjiang: {
-    role: "support",
+    role: "warrior",
     slot: "ground",
     deploy: "melee",
     range: "near"
@@ -1468,7 +1468,7 @@ const HERO_ROLE = {
     range: "near"
   },
   huayin: {
-    role: "mage",
+    role: "support",
     slot: "high",
     deploy: "ranged",
     range: "far"
@@ -1480,7 +1480,7 @@ const HERO_ROLE = {
     range: "near"
   },
   magicalgirl: {
-    role: "mage",
+    role: "support",
     slot: "high",
     deploy: "ranged",
     range: "far"
@@ -1558,7 +1558,7 @@ const HERO_ROLE = {
     range: "farx"
   },
   canglong: {
-    role: "mage",
+    role: "support",
     slot: "high",
     deploy: "ranged",
     range: "far"
@@ -1580,7 +1580,7 @@ const HERO_ROLE = {
     slot: "high",
     deploy: "ranged",
     range: "mid"
-  }
+  },
 };
 function heroRole(h){ const r=HERO_ROLE[h.id]; return r&&r.role||null; }
 function heroSlot(h){ const r=HERO_ROLE[h.id]; if(r&&r.slot) return r.slot; return heroWeapon(h.id)==='melee'?'ground':'high'; }
@@ -13932,7 +13932,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '90';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '91';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
