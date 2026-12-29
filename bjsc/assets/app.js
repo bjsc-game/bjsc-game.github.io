@@ -10764,12 +10764,12 @@ function answer(k, btn){
     if(qc){ qc.classList.remove('ok'); void qc.offsetWidth; qc.classList.add('ok'); }
     // 答对齐射：对全场造成真实伤害（连对越高越猛）
     // 娱乐模式：齐射压到主线的一半左右，不然一层十几秒就刷完了
-    // 未成年模式：强化齐射（答题直接清场），做到不放防御塔、纯答题也能过关
-    const _volleyMul = (!B.adult && !B.rogue) ? 1.7 : 1;
+    // 未成年模式：答题齐射略作强化（纯答题也能压住场面），系数较早期微削；成年模式免答题，不打答题齐射
+    const _volleyMul = B.adult ? 1 : (!B.rogue ? 1.45 : 1);
     const volley = (B.rogue
       ? (110 + Math.max(0,(B.layer||1)-1)*14 + Math.min(160, (B.combo-1)*18))
       : (245 + Math.max(0,(B.layer||1)-1)*20 + Math.min(280, (B.combo-1)*26))) * (B.volleyMul||1) * _volleyMul;
-    B.monsters.forEach(m=>{ if(m.alive) hitEnemy(m, volley, B.team[0]?B.team[0].element:'reason', 'skill'); });
+    if(!B.adult) B.monsters.forEach(m=>{ if(m.alive) hitEnemy(m, volley, B.team[0]?B.team[0].element:'reason', 'skill'); });
     gainAnswerStacks();
     // 帕拉莎·碎心：答对延长增伤时间
     if(B.elemBoost && B.elemBoost.extend && B.elemBoost.used < B.elemBoost.extendMax){
@@ -14057,7 +14057,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '105';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '106';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
