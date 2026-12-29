@@ -315,6 +315,21 @@ const ITEM_BY_KEY=Object.fromEntries(ITEMS.map(i=>[i.key,i]));
 const WALL_MAX=10, BREAK_MAX=5;
 const SKILL_LV_MAX=10;                 // 技能养成：主动决战技 Lv1~10
 const HERO_LV_MAX=100;                 // 历练等级上限
+/* ---------- 方舟式局内经济：部署付费、费用随时间回复、部署上限 ---------- */
+const ECO = { startCost: 200, costPerSec: 1.5 };   // 开局初始费用 / 费用回复(费/秒)
+const DEPLOY_ROLE_COST = { warrior:12, tank:16, shooter:14, mage:14, support:10 };
+const DEPLOY_RARITY_ADD = { R:0, SR:2, SSR:4, UR:6 };
+function deployCost(h){
+  if(!h) return 10;
+  const base = DEPLOY_ROLE_COST[heroRole(h)] || 12;
+  return base + (DEPLOY_RARITY_ADD[RARITY_OF(h)] || 0);
+}
+/* ---------- 局内技能专精 6 档：每局刷新、不存档、金币升级消耗递增 ---------- */
+const SPEC_MAX = 6;
+const SPEC_GOLD = [40, 70, 110, 160, 220, 290];          // 从档1逐档升级到档2..6 的金币
+const SPEC_LEVEL_MAP = [0,0,1,1,2,2];                    // 6 档 → 现有 levels 三档参数映射（双档过渡）
+function specLevelOf(spec){ return SPEC_LEVEL_MAP[Math.min(SPEC_MAX, Math.max(1, spec))-1] || 0; }
+function specUpgradeCost(spec){ if(spec>=SPEC_MAX) return null; return SPEC_GOLD[spec-1]; }
 const LV_BREAK_AT=[20,40,60,80];       // 每 20 级一次突破
 // 突破结晶归并到三类现有材料（火炎/梦魇→情感；机械/天穹/雷电→理性；水冰/自然→记忆）
 const CRY_KEY={fire:'cryE',dream:'cryE',life:'cryE',art:'cryE',logic:'cryR',mech:'cryR',order:'cryR',space:'cryR',heaven:'cryR',lightning:'cryR',water:'cryM',nature:'cryM',star:'cryM',emotion:'cryE',reason:'cryR',memory:'cryM'};
@@ -12125,6 +12140,7 @@ function shardPickLater(){
 window.shardPickLater = shardPickLater;
 window.composeHero = composeHero;
 window.shardToTicket = shardToTicket;
+window.__dbg = { startBattle, go, switchAgeMode, B:()=>B, D:()=>D, page:()=>NAV_CURRENT };
 
 function pickShardForHard(fromBag){
   if(typeof D==='undefined' || !D) return;
@@ -14103,7 +14119,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '80';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '81';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
