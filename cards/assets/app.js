@@ -175,6 +175,14 @@ function attack(att, targetSide, target){
   const foe = G.p[targetSide];
   if(!target && !tauntGate(targetSide)){ toast("必须先攻击嘲讽随从"); return false; }
   att.canAttack = false;
+  /* 演出取样：必须在状态变更前记下坐标 */
+  const srcRect = FX.rectOf(att.side, att.uid);
+  const tgtRect = target ? FX.rectOf(targetSide, target.uid) : null;
+  const heroBarId = targetSide === 0 ? "myBar" : "enemyBar";
+  const heroBarEl = target ? null : $(heroBarId);
+  const heroRect = (heroBarEl && typeof heroBarEl.getBoundingClientRect === "function") ? heroBarEl.getBoundingClientRect() : null;
+  const dmgToTarget = target ? (target.shield ? 0 : att.atk) : att.atk;
+  const dmgToAtt = target ? (att.shield ? 0 : target.atk) : 0;
   if(target){
     if(target.shield){ target.shield = false; log(att.name + " 击碎 " + target.name + " 的圣盾"); }
     else { target.hp -= att.atk; }
@@ -190,6 +198,13 @@ function attack(att, targetSide, target){
     log(att.name + " 打脸：" + foe.name + " -" + att.atk + " 生命");
     checkWin();
   }
+  FX.push({
+    srcSide: att.side, srcUid: att.uid, srcRect: srcRect,
+    tgtSide: targetSide, tgtUid: target ? target.uid : null, tgtRect: tgtRect,
+    heroBar: target ? null : heroBarId, heroRect: heroRect,
+    dmgT: dmgToTarget, dmgS: dmgToAtt,
+    color: target ? (EL_RGB[target.el] || "210,210,210") : (targetSide === 1 ? "208,80,80" : "47,127,209")
+  });
   return true;
 }
 
@@ -400,15 +415,139 @@ function findHero(hid){
   return null;
 }
 
+/* ---------- 战斗演出（出手/命中/冲击波/伤害数字） ---------- */
+const FX = (function(){
+  let layer = null, queue = [];
+  function lay(){
+    layer = document.getElementById("fx");
+    if(!layer){ layer = document.createElement("div"); layer.id = "fx"; document.body.appendChild(layer); }
+    return layer;
+  }
+  function find(side, uid){
+    return document.querySelector('.minion[data-side="' + side + '"][data-uid="' + uid + '"]');
+  }
+  function rectOf(side, uid){
+    const e = find(side, uid);
+    if(!e || typeof e.getBoundingClientRect !== "function") return null;
+    return e.getBoundingClientRect();
+  }
+  function add(cls, vars, cx, cy, life){
+    const d = document.createElement("div");
+    d.className = cls;
+    d.style.cssText = "left:" + cx + "px;top:" + cy + "px;" + (vars || "");
+    lay().appendChild(d);
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, life || 900);
+    return d;
+  }
+  function burst(cx, cy, rgb){
+    add("fx-burst", "--c:" + rgb, cx, cy, 620);
+    add("fx-ring", "--c:" + rgb, cx, cy, 700);
+    const r1 = (-22 + Math.random() * 44).toFixed(1), r2 = (r1 - 46 + Math.random() * 20).toFixed(1);
+    add("fx-slash", "--c:" + rgb + ";--rot:" + r1 + "deg", cx, cy, 640);
+    add("fx-slash", "--c:" + rgb + ";--rot:" + r2 + "deg;animation-delay:.04s", cx, cy, 660);
+    for(let i = 0; i < 7; i++){
+      const a = Math.PI * 2 * i / 7 + Math.random() * .5, dist = 24 + Math.random() * 28;
+      add("fx-spark", "--c:" + rgb + ";--dx:" + (Math.cos(a) * dist).toFixed(1) + "px;--dy:" + (Math.sin(a) * dist).toFixed(1) + "px", cx, cy, 680);
+    }
+  }
+  function dmg(text, cx, cy, small){
+    const d = add("fx-dmg" + (small ? " sm" : ""), "", cx, cy, 900);
+    d.textContent = text;
+  }
+  function play(ev){
+    try{ play$(ev); }catch(err){ if(window.__BC_DEBUG) console.error('[FX]',err); }
+  }
+  function play$(ev){
+    const tc = ev.tgtRect ? { x: ev.tgtRect.left + ev.tgtRect.width / 2, y: ev.tgtRect.top + ev.tgtRect.height / 2 }
+                          : (ev.heroRect ? { x: ev.heroRect.left + ev.heroRect.width / 2, y: ev.heroRect.top + ev.heroRect.height / 2 } : null);
+    // 出手：把现存的攻击者卡片朝目标方向弹一下
+    const srcEl = ev.srcUid ? find(ev.srcSide, ev.srcUid) : null;
+    if(srcEl && srcEl.style && ev.srcRect && tc){
+      const sc = { x: ev.srcRect.left + ev.srcRect.width / 2, y: ev.srcRect.top + ev.srcRect.height / 2 };
+      let dx = tc.x - sc.x, dy = tc.y - sc.y;
+      const len = Math.hypot(dx, dy) || 1, cap = Math.min(64, len * .55);
+      dx = dx / len * cap; dy = dy / len * cap;
+      srcEl.style.setProperty("--tx", dx.toFixed(1) + "px");
+      srcEl.style.setProperty("--ty", dy.toFixed(1) + "px");
+      srcEl.classList.add("va-lunge");
+      setTimeout(function(){ srcEl.classList.remove("va-lunge"); }, 440);
+    }
+    // 被打的随从：抖动 + 白光
+    if(ev.tgtUid){
+      const t = find(ev.tgtSide, ev.tgtUid);
+      if(t && t.classList){ t.classList.add("va-hit"); setTimeout(function(){ t.classList.remove("va-hit"); }, 420); }
+    }
+    if(ev.heroBar && ev.heroRect){
+      const hr = ev.heroRect, col = ev.color;
+      const flash = add("fx-herohit", "--c:" + col, hr.left + hr.width / 2, hr.top + hr.height / 2, 620);
+      flash.style.width = hr.width + "px"; flash.style.height = hr.height + "px";
+      flash.style.margin = (-hr.height / 2) + "px 0 0 " + (-hr.width / 2) + "px";
+    }
+    if(ev.heroBar){
+      const bar = $(ev.heroBar);
+      if(bar && bar.classList){
+        bar.classList.add("va-hit");
+        setTimeout(function(){ bar.classList.remove("va-hit"); }, 500);
+        if(ev.dmgT){
+          const mine = ev.heroBar === "myBar";
+          const banner = add("fx-hero-dmg" + (mine ? " mine" : ""), "", Math.round(window.innerWidth / 2), 66, 1150);
+          banner.textContent = (mine ? "你" : "对手") + " -" + ev.dmgT.toFixed(0);
+        }
+      }
+      if(ev.dmgT >= 4){ const app = $("app"); if(app && app.classList){ app.classList.add("va-shake"); setTimeout(function(){ app.classList.remove("va-shake"); }, 380); } }
+    }
+    if(tc){
+      burst(tc.x, tc.y, ev.color);
+      if(ev.heroBar){
+        /* 英雄伤害用条内浮字，避免固定定位被遮挡 */
+      }else if(ev.dmgT){
+        dmg("-" + ev.dmgT.toFixed(0), tc.x, tc.y - 6, false);
+      }
+      if(ev.dmgS > 0 && ev.srcRect) dmg("-" + ev.dmgS.toFixed(0), ev.srcRect.left + ev.srcRect.width / 2, ev.srcRect.top + 10, true);
+    }
+  }
+  return {
+    rectOf: rectOf,
+    push: function(ev){ queue.push(ev); },
+    flush: function(){
+      if(!queue.length) return;
+      const q = queue; queue = [];
+      q.forEach(play);
+    }
+  };
+})();
+
 /* ---------- 渲染 ---------- */
+const EL_RGB = {
+  fire:"221,106,74", water:"74,143,212", nature:"87,165,103", lightning:"209,174,58",
+  mech:"127,139,156", heaven:"149,139,210", dream:"171,111,178", reason:"61,116,208",
+  emotion:"207,84,115", memory:"180,134,44"
+};
+const FRAME_EL = {
+  fire:"fire", water:"water", nature:"nature", lightning:"lightning", mech:"mech",
+  heaven:"heaven", dream:"dream", reason:"reason", emotion:"emotion", memory:"memory"
+};
+
+function gearPath(cx, cy, ro, ri, teeth){
+  const pts = [];
+  for(let i = 0; i < teeth; i++){
+    const a0 = (i / teeth) * Math.PI * 2, step = Math.PI * 2 / teeth;
+    pts.push([cx + Math.cos(a0) * ro, cy + Math.sin(a0) * ro]);
+    pts.push([cx + Math.cos(a0 + step * .40) * ro, cy + Math.sin(a0 + step * .40) * ro]);
+    pts.push([cx + Math.cos(a0 + step * .60) * ri, cy + Math.sin(a0 + step * .60) * ri]);
+    pts.push([cx + Math.cos(a0 + step * .98) * ri, cy + Math.sin(a0 + step * .98) * ri]);
+  }
+  return "M" + pts.map(function(p){ return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" L") + " Z";
+}
+
 function artHtml(c){
   const n = ART_NUM[c.hid];
   const face = (c.name || "?").charAt(0);
   if (c.token) {
     return '<div class="art token-art">' +
         '<svg class="gear-ico" viewBox="0 0 100 100" aria-hidden="true">' +
-          '<circle cx="50" cy="50" r="33" stroke-dasharray="11 13"/>' +
-          '<circle cx="50" cy="50" r="23"/>' +
+          '<path d="' + gearPath(50,50,38,30,11) + '"/>' +
+          '<circle cx="50" cy="50" r="19"/>' +
           '<circle cx="50" cy="50" r="8"/>' +
         '</svg>' +
         '<span class="shade"></span>' +
@@ -446,6 +585,7 @@ function cardHtml(c, side, inModal){
       (c.shield ? '<span class="shield">✦</span>' : '') +
     '</div>' +
     '<div class="m-foot"><span>' + EL_CN[c.el] + '</span></div>' +
+    (FRAME_EL[c.el] ? '<img class="frame" src="assets/art/frame-' + FRAME_EL[c.el] + '.webp" alt="" aria-hidden="true" onerror="this.remove()">' : '') +
     '<div class="atk">' + c.atk + '</div>' +
     '<div class="hp' + (c.hp < c.maxHp ? ' hurt' : '') + '">' + Math.max(0, c.hp) + '</div>' +
   '</div>';
@@ -493,6 +633,23 @@ function render(){
   $("enemyBar").classList.toggle("attackable", !!heroOpen);
   renderLog();
   bindCards();
+  if(typeof FX !== "undefined") FX.flush();
+  markEnter();
+}
+
+let prevUids = null;
+function markEnter(){
+  const els = document.querySelectorAll(".board .minion, .hand .minion");
+  const cur = {};
+  Array.prototype.forEach.call(els, function(e){
+    const k = e.dataset.side + ":" + e.dataset.uid;
+    cur[k] = 1;
+    if(prevUids && !prevUids[k] && e.classList){
+      e.classList.add("va-enter");
+      setTimeout(function(){ e.classList.remove("va-enter"); }, 360);
+    }
+  });
+  prevUids = cur;
 }
 
 function renderLog(){
@@ -633,6 +790,7 @@ window.__BC = {
   aiPlay: aiPlay,
   finishMulligan: finishMulligan,
   setPhase: function(p){ G.phase = p; },
+  render: render,
   KW: KW, EL_KW: EL_KW, HEROES: HEROES, ART_NUM: ART_NUM
 };
 })();

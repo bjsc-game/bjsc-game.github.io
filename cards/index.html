@@ -8,7 +8,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <title>百卡乱斗 · 回合卡牌</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body>
 <div id="app">
@@ -21,7 +21,7 @@
 
   <section class="side enemy" id="enemySide">
     <div class="hero-bar" id="enemyBar">
-      <div class="hb-face" id="enemyFace">敌</div>
+      <div class="hb-face" id="enemyFace"><span>敌</span><img src="assets/art/hero-foe.webp" alt="" onerror="this.remove()"></div>
       <div class="hb-info">
         <div class="hb-name" id="enemyName">对手</div>
         <div class="hp-row">
@@ -48,7 +48,7 @@
   <section class="side mine" id="mineSide">
     <div class="board" id="mineBoard"></div>
     <div class="hero-bar" id="myBar">
-      <div class="hb-face" id="myFace">我</div>
+      <div class="hb-face" id="myFace"><span>我</span><img src="assets/art/hero-me.webp" alt="" onerror="this.remove()"></div>
       <div class="hb-info">
         <div class="hb-name" id="myName">你</div>
         <div class="hp-row">
@@ -70,7 +70,8 @@
 </div>
 
 <div class="modal-mask" id="modalMask"><div class="modal" id="modalBody"></div></div>
+<div id="fx"></div>
 <div id="toast"></div>
-<script src="assets/app.js?v=4"></script>
+<script src="assets/app.js?v=5"></script>
 </body>
 </html>
