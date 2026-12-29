@@ -1546,6 +1546,10 @@ function heroSlot(h){ const r=HERO_ROLE[h.id]; if(r&&r.slot) return r.slot; retu
 function heroDeploy(h){ const r=HERO_ROLE[h.id]; return r&&r.deploy||heroWeapon(h.id); }
 function heroRange(h){ const r=HERO_ROLE[h.id]; if(r&&r.range) return r.range; return heroWeapon(h.id)==='melee'?'near':'far'; }
 function heroRangeMul(h){ const rd=RANGE_DEF[heroRange(h)]; return rd?rd.mul:1; }
+// 射程落点（归一化椭圆半轴）：near 近(1×路径宽) / mid 中(3×) / far 远(5×) / farx 极远(7×)
+const HERO_RANGE_R = {near:0.16, mid:0.28, far:0.36, farx:0.44};
+function heroRangeRadius(h){ const r=heroRange(h); return HERO_RANGE_R[r]||0.3; }
+function towerRangeRadius(t){ const h=HERO_MAP[t.heroId]; return h?heroRangeRadius(h):((TOWER_META[t.type]||TOWER_META.arrow).range); }
 /* 被动技能：每位英雄 1 主动 + 1 被动。HERO_PASSIVE 逐人定制名/描述；缺省按职能模板。
    数值触发接入对局主循环，当前为先期文案初稿。 */
 const PASSIVE_TPL = {
@@ -9247,7 +9251,7 @@ function updateWaveLine(){
 /* 自动锁定：固定打最靠近城门的敌人（progress 最大）。不做排序，O(n) 取最优，省算力 */
 function sortTargets(t){
   const meta = TOWER_META[t.type] || TOWER_META.arrow;
-  const R = CW * (meta.range || 0.3);
+  const R = CW * towerRangeRadius(t);
   const ms = B.monsters;
   const inRange = m => m && m.alive && m.px!=null && m.progress>0.02 && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= R;
   const hunt = HUNT_IDS.has(t.heroId);
@@ -9257,8 +9261,9 @@ function sortTargets(t){
     return -pxDist(m.px, m.py, t.slot.x, t.slot.y);           // 远程：最近
   };
   let best = null, bp = -1e18;
-  // 近战优先攻击自己阻挡的敌人
-  if(t.weapon==='melee' && (t.blocked||[]).length){
+  // 近战优先攻击自己阻挡的敌人；近程无阻挡时不出手
+  if(t.weapon==='melee'){
+    if(!(t.blocked||[]).length) return [];
     for(const m of t.blocked){ if(!inRange(m)) continue; const s=score(m); if(s>bp){ bp=s; best=m; } }
     if(best) return [best];
   }
@@ -10786,7 +10791,7 @@ function updateBattle(dt, now){
       if(targets[0]) addShot(t, targets[0], 'shell');
       targets.forEach(m=>hitEnemy(m, dmg, meta.element, t.heroId));
     } else if(t.type==='rune'){
-      const inRange = B.monsters.filter(m=>m.alive && m.px!=null && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= CW*meta.range);
+      const inRange = B.monsters.filter(m=>m.alive && m.px!=null && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= CW*towerRangeRadius(t));
       if(inRange.length===0) return;
       addShot(t, inRange[0], 'rune');
       inRange.forEach(m=>{
@@ -11730,13 +11735,16 @@ function drawBattle(){
   // 选中塔的射程圈
   const selT = B.selectedTower;
   if(selT && B.towers.includes(selT)){
-    const meta = TOWER_META[selT.type] || TOWER_META.arrow;
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,205,110,.12)';
-    ctx.strokeStyle = 'rgba(240,168,30,.9)'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.ellipse(W*selT.slot.x, H*selT.slot.y, Math.max(28, W*meta.range), Math.max(24, H*meta.range*0.95), 0, 0, Math.PI*2);
-    ctx.fill(); ctx.stroke(); ctx.restore();
+    const _hr = HERO_MAP[selT.heroId];
+    if(!_hr || heroRange(_hr)!=='near'){
+      const _rr = towerRangeRadius(selT);
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,205,110,.12)';
+      ctx.strokeStyle = 'rgba(240,168,30,.9)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(W*selT.slot.x, H*selT.slot.y, Math.max(28, W*_rr), Math.max(24, H*_rr*0.95), 0, 0, Math.PI*2);
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
   }
   // 塔
   B.towers.forEach(t=>{
@@ -14194,7 +14202,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '85';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '86';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
