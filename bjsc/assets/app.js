@@ -9627,7 +9627,7 @@ function runSkill(h, L, SK, plan){
       if(plan.vuln){ B.monsters.forEach(m=>{ if(m.alive){ m.vulnPct = Math.max(m.vulnPct||0, plan.vuln); m.vulnUntil = B.time + (plan.vulnDur||8)*1000; } }); }
       B.storms.push({until:B.time+(plan.sec||5)*1000, tick:(plan.tick||1)*1000, next:0,
         dmg:d*(B.skillPower==null?1:B.skillPower), n:plan.n||0, rand:plan.rand!==false, freeze:plan.freeze||0, slow:plan.slow||0,
-        knock:plan.knock||0, bossTrue:plan.bossTrue||0, elem,
+        knock:plan.knock||0, bossTrue:plan.bossTrue||0, elem, heroId:h.id,
         vuln:plan.vuln||0, vulnDur:plan.vulnDur||8, tag:plan.tag||'',
         ext:plan.ext||0, extMax:plan.extMax||0, extUsed:0,
         color: plan.freeze? 'rgba(130,200,255,': 'rgba(255,180,90,'});
@@ -9666,7 +9666,7 @@ function runSkill(h, L, SK, plan){
           if(plan.armor){ t.armorBreak = plan.armor; t.armorBreakUntil = B.time + (plan.sec||6)*1000; }
           if(plan.zone){
             B.zones.push({lane:t.lane, p:t.progress, x:MPZ.x, y:MPZ.y, r:plan.zone.r||0.19, until:B.time+plan.zone.sec*1000,
-              dps:plan.zone.dps*SK*atk/100, slow:plan.zone.slow, freeze:0, color:'rgba(255,225,150,', born:B.time});
+              dps:plan.zone.dps*SK*atk/100, slow:plan.zone.slow, freeze:0, color:'rgba(255,225,150,', born:B.time, heroId:h.id, elem:h.element});
           }
           tag = plan.root ? `定身 ${plan.root}s` : '控制';
         }
@@ -9727,7 +9727,7 @@ function runSkill(h, L, SK, plan){
       B.zones.push({lane, p:Math.max(0.10, Math.min(0.90, bestP)), x:_zp.x, y:_zp.y, r:plan.r||0.15, until:B.time+(plan.sec||4)*1000,
         dps:(plan.dps||60)*SK*atk/100, slow:plan.slow||0, freeze:plan.freeze||0,
         armor:plan.armor||0, color: plan.kind==='frost'?'rgba(120,200,255,':plan.kind==='fire'?'rgba(240,140,60,':plan.kind==='blast'?'rgba(255,210,120,':'rgba(150,210,160,',
-        born:B.time});
+        born:B.time, heroId:h.id, elem:h.element});
       if(plan.buff) B.towerBuff = {atk:plan.buff.atk, spd:plan.buff.spd, until:B.time+(plan.sec||6)*1000};
       const _zz = B.zones[B.zones.length-1];
       if(plan.poison && _zz) _zz.poison = plan.poison;
@@ -10376,7 +10376,7 @@ function updateBattle(dt, now){
         if((z.x!=null) && pxDist(m.px, m.py, z.x, z.y) > CW*(z.r||0.15)*1.35) return;
         if((z.x==null) && (m.lane!==z.lane || Math.abs(m.progress - z.p) > z.r)) return;
         if(active){
-          if(z.dps && m.alive){ hitEnemy(m, z.dps*dt/1000, z.element, 'skill'); if(!m.alive) return; }
+          if(z.dps && m.alive){ hitEnemy(m, z.dps*dt/1000, z.elem||'reason', z.heroId||'skill'); if(!m.alive) return; }
           if(z.slow) applySlow(m, z.slow, 0.4);
           if(z.armor){ m.armorBreak = z.armor; m.armorBreakUntil = z.until; }
         } else if(z.freeze && !z.froze){
@@ -10480,7 +10480,7 @@ function updateBattle(dt, now){
       const live = aliveList();
       const ts = st.n ? pickTargets(live, st.n, 'first', st.rand) : live;
       ts.forEach(m=>{
-        hitEnemy(m, st.dmg, st.elem, 'skill');
+        hitEnemy(m, st.dmg, st.elem, st.heroId||'skill');
         if(st.freeze) applyFreeze(m, st.freeze);
         if(st.slow) applySlow(m, st.slow, 1.2);
         if(st.knock) knockBack(m, st.knock/100*0.5);
@@ -13979,7 +13979,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '98';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '99';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
