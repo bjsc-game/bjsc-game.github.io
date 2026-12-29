@@ -1622,7 +1622,31 @@ function towerRangeRadius(t){ const h=HERO_MAP[t.heroId]; return h?heroRangeRadi
 const PHYS_ROLES = ['warrior','tank','shooter'];
 function heroIsPhysRole(h){ return !!h && PHYS_ROLES.includes(heroRole(h)); }
 function heroAtkType(h){ return h && heroIsPhysRole(h) ? 'phys' : 'elem'; }
-function heroSkillPhysPct(h){ return h && heroIsPhysRole(h) ? 0.5 : 0; }  // 混伤物理占比（自拟，待平衡）
+/* 技能混伤物理占比：按逐人定位分化。物理爆发C 偏物理(0.7+)，元素领域/DoT 偏属性(0.35~0.45)，
+   控制/屏障/增益/召唤/修复等非直伤技能再压低；未列者走职能默认。法师/辅助恒为 0（纯属性）。 */
+const HERO_PHYS_PCT = {
+  // 战士
+  poseidon:0.35, dracula:0.70, diangong:0.55, swordsman:0.65, gauss:0.60, bellona:0.30,
+  hypatia:0.50, xingdou:0.45, zuchongzhi:0.55, layi:0.65, jianyingren:0.40, huoqishi:0.50,
+  lingpaoyuan:0.30, zhushenjiang:0.40, libai:0.70, satan:0.50, chixiao:0.65, ruibao:0.30,
+  leiming:0.70, weixiu:0.20,
+  // 坦克
+  unicorn:0.30, mecha:0.45, wan:0.35, zhupaoshi:0.45, shenghen:0.35, shopkeeper:0.50,
+  fengine:0.45, ash:0.35, pile:0.30, bulwark:0.45, michael:0.30, nightwake:0.30,
+  hengji:0.30, jiepai:0.40, tiexiu:0.40, kezishi:0.30, tingzhuzhe:0.30, biluzhe:0.20,
+  starknight:0.35, kyogenshi:0.30, canglong:0.45,
+  // 射手
+  detective:0.20, archer:0.75, magician:0.60, cowboy:0.75, navigator:0.60, zhezhi:0.45,
+  falconer:0.75, shiyiren:0.50, ranger:0.50, liangtian:0.55, relic:0.55, dagululu:0.25,
+  qingdeng:0.35, baihe:0.30, shuangsheng:0.60, turing:0.75, galileo:0.70, mo:0.30,
+  bopu:0.35, cybergirl:0.70, cuifeng:0.70,
+};
+const PHYS_PCT_ROLE_DEFAULT = {warrior:0.60, tank:0.40, shooter:0.70};
+function heroSkillPhysPct(h){
+  if(!h || !heroIsPhysRole(h)) return 0;
+  if(HERO_PHYS_PCT[h.id]!=null) return HERO_PHYS_PCT[h.id];
+  return PHYS_PCT_ROLE_DEFAULT[heroRole(h)]||0.4;
+}
 /* 被动技能：每位英雄 1 主动 + 1 被动。HERO_PASSIVE 逐人定制名/描述；缺省按职能模板。
    数值触发接入对局主循环，当前为先期文案初稿。 */
 const PASSIVE_TPL = {
@@ -14026,7 +14050,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '100';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '101';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
