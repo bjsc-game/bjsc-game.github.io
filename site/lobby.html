@@ -64,6 +64,7 @@ body{
     url("/bjsc/art/bg_land.webp") center/cover no-repeat;
 }
 .game .thumb.thumb-sc img{width:86%;height:86%}
+.game .thumb.thumb-soon img{width:86%;height:86%}
 .game .thumb .ver{
   position:absolute;right:10px;bottom:9px;font-size:11px;font-weight:800;color:#fff;
   background:rgba(0,0,0,.42);border-radius:8px;padding:2px 8px;backdrop-filter:blur(3px);
@@ -174,7 +175,9 @@ var GAMES = [
     icon:'🏢',
     name:'摩天大楼',
     desc:'规划楼层、招揽商户与住户，把一栋大楼经营成城市地标。',
-    tags:['模拟经营','建造养成']
+    tags:['模拟经营','建造养成'],
+    cover:'../skyscraper/art/cover.webp',
+    title:'../skyscraper/art/title.webp'
   },
   {
     key:'heroes',
@@ -182,7 +185,9 @@ var GAMES = [
     icon:'⚔️',
     name:'英雄集结',
     desc:'选人组队、分路推进，和队友配合摧毁对方基地。',
-    tags:['MOBA','团队对战']
+    tags:['MOBA','团队对战'],
+    cover:'../heroes/art/cover.webp',
+    title:'../heroes/art/title.webp'
   },
   {
     key:'sniper',
@@ -190,7 +195,9 @@ var GAMES = [
     icon:'🔫',
     name:'考场狙击',
     desc:'隐蔽就位、瞄准锁定目标，在考场里完成狙击任务。',
-    tags:['枪战','狙击射击']
+    tags:['枪战','狙击射击'],
+    cover:'../sniper/art/cover.webp',
+    title:'../sniper/art/title.webp'
   },
   {
     key:'fighter',
@@ -198,7 +205,9 @@ var GAMES = [
     icon:'🥊',
     name:'学霸格斗',
     desc:'连招对拼、反击制胜，在校园擂台上拿下格斗冠军。',
-    tags:['横版格斗','动作对战']
+    tags:['横版格斗','动作对战'],
+    cover:'../fighter/art/cover.webp',
+    title:'../fighter/art/title.webp'
   }
 ];
 
@@ -211,8 +220,11 @@ function renderGames(){
   for(var i=0;i<GAMES.length;i++){
     var g = GAMES[i];
     if(g.soon){
+      var coverStyle = g.cover ? ' style="background-image:linear-gradient(180deg, rgba(24,30,18,.36), rgba(24,30,18,.46)),url(\'' + g.cover + '\')"' : '';
+      var thumbCls = 'thumb' + (g.cover ? ' thumb-soon' : '');
+      var soonInner = g.title ? '<img src="' + g.title + '" alt="' + g.name + '">' : '<span class="soon-ico">' + g.icon + '</span>';
       html += '<div class="game soon">' +
-        '<div class="thumb"><span class="soon-ico">' + g.icon + '</span>' +
+        '<div class="' + thumbCls + '"' + coverStyle + '>' + soonInner +
           '<span class="ver soon-tag">敬请期待</span></div>' +
         '<div class="body">' +
           '<div class="name">' + g.name + '</div>' +
