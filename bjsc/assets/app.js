@@ -899,7 +899,674 @@ const RANGE_DEF = {
   near:{cn:'近', mul:1}, mid:{cn:'中', mul:3}, far:{cn:'远', mul:5}, farx:{cn:'极远', mul:7}
 };
 // 逐人覆盖表：{id:{role, slot, deploy, range}}；slot: ground/high，deploy: melee/ranged，range: near/mid/far/farx
-const HERO_ROLE = {};
+const HERO_ROLE = {
+  detective: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  archer: {
+    role: "shooter",
+    slot: "high",
+    deploy: "ranged",
+    range: "farx"
+  },
+  alchemist: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  missionary: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  king: {
+    role: "tank",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  mermaid: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  unicorn: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  dragon: {
+    role: "warrior",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  bomber: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  magician: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  poseidon: {
+    role: "warrior",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  mecha: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  dracula: {
+    role: "warrior",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  fairy: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  windwhisperer: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  cowboy: {
+    role: "shooter",
+    slot: "high",
+    deploy: "ranged",
+    range: "farx"
+  },
+  meteor: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  navigator: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  scorching: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  inquisitor: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  raphael: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  wan: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  genie: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  zhezhi: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  heiran: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  mystic: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  suiren: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  katherine: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  diangong: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  zhupaoshi: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  guanxing: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  shenghen: {
+    role: "tank",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  swordsman: {
+    role: "warrior",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  shopkeeper: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  falconer: {
+    role: "shooter",
+    slot: "high",
+    deploy: "ranged",
+    range: "farx"
+  },
+  gauss: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  fengine: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  qin: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  shiyiren: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  bell: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  ecko: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  bamboo: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  ash: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  pile: {
+    role: "tank",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  ranger: {
+    role: "shooter",
+    slot: "high",
+    deploy: "ranged",
+    range: "farx"
+  },
+  bellona: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  bulwark: {
+    role: "tank",
+    slot: "ground",
+    deploy: "melee",
+    range: "far"
+  },
+  liangtian: {
+    role: "shooter",
+    slot: "high",
+    deploy: "ranged",
+    range: "farx"
+  },
+  relic: {
+    role: "shooter",
+    slot: "high",
+    deploy: "ranged",
+    range: "farx"
+  },
+  luban: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  lumiere: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  palasha: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  michael: {
+    role: "tank",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  hypatia: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  nightwake: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  hengji: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  dagululu: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  xingdou: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  qingdeng: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  feixian: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  baihe: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  zuchongzhi: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  shuangsheng: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  jiepai: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  layi: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  tiexiu: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  caomengshi: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  icarus: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  pascal: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  turing: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  tuoyinjia: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  yaolishi: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  galileo: {
+    role: "shooter",
+    slot: "high",
+    deploy: "ranged",
+    range: "farx"
+  },
+  zhushike: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  mo: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  muheng: {
+    role: "tank",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  bopu: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  jianyingren: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  kezishi: {
+    role: "tank",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  moyaoshi: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  penjingshi: {
+    role: "tank",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  tingzhuzhe: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  xiaocaifeng: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  xiubujiang: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  huoqishi: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  zhongbiaojiang: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  lingpaoyuan: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  zhushenjiang: {
+    role: "warrior",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  dengyuzhe: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  biluzhe: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  medusa: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  libai: {
+    role: "warrior",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  huayin: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  starknight: {
+    role: "warrior",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  magicalgirl: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  satan: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  qinglong: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  cybergirl: {
+    role: "shooter",
+    slot: "high",
+    deploy: "ranged",
+    range: "farx"
+  },
+  haiwang: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  chixiao: {
+    role: "warrior",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  alice: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  kyogenshi: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  binder: {
+    role: "warrior",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  ruibao: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  longjun: {
+    role: "tank",
+    slot: "ground",
+    deploy: "melee",
+    range: "near"
+  },
+  jiutail: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  leiming: {
+    role: "shooter",
+    slot: "ground",
+    deploy: "melee",
+    range: "farx"
+  },
+  canglong: {
+    role: "mage",
+    slot: "high",
+    deploy: "ranged",
+    range: "far"
+  },
+  weixiu: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  },
+  cuifeng: {
+    role: "shooter",
+    slot: "high",
+    deploy: "ranged",
+    range: "farx"
+  },
+  zhiyu: {
+    role: "support",
+    slot: "high",
+    deploy: "ranged",
+    range: "mid"
+  }
+};
 function heroRole(h){ const r=HERO_ROLE[h.id]; return r&&r.role||null; }
 function heroSlot(h){ const r=HERO_ROLE[h.id]; if(r&&r.slot) return r.slot; return heroWeapon(h.id)==='melee'?'ground':'high'; }
 function heroDeploy(h){ const r=HERO_ROLE[h.id]; return r&&r.deploy||heroWeapon(h.id); }
@@ -13395,7 +14062,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '74';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '75';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
