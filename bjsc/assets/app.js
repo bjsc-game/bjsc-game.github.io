@@ -336,6 +336,29 @@ const SHARD_DUP = 30;                              // 重复抽到已拥有英�
 const SHARD_TO_TICKET = {R:20, SR:50, SSR:100, UR:300}; // 1 碎片折 N 点券（高稀有更值钱，口径 B）
 function shardNeed(h){ return SHARD_NEED[RARITY_OF(h)]; }
 function shardTicket(h){ return SHARD_TO_TICKET[RARITY_OF(h)]; }
+/* 合成英雄：碎片满阈值 → 解锁新角色 */
+function composeHero(id){
+  const h = HERO_MAP[id]; if(!h) return false;
+  if(D.heroes.includes(id)){ toast('已拥有该英雄'); return false; }
+  const need = shardNeed(h);
+  if(shardOf(id) < need){ toast(`碎片不足（${shardOf(id)}/${need}）`); return false; }
+  shardSpend(id, need);
+  D.heroes.push(id);
+  writeSaveData(currentSaveId(), D);
+  toast(`合成成功：${h.name}`);
+  return true;
+}
+/* 碎片折点券：1 碎片折 shardTicket(h) 点券，返回所得点券 */
+function shardToTicket(id, n){
+  const h = HERO_MAP[id]; if(!h) return 0;
+  n = Math.max(0, Math.min(n, shardOf(id)));
+  if(n<=0) return 0;
+  shardSpend(id, n);
+  const t = shardTicket(h) * n;
+  D.gems += t;
+  writeSaveData(currentSaveId(), D);
+  return t;
+}
 
 /* ---------- 技能养成（单一主动决战技，Lv1~10，只吃英雄碎片） ---------- */
 const SKILL_KIND_LABEL = {ult:'决战技'};
@@ -1938,8 +1961,8 @@ function rollOnce(d, poolType){
 }
 function grantHero(d, id){
   if(d.heroes.includes(id)){
-    shardAdd(id, 12, d);
-    return {kind:'dupe', heroId:id, text:`重复英雄 ${HERO_MAP[id].name}，转 ${HERO_MAP[id].name}碎片 ×12`};
+    shardAdd(id, SHARD_DUP, d);
+    return {kind:'dupe', heroId:id, text:`重复英雄 ${HERO_MAP[id].name}，转碎片 ×${SHARD_DUP}`};
   }
   d.heroes.push(id);
   return {kind:'hero', heroId:id, text:`新英雄：${HERO_MAP[id].name}`};
@@ -3660,7 +3683,7 @@ function claimAct(i){
   if(c.act[a.date]){ toast('这份活动奖励已领取'); return; }
   if(a.kind==='hero'){
     const dup=D.heroes.includes(a.id);
-    if(dup){ shardAdd(a.id,12,D); } else { D.heroes.push(a.id); }
+    if(dup){ shardAdd(a.id, SHARD_DUP, D); } else { D.heroes.push(a.id); }
     c.act[a.date]=true;
     writeSaveData(currentSaveId(),D); renderRes();
     const h=HERO_MAP[a.id];
@@ -6254,6 +6277,7 @@ function showHeroPreview(h){
   const src = heroArtSrc(h) || heroThumbSrc(h) || '';
   const actDesc = (h.desc && h.desc[0]) ? h.desc[0] : '技能详情待获得后查看';
   const psv = heroPassive(h);
+  const sh = shardOf(h.id), need = shardNeed(h), enough = sh >= need;
   modal(`<h2>${h.name} <span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></h2>
     ${src?`<img src="${src}" alt="${h.name}" style="width:100%;max-height:44vh;object-fit:contain;object-position:center top;border-radius:14px;margin:8px 0">`:''}
     <p class="small">${elemTagsHtml(h,'ets')} · 基础攻击 ${h.baseAtk||'—'}${h.limited?' · <b style="color:#c2571f">限定</b>':''}</p>
@@ -6265,7 +6289,7 @@ function showHeroPreview(h){
         <div class="small">${psv.desc}</div>
       </div>
     </div>
-    <p class="small mt8" style="color:#a8863c">尚未获得 · 获得后才能历练、编入队伍</p>
+    <button class="btn orange mt8" style="width:100%" ${enough?'':'disabled'} onclick="if(composeHero('${h.id}')){closeModal();go('heroes');}">合成（${sh}/${need}）</button>
     <button class="btn ghost mt12" style="width:100%" onclick="closeModal()">关闭</button>`);
 }
 
@@ -6371,6 +6395,8 @@ function renderHeroDetail(id){
   const role = heroRole(h);
   const actDesc = (h.desc && h.desc[0]) ? h.desc[0] : '技能详情待获得后查看';
   const psv = heroPassive(h);
+  const sh = shardOf(id), redeemTicket = shardTicket(h), redeemAll = sh * redeemTicket;
+  const owned = D.heroes.includes(id);
   const expPct = Math.min(100, hl/HERO_LV_MAX*100);
   const coneCur = (typeof coneOfHero==='function') ? coneOfHero(id) : null;
   const cardCone = `<details class="upcard hd-det">
@@ -6416,6 +6442,7 @@ function renderHeroDetail(id){
       <div class="hd-skill-line"><span class="hd-tag passive">被动</span><b>${psv.nm}</b></div>
       <div class="small">${psv.desc}</div>
     </div>
+    ${owned && sh>0 ? `<button class="btn ghost mt8" style="width:100%" data-redeem="${id}">碎片折点券（×${sh} → ${redeemAll} 点券）</button>`:''}
   </details>`;
 
   const cardLevel = `<details class="upcard hd-det">
@@ -6524,6 +6551,12 @@ function renderHeroDetail(id){
     if(eq[id]){ delete eq[id]; writeSaveData(currentSaveId(), D); toast('已卸下契印'); }
     renderHeroDetail(id);
   };
+  on(`[data-redeem="${id}"]`, ()=>{
+    const sh = shardOf(id); if(sh<=0){ toast('没有可兑换的碎片'); return; }
+    const t = shardToTicket(id, sh);
+    toast(`碎片折点券 +${t}`);
+    renderHeroDetail(id);
+  });
   const back = pg&&pg.querySelector('[data-hdback]');
   if(back) back.onclick = ()=>go('heroes');
 }
@@ -12090,6 +12123,8 @@ function shardPickLater(){
   toast('已存入背包，随时可以选');
 }
 window.shardPickLater = shardPickLater;
+window.composeHero = composeHero;
+window.shardToTicket = shardToTicket;
 
 function pickShardForHard(fromBag){
   if(typeof D==='undefined' || !D) return;
@@ -14068,7 +14103,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '78';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '79';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
