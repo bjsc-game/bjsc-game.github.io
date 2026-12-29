@@ -1612,6 +1612,8 @@ function heroRole(h){ const r=HERO_ROLE[h.id]; return r&&r.role||null; }
 function heroSub(h){ const r=HERO_ROLE[h.id]; return r&&r.sub||null; }
 function heroSlot(h){ const r=HERO_ROLE[h.id]; if(r&&r.slot) return r.slot; return heroWeapon(h.id)==='melee'?'ground':'high'; }
 function heroDeploy(h){ const r=HERO_ROLE[h.id]; return r&&r.deploy||heroWeapon(h.id); }
+// 普攻基础攻击力利用率（#188）：近战 100%，远程 80%
+function heroNormalAtkMul(h){ return h && heroDeploy(h)==='melee' ? 1.00 : 0.80; }
 function heroRange(h){ const r=HERO_ROLE[h.id]; if(r&&r.range) return r.range; return heroWeapon(h.id)==='melee'?'near':'far'; }
 function heroRangeMul(h){ const rd=RANGE_DEF[heroRange(h)]; return rd?rd.mul:1; }
 // 射程落点（归一化椭圆半轴）：near 近(1×路径宽) / mid 中(3×) / far 远(5×) / farx 极远(7×)
@@ -10623,7 +10625,7 @@ function updateBattle(dt, now){
     const psv = t.heroId ? passiveStat(t.heroId) : {};
     const _atkH = t.heroId ? HERO_MAP[t.heroId] : null;
     const atkElem = _atkH && heroIsPhysRole(_atkH) ? 'phys' : meta.element;  // 物理职业普攻物理轨
-    const baseDmg = (158 + towerHeroAtk(t)*0.3) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1) * auraAtkMul();
+    const baseDmg = (158 + towerHeroAtk(t)*heroNormalAtkMul(_atkH)) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1) * auraAtkMul();
     let dmg = baseDmg * (1 + petBuffTower()) * (1 + wpnTowerBuff()) * (psv.selfDmg||1);
     const targets = sortTargets(t);
     if(targets.length===0) return;
@@ -14057,7 +14059,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '108';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '109';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
