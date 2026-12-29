@@ -9,10 +9,11 @@
 <title>逃离自习室 · 潜行逃脱</title>
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=4">
+<link rel="stylesheet" href="assets/style.css?v=5">
 </head>
 <body>
 <div id="app">
+  <canvas id="gl"></canvas>
   <canvas id="game"></canvas>
 
   <!-- ============ HUD ============ -->
@@ -24,6 +25,7 @@
         <span class="chip" id="chipKey">校门钥匙</span>
       </div>
       <span class="clock" id="clock">00:00</span>
+      <button class="icon-btn mute" id="btnMute" title="声音">♪</button>
       <button class="icon-btn" id="btnHelp" title="玩法">?</button>
     </div>
 
@@ -170,6 +172,7 @@
   </section>
 </div>
 <script src="assets/questions.js?v=1"></script>
-<script src="assets/app.js?v=7"></script>
+<script src="assets/engine3d.js?v=1"></script>
+  <script src="assets/app.js?v=9"></script>
 </body>
 </html>

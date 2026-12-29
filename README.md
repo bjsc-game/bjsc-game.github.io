@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | 边境守城 | `bjsc/` | https://bjsc-game.github.io/bjsc/ | 已上线 |
 | 百卡乱斗 | `cards/` | https://bjsc-game.github.io/cards/ | 已上线 |
-| 逃离自习室 | `escape/` | https://bjsc-game.github.io/escape/ | 已上线 · v6（答题解密 + 六种躲藏点 + 伪 3D 美术 + 鬼老师处决动画 + 真语音台词） |
+| 逃离自习室 | `escape/` | https://bjsc-game.github.io/escape/ | 已上线 · v7（答题解密 + 六种躲藏点 + **真 3D 渲染 / 第三人称镜头** + 鬼老师处决动画 + 真语音台词 + 环境 BGM） |
 
 其余（摩天大楼、英雄集结、考场狙击、学霸格斗）只有大厅预告位，没有目录。
 
