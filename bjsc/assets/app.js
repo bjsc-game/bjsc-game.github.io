@@ -1626,10 +1626,10 @@ function heroSkillPhysPct(h){ return h && heroIsPhysRole(h) ? 0.5 : 0; }  // 混
 /* 被动技能：每位英雄 1 主动 + 1 被动。HERO_PASSIVE 逐人定制名/描述；缺省按职能模板。
    数值触发接入对局主循环，当前为先期文案初稿。 */
 const PASSIVE_TPL = {
-  warrior:{nm:'破阵', desc:'普攻优先攻击阻挡路径上的敌人，攻击附带额外伤害。'},
-  tank:{nm:'固守', desc:'部署后承受更多攻击，自身受到的伤害减免。'},
-  shooter:{nm:'鹰眼', desc:'优先攻击生命最高的敌人，远距离输出获得加成。'},
-  mage:{nm:'元素造诣', desc:'技能命中后附加对应元素伤害，范围效果略有提升。'},
+  warrior:{nm:'破阵', desc:'近身接战，普攻附带额外伤害。'},
+  tank:{nm:'固守', desc:'承伤位，自身受到的伤害减免。'},
+  shooter:{nm:'鹰眼', desc:'远程锁定生命最高的敌人，攻击伤害提升。'},
+  mage:{nm:'元素造诣', desc:'技能命中附加元素灼烧，范围效果提升。'},
   support:{nm:'援护', desc:'在场时持续提升全队攻击与攻速。'}
 };
 const HERO_PASSIVE = {
@@ -13979,7 +13979,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '96';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '97';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
