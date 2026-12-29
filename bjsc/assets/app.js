@@ -387,7 +387,11 @@ function skillLvOf(id, d){
   return {ult};
 }
 function skillUpCost(kind, lv){ return 3+2*(lv-1); }   // 主动决战技碎片消耗逐级递增
-function heroSkillLv(h){ return skillLvOf(h.id).ult; }      // 决战技等级（唯一主动技能）
+function heroSkillLv(h){
+  if(!h) return 1;
+  if(typeof B!=='undefined' && B && B.spec) return Math.max(1, Math.min(SPEC_MAX, B.spec[h.id]||1));
+  return 1;
+}
 function skillUp(id){
   const h = HERO_MAP[id]; if(!h) return false;
   const cur = heroSkillLv(h);
@@ -6406,7 +6410,6 @@ function renderHeroDetail(id){
   const hl = heroLvOf(h), hb = heroLvBreakOf(h), scrollN = matHave('scroll');
   const needBrk = heroLvNeedBreak(h), brkCost = needBrk ? heroLvBreakCost(h) : null;
   const brk = (D.breaks||{})[id]||0, bc = brk<BREAK_MAX ? breakCost(brk) : null;
-  const skl = skillLvOf(id), U = skl.ult;
   const role = heroRole(h);
   const actDesc = (h.desc && h.desc[0]) ? h.desc[0] : '技能详情待获得后查看';
   const psv = heroPassive(h);
@@ -8976,7 +8979,7 @@ function startBattle(mapId, hard, endless){
     adult: isAdultMode(),   // 成年模式：免答题，英雄常驻满火力、能量自回
     minor: isMinorMode(),   // 未成年模式：战斗很简单（敌人偏弱、随便摆塔），但答题才是关键，不答/乱答过不了
     running: true, paused: false,
-    skillCd: {}, skillActive: {},
+    skillCd: {}, skillActive: {}, spec: {},
     kills: 0, correct: 0, wrong: 0, expGain: 0, goldGain: 0,
     selectedTower: null, zones: [], towerBuff: null,
   };
@@ -9149,6 +9152,17 @@ function deployHeroToSlot(h, slot){
   return true;
 }
 function reserveHeroes(){ return (B.team||[]).filter(h=>!(B.deployedIds||[]).includes(h.id)); }
+function specUpgrade(h){
+  if(!B || !h) return false;
+  const cur = heroSkillLv(h);
+  if(cur >= SPEC_MAX){ toast('专精已满'); return false; }
+  const cost = specUpgradeCost(cur);
+  if(B.gold < cost){ toast('金币不足'); return false; }
+  B.gold -= cost;
+  B.spec[h.id] = cur + 1;
+  renderBuildbar(); renderSkillBtns(); renderTowerPanel();
+  return true;
+}
 /* 开局自动把编队英雄铺到槽位（英雄替代防御塔，槽位放立绘缩略图） */
 function autoDeployHeroes(){
   if(!B || !B.team) return;
@@ -9455,12 +9469,17 @@ function renderTowerPanel(){
   const _elem = _h ? _h.element : _meta.element;
   const hpPct = Math.max(0, Math.min(100, sel.hp/sel.maxHp*100));
   const _wpn = sel.weapon==='melee' ? '⚔ 近战位' : '🏹 远程位';
+  const _sp = _h ? heroSkillLv(_h) : 1;
+  const _spCost = specUpgradeCost(_sp);
   box.style.display='block';
   box.innerHTML = `
     <div class="tp-head"><b>${_title}</b><span class="tp-lv">第${sel.lane+1}路</span><button class="tp-x" data-tpclose="1">×</button></div>
     <div class="tp-meta">${ELEM_NAME[_elem]||ELEM_NAME[_meta.element]} · ${_wpn} · 第${sel.lane+1}路</div>
-    <div class="tp-hp"><div class="tp-hpbar"><i class="${hpPct<40?'low':''}" style="width:${hpPct}%"></i></div><span>${Math.ceil(sel.hp)}/${sel.maxHp}</span></div>`;
+    <div class="tp-hp"><div class="tp-hpbar"><i class="${hpPct<40?'low':''}" style="width:${hpPct}%"></i></div><span>${Math.ceil(sel.hp)}/${sel.maxHp}</span></div>
+    ${_h?`<div class="tp-spec">专精 ${_sp}/${SPEC_MAX} <button class="tp-up" data-spec="1" ${_sp>=SPEC_MAX||B.gold<_spCost?'disabled':''}>${_sp>=SPEC_MAX?'已满':`升级 ${_spCost}💰`}</button></div>`:''}`;
   box.querySelector('[data-tpclose]').onclick = ()=>{ B.selectedTower=null; renderTowerPanel(); };
+  const _spBtn = box.querySelector('[data-spec]');
+  if(_spBtn) _spBtn.onclick = ()=>{ if(_h) specUpgrade(_h); };
 }
 function renderSkillBtns(){
   const box = document.getElementById('skillBtns'); if(!box) return;
@@ -9494,10 +9513,10 @@ function castSkill(id){
   const _slv = heroSkillLv(h);
   let SK = skillPowerMul(h);   // 决战技等级 × 节点加成
   let c6 = 0;
-  if(_slv>=6 && (B.combo||0)>=3){ SK *= 1.6; c6 = 1; }   // 六命·终焉：连对满 3 时爆发
-  const L = (h.levels && h.levels[_slv>=8?2:_slv>=4?1:0]) || h.levels?.[0] || {};
+  if(_slv>=5 && (B.combo||0)>=3){ SK *= 1.6; c6 = 1; }   // 专精 5 档：连对满 3 时爆发
+  const L = (h.levels && h.levels[specLevelOf(_slv)]) || h.levels?.[0] || {};
   const plan = skillPlan(h, L);
-  if(_slv>=8){          // 主动 Lv8：范围与持续拉大，命中定身
+  if(_slv>=6){          // 专精满档：范围与持续拉大，命中定身
     if(plan.sec) plan.sec = plan.sec*1.2;
     if(plan.dur) plan.dur = plan.dur*1.2;
     if(plan.r) plan.r = Math.min(0.4, plan.r*1.2);
@@ -9713,9 +9732,9 @@ function skillEffectText(h){
 }
 function skillPowerMul(h){
   const a = heroSkillLv(h);
-  let m = 1 + 0.055*(a-1);          // Lv10 基础 1.495
-  if(a>=3) m *= 1.08;               // 主动 Lv3：威力额外 +8%
-  if(a>=10) m *= 1.15;              // 主动 Lv10：威力再 +15%
+  let m = 1 + 0.055*(a-1);          // 专精 1~6 档基础威力
+  if(a>=3) m *= 1.08;               // 专精 3 档：威力额外 +8%
+  if(a>=6) m *= 1.15;               // 专精满档：威力再 +15%
   return m;
 }
 function skillTagOf(h){
@@ -10180,7 +10199,7 @@ const STACK_META = {
   libai:{k:'wine', maxKey:'lbWineMax', every:1, max:12, name:'酒意'},
   huayin:{k:'cheer', maxKey:'hyCheerMax', every:1, max:6, name:'应援'},
 };
-function stackLv(h){ const lv=heroSkillLv(h); return h.levels[lv>=8?2:lv>=4?1:0] || h.levels[0]; }
+function stackLv(h){ const sp=heroSkillLv(h); return h.levels[specLevelOf(sp)] || h.levels[0]; }
 function stackMax(h){ const d=STACK_META[h.id]; if(!d) return 0; const L=stackLv(h); return L[d.maxKey] || d.max || 5; }
 function stackOf(h){ return (B.stacks && B.stacks[STACK_META[h.id].k]) || 0; }
 function gainAnswerStacks(){
@@ -10933,14 +10952,14 @@ function answer(k, btn){
         if(heroSkillLv(h)>=2 && B.skillCd){ B.skillCd[h.id] = Math.max(0, (B.skillCd[h.id]||0) - 1000); }
       });
       // 被动二命回蓝已随法力移除
-      const _burst = B.team.find(h=>heroSkillLv(h)>=4 && B.skillActive && B.skillActive[h.id] && B.skillActive[h.id].until > B.time);
+      const _burst = B.team.find(h=>heroSkillLv(h)>=3 && B.skillActive && B.skillActive[h.id] && B.skillActive[h.id].until > B.time);
       if(_burst){                                            // 四命·共鸣：技能窗口内追加齐射（每人窗口独立生效）
         B.monsters.forEach(m=>{ if(m.alive) hitEnemy(m, volley, _burst.element||'reason', 'skill'); });
       }
     }
   } else {
     B.wrong++;
-    const capD = B.team.find(h=>heroSkillLv(h)>=4);
+    const capD = B.team.find(h=>heroSkillLv(h)>=3);
     let guarded = false;
     if(capD){                                    // 主动四阶·默契：每局 2 次不断连对（队里谁点出来都算）
       if(B.comboGuard===undefined) B.comboGuard = 2;
@@ -12553,7 +12572,7 @@ function startRogueBattle(mapId){
     diff: 1, tCdMul: 1,
     adult: isAdultMode(),   // 成年模式：乱斗同样常驻火力、能量自回
     running: true, paused: false,
-    skillCd: {}, skillActive: {},
+    skillCd: {}, skillActive: {}, spec: {},
     kills: 0, correct: 0, wrong: 0, expGain: 0, goldGain: 0,
     selectedTower: null, zones: [], towerBuff: null,
   };
@@ -14175,7 +14194,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '82';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '85';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
