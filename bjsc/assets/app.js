@@ -315,18 +315,30 @@ const ITEM_BY_KEY=Object.fromEntries(ITEMS.map(i=>[i.key,i]));
 const WALL_MAX=10, BREAK_MAX=5;
 const SKILL_LV_MAX=10;                 // 技能养成：主动决战技 Lv1~10
 const HERO_LV_MAX=100;                 // 历练等级上限
-/* ---------- 方舟式局内经济：部署付费、费用随时间回复、部署上限 ---------- */
-const ECO = { startCost: 200, costPerSec: 1.5 };   // 开局初始费用 / 费用回复(费/秒)
-const DEPLOY_ROLE_COST = { warrior:12, tank:16, shooter:14, mage:14, support:10 };
+/* ---------- 方舟式局内经济：低开局费、匀速回费、费用封顶、部署付费 ---------- */
+const ECO = { startCost: 10, costPerSec: 1.8, goldCap: 999 };   // 开局初始费用 / 回费(费/秒) / 费用上限
+const DEPLOY_ROLE_COST = { warrior:10, tank:16, shooter:13, mage:14, support:9 };
 const DEPLOY_RARITY_ADD = { R:0, SR:2, SSR:4, UR:6 };
 function deployCost(h){
   if(!h) return 10;
   const base = DEPLOY_ROLE_COST[heroRole(h)] || 12;
   return base + (DEPLOY_RARITY_ADD[RARITY_OF(h)] || 0);
 }
+/* 费用入账：受上限封顶、下限为 0；goldGain 记本局正收益（结算展示用） */
+function addGold(n){
+  if(!B || typeof B.gold!=='number' || !n) return;
+  B.gold = Math.min(ECO.goldCap, Math.max(0, B.gold + n));
+  if(n>0) B.goldGain = (B.goldGain||0) + n;
+}
+function spendGold(n){
+  if(!B || typeof B.gold!=='number') return false;
+  if(B.gold < n) return false;
+  B.gold -= n; B.goldGain = (B.goldGain||0) - n;
+  return true;
+}
 /* ---------- 局内技能专精 6 档：每局刷新、不存档、金币升级消耗递增 ---------- */
 const SPEC_MAX = 6;
-const SPEC_GOLD = [40, 70, 110, 160, 220, 290];          // 从档1逐档升级到档2..6 的金币
+const SPEC_GOLD = [8, 14, 22, 32, 44, 58];          // 从档1逐档升级到档2..6 的金币（方舟式局内强化量级）
 const SPEC_LEVEL_MAP = [0,0,1,1,2,2];                    // 6 档 → 现有 levels 三档参数映射（双档过渡）
 function specLevelOf(spec){ return SPEC_LEVEL_MAP[Math.min(SPEC_MAX, Math.max(1, spec))-1] || 0; }
 function specUpgradeCost(spec){ if(spec>=SPEC_MAX) return null; return SPEC_GOLD[spec-1]; }
@@ -1732,7 +1744,7 @@ const OPENING_SSR = ['poseidon','dracula','windwhisperer','raphael','cowboy','me
 const DOWNGRADED_SR = ['fengine','mecha','zhupaoshi','heiran'];
 const OLD_SSR11 = ['katherine','poseidon','dracula','windwhisperer','raphael','mermaid','shenghen','suiren','cowboy','dragon','meteor']; // 老英雄 11 位：常规池 + 常规自选卡
 const NEW_SSR = HEROES.filter(h=>h.star===5 && !h.limited && !OLD_SSR11.includes(h.id)).map(h=>h.id); // 新英雄 SSR：特邀池 + 新星自选卡
-const GOLD_PER_KILL = {normal:6,elite:15};
+const GOLD_PER_KILL = {normal:4,elite:10};
 const GROUP_SIZE = wave => Math.min(6, 4 + Math.floor((wave-1)/3)); // 每组4-6只随波次递增
 const PLAYER_LEVEL_MAX = 60;
 const RARITY_OF = h => h.limited ? 'UR' : (h.star===5?'SSR':h.star===4?'SR':'R');
@@ -8707,7 +8719,7 @@ function startBattle(mapId, hard, endless){
     B.hard = true; B.hardRule = rule;
     B.eHpMul = (B.eHpMul||1)*1.35; B.eSpdMul = (B.eSpdMul||1)*1.12; B.goldMul = (B.goldMul||1)*1.15;
     if(rule.goldMul < 1) B.gold = Math.round(B.gold * rule.goldMul);
-    else B.gold += 60;   // 对应文案：开局金币 +60
+    else addGold(60);   // 对应文案：开局金币 +60
     if(rule.heartMinus){ B.hearts = Math.max(1, B.hearts-1); B.heartsCap = B.hearts; }
     if(rule.slotCut < 1) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*rule.slotCut)));
     setTimeout(()=>{ if(B&&B.running) toast('⚔ 高难模式：' + rule.text, 2600); }, 800);
@@ -8825,7 +8837,7 @@ function deployHeroToSlot(h, slot){
   const cost = deployCost(h);
   if(B.gold < cost){ toast('费用不足'); return false; }
   if(B.towers.length >= B.slots.length){ toast('部署位已满'); return false; }
-  B.gold -= cost;
+  spendGold(cost);
   const k = attackTowerType(h.id, h.element);
   const meta = TOWER_META[k];
   const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1));
@@ -8843,7 +8855,7 @@ function specUpgrade(h){
   if(cur >= SPEC_MAX){ toast('专精已满'); return false; }
   const cost = specUpgradeCost(cur);
   if(B.gold < cost){ toast('金币不足'); return false; }
-  B.gold -= cost;
+  spendGold(cost);
   B.spec[h.id] = cur + 1;
   renderBuildbar(); renderSkillBtns(); renderTowerPanel();
   return true;
@@ -8909,7 +8921,7 @@ function rushWave(){
   const nextWave = B.wave + 1;
   spawnEnemies(nextWave, GROUP_SIZE(nextWave));
   B.rushUsedWave = B.wave;
-  B.gold += 20; B.goldGain += 20; B.rushed++;
+  addGold(20); B.rushed++;
   B.floats.push({text:'催战 +20💰', x:0.62, y:0.12, life:1.4, color:'#e08c1e', big:true});
   updateWaveLine(); renderRes();
 }
@@ -10051,8 +10063,8 @@ function killMonster(m){
       else ks.normal = (ks.normal||0) + 1;
     }catch(e){}
   }
-  const gold = Math.round((m.elite ? GOLD_PER_KILL.elite : GOLD_PER_KILL.normal) * (B.goldMul||1) * (B.killGoldMul||1));
-  B.gold += gold; B.goldGain += gold;
+  const gold = Math.round((m.elite ? GOLD_PER_KILL.elite : GOLD_PER_KILL.normal) * (B.killGoldMul||1));
+  addGold(gold);
   const KP = monsterPos(m);
   B.floats.push({text:`+${gold}💰`, absX:KP.x, absY:KP.y-0.045, life:0.8, color:'#e8a13c'});
   burstSparks(m, m.elite?'#ffd76a':'#e8e2d4', m.elite?10:5);
@@ -10061,7 +10073,7 @@ function killMonster(m){
 
 function updateBattle(dt, now){
   B.time += dt;
-  B.gold += ECO.costPerSec * dt/1000;   // 方舟式：费用随时间回复
+  addGold(ECO.costPerSec * dt/1000);   // 方舟式：费用随时间匀速回复，封顶
   syncCvSize();
   // 法力已移除：技能改为冷却制，不再有能量回复
   // 技能冷却
@@ -10499,7 +10511,7 @@ function updateBattle(dt, now){
   });
   // 波次结束判定
   if(B.waveSpawned >= B.waveTotal && B.monsters.filter(m=>m.alive).length===0){
-    B.gold += 32;
+    addGold(32);
     if(B.wave < B.wavesPerLayer){ B.wave++; B.waveSpawned = 0; B.waveTotal = 0; B.rushUsedWave = null; }
     else { endBattle(true); return; }
   }
@@ -10590,7 +10602,7 @@ function answer(k, btn){
       B.fireUntil = B.time + ((B.layer<=4?38000:30000) + Math.min(15000, (B.combo-1)*1500)) * (B.fireMul||1);   // 前期层更宽容，深层更吃答题   // 答题续火力，连对越长越持久
     }
     const bonus = Math.min(36, (B.combo-1)*4);
-    B.gold += 26 + bonus; B.goldGain += 26 + bonus;
+    addGold(26 + bonus);
     B.expGain += 10;
     // 答对回能量已随法力移除（技能冷却制）
     fb.innerHTML = `<span style="color:var(--ok)">✔ 答对了！连对 ×${B.combo}，火力全开，+${26+bonus} 金币</span>` + (q['解析']?`<br><span class="small" style="color:#8b8069">${q['解析']}</span>`:'');
@@ -10629,12 +10641,12 @@ function answer(k, btn){
     // 火漆师：金币收益（用即时金币近似）
     if(B.team && B.team.some(h=>h.id==='huoqishi')){
       const _qL = (typeof stackLv==='function'?stackLv(B.team.find(h=>h.id==='huoqishi')):null) || {};
-      B.gold += Math.round(26*((B.stacks&&B.stacks.stamps)||0)*(_qL.hqGoldPerPct||4)/100);
+      addGold(Math.round(26*((B.stacks&&B.stacks.stamps)||0)*(_qL.hqGoldPerPct||4)/100));
     }
     // 淘金热浪：答题期间金币效率与全场伤害加成
     if(B.goldWind && B.time < B.goldWind.until){
       const extra = Math.round(20*(B.goldWind.gold||0)/100);
-      if(extra){ B.gold += extra; B.goldGain += extra; }
+      if(extra){ addGold(extra); }
       if(B.goldWind.dmg && B.goldWind.hero){
         const d = heroAtkOf(B.goldWind.hero)*(B.goldWind.dmg/100);
         B.monsters.forEach(m=>{ if(m.alive) hitEnemy(m, d, B.goldWind.hero.element||'reason', 'skill'); });
@@ -12256,7 +12268,7 @@ function startRogueBattle(mapId){
   B = {
     rogue: true, layer: L, wave: 1, wavesPerLayer: 3,
     hearts: 5 + heartAdd, heartsCap: 5 + heartAdd,
-    gold: 300 + (L-1)*80 + 60*(bf.gold||0),
+    gold: ECO.startCost + 20,   // 方舟式：低开局费，随时间回复；roguelike 增益走 killGoldMul 倍率
     monsters: [], towers: [], slots: makeSlots().slice(0, ROGUE.SLOT_CAP), selectedSlot: null, towerLost: 0,
     deployedIds: [],
     warriors: [], projectiles: [], floats: [],
@@ -13891,7 +13903,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '88';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '89';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -14273,9 +14285,6 @@ window.RES_VER = '88';   // 资源版本指纹：发版递增，强制破旧缓�
 
       /* 5) 编队兜底 */
       if(!Array.isArray(D.team) || !D.team.length) D.team = ids.slice(0,TEAM_MAX);
-
-      /* 6) 局内金币（造塔测试） */
-      if(typeof B!=='undefined' && B && typeof B.gold==='number' && B.gold < 5000) B.gold = 99999;
 
       /* 第一次应用后重画一次，让图鉴/建筑立即可见 */
       if(!TM.ready){
