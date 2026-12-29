@@ -1504,6 +1504,54 @@ function heroSlot(h){ const r=HERO_ROLE[h.id]; if(r&&r.slot) return r.slot; retu
 function heroDeploy(h){ const r=HERO_ROLE[h.id]; return r&&r.deploy||heroWeapon(h.id); }
 function heroRange(h){ const r=HERO_ROLE[h.id]; if(r&&r.range) return r.range; return heroWeapon(h.id)==='melee'?'near':'far'; }
 function heroRangeMul(h){ const rd=RANGE_DEF[heroRange(h)]; return rd?rd.mul:1; }
+/* 被动技能：每位英雄 1 主动 + 1 被动。HERO_PASSIVE 逐人定制名/描述；缺省按职能模板。
+   数值触发接入对局主循环，当前为先期文案初稿。 */
+const PASSIVE_TPL = {
+  warrior:{nm:'破阵', desc:'普攻优先攻击阻挡路径上的敌人，攻击附带额外伤害。'},
+  tank:{nm:'固守', desc:'部署后承受更多攻击，自身受到的伤害减免。'},
+  shooter:{nm:'鹰眼', desc:'优先攻击生命最高的敌人，远距离输出获得加成。'},
+  mage:{nm:'元素造诣', desc:'技能命中后附加对应元素伤害，范围效果略有提升。'},
+  support:{nm:'援护', desc:'在场时持续提升全队攻击与攻速。'}
+};
+const HERO_PASSIVE = {
+  /* UR */
+  wan:{nm:'狂欢余韵',desc:'作为队长入编时全队攻击随队长技加成，答对可延长狂欢时刻。'},
+  zhezhi:{nm:'落英缠身',desc:'连续命中同一敌人时攻速加快，并附加真实伤害与减速。'},
+  gauss:{nm:'支点力学',desc:'每持有 1 层支点，大招额外追加天穹伤害，技能结束补给城墙屏障。'},
+  luban:{nm:'机关协同',desc:'被强化的作战单位持续获得机械伤害增益。'},
+  lumiere:{nm:'胶片帧格',desc:'记录场上技能行为，帧格越多重演的威力越高。'},
+  palasha:{nm:'碎心之誓',desc:'碎心后全队水冰伤害与威力提升，答对可延长增益。'},
+  libai:{nm:'酒意酣畅',desc:'普攻积攒酒意，满层时火炎伤害与攻击威力提升。'},
+  /* SSR */
+  mermaid:{nm:'潮汐庇护',desc:'水冰攻击有概率击退敌人并附加冻结。'},
+  dragon:{nm:'龙焰鳞甲',desc:'吞食小怪提升自身火炎伤害。'},
+  poseidon:{nm:'海王威压',desc:'水冰攻击概率冻结敌人，全场持续压制。'},
+  dracula:{nm:'嗜血',desc:'造成伤害时按比例回复自身生命。'},
+  windwhisperer:{nm:'疾风步',desc:'自然攻击持续击退敌人并叠加风伤。'},
+  cowboy:{nm:'猎手本能',desc:'优先锁定生命最高敌人，敌人逼近城墙时立即反击。'},
+  meteor:{nm:'陨星引力',desc:'流星优先锁定大范围集群目标。'},
+  raphael:{nm:'神祠护佑',desc:'在场为全队提供冷却加速与屏障。'},
+  suiren:{nm:'薪火',desc:'敌人身上的着火层可被引爆，火伤持续提升。'},
+  katherine:{nm:'霜寒',desc:'对已冻结目标伤害提升，冰棺碎裂波及周围敌人。'},
+  shenghen:{nm:'圣盾蓄能',desc:'屏障层数越高，天穹攻击越强。'},
+  swordsman:{nm:'剑意流转',desc:'击杀敌人返还冷却，剑意持续累积。'},
+  qin:{nm:'弦音共鸣',desc:'雷电攻击附带追加真实伤害，并为全队提供雷伤增益。'},
+  bell:{nm:'冰霜余韵',desc:'冰霜区域消散时冻结范围内敌人。'},
+  ecko:{nm:'圣光回响',desc:'光环持续治愈队友并提升全队增伤。'},
+  bamboo:{nm:'竹阵',desc:'阵法内敌人护甲降低，全队攻速提升。'},
+  michael:{nm:'炽天守护',desc:'圣盾存续期间减伤，碎裂时反击全场。'},
+  hypatia:{nm:'焦点抛物',desc:'被拉向顶点的目标火炎抗性降低。'},
+  nightwake:{nm:'梦魇低语',desc:'持续叠加困倦，对睡眠敌人造成追加伤害。'},
+  hengji:{nm:'预判推演',desc:'提前对下一批敌人施加易伤并高亮正确项。'},
+  dagululu:{nm:'深海牵引',desc:'优先拖入生命最高的敌人，返回时按损失生命造成天穹伤害。'},
+  xingdou:{nm:'星痕累积',desc:'标记目标后持续累积星痕，满层引爆雷电伤害。'},
+  qingdeng:{nm:'鬼火徘徊',desc:'鬼火灼烧并恐惧敌人，使其沿路径倒退。'},
+  feixian:{nm:'共鸣余韵',desc:'命中后为目标挂共鸣，使其下次受到的伤害提升。'},
+  baihe:{nm:'清风拂羽',desc:'驱散敌方护盾与增益，全队获得闪避与自愈。'},
+  longjun:{nm:'龙威护佑',desc:'金龙圣光笼罩全场，全队攻击提升并补给屏障。'},
+  canglong:{nm:'星轨护佑',desc:'星轨笼罩全场，全队攻击提升。'}
+};
+function heroPassive(h){ if(HERO_PASSIVE[h.id]) return HERO_PASSIVE[h.id]; const r=heroRole(h); return PASSIVE_TPL[r]||PASSIVE_TPL.mage; }
 /* 锁精英/BOSS 天赋（#143 批次④）：普攻目标选择不受远近规则约束，优先 Boss > 精英 > 普通，同级取最靠前。
    依据技能文案：生命最高 / 最强 / 精英·Boss 专属。 */
 const HUNT_IDS = new Set(['cowboy','falconer','inquisitor','dagululu','jiutail','leiming','dragon']);
@@ -6204,12 +6252,20 @@ const RAR_ORDER={UR:4,SSR:3,SR:2,R:1};
 /* 未解锁英雄：只做浏览（立绘 / 档位 / 属性 / 技能说明），不开放任何养成操作 */
 function showHeroPreview(h){
   const src = heroArtSrc(h) || heroThumbSrc(h) || '';
-  const sk = (h.desc && h.desc[0]) ? h.desc[0] : '技能详情待获得后查看';
+  const actDesc = (h.desc && h.desc[0]) ? h.desc[0] : '技能详情待获得后查看';
+  const psv = heroPassive(h);
   modal(`<h2>${h.name} <span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span></h2>
     ${src?`<img src="${src}" alt="${h.name}" style="width:100%;max-height:44vh;object-fit:contain;object-position:center top;border-radius:14px;margin:8px 0">`:''}
     <p class="small">${elemTagsHtml(h,'ets')} · 基础攻击 ${h.baseAtk||'—'}${h.limited?' · <b style="color:#c2571f">限定</b>':''}</p>
-    <div class="card mt8 small" style="border-left:3px solid #c2571f">${sk}</div>
-    <p class="small mt8" style="color:#a8863c">尚未获得 · 获得后才能历练、升技能、编入队伍</p>
+    <div class="card mt8 small" style="border-left:3px solid #c2571f">
+      <div class="hd-skill-line"><span class="hd-tag active">主动</span><b>${h.skillName||'—'}</b></div>
+      <div class="small">${actDesc}</div>
+      <div class="hd-skill" style="margin-top:8px">
+        <div class="hd-skill-line"><span class="hd-tag passive">被动</span><b>${psv.nm}</b></div>
+        <div class="small">${psv.desc}</div>
+      </div>
+    </div>
+    <p class="small mt8" style="color:#a8863c">尚未获得 · 获得后才能历练、编入队伍</p>
     <button class="btn ghost mt12" style="width:100%" onclick="closeModal()">关闭</button>`);
 }
 
@@ -6313,6 +6369,8 @@ function renderHeroDetail(id){
   const brk = (D.breaks||{})[id]||0, bc = brk<BREAK_MAX ? breakCost(brk) : null;
   const skl = skillLvOf(id), U = skl.ult;
   const role = heroRole(h);
+  const actDesc = (h.desc && h.desc[0]) ? h.desc[0] : '技能详情待获得后查看';
+  const psv = heroPassive(h);
   const expPct = Math.min(100, hl/HERO_LV_MAX*100);
   const coneCur = (typeof coneOfHero==='function') ? coneOfHero(id) : null;
   const cardCone = `<details class="upcard hd-det">
@@ -6347,6 +6405,18 @@ function renderHeroDetail(id){
     </div>
     <div class="wr-tip">${items.length ? (ownedCount ? '外观攻击 +2%' : '未解锁') : '暂无其他外观'}</div>
   </div>`;
+
+  const cardSkill = `<details class="upcard hd-det">
+    <summary class="uptitle">技能</summary>
+    <div class="hd-skill">
+      <div class="hd-skill-line"><span class="hd-tag active">主动</span><b>${h.skillName||'—'}</b></div>
+      <div class="small">${actDesc}</div>
+    </div>
+    <div class="hd-skill">
+      <div class="hd-skill-line"><span class="hd-tag passive">被动</span><b>${psv.nm}</b></div>
+      <div class="small">${psv.desc}</div>
+    </div>
+  </details>`;
 
   const cardLevel = `<details class="upcard hd-det">
     <summary class="uptitle">历练养成 <span class="upstage">Lv.${hl}/${HERO_LV_MAX}</span></summary>
@@ -6404,6 +6474,7 @@ function renderHeroDetail(id){
       </div>
     </div>
     <div class="hd-main">
+      ${cardSkill}
       ${cardSkin}
       <div class="hd-two">${cardLevel}${cardCone}</div>
     </div>
@@ -13997,7 +14068,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '77';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '78';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
