@@ -84,6 +84,19 @@ body{
 .slot b{font-size:14.5px;color:#8B7A66}
 .slot span{font-size:12px;line-height:1.6;max-width:230px}
 
+/* 预告位：未上线，不可点击 */
+.game.soon{cursor:default;background:linear-gradient(180deg,#FBF7EE,#F6EDDA);border-color:#EBDCC0}
+.game.soon:active{transform:none;box-shadow:var(--shadow)}
+.soon-ico{font-size:44px;line-height:1;opacity:.9;color:#FFFDF8}
+.soon-tag{
+  position:absolute;right:10px;bottom:9px;font-size:11px;font-weight:800;color:#fff;
+  background:rgba(120,100,70,.55);border-radius:8px;padding:2px 8px;backdrop-filter:blur(3px);
+}
+.game .go.soon-go{
+  margin-top:11px;text-align:center;font-size:15px;font-weight:800;color:#8B7A66;
+  background:#EFE6D2;border-radius:12px;padding:10px;box-shadow:none;
+}
+
 /* 页脚 */
 .foot{margin-top:30px;text-align:center;font-size:12px;color:#A08E72;line-height:1.9}
 .foot .rule{display:block;height:1px;background:linear-gradient(90deg,transparent,#E7D8BC,transparent);margin:0 0 14px}
@@ -127,11 +140,27 @@ body{
 var GAMES = [
   {
     key:'bjsc',
-    href:'./bjsc/',
+    href:'../bjsc/',
     name:'边境守城',
     desc:'答对题才有火力，守住城墙、养英雄、建家园。语文数学都能出题。',
     tags:['答题守城','英雄养成','全班共用'],
-    thumb:'./bjsc/art/128.webp'
+    thumb:'../bjsc/art/128.webp'
+  },
+  {
+    key:'escape',
+    soon:true,
+    icon:'🏃',
+    name:'逃离自习室',
+    desc:'在封闭的自习室里搜集道具、躲避追捕，活到最后一人。',
+    tags:['大逃杀','多人对抗']
+  },
+  {
+    key:'cards',
+    soon:true,
+    icon:'🃏',
+    name:'百卡乱斗',
+    desc:'组卡组、算回合，用卡牌技能与对手一决高下。',
+    tags:['回合制','卡牌对战']
   }
 ];
 
@@ -140,8 +169,22 @@ var $ = function(id){ return document.getElementById(id); };
 
 function renderGames(){
   var html = '';
+  var online = 0;
   for(var i=0;i<GAMES.length;i++){
     var g = GAMES[i];
+    if(g.soon){
+      html += '<div class="game soon">' +
+        '<div class="thumb"><span class="soon-ico">' + g.icon + '</span>' +
+          '<span class="ver soon-tag">敬请期待</span></div>' +
+        '<div class="body">' +
+          '<div class="name">' + g.name + '</div>' +
+          '<div class="desc">' + g.desc + '</div>' +
+          '<div class="tags">' + (g.tags||[]).map(function(t){ return '<span class="tag">' + t + '</span>'; }).join('') + '</div>' +
+          '<div class="go soon-go">开发中</div>' +
+        '</div></div>';
+      continue;
+    }
+    online++;
     html += '<a class="game" href="' + g.href + '">' +
       // 版本角标先留空，读到版本号再显示，避免闪现一个过期数字
       '<div class="thumb"><img src="' + g.thumb + '" alt="' + g.name + '">' +
@@ -153,14 +196,8 @@ function renderGames(){
         '<div class="go">进 入</div>' +
       '</div></a>';
   }
-  // 预留位：还没上线的游戏占一格，说明还会增加，而不是放一个点不开的死链接
-  html += '<div class="slot">' +
-    '<div class="ico">＋</div>' +
-    '<b>新游戏开发中</b>' +
-    '<span>每个游戏一个独立仓库，做好后会自动出现在这一页</span>' +
-    '</div>';
   $('gameGrid').innerHTML = html;
-  $('gameCount').textContent = GAMES.length + ' 个已上线';
+  $('gameCount').textContent = online + ' 个已上线 · ' + (GAMES.length - online) + ' 个预告';
 }
 
 /* ================= 版本号：从各游戏的入口页自动读取 =================
@@ -181,6 +218,7 @@ async function readVer(src){
 async function fillVersions(){
   for(var i=0;i<GAMES.length;i++){
     var g = GAMES[i];
+    if(g.soon) continue;
     var src = g.verSrc || (g.href.replace(/\/?$/, '/') + 'index.html');
     var v = await readVer(src);
     if(!v && g.verFallback) v = g.verFallback;
