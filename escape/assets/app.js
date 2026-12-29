@@ -213,6 +213,17 @@ var SND = {
       });
       this.droneGain = g;
 
+      /* 鬼老师那句台词：真语音（assets/ghost_line.mp3），串进主链路才能被低通染色、也能被录下来 */
+      try{
+        var le = new Audio('assets/ghost_line.mp3');
+        le.preload = 'auto'; le.volume = 1;
+        var src0 = c.createMediaElementSource(le);
+        var lf = c.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.value = 3600; lf.Q.value = 0.9;
+        var lg0 = c.createGain(); lg0.gain.value = 1.05;
+        src0.connect(lf); lf.connect(lg0); lg0.connect(m);
+        this.lineEl = le;
+      }catch(e){ this.lineEl = null; }
+
       var an = c.createBufferSource(); an.buffer = buf; an.loop = true;
       var af = c.createBiquadFilter(); af.type = 'bandpass'; af.frequency.value = 480; af.Q.value = 0.7;
       var ag = c.createGain(); ag.gain.value = 0.014;
@@ -300,6 +311,17 @@ var SND = {
   voice:function(){
     if(!this.ready) return;
     var self = this;
+    /* 真语音：放慢到 0.86 倍 = 低约两个半音，配合 3.6kHz 低通，像人被压着嗓子 */
+    if(this.lineEl){
+      try{
+        this.lineEl.pause();
+        this.lineEl.currentTime = 0;
+        this.lineEl.playbackRate = 0.86;
+        var pr = this.lineEl.play();
+        if(pr && pr.catch) pr.catch(function(){});
+      }catch(e){}
+    }
+    this.growl();
     try{
       var c = this.ctx, t0 = c.currentTime + 0.05;
       /* 喉音：锯齿波 + 共振峰滤波，模拟非人声带 */
@@ -313,7 +335,7 @@ var SND = {
         o.frequency.exponentialRampToValueAtTime(74 - i * 2, tt + 0.22);
         var g = c.createGain();
         g.gain.setValueAtTime(0.0001, tt);
-        g.gain.linearRampToValueAtTime(0.085, tt + 0.05);
+        g.gain.linearRampToValueAtTime(0.032, tt + 0.05);
         g.gain.exponentialRampToValueAtTime(0.0006, tt + 0.24);
         vow[i % vow.length].forEach(function(fq, k2){
           var f = c.createBiquadFilter();
@@ -3004,7 +3026,7 @@ if(document.readyState === 'loading'){
 /* 调试口子：?dev=1 时暴露给别人手动验流程用（线上正常玩不会触发） */
 if(/[?&]dev/.test(location.search)){
   window.__esc = {
-    G:G, P:P, AI:AI, QUIZ:QUIZ, PUZZLES:PUZZLES, HIDE:HIDE,
+    G:G, P:P, AI:AI, QUIZ:QUIZ, PUZZLES:PUZZLES, HIDE:HIDE, SND:SND,
     tp:function(tx, ty){ P.x = (tx + 0.5) * TILE; P.y = (ty + 0.5) * TILE; },
     card:function(){ G.hasCard = true; G.doorOpen = true; updateHud(); },
     key:function(){ G.hasKey = true; updateHud(); },
