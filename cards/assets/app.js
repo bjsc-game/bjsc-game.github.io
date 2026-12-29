@@ -440,6 +440,8 @@ const FX = (function(){
     return d;
   }
   function burst(cx, cy, rgb){
+    cx = Math.max(62, Math.min(cx, window.innerWidth - 62));
+    cy = Math.max(62, Math.min(cy, window.innerHeight - 62));
     add("fx-burst", "--c:" + rgb, cx, cy, 620);
     add("fx-ring", "--c:" + rgb, cx, cy, 700);
     const r1 = (-22 + Math.random() * 44).toFixed(1), r2 = (r1 - 46 + Math.random() * 20).toFixed(1);
@@ -458,8 +460,16 @@ const FX = (function(){
     try{ play$(ev); }catch(err){ if(window.__BC_DEBUG) console.error('[FX]',err); }
   }
   function play$(ev){
-    const tc = ev.tgtRect ? { x: ev.tgtRect.left + ev.tgtRect.width / 2, y: ev.tgtRect.top + ev.tgtRect.height / 2 }
-                          : (ev.heroRect ? { x: ev.heroRect.left + ev.heroRect.width / 2, y: ev.heroRect.top + ev.heroRect.height / 2 } : null);
+    let tc = ev.tgtRect ? { x: ev.tgtRect.left + ev.tgtRect.width / 2, y: ev.tgtRect.top + ev.tgtRect.height / 2 }
+                        : (ev.heroRect ? { x: ev.heroRect.left + ev.heroRect.width / 2, y: ev.heroRect.top + ev.heroRect.height / 2 } : null);
+    /* 打脸时把命中点挪到头像上，避免特效糊在英雄条中央压住伤害横幅 */
+    if(ev.heroBar){
+      const faceEl = $(ev.heroBar === "myBar" ? "myFace" : "enemyFace");
+      if(faceEl && typeof faceEl.getBoundingClientRect === "function"){
+        const fr = faceEl.getBoundingClientRect();
+        if(fr.width) tc = { x: fr.left + fr.width / 2, y: fr.top + fr.height / 2 };
+      }
+    }
     // 出手：把现存的攻击者卡片朝目标方向弹一下
     const srcEl = ev.srcUid ? find(ev.srcSide, ev.srcUid) : null;
     if(srcEl && srcEl.style && ev.srcRect && tc){
@@ -490,7 +500,10 @@ const FX = (function(){
         setTimeout(function(){ bar.classList.remove("va-hit"); }, 500);
         if(ev.dmgT){
           const mine = ev.heroBar === "myBar";
-          const banner = add("fx-hero-dmg" + (mine ? " mine" : ""), "", Math.round(window.innerWidth / 2), 66, 1150);
+          const br = bar.getBoundingClientRect();
+          const by = window.innerWidth >= 560 ? Math.round(br.top + br.height / 2)
+                   : (mine ? br.top - 24 : br.bottom + 24);
+          const banner = add("fx-hero-dmg" + (mine ? " mine" : ""), "", Math.round(window.innerWidth / 2), by, 1150);
           banner.textContent = (mine ? "你" : "对手") + " -" + ev.dmgT.toFixed(0);
         }
       }

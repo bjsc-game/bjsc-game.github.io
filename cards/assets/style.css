@@ -22,13 +22,13 @@ body{
 body::before{
   content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:url(art/battle-bg.webp) center 34%/cover no-repeat;
-  opacity:.3;
+  opacity:.58;
 }
 body::after{
   content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:
-    radial-gradient(78% 46% at 50% 54%, rgba(255,255,255,.78), rgba(255,255,255,0) 72%),
-    linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.4) 40%,rgba(233,243,252,.66));
+    radial-gradient(66% 38% at 50% 52%, rgba(255,255,255,.42), rgba(255,255,255,0) 76%),
+    linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16) 38%,rgba(226,238,250,.38));
 }
 #app{
   height:100%;height:100dvh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;
@@ -93,9 +93,13 @@ body::after{
 /* ---------- 卡牌 ---------- */
 .minion{
   --el:#4a8fd4; --el2:#2f6fb0; --elrgb:74,143,212; --soft:#e3effb;
-  --cw:108px; --art:138px; --nm:20px; --ft:30px;
-  width:var(--cw);flex:none;position:relative;border-radius:15px;background:#fff;cursor:pointer;
-  box-shadow:0 16px 30px -16px rgba(16,44,78,.58),0 3px 8px -4px rgba(16,44,78,.26),0 0 0 1px rgba(255,255,255,.55);
+  --cw:108px; --nm:20px; --ft:30px;
+  --fbx:calc(var(--cw) * .1042 - 1.27px);
+  --art:calc((var(--cw) - var(--fbx) * 2) * 4 / 3);   /* 立绘窗跟随卡宽，保持 3:4 不变形 */
+  --fby:calc((var(--art) + var(--nm) + var(--ft)) * .0544 - .9px);
+  width:var(--cw);flex:none;position:relative;border-radius:14px;background:transparent;cursor:pointer;
+  padding:var(--fby) var(--fbx);
+  box-shadow:0 16px 30px -16px rgba(16,44,78,.58),0 3px 8px -4px rgba(16,44,78,.26);
   transition:transform .14s ease,box-shadow .14s ease,opacity .14s ease;
   will-change:transform;
 }
@@ -111,18 +115,15 @@ body::after{
 .minion.el-emotion{--el:#cf5473;--el2:#a53356;--elrgb:207,84,115;--soft:#fbe4ea}
 .minion.el-memory{--el:#b4862c;--el2:#8a6413;--elrgb:180,134,44;--soft:#f7eed4}
 
-/* 双层描边：外层元素色细环 + 内层白线 + 内衬元素淡染 */
+/* 内开窗口：只在立绘窗内沿压一道极细暗线，外沿交给 AI 边框 */
 .minion::before{
-  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:7;
-  box-shadow:
-    0 0 0 1px rgba(255,255,255,.96),
-    0 0 0 2.5px rgba(var(--elrgb),.42),
-    inset 0 0 0 1px rgba(255,255,255,.9),
-    inset 0 0 0 2px rgba(var(--elrgb),.12);
+  content:"";position:absolute;left:var(--fbx);right:var(--fbx);top:var(--fby);bottom:var(--fby);
+  border-radius:11px;pointer-events:none;z-index:7;
+  box-shadow:inset 0 0 0 1px rgba(8,22,38,.22),inset 0 8px 12px -10px rgba(8,22,38,.55),inset 0 -6px 10px -9px rgba(8,22,38,.35);
 }
 
 /* AI 绘制的元素专属边框：整卡覆盖，宝石/攻血球压在其上 */
-.minion .frame{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;border-radius:inherit;
+.minion .frame{position:absolute;top:-1px;left:-1.6px;width:calc(100% + 3.2px);height:calc(100% + 2px);z-index:6;pointer-events:none;
   filter:drop-shadow(0 1px 1px rgba(12,30,50,.22))}
 
 /* 立绘：整幅显出（contain），背后同图虚化铺底 */
@@ -138,14 +139,14 @@ body::after{
 .minion .gear-ico circle:nth-child(3){stroke-width:4;opacity:.7}
 .minion .art.token-art .shade{inset:0;height:100%;background:linear-gradient(180deg,rgba(255,255,255,.06) 0%,rgba(22,36,52,.10) 58%,rgba(18,30,46,.30) 100%)}
 .minion .art{
-  position:relative;height:var(--art);border-radius:15px 15px 0 0;overflow:hidden;
+  position:relative;height:var(--art);border-radius:11px 11px 0 0;overflow:hidden;
   background:linear-gradient(160deg,var(--el) 0%,var(--el2) 100%);
   display:flex;align-items:center;justify-content:center;
 }
 .minion .art b{font-size:32px;font-weight:900;color:rgba(255,255,255,.9);text-shadow:0 2px 8px rgba(0,0,0,.28);letter-spacing:2px;z-index:1}
 .minion .art img{position:absolute;inset:0;width:100%;height:100%}
 .minion .art img.pic{object-fit:contain;object-position:50% 50%;z-index:3}
-.minion .art img.pic-bg{object-fit:cover;filter:blur(13px) saturate(1.05) brightness(.82);opacity:.42;transform:scale(1.15);z-index:2}
+.minion .art img.pic-bg{object-fit:cover;filter:blur(13px) saturate(1.05) brightness(.92);opacity:.58;transform:scale(1.15);z-index:2}
 .minion .shade{position:absolute;left:0;right:0;bottom:0;height:26%;z-index:4;background:linear-gradient(180deg,rgba(11,28,45,0),rgba(11,28,45,.30))}
 
 .minion .cost{
@@ -154,7 +155,7 @@ body::after{
   background:radial-gradient(circle at 32% 26%,#8fd0ff,#2f7fd1 62%,#1d5b9c);
   border:2px solid #fff;box-shadow:0 0 0 1px rgba(var(--elrgb),.35),0 3px 7px -2px rgba(20,60,110,.65);
 }
-.minion .tags{position:absolute;right:5px;top:5px;z-index:8;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.minion .tags{position:absolute;right:calc(var(--fbx) + 3px);top:calc(var(--fby) + 3px);z-index:8;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .minion .kw{
   font-size:9.5px;font-weight:800;letter-spacing:.5px;color:#fff;line-height:1.5;
   padding:0 6px;border-radius:999px;background:rgba(12,28,45,.52);
@@ -176,8 +177,8 @@ body::after{
 
 .minion .m-foot{
   height:var(--ft);display:flex;align-items:center;justify-content:center;gap:4px;
-  padding:0 28px;font-size:9.5px;font-weight:700;color:#93a7ba;letter-spacing:.8px;
-  border-radius:0 0 15px 15px;background:linear-gradient(180deg,#fff,#f5f9fd);
+  padding:0 16px;font-size:9.5px;font-weight:700;color:#93a7ba;letter-spacing:.8px;
+  border-radius:0 0 11px 11px;background:linear-gradient(180deg,#fff,#f5f9fd);
 }
 .minion .m-foot::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--el);box-shadow:0 0 4px var(--el);flex:none}
 .minion .m-foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -199,9 +200,9 @@ body::after{
 .minion.dim{opacity:.74;filter:saturate(.85)}
 .minion.frozen{filter:saturate(.72)}
 .minion.dead{opacity:.35}
-.hand .minion{--cw:112px;--art:142px}
+.hand .minion{--cw:112px}
 /* 满场时收敛尺寸，手机端 4 张一行 */
-.board.dense .minion{--cw:78px;--art:96px;--nm:16px;--ft:26px}
+.board.dense .minion{--cw:78px;--nm:16px;--ft:26px}
 @media (hover:hover){
   .minion.playable:hover{transform:translateY(-7px) scale(1.03)}
   .minion.ready:not(.selected):hover{transform:translateY(-4px)}
@@ -220,8 +221,10 @@ body::after{
 }
 .turn-tip.foe{color:#a15252;background:#fdf0f0;border-color:#f3d4d4;box-shadow:0 3px 10px -6px rgba(190,80,80,.8),var(--inset)}
 .turn-tip.over{color:var(--ink2);background:#f4f7fa;border-color:var(--line)}
-.log{width:min(440px,100%);max-height:104px;overflow:hidden;display:flex;flex-direction:column;gap:3px;flex:0 1 auto;min-height:0;padding:0 6px}
-.log-line{display:flex;gap:6px;align-items:center;font-size:11.5px;line-height:1.45;color:#8699ac;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.log{width:min(440px,100%);max-height:104px;overflow:hidden;display:flex;flex-direction:column;gap:3px;flex:0 1 auto;min-height:0;padding:7px 12px;
+  border-radius:14px;background:rgba(255,255,255,.56);border:1px solid rgba(255,255,255,.7);
+  box-shadow:0 8px 20px -14px rgba(20,50,90,.4);backdrop-filter:blur(7px) saturate(1.05)}
+.log-line{display:flex;gap:6px;align-items:center;font-size:11.5px;line-height:1.45;color:#71869c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
 .log-line::before{content:"";width:4px;height:4px;border-radius:50%;background:#c6d6e6;flex:none}
 .log-line:first-child{color:#3c5b76;font-weight:700}
 .log-line:first-child::before{background:var(--accent);box-shadow:0 0 5px rgba(47,127,209,.7)}
@@ -263,7 +266,7 @@ body::after{
 .end-actions{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
 .mgrid{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
 .mull-card{cursor:pointer;border-radius:16px;transition:transform .14s}
-.mull-card .minion{--cw:96px;--art:126px}
+.mull-card .minion{--cw:96px}
 .mull-card.picked{transform:translateY(-3px)}
 .mull-card.picked .minion{opacity:.55;filter:saturate(.8)}
 .mull-card.picked{position:relative}
@@ -337,7 +340,7 @@ body::after{
 .fx-burst{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;
   background:radial-gradient(circle,rgba(255,255,255,.92) 0%,rgba(var(--c),.62) 30%,rgba(var(--c),0) 66%);
   animation:fxBurst .46s cubic-bezier(.2,.7,.3,1) forwards}
-.fx-hero-dmg{position:fixed;transform:translateX(-50%);transform-origin:50% 50%;
+.fx-hero-dmg{position:fixed;z-index:3;transform:translateX(-50%);transform-origin:50% 50%;
   font-size:2.1em;font-size:15px;font-weight:900;letter-spacing:.5px;color:#fff;padding:5px 14px 6px;border-radius:999px;white-space:nowrap;
   background:linear-gradient(180deg,#e25050,#b62b2b);box-shadow:0 10px 22px -12px rgba(120,10,10,.95),inset 0 1px 0 rgba(255,255,255,.4);
   text-shadow:0 1px 3px rgba(80,8,8,.7);animation:fxHeroDmg 1.05s cubic-bezier(.2,.8,.3,1) forwards}
@@ -387,6 +390,13 @@ body::after{
   100%{transform:translate(-50%,-52px) scale(.92);opacity:0}
 }
 
+/* 窄屏下把命中光圈收小，避免盖住整条英雄血条 */
+@media (max-width:520px){
+  .fx-burst{width:94px;height:94px;margin:-47px 0 0 -47px}
+  .fx-ring{width:70px;height:70px;margin:-35px 0 0 -35px}
+  .fx-slash{width:104px;margin:-3px 0 0 -52px}
+}
+
 @media (prefers-reduced-motion:reduce){
   .minion.va-lunge,.minion.va-hit,.minion.va-enter,.hero-bar.va-hit,#app.va-shake,
   .minion.va-hit::after,.fx-burst,.fx-ring,.fx-spark,.fx-dmg{animation:none!important}
@@ -399,17 +409,17 @@ body::after{
   .board.dense{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;
     align-items:flex-start;padding:7px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
   .board.dense .minion{scroll-snap-align:center;flex:none}
-  .board.dense .minion{--art:84px;--nm:15px;--ft:24px}
+  .board.dense .minion{--nm:15px;--ft:24px}
   .board.dense .minion .m-name{font-size:11px}
   .board.tight{-webkit-mask-image:none;mask-image:none}
 }
 @media (max-width:430px){
-  .minion{--cw:92px;--art:112px;--nm:18px;--ft:28px}
-  .hand .minion{--cw:100px;--art:120px}
+  .minion{--cw:92px;--nm:18px;--ft:28px}
+  .hand .minion{--cw:100px}
   .minion .m-name{font-size:11px;letter-spacing:.4px}
   .minion .cost{width:26px;height:26px;font-size:12px}
   .minion .atk,.minion .hp{width:24px;height:24px;font-size:12px}
-  .board.dense .minion{--cw:76px;--art:86px;--nm:16px;--ft:26px}
+  .board.dense .minion{--cw:76px;--nm:16px;--ft:26px}
   .hb-face{width:38px;height:38px;font-size:14px;border-radius:12px}
   .hp-num{font-size:20px;min-width:26px}
   .hb-right{gap:4px}
@@ -421,14 +431,14 @@ body::after{
   .endturn{padding:10px 13px;font-size:13px}
   .side{padding:7px 10px}
   .board{min-height:124px}
-  .mull-card .minion{--cw:86px;--art:113px}
+  .mull-card .minion{--cw:86px}
   .modal{padding:18px}
   .mgrid{gap:8px}
 }
 @media (max-height:720px){
-  .minion{--art:104px}
-  .hand .minion{--art:108px}
-  .board.dense .minion{--art:80px}
+  .minion{--cw:96px}
+  .hand .minion{--cw:100px}
+  .board.dense .minion{--cw:70px}
   .hand{min-height:160px}
   .board{min-height:96px}
   .log{max-height:78px}
