@@ -1381,26 +1381,6 @@ button.matcard{font-family:inherit;text-align:center;cursor:pointer;width:100%;d
 .clcheck{display:flex;align-items:center;gap:6px;font-size:12px;color:#6b5a42;margin-top:10px}
 .clcheck input{width:16px;height:16px}
 
-/* ---------- 同学互赠 ---------- */
-.giftstat{margin-top:10px;padding:9px 11px;border-radius:12px;background:#FFF1DC;color:#8a5a12;font-size:13px;font-weight:700}
-.giftstat.done{background:#EEF6E3;color:#48682e}
-.giftrow,.peerrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed #F0E6D4}
-.giftrow:last-child,.peerrow:last-child{border-bottom:none}
-.gmain,.pmain{flex:1;min-width:0;font-size:13px}
-.pava{width:34px;height:34px;flex:0 0 34px;border-radius:12px;background:linear-gradient(180deg,#FFC98A,#F79A3C);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:16px}
-.pmain span{display:block;color:#8b8069}
-.mt4{margin-top:4px}
-.giftsel{border:2px solid #F2E7D3;border-radius:14px;padding:6px 10px;background:#FFFDF8}
-.grow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #F0E6D4}
-.grow:last-child{border-bottom:none}
-.gic{width:34px;height:34px;flex:0 0 34px;display:flex;align-items:center;justify-content:center;font-size:20px}
-.gic img{width:34px;height:34px;object-fit:contain}
-.gnm{flex:1;min-width:0;font-size:13px;font-weight:700;color:#4a3a24}
-.gnm i{display:block;font-style:normal;font-size:11px;color:#a89a83;font-weight:400}
-.gq{display:flex;align-items:center;gap:8px}
-.gq b{min-width:18px;text-align:center;font-size:14px}
-.gqb{width:28px;height:28px;border-radius:9px;border:none;background:#F3E7D3;color:#7a6448;font-size:16px;font-weight:800;cursor:pointer}
-.gqb:disabled{opacity:.4}
 
 /* ---------- 防御工事：城墙 ---------- */
 .tchead{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:2px dashed #F0E6D4}
@@ -1627,7 +1607,6 @@ body.land .shop-main .poolstage.pick{
   --sh:clamp(250px,calc(100vh - 412px),360px);
   aspect-ratio:auto;height:var(--sh);width:100%}
 body.land .shop-main .poolstage.pick .invpick{grid-template-columns:repeat(4,minmax(0,1fr))}
-body.land #page_peers.active{column-count:unset!important;column-width:auto!important;max-width:1180px}
 body.land #page_codex.active{column-count:unset!important;column-width:auto!important;max-width:1260px}
 body.land #page_heroes.active,body.land #page_treasure.active,body.land #page_maps.active,body.land #page_bestiary.active,body.land #page_guide.active,body.land #page_herodetail.active{
   column-count:unset!important;column-width:auto!important;max-width:1180px}
