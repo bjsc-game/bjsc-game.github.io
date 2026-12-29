@@ -7,9 +7,9 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>逃离自习室 · 潜行逃脱</title>
-<meta name="description" content="熄灯后的教学楼里只剩你和「AI罪」。答题开锁、找地方躲，从校门出去。">
+<meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=3">
+<link rel="stylesheet" href="assets/style.css?v=4">
 </head>
 <body>
 <div id="app">
@@ -58,7 +58,7 @@
       <p class="kicker">微恐 · 潜行逃脱</p>
       <h1>逃离自习室</h1>
       <p class="lead">晚自习结束，灯一格一格灭掉。教学楼的门在外面落锁了，走廊尽头有脚步声在等你抬头。</p>
-      <p class="lead dim">楼里还有一个东西，值班表上叫它「AI罪」。它不吃人，它只把人留下来。</p>
+      <p class="lead dim">楼里还有一个东西。值班表上写着「林老师」，红底黑字的排课表里没有她。黑发、红裙，一手一沓没批完的卷子，一手一根戒尺——它不吃人，它只把人留下来补课。</p>
 
       <div class="setup">
         <p class="setup-title">出题设定<span id="poolInfo">题库载入中…</span></p>
@@ -92,7 +92,7 @@
 
       <button class="btn primary" id="btnStart">进楼</button>
       <button class="btn" id="btnRules">先看怎么玩</button>
-      <p class="tiny">没有血，没有鬼脸跳出来。只有心跳、脚步、和你自己的呼吸。<br>建议戴耳机，关灯玩。</p>
+      <p class="tiny">没有血，没有断肢。只有一张脸会贴到你眼前、一沓永远批不完的卷子，<br>和一根戒尺。建议戴耳机，关灯玩。</p>
     </div>
   </section>
 
@@ -124,9 +124,10 @@
   <!-- ============ 结算：被留下 ============ -->
   <section class="overlay" id="ovLose">
     <div class="sheet lose">
-      <p class="kicker bad">它追上来了</p>
+      <p class="kicker bad">留堂了</p>
       <h1>你被留下了</h1>
       <p class="lead" id="loseLine">走廊的灯闪了一下，然后就没有然后了。</p>
+      <p class="lead dim" id="loseSay">「做不完试卷，不准回家！」</p>
       <div class="stats" id="loseStats"></div>
       <button class="btn primary" id="btnRetry">再试一次</button>
       <button class="btn" id="btnHomeLose">回大厅</button>
@@ -169,6 +170,6 @@
   </section>
 </div>
 <script src="assets/questions.js?v=1"></script>
-<script src="assets/app.js?v=5"></script>
+<script src="assets/app.js?v=6"></script>
 </body>
 </html>
