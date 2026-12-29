@@ -910,7 +910,6 @@ function heroAttackKind(id){ return (heroWeapon(id)==='melee' && !REMOTE_MELEE_I
 const ROLE_DEF = {
   warrior:{cn:'战士'}, tank:{cn:'坦克'}, shooter:{cn:'射手'}, mage:{cn:'法师'}, support:{cn:'辅助'}
 };
-const SUB_DEF = { hard:{cn:'硬辅'}, soft:{cn:'软辅'} };
 const RANGE_DEF = {
   near:{cn:'近', mul:1}, mid:{cn:'中', mul:3}, far:{cn:'远', mul:5}, farx:{cn:'极远', mul:7}
 };
@@ -6164,7 +6163,6 @@ function renderHeroDetail(id){
   const needBrk = heroLvNeedBreak(h), brkCost = needBrk ? heroLvBreakCost(h) : null;
   const brk = (D.breaks||{})[id]||0, bc = brk<BREAK_MAX ? breakCost(brk) : null;
   const role = heroRole(h);
-  const sub = heroSub(h);
   const actDesc = (h.desc && h.desc[0]) ? h.desc[0] : '技能详情待获得后查看';
   const psv = heroPassive(h);
   const sh = shardOf(id), redeemTicket = shardTicket(h), redeemAll = sh * redeemTicket;
@@ -6249,7 +6247,7 @@ function renderHeroDetail(id){
           <div class="hd-id">
             <button class="btn secondary hd-back" data-hdback>← 返回图鉴</button>
             <h2>${h.name} <span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>${h.limited?' <span class="rar-tag limited">限定</span>':''}</h2>
-            <div class="hd-line">${elemTagsHtml(h,'ets')}${role?` · ${ROLE_DEF[role].cn}${sub?`·${SUB_DEF[sub].cn}`:''}`:''} · Lv.${hl}</div>
+            <div class="hd-line">${elemTagsHtml(h,'ets')}${role?` · ${ROLE_DEF[role].cn}`:''} · Lv.${hl}</div>
             <div class="hd-line">综合战力：<b style="font-size:18px;color:#c2571f">${ps}</b> · ${minorPowerTier(ps)}</div>
           </div>
         </div>
@@ -6268,7 +6266,7 @@ function renderHeroDetail(id){
         <div class="hd-id">
           <button class="btn secondary hd-back" data-hdback>← 返回图鉴</button>
           <h2>${h.name} <span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span>${h.limited?' <span class="rar-tag limited">限定</span>':''}</h2>
-          <div class="hd-line">${elemTagsHtml(h,'ets')}${role?` · ${ROLE_DEF[role].cn}${sub?`·${SUB_DEF[sub].cn}`:''}`:''} · Lv.${hl}</div>
+          <div class="hd-line">${elemTagsHtml(h,'ets')}${role?` · ${ROLE_DEF[role].cn}`:''} · Lv.${hl}</div>
         </div>
       </div>
     </div>
@@ -13960,7 +13958,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '94';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '95';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
