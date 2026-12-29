@@ -988,6 +988,7 @@ input:focus,select:focus{border-color:var(--green)}
 .walletbar span{flex:1;text-align:center;background:#FFFDF8;border:2px solid #fff;border-radius:14px;padding:8px 4px;font-size:13px;font-weight:700;color:#6b5638;box-shadow:0 4px 10px rgba(120,95,60,.10)}
 .grtag{display:none;font-size:10.5px;font-weight:800;color:#8a7752;background:#F3E9D4;border-radius:8px;padding:1px 7px;line-height:1.5;flex:0 0 auto}
 .secttitle{margin:16px 0 10px;font-size:15px;font-weight:800;color:#6b5638}
+.cone-group{font-size:13px;color:#8b7a62;margin:10px 0 6px;letter-spacing:.02em}
 .matgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #page_bag .matgrid{grid-template-columns:repeat(3,1fr);gap:8px}
 #page_bag .matcard{padding:8px 6px;border-radius:14px}

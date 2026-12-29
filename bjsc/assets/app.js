@@ -5932,6 +5932,9 @@ function renderShopCone(tabBar){
       <button class="btn ${on?'ghost':'orange'} sm" data-cone-equip="${c.u}">${on?'更换':'装备'}</button>
     </div>`;
   };
+  const groups={}; CONE_ROLE_ORDER.forEach(r=>groups[r]=[]);
+  cones.forEach(c=>{ const def=LIGHT_CONES[c.def]; if(!def) return; const r=CONE_ROLE_ORDER.includes(coneRole(def))?coneRole(def):'generic'; groups[r].push(c); });
+  const groupsHtml=CONE_ROLE_ORDER.filter(r=>groups[r].length).map(r=>`<div class="cone-group">${CONE_ROLE_CN[r]} · ${groups[r].length}</div><div class="matgrid">${groups[r].map(coneCard).join('')}</div>`).join('');
   document.getElementById('page_shop').innerHTML = tabBar + `
   <img class="cone-banner" src="${ART_UI.coneBanner}" alt="契印铭刻">
   <div class="walletbar"><span class="witem"><em class="wn">${itemIc('22','🔮')}契印晶石</em><b class="wv">${crystal}</b></span><span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span></div>
@@ -5949,7 +5952,7 @@ function renderShopCone(tabBar){
     <button class="btn secondary" style="flex:1" data-cone-draw="10" ${crystal<9?'disabled':''}>十连 · 🔮9</button>
   </div>
   <div class="recordcard mt12"><b>我的契印（${cones.length}）</b>
-    ${cones.length?`<div class="matgrid mt8">${cones.map(coneCard).join('')}</div>`:'<p class="small mt8">还没有契印，铭刻一次试试。</p>'}
+    ${cones.length?groupsHtml:'<p class="small mt8">还没有契印，铭刻一次试试。</p>'}
   </div>`;
   document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
   document.querySelectorAll('[data-cone-draw]').forEach(b=>b.onclick=()=>{
@@ -8267,6 +8270,9 @@ function coneOfHero(hid){ const u=(D.equipCone||{})[hid]; const c=coneByUid(u); 
 function coneStat(hid,k){ const c=coneOfHero(hid); return (c&&typeof c[k]==='number')?c[k]:0; }
 function coneDmgMul(hid){ const c=coneOfHero(hid); return (c&&typeof c.dmgMul==='number')?c.dmgMul:0; }
 function coneRarityOf(rar){ return ({gold:'金',purple:'紫',blue:'蓝',green:'绿'})[rar]||rar; }
+function coneRole(def){ if(def&&def.owner){ const h=HERO_MAP[def.owner]; if(h) return heroRole(h)||'generic'; } return 'generic'; }
+const CONE_ROLE_ORDER=['warrior','tank','shooter','mage','support','generic'];
+const CONE_ROLE_CN={warrior:'战士',tank:'坦克',shooter:'射手',mage:'法师',support:'辅助',generic:'通用'};
 function canEquipCone(hid, def){
   const h=HERO_MAP[hid]; if(!h||!def) return {ok:false, why:'无效契印'};
   if(def.owner && def.owner!==hid) return {ok:false, why:'专属契印，仅 ' + (HERO_MAP[def.owner]?HERO_MAP[def.owner].name:'该英雄') + ' 可装备'};
@@ -13991,7 +13997,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '76';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '77';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
