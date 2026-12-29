@@ -2,63 +2,173 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#0B1118">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#080D13">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
-<title>逃离自习室 · 开发中</title>
-<meta name="description" content="在封闭的自习室里搜集道具、躲避追捕，活到最后一人。">
+<title>逃离自习室 · 潜行逃脱</title>
+<meta name="description" content="熄灯后的教学楼里只剩你和「AI罪」。答题开锁、找地方躲，从校门出去。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=1">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
 <div id="app">
-  <header class="topbar">
-    <button class="icon-btn back" data-nav="home" title="返回大厅">←</button>
-    <div class="tb-title"><b>逃离自习室</b><span>大逃杀 · 开发中</span></div>
-    <span class="ver-chip" id="verChip" hidden>v1</span>
-  </header>
+  <canvas id="game"></canvas>
 
-  <main class="wrap">
-    <section class="hero">
-      <div class="badge">预告 · 施工中</div>
-      <h1>逃离自习室</h1>
-      <p class="sub">在封闭的自习室里搜集道具、躲避追捕，活到最后一人。</p>
-      <figure class="cover">
-        <img src="art/cover.jpg" alt="夜晚的自习室：歪倒的课桌、黑板、扫过地面的手电光" loading="eager">
-        <figcaption>熄灯后的自习室 · 概念图</figcaption>
-      </figure>
-    </section>
-
-    <section class="panel">
-      <h2>玩什么</h2>
-      <ul class="feat">
-        <li><b>搜集</b><span>课桌、讲台、储物柜里翻出手电、橡皮筋、习题册，凑出活下去的装备。</span></li>
-        <li><b>躲避</b><span>熄灯后的走廊有巡逻的“纪律委员”，脚步和光斑会先到，先找地方蹲下来。</span></li>
-        <li><b>对抗</b><span>同场不止你一个人。道具有限，谁先动手，谁先暴露。</span></li>
-        <li><b>逃脱</b><span>教室后门、消防通道、天台三处出口，只有一处真的开。</span></li>
-      </ul>
-    </section>
-
-    <section class="panel">
-      <h2>进度</h2>
-      <ol class="steps" id="steps">
-        <li class="done"><b>目录与骨架</b><span>子目录 escape/、顶栏与返回大厅、版本指纹</span></li>
-        <li class="doing"><b>地图与视野</b><span>自习室/走廊/储物间三块区域，手电光锥与阴影</span></li>
-        <li><b>道具与背包</b><span>拾取、使用、负重上限</span></li>
-        <li><b>追捕 AI</b><span>巡逻路径、听觉触发、搜索行为</span></li>
-        <li><b>撤离与存档</b><span>出口判定、localStorage 存档、战绩记录</span></li>
-      </ol>
-      <p class="tip">现在这一页是占位页：能进能退，游戏本体还在写。大厅里对应条目暂时仍是「敬请期待」，等能玩了再转上线。</p>
-    </section>
-
-    <div class="actions">
-      <button class="btn primary" data-nav="home">返回大厅</button>
+  <!-- ============ HUD ============ -->
+  <div class="hud" id="hud" hidden>
+    <div class="topbar">
+      <button class="icon-btn back" id="btnBack" title="返回大厅">←</button>
+      <div class="objs">
+        <span class="chip" id="chipCard">门禁卡</span>
+        <span class="chip" id="chipKey">校门钥匙</span>
+      </div>
+      <span class="clock" id="clock">00:00</span>
+      <button class="icon-btn" id="btnHelp" title="玩法">?</button>
     </div>
 
-    <p class="foot">进度保存在本机浏览器，清理浏览器数据会丢档</p>
-  </main>
+    <div class="meters">
+      <div class="meter" title="手电电量"><i id="barBat" class="bat"></i><b>灯</b></div>
+      <div class="meter" title="体力：跑动消耗"><i id="barSta" class="sta"></i><b>力</b></div>
+      <div class="chalk-num" id="chalkNum" title="粉笔：扔出去制造声响">粉笔 ×0</div>
+    </div>
+
+    <div class="bottom">
+      <div class="hint" id="hint"></div>
+    </div>
+  </div>
+
+  <!-- ============ 触屏控制 ============ -->
+  <div class="touch" id="touch" hidden>
+    <div class="joy" id="joy"><i class="knob" id="joyKnob"></i></div>
+    <div class="tbtns">
+      <button class="tbtn" id="bChalk" title="扔粉笔">粉笔</button>
+      <button class="tbtn" id="bLight" title="开关手电">手电</button>
+      <button class="tbtn big" id="bAct" title="互动">互动</button>
+      <button class="tbtn run" id="bRun" title="按住跑">跑</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="flash" id="flash"></div>
+
+  <!-- ============ 开始 / 出题设定 ============ -->
+  <section class="overlay show" id="ovStart">
+    <div class="sheet">
+      <p class="kicker">微恐 · 潜行逃脱</p>
+      <h1>逃离自习室</h1>
+      <p class="lead">晚自习结束，灯一格一格灭掉。教学楼的门在外面落锁了，走廊尽头有脚步声在等你抬头。</p>
+      <p class="lead dim">楼里还有一个东西，值班表上叫它「AI罪」。它不吃人，它只把人留下来。</p>
+
+      <div class="setup">
+        <p class="setup-title">出题设定<span id="poolInfo">题库载入中…</span></p>
+
+        <div class="srow" data-field="s">
+          <span class="slabel">科目</span>
+          <button class="pick on" data-s="数学">数学</button>
+          <button class="pick" data-s="语文">语文</button>
+          <button class="pick" data-s="英语">英语</button>
+        </div>
+        <div class="srow" data-field="g">
+          <span class="slabel">年级</span>
+          <button class="pick" data-g="四年级">四年级</button>
+          <button class="pick on" data-g="五年级">五年级</button>
+          <button class="pick" data-g="六年级">六年级</button>
+        </div>
+        <div class="srow" data-field="lv">
+          <span class="slabel">难度</span>
+          <button class="pick on" data-lv="all">都行</button>
+          <button class="pick" data-lv="容易">容易</button>
+          <button class="pick" data-lv="中等">中等</button>
+        </div>
+        <div class="srow" data-field="n">
+          <span class="slabel">每道锁</span>
+          <button class="pick" data-n="2">2 题</button>
+          <button class="pick on" data-n="3">3 题</button>
+          <button class="pick" data-n="5">5 题</button>
+        </div>
+        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各要答对一组题。答错会出声，它会顺着声音过来。</p>
+      </div>
+
+      <button class="btn primary" id="btnStart">进楼</button>
+      <button class="btn" id="btnRules">先看怎么玩</button>
+      <p class="tiny">没有血，没有鬼脸跳出来。只有心跳、脚步、和你自己的呼吸。<br>建议戴耳机，关灯玩。</p>
+    </div>
+  </section>
+
+  <!-- ============ 答题（解密） ============ -->
+  <section class="overlay" id="ovQuiz">
+    <div class="sheet quiz">
+      <p class="kicker" id="qLock">抽屉密码锁</p>
+      <div class="qbar"><i id="qBar"></i></div>
+      <p class="qcount" id="qCount">第 1 / 3 题</p>
+      <h2 class="qtext" id="qText">…</h2>
+      <div class="opts" id="qOpts"></div>
+      <p class="qfeed" id="qFeed"></p>
+      <p class="qtip">答错会出声。它听得见。</p>
+    </div>
+  </section>
+
+  <!-- ============ 结算：逃出 ============ -->
+  <section class="overlay" id="ovWin">
+    <div class="sheet win">
+      <p class="kicker good">你出来了</p>
+      <h1 class="chicken">大吉大利，<br>今晚吃鸡</h1>
+      <p class="lead">铁门在身后合上。街上的路灯是暖的，风里有烧烤味。你没有回头。</p>
+      <div class="stats" id="winStats"></div>
+      <button class="btn primary" id="btnAgain">再来一次</button>
+      <button class="btn" id="btnHomeWin">回大厅</button>
+    </div>
+  </section>
+
+  <!-- ============ 结算：被留下 ============ -->
+  <section class="overlay" id="ovLose">
+    <div class="sheet lose">
+      <p class="kicker bad">它追上来了</p>
+      <h1>你被留下了</h1>
+      <p class="lead" id="loseLine">走廊的灯闪了一下，然后就没有然后了。</p>
+      <div class="stats" id="loseStats"></div>
+      <button class="btn primary" id="btnRetry">再试一次</button>
+      <button class="btn" id="btnHomeLose">回大厅</button>
+    </div>
+  </section>
+
+  <!-- ============ 暂停 ============ -->
+  <section class="overlay" id="ovPause">
+    <div class="sheet">
+      <p class="kicker">暂停</p>
+      <h1 class="small">先喘口气</h1>
+      <div class="keys">
+        <div><b>WASD / 方向键</b><span>移动</span></div>
+        <div><b>Shift / 跑</b><span>跑（声音大，体力掉）</span></div>
+        <div><b>F</b><span>手电开关（亮着更容易被看见）</span></div>
+        <div><b>E</b><span>拾取 / 答题开锁 / 躲起来 / 开门</span></div>
+        <div><b>Q</b><span>扔粉笔，把脚步声引开</span></div>
+        <div><b>1-4</b><span>答题时选选项</span></div>
+        <div><b>Esc</b><span>暂停</span></div>
+      </div>
+      <button class="btn primary" id="btnResume">继续</button>
+      <button class="btn" id="btnQuit">放弃这一局</button>
+    </div>
+  </section>
+
+  <!-- ============ 玩法 ============ -->
+  <section class="overlay" id="ovHelp">
+    <div class="sheet">
+      <p class="kicker">怎么玩</p>
+      <h1 class="small">四条活路</h1>
+      <ul class="rules">
+        <li><b>题</b>抽屉、保险柜、校门都是密码锁，答对一组题才开。答错会出声——声音比你跑得远。</li>
+        <li><b>灯</b>手电只照得亮眼前一束，电量有限。灯亮着你看得清，它也看得清你。</li>
+        <li><b>躲</b>课桌下、黑板后、储物柜、书架后、柜台下、长椅下都能钻。柜子和柜门最安全，桌下最容易被掀开。</li>
+        <li><b>声</b>跑起来最快，也最吵。粉笔扔出去，能让它去追一个空响。</li>
+      </ul>
+      <p class="lead dim">路线：教导处抽屉（门禁卡）→ 门卫室保险柜（钥匙）→ 校门。</p>
+      <button class="btn primary" id="btnHelpClose">知道了</button>
+    </div>
+  </section>
 </div>
-<script src="assets/app.js?v=1"></script>
+<script src="assets/questions.js?v=1"></script>
+<script src="assets/app.js?v=3"></script>
 </body>
 </html>

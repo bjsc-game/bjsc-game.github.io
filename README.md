@@ -8,9 +8,11 @@
 | --- | --- | --- | --- |
 | 边境守城 | `bjsc/` | https://bjsc-game.github.io/bjsc/ | 已上线 |
 | 百卡乱斗 | `cards/` | https://bjsc-game.github.io/cards/ | 已上线 |
-| 逃离自习室 | `escape/` | https://bjsc-game.github.io/escape/ | 占位页（大厅仍为预告） |
+| 逃离自习室 | `escape/` | https://bjsc-game.github.io/escape/ | 已上线 · v3（答题解密 + 六种躲藏点） |
 
 其余（摩天大楼、英雄集结、考场狙击、学霸格斗）只有大厅预告位，没有目录。
+
+线索类文档：`docs/逃离自习室.md`（玩法机制、题库来源与同步方式）。
 
 ---
 
@@ -23,6 +25,7 @@ site/lobby.html           大厅正本，改大厅改这份，再同步到根
 bjsc/   index.html assets/ art/ videos/ saves/
 cards/  index.html assets/ art/
 escape/ index.html assets/ art/          ← 新游戏照这个骨架
+tools/  export_questions.py               ← 把守城题库导出给别的游戏用
 docs/   开发文档
 .github/scripts/site_guard.py           站点守卫（兜底，见第五节）
 ```
