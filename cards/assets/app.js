@@ -405,12 +405,17 @@ function artHtml(c){
   const n = ART_NUM[c.hid];
   const face = (c.name || "?").charAt(0);
   const img = n ? '<img src="../bjsc/art/' + n + '.webp" alt="" loading="lazy" onerror="this.remove()">' : '';
-  return '<div class="art el-' + c.el + '"><b>' + face + '</b>' + img + '</div>';
+  return '<div class="art">' +
+      '<b>' + face + '</b>' + img +
+      '<span class="shade"></span>' +
+      (c.frozen ? '<div class="frozen-tag">❄</div>' : '') +
+      '<div class="m-name">' + c.name + '</div>' +
+    '</div>';
 }
 
 function cardHtml(c, side, inModal){
   if(!c) return "";
-  const cls = ["minion"];
+  const cls = ["minion", "el-" + c.el];
   const myTurn = (side === G.turn);
   if(myTurn && c.canAttack) cls.push("ready");
   if(!inModal && G.selected && G.selected.uid === c.uid) cls.push("selected");
@@ -419,18 +424,15 @@ function cardHtml(c, side, inModal){
   if(!inModal && side === 0 && G.phase === "play" && c.cost > G.p[0].mana) cls.push("dim");
   if(!inModal && side === 0 && G.phase === "play" && c.cost <= G.p[0].mana) cls.push("playable");
   const kw = c.kw ? KW[c.kw] : null;
-  const sub = kw ? (KW[c.kw].name + " · " + EL_CN[c.el]) : EL_CN[c.el];
   const tip = kw ? (kw.name + "：" + kw.text + (c.skill ? "\n守城原技：" + c.skill : "")) : (c.skill || "");
   return '<div class="' + cls.join(" ") + '" data-side="' + side + '" data-uid="' + c.uid + '" title="' + esc(tip) + '">' +
     artHtml(c) +
     '<div class="cost">' + c.cost + '</div>' +
-    (kw ? '<div class="kw kw-' + c.kw + '">' + kw.name + '</div>' : '') +
-    (c.shield ? '<div class="shield">✦</div>' : '') +
-    (c.frozen ? '<div class="frozen-tag">❄</div>' : '') +
-    '<div class="m-body">' +
-      '<div class="m-name">' + c.name + '</div>' +
-      '<div class="m-skill">' + sub + '</div>' +
+    '<div class="tags">' +
+      (kw ? '<span class="kw">' + kw.name + '</span>' : '') +
+      (c.shield ? '<span class="shield">✦</span>' : '') +
     '</div>' +
+    '<div class="m-foot">' + EL_CN[c.el] + '</div>' +
     '<div class="atk">' + c.atk + '</div>' +
     '<div class="hp' + (c.hp < c.maxHp ? ' hurt' : '') + '">' + Math.max(0, c.hp) + '</div>' +
   '</div>';
@@ -440,19 +442,33 @@ function esc(s){
   return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g," ");
 }
 
+function pipsHtml(p){
+  let out = "";
+  for(let i = 0; i < p.maxMana; i++) out += '<span class="pip' + (i < p.mana ? ' on' : '') + '"></span>';
+  return out;
+}
+
+function paintHp(numId, barId, hp){
+  const v = Math.max(0, hp);
+  const n = $(numId); if(n) n.textContent = v;
+  const b = $(barId); if(b) b.style.width = Math.max(0, Math.min(100, v / HERO_HP * 100)) + "%";
+}
+
 function render(){
   if(!G) return;
   const me = G.p[0], ai = G.p[1];
-  $("enemyHp").textContent = "❤ " + Math.max(0, ai.hp);
-  $("myHp").textContent = "❤ " + Math.max(0, me.hp);
-  $("enemyMana").textContent = "◆ " + ai.mana + "/" + ai.maxMana;
-  $("myMana").textContent = "◆ " + me.mana + "/" + me.maxMana;
-  $("enemyDeck").textContent = "📚 " + ai.deck.length;
-  $("myDeck").textContent = "📚 " + me.deck.length;
-  $("enemyBoard").innerHTML = ai.board.map(function(m){ return cardHtml(m, 1); }).join("") || '<div class="empty">场上暂无随从</div>';
-  $("mineBoard").innerHTML = me.board.map(function(m){ return cardHtml(m, 0); }).join("") || '<div class="empty">场上暂无随从</div>';
+  paintHp("myHp", "myHpBar", me.hp);
+  paintHp("enemyHp", "enemyHpBar", ai.hp);
+  $("enemyMana").innerHTML = pipsHtml(ai);
+  $("myMana").innerHTML = pipsHtml(me);
+  $("enemyDeck").textContent = ai.deck.length;
+  $("myDeck").textContent = me.deck.length;
+  $("enemyBoard").innerHTML = ai.board.map(function(m){ return cardHtml(m, 1); }).join("") || '<div class="empty">空场 · 等待随从上场</div>';
+  $("mineBoard").innerHTML = me.board.map(function(m){ return cardHtml(m, 0); }).join("") || '<div class="empty">空场 · 点击手牌召唤随从</div>';
   $("myHand").innerHTML = me.hand.map(function(c){ return cardHtml(c, 0); }).join("") || '<div class="empty">手牌已空</div>';
-  $("turnTip").textContent = G.over ? "对局结束" : (G.phase === "mulligan" ? "起手换牌" : (G.turn === 0 ? "你的回合" : "对手回合…"));
+  const tip = $("turnTip");
+  tip.textContent = G.over ? "对局结束" : (G.phase === "mulligan" ? "起手换牌" : (G.turn === 0 ? "你的回合" : "对手回合"));
+  tip.className = "turn-tip" + (G.over ? " over" : (G.phase === "mulligan" ? "" : (G.turn === 0 ? " mine" : " foe")));
   $("btnEnd").disabled = G.over || G.phase !== "play" || G.turn !== 0;
   const heroOpen = G.selected && tauntGate(1);
   $("enemyBar").classList.toggle("attackable", !!heroOpen);
@@ -527,10 +543,16 @@ function onEnemyHeroClick(){
 }
 
 function showEnd(res){
-  const title = res === 1 ? "胜利！" : res === -1 ? "失败…" : "平局";
+  const title = res === 1 ? "胜利！" : res === -1 ? "失败" : "平局";
   const sub = res === 1 ? "你摧毁了对手的基地。" : res === -1 ? "你的基地被攻破了。" : "双方同时倒下。";
-  $("modalBody").innerHTML = '<h2>' + title + '</h2><p>' + sub + '</p><button class="btn" id="againBtn">再来一局</button>' +
-    '<button class="btn ghost2" id="backBtn">回大厅</button>';
+  const cls = res === 1 ? "win" : res === -1 ? "lose" : "draw";
+  const mark = res === 1 ? "\u2726" : res === -1 ? "\u2715" : "=";
+  const myHp = Math.max(0, G.p[0].hp), foeHp = Math.max(0, G.p[1].hp);
+  $("modalBody").innerHTML = '<div class="end-badge ' + cls + '">' + mark + '</div>' +
+    '<h2>' + title + '</h2><p class="center">' + sub + '</p>' +
+    '<div class="end-stats"><span>你 <b>' + myHp + '</b></span><i></i><span>对手 <b>' + foeHp + '</b></span><i></i><span>共 <b>' + Math.max(1, Math.round(G.turnCount / 2)) + '</b> 回合</span></div>' +
+    '<div class="end-actions"><button class="btn" id="againBtn">再来一局</button>' +
+    '<button class="btn ghost2" id="backBtn">回大厅</button></div>';
   $("modalMask").classList.add("show");
   $("againBtn").onclick = function(){ $("modalMask").classList.remove("show"); newGame(); };
   $("backBtn").onclick = function(){ location.href = "../"; };

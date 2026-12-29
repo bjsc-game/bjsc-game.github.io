@@ -3,19 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#eaf3fb">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>百卡乱斗 · 回合卡牌</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=2">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
 <div id="app">
   <header class="topbar">
-    <button class="back" data-nav="home" title="返回大厅">←</button>
-    <div class="tb-title">百卡乱斗</div>
-    <button class="ghost sq" id="btnHelp" title="玩法与关键词">?</button>
-    <button class="ghost" id="btnRestart">重新开局</button>
+    <button class="icon-btn back" data-nav="home" title="返回大厅">←</button>
+    <div class="tb-title"><b>百卡乱斗</b><span>回合卡牌</span></div>
+    <button class="icon-btn" id="btnHelp" title="玩法与关键词">?</button>
+    <button class="icon-btn wide" id="btnRestart">重新开局</button>
   </header>
 
   <section class="side enemy" id="enemySide">
@@ -23,10 +24,16 @@
       <div class="hb-face" id="enemyFace">敌</div>
       <div class="hb-info">
         <div class="hb-name" id="enemyName">对手</div>
-        <div class="hb-stats">
-          <span class="stat hp" id="enemyHp">❤ 30</span>
-          <span class="stat mana" id="enemyMana">◆ 0/0</span>
-          <span class="stat deck" id="enemyDeck">📚 0</span>
+        <div class="hp-row">
+          <span class="hp-ico">♥</span>
+          <span class="hp-num" id="enemyHp">30</span>
+          <div class="hp-bar"><i id="enemyHpBar"></i></div>
+        </div>
+      </div>
+      <div class="hb-right">
+        <div class="deck-chip" id="enemyDeck" title="牌库余量">0</div>
+        <div class="mana" title="水晶">
+          <div class="pips" id="enemyMana"></div>
         </div>
       </div>
     </div>
@@ -34,20 +41,26 @@
   </section>
 
   <section class="mid">
-    <div class="turn-tip" id="turnTip">你的回合</div>
+    <div class="divider"><span class="turn-tip" id="turnTip">你的回合</span></div>
     <div class="log" id="log"></div>
   </section>
 
   <section class="side mine" id="mineSide">
     <div class="board" id="mineBoard"></div>
-    <div class="hero-bar">
+    <div class="hero-bar" id="myBar">
       <div class="hb-face" id="myFace">我</div>
       <div class="hb-info">
         <div class="hb-name" id="myName">你</div>
-        <div class="hb-stats">
-          <span class="stat hp" id="myHp">❤ 30</span>
-          <span class="stat mana" id="myMana">◆ 1/1</span>
-          <span class="stat deck" id="myDeck">📚 0</span>
+        <div class="hp-row">
+          <span class="hp-ico">♥</span>
+          <span class="hp-num" id="myHp">30</span>
+          <div class="hp-bar"><i id="myHpBar"></i></div>
+        </div>
+      </div>
+      <div class="hb-right">
+        <div class="deck-chip" id="myDeck" title="牌库余量">0</div>
+        <div class="mana" title="水晶">
+          <div class="pips" id="myMana"></div>
         </div>
       </div>
       <button class="endturn" id="btnEnd">结束回合</button>
@@ -58,6 +71,6 @@
 
 <div class="modal-mask" id="modalMask"><div class="modal" id="modalBody"></div></div>
 <div id="toast"></div>
-<script src="assets/app.js?v=2"></script>
+<script src="assets/app.js?v=3"></script>
 </body>
 </html>
