@@ -9234,7 +9234,7 @@ function hitEnemy(m, amount, element, src){
     if(m.circleUntil && B.time < m.circleUntil && element==='nature') d *= 1 + (m.circlePct||40)/100;  // 祖冲之·割圆
   }
   if(skillDmg && m.silencedUntil && B.time < m.silencedUntil) d *= 1.15;             // 沉默目标更脆
-  const ab = m.def.ability;
+  const ab = m.def && m.def.ability;
   if(ab==='armor' && isPhys) d *= (1 - (m.def.abilityValue||0.3));   // 护甲只挡物理，技能属性部分绕开
   if(skillDmg && !isPhys && m.wardPct) d *= (1 - m.wardPct/100);    // 抗法伤：只挡技能属性，物理不吃
   // 技能盾：先吸技能属性伤害，破了才掉血（物理不进盾）
@@ -9249,7 +9249,7 @@ function hitEnemy(m, amount, element, src){
     if(m.shield <= 0.5){ m.shield = 0; const MP = monsterPos(m); burstSparks(m, '#8fd2ff', 8); B.floats.push({text:'护盾破碎', absX:MP.x, absY:MP.y-0.075, life:1, color:'#5aa9e6', small:true}); }
   }
   if(!isPhys){
-    const df = (m.def.defense||[]).find(x=>normElem(x.element)===normElem(element));
+    const df = (m.def && m.def.defense || []).find(x=>normElem(x.element)===normElem(element));
     if(df) d *= (1 - Math.min(0.6, (df.pct||0)/100));
   }
   m.hp -= d;
@@ -10128,10 +10128,13 @@ function spawnEnemies(waveNo, size){
   for(let i=0;i<size;i++){
     const elite = isEliteWave && i===0;
     const defs = elite ? ENEMIES_ELITE : (ENEMIES_NORMAL.normal || ENEMIES_NORMAL);
-    const def = defs[Math.floor(Math.random()*defs.length)];
+    let def = (Array.isArray(defs) && defs.length) ? defs[Math.floor(Math.random()*defs.length)] : null;
+    // 库为空或取不到定义时回退最基础杂兵，避免后续读取 undefined 崩溃
+    if(!def) def = (ENEMIES_NORMAL.normal && ENEMIES_NORMAL.normal[0]) || { id:'fallback', name:'杂兵', element:'water', hpMul:1, speedMul:1, defense:[] };
+    const hpMul = def.hpMul || 1, spdMul = def.speedMul || 1;
     // 前 3 层更软：新手引导不劝退；未成年模式敌人血量再降 30%、速度再降 10%（随便摆塔也能压住）
     const minorHp = B.minor?0.7:1, minorSpd = B.minor?0.9:1;
-    const hp = 235 * (_L<=1?0.42:layerMul) * (_L<=3?1.2:1) * def.hpMul * (1 + (waveNo-B.wave)*0.08) * (B.eHpMul||1) * (B.diff||1) * minorHp;
+    const hp = 235 * (_L<=1?0.42:layerMul) * (_L<=3?1.2:1) * hpMul * (1 + (waveNo-B.wave)*0.08) * (B.eHpMul||1) * (B.diff||1) * minorHp;
     if(elite) B.banner = {text:`⚠ 精英来袭 · ${def.name}`, life:1.6};
     else if(def.isBoss) B.banner = {text:`☠ BOSS · ${def.name}`, life:1.9};
     B.monsters.push({
@@ -10139,7 +10142,7 @@ function spawnEnemies(waveNo, size){
       progress: -i*0.15 - Math.random()*0.02,
       yJit: (Math.random()-0.5)*0.02,
       hp, maxHp: hp,
-      speed: (0.032 * def.speedMul * (0.96 + (B.mapIdx||0)*0.008) * (B.eSpdMul||1) * minorSpd) / 1000,   // 视觉速度：整条路约 38–42 秒走完
+      speed: (0.032 * spdMul * (0.96 + (B.mapIdx||0)*0.008) * (B.eSpdMul||1) * minorSpd) / 1000,   // 视觉速度：整条路约 38–42 秒走完
       rate: 0.86 / ((ROUTE_GEOM[lane] && ROUTE_GEOM[lane].len) || 0.86),
       alive: true, slowUntil: 0, slowPct: 0,
     });
@@ -10381,7 +10384,7 @@ function updateBattle(dt, now){
       if(tp && tp.lastBiteAt && B.time - tp.lastBiteAt < 620) tp = null;
       if(tp){
         m.atkCd = B.time; tp.lastBiteAt = B.time;
-        const bite = m.def.isBoss ? 20 : (m.elite ? 8 : 3);
+        const bite = (m.def && m.def.isBoss) ? 20 : (m.elite ? 8 : 3);
         const _psvIn = tp.tower.heroId ? passiveStat(tp.tower.heroId) : {};
         tp.tower.hp -= bite * (_psvIn.dmgTaken||1);
         tp.hitAt = B.time;
@@ -10645,8 +10648,13 @@ function updateBattle(dt, now){
       }
     } else if(t.type==='cannon'){
       dmg *= 1.1;
-      if(targets[0]) addShot(t, targets[0], 'shell');
-      targets.forEach(m=>hitEnemy(m, dmg, atkElem, t.heroId));
+      const inRange = B.monsters.filter(m=>m.alive && m.px!=null && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= CW*towerRangeRadius(t));
+      if(inRange.length===0) return;
+      // 群攻：优先级最高的主目标排到首位并全额命中，其余范围内副目标折算伤害，避免多目标叠伤过强
+      const main = targets[0];
+      if(main && !inRange.includes(main)) inRange.unshift(main);
+      addShot(t, inRange[0], 'shell');
+      inRange.forEach((m,i)=>hitEnemy(m, dmg*(i===0?1:0.6), atkElem, t.heroId));
     } else if(t.type==='rune'){
       const inRange = B.monsters.filter(m=>m.alive && m.px!=null && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= CW*towerRangeRadius(t));
       if(inRange.length===0) return;
@@ -12079,7 +12087,7 @@ function shardPickLater(){
 window.shardPickLater = shardPickLater;
 window.composeHero = composeHero;
 window.shardToTicket = shardToTicket;
-window.__dbg = { startBattle, go, switchAgeMode, B:()=>B, D:()=>D, page:()=>NAV_CURRENT };
+window.__dbg = { startBattle, go, switchAgeMode, B:()=>B, D:()=>D, page:()=>NAV_CURRENT, deployHeroToSlot, reserveHeroes, renderTowerPanel, renderBuildbar, castSkill, killMonster };
 
 function pickShardForHard(fromBag){
   if(typeof D==='undefined' || !D) return;
