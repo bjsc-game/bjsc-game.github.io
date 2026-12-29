@@ -404,12 +404,24 @@ function findHero(hid){
 function artHtml(c){
   const n = ART_NUM[c.hid];
   const face = (c.name || "?").charAt(0);
-  const img = n ? '<img src="../bjsc/art/' + n + '.webp" alt="" loading="lazy" onerror="this.remove()">' : '';
+  if (c.token) {
+    return '<div class="art token-art">' +
+        '<svg class="gear-ico" viewBox="0 0 100 100" aria-hidden="true">' +
+          '<circle cx="50" cy="50" r="33" stroke-dasharray="11 13"/>' +
+          '<circle cx="50" cy="50" r="23"/>' +
+          '<circle cx="50" cy="50" r="8"/>' +
+        '</svg>' +
+        '<span class="shade"></span>' +
+        (c.frozen ? '<div class="frozen-tag">❄</div>' : '') +
+      '</div>';
+  }
+  const src = n ? '../bjsc/art/' + n + '.webp' : '';
+  const pic = src ? '<img class="pic" src="' + src + '" alt="" loading="lazy" onerror="this.remove()">' : '';
+  const bg  = src ? '<img class="pic-bg" src="' + src + '" alt="" aria-hidden="true">' : '';
   return '<div class="art">' +
-      '<b>' + face + '</b>' + img +
+      '<b>' + face + '</b>' + bg + pic +
       '<span class="shade"></span>' +
       (c.frozen ? '<div class="frozen-tag">❄</div>' : '') +
-      '<div class="m-name">' + c.name + '</div>' +
     '</div>';
 }
 
@@ -427,12 +439,13 @@ function cardHtml(c, side, inModal){
   const tip = kw ? (kw.name + "：" + kw.text + (c.skill ? "\n守城原技：" + c.skill : "")) : (c.skill || "");
   return '<div class="' + cls.join(" ") + '" data-side="' + side + '" data-uid="' + c.uid + '" title="' + esc(tip) + '">' +
     artHtml(c) +
+    '<div class="m-name">' + c.name + '</div>' +
     '<div class="cost">' + c.cost + '</div>' +
     '<div class="tags">' +
       (kw ? '<span class="kw">' + kw.name + '</span>' : '') +
       (c.shield ? '<span class="shield">✦</span>' : '') +
     '</div>' +
-    '<div class="m-foot">' + EL_CN[c.el] + '</div>' +
+    '<div class="m-foot"><span>' + EL_CN[c.el] + '</span></div>' +
     '<div class="atk">' + c.atk + '</div>' +
     '<div class="hp' + (c.hp < c.maxHp ? ' hurt' : '') + '">' + Math.max(0, c.hp) + '</div>' +
   '</div>';
@@ -465,6 +478,12 @@ function render(){
   $("myDeck").textContent = me.deck.length;
   $("enemyBoard").innerHTML = ai.board.map(function(m){ return cardHtml(m, 1); }).join("") || '<div class="empty">空场 · 等待随从上场</div>';
   $("mineBoard").innerHTML = me.board.map(function(m){ return cardHtml(m, 0); }).join("") || '<div class="empty">空场 · 点击手牌召唤随从</div>';
+  ["enemyBoard","mineBoard"].forEach(function(id){
+    const el = $(id); if(!el || typeof el.querySelectorAll !== "function") return;
+    const n = el.querySelectorAll(".minion").length;
+    el.classList.toggle("dense", n >= 5);
+    el.classList.toggle("tight", el.scrollHeight > el.clientHeight + 2);
+  });
   $("myHand").innerHTML = me.hand.map(function(c){ return cardHtml(c, 0); }).join("") || '<div class="empty">手牌已空</div>';
   const tip = $("turnTip");
   tip.textContent = G.over ? "对局结束" : (G.phase === "mulligan" ? "起手换牌" : (G.turn === 0 ? "你的回合" : "对手回合"));

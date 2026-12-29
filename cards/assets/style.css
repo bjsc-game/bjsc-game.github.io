@@ -10,9 +10,13 @@ body{
   font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
   color:var(--ink);overflow:hidden;font-size:15px;
   background:
+    repeating-linear-gradient(0deg, rgba(47,127,209,.022) 0 1px, rgba(47,127,209,0) 1px 30px),
+    repeating-linear-gradient(90deg, rgba(47,127,209,.022) 0 1px, rgba(47,127,209,0) 1px 30px),
     radial-gradient(1200px 520px at 50% -12%, #ffffff 0%, rgba(255,255,255,0) 62%),
-    radial-gradient(900px 420px at 50% 112%, #dfeefa 0%, rgba(223,238,250,0) 60%),
-    linear-gradient(180deg,#f6fafe 0%,#e9f2fb 52%,#e2edf8 100%);
+    radial-gradient(720px 420px at 92% 6%, rgba(47,127,209,.11), rgba(47,127,209,0) 66%),
+    radial-gradient(680px 380px at 2% 34%, rgba(120,170,225,.13), rgba(120,170,225,0) 66%),
+    radial-gradient(1000px 480px at 50% 112%, #d7e9fa 0%, rgba(215,233,250,0) 62%),
+    linear-gradient(180deg,#f9fcff 0%,#ecf4fc 50%,#e0ecf9 100%);
 }
 #app{
   height:100%;height:100dvh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;
@@ -34,7 +38,7 @@ body{
 .back{font-size:16px;line-height:1;padding:6px 11px 7px}
 
 /* ---------- 双方区域 ---------- */
-.side{padding:9px 12px;display:flex;flex-direction:column;gap:8px}
+.side{padding:9px 12px;display:flex;flex-direction:column;gap:8px;min-height:0}
 .side.enemy{background:linear-gradient(180deg,rgba(255,238,238,.55),rgba(233,242,251,0) 88%)}
 .side.mine{background:linear-gradient(180deg,rgba(233,242,251,0),rgba(226,240,252,.6))}
 
@@ -60,73 +64,119 @@ body{
 .pip.on{background:linear-gradient(150deg,#9ad6ff,#2f7fd1);box-shadow:0 0 6px rgba(47,127,209,.5),inset 0 1px 1px rgba(255,255,255,.65)}
 
 /* ---------- 战场 ---------- */
-.board{display:flex;gap:9px;min-height:104px;flex-wrap:wrap;align-items:center}
-.board:empty{min-height:86px}
+.board{display:flex;gap:9px;min-height:126px;flex-wrap:wrap;align-items:center;flex:0 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;align-content:flex-start;justify-content:center;-webkit-overflow-scrolling:touch}
+.board::-webkit-scrollbar{display:none}
+.board:empty{min-height:86px;flex:none;overflow:visible}
+.board.dense{gap:7px}
+.board.dense .minion .m-foot{font-size:0;padding:0}
+.board.tight{-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,1) 10px,rgba(0,0,0,1) calc(100% - 10px),rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg,rgba(0,0,0,0) 0,rgba(0,0,0,1) 10px,rgba(0,0,0,1) calc(100% - 10px),rgba(0,0,0,0) 100%)}
 .empty{width:100%;color:#a7b9ca;font-size:10.5px;font-weight:600;border:1.5px dashed #dbe7f2;border-radius:14px;padding:14px 0;text-align:center;background:rgba(255,255,255,.4);letter-spacing:1px}
 .hand .empty{border:none;background:none;padding:40px 0}
 
 /* ---------- 卡牌 ---------- */
 .minion{
-  --el:#4a8fd4; --el2:#2f6fb0; --soft:#e3effb;
-  width:108px;flex:none;position:relative;border-radius:16px;background:#fff;
-  border:1px solid var(--line);cursor:pointer;
-  box-shadow:0 7px 16px -9px rgba(20,50,90,.55),0 1px 0 rgba(20,50,90,.04),inset 0 0 0 1px var(--soft);
+  --el:#4a8fd4; --el2:#2f6fb0; --elrgb:74,143,212; --soft:#e3effb;
+  --cw:108px; --art:138px; --nm:20px; --ft:30px;
+  width:var(--cw);flex:none;position:relative;border-radius:15px;background:#fff;cursor:pointer;
+  box-shadow:0 12px 24px -16px rgba(20,50,90,.55),0 2px 4px -2px rgba(20,50,90,.18);
   transition:transform .14s ease,box-shadow .14s ease,opacity .14s ease;
   will-change:transform;
 }
-.minion.el-fire{--el:#dd6a4a;--el2:#b8452b;--soft:#fbe6e0}
-.minion.el-water{--el:#4a8fd4;--el2:#2d6cad;--soft:#e2eefb}
-.minion.el-nature{--el:#57a567;--el2:#3a8046;--soft:#e4f3e7}
-.minion.el-lightning{--el:#d1ae3a;--el2:#a4821c;--soft:#faf1d8}
-.minion.el-mech{--el:#7f8b9c;--el2:#59646f;--soft:#eceff3}
-.minion.el-heaven{--el:#958bd2;--el2:#6e62b2;--soft:#eeebfa}
-.minion.el-dream{--el:#ab6fb2;--el2:#84478d;--soft:#f4e9f6}
-.minion.el-reason{--el:#3d74d0;--el2:#2456a5;--soft:#e3ecfb}
-.minion.el-emotion{--el:#cf5473;--el2:#a53356;--soft:#fbe4ea}
-.minion.el-memory{--el:#b4862c;--el2:#8a6413;--soft:#f7eed4}
+/* 元素配色 + 供边框用的 rgb 分量 */
+.minion.el-fire{--el:#dd6a4a;--el2:#b8452b;--elrgb:221,106,74;--soft:#fbe6e0}
+.minion.el-water{--el:#4a8fd4;--el2:#2d6cad;--elrgb:74,143,212;--soft:#e2eefb}
+.minion.el-nature{--el:#57a567;--el2:#3a8046;--elrgb:87,165,103;--soft:#e4f3e7}
+.minion.el-lightning{--el:#d1ae3a;--el2:#a4821c;--elrgb:209,174,58;--soft:#faf1d8}
+.minion.el-mech{--el:#7f8b9c;--el2:#59646f;--elrgb:127,139,156;--soft:#eceff3}
+.minion.el-heaven{--el:#958bd2;--el2:#6e62b2;--elrgb:149,139,210;--soft:#eeebfa}
+.minion.el-dream{--el:#ab6fb2;--el2:#84478d;--elrgb:171,111,178;--soft:#f4e9f6}
+.minion.el-reason{--el:#3d74d0;--el2:#2456a5;--elrgb:61,116,208;--soft:#e3ecfb}
+.minion.el-emotion{--el:#cf5473;--el2:#a53356;--elrgb:207,84,115;--soft:#fbe4ea}
+.minion.el-memory{--el:#b4862c;--el2:#8a6413;--elrgb:180,134,44;--soft:#f7eed4}
 
-.minion .art{position:relative;height:78px;border-radius:15px 15px 0 0;overflow:hidden;background:linear-gradient(155deg,var(--el) 0%,var(--el2) 100%);display:flex;align-items:center;justify-content:center}
-.minion .art b{font-size:30px;font-weight:900;color:rgba(255,255,255,.92);text-shadow:0 2px 6px rgba(0,0,0,.25);letter-spacing:2px}
-.minion .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 14%;z-index:1}
-.minion .shade{position:absolute;left:0;right:0;bottom:0;height:46%;z-index:2;background:linear-gradient(180deg,rgba(11,28,45,0),rgba(11,28,45,.62) 62%,rgba(11,28,45,.82))}
-.minion .m-name{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:0 8px 5px;font-size:12.5px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 双层描边：外层元素色细环 + 内层白线 + 内衬元素淡染 */
+.minion::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:7;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.96),
+    0 0 0 2.5px rgba(var(--elrgb),.42),
+    inset 0 0 0 1px rgba(255,255,255,.9),
+    inset 0 0 0 2px rgba(var(--elrgb),.12);
+}
+
+/* 立绘：整幅显出（contain），背后同图虚化铺底 */
+.minion.token .art,.minion .art.token-art{
+  background:radial-gradient(120% 92% at 50% 34%, rgba(var(--elrgb),.34), rgba(var(--elrgb),.14) 52%, rgba(58,84,112,.10) 100%);
+  display:flex;align-items:center;justify-content:center;}
+.minion .gear-ico{width:58%;max-width:86px;height:auto;color:rgba(255,255,255,.92);
+  filter:drop-shadow(0 2px 6px rgba(20,40,64,.35));opacity:.9}
+.minion .gear-ico circle{fill:none;stroke:currentColor;stroke-width:5.5;stroke-linecap:round}
+.minion .art.token-art .shade{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 42%,rgba(24,40,60,.16))}
+.minion .art{
+  position:relative;height:var(--art);border-radius:15px 15px 0 0;overflow:hidden;
+  background:linear-gradient(160deg,var(--el) 0%,var(--el2) 100%);
+  display:flex;align-items:center;justify-content:center;
+}
+.minion .art b{font-size:32px;font-weight:900;color:rgba(255,255,255,.9);text-shadow:0 2px 8px rgba(0,0,0,.28);letter-spacing:2px;z-index:1}
+.minion .art img{position:absolute;inset:0;width:100%;height:100%}
+.minion .art img.pic{object-fit:contain;object-position:50% 50%;z-index:3}
+.minion .art img.pic-bg{object-fit:cover;filter:blur(13px) saturate(1.05) brightness(.82);opacity:.42;transform:scale(1.15);z-index:2}
+.minion .shade{position:absolute;left:0;right:0;bottom:0;height:26%;z-index:4;background:linear-gradient(180deg,rgba(11,28,45,0),rgba(11,28,45,.30))}
 
 .minion .cost{
-  position:absolute;left:-6px;top:-6px;z-index:4;width:29px;height:29px;border-radius:50%;
-  display:grid;place-items:center;color:#fff;font-size:13px;font-weight:900;
+  position:absolute;left:-5px;top:-5px;z-index:8;width:28px;height:28px;border-radius:50%;
+  display:grid;place-items:center;color:#fff;font-size:12.5px;font-weight:900;
   background:radial-gradient(circle at 32% 26%,#8fd0ff,#2f7fd1 62%,#1d5b9c);
-  border:2px solid #fff;box-shadow:0 3px 7px -2px rgba(20,60,110,.7);
+  border:2px solid #fff;box-shadow:0 0 0 1px rgba(var(--elrgb),.35),0 3px 7px -2px rgba(20,60,110,.65);
 }
-.minion .tags{position:absolute;right:5px;top:5px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.minion .tags{position:absolute;right:5px;top:5px;z-index:8;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .minion .kw{
   font-size:9.5px;font-weight:800;letter-spacing:.5px;color:#fff;line-height:1.5;
   padding:0 6px;border-radius:999px;background:rgba(12,28,45,.52);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);backdrop-filter:blur(2px);
 }
 .minion .shield{width:19px;height:19px;border-radius:50%;display:grid;place-items:center;font-size:10.5px;color:#7b4d00;background:radial-gradient(circle at 34% 28%,#fff4c9,#e8a13c 70%);box-shadow:0 2px 6px -2px rgba(180,120,20,.8),inset 0 0 0 1px rgba(255,255,255,.65)}
-.minion .frozen-tag{position:absolute;inset:0;z-index:3;display:grid;place-items:center;font-size:30px;color:rgba(214,240,255,.95);text-shadow:0 2px 10px rgba(20,70,120,.8);pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(120,190,240,.30),rgba(120,190,240,.05) 70%)}
+.minion .frozen-tag{position:absolute;inset:0;z-index:5;display:grid;place-items:center;font-size:30px;color:rgba(214,240,255,.95);text-shadow:0 2px 10px rgba(20,70,120,.8);pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(120,190,240,.32),rgba(120,190,240,.05) 70%)}
 
-.minion .m-foot{height:30px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:9.5px;font-weight:700;color:#93a7ba;letter-spacing:.8px;border-top:1px solid rgba(20,50,90,.055);border-radius:0 0 15px 15px;background:linear-gradient(180deg,#fff,#f7fafd)}
-.minion .m-foot::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--el);box-shadow:0 0 4px var(--el)}
+/* 名字条：独立一带，不与立绘抢空间 */
+.minion .m-name{
+  height:var(--nm);display:flex;align-items:center;justify-content:center;padding:0 7px;
+  font-size:11.5px;font-weight:800;color:var(--ink);letter-spacing:.6px;
+  background:linear-gradient(180deg,#fff,#fbfdff);
+  border-top:1px solid rgba(255,255,255,.9);
+  border-bottom:1px solid rgba(var(--elrgb),.18);
+  box-shadow:0 -1px 0 rgba(var(--elrgb),.22);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+.minion .m-foot{
+  height:var(--ft);display:flex;align-items:center;justify-content:center;gap:4px;
+  padding:0 28px;font-size:9.5px;font-weight:700;color:#93a7ba;letter-spacing:.8px;
+  border-radius:0 0 15px 15px;background:linear-gradient(180deg,#fff,#f5f9fd);
+}
+.minion .m-foot::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--el);box-shadow:0 0 4px var(--el);flex:none}
+.minion .m-foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .minion .atk,.minion .hp{
-  position:absolute;bottom:6px;z-index:4;width:26px;height:26px;border-radius:50%;
+  position:absolute;bottom:6px;z-index:8;width:26px;height:26px;border-radius:50%;
   display:grid;place-items:center;font-size:13px;font-weight:900;color:#fff;border:2px solid #fff;
 }
 .minion .atk{left:5px;background:radial-gradient(circle at 32% 26%,#ffd27a,#e8a13c 62%,#bd7a17);box-shadow:0 3px 7px -2px rgba(150,95,15,.7)}
 .minion .hp{right:5px;background:radial-gradient(circle at 32% 26%,#ff9c9c,#d05050 62%,#9f2f2f);box-shadow:0 3px 7px -2px rgba(140,40,40,.65)}
 .minion .hp.hurt{background:radial-gradient(circle at 32% 26%,#f7b3a0,#b3452f 62%,#8a2a1b);box-shadow:0 0 0 2px rgba(179,69,47,.18),0 3px 7px -2px rgba(120,35,25,.7)}
 
-.minion.ready:not(.selected){box-shadow:0 0 0 2px rgba(46,158,91,.55),0 9px 20px -10px rgba(20,50,90,.6),inset 0 0 0 1px var(--soft);animation:readyPulse 2.6s ease-in-out infinite}
-@keyframes readyPulse{0%,100%{box-shadow:0 0 0 2px rgba(46,158,91,.45),0 9px 20px -10px rgba(20,50,90,.6),inset 0 0 0 1px var(--soft)}50%{box-shadow:0 0 0 3px rgba(46,158,91,.65),0 11px 24px -10px rgba(20,50,90,.65),inset 0 0 0 1px var(--soft)}}
-.minion.selected{transform:translateY(-7px) scale(1.02);box-shadow:0 0 0 3px rgba(47,127,209,.55),0 14px 26px -12px rgba(20,50,90,.75)}
+.minion.ready:not(.selected){box-shadow:0 0 0 2px rgba(46,158,91,.55),0 12px 24px -14px rgba(20,50,90,.6);animation:readyPulse 2.6s ease-in-out infinite}
+@keyframes readyPulse{0%,100%{box-shadow:0 0 0 2px rgba(46,158,91,.45),0 12px 24px -14px rgba(20,50,90,.6)}50%{box-shadow:0 0 0 3.5px rgba(46,158,91,.62),0 15px 28px -14px rgba(20,50,90,.65)}}
+.minion.selected{transform:translateY(-7px) scale(1.02);box-shadow:0 0 0 3px rgba(47,127,209,.55),0 18px 30px -16px rgba(20,50,90,.75)}
 .minion.targetable{outline:2px dashed rgba(208,80,80,.85);outline-offset:2px;cursor:crosshair;animation:targetBlink 1.6s ease-in-out infinite}
 @keyframes targetBlink{0%,100%{outline-color:rgba(208,80,80,.85)}50%{outline-color:rgba(208,80,80,.35)}}
-.minion.playable{box-shadow:0 0 0 1.5px rgba(47,127,209,.35),0 8px 18px -9px rgba(20,50,90,.5),inset 0 0 0 1px var(--soft)}
-.minion.dim{opacity:.72;filter:saturate(.82)}
-.minion.frozen{filter:saturate(.7)}
+.minion.playable{box-shadow:0 0 0 1.5px rgba(47,127,209,.4),0 12px 24px -14px rgba(20,50,90,.5)}
+.minion.dim{opacity:.74;filter:saturate(.85)}
+.minion.frozen{filter:saturate(.72)}
 .minion.dead{opacity:.35}
-.hand .minion{width:112px}
+.hand .minion{--cw:112px;--art:142px}
+/* 满场时收敛尺寸，手机端 4 张一行 */
+.board.dense .minion{--cw:78px;--art:96px;--nm:16px;--ft:26px}
 @media (hover:hover){
   .minion.playable:hover{transform:translateY(-7px) scale(1.03)}
   .minion.ready:not(.selected):hover{transform:translateY(-4px)}
@@ -134,9 +184,9 @@ body{
 }
 
 /* ---------- 中场 ---------- */
-.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0;padding:2px 14px;position:relative}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0;padding:2px 14px;position:relative;overflow:hidden;min-height:42px}
 .mid::before{content:"";position:absolute;top:50%;left:50%;width:min(78%,420px);height:170px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(47,127,209,.075),rgba(47,127,209,0) 72%);pointer-events:none}
-.divider{width:100%;display:flex;align-items:center;gap:12px}
+.divider{width:100%;display:flex;align-items:center;gap:12px;flex:none}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(190,209,227,0),#bcd0e4 50%,rgba(190,209,227,0))}
 .turn-tip{
   font-size:12.5px;font-weight:800;letter-spacing:1px;padding:6px 16px;border-radius:999px;
@@ -145,14 +195,14 @@ body{
 }
 .turn-tip.foe{color:#a15252;background:#fdf0f0;border-color:#f3d4d4;box-shadow:0 3px 10px -6px rgba(190,80,80,.8),var(--inset)}
 .turn-tip.over{color:var(--ink2);background:#f4f7fa;border-color:var(--line)}
-.log{width:min(440px,100%);max-height:104px;overflow:hidden;display:flex;flex-direction:column;gap:3px;flex:none;padding:0 6px}
+.log{width:min(440px,100%);max-height:104px;overflow:hidden;display:flex;flex-direction:column;gap:3px;flex:0 1 auto;min-height:0;padding:0 6px}
 .log-line{display:flex;gap:6px;align-items:center;font-size:11.5px;line-height:1.45;color:#8699ac;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
 .log-line::before{content:"";width:4px;height:4px;border-radius:50%;background:#c6d6e6;flex:none}
 .log-line:first-child{color:#3c5b76;font-weight:700}
 .log-line:first-child::before{background:var(--accent);box-shadow:0 0 5px rgba(47,127,209,.7)}
 
 /* ---------- 手牌 ---------- */
-.hand{display:flex;justify-content:safe center;gap:10px;min-height:150px;overflow-x:auto;overflow-y:hidden;padding:6px 2px 12px;align-items:flex-end;scrollbar-width:none}
+.hand{display:flex;justify-content:safe center;gap:10px;min-height:196px;overflow-x:auto;overflow-y:hidden;padding:6px 2px 12px;align-items:flex-end;scrollbar-width:none}
 .hand::-webkit-scrollbar{display:none}
 
 /* ---------- 按钮 ---------- */
@@ -188,7 +238,7 @@ body{
 .end-actions{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
 .mgrid{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
 .mull-card{cursor:pointer;border-radius:16px;transition:transform .14s}
-.mull-card .minion{width:104px}
+.mull-card .minion{--cw:96px;--art:126px}
 .mull-card.picked{transform:translateY(-3px)}
 .mull-card.picked .minion{opacity:.55;filter:saturate(.8)}
 .mull-card.picked{position:relative}
@@ -211,13 +261,22 @@ body{
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* ---------- 窄屏 / 矮屏 ---------- */
+/* 手机满场：战场单行横滑，避免多行被英雄条裁切 */
 @media (max-width:430px){
-  .minion{width:98px}
-  .hand .minion{width:100px}
-  .minion .art{height:72px}
-  .minion .m-foot{height:28px}
-  .minion .cost{width:27px;height:27px;font-size:12px}
-  .minion .atk,.minion .hp{width:26px;height:26px;font-size:12.5px}
+  .board.dense{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;
+    align-items:flex-start;padding:7px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .board.dense .minion{scroll-snap-align:center;flex:none}
+  .board.dense .minion{--art:84px;--nm:15px;--ft:24px}
+  .board.dense .minion .m-name{font-size:11px}
+  .board.tight{-webkit-mask-image:none;mask-image:none}
+}
+@media (max-width:430px){
+  .minion{--cw:92px;--art:112px;--nm:18px;--ft:28px}
+  .hand .minion{--cw:100px;--art:120px}
+  .minion .m-name{font-size:11px;letter-spacing:.4px}
+  .minion .cost{width:26px;height:26px;font-size:12px}
+  .minion .atk,.minion .hp{width:24px;height:24px;font-size:12px}
+  .board.dense .minion{--cw:76px;--art:86px;--nm:16px;--ft:26px}
   .hb-face{width:38px;height:38px;font-size:14px;border-radius:12px}
   .hp-num{font-size:20px;min-width:26px}
   .hb-right{gap:4px}
@@ -228,14 +287,16 @@ body{
   .tb-title b{font-size:15px}
   .endturn{padding:10px 13px;font-size:13px}
   .side{padding:7px 10px}
-  .board{min-height:104px}
-  .mull-card .minion{width:88px}
+  .board{min-height:124px}
+  .mull-card .minion{--cw:86px;--art:113px}
   .modal{padding:18px}
   .mgrid{gap:8px}
 }
 @media (max-height:720px){
-  .minion .art{height:66px}
-  .hand{min-height:132px}
+  .minion{--art:104px}
+  .hand .minion{--art:108px}
+  .board.dense .minion{--art:80px}
+  .hand{min-height:160px}
   .board{min-height:96px}
   .log{max-height:78px}
 }
