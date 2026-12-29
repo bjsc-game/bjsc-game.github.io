@@ -519,7 +519,7 @@ function heroAtkOf(h){
   const brk = ((D&&D.breaks)||{})[h.id]||0;
   const wpn = (typeof weaponOfHero === 'function') ? weaponOfHero(h.id) : null;
   const cone = (typeof coneOfHero === 'function') ? coneOfHero(h.id) : null;
-  const coneAtk = cone ? (cone.atk||0) + (cone.owner===h.id ? 0.06 : 0) : 0;
+  const coneAtk = coneStat(h.id,'atk') + (cone && cone.owner===h.id ? 0.06 : 0);
   const skinB = (D && D.skins && D.skins[h.id]) ? HERO_SKIN_BUFF : 0;   // 皮肤微量加成
   return Math.round((h.baseAtk||0)*(1 + 0.06*brk + (wpn ? (wpn.atk||0) : 0) + coneAtk + skinB) * echoMulFor(h));   // 同属性回响
 }
@@ -5818,7 +5818,7 @@ function openConeEquip(u){
   const on=coneOwnerName(u);
   const dimg=def.img?`${def.img}?v=${window.RES_VER||''}`:'';
   modal(`<h2>${dimg?`<img class="cone-art" src="${dimg}" alt="${def.nm}">`:`${def.ic} `}${def.nm}</h2>
-    <p class="small" style="color:#8b8069;line-height:1.6">${def.desc}</p>
+    <p class="small" style="color:#8b8069;line-height:1.6">${coneAttrText(def)}</p>
     ${def.passive?`<p class="small" style="color:#a8895f;line-height:1.6">${def.passive}</p>`:''}
     <p class="small mt8">${def.placeholder?'（占位契印，卡面与专属效果待实装）':''}${def.owner?'专属契印，仅 '+(HERO_MAP[def.owner]?HERO_MAP[def.owner].name:'该英雄')+' 可装备':'通用契印'}</p>
     ${list.length?`<div class="hpick">${list.map(h=>`<button class="hpk" data-ceq="${h.id}" ${on===h.name?'style="border-color:#c2571f"':''}>
@@ -6178,7 +6178,7 @@ function renderHeroDetail(id){
   const cardCone = `<details class="upcard hd-det">
     <summary class="uptitle">契印 <span class="upstage">${coneCur?coneCur.nm:'未装备'}</span></summary>
     <div class="upsub">专属契印仅对应英雄可用。</div>
-    ${coneCur?`<div class="card mt8 small" style="border-left:3px solid #E8A33C"><b>${coneCur.nm}</b> · ${coneCur.desc}</div>
+    ${coneCur?`<div class="card mt8 small" style="border-left:3px solid #E8A33C"><b>${coneCur.nm}</b> · ${coneAttrText(coneCur)}</div>
       <div class="row mt8"><button class="btn secondary" style="flex:1" data-hcone="${id}">更换契印</button><button class="btn ghost" data-hconeunequip="${id}">卸下</button></div>`
       :`<div class="card mt8 small">还没装契印</div>
         <button class="btn secondary mt8" style="width:100%" data-hcone="${id}">选择契印</button>`}
@@ -8127,12 +8127,16 @@ const LIGHT_CONES = {"lc_green_chinese":{"nm":"言筌·微光","ic":"📖","owne
   (typeof HEROES!=='undefined'?HEROES:[]).forEach(h=>{
     if(owned.has(h.id)) return;
     const rar = h.star===5?'gold':h.star===4?'purple':'blue';
+    const role=(HERO_ROLE[h.id]&&HERO_ROLE[h.id].role)||'generic';
+    const ph = role==='tank'   ? {atk:0.04, crit:0,    critDmg:0,    cd:0.02}
+             : role==='support'? {atk:0.02, crit:0,    critDmg:0,    cd:0.10}
+             :                    {atk:0.12, crit:0.04, critDmg:0.10, cd:0.02};
     LIGHT_CONES['lc_'+h.id] = {
       nm: h.name+' · 专属契印', ic:'🎴', owner:h.id, rar:rar,
-      atk:0.12, crit:0.04, critDmg:0.10, cd:0.02, dmgMul:0.10,
+      atk:ph.atk, crit:ph.crit, critDmg:ph.critDmg, cd:ph.cd, dmgMul:0.10,
       placeholder:true,
       passive:'被动：专属效果待实装。',
-      desc:'占位契印（待实装）：攻击 +12% · 暴击 +4% · 暴伤 +10% · 冷却 -2% · 伤害提高 10%；专属被动效果后续补充。'
+      desc:'占位契印（待实装）：属性按职能定向，专属被动效果后续补充。'
     };
   });
 })();
@@ -8147,8 +8151,51 @@ function coneInit(){
 }
 function coneByUid(u){ return (D.lightCones||[]).find(c=>c.u===u)||null; }
 function coneOfHero(hid){ const u=(D.equipCone||{})[hid]; const c=coneByUid(u); return c?LIGHT_CONES[c.def]:null; }
-function coneStat(hid,k){ const c=coneOfHero(hid); return (c&&typeof c[k]==='number')?c[k]:0; }
+/* 契印职能定向：坦克偏生命、输出位(战/射/法)偏攻击、辅助偏冷却缩减；非输出位不堆暴击暴伤 */
+const CONE_ROLE_BONUS = {
+  tank:    {hp:0.25, atk:0.04, crit:0,    critDmg:0,    cd:0.02},
+  warrior: {hp:0,    atk:0.06, crit:0.02, critDmg:0.06, cd:0},
+  shooter: {hp:0,    atk:0.06, crit:0.02, critDmg:0.06, cd:0},
+  mage:    {hp:0,    atk:0.06, crit:0.02, critDmg:0.06, cd:0},
+  support: {hp:0,    atk:0.02, crit:0,    critDmg:0,    cd:0.10},
+  generic: {hp:0,    atk:0,    crit:0,    critDmg:0,    cd:0},
+};
+function coneRoleBonus(hid){ const h=HERO_MAP[hid]; const role=h?heroRole(h):null; return CONE_ROLE_BONUS[role]||CONE_ROLE_BONUS.generic; }
+function coneStat(hid,k){
+  const c=coneOfHero(hid); const base=(c&&typeof c[k]==='number')?c[k]:0;
+  const h=HERO_MAP[hid]; const role=h?heroRole(h):null;
+  const rb=CONE_ROLE_BONUS[role]||CONE_ROLE_BONUS.generic;
+  const lowAtk=(role==='tank'||role==='support');
+  if(k==='crit'||k==='critDmg'){ if(lowAtk) return 0; return base+(rb[k]||0); }
+  if(k==='atk'){ if(lowAtk) return rb.atk; return base+rb.atk; }
+  if(k==='cd'){ if(role==='support') return Math.min(0.55, rb.cd||0); return base+(rb.cd||0); }
+  return base+(rb[k]||0);
+}
+function coneHp(hid){ return coneStat(hid,'hp'); }
 function coneDmgMul(hid){ const c=coneOfHero(hid); return (c&&typeof c.dmgMul==='number')?c.dmgMul:0; }
+/* 契印属性摘要：按 owner 职能合并定向加成，供详情卡面动态展示 */
+function coneDefStats(def){
+  const role=coneRole(def); const rb=CONE_ROLE_BONUS[role]||CONE_ROLE_BONUS.generic;
+  const g=k=>((def&&typeof def[k]==='number')?def[k]:0);
+  const lowAtk=(role==='tank'||role==='support');
+  const out={};
+  out.atk=lowAtk?rb.atk:g('atk')+rb.atk; out.hp=rb.hp+g('hp');
+  if(lowAtk){ out.crit=0; out.critDmg=0; }
+  else { out.crit=g('crit')+rb.crit; out.critDmg=g('critDmg')+rb.critDmg; }
+  out.cd = role==='support' ? rb.cd : g('cd')+rb.cd;
+  out.dmgMul=g('dmgMul');
+  return out;
+}
+function coneAttrText(def){
+  const s=coneDefStats(def); const parts=[];
+  if(s.hp>0) parts.push(`生命 +${Math.round(s.hp*100)}%`);
+  if(s.atk>0) parts.push(`攻击 +${Math.round(s.atk*100)}%`);
+  if(s.crit>0) parts.push(`暴击 +${Math.round(s.crit*100)}%`);
+  if(s.critDmg>0) parts.push(`暴伤 +${Math.round(s.critDmg*100)}%`);
+  if(s.cd>0) parts.push(`冷却 -${Math.round(s.cd*100)}%`);
+  if(s.dmgMul>0) parts.push(`伤害提高 ${Math.round(s.dmgMul*100)}%`);
+  return parts.join(' · ');
+}
 function coneRarityOf(rar){ return ({gold:'金',purple:'紫',blue:'蓝',green:'绿'})[rar]||rar; }
 function coneRole(def){ if(def&&def.owner){ const h=HERO_MAP[def.owner]; if(h) return heroRole(h)||'generic'; } return 'generic'; }
 const CONE_ROLE_ORDER=['warrior','tank','shooter','mage','support','generic'];
@@ -8901,7 +8948,7 @@ function deployHeroToSlot(h, slot){
   spendGold(cost);
   const k = attackTowerType(h.id, h.element);
   const meta = TOWER_META[k];
-  const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1));
+  const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1) * (1 + coneHp(h.id)));
   const t = {type:k, lane:slot.lane, slot, hp:hp0, maxHp:hp0, cd:0, heroId:h.id, hero:h, weapon:heroDeploy(h.id), blocked:[]};
   slot.tower = t; slot.rubble = false;
   B.towers.push(t);
@@ -8933,7 +8980,7 @@ function autoDeployHeroes(){
     if(!slot) return;
     const k = attackTowerType(h.id, h.element);
     const meta = TOWER_META[k];
-    const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1));
+    const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1) * (1 + coneHp(h.id)));
     const t = {type:k, lane:slot.lane, slot, hp:hp0, maxHp:hp0, cd:0, heroId:h.id, hero:h, weapon:heroWeapon(h.id), blocked:[]};
     slot.tower = t; slot.rubble = false;
     B.towers.push(t);
@@ -13979,7 +14026,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '99';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '100';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
