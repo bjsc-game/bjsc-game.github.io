@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0B1118">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<title>逃离自习室 · 开发中</title>
+<meta name="description" content="在封闭的自习室里搜集道具、躲避追捕，活到最后一人。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/style.css?v=1">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button class="icon-btn back" data-nav="home" title="返回大厅">←</button>
+    <div class="tb-title"><b>逃离自习室</b><span>大逃杀 · 开发中</span></div>
+    <span class="ver-chip" id="verChip" hidden>v1</span>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="badge">预告 · 施工中</div>
+      <h1>逃离自习室</h1>
+      <p class="sub">在封闭的自习室里搜集道具、躲避追捕，活到最后一人。</p>
+      <figure class="cover">
+        <img src="art/cover.jpg" alt="夜晚的自习室：歪倒的课桌、黑板、扫过地面的手电光" loading="eager">
+        <figcaption>熄灯后的自习室 · 概念图</figcaption>
+      </figure>
+    </section>
+
+    <section class="panel">
+      <h2>玩什么</h2>
+      <ul class="feat">
+        <li><b>搜集</b><span>课桌、讲台、储物柜里翻出手电、橡皮筋、习题册，凑出活下去的装备。</span></li>
+        <li><b>躲避</b><span>熄灯后的走廊有巡逻的“纪律委员”，脚步和光斑会先到，先找地方蹲下来。</span></li>
+        <li><b>对抗</b><span>同场不止你一个人。道具有限，谁先动手，谁先暴露。</span></li>
+        <li><b>逃脱</b><span>教室后门、消防通道、天台三处出口，只有一处真的开。</span></li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>进度</h2>
+      <ol class="steps" id="steps">
+        <li class="done"><b>目录与骨架</b><span>子目录 escape/、顶栏与返回大厅、版本指纹</span></li>
+        <li class="doing"><b>地图与视野</b><span>自习室/走廊/储物间三块区域，手电光锥与阴影</span></li>
+        <li><b>道具与背包</b><span>拾取、使用、负重上限</span></li>
+        <li><b>追捕 AI</b><span>巡逻路径、听觉触发、搜索行为</span></li>
+        <li><b>撤离与存档</b><span>出口判定、localStorage 存档、战绩记录</span></li>
+      </ol>
+      <p class="tip">现在这一页是占位页：能进能退，游戏本体还在写。大厅里对应条目暂时仍是「敬请期待」，等能玩了再转上线。</p>
+    </section>
+
+    <div class="actions">
+      <button class="btn primary" data-nav="home">返回大厅</button>
+    </div>
+
+    <p class="foot">进度保存在本机浏览器，清理浏览器数据会丢档</p>
+  </main>
+</div>
+<script src="assets/app.js?v=1"></script>
+</body>
+</html>
