@@ -865,6 +865,7 @@ const ELEM_DEFS = {
   dream:     {cn:'梦魇', color:'#9b6bd6', ico:'🌙'},
   lightning: {cn:'雷电', color:'#f2c230', ico:'⚡'},
   star:      {cn:'星辰', color:'#c9a8f0', ico:'✨'},  // 旧档兜底，新体系不再使用
+  phys:      {cn:'物理', color:'#cfd3dc', ico:'⚔️'},  // 物理轨：不吃元素克制/防御/光环（#174）
 };
 // 七属性相克表（参照洛克王国·世界）：克制方打被克方 +30%，被克方打克制方 -15%
 const ELEM_BEATS = {
@@ -1617,6 +1618,11 @@ function heroRangeMul(h){ const rd=RANGE_DEF[heroRange(h)]; return rd?rd.mul:1; 
 const HERO_RANGE_R = {near:0.16, mid:0.28, far:0.36, farx:0.44};
 function heroRangeRadius(h){ const r=heroRange(h); return HERO_RANGE_R[r]||0.3; }
 function towerRangeRadius(t){ const h=HERO_MAP[t.heroId]; return h?heroRangeRadius(h):((TOWER_META[t.type]||TOWER_META.arrow).range); }
+/* ---------- 伤害属性分轨（#174）：战士/坦克/射手 普攻物理、技能物理+属性混伤；法师/辅助纯属性 ---------- */
+const PHYS_ROLES = ['warrior','tank','shooter'];
+function heroIsPhysRole(h){ return !!h && PHYS_ROLES.includes(heroRole(h)); }
+function heroAtkType(h){ return h && heroIsPhysRole(h) ? 'phys' : 'elem'; }
+function heroSkillPhysPct(h){ return h && heroIsPhysRole(h) ? 0.5 : 0; }  // 混伤物理占比（自拟，待平衡）
 /* 被动技能：每位英雄 1 主动 + 1 被动。HERO_PASSIVE 逐人定制名/描述；缺省按职能模板。
    数值触发接入对局主循环，当前为先期文案初稿。 */
 const PASSIVE_TPL = {
@@ -9118,7 +9124,16 @@ function hitEnemy(m, amount, element, src){
   if(B.time < (m.dreamUntil||0)) return 0;
   if(B.time < (m.banishedUntil||0)) return 0;
   if(m.resonance){ amount *= 1 + m.resonance/100; m.resonance = 0; }
-  const skillDmg = (src==='skill') || (!src && B.skillCtx);
+  const skillDmg = (src==='skill') || (src==='skill-elem') || (!src && B.skillCtx);
+  const _srcHero = (B && B._curH) || (typeof src==='string' && HERO_MAP[src] ? HERO_MAP[src] : null) || null;
+  const isPhys = element==='phys';
+  // 技能混伤集中拆分：战士/坦克/射手技能拆物理 + 属性两笔（'skill-elem' 防递归再拆）
+  if(!isPhys && skillDmg && src!=='skill-elem' && _srcHero && heroSkillPhysPct(_srcHero) > 0 && amount > 0){
+    const pp = heroSkillPhysPct(_srcHero), pd = amount*pp, ed = amount*(1-pp);
+    hitEnemy(m, pd, 'phys', src);
+    hitEnemy(m, ed, element, 'skill-elem');
+    return amount;
+  }
   let d = amount;
   // 技能同样吃"答题火力"：熄火时放的技能大打折扣（答对题的全场齐射不受此限）
   if(skillDmg && !src && B.skillCtx && B.skillPower!=null) d *= B.skillPower;
@@ -9128,20 +9143,22 @@ function hitEnemy(m, amount, element, src){
   if(m.vulnUntil && B.time < m.vulnUntil) d *= 1 + (m.vulnPct||0)/100;             // 易伤
   if(m.starMarkUntil && B.time < m.starMarkUntil) d *= 1 + (m.starMarkAmp||0)/100;  // 星斗·星标
   if(m.weakenUntil && B.time < m.weakenUntil) d *= 0.85;                            // 拓印家·削弱
-  d *= (typeof teamElemMul==='function') ? teamElemMul(element) : 1;                 // 全队属性增伤（英雄天赋光环）
+  if(!isPhys) d *= (typeof teamElemMul==='function') ? teamElemMul(element) : 1;    // 全队属性增伤（物理不吃）
   const _coneHero = (B && B._curH && B._curH.id) || (typeof src==='string' && HERO_MAP[src] && src) || (B && B.team && B.team[0]);
   const _coneDef = coneOfHero(_coneHero);
   d *= 1 + coneDmgMul(_coneHero);                                                    // 契印独立增伤乘区
   if(_coneDef && _coneDef.vsHighHp && m.maxHp>0 && m.hp/m.maxHp>0.7) d *= 1 + _coneDef.vsHighHp;  // 专属条件被动：对高血敌人
-  const _atkEls = (skillDmg && B && B._curH) ? elemListOf(B._curH).map(normElem) : [normElem(element)];
-  d *= (typeof elemCounterMul==='function') ? elemCounterMul(_atkEls, normElem(m.def && m.def.element)) : 1;   // 双属性克制（攻方取最优）
-  if(m.circleUntil && B.time < m.circleUntil && element==='nature') d *= 1 + (m.circlePct||40)/100;  // 祖冲之·割圆
+  if(!isPhys){
+    const _atkEls = (skillDmg && B && B._curH) ? elemListOf(B._curH).map(normElem) : [normElem(element)];
+    d *= (typeof elemCounterMul==='function') ? elemCounterMul(_atkEls, normElem(m.def && m.def.element)) : 1;   // 双属性克制（物理跳过）
+    if(m.circleUntil && B.time < m.circleUntil && element==='nature') d *= 1 + (m.circlePct||40)/100;  // 祖冲之·割圆
+  }
   if(skillDmg && m.silencedUntil && B.time < m.silencedUntil) d *= 1.15;             // 沉默目标更脆
   const ab = m.def.ability;
-  if(ab==='armor' && !skillDmg) d *= (1 - (m.def.abilityValue||0.3));   // 护甲：只挡塔的物理，技能绕开
-  if(skillDmg && m.wardPct) d *= (1 - m.wardPct/100);                   // 抗法伤：只挡技能
-  // 技能盾：先吸技能伤害，破了才掉血
-  if(skillDmg && m.shield>0){
+  if(ab==='armor' && isPhys) d *= (1 - (m.def.abilityValue||0.3));   // 护甲只挡物理，技能属性部分绕开
+  if(skillDmg && !isPhys && m.wardPct) d *= (1 - m.wardPct/100);    // 抗法伤：只挡技能属性，物理不吃
+  // 技能盾：先吸技能属性伤害，破了才掉血（物理不进盾）
+  if(skillDmg && !isPhys && m.shield>0){
     const abs = Math.min(m.shield, d);
     m.shield -= abs; d -= abs;
     if(abs > 0){
@@ -9151,8 +9168,10 @@ function hitEnemy(m, amount, element, src){
     }
     if(m.shield <= 0.5){ m.shield = 0; const MP = monsterPos(m); burstSparks(m, '#8fd2ff', 8); B.floats.push({text:'护盾破碎', absX:MP.x, absY:MP.y-0.075, life:1, color:'#5aa9e6', small:true}); }
   }
-  const df = (m.def.defense||[]).find(x=>normElem(x.element)===normElem(element));
-  if(df) d *= (1 - Math.min(0.6, (df.pct||0)/100));
+  if(!isPhys){
+    const df = (m.def.defense||[]).find(x=>normElem(x.element)===normElem(element));
+    if(df) d *= (1 - Math.min(0.6, (df.pct||0)/100));
+  }
   m.hp -= d;
   m.hitAt = B.time;
   if(m.starMarkUntil && B.time < m.starMarkUntil){
@@ -10524,6 +10543,8 @@ function updateBattle(dt, now){
     // 答题激励：只有答对题后一段时间里机关才满火力输出，挂机不答题会自动降火
     const fireMul = fireMulNow();   // 只有答对题后机关才满火力，挂机不答题会一路降到 7%
     const psv = t.heroId ? passiveStat(t.heroId) : {};
+    const _atkH = t.heroId ? HERO_MAP[t.heroId] : null;
+    const atkElem = _atkH && heroIsPhysRole(_atkH) ? 'phys' : meta.element;  // 物理职业普攻物理轨
     const baseDmg = (158 + towerHeroAtk(t)*0.3) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1) * auraAtkMul();
     let dmg = baseDmg * (1 + petBuffTower()) * (1 + wpnTowerBuff()) * (psv.selfDmg||1);
     const targets = sortTargets(t);
@@ -10531,7 +10552,7 @@ function updateBattle(dt, now){
     t.cd = (t.type==='rune'?2600:2200) * (burst?0.65:1) * (buff?buff.spd:1) * (1 + (1-fireMul)*1.5) * (B.tCdMul||1) * auraSpdMul() / Math.max(0.2, towerSpeedMul());
     const _p0 = targets[0];
     if(_p0){
-      if((psv.extraHit||0) > 0) hitEnemy(_p0, dmg*psv.extraHit, meta.element, t.heroId);
+      if((psv.extraHit||0) > 0) hitEnemy(_p0, dmg*psv.extraHit, atkElem, t.heroId);
       if((psv.burn||0) > 0) applyBurn(_p0, dmg*psv.burn, 2);
       if((psv.lifesteal||0) > 0) t.hp = Math.min(t.maxHp||t.hp, t.hp + dmg*psv.lifesteal);
     }
@@ -10540,12 +10561,12 @@ function updateBattle(dt, now){
       const shots=2;
       for(let i=0;i<Math.min(shots, targets.length);i++){
         addShot(t, targets[i], 'bolt');
-        hitEnemy(targets[i], dmg, meta.element, t.heroId);
+        hitEnemy(targets[i], dmg, atkElem, t.heroId);
       }
     } else if(t.type==='cannon'){
       dmg *= 1.1;
       if(targets[0]) addShot(t, targets[0], 'shell');
-      targets.forEach(m=>hitEnemy(m, dmg, meta.element, t.heroId));
+      targets.forEach(m=>hitEnemy(m, dmg, atkElem, t.heroId));
     } else if(t.type==='rune'){
       const inRange = B.monsters.filter(m=>m.alive && m.px!=null && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= CW*towerRangeRadius(t));
       if(inRange.length===0) return;
@@ -10553,7 +10574,7 @@ function updateBattle(dt, now){
       inRange.forEach(m=>{
         m.slowUntil = B.time + 1400;
         m.slowPct = Math.max(m.slowPct, 45);
-        hitEnemy(m, dmg*0.35, meta.element, t.heroId);
+        hitEnemy(m, dmg*0.35, atkElem, t.heroId);
       });
       B.floats.push({text:'❄ 束缚', absX:t.slot.x, absY:t.slot.y-0.06, life:0.7, color:'#4a9fe0'});
     } else {
@@ -10561,7 +10582,7 @@ function updateBattle(dt, now){
       addShot(t, m, 'slash');
       m.slowUntil = B.time + 900;
       m.slowPct = Math.max(m.slowPct, 40);
-      hitEnemy(m, dmg*0.5, meta.element, t.heroId);
+      hitEnemy(m, dmg*0.5, atkElem, t.heroId);
     }
   });
   // 波次结束判定
@@ -13958,7 +13979,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '95';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '96';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
