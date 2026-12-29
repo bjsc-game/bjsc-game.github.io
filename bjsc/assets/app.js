@@ -1598,6 +1598,44 @@ const HERO_PASSIVE = {
   canglong:{nm:'星轨护佑',desc:'星轨笼罩全场，全队攻击提升。'}
 };
 function heroPassive(h){ if(HERO_PASSIVE[h.id]) return HERO_PASSIVE[h.id]; const r=heroRole(h); return PASSIVE_TPL[r]||PASSIVE_TPL.mage; }
+
+/* ---------- 被动数值引擎（主循环接入，按职能模板 + 逐人覆盖） ----------
+   字段（均为乘区，1=无加成）：
+   selfDmg 自身攻击乘数 / dmgTaken 自身受伤乘数 / extraHit 普攻追加比例额外伤 /
+   burn 命中附加 DoT 比例 / lifesteal 吸血比例 / auraAtk auraSpd 全队攻击·攻速光环 */
+const PASSIVE_STAT_TPL = {
+  warrior: { selfDmg:1.10, extraHit:0.10 },
+  tank:    { dmgTaken:0.80 },
+  shooter: { selfDmg:1.12 },
+  mage:    { selfDmg:1.08, burn:0.08 },
+  support: { auraAtk:0.06, auraSpd:0.06 }
+};
+const PASSIVE_STAT = {
+  dracula:   { lifesteal:0.12 },
+  ecko:      { auraAtk:0.05, auraSpd:0.03 },
+  bamboo:    { auraAtk:0.04, auraSpd:0.05 },
+  canglong:  { auraAtk:0.06 },
+  longjun:   { auraAtk:0.06 },
+  raphael:   { auraSpd:0.06 }
+};
+function passiveStat(heroId){
+  const h = HERO_MAP[heroId];
+  const role = h ? heroRole(h) : null;
+  const tpl = PASSIVE_STAT_TPL[role] || PASSIVE_STAT_TPL.mage;
+  const ov = PASSIVE_STAT[heroId] || {};
+  return Object.assign({selfDmg:1, dmgTaken:1, extraHit:0, burn:0, lifesteal:0, auraAtk:0, auraSpd:0}, tpl, ov);
+}
+function deployedAura(field){
+  let m = 1;
+  if(B && B.towers) B.towers.forEach(t=>{
+    if(!t.heroId) return;
+    const p = passiveStat(t.heroId);
+    if(p[field]) m += p[field];
+  });
+  return m;
+}
+function auraAtkMul(){ return deployedAura('auraAtk'); }
+function auraSpdMul(){ return deployedAura('auraSpd'); }
 /* 锁精英/BOSS 天赋（#143 批次④）：普攻目标选择不受远近规则约束，优先 Boss > 精英 > 普通，同级取最靠前。
    依据技能文案：生命最高 / 最强 / 精英·Boss 专属。 */
 const HUNT_IDS = new Set(['cowboy','falconer','inquisitor','dagululu','jiutail','leiming','dragon']);
@@ -10178,7 +10216,8 @@ function updateBattle(dt, now){
       if(tp){
         m.atkCd = B.time; tp.lastBiteAt = B.time;
         const bite = m.def.isBoss ? 20 : (m.elite ? 8 : 3);
-        tp.tower.hp -= bite;
+        const _psvIn = tp.tower.heroId ? passiveStat(tp.tower.heroId) : {};
+        tp.tower.hp -= bite * (_psvIn.dmgTaken||1);
         tp.hitAt = B.time;
         for(let i=0;i<3;i++) B.sparks.push({x:tp.x, y:tp.y-0.02, vx:(Math.random()-0.5)*0.10, vy:-Math.random()*0.06, life:1, color:'#e0704a'});
         B.floats.push({text:`-${bite}`, absX:tp.x, y:tp.y-0.05, life:0.5, color:'#e8623c', small:true});
@@ -10417,11 +10456,18 @@ function updateBattle(dt, now){
     const burst = B.time < (B.answerBurstUntil||0);
     // 答题激励：只有答对题后一段时间里机关才满火力输出，挂机不答题会自动降火
     const fireMul = fireMulNow();   // 只有答对题后机关才满火力，挂机不答题会一路降到 7%
-    const baseDmg = (158 + towerHeroAtk(t)*0.3) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1);
-    let dmg = baseDmg * (1 + petBuffTower()) * (1 + wpnTowerBuff());
+    const psv = t.heroId ? passiveStat(t.heroId) : {};
+    const baseDmg = (158 + towerHeroAtk(t)*0.3) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1) * auraAtkMul();
+    let dmg = baseDmg * (1 + petBuffTower()) * (1 + wpnTowerBuff()) * (psv.selfDmg||1);
     const targets = sortTargets(t);
     if(targets.length===0) return;
-    t.cd = (t.type==='rune'?2600:2200) * (burst?0.65:1) * (buff?buff.spd:1) * (1 + (1-fireMul)*1.5) * (B.tCdMul||1) / Math.max(0.2, towerSpeedMul());
+    t.cd = (t.type==='rune'?2600:2200) * (burst?0.65:1) * (buff?buff.spd:1) * (1 + (1-fireMul)*1.5) * (B.tCdMul||1) * auraSpdMul() / Math.max(0.2, towerSpeedMul());
+    const _p0 = targets[0];
+    if(_p0){
+      if((psv.extraHit||0) > 0) hitEnemy(_p0, dmg*psv.extraHit, meta.element, t.heroId);
+      if((psv.burn||0) > 0) applyBurn(_p0, dmg*psv.burn, 2);
+      if((psv.lifesteal||0) > 0) t.hp = Math.min(t.maxHp||t.hp, t.hp + dmg*psv.lifesteal);
+    }
     if(t.type==='arrow'){
       dmg *= 1.1;
       const shots=2;
@@ -13845,7 +13891,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '87';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '88';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
