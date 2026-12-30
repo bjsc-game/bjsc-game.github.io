@@ -324,7 +324,7 @@ body{
 
   <div class="howto">
     <div class="hgroup">
-      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>屏幕右下「跳跃 / 滑铲」按键点按触发；键盘 <kbd>↑</kbd>/<kbd>空格</kbd> 跳、<kbd>↓</kbd> 铲；空中可再跳一次（二段跳）</p></div></div>
+      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>屏幕右下「跳跃 / 滑铲」按键点按触发；键盘 <kbd>↑</kbd>/<kbd>空格</kbd> 跳、<kbd>↓</kbd> 铲；空中可再跳一次（二段跳）；带翼英雄（蜡翼 / 鲁班）空中按住跳跃键可滑翔缓降</p></div></div>
     </div>
     <div class="hgroup">
       <div class="htitle">🚧 躲开障碍</div>
@@ -462,6 +462,7 @@ var S = {
   lane: 1, laneFx: 1,
   jump: 0, jumpV: 0, sliding: 0, slideGrace: 0,
   jumps: 0, bounce: 0,
+  jumpHeld: false, glide: false, glideT: 0, canGlide: false,
   hearts: 3, coins: 0, falls: 0,
   asked: 0, correct: 0,
   dash: 0, hurt: 0, inv: 0,
@@ -670,12 +671,14 @@ var HEROES = [
   {id:'king',       name:'国王',     rarity:'SR',   art:'art/hero/king.webp',       skill:'挥金如土', desc:'得分 ×1.08，每枚金币 +1', cost:300,  mult:1.08, coin:1, magnet:0},
   {id:'unicorn',    name:'独角兽',   rarity:'SR',   art:'art/hero/unicorn.webp',    skill:'虹彩祝福', desc:'得分 ×1.08，每枚金币 +1', cost:300,  mult:1.08, coin:1, magnet:0},
   {id:'mecha',      name:'合金机甲', rarity:'SR',   art:'art/hero/mecha.webp',     skill:'全弹发射', desc:'得分 ×1.08，每枚金币 +1', cost:300,  mult:1.08, coin:1, magnet:0},
+  {id:'layi',       name:'蜡翼',     rarity:'SR',   art:'art/hero/layi.webp',      skill:'近日',     desc:'得分 ×1.08，每枚金币 +1；蜡翼滑翔，空中按住跳跃键可缓降', cost:300, mult:1.08, coin:1, magnet:0, glide:true},
   {id:'dragon',     name:'远古魔龙', rarity:'SSR',  art:'art/hero/dragon.webp',     skill:'爆炎狂噬', desc:'得分 ×1.16，每枚金币 +2', cost:600,  mult:1.16, coin:2, magnet:0},
   {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2', cost:600,  mult:1.16, coin:2, magnet:0},
   {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2', cost:600,  mult:1.16, coin:2, magnet:0},
   {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒', cost:1000, mult:1.25, coin:3, magnet:6},
   {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒', cost:1000, mult:1.25, coin:3, magnet:6},
-  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒', cost:1000, mult:1.25, coin:3, magnet:6}
+  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒', cost:1000, mult:1.25, coin:3, magnet:6},
+  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒；机关滑翔翼，空中按住跳跃键可缓降', cost:1000, mult:1.25, coin:3, magnet:6, glide:true}
 ];
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
 var HERO_STATE = { wallet: 0, unlocked: ['detective', 'archer', 'missionary'], active: 'detective' };
@@ -764,6 +767,7 @@ function startGame(mode){
   S.lane = 1; S.laneFx = 1;
   S.jump = 0; S.jumpV = 0; S.sliding = 0; S.slideGrace = 0;
   S.jumps = 0; S.bounce = 0;
+  S.jumpHeld = false; S.glide = false; S.glideT = 1.8; S.canGlide = !!activeHero().glide;
   S.hearts = 3; S.coins = 0; S.falls = 0;
   S.asked = 0; S.correct = 0;
   S.dash = 0; S.hurt = 0; S.inv = 0;
@@ -865,7 +869,7 @@ document.addEventListener('keydown', function(e){
   if (!canAct()) return;
   var k = e.key;
   if (k === 'ArrowUp' || k === ' ' || k === 'w' || k === 'W'){
-    e.preventDefault(); if (e.repeat) return; $('btnJump').classList.add('pressed'); doJump();
+    e.preventDefault(); S.jumpHeld = true; if (e.repeat) return; $('btnJump').classList.add('pressed'); doJump();
   }
   else if (k === 'ArrowDown' || k === 's' || k === 'S'){
     e.preventDefault(); if (e.repeat) return; $('btnSlide').classList.add('pressed'); doSlide();
@@ -877,7 +881,7 @@ document.addEventListener('keydown', function(e){
 document.addEventListener('keyup', function(e){
   var k = e.key;
   if (k === 'ArrowUp' || k === ' ' || k === 'w' || k === 'W'){
-    $('btnJump').classList.remove('pressed'); releaseJump();
+    S.jumpHeld = false; $('btnJump').classList.remove('pressed'); releaseJump();
   }
   else if (k === 'ArrowDown' || k === 's' || k === 'S'){
     $('btnSlide').classList.remove('pressed');
@@ -901,11 +905,13 @@ function bindBtn(el, onDown, onUp){
   el.addEventListener('pointerleave', up);
   el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
 }
-bindBtn($('btnJump'), function(){ doJump(); }, function(){ releaseJump(); });
+bindBtn($('btnJump'), function(){ S.jumpHeld = true; doJump(); }, function(){ S.jumpHeld = false; releaseJump(); });
 bindBtn($('btnSlide'), function(){ doSlide(); }, null);
 
 /* 背景点按 = 跳跃（鼠标 / 触屏统一走指针事件） */
-CV.addEventListener('pointerdown', function(e){ if (canAct()){ e.preventDefault(); doJump(); } });
+CV.addEventListener('pointerdown', function(e){ if (canAct()){ e.preventDefault(); S.jumpHeld = true; doJump(); } });
+CV.addEventListener('pointerup', function(){ S.jumpHeld = false; });
+CV.addEventListener('pointercancel', function(){ S.jumpHeld = false; });
 
 /* ===================== 答题 ===================== */
 var qTimer = 0;
@@ -1181,6 +1187,18 @@ function step(dt){
   if (S.slideGrace > 0) S.slideGrace = Math.max(0, S.slideGrace - real);
   if (S.bounce > 0) S.bounce = Math.max(0, S.bounce - real);
 
+  // 滑翔（仅带翼英雄被动）：空中按住跳跃键，缓慢下沉缓降
+  var glideOk = S.canGlide && S.jump > 0.05 && S.sliding <= 0 && !S.onPlatform &&
+                S.jumpHeld && S.jumpV <= 0.2 && S.glideT > 0 && S.rocket <= 0;
+  if (glideOk){
+    if (!S.glide) spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * S.jump * 1.85, 6);
+    S.glide = true;
+    S.glideT = Math.max(0, S.glideT - real);
+    S.jumpV += (-0.35 - S.jumpV) * Math.min(1, d * 10);
+  } else {
+    S.glide = false;
+  }
+
   // 火箭飞行：悬停在高空，期间无敌
   if (S.rocket > 0){
     S.jump = Math.max(S.jump, 0.60);
@@ -1224,6 +1242,7 @@ function step(dt){
   // 落地事件：挤压回弹 + 尘土 + 轻振
   if (!groundedBefore && groundedAfter){
     S.landSq = 0.22;
+    S.glide = false; S.glideT = 1.8;
     spawnDust(GEO.sideX, GEO.sideGround, 6);
     haptic(8);
   }
@@ -2494,6 +2513,9 @@ function drawPlayerSide(){
     ctx.scale(sx0, sy0);
     ctx.rotate(S.dash > 0 ? -0.18 : (airborne ? -0.08 : -0.05));
     if (S.hurt > 0) ctx.rotate(0.09);
+    if (S.glide){
+      drawGlideWings(ph);
+    }
     var pnh = ph, pnw = pnh * (spr.naturalWidth / spr.naturalHeight);
     ctx.drawImage(spr, -pnw / 2, -pnh, pnw, pnh);
     ctx.restore();
@@ -2518,6 +2540,7 @@ function drawPlayerSide(){
   ctx.scale(sx, sy);
   ctx.rotate(S.dash > 0 ? -0.18 : (airborne ? -0.08 : -0.05));
   if (S.hurt > 0) ctx.rotate(0.09);
+  if (S.glide) drawGlideWings(ph);
 
   var OL = '#2B3A46';
 
@@ -2952,6 +2975,19 @@ function billboard(x, y, w, s, color){
   ctx.fillStyle = 'rgba(255,255,255,.9)';
   ctx.fillRect(x - w * 0.28, y - h * 0.55, w * 0.56, 3 * s);
   ctx.fillRect(x - w * 0.20, y - h * 0.32, w * 0.40, 2.4 * s);
+}
+
+function drawGlideWings(ph){
+  var gw = ph * 0.95;
+  ctx.fillStyle = 'rgba(246,241,226,.93)';
+  ctx.strokeStyle = 'rgba(150,120,80,.65)'; ctx.lineWidth = 2;
+  [-1, 1].forEach(function(sx){
+    ctx.beginPath();
+    ctx.moveTo(sx * ph * 0.1, -ph * 0.55);
+    ctx.lineTo(sx * gw, -ph * 0.95);
+    ctx.lineTo(sx * gw * 0.85, -ph * 0.25);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
 }
 
 function roundRect(x, y, w, h, r){
