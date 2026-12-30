@@ -809,6 +809,46 @@ def add_arm_solid(P, C, B, H, nu=14, nv=22, chains=((5, 6, 7), (8, 9, 10))):
                 a0, a1 = a[u], a[(u + 1) % nu]
                 b0, b1 = b[u], b[(u + 1) % nu]
                 faces.append((a0, b1, b0)); faces.append((a0, a1, b1))
+        # 手掌四指 + 拇指（全绑掌骨，纯造型，不参与变形）
+        _d3 = (pts[3] - pts[2]); _d3 /= (np.linalg.norm(_d3) + 1e-9)
+        _up = np.array([0.0, 1.0, 0.0])
+        if abs(float(_d3 @ _up)) > 0.94:
+            _up = np.array([0.0, 0.0, 1.0])
+        _e1 = np.cross(_d3, _up); _e1 /= (np.linalg.norm(_e1) + 1e-9)
+        _e2 = np.cross(_d3, _e1)
+        _palm_c = pts[3] - _d3 * 0.008 * H
+        def finger(origin, dirv, rads, nseg=3, nuF=6):
+            dirv = dirv / (np.linalg.norm(dirv) + 1e-9)
+            up2 = np.array([0.0, 1.0, 0.0])
+            if abs(float(dirv @ up2)) > 0.94:
+                up2 = np.array([0.0, 0.0, 1.0])
+            f1 = np.cross(dirv, up2); f1 /= (np.linalg.norm(f1) + 1e-9)
+            f2 = np.cross(dirv, f1)
+            base = len(verts); prevF = None
+            for k in range(nseg):
+                cc0 = origin + dirv * (k * 0.013 * H)
+                rr = rads[k] * H
+                rg = []
+                for u in range(nuF):
+                    a = 2 * np.pi * u / nuF
+                    rg.append(len(verts))
+                    verts.append(cc0 + (f1 * np.cos(a) + f2 * np.sin(a)) * rr)
+                    cols.append(base_col); bones.append(chain[2])
+                if prevF is not None:
+                    for u in range(nuF):
+                        a0, a1 = prevF[u], prevF[(u + 1) % nuF]
+                        b0, b1 = rg[u], rg[(u + 1) % nuF]
+                        faces.append((a0, b1, b0)); faces.append((a0, a1, b1))
+                prevF = rg
+            tip = len(verts); verts.append(origin + dirv * (nseg * 0.013 * H)); cols.append(base_col); bones.append(chain[2])
+            for u in range(nuF):
+                faces.append((tip, prevF[(u + 1) % nuF], prevF[u]))
+        for _k, _ln in enumerate((0.85, 1.0, 0.95, 0.78)):
+            _o = _palm_c + _e1 * ((_k - 1.5) * 0.0125 * H) - _d3 * 0.004 * H
+            finger(_o, _d3 + _e2 * -0.16 + _e1 * ((_k - 1.5) * 0.05), (0.0072, 0.0064, 0.0050)) 
+        finger(_palm_c + _e1 * (-0.016 * H) + _d3 * 0.006 * H,
+               _d3 * 0.55 - _e1 * 0.80 + _e2 * 0.10, (0.0080, 0.0068, 0.0052))
+
         # 两端封口
         for row, cc in ((rows[0], pts[0]), (rows[-1], pts[-1])):
             cidx = len(verts); verts.append(cc); cols.append(base_col); bones.append(chain[0] if row is rows[0] else chain[2])
