@@ -25,6 +25,7 @@ const EL_ORDER = ["fire","water","nature","lightning","mech","heaven","dream"];
 
 let G = null;
 let TUT = null;
+let PLAYER_DECK = null;   // 由外壳（meta.js）注入的 30 张牌组
 let uidSeq = 0;
 
 /* ---------- 数值派生（与 v1 一致） ---------- */
@@ -64,9 +65,20 @@ function buzzNum(c){ return c.star >= 5 ? 2 : 1; }
 
 /* ---------- 开局 ---------- */
 function mkPlayer(side){
+  let pool;
+  if(side === 0 && PLAYER_DECK && PLAYER_DECK.length){
+    pool = PLAYER_DECK.map(function(h){ return Object.assign({},h); });
+  }else{
+    pool = shuffle(HEROES.map(function(h){ return Object.assign({},h); })).slice(0, 30);
+  }
   return { side, name: side===0 ? "你" : "对手", hp:HERO_HP, mana:0, maxMana:0,
-           fatigue:0, deck: shuffle(HEROES.map(function(h){ return Object.assign({},h); })),
-           hand:[], board:[] };
+           fatigue:0, deck: shuffle(pool), hand:[], board:[] };
+}
+
+/* 由外壳发起对局：list 是 30 个英雄原型（可重复），tut=true 先进教学局 */
+function startBattle(list, tut){
+  PLAYER_DECK = (list && list.length) ? list.map(function(h){ return Object.assign({},h); }) : null;
+  newGame(!!tut);
 }
 
 function newGame(tut){
@@ -767,7 +779,12 @@ function showEnd(res){
     '<button class="btn ghost2" id="backBtn">回大厅</button></div>';
   $("modalMask").classList.add("show");
   $("againBtn").onclick = function(){ $("modalMask").classList.remove("show"); newGame(); };
-  $("backBtn").onclick = function(){ location.href = "../"; };
+  $("backBtn").textContent = (window.__SHELL && window.__SHELL.open) ? "回首页" : "回大厅";
+  $("backBtn").onclick = function(){
+    $("modalMask").classList.remove("show");
+    if(window.__SHELL && window.__SHELL.open) window.__SHELL.open(); else location.href = "../";
+  };
+  try{ document.dispatchEvent(new CustomEvent("bc:end", { detail:{ res:res, turns:Math.max(1, Math.round(G.turnCount / 2)) } })); }catch(e){}
 }
 
 function showHelp(){
@@ -938,7 +955,15 @@ document.addEventListener("DOMContentLoaded", function(){
   };
   $("btnEnd").onclick = endTurn;
   $("btnHelp").onclick = showHelp;
-  document.querySelector(".back").onclick = function(){ location.href = "../"; };
+  document.querySelector(".back").onclick = function(){
+    if(window.__SHELL && window.__SHELL.open){
+      if(G && !G.over && G.phase === "play" && !confirm("当前对局还没结束，回首页会放弃这一局，继续？")) return;
+      closeModal();
+      window.__SHELL.open();
+      return;
+    }
+    location.href = "../";
+  };
   const tb = $("tutBtn"), ts = $("tutSkip");
   if(tb) tb.onclick = function(){
     const s = tutStep();
@@ -947,7 +972,9 @@ document.addEventListener("DOMContentLoaded", function(){
   };
   if(ts) ts.onclick = function(){ tutFinish(); };
   const skipTut = /[?&]tut=0/.test(location.search);
-  if(tutWanted() && !skipTut) newGame(true); else newGame();
+  if(window.__SHELL && window.__SHELL.boot) window.__SHELL.boot(skipTut);
+  else if(tutWanted() && !skipTut) newGame(true);
+  else newGame();
 });
 
 function closeModal(){
@@ -971,6 +998,10 @@ window.__BC = {
   tutStart: function(){ newGame(true); },
   tutFire: tutFire, tutStep: tutStep, TUT_STEPS: TUT_STEPS,
   get TUT(){ return TUT; },
-  KW: KW, EL_KW: EL_KW, HEROES: HEROES, ART_NUM: ART_NUM
+  startBattle: startBattle, tutWanted: tutWanted,
+  KW: KW, EL_KW: EL_KW, HEROES: HEROES, ART_NUM: ART_NUM, FRAME_EL: FRAME_EL, EL_CN: EL_CN,
+  derive: derive, buzzNum: buzzNum, esc: esc, artHtml: artHtml, findHero: findHero,
+  toast: toast, cardHtml: cardHtml,
+  get deck(){ return PLAYER_DECK; }
 };
 })();

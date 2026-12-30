@@ -1,0 +1,597 @@
+/* 百卡乱斗 · 游戏外壳（v6）
+   首页 / 卡包抽卡 / 商城 / 图鉴 / 组卡 / 星尘熔铸
+   存档走 localStorage: bc_meta_v1。对战规则与 AI 完全在 app.js，外壳只负责"打之前"和"打完给钱"。 */
+(function(){
+"use strict";
+
+const B = window.__BC;
+if(!B){ return; }
+
+const CARDS = B.HEROES;
+const HERO = {};
+CARDS.forEach(function(h){ HERO[h.id] = h; });
+
+const KEY = "bc_meta_v1";
+const SIZE = 30;                            // 牌组张数
+const MAXCOPY = {3:2, 4:2, 5:1};            // 五星是"传说"，只能带 1 张
+const PRICE = {normal:150, epic:450};       // 卡包价格（金币）
+const CRAFT = {3:100, 4:400, 5:1200};       // 星尘熔铸价
+const DUST  = {3:30, 4:80, 5:250};          // 重复卡自动转化
+const NEWGIFT = {gold:800, dust:200, packs:{normal:1, epic:0}};
+const EL_ORDER = ["fire","water","nature","lightning","mech","heaven","dream"];
+const EL_CN = B.EL_CN;
+
+/* ---------- 小工具 ---------- */
+function $(id){ return document.getElementById(id); }
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function costOf(h){ return B.derive(h).cost; }
+function capOf(h){ return MAXCOPY[h.star] || 2; }
+function owned(id){ return S.coll[id]|0; }
+function deckCount(id){ let n=0; for(let i=0;i<S.deck.length;i++) if(S.deck[i]===id) n++; return n; }
+function ownedTotal(){ let n=0; for(const k in S.coll) if(S.coll[k]>0) n++; return n; }
+
+/* ---------- 存档 ---------- */
+let S = null;
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+function starter(){
+  const pick = function(st, n){
+    const pool = shuffle(CARDS.filter(function(h){ return h.star === st; }));
+    return pool.slice(0, n).map(function(h){ return h.id; });
+  };
+  const ids = pick(3, 10).concat(pick(4, 5)).concat(pick(5, 1));
+  const coll = {};
+  ids.forEach(function(id){ coll[id] = HERO[id].star === 5 ? 1 : 2; });
+  const st = { v:1, gold:NEWGIFT.gold, dust:NEWGIFT.dust, coll:coll,
+               packs:{ normal:NEWGIFT.packs.normal, epic:NEWGIFT.packs.epic },
+               deck:[], games:0, wins:0, tutDone:0, gift:1 };
+  const keep = S; S = st; st.deck = autoFill(); S = keep;
+  return st;
+}
+
+function load(){
+  let raw = null;
+  try{ raw = JSON.parse(localStorage.getItem(KEY) || "null"); }catch(e){}
+  if(!raw || raw.v !== 1 || !raw.coll) return starter();
+  raw.gold = Math.max(0, raw.gold|0);
+  raw.dust = Math.max(0, raw.dust|0);
+  raw.packs = raw.packs || { normal:0, epic:0 };
+  raw.deck = (raw.deck || []).filter(function(id){ return HERO[id] && (raw.coll[id]|0) > 0; });
+  if(!raw.deck.length) raw.deck = autoFillFor(raw);
+  return raw;
+}
+
+/* 自动配牌：先铺 1~5 费的目标曲线，再用剩下的补满 30 */
+function autoFillFor(st){
+  const want = {1:7, 2:8, 3:7, 4:5, 5:3};
+  const used = {}, deck = [], byCost = {};
+  for(const id in st.coll){
+    if((st.coll[id]|0) <= 0) continue;
+    const h = HERO[id]; if(!h) continue;
+    const c = costOf(h); (byCost[c] = byCost[c] || []).push(id);
+  }
+  for(const c in byCost) shuffle(byCost[c]);
+  const canUse = function(id){ return (st.coll[id]|0) > (used[id]|0) && (used[id]|0) < capOf(HERO[id]); };
+  [1,2,3,4,5].forEach(function(c){
+    const list = byCost[c] || [], target = want[c];
+    let added = 0;
+    while(added < target){
+      let hit = null;
+      for(let i=0;i<list.length;i++){ if(canUse(list[i])){ hit = list[i]; break; } }
+      if(!hit) break;
+      deck.push(hit); used[hit] = (used[hit]|0) + 1; added++;
+    }
+  });
+  const all = shuffle(Object.keys(st.coll).filter(function(id){ return (st.coll[id]|0) > 0 && HERO[id]; }));
+  let guard = 0;
+  while(deck.length < SIZE && guard++ < 200){
+    let hit = null;
+    for(let i=0;i<all.length;i++){ if(canUse(all[i])){ hit = all[i]; break; } }
+    if(!hit) break;
+    deck.push(hit); used[hit] = (used[hit]|0) + 1;
+  }
+  return deck;
+}
+function autoFill(){ return autoFillFor(S); }
+
+/* ---------- 牌组合法性 ---------- */
+function deckValid(){
+  if(S.deck.length !== SIZE) return "牌组要正好 " + SIZE + " 张（现在 " + S.deck.length + " 张）";
+  const cnt = {};
+  for(let i=0;i<S.deck.length;i++){
+    const id = S.deck[i], h = HERO[id];
+    if(!h) return "牌组里有无效卡";
+    if(owned(id) <= 0) return "「" + h.name + "」还没抽到";
+    cnt[id] = (cnt[id]|0) + 1;
+    if(cnt[id] > capOf(h)) return "「" + h.name + "」最多带 " + capOf(h) + " 张";
+    if(cnt[id] > owned(id)) return "「" + h.name + "」你只有 " + owned(id) + " 张";
+  }
+  return "";
+}
+function avgCost(){
+  if(!S.deck.length) return 0;
+  let s = 0;
+  S.deck.forEach(function(id){ s += costOf(HERO[id]); });
+  return s / S.deck.length;
+}
+function curve(){
+  const c = {1:0,2:0,3:0,4:0,5:0};
+  S.deck.forEach(function(id){ const k = Math.min(5, costOf(HERO[id])); c[k] = (c[k]|0) + 1; });
+  return c;
+}
+
+/* ---------- 卡面 ---------- */
+function face(h, opt){
+  opt = opt || {};
+  const d = B.derive(h);
+  const kwId = B.EL_KW[h.el];
+  const kw = kwId ? B.KW[kwId] : null;
+  const tag = kw ? (kw.tag ? kw.tag(h.star >= 5 ? 2 : 1) : kw.name) : "";
+  const frame = B.FRAME_EL[h.el];
+  const n = B.ART_NUM[h.id];
+  const src = n ? "../bjsc/art/" + n + ".webp" : "";
+  const pic = src ? '<img class="pic" src="' + src + '" alt="" loading="lazy" onerror="this.remove()">' : "";
+  const bgi = src ? '<img class="pic-bg" src="' + src + '" alt="" aria-hidden="true" onerror="this.remove()">' : "";
+  return '<div class="minion el-' + h.el + (opt.locked ? ' sh-locked' : '') + '" style="--cw:' + (opt.cw || 96) + 'px" data-hid="' + h.id + '" title="' + B.esc((kw ? kw.name + "：" + kw.text + "｜" : "") + EL_CN[h.el] + " · " + h.star + " 星") + '">' +
+      '<div class="art"><b>' + (h.name || "?").charAt(0) + '</b>' + bgi + pic + '<span class="shade"></span></div>' +
+      '<div class="m-name">' + h.name + '</div>' +
+      '<div class="cost">' + d.cost + '</div>' +
+      '<div class="tags">' + (tag ? '<span class="kw">' + tag + '</span>' : '') + '</div>' +
+      '<div class="m-foot"><span>' + EL_CN[h.el] + '</span></div>' +
+      (frame ? '<img class="frame" src="assets/art/frame-' + frame + '.webp" alt="" aria-hidden="true" onerror="this.remove()">' : '') +
+      '<div class="atk">' + d.atk + '</div>' +
+      '<div class="hp">' + d.hp + '</div>' +
+      (opt.badge ? '<span class="sh-badge">' + opt.badge + '</span>' : '') +
+      (opt.stars ? '<span class="sh-stars">' + "★".repeat(h.star) + '</span>' : '') +
+    '</div>';
+}
+
+/* ---------- 首页 ---------- */
+function renderHome(){
+  $("shGold").textContent = S.gold;
+  $("shDust").textContent = S.dust;
+  $("shCount").textContent = CARDS.length;
+  $("shCollN").textContent = ownedTotal() + "/" + CARDS.length;
+  const packN = (S.packs.normal|0) + (S.packs.epic|0);
+  $("shPackN").textContent = packN + " 包";
+  $("shPackDot").classList.toggle("on", packN > 0);
+  $("shDeckN").textContent = S.deck.length + " 张";
+  const bad = deckValid();
+  $("shDeckInfo").textContent = bad
+    ? "牌组还没配好，点「组卡」"
+    : "牌组 30 张 · 平均 " + avgCost().toFixed(1) + " 费";
+  $("shPlay").classList.toggle("warn", !!bad);
+  $("shProg").textContent = "胜 " + (S.wins|0) + " 场 · 对局 " + (S.games|0) + " 场 · 收藏 " + ownedTotal() + "/" + CARDS.length;
+  renderFan();
+}
+
+function renderFan(){
+  const box = $("shFan");
+  if(!box) return;
+  const mine = Object.keys(S.coll).filter(function(id){ return S.coll[id] > 0; });
+  const n = window.innerWidth < 560 ? 3 : 5;
+  const pool = shuffle((mine.length >= n ? mine : CARDS.map(function(h){ return h.id; })).slice());
+  const picks = pool.slice(0, n);
+  const mid = (picks.length - 1) / 2;
+  box.innerHTML = picks.map(function(id, i){
+    const d = i - mid;
+    const rot = d * 7, ty = Math.abs(d) * 10, z = 10 - Math.round(Math.abs(d));
+    return '<div class="fan-item" style="transform:translateY(' + ty + 'px) rotate(' + rot + 'deg);z-index:' + z + '">' + face(HERO[id], { cw: 96 }) + '</div>';
+  }).join("");
+}
+
+/* ---------- 面板 ---------- */
+const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法" };
+let sheetKind = null;
+
+function openSheet(kind){
+  sheetKind = kind;
+  $("shSheetTitle").textContent = TITLES[kind] || "";
+  $("shSheetBody").innerHTML = "";
+  $("shSheetFoot").innerHTML = "";
+  $("shSheet").classList.remove("hide");
+  $("shSheetBody").scrollTop = 0;
+  ({ pack:renderPack, shop:renderShop, coll:renderColl, deck:renderDeck, play:renderPlay })[kind]();
+}
+function closeSheet(){ $("shSheet").classList.add("hide"); sheetKind = null; }
+
+/* --- 卡包 --- */
+function renderPack(){
+  const n = S.packs.normal|0, e = S.packs.epic|0;
+  const total = n + e;
+  $("shSheetBody").innerHTML =
+    '<p class="sh-note">每包 5 张，重复的卡会自动熔成星尘。目前有 <b>' + total + '</b> 包待开。</p>' +
+    '<div class="pack-grid">' +
+      packTile("normal", n) + packTile("epic", e) +
+    '</div>' +
+    (total ? '' : '<div class="sh-empty">卡包都在商城，用金币就能买。<br>打一局赚金币：胜 +90、负 +30、平 +45。</div>');
+  bindPackTiles();
+}
+function packTile(kind, n){
+  const epic = kind === "epic";
+  return '<div class="pack-tile' + (epic ? ' epic' : '') + (n ? '' : ' out') + '" data-pack="' + kind + '">' +
+      '<div class="pt-stack"><i></i><i></i><i></i><b>' + (epic ? "E" : "B") + '</b></div>' +
+      '<div class="pt-name">' + (epic ? "精英卡包" : "基础卡包") + '</div>' +
+      '<div class="pt-sub">' + (epic ? "保底 1 张 4 星以上" : "3 / 4 / 5 星随机") + '</div>' +
+      '<div class="pt-n">' + n + " 包</div>" +
+    '</div>';
+}
+function bindPackTiles(){
+  Array.prototype.forEach.call(document.querySelectorAll("[data-pack]"), function(el){
+    el.onclick = function(){
+      const kind = el.dataset.pack;
+      if((S.packs[kind]|0) <= 0){ toast("没有这个卡包了，先去商城买"); return; }
+      openPackFlow(kind);
+    };
+  });
+}
+
+/* --- 商城 --- */
+function renderShop(){
+  $("shSheetBody").innerHTML =
+    '<p class="sh-note">金币靠打对局赚：胜 <b>+90</b>、负 <b>+30</b>、平 <b>+45</b>，每天首胜额外 <b>+60</b>。当前 <b>' + S.gold + '</b> 金币。</p>' +
+    '<div class="shop-grid">' + shopTile("normal") + shopTile("epic") + '</div>' +
+    '<div class="shop-foot">星尘熔铸在图鉴里：点开任意一张卡，就能用星尘把它熔出来。</div>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-buy]"), function(el){
+    el.onclick = function(){
+      const kind = el.dataset.buy, p = PRICE[kind];
+      if(S.gold < p){ toast("金币不够，还差 " + (p - S.gold)); return; }
+      S.gold -= p;
+      S.packs[kind] = (S.packs[kind]|0) + 1;
+      save(); renderHome();
+      openPackFlow(kind);            // 买完直接开
+    };
+  });
+}
+function shopTile(kind){
+  const epic = kind === "epic", p = PRICE[kind];
+  const lack = S.gold < p;
+  return '<div class="shop-tile' + (epic ? ' epic' : '') + '">' +
+      '<div class="st-art"><i></i><i></i><i></i><b>' + (epic ? "E" : "B") + '</b></div>' +
+      '<div class="st-body">' +
+        '<div class="st-name">' + (epic ? "精英卡包" : "基础卡包") + '</div>' +
+        '<div class="st-sub">5 张 · ' + (epic ? "保底 1 张 4 星以上" : "3 星居多，偶尔金光") + '</div>' +
+        '<div class="st-own">已持有 ' + (S.packs[kind]|0) + ' 包</div>' +
+      '</div>' +
+      '<button class="sh-btn buy' + (lack ? ' off' : '') + '" data-buy="' + kind + '">' + p + ' 金币</button>' +
+    '</div>';
+}
+
+/* --- 开包演出 --- */
+let revealTimer = [];
+function openPackFlow(kind){
+  if((S.packs[kind]|0) <= 0){ renderPack(); return; }
+  S.packs[kind]--;
+  const rolls = rollPack(kind);
+  const results = rolls.map(giveCard);
+  save(); renderHome();
+  showReveal(results, kind);
+  if(sheetKind === "pack") renderPack();
+}
+function rollPack(kind){
+  const out = [];
+  for(let i=0;i<5;i++){
+    let st;
+    if(kind === "epic" && i === 0){ st = Math.random() < 0.28 ? 5 : 4; }
+    else if(kind === "epic"){ const r = Math.random(); st = r < 0.50 ? 3 : (r < 0.88 ? 4 : 5); }
+    else { const r = Math.random(); st = r < 0.62 ? 3 : (r < 0.92 ? 4 : 5); }
+    out.push(pickHero(st));
+  }
+  return out;
+}
+function pickHero(st){
+  const pool = CARDS.filter(function(h){ return h.star === st; });
+  const fresh = pool.filter(function(h){ return owned(h.id) < capOf(h); });
+  const src = fresh.length ? fresh : pool;
+  return src[Math.floor(Math.random() * src.length)];
+}
+function giveCard(h){
+  const own = owned(h.id), cap = capOf(h);
+  if(own < cap){ S.coll[h.id] = own + 1; return { h:h, dup:false }; }
+  const d = DUST[h.star] || 30;
+  S.dust += d;
+  return { h:h, dup:true, dust:d };
+}
+
+function showReveal(results, kind){
+  revealTimer.forEach(clearTimeout); revealTimer = [];
+  const box = $("rvInner");
+  box.innerHTML =
+    '<div class="rv-head">' + (kind === "epic" ? "精英卡包" : "基础卡包") + '</div>' +
+    '<div class="rv-cards">' + results.map(function(r, i){
+      return '<div class="rv-slot" data-i="' + i + '">' +
+          '<div class="rv-flip">' +
+            '<div class="rv-back"><b>百</b><i>百卡乱斗</i></div>' +
+            '<div class="rv-front">' + face(r.h, { cw:108, stars:true }) + '</div>' +
+          '</div>' +
+          (r.dup ? '<span class="rv-tag dup">重复 +' + r.dust + ' 星尘</span>' : '<span class="rv-tag new">NEW</span>') +
+        '</div>';
+    }).join("") + '</div>' +
+    '<div class="rv-foot">' +
+      '<button class="sh-btn" id="rvAgain">再开一包</button>' +
+      '<button class="sh-btn ghost" id="rvClose">收下</button>' +
+    '</div>';
+  $("shReveal").classList.remove("hide");
+  const slots = box.querySelectorAll(".rv-slot");
+  Array.prototype.forEach.call(slots, function(el, i){
+    revealTimer.push(setTimeout(function(){ el.classList.add("on"); }, 220 + i * 240));
+  });
+  $("rvAgain").onclick = function(){
+    closeReveal();
+    const left = (S.packs.normal|0) + (S.packs.epic|0);
+    if(!left){ openSheet("shop"); return; }
+    const next = (S.packs[kind]|0) > 0 ? kind : ((S.packs.epic|0) > 0 ? "epic" : "normal");
+    openPackFlow(next);
+  };
+  $("rvClose").onclick = closeReveal;
+}
+function closeReveal(){
+  revealTimer.forEach(clearTimeout); revealTimer = [];
+  $("shReveal").classList.add("hide");
+  renderHome();
+  if(sheetKind === "pack") renderPack();
+}
+
+/* --- 图鉴 --- */
+let collEl = "all";
+function renderColl(){
+  const ownedN = ownedTotal();
+  const tabs = ['<button class="sh-tab' + (collEl === "all" ? " on" : "") + '" data-el="all">全部</button>']
+    .concat(EL_ORDER.map(function(el){
+      return '<button class="sh-tab' + (collEl === el ? " on" : "") + '" data-el="' + el + '">' + EL_CN[el] + '</button>';
+    })).join("");
+  const list = CARDS.filter(function(h){ return collEl === "all" || h.el === collEl; })
+    .slice().sort(function(a, b){
+      const oa = owned(a.id) > 0 ? 1 : 0, ob = owned(b.id) > 0 ? 1 : 0;
+      if(oa !== ob) return ob - oa;
+      if(a.star !== b.star) return b.star - a.star;
+      return costOf(a) - costOf(b);
+    });
+  $("shSheetBody").innerHTML =
+    '<div class="sh-tabs">' + tabs + '</div>' +
+    '<p class="sh-note">已收集 <b>' + ownedN + '</b> / ' + CARDS.length + ' 张。灰色的还没抽到，点开可以看效果、也能用星尘熔铸。</p>' +
+    '<div class="coll-grid">' + list.map(function(h){
+      const n = owned(h.id);
+      return '<div class="coll-item">' + face(h, { cw:86, locked:n === 0, badge: n > 0 ? "×" + n : "" }) + '</div>';
+    }).join("") + '</div>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-el]"), function(el){
+    el.onclick = function(){ collEl = el.dataset.el; renderColl(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".coll-item .minion"), function(el){
+    el.onclick = function(){ openDetail(el.dataset.hid); };
+  });
+}
+
+/* --- 单卡详情 / 星尘熔铸 --- */
+let detailId = null;
+function openDetail(id){
+  const h = HERO[id]; if(!h) return;
+  detailId = id;
+  renderDetail();
+  $("shDetail").classList.remove("hide");
+}
+function renderDetail(){
+  const h = HERO[detailId];
+  if(!h){ closeDetail(); return; }
+  const d = B.derive(h);
+  const kwId = B.EL_KW[h.el], kw = kwId ? B.KW[kwId] : null;
+  const own = owned(h.id), cap = capOf(h), price = CRAFT[h.star] || 100;
+  const full = own >= cap, poor = S.dust < price;
+  $("shDetail").innerHTML =
+    '<div class="dt-wrap">' +
+      '<div class="dt-card">' + face(h, { cw:172 }) + '</div>' +
+      '<div class="dt-info">' +
+        '<h3>' + h.name + '</h3>' +
+        '<p class="dt-meta">' + EL_CN[h.el] + ' · ' + h.star + ' 星 · ' + d.cost + ' 费 · ' + d.atk + '/' + d.hp + '</p>' +
+        (kw ? '<p class="dt-kw"><b>' + kw.name + '</b>：' + kw.text + '</p>' : '') +
+        '<p class="dt-own">已拥有 <b>' + own + '</b> / ' + cap + ' 张</p>' +
+        '<button class="sh-btn' + (full || poor ? " off" : "") + '" id="dtCraft">' +
+          (full ? "已满 " + cap + " 张" : "星尘熔铸 · " + price) +
+        '</button>' +
+        '<p class="dt-dust2">目前星尘 ' + S.dust + '</p>' +
+      '</div>' +
+      '<button class="sh-x dt-x" id="dtClose">×</button>' +
+    '</div>';
+  $("dtClose").onclick = closeDetail;
+  $("dtCraft").onclick = function(){
+    if(full){ toast("这张已经满 " + cap + " 张了"); return; }
+    if(poor){ toast("星尘不够，还差 " + (price - S.dust)); return; }
+    S.dust -= price; S.coll[h.id] = own + 1; save();
+    renderDetail(); renderHome();
+    if(sheetKind === "coll") renderColl();
+    toast("熔铸成功：「" + h.name + "」+1");
+  };
+}
+function closeDetail(){ $("shDetail").classList.add("hide"); detailId = null; }
+
+/* --- 组卡 --- */
+let deckEl = "all";
+function renderDeck(){
+  const bad = deckValid();
+  const cv = curve();
+  const maxC = Math.max(1, cv[1], cv[2], cv[3], cv[4], cv[5]);
+  const bars = [1,2,3,4,5].map(function(c){
+    return '<span class="cv-i"><i style="height:' + Math.round(cv[c] / maxC * 100) + '%"></i><b>' + c + '</b><em>' + cv[c] + '</em></span>';
+  }).join("");
+  const tabs = ['<button class="sh-tab' + (deckEl === "all" ? " on" : "") + '" data-del="all">全部</button>']
+    .concat(EL_ORDER.map(function(el){
+      return '<button class="sh-tab' + (deckEl === el ? " on" : "") + '" data-del="' + el + '">' + EL_CN[el] + '</button>';
+    })).join("");
+  const list = Object.keys(S.coll).filter(function(id){ return S.coll[id] > 0 && HERO[id]; })
+    .filter(function(id){ return deckEl === "all" || HERO[id].el === deckEl; })
+    .sort(function(a, b){ return costOf(HERO[a]) - costOf(HERO[b]) || HERO[b].star - HERO[a].star; });
+
+  $("shSheetBody").innerHTML =
+    '<div class="dk-head">' +
+      '<div class="dk-num"><b>' + S.deck.length + '</b><span>/ ' + SIZE + ' 张</span></div>' +
+      '<div class="dk-curve">' + bars + '</div>' +
+      '<div class="dk-avg">平均<br><b>' + (avgCost() || 0).toFixed(1) + '</b> 费</div>' +
+    '</div>' +
+    (bad ? '<p class="sh-warn">' + bad + '</p>' : '<p class="sh-note">牌组能用，点「开始对战」就能打。</p>') +
+    '<div class="dk-deck">' + (S.deck.length
+      ? S.deck.slice().sort(function(a, b){ return costOf(HERO[a]) - costOf(HERO[b]) || a.localeCompare(b); })
+          .map(function(id){
+            const h = HERO[id];
+            return '<span class="dk-chip el-' + h.el + '" data-drop="' + id + '"><i>' + costOf(h) + '</i>' + h.name + '</span>';
+          }).join("")
+      : '<span class="dk-empty">牌组是空的，点下面的卡加入</span>') + '</div>' +
+    '<div class="sh-tabs">' + tabs + '</div>' +
+    '<div class="deck-grid">' + list.map(function(id){
+      const h = HERO[id], inDeck = deckCount(id);
+      return '<div class="deck-item' + (inDeck ? ' picked' : '') + '">' +
+        face(h, { cw:82, badge: inDeck ? "×" + inDeck + "/" + owned(id) : "×" + owned(id) }) + '</div>';
+    }).join("") + '</div>';
+
+  $("shSheetFoot").innerHTML =
+    '<button class="sh-btn ghost" id="dkAuto">一键配牌</button>' +
+    '<button class="sh-btn ghost" id="dkClear">清空</button>' +
+    '<button class="sh-btn" id="dkGo">开打</button>';
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-del]"), function(el){
+    el.onclick = function(){ deckEl = el.dataset.del; renderDeck(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".deck-item .minion"), function(el){
+    el.onclick = function(){ addToDeck(el.dataset.hid); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-drop]"), function(el){
+    el.onclick = function(){ dropFromDeck(el.dataset.drop); };
+  });
+  $("dkAuto").onclick = function(){ S.deck = autoFill(); save(); renderDeck(); renderHome(); toast("已按 1~5 费曲线铺满"); };
+  $("dkClear").onclick = function(){ S.deck = []; save(); renderDeck(); renderHome(); };
+  $("dkGo").onclick = function(){ startBattle(); };
+}
+
+function addToDeck(id){
+  const h = HERO[id]; if(!h) return;
+  if(S.deck.length >= SIZE){ toast("牌组满 " + SIZE + " 张了"); return; }
+  if(deckCount(id) >= capOf(h)){ toast("「" + h.name + "」最多带 " + capOf(h) + " 张"); return; }
+  if(deckCount(id) >= owned(id)){ toast("「" + h.name + "」你只有 " + owned(id) + " 张"); return; }
+  S.deck.push(id); save(); renderDeck(); renderHome();
+}
+function dropFromDeck(id){
+  const i = S.deck.indexOf(id);
+  if(i < 0) return;
+  S.deck.splice(i, 1); save(); renderDeck(); renderHome();
+}
+
+/* --- 玩法 --- */
+function renderPlay(){
+  $("shSheetBody").innerHTML =
+    '<p class="sh-lead">和炉石一样：双方 30 点生命，水晶每回合 +1（上限 10），随从入场当回合不能攻击（冲锋除外），下回合可以攻击敌方随从或直接打脸。对手有嘲讽随从时必须先解掉。</p>' +
+    '<div class="sh-tb">' +
+      EL_ORDER.map(function(el){
+        const kw = B.KW[B.EL_KW[el]];
+        return '<div class="tb-row"><span class="tb-el el-' + el + '">' + EL_CN[el] + '</span><span class="tb-kw">' + kw.name + '</span><span class="tb-tx">' + kw.text + '</span></div>';
+      }).join("") +
+    '</div>' +
+    '<p class="sh-note">每张牌只有一个关键词，按元素固定；悬停或长按卡面就能看到。</p>' +
+    '<div class="sh-rows">' +
+      '<button class="sh-btn" id="playTut">看一遍新手教学</button>' +
+      '<button class="sh-btn ghost" id="playReset">重置存档</button>' +
+    '</div>';
+  $("playTut").onclick = function(){
+    S.tutDone = 0; save();
+    hide(); B.startBattle(S.deck.map(function(id){ return HERO[id]; }), true);
+  };
+  $("playReset").onclick = function(){
+    if(!confirm("重置会清空金币、卡包和收藏，确定吗？")) return;
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    S = starter(); save(); closeSheet(); show();
+    toast("存档已重置，已重新发放新手礼包");
+  };
+}
+
+/* ---------- 对局 ---------- */
+function startBattle(){
+  const bad = deckValid();
+  if(bad){ toast(bad); openSheet("deck"); return; }
+  const list = S.deck.map(function(id){ return HERO[id]; });
+  const skipTut = /[?&]tut=0/.test(location.search);
+  const tut = !S.tutDone && !skipTut;
+  if(tut){ S.tutDone = 1; save(); }
+  hide();
+  B.startBattle(list, tut);
+}
+
+/* 打完结算：给金币，把奖励写进结算弹窗 */
+document.addEventListener("bc:end", function(ev){
+  if(!S) return;
+  const res = ev && ev.detail ? ev.detail.res : 0;
+  const base = res === 1 ? 90 : (res === -1 ? 30 : 45);
+  let extra = 0, extraTxt = "";
+  if(res === 1){
+    const today = new Date().toISOString().slice(0, 10);
+    if(S.lastWinDay !== today){
+      S.lastWinDay = today; extra = 60; extraTxt = "（当日首胜 +60）";
+    }
+    S.wins = (S.wins|0) + 1;
+  }
+  S.gold += base + extra;
+  S.games = (S.games|0) + 1;
+  save();
+  refreshWallet();
+  const actions = document.querySelector("#modalBody .end-actions");
+  if(actions && !document.querySelector("#modalBody .end-reward")){
+    actions.insertAdjacentHTML("beforebegin",
+      '<div class="end-reward">金币 +' + (base + extra) + extraTxt + '</div>');
+  }
+});
+
+function refreshWallet(){
+  if(!S) return;
+  $("shGold").textContent = S.gold;
+  $("shDust").textContent = S.dust;
+  $("shProg").textContent = "胜 " + (S.wins|0) + " 场 · 对局 " + (S.games|0) + " 场 · 收藏 " + ownedTotal() + "/" + CARDS.length;
+}
+
+/* ---------- 外壳显隐 ---------- */
+function hide(){ $("shell").classList.add("hide"); }
+function show(){
+  renderHome();
+  $("shell").classList.remove("hide");
+}
+
+/* ---------- 事件 ---------- */
+function wire(){
+  $("shPlay").onclick = startBattle;
+  Array.prototype.forEach.call(document.querySelectorAll(".sh-entry"), function(el){
+    el.onclick = function(){ openSheet(el.dataset.go); };
+  });
+  $("shSheetClose").onclick = closeSheet;
+  $("shSheet").onclick = function(e){ if(e.target === $("shSheet")) closeSheet(); };
+  $("shDetail").onclick = function(e){ if(e.target === $("shDetail")) closeDetail(); };
+}
+
+function toast(msg){
+  if(B.toast) B.toast(msg);
+}
+
+/* ---------- 启动 ---------- */
+function boot(skipTut){
+  S = load(); save();
+  wire();
+  show();
+  if(/[?&]battle=1/.test(location.search) && !skipTut) startBattle();
+}
+
+window.__SHELL = {
+  boot: boot,
+  open: show,
+  hide: hide,
+  get S(){ return S; },
+  save: save,
+  deckValid: deckValid,
+  autoFill: autoFill,
+  openPack: openPackFlow,
+  startBattle: startBattle,
+  grant: function(gold, dust, pack){
+    S.gold += gold|0; S.dust += dust|0;
+    if(pack) S.packs[pack] = (S.packs[pack]|0) + 1;
+    save(); renderHome();
+  },
+  reset: function(){ try{ localStorage.removeItem(KEY); }catch(e){} S = starter(); save(); show(); }
+};
+})();
