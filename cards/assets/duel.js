@@ -603,6 +603,16 @@
   }
 
   /* ---------------- 渲染 ---------------- */
+  // 立绘容错：Pages 偶发 503 时最多重试 3 次，仍失败才隐藏（名字首字当占位）
+  window.__dlArt = function(img){
+    if(!img) return;
+    const n = (parseInt(img.dataset.t, 10) || 0) + 1;
+    if(n > 3){ img.style.opacity = 0; return; }
+    img.dataset.t = n;
+    const base = String(img.src || '').split('?')[0];
+    setTimeout(function(){ try{ img.src = base + '?r=' + Date.now(); }catch(e){} }, 300 * n);
+  };
+
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]; }); }
 
@@ -623,7 +633,7 @@
     return '<div class="' + cls + '" data-side="' + side + '" data-i="' + idx + '">' +
       '<div class="dlc-inner">' +
         '<b class="dlc-face">' + esc(String(c.name || '?').charAt(0)) + '</b>' +
-        '<img class="dlc-art" src="' + ART + c.art + '.webp" alt="" onerror="(__BC&&__BC.artRetry)?__BC.artRetry(this):this.remove()">' +
+        '<img class="dlc-art" src="' + ART + c.art + '.webp" alt="" onerror="window.__dlArt&&window.__dlArt(this)">' +
         (FRAME[c.el] ? '<img class="dlc-frame" src="assets/art/frame-' + FRAME[c.el] + '.webp" alt="">' : '') +
         '<span class="dlc-el" style="--c:' + EL_DOT[c.el] + '">' + EL[c.el] + '</span>' +
         '<span class="dlc-hp">' + c.hp + '</span>' +
