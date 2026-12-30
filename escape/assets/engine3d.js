@@ -1963,31 +1963,33 @@ var ENG3D = (function(){
       /* 半蹲潜行：这套骨头的髋/膝同向转，大角度会变成"跪着飞"，所以只屈一点点，
          靠压重心 + 前倾把身位降下来，第三人称看着就是蹲着走。 */
       ph = t * 3.6;
-      A[BONE.HIPL][0] = -0.15 + 0.18 * Math.sin(ph);
-      A[BONE.HIPR][0] = -0.15 - 0.18 * Math.sin(ph);
-      A[BONE.KNL][0] = 0.30 + 0.14 * Math.max(0, Math.sin(ph));
-      A[BONE.KNR][0] = 0.30 + 0.14 * Math.max(0, -Math.sin(ph));
-      A[BONE.ANL][0] = -0.12; A[BONE.ANR][0] = -0.12;
-      A[BONE.SHL][0] = 0.30 - 0.12 * Math.sin(ph);
-      A[BONE.SHR][0] = 0.30 + 0.12 * Math.sin(ph);
-      A[BONE.ELL][0] = 0.80; A[BONE.ELR][0] = 0.80;
-      A[BONE.SPINE][0] = 0.34; A[BONE.CHEST][0] = 0.16;
-      A[BONE.HEAD][0] = -0.34;
-      dy = -hips * 0.26;
+      A[BONE.HIPL][0] = -0.34 + 0.22 * Math.sin(ph);
+      A[BONE.HIPR][0] = -0.34 - 0.22 * Math.sin(ph);
+      A[BONE.KNL][0] = 0.86 + 0.18 * Math.max(0, Math.sin(ph));
+      A[BONE.KNR][0] = 0.86 + 0.18 * Math.max(0, -Math.sin(ph));
+      A[BONE.ANL][0] = -0.30; A[BONE.ANR][0] = -0.30;
+      A[BONE.SHL][0] = 0.80 - 0.14 * Math.sin(ph);
+      A[BONE.SHR][0] = 0.80 + 0.14 * Math.sin(ph);
+      A[BONE.ELL][0] = 1.10; A[BONE.ELR][0] = 1.10;
+      A[BONE.SPINE][0] = 0.46; A[BONE.CHEST][0] = 0.20;
+      A[BONE.HEAD][0] = -0.46;
+      dy = -hips * 0.44;
     }else if(mode === 'crawl'){
       /* 匍匐：整具身体绕髋前倾到接近水平（gx），再用肩/膝把四肢撑到地上。
          有了真骨架，gx 给大角也不会卷成一团，反倒是原来只给 0.55 才像跪着飞。 */
       ph = t * 3.0;
-      gx = -1.12; gy = hips;
-      dy = -hips * 0.34;
-      A[BONE.SPINE][0] = -0.18; A[BONE.CHEST][0] = -0.12; A[BONE.HEAD][0] = -0.42;
-      A[BONE.SHL][0] = 1.45 + 0.22 * Math.sin(ph);
-      A[BONE.SHR][0] = 1.45 - 0.22 * Math.sin(ph);
-      A[BONE.ELL][0] = 0.55; A[BONE.ELR][0] = 0.55;
-      A[BONE.HIPL][0] = 0.16; A[BONE.HIPR][0] = -0.16;
-      A[BONE.KNL][0] = 0.62 + 0.18 * Math.max(0, Math.sin(ph));
-      A[BONE.KNR][0] = 0.62 + 0.18 * Math.max(0, -Math.sin(ph));
-      A[BONE.ANL][0] = -0.22; A[BONE.ANR][0] = -0.22;
+      gx = -1.42; gy = hips;
+      dy = -hips * 0.62;
+      A[BONE.SPINE][0] = -0.10; A[BONE.CHEST][0] = -0.06; A[BONE.HEAD][0] = -0.60;
+      A[BONE.SHL][0] = 1.52 + 0.20 * Math.sin(ph);
+      A[BONE.SHR][0] = 1.52 - 0.20 * Math.sin(ph);
+      A[BONE.ELL][0] = 0.62; A[BONE.ELR][0] = 0.62;
+      /* 髋被 gx 一起转平了，腿要在原坐标系里反向补回来才踩得到地 */
+      A[BONE.HIPL][0] = 0.86 + 0.18 * Math.sin(ph);
+      A[BONE.HIPR][0] = 0.86 - 0.18 * Math.sin(ph);
+      A[BONE.KNL][0] = 0.58 + 0.22 * Math.max(0, Math.sin(ph));
+      A[BONE.KNR][0] = 0.58 + 0.22 * Math.max(0, -Math.sin(ph));
+      A[BONE.ANL][0] = -0.16; A[BONE.ANR][0] = -0.16;
     }else{
       /* idle：呼吸 + 极慢的重心漂移，站着也"活着" */
       ph = t * 1.6;
