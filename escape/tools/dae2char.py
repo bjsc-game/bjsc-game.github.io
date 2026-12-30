@@ -238,7 +238,8 @@ def main():
     ap.add_argument('--no-tex', action='store_true')
     ap.add_argument('--flip', type=float, default=0.0)
     ap.add_argument('--anims', default='')
-    ap.add_argument('--red-skirt', action='store_true', help='把下半身布料染成暗红（长发红裙女鬼）')   # 逗号分隔片段名，从 clips.json 读
+    ap.add_argument('--red-skirt', action='store_true', help='把下半身布料染成暗红（长发红裙女鬼）')
+    ap.add_argument('--black-hair', action='store_true', help='头发整片染黑')
     a = ap.parse_args()
 
     root = ET.parse(a.dae).getroot()
@@ -420,6 +421,18 @@ def main():
         C = np.where(is_body[:, None], body, cloth).astype(np.float32)
         if tb is not None:
             print('  贴图烘色: body %s  cloth %s' % (tb.shape, tc.shape if tc is not None else '-'))
+
+    if a.black_hair:
+        # 头发在原贴图里是暖黄（R>G>B 且差值明显），脸偏灰、血渍是强红、白衣接近中性。
+        # 只按高度判断会漏掉垂到肩背的发梢，只按暖色又会吃到棕色裤子，
+        # 所以三条一起卡：暖黄 + 红绿差不大（排除血）+ 身高 60% 以上。
+        y = P[:, 1]
+        H0 = float(y.max() - y.min())
+        warm = (C[:, 0] - C[:, 2] > 0.075) & (C[:, 0] - C[:, 1] < 0.13)
+        m = warm & (y > y.min() + 0.60 * H0) & (C.max(1) > 0.22)
+        print('  头发候选 %d 顶点' % int(m.sum()))
+        if m.sum() > 100:
+            C[m] = np.array([0.028, 0.026, 0.032], np.float32)
 
     if a.red_skirt:
         hip_y = float(B[0][1]); foot_y = min(float(B[13][1]), float(B[16][1]))
