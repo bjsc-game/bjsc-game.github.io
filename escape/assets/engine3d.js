@@ -579,6 +579,25 @@ var ENG3D = (function(){
     return this;
   };
 
+  /* 贴着脸的圆片：眼窝、瞳仁、脸上的暗斑这种"画上去"的东西。
+     球体贴上去会鼓成两个黑球，盘才像凹进去的洞。 */
+  Mesh.prototype.disc = function(cx, cy, cz, rx, seg, cell, col, glow, ang, ry){
+    var q = uv(cell), ca = Math.cos(ang || 0), sa = Math.sin(ang || 0);
+    seg = Math.max(8, Math.round((seg || 12) * TESS));
+    ry = ry || rx;
+    var c0 = this.n;
+    this.vert(cx, cy, cz, sa, 0, ca, (q.u0 + q.u1) / 2, (q.v0 + q.v1) / 2, col[0], col[1], col[2], glow);
+    for(var j = 0; j < seg; j++){
+      var a = j / seg * Math.PI * 2, ox = Math.cos(a) * rx, oy = Math.sin(a) * ry;
+      this.vert(cx + ox * ca, cy + oy, cz - ox * sa, sa, 0, ca,
+                q.u0 + (q.u1 - q.u0) * (0.5 + 0.5 * Math.cos(a)),
+                q.v0 + (q.v1 - q.v0) * (0.5 - 0.5 * Math.sin(a)),
+                col[0], col[1], col[2], glow);
+    }
+    for(var k = 0; k < seg; k++) this.i.push(c0, c0 + 1 + (k + 1) % seg, c0 + 1 + k);
+    return this;
+  };
+
   /* 椭球，cut<1 只留上半（做头发、帽子） */
   Mesh.prototype.sphere = function(cx, cy, cz, rx, ry, rz, seg, rings, cell, col, glow, cut){
     var q = uv(cell);
@@ -611,6 +630,79 @@ var ENG3D = (function(){
     }
     return this;
   };
+
+  /* 头：一整张连续曲面（椭球 + 位移场），不是一堆球叠起来。
+     以前颅骨、面中、下颌、颧骨、眉弓、太阳穴各是一颗独立球，每颗球边界上的法线是断的，
+     近看是一块块"贴片"，侧看还会从轮廓上戳出尖。现在眉骨、眼窝、鼻梁、颧骨、下巴
+     都是这张面自己鼓出来/凹进去的，法线由相邻顶点差分求，过渡天然连续。 */
+  Mesh.prototype.headShell = function(cx, cy, cz, rx, ry, rz, seg, rings, cell, col, glow, shape, ang, mod){
+    var q = uv(cell), ca = Math.cos(ang || 0), sa = Math.sin(ang || 0);
+    seg = Math.max(16, Math.round((seg || 24) * TESS));
+    rings = Math.max(10, Math.round((rings || 14) * TESS));
+    var self = this;
+    function P(uu, vv){
+      var nx = Math.cos(uu) * Math.sin(vv), ny = Math.cos(vv), nz = Math.sin(uu) * Math.sin(vv);
+      var x = nx * rx, y = ny * ry, z = nz * rz;
+      if(shape){ var d = shape(nx, ny, nz); if(d){ x += d[0]; y += d[1]; z += d[2]; } }
+      return [x, y, z];
+    }
+    var du = Math.PI * 2 / seg, dv = Math.PI / rings;
+    for(var i = 0; i < rings; i++){
+      var v0 = i * dv, v1 = (i + 1) * dv;
+      var vk0 = q.v0 + (q.v1 - q.v0) * (i / rings), vk1 = q.v0 + (q.v1 - q.v0) * ((i + 1) / rings);
+      for(var j = 0; j < seg; j++){
+        var u0 = j * du, u1 = (j + 1) * du;
+        var uk0 = q.u0 + (q.u1 - q.u0) * (j / seg), uk1 = q.u0 + (q.u1 - q.u0) * ((j + 1) / seg);
+        var i0 = this.n;
+        var cn = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        for(var m = 0; m < 4; m++){
+          var uu = cn[m][0], vv = cn[m][1];
+          var p = P(uu, vv);
+          /* 法线：参数空间差分（位移场的高低会直接体现在明暗上） */
+          var a = P(uu + du * 0.30, vv), b = P(uu - du * 0.30, vv);
+          var c = P(uu, Math.min(Math.PI - 0.002, vv + dv * 0.30)), d2 = P(uu, Math.max(0.002, vv - dv * 0.30));
+          var tx = a[0] - b[0], ty = a[1] - b[1], tz = a[2] - b[2];
+          var sx = c[0] - d2[0], sy = c[1] - d2[1], sz = c[2] - d2[2];
+          var nX = ty * sz - tz * sy, nY = tz * sx - tx * sz, nZ = tx * sy - ty * sx;
+          var nl = Math.sqrt(nX * nX + nY * nY + nZ * nZ) || 1;
+          nX /= nl; nY /= nl; nZ /= nl;
+          if(p[0] * nX + p[1] * nY + p[2] * nZ < 0){ nX = -nX; nY = -nY; nZ = -nZ; }
+          /* 跟着人物朝向转：以前五官全钉在 +z 上，人一转身，眼珠子转了鼻子没转 */
+          var mc = mod ? mod(+((Math.cos(uu) * Math.sin(vv)).toFixed(4)), +(Math.cos(vv).toFixed(4)), +((Math.sin(uu) * Math.sin(vv)).toFixed(4))) : null;
+          this.vert(cx + p[0] * ca - p[2] * sa, cy + p[1], cz + p[0] * sa + p[2] * ca,
+                    nX * ca - nZ * sa, nY, nX * sa + nZ * ca,
+                    m === 0 || m === 3 ? uk0 : uk1, m < 2 ? vk0 : vk1,
+                    mc ? col[0] * mc[0] : col[0], mc ? col[1] * mc[1] : col[1], mc ? col[2] * mc[2] : col[2], glow);
+        }
+        this.i.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
+      }
+    }
+    return this;
+  };
+
+  /* 脸的位移场：全部用高斯团，叠加出来是连续起伏，不会出硬边 */
+  function headShape(rx, ry, rz, opt){
+    var ghost = opt.eyeball === false;
+    function g(x, s){ var t = x / s; return Math.exp(-t * t); }
+    return function(nx, ny, nz){
+      var f = nz * nz;                       /* 只在前半面，转到后脑自然消失 */
+      if(f < 0.0005) return null;
+      var dz = 0;
+      dz += 0.012 * g(ny - 0.24, 0.13) * g(nx, 0.44);                      /* 眉弓 */
+      dz -= (ghost ? 0.030 : 0.021) * (g(nx - 0.34, 0.145) + g(nx + 0.34, 0.145)) * g(ny - 0.08, 0.130); /* 眼窝 */
+      dz += 0.020 * g(nx, 0.135) * g(ny + 0.04, 0.125);                    /* 鼻梁 */
+      dz += 0.017 * g(nx, 0.19) * g(ny + 0.30, 0.10);                      /* 鼻头 */
+      dz += 0.011 * (g(nx - 0.50, 0.19) + g(nx + 0.50, 0.19)) * g(ny + 0.09, 0.17); /* 颧骨 */
+      dz -= 0.010 * (g(nx - 0.58, 0.16) + g(nx + 0.58, 0.16)) * g(ny + 0.36, 0.15); /* 颊窝 */
+      dz -= 0.011 * g(nx, 0.27) * g(ny + 0.52, 0.10);                      /* 嘴 */
+      dz += 0.013 * g(nx, 0.22) * g(ny + 0.74, 0.13);                      /* 下巴 */
+      var k = dz * f;
+      /* 下颌收窄：往下把脸收成下巴。不收的话整颗头就是个蛋，直接卡在领子上，看着没下巴 */
+      var t = Math.max(0, (-ny - 0.26) / 0.74);
+      var sh = 1 - 0.50 * t * t;
+      return [nx * (rx * (sh - 1) + k * 0.55), ny * k * 0.25, nz * (rz * (sh - 1)) + k];
+    };
+  }
 
   /* 车削体：prof = [[y, r], ...] 自下而上。
      mod(a, t) 可选：按角度 a（弧度）和轮廓进度 t（0..1）给半径乘一个系数，用来做裙褶、发丝起伏 */
@@ -1414,67 +1506,74 @@ var ENG3D = (function(){
     var ca = Math.cos(ang), sa = Math.sin(ang);
     var glow = opt.glow || 0;
     function P(ox, oz){ return [cx + ox * ca - oz * sa, hz + ox * sa + oz * ca]; }
-    var w = opt.w || 1;                      /* 整体宽度系数：鬼的脸更窄 */
-    var deep = opt.deep || 1;
-    /* 头部走正面平面投影：一堆球按同一张脸投影，才拼得出一张脸 */
-    var FW = 0.270 * w, FH = 0.260;
-    mesh.faceUV(true, cx, hy - 0.010, hz, FW, FH, ang);
+    var w = opt.w || 1, deep = opt.deep || 1;
+    var ghost = opt.eyeball === false;
+    function G(x, s){ var t = x / s; return Math.exp(-t * t); }
 
-    /* 颅骨 */
-    mesh.sphere(cx, hy + 0.012, hz - 0.008, 0.086 * w, 0.092, 0.082 * deep, 20, 11, CELLS.tface, col, glow);
-    /* 面中（颧骨到上唇这一块往前鼓） */
-    mesh.sphere(cx, hy - 0.030, hz + 0.010, 0.068 * w, 0.050, 0.066 * deep, 16, 9, CELLS.tface, col, glow);
-    /* 下颌 */
-    mesh.sphere(cx, hy - 0.062, hz + 0.012, 0.054 * w, 0.040, 0.056 * deep, 14, 7, CELLS.tface, col, glow);
-    /* 下巴尖 */
-    mesh.sphere(cx, hy - 0.086, hz + 0.020, 0.024 * w, 0.018, 0.022, 10, 5, CELLS.tface, col, glow);
+    /* 整颗头 = 一张连续曲面 + 位移场（眉骨/眼窝/鼻梁/颧骨/嘴/下巴）。
+       以前是十余颗椭球拼的，交界处法线是断的，脸像贴片；球面 UV 每段又把贴图整张走一遍。 */
+    var rx = 0.087 * w, ry = 0.106, rz = 0.088 * deep;
 
-    /* 颧骨：两颗小鼓包，脸上才有结构 */
-    [-1, 1].forEach(function(sd){
-      var CK = P(sd * 0.046 * w, 0.050 * deep);
-      mesh.sphere(CK[0], hy - 0.030, CK[1], 0.0165, 0.0115, 0.0135, 10, 5, CELLS.tface, col, glow);
-    });
-    /* 眉弓：左右各一道，压出眉骨 */
-    [-1, 1].forEach(function(sd){
-      var BR = P(sd * 0.030 * w, 0.066 * deep);
-      mesh.seg(BR[0] - sd * 0.024, hy + 0.030, BR[1] - 0.004,
-               BR[0] + sd * 0.020, hy + 0.022, BR[1] - 0.008, 0.010, 0.007, 5, CELLS.tface, col, glow);
-    });
-    /* 太阳穴到耳前的凹陷，脸不再是个球 */
-    [-1, 1].forEach(function(sd){
-      var TM = P(sd * 0.072 * w, 0.020);
-      mesh.sphere(TM[0], hy - 0.004, TM[1], 0.009, 0.020, 0.010, 8, 5, CELLS.tface, col, glow);
-    });
+    /* 骨相之外的第二层：用顶点色直接画"皮相的暗部"——眼窝、眉骨下的上眼睑阴影、
+       颊窝、鼻下、下颌到脖子的过渡。这些是连续的场，不会有硬边，也不像贴图那样对不准。 */
+    var mod = function(nx, ny, nz){
+      var f = Math.max(0, nz);
+      var d = 0;
+      d += 0.46 * f * (G(nx - 0.34, 0.17) + G(nx + 0.34, 0.17)) * G(ny - 0.08, 0.155);  /* 眼窝 */
+      d += 0.14 * f * G(ny - 0.21, 0.115) * G(nx, 0.95);                                 /* 眉下阴影 */
+      d += 0.13 * f * (G(nx - 0.15, 0.055) + G(nx + 0.15, 0.055)) * G(ny + 0.10, 0.26);  /* 鼻梁两侧 */
+      d += 0.15 * f * (G(nx - 0.60, 0.21) + G(nx + 0.60, 0.21)) * G(ny + 0.34, 0.18);    /* 颊窝 */
+      d += 0.18 * f * G(nx, 0.13) * G(ny + 0.44, 0.075);                                 /* 鼻下 */
+      d += 0.10 * f * G(ny + 0.62, 0.10);                                                /* 下巴底 */
+      d += 0.34 * Math.max(0, -ny - 0.60) / 0.40;                                        /* 下颌 → 颈 */
+      var v = 1 - Math.min(0.86, d);
+      /* 眼窝里透一点血色（鬼更红、更凹） */
+      var s = f * (G(nx - 0.34, 0.22) + G(nx + 0.34, 0.22)) * G(ny - 0.08, 0.20);
+      return [v + s * (ghost ? 0.26 : 0.12), v * 0.985, v * 1.01 - s * 0.05];
+    };
 
-    /* 眼睛：眼窝（暗）+ 眼白 + 瞳 */
-    var eyeY = hy + 0.002, eyeX = 0.0285 * w, eyeZ = 0.064 * deep;
-    [-1, 1].forEach(function(sd){
-      var E = P(sd * eyeX, eyeZ);
-      mesh.sphere(E[0], eyeY + 0.003, E[1], (opt.socketR || 0.0175), (opt.socketR || 0.0175) * 0.82, 0.0090, 10, 6, CELLS.noise, opt.socket || [0.05, 0.04, 0.05], 0);
-      if(opt.eyeball !== false){
-        mesh.sphere(E[0], eyeY, E[1] + 0.002, 0.0115, 0.0102, 0.0080, 10, 6, CELLS.chalk, opt.eyecol || [0.72, 0.70, 0.70], 0);
-      }
-      /* 瞳：有没有眼白都要画 */
-      mesh.sphere(E[0], eyeY, E[1] + (opt.eyeball === false ? 0.004 : 0.007), 0.0062, 0.0062, 0.0045,
-                  8, 5, CELLS.noise, opt.pupil || [0.06, 0.05, 0.06], opt.pupilGlow || 0);
-    });
+    mesh.headShell(cx, hy, hz, rx, ry, rz, 26, 16, CELLS.tskin, col, glow,
+                   headShape(rx, ry, rz, opt), ang, mod);
 
-    /* 鼻子：鼻梁一段 + 鼻头 + 两个鼻孔 */
-    mesh.seg(cx, hy + 0.022, hz + 0.060 * deep, cx, hy - 0.016, hz + 0.082 * deep, 0.0095, 0.0110, 8, CELLS.tface, col, glow);
-    mesh.sphere(cx, hy - 0.028, hz + 0.082 * deep, 0.0125, 0.0110, 0.0120, 9, 5, CELLS.tface, col, glow);
-    [-1, 1].forEach(function(sd){
-      var NL = P(sd * 0.011, 0.080 * deep);
-      mesh.sphere(NL[0], hy - 0.034, NL[1], 0.0048, 0.0038, 0.004, 6, 4, CELLS.noise, opt.nostril || [0.10, 0.07, 0.08], 0);
-    });
-
-    /* 嘴：上下唇两片 */
-    var lipY = hy - 0.058, lipZ = 0.074 * deep;
-    if(opt.lips !== false){
-      var L0 = P(0, lipZ);
-      mesh.sphere(L0[0], lipY + 0.006, L0[1], 0.0175 * w, 0.0052, 0.007, 10, 4, CELLS.tface, opt.lipcol || [0.46, 0.36, 0.37], glow * 0.5);
-      mesh.sphere(L0[0], lipY - 0.004, L0[1] - 0.001, 0.0165 * w, 0.0058, 0.007, 10, 4, CELLS.tface, opt.lipcol || [0.43, 0.33, 0.35], glow * 0.5);
+    /* 眼：窝压黑了，里面只留一颗小瞳（鬼是两点红） */
+    /* 眼：窝本身就是骨相上凹下去的，这里只塞一颗几乎齐平的黑球把窝填死，
+       球心埋在里面、只露球面一点点，所以不会有"贴上去两个球"的鼓包。 */
+    /* 眼：先用位移场算出这个位置脸皮的真实 z，再把黑球埋进去只露一毫米，
+       这样不管头怎么调，球都齐着皮面，不会鼓成两颗黑球也不会陷进头里。 */
+    var eyeY = hy + 0.008, eyeX = 0.0272 * w;
+    var shp = headShape(rx, ry, rz, opt);
+    function surfZ(nx, ny){
+      var nz0 = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      var d0 = shp(nx, ny, nz0);
+      return nz0 * rz + (d0 ? d0[2] : 0);
     }
-    mesh.faceUV(false);
+    
+    [-1, 1].forEach(function(sd){
+      var SR = opt.socketR || 0.0155; 
+      var zEye = surfZ(sd * eyeX / rx, (eyeY - hy) / ry) + 0.0132;
+      var E = P(sd * eyeX, zEye);
+      /* 眼窝：贴着凹坑底的一片黑（盘面比皮面低 1.5 毫米，四边被凹坑的边缘吃掉，
+         所以看上去是皮上凿出来的一个洞，而不是贴上去的一颗球） */
+      mesh.sphere(E[0], eyeY, E[1] - 0.0082, SR * 0.92, SR * 0.76, 0.0074, 12, 7, CELLS.noise, opt.socket || [0.045, 0.035, 0.045], 0);
+      if(opt.eyeball !== false){
+        mesh.sphere(E[0], eyeY - 0.001, E[1] - 0.0038, 0.0082, 0.0070, 0.0060, 10, 6, CELLS.chalk, opt.eyecol || [0.70, 0.68, 0.68], 0);
+      }
+      mesh.sphere(E[0], eyeY - 0.0015, E[1] - 0.0030,
+                  0.0050, 0.0050, 0.0052, 8, 5, CELLS.noise, opt.pupil || [0.06, 0.05, 0.06], opt.pupilGlow || 0);
+    });
+
+    /* 鼻孔 */
+    [-1, 1].forEach(function(sd){
+      var NL = P(sd * 0.0110, 0.088 * deep);
+      mesh.sphere(NL[0], hy - 0.037, NL[1], 0.0040, 0.0030, 0.0032, 6, 4, CELLS.noise, opt.nostril || [0.10, 0.07, 0.08], 0);
+    });
+
+    /* 嘴唇：两片薄的，坐在嘴的凹槽里；色比皮肤深一点，不发光 */
+    if(opt.lips !== false){
+      var L0 = P(0, 0.077 * deep);
+      mesh.sphere(L0[0], hy - 0.045, L0[1], 0.0165 * w, 0.0048, 0.0060, 10, 5, CELLS.tskin, opt.lipcol || [0.42, 0.31, 0.33], 0);
+      mesh.sphere(L0[0], hy - 0.055, L0[1] - 0.001, 0.0155 * w, 0.0054, 0.0060, 10, 5, CELLS.tskin, opt.lipcol || [0.38, 0.28, 0.31], 0);
+    }
   }
 
   /* 一只手。y 是掌根高度；curl 0 = 摊平，1 = 蜷起来（握东西） */
@@ -1521,7 +1620,7 @@ var ENG3D = (function(){
     /* 材质：AI 贴图 + 冷色 tint。皮肤压白一点，校服偏冷灰蓝 */
     var SKIN  = [0.80, 0.74, 0.72], PANTS = [0.20, 0.24, 0.40];
     var BLOUSE= [0.70, 0.74, 0.82], SHOE  = [0.13, 0.13, 0.16];
-    var HAIRC = [0.30, 0.31, 0.38];
+    var HAIRC = [0.24, 0.22, 0.25];
     var yb = bob;
 
     /* ---------- 腿：鞋 / 踝 / 小腿 / 膝 / 大腿 ---------- */
@@ -1660,7 +1759,7 @@ var ENG3D = (function(){
 
     var DRESS = [0.64, 0.20, 0.22], BODICE = [0.36, 0.13, 0.15], TRIM = [0.24, 0.09, 0.11];
     /* 肤色压到灰白：原来 0.74 配手电 1.55 的强度，胳膊和脸全打到爆白，一点结构都看不见 */
-    var PALE = [0.56, 0.53, 0.55], HAIRC = [0.40, 0.40, 0.48];
+    var PALE = [0.56, 0.53, 0.55], HAIRC = [0.19, 0.18, 0.22];
     var y0 = 0.02 + float;
     var reach = g.chase ? 0.19 : 0.02;
     var sx = sway * 0.4;
@@ -1718,35 +1817,36 @@ var ENG3D = (function(){
     });
     /* 咧开的嘴：一条横向暗缝 + 四颗牙 */
     var M = P(0, 0.074);
-    mesh.sphere(M[0], hy - 0.060, M[1], 0.033, 0.0085, 0.007, 12, 4, CELLS.noise, [0.06, 0.025, 0.03], 0.35);
+    mesh.sphere(M[0], hy - 0.062, M[1] - 0.0042, 0.0292, 0.0086, 0.0058, 12, 4, CELLS.noise, [0.06, 0.025, 0.03], 0.35);
     [-1, 1].forEach(function(sd){
-      var MC = P(sd * 0.034, 0.068);
-      mesh.sphere(MC[0], hy - 0.053, MC[1], 0.011, 0.007, 0.006, 8, 4, CELLS.noise, [0.06, 0.025, 0.03], 0.35);
+      var MC = P(sd * 0.0288, 0.0495);
+      mesh.sphere(MC[0], hy - 0.058, MC[1], 0.0082, 0.0055, 0.005, 8, 4, CELLS.noise, [0.06, 0.025, 0.03], 0.35);
     });
-    [-0.022, -0.007, 0.007, 0.022].forEach(function(ox, idx){
-      var T = P(ox, 0.076);
-      mesh.box(T[0] - 0.004, hy - 0.059, T[1] - 0.003, 0.008, 0.010 + (idx % 2) * 0.003, 0.004, CELLS.chalk, [1.05, 1.0, 0.95], 0.35);
+    [-0.0205, -0.0070, 0.0070, 0.0205].forEach(function(ox, idx){
+      var T = P(ox, 0.0618);
+      mesh.box(T[0] - 0.0040, hy - 0.0615, T[1] - 0.0025, 0.0080, 0.008 + (idx % 2) * 0.003, 0.004, CELLS.chalk, [1.05, 1.0, 0.95], 0.35);
     });
 
     /* ---------- 头发：发罩 + 中分刘海 + 两侧发帘 + 脑后发团（都不挡脸） ---------- */
     if(!g.nohair){
-      /* 后脑：大半球，罩住后脑和头顶 */
-      mesh.sphere(hx, hy + 0.020, hz - 0.020, 0.110, 0.121, 0.106, 18, 8, CELLS.thair, HAIRC, 0, 0.58);
-      /* 头顶补一片，别在颅顶露出一块白（以前正面看就是秃了一角） */
-      mesh.sphere(hx, hy + 0.040, hz - 0.004, 0.094, 0.062, 0.098, 16, 6, CELLS.thair, HAIRC, 0, 0.55);
-      /* 齐刘海：一圈贴着额头垂下来的发缕，遮到眉毛，剪得参差 */
-      if(!g.nofringe) for(var fq = 0; fq < 15; fq++){
-        var az = -1.12 + 2.24 * fq / 14;
-        var rr = 0.0935, tip = 0.058 - (fq % 3) * 0.010 + Math.abs(az) * 0.008;
-        var FXa = Math.sin(az) * rr, FZa = Math.cos(az) * 0.100;
-        var FXb = Math.sin(az) * 0.0975, FZb = Math.cos(az) * 0.104;
-        mesh.seg(hx + FXa, hy + 0.092, hz + FZa, hx + FXb, hy + tip, hz + FZb,
-                 0.0095, 0.0030, 5, CELLS.thair, HAIRC, 0);
+      /* 后脑：一个大发罩。罩沿停在眉线上方、整圈往后收，别切进脸里
+         （原来罩沿压在眼睛高度、前缘还跑到脸前面，脸上就多出一条硬边和一整块灰） */
+      mesh.sphere(hx, hy + 0.022, hz, 0.107, 0.118, 0.104, 20, 9, CELLS.thair, HAIRC, 0, 0.462);
+      /* 齐刘海：从罩沿垂到眉毛，缕缕相接，剪得参差 */
+      if(!g.nofringe){
+        /* 额前稀稀的几缕：有缝、长短不齐，五官全露出来 */
+        var FT = [[-0.92, 0.030], [-0.34, 0.022], [0.34, 0.028], [0.92, 0.020]];
+        for(var fq = 0; fq < FT.length; fq++){
+          var az = FT[fq][0], tip = hy + FT[fq][1] + (fq % 2) * 0.006;
+          mesh.seg(hx + Math.sin(az) * 0.101, hy + 0.036, hz + Math.cos(az) * 0.101,
+                   hx + Math.sin(az) * 0.097, tip, hz + Math.cos(az) * 0.106,
+                   0.0060, 0.0022, 5, CELLS.thair, HAIRC, 0);
+        }
       }
       /* 中分两缕：从额头两侧垂到颧骨，别盖住眼睛 */
       if(!g.nofringe) [-1, 1].forEach(function(sd){
-        var B0 = P(sd * 0.062, 0.052), B1 = P(sd * 0.080, 0.040);
-        mesh.seg(B0[0], hy + 0.080, B0[1], B1[0], hy + 0.020, B1[1], 0.020, 0.009, 7, CELLS.thair, HAIRC, 0);
+        var B0 = P(sd * 0.078, 0.030), B1 = P(sd * 0.086, 0.020);
+        mesh.seg(B0[0], hy + 0.072, B0[1], B1[0], hy - 0.030, B1[1], 0.017, 0.008, 7, CELLS.thair, HAIRC, 0);
       });
       /* 两侧发帘：贴着耳朵外侧垂到肩，z 稍微往后，不糊脸 */
       if(!g.nocurtain) [-1, 1].forEach(function(sd){
