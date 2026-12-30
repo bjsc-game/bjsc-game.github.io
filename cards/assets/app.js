@@ -116,10 +116,19 @@ function startTurn(side){
   p.maxMana = Math.min(G.turnCount + 1, 10);
   p.mana = p.maxMana;
   p.board.forEach(function(m){
+    m.acted = false;                                        // 新回合：行动力恢复
     if(m.frozen){ m.frozen = false; m.canAttack = false; }   // 冰封：这一回合不能动，下回合解冻
     else { m.canAttack = true; }
   });
   drawCard(side, false);
+  /* 第一次轮到自己、场上有随从时，教一次“行动力”怎么读（每局仅一次，教学局不打扰） */
+  if(side === 0 && !G.actTip && !(TUT && TUT.on) && p.board.length){
+    G.actTip = true;
+    setTimeout(function(){
+      if(G.over || G.turn !== 0) return;
+      toast("每个随从每回合只能出手一次｜水晶旁「可出手 " + p.board.filter(function(m){ return m.canAttack; }).length + "」＝这回合还能打几次");
+    }, 1000);
+  }
 }
 
 /* ---------- 出牌 / 召唤 ---------- */
@@ -138,6 +147,7 @@ function playCard(side, idx){
 function summon(side, c){
   c.side = side;
   c.canAttack = (c.kw === "charge");
+  c.acted = false;
   if(c.kw === "shield") c.shield = true;
   if(c.kw === "taunt") c.taunt = true;
   G.p[side].board.push(c);
@@ -190,6 +200,7 @@ function attack(att, targetSide, target){
   const foe = G.p[targetSide];
   if(!target && !tauntGate(targetSide)){ toast("必须先攻击嘲讽随从"); return false; }
   att.canAttack = false;
+  att.acted = true;
   /* 演出取样：必须在状态变更前记下坐标 */
   const srcRect = FX.rectOf(att.side, att.uid);
   const tgtRect = target ? FX.rectOf(targetSide, target.uid) : null;
@@ -780,11 +791,19 @@ function artHtml(c){
     '</div>';
 }
 
-function cardHtml(c, side, inModal){
+function cardHtml(c, side, inModal, where){
   if(!c) return "";
   const cls = ["minion", "el-" + c.el];
   const myTurn = (side === G.turn);
-  if(myTurn && c.canAttack) cls.push("ready");
+  const onBoard = where === "board";
+  /* 场上的行动状态：可出手 / 本回合已出手 / 刚入场还没醒 */
+  let badge = "";
+  if(onBoard){
+    if(c.frozen){}
+    else if(c.canAttack){ cls.push("ready"); }
+    else if(c.acted){ cls.push("spent"); badge = "已行动"; }
+    else { cls.push("sleeping"); badge = "召唤中"; }
+  }
   if(!inModal && G.selected && G.selected.uid === c.uid) cls.push("selected");
   if(!inModal && G.selected && side !== G.turn && canTargetMinion(side, c)) cls.push("targetable");
   if(c.frozen) cls.push("frozen");
@@ -798,6 +817,7 @@ function cardHtml(c, side, inModal){
     artHtml(c) +
     '<div class="m-name">' + c.name + '</div>' +
     '<div class="cost">' + c.cost + '</div>' +
+    (badge ? '<div class="m-state">' + badge + '</div>' : '') +
     '<div class="tags">' +
       (tag ? '<span class="kw">' + tag + '</span>' : '') +
       (c.shield ? '<span class="shield">✦</span>' : '') +
@@ -834,8 +854,8 @@ function render(){
   $("myMana").innerHTML = pipsHtml(me);
   $("enemyDeck").textContent = ai.deck.length;
   $("myDeck").textContent = me.deck.length;
-  $("enemyBoard").innerHTML = ai.board.map(function(m){ return cardHtml(m, 1); }).join("") || '<div class="empty">空场 · 等待随从上场</div>';
-  $("mineBoard").innerHTML = me.board.map(function(m){ return cardHtml(m, 0); }).join("") || '<div class="empty">空场 · 点击手牌召唤随从</div>';
+  $("enemyBoard").innerHTML = ai.board.map(function(m){ return cardHtml(m, 1, false, "board"); }).join("") || '<div class="empty">空场 · 等待随从上场</div>';
+  $("mineBoard").innerHTML = me.board.map(function(m){ return cardHtml(m, 0, false, "board"); }).join("") || '<div class="empty">空场 · 点击手牌召唤随从</div>';
   ["enemyBoard","mineBoard"].forEach(function(id){
     const el = $(id); if(!el || typeof el.querySelectorAll !== "function") return;
     const n = el.querySelectorAll(".minion").length;
@@ -847,6 +867,23 @@ function render(){
   tip.textContent = G.over ? "对局结束" : (G.phase === "mulligan" ? "起手换牌" : (G.turn === 0 ? "你的回合" : "对手回合"));
   tip.className = "turn-tip" + (G.over ? " over" : (G.phase === "mulligan" ? "" : (G.turn === 0 ? " mine" : " foe")));
   $("btnEnd").disabled = G.over || G.phase !== "play" || G.turn !== 0;
+  /* 行动力：本回合场上还能出手的随从数，出手一次就减一 */
+  const chip = $("actChip");
+  if(chip){
+    const readyN = me.board.filter(function(m){ return m.canAttack && !m.frozen; }).length;
+    const myTurnNow = G.phase === "play" && G.turn === 0 && !G.over;
+    $("actNum").textContent = myTurnNow ? readyN : 0;
+    chip.classList.toggle("off", !myTurnNow);
+    chip.classList.toggle("zero", myTurnNow && readyN === 0);
+    const lbl = $("actLbl"); if(lbl) lbl.textContent = myTurnNow ? "可出手" : "对手回合";
+    if(lastAct !== null && readyN < lastAct && myTurnNow){
+      chip.classList.remove("bump");
+      void chip.offsetWidth;
+      chip.classList.add("bump");
+      setTimeout(function(){ chip.classList.remove("bump"); }, 400);
+    }
+    lastAct = readyN;
+  }
   const heroOpen = G.selected && tauntGate(1);
   $("enemyBar").classList.toggle("attackable", !!heroOpen);
   renderLog();
@@ -856,6 +893,7 @@ function render(){
   tutPaint();
 }
 
+let lastAct = null;
 let prevUids = null;
 function markEnter(){
   const els = document.querySelectorAll(".board .minion, .hand .minion");
@@ -914,7 +952,11 @@ function onMinionClick(side, uid){
     const m = G.p[side].board.filter(function(x){ return x.uid === uid; })[0];
     if(!m) return;
     if(m.frozen){ toast(m.name + " 被冰封，本回合无法攻击"); return; }
-    if(!m.canAttack){ toast(m.name + " 刚入场，下回合才能攻击"); return; }
+    if(!m.canAttack){
+      toast(m.acted ? (m.name + " 这回合已经出过手了｜每个随从每回合只能攻击一次，下回合恢复") : (m.name + " 刚入场，下回合才能攻击"));
+      if(m.acted && $("actChip")){ $("actChip").classList.remove("warn"); void $("actChip").offsetWidth; $("actChip").classList.add("warn"); setTimeout(function(){ $("actChip").classList.remove("warn") }, 520); }
+      return;
+    }
     G.selected = (G.selected && G.selected.uid === uid) ? null : m;
     render();
     if(G.selected) tutFire("mark");
@@ -966,7 +1008,7 @@ function showHelp(){
   }).join("");
   $("modalBody").innerHTML =
     '<h2>玩法与关键词</h2>' +
-    '<p>和炉石一样：双方 30 生命；水晶每回合 +1（上限 10）；随从入场当回合不能攻击（冲锋除外），下回合可攻击敌方随从或直接打脸。对手有嘲讽随从时必须先解掉。牌库抽空后疲劳逐渐加重。</p>' +
+    '<p>和炉石一样：双方 30 生命；水晶每回合 +1（上限 10），只用来出牌。<b>攻击不花水晶</b>——每个随从每回合只能出手一次，出手后卡面会变暗并标「已行动」；水晶旁边的「可攻击 N」就是这回合还剩几次出手。刚入场的随从（冲锋除外）当回合不能动，标「召唤中」，下回合才亮起绿边可以打。对手有嘲讽随从时必须先解掉。牌库抽空后疲劳逐渐加重。</p>' +
     '<p>每张牌只有一个关键词，按元素固定：</p>' +
     '<table class="kwtable"><thead><tr><th>元素</th><th>关键词</th><th>效果</th></tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="help-actions"><button class="btn" id="helpOk">知道了</button>' +
