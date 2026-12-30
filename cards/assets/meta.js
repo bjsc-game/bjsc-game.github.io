@@ -160,7 +160,7 @@ function renderHeroChip(){
     img.src = heroSrc(h);
   }
   if($("shHeroName")) $("shHeroName").textContent = h.name;
-  if($("shHeroSkill")) $("shHeroSkill").textContent = h.skill.name + " " + h.skill.cost + " 点";
+  if($("shHeroSkill")) $("shHeroSkill").textContent = h.skill.name;
 }
 
 let heroFilter = "all";
@@ -171,7 +171,7 @@ function renderHeroPicker(){
     return '<button class="hf-chip' + (heroFilter === k ? ' on' : '') + '" data-elf="' + k + '">' + txt + '</button>';
   };
   $("shSheetBody").innerHTML =
-    '<p class="sh-note">队长用的就是你《边境守城》里的英雄，<b>' + HEROES_UI.length + ' 位全都能上</b>，名字、立绘、元素、技能名全照原样；<b>每一位的技能都不一样</b>，按它自己原本的技能描述改成回合制打法。技能花行动力、每回合限用一次，目标自动挑，手机上不用点第二次。</p>' +
+    '<p class="sh-note">队长用的就是你《边境守城》里的英雄，<b>' + HEROES_UI.length + ' 位全都能上</b>，名字、立绘、元素全照原样。队长会排在出战三张角色牌的第一位，元素决定它的骰子、技能和能打出的元素反应。</p>' +
     '<div class="hero-filter">' + elChip("all", "全部") + EL_ORDER.map(function(e){ return elChip(e, EL_CN[e]); }).join("") + '</div>' +
     '<div class="hero-grid">' + list.map(function(h){
       return '<div class="hero-card el-' + h.el + (cur && cur.id === h.id ? ' on' : '') + '" data-hero="' + h.id + '">' +
@@ -184,7 +184,7 @@ function renderHeroPicker(){
           (cur && cur.id === h.id ? '<span class="hc-badge">使用中</span>' : '') +
         '</div>';
     }).join("") + '</div>' +
-    '<p class="sh-note">选好就开始对战：首页的英雄条上能看到自己的技能，对局里点那个方形按钮就能放。</p>';
+    '<p class="sh-note">选好就开始对战。对局里每张角色牌都有普通攻击、元素战技、元素爆发三档，效果跟着它的元素走。</p>';
   Array.prototype.forEach.call(document.querySelectorAll("[data-elf]"), function(el){
     el.onclick = function(){ heroFilter = el.dataset.elf; renderHeroPicker(); };
   });
@@ -349,7 +349,7 @@ function renderFan(){
 }
 
 /* ---------- 面板 ---------- */
-const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法", quiz:"出题范围", hero:"选择英雄", setup:"开打前：定出题范围" };
+const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法", quiz:"知识练习范围", hero:"选择英雄", setup:"开打前" };
 let sheetKind = null;
 
 function openSheet(kind){
@@ -629,7 +629,7 @@ function renderDetail(){
       '<div class="dt-card">' + face(h, { cw:172 }) + '</div>' +
       '<div class="dt-info">' +
         '<h3>' + h.name + '</h3>' +
-        '<p class="dt-meta">' + EL_CN[h.el] + ' · ' + h.star + ' 星 · ' + d.cost + ' 点行动力 · ' + d.atk + '/' + d.hp + '</p>' +
+        '<p class="dt-meta">' + EL_CN[h.el] + ' · ' + h.star + ' 星 · 出手按元素付骰</p>' +
         (kw ? '<p class="dt-kw"><b>' + kw.name + '</b>：' + kw.text + '</p>' : '') +
         '<p class="dt-own">已拥有 <b>' + own + '</b> / ' + cap + ' 张</p>' +
         '<button class="sh-btn' + (full || poor ? " off" : "") + '" id="dtCraft">' +
@@ -724,17 +724,17 @@ function dropFromDeck(id){
 /* --- 玩法 --- */
 function renderPlay(){
   $("shSheetBody").innerHTML =
-    '<p class="sh-lead"><b>只有一条资源：行动力（闪电）</b>。双方 40 点生命，把对手打完就赢。</p>' +
-    '<p class="sh-lead">每回合开始先答 <b>5 道题</b>：<b>答对几题就是几点行动力</b>（全对 5 点，0 对保底 1 点）。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新答。答题范围和科目、年级在开打前的「定出题范围」里自选，每局都能改。</p>' +
-    '<p class="sh-lead"><b>英雄技能</b>：111 位英雄一人一个技能，名字是它们自己的原技能名，效果照原技能描述改成本作的回合制打法——打随从、直击、霜缚、削攻、圣佑、召唤、加身板、抽牌、回行动力，组合各不相同。<b>花 1~3 点行动力、每回合限用一次</b>，和出牌抢同一个池子；目标自动挑，不用二次点选。首页可以换英雄，对局里点英雄条上的方形按钮就能放，长按/悬停能看到这条技能到底怎么结算。</p>' +
-    '<p class="sh-lead">随从入场当回合不能攻击（疾袭除外），下回合可以攻击敌方随从，也可以直接打到英雄；对手有护阵随从时必须先解掉。</p>' +
+    '<p class="sh-lead"><b>三张角色牌，带谁打谁</b>：你和对手各出 3 张角色牌，每张 10~11 点生命，只有「出战」的那张能出手，也只能被打。单张被击倒不算输，<b>三张全倒才算输</b>。</p>' +
+    '<p class="sh-lead"><b>唯一资源是元素骰</b>：每回合投 8 枚（七元素 + 万能），可以重投一次；投出什么就付什么，回合结束不保留。普通攻击 1 枚同色 + 2 枚任意，元素战技 3 枚同色，元素爆发 3 枚同色且充能满。骰子不够就把手牌弃一张做「元素调和」，换成 1 枚出战元素的骰子。</p>' +
+    '<p class="sh-lead"><b>出手是轮流来的</b>：打技能、换人算「战斗行动」，做完就轮到对手；打事件牌、支援牌、元素调和算「快速行动」，还能接着动。切换出战角色花 1 枚任意骰；先宣布结束回合的一方下回合先手，每回合结束双方各抽 2 张。</p>' +
+    '<p class="sh-lead"><b>元素附着与反应</b>：火焰、冰霜、机械、雷电、自然这五元素的攻击会给目标挂上同元素附着，换另一种元素打上去就触发反应。神圣与暗影不附着，但打在有附着的目标上同样能触发。完整反应表在对局里点右上角「?」。</p>' +
     '<div class="sh-tb">' +
       EL_ORDER.map(function(el){
         const kw = B.KW[B.EL_KW[el]];
         return '<div class="tb-row"><span class="tb-el el-' + el + '">' + EL_CN[el] + '</span><span class="tb-kw">' + kw.name + '</span><span class="tb-tx">' + kw.text + '</span></div>';
       }).join("") +
     '</div>' +
-    '<p class="sh-note">每张牌只有一个关键词，按元素固定；悬停或长按卡面就能看到。</p>' +
+    '<p class="sh-note">每个元素的战技与爆发还各带一招：火焰打后台、冰霜冻住、机械加盾、雷电穿透、自然治疗、神圣护盾、暗影穿盾。</p>' +
     '<div class="sh-rows">' +
       '<button class="sh-btn" id="playTut">看一遍新手教学</button>' +
       '<button class="sh-btn ghost" id="playReset">重置存档</button>' +
@@ -761,7 +761,7 @@ function renderQuiz(){
     return '<button class="qz-chip' + (on ? ' on' : '') + '" data-k="' + kind + '" data-v="' + val + '">' + txt + '</button>';
   };
   $("shSheetBody").innerHTML =
-    '<p class="sh-lead">每回合开始按这个范围出 <b>' + (B.QUIZ_N || 5) + '</b> 道题：<b>答对几题就拿几点行动力</b>（0 对保底 1 点，最多 5 点）；每次攻击消耗 1 点。随时可以改，下一回合就生效。</p>' +
+    '<p class="sh-lead">这里是知识练习的出题范围：科目、年级各选至少一项。对战本身靠元素骰，不再答题换资源，所以这里改动不影响对局胜负。</p>' +
     '<div class="sh-sub">科目</div>' +
     '<div class="qz-chips" id="scSubs">' + B.subs.map(function(x){ return chip(sc.subs.indexOf(x) >= 0, x, "sub", x); }).join("") + '</div>' +
     '<div class="sh-sub">年级</div>' +
@@ -803,7 +803,7 @@ function renderSetup(){
     return '<button class="qz-chip' + (on ? ' on' : '') + '" data-k="' + kind + '" data-v="' + val + '">' + txt + '</button>';
   };
   $("shSheetBody").innerHTML =
-    '<p class="sh-lead">开局先把这局的出题范围定下来：<b>每回合开始出 5 道题，答对几题就是几点行动力</b>（最多 5 点，0 对保底 1 点）。</p>' +
+    '<p class="sh-lead">对局靠投元素骰付费用，不再答题换行动力。下面这份科目与年级留给「知识练习」用，不影响对战结果。</p>' +
     '<div class="sh-sub">科目</div>' +
     '<div class="qz-chips" id="suSubs">' + Bk.subs.map(function(x){ return chip(sc.subs.indexOf(x) >= 0, x, "sub", x); }).join("") + '</div>' +
     '<div class="sh-sub">年级</div>' +
@@ -811,7 +811,7 @@ function renderSetup(){
     '<p class="sh-hint">范围内共 <b>' + quizCount(sc) + '</b> 道题（题库总计 ' + Bk.items.length + ' 道，来自《边境守城》）；科目和年级各至少留一项。</p>' +
     '<p class="sh-note">换牌页里还能再改；进了对局也能从右上角「?」里改，下一回合生效。</p>';
   $("shSheetFoot").innerHTML =
-    '<button class="sh-btn" id="suGo">就按这个范围开打</button>' +
+    '<button class="sh-btn" id="suGo">开打</button>' +
     '<button class="sh-btn ghost" id="suCancel">再想想</button>';
   bindScopeChips(renderSetup);
   $("suGo").onclick = function(){ closeSheet(); beginBattle(); };
