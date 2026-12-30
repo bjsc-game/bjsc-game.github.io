@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=19 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=20 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -500,14 +500,14 @@ function addRep(n){
 function newSave(){
   var now = Date.now();
   return {
-    v: 5,
+    v: 6,
     g: 0,
     lv: 1,
     exp: 0,
     cur: 0,                 /* 当前站在哪一层（0 = 1F） */
     tut: 0,                 /* 新手引导进度：0 未开始 1 拖客 2 给物品 3 收钱 4 完成 */
     /* reg = 攒下的"回头客券"，lastItem = 上个客人最后点的那件（回头客会点名它） */
-    floors: [{ biz:'hair', lv:1, svc:0, seatLv:1, banner:1, clean:1, reg:0, lastItem:null, sub: SUBJECTS[0], grade: GRADES[0], bought: now - 120000 }],
+    floors: [{ biz:'hair', lv:1, svc:0, seatLv:1, banner:1, clean:1, star:1, reg:0, lastItem:null, sub: SUBJECTS[0], grade: GRADES[0], bought: now - 120000 }],
     items: {},              /* 背包：物品 key -> 数量 */
     /* 一天 = 一段营业时段：有营业额目标，达标给奖励，不达标客档下滑。
        为什么要"天"：没有结算点，玩法就是无限刷，永远没有"这局打得好不好" */
@@ -545,10 +545,15 @@ function migrate(raw){
     for (var i = 0; i < Math.min(MAXF, fl.length); i++){
       var f = fl[i] || {};
       var bk = (typeof f.biz === 'string' && BIZ[f.biz]) ? f.biz : BIZ_ORDER[i % BIZ_ORDER.length] || 'hair';
+      var lv0 = Math.max(1, Math.min(12, Math.floor(num(f.lv, 1))));
+      var sv0 = Math.max(0, Math.floor(num(f.svc, num(f.count, 0))));
       out.push({
         biz: bk,
-        lv: Math.max(1, Math.min(12, Math.floor(num(f.lv, 1)))),
-        svc: Math.max(0, Math.floor(num(f.svc, num(f.count, 0)))),
+        lv: lv0,
+        svc: sv0,
+        /* 星级：老档没有就按旧规则（服务单数）折算一次，之后只靠花钱升 */
+        star: (typeof f.star === 'number' && f.star >= 1) ? Math.min(6, Math.floor(f.star))
+              : (sv0 >= 70 && lv0 >= 8 ? 6 : Math.max(1, Math.min(5, 1 + Math.floor(sv0 / 12)))),
         seatLv: Math.max(1, Math.min(3, Math.floor(num(f.seatLv, 1)))),
         /* 店面两项升级：旧档没有就都从 1 级起 */
         banner: Math.max(1, Math.min(3, Math.floor(num(f.banner, 1)))),
@@ -602,7 +607,7 @@ function migrate(raw){
   /* 目标不在这里算：旧档楼层/等级都在，但要等 boot 里 SAVE 就位后统一重算 */
   if (!s.day.target || s.day.target < 5) s.day.target = 0;
   s.rep = clampNum(num(raw.rep, 50), 0, 100);
-  s.v = 5;
+  s.v = 6;
   s.buff = num(raw.buff, 0) ? 1 : 0;
   s.debuff = num(raw.debuff, 0) ? 1 : 0;
   return s;
@@ -648,12 +653,17 @@ function addExp(n){
 }
 
 /* ---------- 星级 ----------
-   原版的星级跟着店铺等级走；这里用服务单数折算，5 星后转钻石 */
+   改回原版的做法：星级是花 G 手动升上去的招牌，不再随服务次数自动涨。
+   老档没有 star 字段的，按旧公式折算一次（只补不抢，玩家进度不倒退） */
 function starOf(f){
   if (!f) return 1;
+  if (typeof f.star === 'number' && f.star >= 1) return Math.min(6, Math.floor(f.star));
   if (f.svc >= 70 && f.lv >= 8) return 6;      /* 6 = 钻石 */
   return Math.max(1, Math.min(5, 1 + Math.floor(f.svc / 12)));
 }
+/* 升到下一级需要：这层练到 STAR_LV 级 + 花 STAR_COST（下标是当前星级） */
+var STAR_LV   = [0, 2, 4, 6, 8, 10];
+var STAR_COST = [0, 300, 900, 2200, 5000, 14000];
 function starText(n){
   if (n >= 6) return '◆';
   var s = '';
@@ -927,7 +937,11 @@ function drawFloorRow(i, top, mx, bw){
     txt(biz.name, sx + sw / 2, sy + sh / 2 + 1, Math.min(15, sh * 0.46), '#25273F', 900, 'center');
 
     /* 星级 / 代理收益 / 答题范围：都在卡片里说清，不用点进去才知道 */
-    txt(starText(starOf(f)) + '  Lv.' + f.lv, sx + sw - 4, sy + sh + 13, 10.5, PAL.ink2, 800, 'right');
+    /* 练到门槛就能升星：卡上给个 ↑，玩家才知道"该花这笔钱了" */
+    var sI = (typeof starUpInfo === 'function') ? starUpInfo(f) : { max:true };
+    var upHint = (!sI.max && f.lv >= sI.needLv) ? '  ↑' : '';
+    txt(starText(starOf(f)) + '  Lv.' + f.lv + upHint, sx + sw - 4, sy + sh + 13, 10.5,
+        upHint ? PAL.amber : PAL.ink2, 800, 'right');
     if (isAutoFloor(i))
       txt('代理 +' + (AGENT_RATE * starMul(starOf(f))).toFixed(2) + 'G/s', sx + sw - 4, sy + sh + 25, 9.5, PAL.jade2, 800, 'right');
     else
@@ -1277,6 +1291,32 @@ function guestPay(g){
   var seatMul = 1 + (f.seatLv - 1) * 0.16;
   /* 口碑进单价：好口碑自己会带贵客来，这是"服务态度换钱"最直接的表达 */
   return Math.max(2, Math.round(bizBase * tierMul * moodMul * starMul(starOf(f)) * seatMul * repPayMul()));
+}
+
+/* ---------- 升星 ----------
+   招牌不能"招呼得多就自己变亮"：得先练到对应 Lv，再掏一笔升级费。
+   这样"攒钱"才有长期目标，而不是钱只花在进货和座椅上 */
+function starUpInfo(f){
+  var cur = starOf(f);
+  if (cur >= 6) return { cur:cur, max:true };
+  return { cur:cur, max:false, needLv:STAR_LV[cur], cost:STAR_COST[cur] };
+}
+function doUpStar(f){
+  var i = starUpInfo(f);
+  if (i.max){ toast('这层已经是钻石招牌了'); return false; }
+  if (f.lv < i.needLv){
+    toast('要练到 Lv.' + i.needLv + ' 才能升 ' + (i.cur + 1) + ' 星（现在 Lv.' + f.lv + '，多招呼客人）');
+    return false;
+  }
+  if (SAVE.g < i.cost){ toast('升星要 ' + i.cost + 'G，还差 ' + (i.cost - SAVE.g) + 'G'); return false; }
+  SAVE.g -= i.cost;
+  f.star = Math.min(6, i.cur + 1);
+  /* 招牌升级也是街坊口碑事件：钻石招牌值 8 点 */
+  addRep(f.star >= 6 ? 8 : 3);
+  toast('招牌升级：' + starText(f.star) + (f.star >= 6 ? '（钻石）' : '') +
+        ' · 单价 ×' + starMul(f.star).toFixed(2), 'gold');
+  markDirty(); saveNow();
+  return true;
 }
 
 function freeSlot(){
@@ -3789,6 +3829,10 @@ function openAgentInfo(i){
     '</div>';
   openSheet(html, true);
   $('panel').querySelector('[data-act="cancel"]').addEventListener('click', closeSheet);
+  var sb = $('panel').querySelector('[data-act="star"]');
+  if (sb) sb.addEventListener('click', function(){
+    if (doUpStar(SHOP.f)) openShopUpSheet();     /* 成功就原地刷新 */
+  });
   $('panel').querySelector('[data-act="top"]').addEventListener('click', function(){
     closeSheet();
     enterShop(SAVE.floors.length - 1);
@@ -3811,9 +3855,23 @@ function openShopUpSheet(){
             '" data-act="buy" data-k="' + k + '"' + (lv >= max ? ' disabled' : '') + '>' +
             (lv >= max ? '已满级' : '升到 Lv.' + (lv + 1) + ' · ' + next) + '</button></div>';
   });
+  /* 星级放最上面：它是最贵、也最"招牌"的那一项 */
+  var si = starUpInfo(f);
+  var starRow = '<div class="rowline"><span>招牌星级</span><b>' + starText(starOf(f)) +
+                (si.max ? ' · 已满级' : ' · 单价 ×' + starMul(si.cur).toFixed(2)) + '</b></div>';
+  var starBtn;
+  if (si.max){
+    starBtn = '<div class="btns"><button class="btn ghost" disabled>钻石招牌 · 满级</button></div>';
+  } else {
+    var okLv = f.lv >= si.needLv, okG = SAVE.g >= si.cost;
+    starBtn = '<div class="btns"><button class="btn ' + (okLv && okG ? 'main' : 'ghost') +
+      '" data-act="star"' + (okLv && okG ? '' : ' disabled') + '>' +
+      (okLv ? '升到 ' + starText(si.cur + 1) + ' · ' + si.cost + 'G'
+            : '需练到 Lv.' + si.needLv + '（现 Lv.' + f.lv + '）· ' + si.cost + 'G') + '</button></div>';
+  }
   var html = '<h2>店面升级 · ' + (SHOP.i + 1) + 'F</h2>' +
-    '<div class="sub">招牌管"来多少客"，清洁管"脏不脏"。和座椅（做得多快）分开花，钱才有取舍</div>' +
-    rows +
+    '<div class="sub">星级抬单价、招牌带客流、清洁少垃圾 —— 三条钱线，钱只够花一处</div>' +
+    starRow + starBtn + rows +
     '<div class="btns vert"><button class="btn ghost" data-act="cancel">算了</button></div>';
   openSheet(html, true);
   $('panel').querySelector('[data-act="cancel"]').addEventListener('click', closeSheet);
@@ -3879,7 +3937,7 @@ function openMenu(){
     '<div class="rowline" style="border:0"><span>存档版本</span><b>v' + SAVE.v + '</b></div>' +
     staffBlock() +
     '<div class="btns vert">' +
-      '<button class="btn jade" data-act="up">店面升级（招牌 / 清洁）</button>' +
+      '<button class="btn jade" data-act="up">店面升级（星级 / 招牌 / 清洁）</button>' +
       '<a class="btn ghost" href="../index.html" style="text-decoration:none;text-align:center;display:block;line-height:1.4">回大厅</a>' +
       '<button class="btn ghost" data-act="reset">清档重来（不可恢复）</button>' +
     '</div>';
