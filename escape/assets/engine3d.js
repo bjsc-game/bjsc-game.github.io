@@ -652,6 +652,7 @@ var ENG3D = (function(){
   };
 
   var RAWCACHE = {};
+  var PARENT_OF = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15];
   function rawData(m){
     var k = m.id || 'm';
     if(RAWCACHE[k]) return RAWCACHE[k];
@@ -674,14 +675,24 @@ var ENG3D = (function(){
     if(m.uv) d.uv = f32(m.uv);
     if(m.sk) d.sk = u8(m.sk);
     d.bones = m.bones || null;
+    if(m.bdir){                                  /* JSON 里是 17×3 数组，摊平给引擎用 */
+      var bf = new Float32Array(m.bdir.length * 3);
+      for(var bi = 0; bi < m.bdir.length; bi++){
+        bf[bi*3] = m.bdir[bi][0]; bf[bi*3+1] = m.bdir[bi][1]; bf[bi*3+2] = m.bdir[bi][2];
+      }
+      d.bdir = bf;
+    }else d.bdir = null;
     RAWCACHE[k] = d;
     return d;
   }
   /* 骨骼矩阵：17 根绝对旋转（每根绕自己的枢轴转），
      顶点 = Σ w·(R·(p-P)+P)。CPU 上做，人物才几千顶点，比往 shader 里塞骨骼纹理省事。 */
+  /* 骨架 = 层级。每根骨的角度是「相对父骨」的局部角，世界变换按父子链累积：
+     Wb = Wp ∘ Lb（Lb 是绕自己枢轴 p_b 的旋转）。
+     膝一弯，小腿和脚整段跟着走，脚不会被撕成尖楔；臂只在肩/肘各折一次，不绕世界轴卷成扇面。 */
   function skinMats(bones, pose){
     if(!bones || !pose || !pose.ang) return null;
-    var n = bones.length, M = new Float32Array(n * 12);
+    var n = bones.length, M = new Float32Array(n * 12), loc = [], dirs = pose.bdir || null;
     for(var b = 0; b < n; b++){
       var a = pose.ang[b] || [0, 0, 0];
       var rx = a[0] || 0, ry = a[1] || 0, rz = a[2] || 0;
@@ -689,14 +700,34 @@ var ENG3D = (function(){
       var m0 = cy * cz + sy * sx * sz, m1 = -cy * sz + sy * sx * cz, m2 = sy * cx;
       var m3 = cx * sz, m4 = cx * cz, m5 = -sx;
       var m6 = -sy * cz + cy * sx * sz, m7 = sy * sz + cy * sx * cz, m8 = cy * cx;
-      var P = bones[b], px = P[0], py = P[1], pz = P[2];
-      var o = b * 12;
-      M[o] = m0; M[o + 1] = m1; M[o + 2] = m2;
-      M[o + 3] = m3; M[o + 4] = m4; M[o + 5] = m5;
-      M[o + 6] = m6; M[o + 7] = m7; M[o + 8] = m8;
-      M[o + 9] = px - (m0 * px + m1 * py + m2 * pz);
-      M[o + 10] = py - (m3 * px + m4 * py + m5 * pz);
-      M[o + 11] = pz - (m6 * px + m7 * py + m8 * pz);
+      loc[b] = [m0, m1, m2, m3, m4, m5, m6, m7, m8];
+    }
+    for(var b3 = 0; b3 < n; b3++){
+      var R = loc[b3], P = bones[b3], px = P[0], py = P[1], pz = P[2];
+      var lx = px - (R[0]*px + R[1]*py + R[2]*pz);
+      var ly = py - (R[3]*px + R[4]*py + R[5]*pz);
+      var lz = pz - (R[6]*px + R[7]*py + R[8]*pz);
+      var pr = PARENT_OF[b3], o = b3 * 12;
+      if(pr >= 0){
+        var W0 = M[pr*12], W1 = M[pr*12+1], W2 = M[pr*12+2];
+        var W3 = M[pr*12+3], W4 = M[pr*12+4], W5 = M[pr*12+5];
+        var W6 = M[pr*12+6], W7 = M[pr*12+7], W8 = M[pr*12+8];
+        var qx = M[pr*12+9], qy = M[pr*12+10], qz = M[pr*12+11];
+        var a0 = W0*R[0] + W1*R[3] + W2*R[6], a1 = W0*R[1] + W1*R[4] + W2*R[7], a2 = W0*R[2] + W1*R[5] + W2*R[8];
+        var a3 = W3*R[0] + W4*R[3] + W5*R[6], a4 = W3*R[1] + W4*R[4] + W5*R[7], a5 = W3*R[2] + W4*R[5] + W5*R[8];
+        var a6 = W6*R[0] + W7*R[3] + W8*R[6], a7 = W6*R[1] + W7*R[4] + W8*R[7], a8 = W6*R[2] + W7*R[5] + W8*R[8];
+        M[o] = a0; M[o+1] = a1; M[o+2] = a2;
+        M[o+3] = a3; M[o+4] = a4; M[o+5] = a5;
+        M[o+6] = a6; M[o+7] = a7; M[o+8] = a8;
+        M[o+9]  = W0*lx + W1*ly + W2*lz + qx;
+        M[o+10] = W3*lx + W4*ly + W5*lz + qy;
+        M[o+11] = W6*lx + W7*ly + W8*lz + qz;
+      }else{
+        M[o] = R[0]; M[o+1] = R[1]; M[o+2] = R[2];
+        M[o+3] = R[3]; M[o+4] = R[4]; M[o+5] = R[5];
+        M[o+6] = R[6]; M[o+7] = R[7]; M[o+8] = R[8];
+        M[o+9] = lx; M[o+10] = ly; M[o+11] = lz;
+      }
     }
     return M;
   }
@@ -706,6 +737,7 @@ var ENG3D = (function(){
     if(!m) return this;
     var d = rawData(m), q = uv(CELLS.white);
     var ca = Math.cos(ry || 0), sa = Math.sin(ry || 0), base = this.n;
+    if(pose && !pose.bdir && d.bdir) pose.bdir = d.bdir;
     var nv = m.verts, uvOn = !!d.uv, sk = d.sk, M = skinMats(d.bones, pose);
     var gx = pose && pose.gx ? pose.gx : 0, gy = pose && pose.gy ? pose.gy : 0;
     var gca = Math.cos(gx), gsa = Math.sin(gx), dy = (pose && pose.dy) || 0;
@@ -1873,6 +1905,13 @@ var ENG3D = (function(){
                HIPL:11, KNL:12, ANL:13, HIPR:14, KNR:15, ANR:16 };
 
   function charPose(mode, t, bones){
+    if(window.POSE_TEST){            /* 调参：直接给 17 根骨的角度，量关节折叠用 */
+      var PT = window.POSE_TEST, A0 = [];
+      for(var q = 0; q < 17; q++) A0.push([0, 0, 0]);
+      for(var kk in PT.a) A0[+kk] = PT.a[kk];
+      var hh = bones && bones[0] ? bones[0][1] : 0.5;
+      return { ang:A0, dy:(PT.dy || 0) * hh, gx:PT.gx || 0, gy:hh };
+    }
     var A = [];
     for(var i = 0; i < 17; i++) A.push([0, 0, 0]);
     var hips = bones && bones[0] ? bones[0][1] : 0.5;
@@ -1888,7 +1927,7 @@ var ENG3D = (function(){
       A[BONE.ANL][0] = -0.25; A[BONE.ANR][0] = -0.25;
       A[BONE.SHL][0] = 0.75 * Math.sin(ph);
       A[BONE.SHR][0] = -0.75 * Math.sin(ph);
-      A[BONE.ELL][0] = 1.05; A[BONE.ELR][0] = 1.05;
+      A[BONE.ELL][0] = 0.85; A[BONE.ELR][0] = 0.85;
       A[BONE.SPINE][0] = 0.16; A[BONE.CHEST][0] = 0.10;
       A[BONE.HEAD][0] = -0.20;
       A[BONE.CHEST][1] = 0.10 * Math.sin(ph);
@@ -1902,7 +1941,7 @@ var ENG3D = (function(){
       A[BONE.ANL][0] = -0.10; A[BONE.ANR][0] = -0.10;
       A[BONE.SHL][0] = 0.34 * Math.sin(ph);
       A[BONE.SHR][0] = -0.34 * Math.sin(ph);
-      A[BONE.ELL][0] = 0.42; A[BONE.ELR][0] = 0.42;
+      A[BONE.ELL][0] = 0.24; A[BONE.ELR][0] = 0.24;
       A[BONE.CHEST][1] = 0.07 * Math.sin(ph);
       A[BONE.SPINE][0] = 0.05;
       dy = -hips * 0.018 * (0.5 - 0.5 * Math.cos(2 * ph));
@@ -1922,29 +1961,33 @@ var ENG3D = (function(){
       A[BONE.HEAD][0] = -0.34;
       dy = -hips * 0.26;
     }else if(mode === 'crawl'){
-      /* 匍匐：整体前倾 81°、重心压到臀高的 0.8 倍，胳膊前伸划、膝盖往后折，
-         头和胸口都贴地——低姿从桌子底下钻过去就靠它。 */
+      /* 匍匐：下身压到地上，背脊前倾，手往前撑。整体倾斜(gx)只给一点点——
+         给多了层级会把人卷成一团，翻过来脚朝上。 */
       ph = t * 3.2;
-      gx = 1.42; gy = hips;
-      dy = -hips * 0.80;
-      A[BONE.SPINE][0] = -0.10; A[BONE.CHEST][0] = -0.12; A[BONE.HEAD][0] = -0.95;
-      A[BONE.SHL][0] = 1.15 + 0.42 * Math.sin(ph);
-      A[BONE.SHR][0] = 1.15 - 0.42 * Math.sin(ph);
-      A[BONE.ELL][0] = 0.90; A[BONE.ELR][0] = 0.90;
-      A[BONE.HIPL][0] = 1.05 + 0.26 * Math.sin(ph + Math.PI);
-      A[BONE.HIPR][0] = 1.05 - 0.26 * Math.sin(ph + Math.PI);
-      A[BONE.KNL][0] = 1.30 + 0.30 * Math.max(0, Math.sin(ph));
-      A[BONE.KNR][0] = 1.30 + 0.30 * Math.max(0, -Math.sin(ph));
-      A[BONE.ANL][0] = -0.35; A[BONE.ANR][0] = -0.35;
+      gx = 0.55; gy = hips;
+      dy = -hips * 0.56;
+      A[BONE.HIPL][0] = 1.15; A[BONE.HIPR][0] = 1.15;
+      A[BONE.KNL][0] = 1.55 + 0.20 * Math.max(0, Math.sin(ph));
+      A[BONE.KNR][0] = 1.55 + 0.20 * Math.max(0, -Math.sin(ph));
+      A[BONE.ANL][0] = -0.30; A[BONE.ANR][0] = -0.30;
+      A[BONE.SPINE][0] = 0.34; A[BONE.CHEST][0] = 0.20; A[BONE.HEAD][0] = -0.62;
+      A[BONE.SHL][0] = 1.30 + 0.30 * Math.sin(ph);
+      A[BONE.SHR][0] = 1.30 - 0.30 * Math.sin(ph);
+      A[BONE.ELL][0] = 0.24; A[BONE.ELR][0] = 0.24;
     }else{
       /* idle：呼吸 + 极慢的重心漂移，站着也"活着" */
       ph = t * 1.6;
       A[BONE.CHEST][0] = 0.018 * Math.sin(ph);
       A[BONE.SHL][0] = 0.05 + 0.02 * Math.sin(ph);
       A[BONE.SHR][0] = 0.05 - 0.02 * Math.sin(ph);
-      A[BONE.ELL][0] = 0.16; A[BONE.ELR][0] = 0.16;
+      A[BONE.ELL][0] = 0.06; A[BONE.ELR][0] = 0.06;
       dy = hips * 0.006 * Math.sin(ph);
     }
+    /* 基础内收：扫描件是 A-pose，手臂斜张 45°，不收回来的话站着像展翅。
+       ry 是绕骨的前后轴 = 内外展，左右反号。 */
+    var IN = (mode === 'crawl') ? 0.26 : (mode === 'crouch' ? 0.46 : 0.56);
+    A[BONE.SHL][2] -= IN;      /* 绕世界 z = 竖直平面里收臂，A-pose 才不像展翅 */
+    A[BONE.SHR][2] += IN;
     return { ang: A, dy: dy, gx: gx, gy: gy };
   }
 

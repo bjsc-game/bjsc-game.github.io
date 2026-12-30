@@ -150,10 +150,18 @@ def headshape(V, narrow=0.085, stretch=1.045, cheek=0.055):
 
 
 # ------------------------------------------------------------------ 减面
-def decimate(V, C, F, cell, UV=None):
+def decimate(V, C, F, cell, UV=None, H=None):
     """体素合并减面。注意不要把 UV 编进合并键：那会把相邻面拆成互不相连的碎片，
-    表面上就是一条条裂纹。贴图 uv 由带 --tex 时的柱面映射统一重算，这里算的 uv 只做兜底。"""
-    key = np.floor(V / cell).astype(np.int64)
+    表面上就是一条条裂纹。贴图 uv 由带 --tex 时的柱面映射统一重算，这里算的 uv 只做兜底。
+    H 给定时按部位自适应：手、脸用更细的格子，别让掌指和五官先被磨平。"""
+    cellA = np.full(len(V), cell, np.float64)
+    if H:
+        ax = np.abs(V[:, 0])
+        cellA[(ax > 0.30 * H) & (V[:, 1] < 0.62 * H)] = cell * 0.34     # 手
+        cellA[(ax > 0.19 * H) & (V[:, 1] >= 0.50 * H) & (V[:, 1] < 0.88 * H)] = cell * 0.22   # 小臂/上臂：细的地方体素一大就是纸片
+        cellA[V[:, 1] < 0.50 * H] = cell * 0.55                         # 腿脚
+        cellA[V[:, 1] > 0.795 * H] = cell * 0.55                        # 头脸保住密度，塌了脸就没了
+    key = np.floor(V / cellA[:, None]).astype(np.int64)
     key -= key.min(0)
     dim = key.max(0) + 1
     flat = (key[:, 0] * dim[1] + key[:, 1]) * dim[2] + key[:, 2]
@@ -380,7 +388,8 @@ def _blob(cx, cy, cz, sx, sy, sz, nu=12, nv=8, tilt=0.0):
 
 
 def add_kidface(P):
-    """按颅骨比例给小孩贴五官：眼在 0.50 头高处，用椭球几何，避免顶点色糊成片。"""
+    """按颅骨比例贴五官。全部做成「贴着脸的薄片」，不再塞凸出的眼球——
+    球体在白脸上一鼓就成了妖怪眼。眼窝压暗 + 小黑瞳 + 细眉 + 一条嘴，剩下靠光影。"""
     top = float(P[:, 1].max())
     head = P[P[:, 1] > top - 0.36]
     neck_band = np.arange(top - 0.30, top - 0.10, 0.006)
@@ -389,20 +398,19 @@ def add_kidface(P):
     chin = min(nw)[1]
     hh = top - chin
     zf = lambda y: float(np.max(head[np.abs(head[:, 1] - y) < 0.015, 2]))
-    ey = chin + 0.48 * hh
+    ey = chin + 0.50 * hh
     mzy = chin + 0.20 * hh
+    def flat(x, y, w, h, col, dep=0.0012, tilt=0.0):
+        z = zf(y) - 0.0028
+        v, f = _blob(x, y, z, w, h, dep, tilt=tilt)
+        return (v, np.tile(np.array(col, np.float32), (len(v), 1)), f)
     parts = []
     for sx_ in (-1, 1):
-        # 眼白：亮一点，才不像两个窟窿
-        v, f = _blob(sx_ * 0.045, ey, zf(ey) - 0.0035, 0.0185, 0.0125, 0.0075, tilt=0.10 * sx_)
-        parts.append((v, np.tile(np.array([0.62, 0.60, 0.58], np.float32), (len(v), 1)), f))
-        v, f = _blob(sx_ * 0.045, ey - 0.0015, zf(ey) + 0.001, 0.0085, 0.0092, 0.0042)
-        parts.append((v, np.tile(np.array([0.045, 0.040, 0.048], np.float32), (len(v), 1)), f))
-        v, f = _blob(sx_ * 0.047, ey + 0.0215, zf(ey + 0.0215) - 0.004, 0.0165, 0.0038, 0.0035, tilt=0.08 * sx_)
-        parts.append((v, np.tile(np.array([0.085, 0.065, 0.055], np.float32), (len(v), 1)), f))
-    mz = float(np.max(head[(np.abs(head[:, 1] - mzy) < 0.012) & (np.abs(head[:, 0]) < 0.035), 2]))
-    v, f = _blob(0, mzy, mz - 0.0015, 0.0195, 0.0032, 0.003)
-    parts.append((v, np.tile(np.array([0.24, 0.105, 0.105], np.float32), (len(v), 1)), f))
+        parts.append(flat(sx_ * 0.040, ey, 0.0115, 0.0082, (0.115, 0.098, 0.105), 0.0022, 0.10 * sx_))
+        parts.append(flat(sx_ * 0.040, ey - 0.0005, 0.0044, 0.0040, (0.028, 0.024, 0.028), 0.0016))
+        parts.append(flat(sx_ * 0.042, ey + 0.0180, 0.0110, 0.0022, (0.075, 0.058, 0.050), 0.0014, 0.10 * sx_))
+    parts.append(flat(0, mzy, 0.0105, 0.0021, (0.235, 0.100, 0.100), 0.0014))
+    parts.append(flat(0, mzy + 0.0055, 0.0058, 0.0016, (0.20, 0.13, 0.13), 0.0012))
     print('   五官: 下巴 %.3f 头顶 %.3f 眼 %.3f 嘴 %.3f' % (chin, top, ey, mzy))
     return parts
 
@@ -526,32 +534,168 @@ def segs_for(B, H):
 
 LEFT = {5, 6, 7, 11, 12, 13}
 RIGHT = {8, 9, 10, 14, 15, 16}
+PARENT = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15]
+CHILD = [None] * 17
+for _i, _p in enumerate(PARENT):
+    if _p >= 0 and CHILD[_p] is None:
+        CHILD[_p] = _i
 
 
-def skin_weights(P, B, H):
+def _smooth(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def bone_frames(P, B, H):
+    """每根骨：段距离、投影参数、该段周围的肢体半径（蒙皮带宽按它定）。"""
     S = segs_for(B, H)
-    nb = len(B)
-    D = np.zeros((len(P), nb), np.float32)
+    n, nb = len(P), len(B)
+    D = np.zeros((n, nb), np.float32)
+    T = np.zeros((n, nb), np.float32)
     for b in range(nb):
-        a, c = S[b]
-        D[:, b] = _segdist(P, np.asarray(a).reshape(3), np.asarray(c).reshape(3))
-    # 左右肢体不要互相拽：越过中线的权重压掉
+        a = np.asarray(S[b][0], np.float64); c = np.asarray(S[b][1], np.float64)
+        d = c - a
+        L2 = max(float(d @ d), 1e-9)
+        t = np.clip(((P - a) @ d) / L2, 0, 1)
+        T[:, b] = t
+        D[:, b] = np.linalg.norm(P - (a + d * t[:, None]), axis=1)
+    # 左右肢体不互相拽、腿不抓腰以上、臂不抓胯以下 —— 都写进距离惩罚里
     side = np.sign(P[:, 0])
-    body = np.abs(P[:, 0]) < 0.06 * H
     for b in LEFT:
         D[side < 0, b] += 0.35 * H
     for b in RIGHT:
         D[side > 0, b] += 0.35 * H
-    # 腿骨不抓腰以上，臂骨不抓胯以下
     for b in (11, 12, 13, 14, 15, 16):
         D[P[:, 1] > B[0][1] + 0.10 * H, b] += 0.5 * H
     for b in (5, 6, 7, 8, 9, 10):
         D[P[:, 1] < B[0][1], b] += 0.5 * H
-    W = 1.0 / (D ** 2 + (0.045 * H) ** 2)
+    return S, D, T
+
+
+def refine_bones(P, B, H):
+    """枢轴对齐：
+    - 肩/髋(5,8,11,14)：枢轴必须落在"肢体与躯干相接的那一头"，取该段最靠根 20% 顶点的质心；
+      放在肢体中段会让整条胳膊从胸口甩出去，肩部被撕开。
+    - 肘/腕/膝/踝(其余)：吸附到那段肢体的真实中心线（中位投影）。"""
+    S, D, T = bone_frames(P, B, H)
+    main = D.argmin(1)
+    B2 = B.copy()
+    moved = 0
+    ROOTJ = {5, 8, 11, 14}
+    for b in list(range(5, 17)):
+        m = main == b
+        if m.sum() < 12:
+            continue
+        a = np.asarray(S[b][0], np.float64); c = np.asarray(S[b][1], np.float64)
+        d = c - a
+        L2 = max(float(d @ d), 1e-9)
+        t = ((P[m] - a) @ d) / L2
+        if b in ROOTJ:
+            near = m.copy()
+            near[m] = t < 0.20
+            if near.sum() < 8:
+                continue
+            nP = P[near].mean(0)
+        else:
+            nP = a + d * min(max(float(np.median(t)), 0.30), 0.75)
+        if np.linalg.norm(nP - B2[b]) > 0.004 * H:
+            B2[b] = nP.astype(np.float32)
+            moved += 1
+    return B2, moved
+
+
+def bone_dirs(B, H):
+    """每根骨的朝向（枢轴指向子骨）。引擎要拿它建局部坐标系，让"弯肘"绕肘自己的轴转，
+    而不是绕世界 x 轴折纸——后者会把前臂卷成扇子。"""
+    S = segs_for(B, H)
+    out = np.zeros((17, 3), np.float32)
+    for b in range(17):
+        a = np.asarray(S[b][0], np.float64); c = np.asarray(S[b][1], np.float64)
+        d = c - a
+        L = float(np.linalg.norm(d))
+        out[b] = (d / L if L > 1e-9 else np.array([0, -1, 0])).astype(np.float32)
+    return out
+
+
+def limb_radius(P, S, D, H):
+    """估每根骨所在那截肢体的粗细，用来定关节球大小和过渡带宽度。"""
+    main = D.argmin(1)
+    RAD = np.full(17, 0.035 * H, np.float32)
+    for b in range(17):
+        m = main == b
+        if m.sum() < 6:
+            continue
+        r = D[m, b]
+        RAD[b] = float(np.percentile(r, 55))
+    RAD = np.clip(RAD, 0.018 * H, 0.075 * H)
+    return RAD
+
+
+def skin_weights(P, B, H):
+    """分段刚体 + 关节窄带：一段骨头 100% 拽自己那段肉，只在关节两侧一条窄带里过渡。
+    引擎那边的骨是层级累积的（子骨带着父骨的变换），所以这里用窄带不会把脚撕成尖楔；
+    反过来，如果带太宽（半径衰减那种），前臂会被上臂一起抓，抬肘就成了纸片。"""
+    S, D, T = bone_frames(P, B, H)
+    RAD = limb_radius(P, S, D, H)
+    main = D.argmin(1)
+    n = len(P)
+    W = np.zeros((n, 17), np.float32)
+    for b in range(17):
+        m = main == b
+        if not m.any():
+            continue
+        a = np.asarray(S[b][0], np.float64); c = np.asarray(S[b][1], np.float64)
+        L = float(np.linalg.norm(c - a)) + 1e-9
+        band = np.clip(1.1 * RAD[b] / L, 0.16, 0.34)
+        t = T[m, b]
+        up = _smooth((t - (1.0 - band)) / max(band, 1e-6)) if CHILD[b] is not None else 0.0
+        dn = _smooth((band - t) / max(band, 1e-6)) if PARENT[b] >= 0 else 0.0
+        keep = np.clip(1.0 - up - dn, 0, 1)
+        W[m, b] = keep
+        if CHILD[b] is not None:
+            W[m, CHILD[b]] += up
+        if PARENT[b] >= 0:
+            W[m, PARENT[b]] += dn
+    # 手和脚：源模型这两处顶点极少，混权重只会被前臂/小腿扯成纸片 -> 整块钉给末端骨
+    for leaf, rad in ((7, 0.062), (10, 0.062), (13, 0.050), (16, 0.050)):
+        c = np.asarray(B[leaf], np.float64)
+        m = np.linalg.norm(P - c, axis=1) < rad * H
+        if m.any():
+            W[m] = 0.0
+            W[m, leaf] = 1.0
+    dead = W.sum(1) < 1e-6
+    if dead.any():
+        W[dead, main[dead]] = 1.0
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
     idx = np.argsort(-W, 1)[:, :4]
     w = np.take_along_axis(W, idx, 1)
-    w /= w.sum(1, keepdims=True)
-    return idx.astype(np.uint8), (w * 255).astype(np.uint8)
+    w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
+    return idx.astype(np.uint8), (w * 255).astype(np.uint8), RAD
+
+
+def add_joints(P, C, B, H, RAD):
+    """在肩/肘/髋/膝/腕/踝各塞一颗球，100% 绑给"子骨"。
+    弯曲时球跟着前臂/小腿转，关节处就有体积、不会塌成纸片 —— PS2 时代游戏就是这么糊过去的。"""
+    S, D, T = bone_frames(P, B, H)
+    main = D.argmin(1)
+    out = []
+    for child in (6, 9, 12, 15, 7, 10, 13, 16):      # 只补肘膝腕踝；肩髋靠权重带，塞球会变成肉瘤
+        par = PARENT[child]
+        r = 0.55 * float(min(RAD[child], RAD[par])) if par >= 0 else 0.55 * float(RAD[child])
+        if r < 0.010 * H:
+            continue
+        c = np.asarray(B[child], np.float32).copy()
+        # 球心往父骨那头收一点，别从皮肤里鼓出来
+        a = np.asarray(B[par], np.float32)
+        dirv = c - a
+        dl = float(np.linalg.norm(dirv)) + 1e-9
+        if par >= 0:
+            c = c - dirv / dl * 0.25 * r
+        m = np.linalg.norm(P - c, axis=1) < 1.6 * r
+        col = C[m].mean(0) if m.sum() > 6 else np.array([0.5, 0.47, 0.47], np.float32)
+        v, f = _blob(float(c[0]), float(c[1]), float(c[2]), r, r, r, nu=16, nv=11)
+        out.append((v, np.tile(col, (len(v), 1)).astype(np.float32), f, child))
+    return out
 
 
 # ------------------------------------------------------------------ 自带贴图：柱面 UV + 平面烘焙
@@ -675,6 +819,44 @@ def bake_detail(Vs, Cs, lab, bbox, size=512, patch=0.5, lo=0.42, hi=1.55, tint=N
     return uv, im
 
 
+def overlay_face(arr, size, style='kid'):
+    """把五官直接画进烘焙贴图：顶点色只管肤色，脸靠贴图。
+    cyl_uv 的口径：正前方 u≈0.245，v = 0.012+(1-ny)*0.976（头顶 v 小、脚 v 大）。
+    眼在头前方约 ±42°，映射到 u 上是 ±0.105 —— 早先按 0.043 画，五官全糊在鬓角上。"""
+    h, w = arr.shape[0], arr.shape[1]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = xx / (w - 1.0)
+    v = yy / (h - 1.0)
+    ucen = 0.245
+    def ellipse(uc, vc, ru, rv, k):
+        du = (u - uc) / max(ru, 1e-5)
+        dv = (v - vc) / max(rv, 1e-5)
+        d = np.sqrt(du * du + dv * dv)
+        m = np.clip(1.0 - d, 0, 1) ** 0.45
+        arr[:] = arr * (1.0 - m * (1.0 - k))[..., None]
+    if style == 'kid':
+        veye, vbrw, vmouth = 0.097, 0.089, 0.142
+    else:
+        veye, vbrw, vmouth = 0.079, 0.070, 0.124
+    if style == 'kid':
+        for sgn in (-1, 1):
+            ellipse(ucen + sgn * 0.105, veye, 0.048, 0.0082, 0.10)
+            ellipse(ucen + sgn * 0.100, veye - 0.001, 0.022, 0.0046, 0.03)
+            ellipse(ucen + sgn * 0.108, vbrw, 0.048, 0.0028, 0.22)
+        ellipse(ucen, vmouth, 0.032, 0.0032, 0.20)
+        ellipse(ucen, vmouth - 0.020, 0.056, 0.016, 0.90)
+        ellipse(ucen - 0.028, veye + 0.006, 0.020, 0.020, 0.84)
+        ellipse(ucen + 0.028, veye + 0.006, 0.020, 0.020, 0.84)
+    else:
+        for sgn in (-1, 1):
+            ellipse(ucen + sgn * 0.105, veye, 0.056, 0.0125, 0.02)
+            ellipse(ucen + sgn * 0.100, veye - 0.001, 0.014, 0.0050, 0.95)
+            ellipse(ucen + sgn * 0.108, vbrw, 0.050, 0.0028, 0.22)
+        ellipse(ucen, vmouth, 0.048, 0.0040, 0.10)
+        ellipse(ucen, vmouth - 0.008, 0.034, 0.0028, 0.08)
+    return arr
+
+
 def dump_tex(glb, out, size=512):
     """把模型自带的 baseColor 贴图压成一张 webp：顶点色只当色调，细节全靠它。"""
     js, bin_ = load_glb(glb)
@@ -697,7 +879,7 @@ def dump_tex(glb, out, size=512):
     return None
 
 
-def emit(path, P, N, C, F, mode, meta, UV=None, SK=None, BONES=None, TEX=''):
+def emit(path, P, N, C, F, mode, meta, UV=None, SK=None, BONES=None, TEX='', BDIR=None):
     pos = np.ascontiguousarray(P.astype(np.float32)).tobytes()
     nrm = np.ascontiguousarray(N.astype(np.float32)).tobytes()
     col = np.ascontiguousarray((np.clip(C, 0, 1) * 255).astype(np.uint8)).tobytes()
@@ -709,7 +891,9 @@ def emit(path, P, N, C, F, mode, meta, UV=None, SK=None, BONES=None, TEX=''):
     if SK is not None:
         extra += "sk:'%s'," % b64(np.ascontiguousarray(SK).tobytes())
     if BONES is not None:
-        extra += "bones:%s," % json.dumps(np.round(BONES, 4).tolist())
+        extra += "bones:%s," % json.dumps(np.round(BONES, 5).tolist())
+    if BDIR is not None:
+        extra += "bdir:%s," % json.dumps(np.round(BDIR, 4).tolist())
     if TEX:
         extra += "tex:'%s'," % TEX
     js = ("/* 由 escape/tools/glb2char.py 生成，勿手改。%s */\n"
@@ -748,6 +932,7 @@ def main():
     ap.add_argument('--tex', default='')
     ap.add_argument('--tex-size', type=int, default=512)
     ap.add_argument('--no-skin', action='store_true')
+    ap.add_argument('--no-joint', action='store_true')
     args = ap.parse_args()
 
     js, bin_ = load_glb(args.glb)
@@ -787,7 +972,8 @@ def main():
     lo, hi, best = 0.002, 0.10, None
     for _ in range(13):
         mid = (lo + hi) / 2
-        P, Cc, F2, UVc = decimate(V, C, F, mid, UV)
+        H0 = float(V[:, 1].max())
+        P, Cc, F2, UVc = decimate(V, C, F, mid, UV, H0)
         if len(F2) > args.tris:
             lo = mid
         else:
@@ -871,10 +1057,11 @@ def main():
     marks = {}
     patches = []          # 附件（五官/道具/头发）的 uv 统一钉到贴图角落那块灰
     if args.kidface:
+        _bb = (V[:, 0].min(), V[:, 1].min(), V[:, 2].min(), V[:, 0].max(), V[:, 1].max(), V[:, 2].max())
         for kv, kc, kf in add_kidface(P):
             off = len(P)
             P = np.vstack([P, kv]); Cc = np.vstack([Cc, kc]); F2 = np.vstack([F2, np.array(kf) + off])
-            UVc = np.vstack([UVc, np.zeros((len(kv), 2), np.float32)])
+            UVc = np.vstack([UVc, cyl_uv(np.asarray(kv, np.float32), _bb)])   # 跟着脸的柱面 uv 走，别采样到贴图边角的白块
             patches.append((len(P) - len(kv), len(P)))
 
     if args.props:
@@ -912,6 +1099,20 @@ def main():
             UVc = np.vstack([UVc, np.zeros((len(hv), 2), np.float32)])
             patches.append((len(P) - len(hv), len(P)))
 
+    # 关节球：肩/肘/腕/髋/膝/踝各一颗，绑给子骨，弯曲时撑住关节体积
+    joint_ranges = []
+    if not args.no_skin and not args.no_joint:
+        _B, _H, _ = make_bones(P)
+        _S, _D, _T = bone_frames(P, _B, _H)
+        _RAD = limb_radius(P, _S, _D, _H)
+        for jv, jc, jf, jchild in add_joints(P, Cc, _B, _H, _RAD):
+            off = len(P)
+            P = np.vstack([P, jv]); Cc = np.vstack([Cc, jc])
+            F2 = np.vstack([F2, np.array(jf, np.int64) + off])
+            UVc = np.vstack([UVc, np.zeros((len(jv), 2), np.float32)])
+            joint_ranges.append((off, off + len(jv), jchild))
+        print('   关节球 %d 颗' % len(joint_ranges))
+
     # 面法线重算顶点法线
     fn = np.cross(P[F2[:, 1]] - P[F2[:, 0]], P[F2[:, 2]] - P[F2[:, 0]])
     fn /= (np.linalg.norm(fn, axis=1, keepdims=True) + 1e-9)
@@ -921,7 +1122,7 @@ def main():
     N /= (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9)
 
     # 附件（裙子/头发/道具）不挂在骨上跟着腿抖：归到固定的骨头
-    SK = None; BONES = None
+    SK = None; BONES = None; BDIR = None
     if UVc is None:
         UVc = np.zeros((len(P), 2), np.float32)
     if len(UVc) != len(P):
@@ -929,7 +1130,14 @@ def main():
     UVc += 0.0
     if not args.no_skin:
         B, BH, by0 = make_bones(P)
-        bi, bw = skin_weights(P, B, BH)
+        B, nmoved = refine_bones(P, B, BH)
+        if nmoved:
+            print('   枢轴吸附 %d 根（挪到肢体中轴）' % nmoved)
+        BDIR = bone_dirs(B, BH)
+        bi, bw, RAD = skin_weights(P, B, BH)
+        for a, b, child in joint_ranges:       # 关节球整颗钉在子骨上，不参与混合
+            bi[a:b, 0] = child; bw[a:b, 0] = 255
+            bi[a:b, 1:] = 0; bw[a:b, 1:] = 0
         for tag, bone in (('skirt', 0), ('hair', 4)):
             if tag in marks:
                 a, b = marks[tag]
@@ -950,6 +1158,7 @@ def main():
                             tuple(np.r_[V.min(0), V.max(0)]), args.tex_size)
         arr = np.asarray(im, np.float32) / 255.0
         arr[0:3, 0:3] = 0.5                       # 角落留一块中性灰给附件用
+        arr = overlay_face(arr, args.tex_size, 'ghost' if args.mode == 'ghost' else 'kid')
         im = Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8), 'RGB')
         os.makedirs(os.path.dirname(args.tex), exist_ok=True)
         im.save(args.tex, 'WEBP', quality=90, method=6)
@@ -958,7 +1167,7 @@ def main():
         patch = np.array([0.0058, 0.0058], np.float32)
         zero = (np.abs(UVc).sum(1) < 1e-6)
         UVc[zero] = patch
-    size = emit(args.out, P, N, Cc, F2, args.mode, args.meta or args.mode, UVc, SK, BONES, tex)
+    size = emit(args.out, P, N, Cc, F2, args.mode, args.meta or args.mode, UVc, SK, BONES, tex, BDIR)
     print('%s: verts %d  tris %d  js %d KB' % (args.out, len(P), len(F2), size // 1024))
 
 
