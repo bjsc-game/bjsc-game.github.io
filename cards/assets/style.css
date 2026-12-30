@@ -130,12 +130,18 @@ body::after{
 /* 立绘：整幅显出（contain），背后同图虚化铺底 */
 .minion.token .art,.minion .art.token-art{
   background:
-    radial-gradient(80% 62% at 50% 30%, rgba(255,255,255,.22), rgba(255,255,255,0) 62%),
-    radial-gradient(120% 92% at 50% 40%, #7c8896, #5c6875 58%, #414d5a 100%);
+    radial-gradient(80% 62% at 50% 30%, rgba(255,255,255,.26), rgba(255,255,255,0) 62%),
+    linear-gradient(160deg, var(--el) 0%, var(--el2) 100%);
   display:flex;align-items:center;justify-content:center;}
 .minion .gear-ico{width:64%;max-width:96px;height:auto;color:rgba(255,255,255,.95);
   filter:drop-shadow(0 3px 8px rgba(12,26,44,.55));opacity:.95}
 .minion .gear-ico path,.minion .gear-ico circle{fill:none;stroke:currentColor;stroke-width:4.5;stroke-linejoin:round}
+.minion .sprout-ico{width:62%;max-width:92px;height:auto;color:rgba(255,255,255,.96);
+  filter:drop-shadow(0 3px 8px rgba(12,40,24,.5));opacity:.96}
+.minion .sprout-ico path{fill:none;stroke:currentColor;stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round}
+.minion .sprout-ico path:nth-child(2),.minion .sprout-ico path:nth-child(3){fill:rgba(255,255,255,.24);stroke-width:4}
+.minion.token .cost{display:none}
+.minion.token .m-foot{font-size:9px;letter-spacing:1px}
 .minion .gear-ico circle:nth-child(2){stroke-width:5;opacity:.95}
 .minion .gear-ico circle:nth-child(3){stroke-width:4;opacity:.7}
 .minion .art.token-art .shade{inset:0;height:100%;background:linear-gradient(180deg,rgba(255,255,255,.06) 0%,rgba(22,36,52,.10) 58%,rgba(18,30,46,.30) 100%)}
@@ -1023,3 +1029,119 @@ body::after{
   .rv-flip{transition:none}
   .sh-sheet-in,.sh-detail .dt-wrap{animation:none}
 }
+
+/* ---------- 英雄技能按钮（v12） ---------- */
+.hb-name{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.hb-name b{font-weight:900}
+.hb-skill{
+  font-style:normal;font-size:9.4px;font-weight:800;letter-spacing:.3px;color:#3d5a78;
+  padding:1px 5px 1.5px;border-radius:6px;background:rgba(150,185,220,.22);
+  box-shadow:inset 0 0 0 1px rgba(120,165,215,.32);flex:none;
+}
+.enemy .hb-skill{color:#7d3b3b;background:rgba(220,150,150,.2);box-shadow:inset 0 0 0 1px rgba(215,140,140,.35)}
+
+.skill-btn{
+  position:relative;flex:none;width:34px;height:34px;padding:0;border:none;cursor:pointer;
+  border-radius:11px;margin-right:6px;
+  background:linear-gradient(160deg,rgba(47,127,209,.96),rgba(47,127,209,.74));
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:4px;
+  box-shadow:0 5px 12px -7px rgba(10,30,60,.95),inset 0 0 0 1px rgba(255,255,255,.34),inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform .14s,box-shadow .16s,opacity .18s,filter .18s;
+}
+.skill-btn .sk-ico{
+  font-size:15px;font-weight:900;color:#fff;line-height:1.05;letter-spacing:0;
+  text-shadow:0 1px 3px rgba(6,20,36,.55);
+}
+.skill-btn .sk-cost{
+  position:absolute;left:50%;bottom:2px;transform:translateX(-50%);
+  min-width:13px;height:10px;padding:0 3px;border-radius:4px;
+  display:grid;place-items:center;font-size:8.5px;font-weight:900;color:#3d2a08;line-height:1;
+  background:linear-gradient(160deg,#ffe6a3,#f2ab35);
+  box-shadow:0 1px 3px -1px rgba(120,70,10,.85),inset 0 0 0 .8px rgba(255,255,255,.65);
+}
+.skill-btn.ok{box-shadow:0 6px 16px -7px rgba(20,60,110,.95),inset 0 0 0 1px rgba(255,255,255,.5),0 0 0 3px rgba(255,214,140,.3)}
+.skill-btn.ok::after{
+  content:"";position:absolute;inset:-4px;border-radius:14px;pointer-events:none;
+  box-shadow:0 0 0 1.5px rgba(255,226,168,.6);animation:skReady 2.4s ease-in-out infinite;
+}
+@keyframes skReady{0%,100%{opacity:.35}50%{opacity:1}}
+.skill-btn.ok:hover{transform:translateY(-1.5px) scale(1.04)}
+.skill-btn.ok:active{transform:scale(.95)}
+.skill-btn.off{filter:saturate(.35) brightness(1.02);opacity:.62;cursor:default}
+.skill-btn.used{filter:grayscale(.9) opacity(.55);cursor:default}
+.skill-btn.used .sk-cost{background:linear-gradient(160deg,#cfd8e2,#9fb0c2);color:#3a4b5c}
+.skill-btn.foe{cursor:default;margin-right:0;margin-left:6px;width:30px;height:30px;border-radius:10px;padding-top:3px}
+.skill-btn.foe .sk-ico{font-size:13.5px}
+.skill-btn.foe .sk-cost{min-width:12px;height:9px;font-size:8px;bottom:1.5px}
+.hero-bar.va-skill{animation:heroSkill .62s ease-out}
+.hero-bar.va-skill .skill-btn{animation:skPulse .62s ease-out}
+@keyframes heroSkill{
+  0%{box-shadow:0 2px 10px -6px rgba(20,50,90,.35),var(--inset)}
+  30%{box-shadow:0 0 0 3px rgba(120,190,255,.35),0 8px 20px -8px rgba(30,90,160,.8)}
+  100%{box-shadow:0 2px 10px -6px rgba(20,50,90,.35),var(--inset)}
+}
+@keyframes skPulse{0%{transform:scale(1)}35%{transform:scale(1.16)}100%{transform:scale(1)}}
+@media (max-width:430px){
+  .skill-btn{width:30px;height:30px;border-radius:9px;margin-right:4px;padding-top:3px}
+  .skill-btn .sk-ico{font-size:13.5px}
+  .skill-btn .sk-cost{min-width:12px;height:9px;font-size:8px;bottom:1.5px}
+  .skill-btn.foe{width:27px;height:27px;margin-left:4px}
+  .hb-skill{font-size:8.8px;padding:1px 4px}
+  .hb-name{gap:4px}
+}
+
+/* ---------- 首页：英雄选择条（v12） ---------- */
+.sh-quick{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto 0}
+.sh-quick .sh-scope{margin:0}
+.sh-hero{
+  display:flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border:none;border-radius:999px;cursor:pointer;
+  background:rgba(255,255,255,.66);backdrop-filter:blur(6px);
+  box-shadow:0 8px 20px -16px rgba(10,30,60,.7),inset 0 0 0 1px rgba(255,255,255,.85);
+  font-size:11.5px;font-weight:800;color:#41637f;transition:transform .14s,background .14s;
+}
+.sh-hero:hover{transform:translateY(-1px);background:rgba(255,255,255,.82)}
+.sh-hero .sh-face{
+  flex:none;width:22px;height:22px;border-radius:999px;overflow:hidden;position:relative;
+  background:linear-gradient(160deg,#7ea9d6,#356ea6);box-shadow:0 2px 6px -3px rgba(20,60,100,.9),inset 0 0 0 1.5px rgba(255,255,255,.9);
+}
+.sh-hero .sh-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.sh-hero b{letter-spacing:.4px}
+.sh-hero i{font-style:normal;font-size:10px;font-weight:800;color:#8a6a2e;background:rgba(255,214,140,.32);
+  padding:1px 5px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(225,185,110,.4)}
+.sh-hero em{font-style:normal;font-size:10.5px;font-weight:800;color:#8aa4bb;letter-spacing:.5px}
+@media (max-width:430px){
+  .sh-hero{padding:4px 8px 4px 4px;font-size:11px}
+  .sh-hero i{display:none}
+}
+
+/* ---------- 英雄选择面板（v12） ---------- */
+.hero-grid{display:grid;grid-template-columns:1fr;gap:9px;margin:12px 0 4px}
+@media (min-width:560px){ .hero-grid{grid-template-columns:1fr 1fr} }
+.hero-card{
+  position:relative;display:flex;gap:10px;align-items:center;padding:9px;border-radius:14px;cursor:pointer;
+  background:rgba(255,255,255,.72);
+  box-shadow:0 6px 16px -14px rgba(10,30,60,.85),inset 0 0 0 1.5px rgba(120,165,215,.28);
+  transition:transform .14s,box-shadow .16s,background .16s;
+}
+.hero-card:hover{transform:translateY(-1.5px);background:#fff;box-shadow:0 10px 22px -14px rgba(10,30,60,.9),inset 0 0 0 1.5px rgba(90,150,215,.5)}
+.hero-card.on{box-shadow:0 10px 24px -14px rgba(10,40,80,.9),inset 0 0 0 2px rgba(255,190,90,.85);background:#fffdf7}
+.hc-face{position:relative;flex:none;width:58px;height:58px;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,#89b2da,#3a72a8);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8)}
+.hc-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 16%}
+.hc-el{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:9px;font-weight:900;color:#fff;letter-spacing:1px;
+  background:linear-gradient(180deg,transparent,rgba(8,22,40,.62));padding:6px 0 2px}
+.hc-body{flex:1;min-width:0}
+.hc-name{font-size:14px;font-weight:900;color:#1d3a56;letter-spacing:.5px}
+.hc-skill{display:flex;align-items:center;gap:6px;margin-top:2px}
+.hc-skill b{font-size:12px;font-weight:900;color:#2f6f9f}
+.hc-skill i{font-style:normal;font-size:9.5px;font-weight:900;color:#7a5210;background:rgba(255,206,110,.42);
+  padding:1px 5px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(220,170,80,.45)}
+.hc-tx{font-size:10.5px;line-height:1.45;color:#5d7b96;margin-top:3px}
+.hc-badge{position:absolute;top:7px;right:8px;font-size:9.5px;font-weight:900;color:#7a5210;
+  padding:1.5px 6px;border-radius:6px;background:linear-gradient(160deg,#ffe6a3,#f2ab35);box-shadow:0 2px 6px -3px rgba(120,70,10,.8)}
+
+/* ---------- 命中特效压到卡片替身之上（v12）---------- */
+/* 受击会有克隆替身(z 97)，之前光环/斩击/火花 z-auto，全被替身盖住看不见 */
+.fx-burst,.fx-ring,.fx-slash,.fx-spark,.fx-trail,.fx-ash{z-index:98}
+.fx-seam{z-index:99}
+.fx-dmg,.fx-hero-dmg{z-index:99}
+.fx-flash{z-index:94}

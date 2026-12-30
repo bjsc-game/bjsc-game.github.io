@@ -8,7 +8,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <title>百卡乱斗 · 回合卡牌</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=16">
+<link rel="stylesheet" href="assets/style.css?v=17">
 </head>
 <body>
 <div id="app">
@@ -21,9 +21,9 @@
 
   <section class="side enemy" id="enemySide">
     <div class="hero-bar" id="enemyBar">
-      <div class="hb-face" id="enemyFace"><span>敌</span><img src="assets/art/hero-foe.webp" alt="" onerror="this.remove()"></div>
+      <div class="hb-face" id="enemyFace"><span>敌</span><img id="foeFaceImg" src="assets/art/hero-foe.webp" alt="" onerror="this.remove()"></div>
       <div class="hb-info">
-        <div class="hb-name" id="enemyName">对手</div>
+        <div class="hb-name"><b id="enemyName">对手</b><i class="hb-skill" id="foeSkillName">技能</i></div>
         <div class="hp-row">
           <span class="hp-ico">♥</span>
           <span class="hp-num" id="enemyHp">40</span>
@@ -32,6 +32,10 @@
       </div>
       <div class="hb-right">
         <div class="deck-chip" id="enemyDeck" title="牌库余量">0</div>
+      </div>
+      <div class="skill-btn foe" id="foeSkill" title="对手英雄技能">
+        <span class="sk-ico" id="foeSkillIco">技</span>
+        <b class="sk-cost" id="foeSkillCost">2</b>
       </div>
       <div class="act-chip foe" id="foeChip" title="对手的行动力：每回合固定 5 点（相当于答对 2 题），出牌和攻击都花它">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 1.6 3.4 13.9h5.9L7.9 22.4 19.9 9.2h-6.2z"/></svg>
@@ -50,9 +54,9 @@
   <section class="side mine" id="mineSide">
     <div class="board" id="mineBoard"></div>
     <div class="hero-bar" id="myBar">
-      <div class="hb-face" id="myFace"><span>我</span><img src="assets/art/hero-me.webp" alt="" onerror="this.remove()"></div>
+      <div class="hb-face" id="myFace"><span>我</span><img id="myFaceImg" src="assets/art/hero-me.webp" alt="" onerror="this.remove()"></div>
       <div class="hb-info">
-        <div class="hb-name" id="myName">你</div>
+        <div class="hb-name"><b id="myName">你</b><i class="hb-skill" id="mySkillName">技能</i></div>
         <div class="hp-row">
           <span class="hp-ico">♥</span>
           <span class="hp-num" id="myHp">40</span>
@@ -62,6 +66,10 @@
       <div class="hb-right">
         <div class="deck-chip" id="myDeck" title="牌库余量">0</div>
       </div>
+      <button type="button" class="skill-btn" id="mySkill" title="英雄技能">
+        <span class="sk-ico" id="mySkillIco">技</span>
+        <b class="sk-cost" id="mySkillCost">2</b>
+      </button>
       <div class="act-chip" id="actChip" title="行动力：本回合唯一的资源。基础 3 点 + 答题答对数（上限 5），出牌花卡面点数、攻击花 1 点。">
         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 1.6 3.4 13.9h5.9L7.9 22.4 19.9 9.2h-6.2z"/></svg>
         <b id="actNum">0</b><span id="actLbl">行动力</span>
@@ -108,9 +116,15 @@
     <button class="sh-play" id="shPlay">
       <b>开始对战</b><i id="shDeckInfo">牌组 30/30</i>
     </button>
-    <button class="sh-scope" id="shScope" title="每回合开始按这个范围答题赚行动力">
-      <span class="sc-i">题</span><b id="shScopeTxt">出题范围</b><em>改</em>
-    </button>
+    <div class="sh-quick">
+      <button class="sh-scope" id="shScope" title="每回合开始按这个范围答题赚行动力">
+        <span class="sc-i">题</span><b id="shScopeTxt">出题范围</b><em>改</em>
+      </button>
+      <button class="sh-hero" id="shHero" title="选择英雄，英雄技能每回合能用一次">
+        <span class="sh-face"><img id="shHeroImg" src="../bjsc/art/781.webp" alt="" onerror="this.remove()"></span>
+        <b id="shHeroName">焰心</b><i id="shHeroSkill">灼击 1 点</i><em>换</em>
+      </button>
+    </div>
     <div class="sh-entries">
       <button class="sh-entry" data-go="pack"><span class="ei">包</span><b>卡包</b><i id="shPackN">0 包</i><em id="shPackDot"></em></button>
       <button class="sh-entry" data-go="shop"><span class="ei">店</span><b>商城</b><i>买卡包</i></button>
@@ -132,8 +146,8 @@
   <div class="sh-detail hide" id="shDetail"></div>
 </div>
 
-<script src="assets/quiz-bank.js?v=16"></script>
-<script src="assets/app.js?v=16"></script>
-<script src="assets/meta.js?v=16"></script>
+<script src="assets/quiz-bank.js?v=17"></script>
+<script src="assets/app.js?v=17"></script>
+<script src="assets/meta.js?v=17"></script>
 </body>
 </html>

@@ -28,6 +28,39 @@ const KW = {
 const EL_KW = {fire:"charge",water:"freeze",nature:"taunt",lightning:"zap",mech:"bones",heaven:"shield",dream:"fear"};
 const EL_ORDER = ["fire","water","nature","lightning","mech","heaven","dream"];
 
+/* ---------- 七位英雄 ----------
+   一人一个元素亲和 + 一个独有技能。技能与出牌抢同一条行动力（每回合限一次，费用 1~3 点），
+   所以「答对得多」不只是能出更贵的牌，还能多放一次技能——行动力终于有了第二个出口。 */
+const HERO_LIST = [
+  {id:"yanxin",   name:"焰心", el:"fire",      art:781, skill:{name:"灼击", cost:1, type:"burn"}},
+  {id:"shuangyu", name:"霜语", el:"water",     art:60,  skill:{name:"霜缚", cost:2, type:"freeze"}},
+  {id:"panlin",   name:"磐林", el:"nature",    art:72,  skill:{name:"育苗", cost:2, type:"summon"}},
+  {id:"leishu",   name:"雷枢", el:"lightning", art:800, skill:{name:"连锁", cost:2, type:"chain"}},
+  {id:"shenghui", name:"圣辉", el:"heaven",    art:798, skill:{name:"圣佑", cost:3, type:"heal"}},
+  {id:"yingzhi",  name:"影织", el:"dream",     art:776, skill:{name:"窥影", cost:2, type:"peek"}},
+  {id:"jishu",    name:"机枢", el:"mech",      art:763, skill:{name:"超频", cost:1, type:"buff"}}
+];
+const SKILL_TXT = {
+  burn:  "对敌方攻击力最高的随从造成 2 点伤害；敌方场上没有随从时改打英雄 2 点",
+  freeze:"冻结敌方攻击力最高的随从（它下回合不能攻击），并抽 1 张牌",
+  summon:"召唤一个 2/2 的树苗（嘲讽）",
+  chain: "对敌方攻击力最高的两个随从各造成 2 点伤害；不足两个时，剩下的点数打英雄 2 点",
+  heal:  "自己回复 4 点生命，并给最左边的友方随从一层圣盾",
+  peek:  "抽 1 张牌，并让敌方攻击力最高的随从攻击 -2",
+  buff:  "最左边的友方随从 +1/+1；场上没有随从时改召唤一个 1/1 齿轮"
+};
+let PLAYER_HERO = null;
+function heroById(id){
+  for(let i=0;i<HERO_LIST.length;i++) if(HERO_LIST[i].id === id) return HERO_LIST[i];
+  return HERO_LIST[0];
+}
+function skillText(hero){ return hero && hero.skill ? (SKILL_TXT[hero.skill.type] || "") : ""; }
+function pickFoeHero(){
+  const mine = PLAYER_HERO ? PLAYER_HERO.id : null;
+  const pool = HERO_LIST.filter(function(h){ return h.id !== mine; });
+  return pool[Math.floor(Math.random()*pool.length)] || HERO_LIST[0];
+}
+
 let G = null;
 let TUT = null;
 let PLAYER_DECK = null;   // 由外壳（meta.js）注入的 30 张牌组
@@ -76,12 +109,15 @@ function mkPlayer(side){
   }else{
     pool = shuffle(HEROES.map(function(h){ return Object.assign({},h); })).slice(0, 30);
   }
-  return { side, name: side===0 ? "你" : "对手", hp:HERO_HP, ap:0,
-           fatigue:0, deck: shuffle(pool), hand:[], board:[] };
+  return { side, name: side===0 ? "你" : "对手", hp:HERO_HP, ap:0, fatigue:0,
+           deck: shuffle(pool), hand:[], board:[],
+           hero: side===0 ? (PLAYER_HERO || HERO_LIST[0]) : pickFoeHero(),
+           skillUsed:false };
 }
 
 /* 由外壳发起对局：list 是 30 个英雄原型（可重复），tut=true 先进教学局 */
-function startBattle(list, tut){
+function startBattle(list, tut, heroId){
+  if(heroId) PLAYER_HERO = heroById(heroId);
   PLAYER_DECK = (list && list.length) ? list.map(function(h){ return Object.assign({},h); }) : null;
   newGame(!!tut);
 }
@@ -121,6 +157,7 @@ function drawCard(side, silent){
 
 function startTurn(side){
   const p = G.p[side];
+  p.skillUsed = false;                                       // 英雄技能每回合恢复一次
   p.board.forEach(function(m){
     m.acted = false;                                        // 新回合：行动力恢复
     if(m.frozen){ m.frozen = false; m.canAttack = false; }   // 冰封：这一回合不能动，下回合解冻
@@ -197,6 +234,139 @@ function battlecry(c, side){
     log("削弱：" + t.name + " 攻击 -" + n);
   }
   checkWin();
+}
+
+/* ---------- 英雄技能 ---------- */
+function topAtkMinion(side){
+  const arr = G.p[side].board.filter(function(m){ return m.hp > 0; });
+  if(!arr.length) return null;
+  return arr.slice().sort(function(a,b){ return (b.atk - a.atk) || (b.hp - a.hp); })[0];
+}
+
+function damageMinion(m, n){
+  if(m.shield){ m.shield = false; return { dealt:0, broke:true }; }
+  m.hp -= n;
+  return { dealt:n, broke:false };
+}
+
+function makeSapling(){
+  return { uid: ++uidSeq, hid:"token_sapling", name:"树苗", el:"nature", star:0,
+           skill:"", desc:"", kw:"taunt", token:true, artNum:0,
+           side:null, cost:0, atk:2, hp:2, maxHp:2,
+           canAttack:false, frozen:false, shield:false, taunt:true };
+}
+
+function flashBar(side, cls){
+  const el = $(side === 0 ? "myBar" : "enemyBar");
+  if(!el || !el.classList) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  setTimeout(function(){ el.classList.remove(cls); }, 620);
+}
+
+function useSkill(side){
+  const p = G.p[side];
+  if(!p || !p.hero || G.over) return false;
+  if(G.phase !== "play" || G.turn !== side){
+    if(side === 0) toast("现在还不能放技能：等你的回合、答完题进入出牌阶段");
+    return false;
+  }
+  const h = p.hero, sk = h.skill, cost = sk.cost;
+  if(p.skillUsed){
+    if(side === 0){ toast("「" + sk.name + "」这回合已经用过了，下回合自动恢复"); flashChip("warn"); }
+    return false;
+  }
+  if((p.ap|0) < cost){
+    if(side === 0){ toast("行动力不够：放「" + sk.name + "」要 " + cost + " 点，现在只剩 " + (p.ap|0) + " 点"); flashChip("warn"); }
+    return false;
+  }
+  p.ap -= cost;
+  p.skillUsed = true;
+  const foeSide = 1 - side, foe = G.p[foeSide];
+  const rgb = EL_RGB[h.el] || "210,210,210";
+  const who = side === 0 ? "我方" : "对手";
+  let fxT = null, fxHero = false, fxNum = 0, fxMore = [];
+
+  if(sk.type === "burn"){
+    const t = topAtkMinion(foeSide);
+    if(t){
+      const r = damageMinion(t, 2); fxT = t; fxNum = r.dealt;
+      log(who + "「" + sk.name + "」：" + t.name + (r.broke ? " 的圣盾碎了" : " -2"));
+    }else{
+      foe.hp -= 2; fxHero = true; fxNum = 2;
+      log(who + "「" + sk.name + "」打脸：" + foe.name + " -2 生命");
+    }
+  }else if(sk.type === "freeze"){
+    const t = topAtkMinion(foeSide);
+    if(t){ t.frozen = true; t.canAttack = false; fxT = t; log(who + "「" + sk.name + "」：冰封 " + t.name); }
+    else log(who + "「" + sk.name + "」：对手场上没人，只是抽了张牌");
+    drawCard(side, false);
+  }else if(sk.type === "summon"){
+    if(p.board.length < MAX_BOARD){
+      const t = makeSapling();
+      t.side = side;
+      p.board.push(t);
+      log(who + "「" + sk.name + "」：召唤 树苗 2/2（嘲讽）");
+    }else{
+      log(who + "「" + sk.name + "」：场上满了，树苗没地方落");
+    }
+  }else if(sk.type === "chain"){
+    const arr = G.p[foeSide].board.filter(function(m){ return m.hp > 0; })
+      .sort(function(a,b){ return (b.atk - a.atk) || (b.hp - a.hp); }).slice(0, 2);
+    if(!arr.length){
+      foe.hp -= 3; fxHero = true; fxNum = 3;
+      log(who + "「" + sk.name + "」打脸：" + foe.name + " -3 生命");
+    }else{
+      arr.forEach(function(m){ damageMinion(m, 2); });
+      fxT = arr[0]; fxNum = 2; fxMore = arr.slice(1);
+      log(who + "「" + sk.name + "」：" + arr.map(function(m){ return m.name; }).join("、") + " 各 -2");
+      if(arr.length === 1){ foe.hp -= 2; fxHero = true; log("只找到一个目标，另外 2 点打脸"); }
+    }
+  }else if(sk.type === "heal"){
+    const before = p.hp;
+    p.hp = Math.min(HERO_HP, p.hp + 4);
+    log(who + "「" + sk.name + "」：回复 " + (p.hp - before) + " 点生命");
+    const m = p.board[0];
+    if(m && !m.shield){ m.shield = true; log("并给 " + m.name + " 一层圣盾"); }
+  }else if(sk.type === "peek"){
+    drawCard(side, false);
+    const t = topAtkMinion(foeSide);
+    if(t){ t.atk = Math.max(0, t.atk - 2); fxT = t; log(who + "「" + sk.name + "」：抽 1 张，" + t.name + " 攻击 -2"); }
+    else log(who + "「" + sk.name + "」：抽 1 张牌");
+  }else if(sk.type === "buff"){
+    const m = p.board[0];
+    if(m){
+      m.atk += 1; m.hp += 1; m.maxHp += 1;
+      log(who + "「" + sk.name + "」：" + m.name + " +1/+1");
+    }else if(p.board.length < MAX_BOARD){
+      const g = makeGear(); g.side = side; p.board.push(g);
+      log(who + "「" + sk.name + "」：场上没人，召唤一个 1/1 齿轮");
+    }
+  }
+
+  cleanup(foeSide);
+  checkWin();
+  if(!G.over){
+    fxMore.forEach(function(m){
+      FX.push({ srcSide:side, srcUid:null, tgtSide:foeSide, tgtUid:m.uid,
+                tgtRect:FX.rectOf(foeSide, m.uid), dmgT:2, dmgS:0, color:rgb });
+    });
+    if(fxT && fxNum > 0){
+      FX.push({ srcSide:side, srcUid:null, tgtSide:foeSide, tgtUid:fxT.uid,
+                tgtRect:FX.rectOf(foeSide, fxT.uid), dmgT:fxNum, dmgS:0, color:rgb });
+    }else if(fxHero && fxNum > 0){
+      const barId = foeSide === 0 ? "myBar" : "enemyBar";
+      const barEl = $(barId);
+      FX.push({ srcSide:side, srcUid:null, tgtSide:foeSide, tgtUid:null, tgtRect:null,
+                heroBar:barId, heroRect:barEl ? barEl.getBoundingClientRect() : null,
+                dmgT:fxNum, dmgS:0, color:rgb });
+    }
+    flashBar(side, "va-skill");
+  }
+  tutFire("skill");
+  render();
+  return true;
 }
 
 /* ---------- 攻击 ---------- */
@@ -314,10 +484,29 @@ function passTurn(){
 }
 
 /* ---------- AI ---------- */
+function aiWantSkill(){
+  const ai = G.p[1], foe = G.p[0];
+  if(!ai.hero || ai.skillUsed || G.over) return false;
+  const sk = ai.hero.skill, ap = ai.ap|0;
+  if(ap < sk.cost) return false;
+  const attackers = ai.board.filter(function(m){ return m.canAttack && !m.frozen; }).length;
+  if(ap - sk.cost < (attackers ? 1 : 0)) return false;        // 至少要留 1 点给攻击
+  const foeMinions = foe.board.filter(function(m){ return m.hp > 0; });
+  if(sk.type === "burn")   return foeMinions.length ? foeMinions.some(function(m){ return m.hp <= 2 || m.atk >= 4; }) : foe.hp <= 16;
+  if(sk.type === "freeze") return foeMinions.some(function(m){ return m.atk >= 3 && !m.frozen; });
+  if(sk.type === "summon") return ai.board.length <= 2;
+  if(sk.type === "chain")  return foeMinions.length >= 2 || (foeMinions.length === 1 && foeMinions[0].hp <= 2);
+  if(sk.type === "heal")   return ai.hp <= 26;
+  if(sk.type === "peek")   return ai.hand.length <= 6;
+  if(sk.type === "buff")   return ai.board.some(function(m){ return m.canAttack || m.taunt; });
+  return false;
+}
+
 function aiPlay(){
   if(G.over || G.turn !== 1) return;
   if(TUT && TUT.on){ tutAi(); return; }
   const ai = G.p[1];
+  if(aiWantSkill() && useSkill(1)){ setTimeout(aiPlay, 520); return; }
   if(ai.board.length < MAX_BOARD){
     const idx = pickAICard(ai);
     if(idx >= 0){
@@ -797,6 +986,28 @@ function artHtml(c){
   const n = ART_NUM[c.hid];
   const face = (c.name || "?").charAt(0);
   if (c.token) {
+    if (c.artNum) {
+      const tsrc = '../bjsc/art/' + c.artNum + '.webp';
+      return '<div class="art">' +
+          '<b>' + face + '</b>' +
+          '<img class="pic-bg" src="' + tsrc + '" alt="" aria-hidden="true" onerror="this.remove()">' +
+          '<img class="pic" src="' + tsrc + '" alt="" loading="lazy" onerror="this.remove()">' +
+          '<span class="shade"></span>' +
+          (c.frozen ? '<div class="frozen-tag">❄</div>' : '') +
+        '</div>';
+    }
+    if (c.hid === "token_sapling") {
+      return '<div class="art token-art">' +
+          '<svg class="sprout-ico" viewBox="0 0 100 100" aria-hidden="true">' +
+            '<path d="M50 78 V50"/>' +
+            '<path d="M50 56 C36 56 28 46 28 34 C42 34 50 42 50 56 Z"/>' +
+            '<path d="M50 50 C64 50 72 40 72 28 C58 28 50 36 50 50 Z"/>' +
+            '<path d="M34 84 h32"/>' +
+          '</svg>' +
+          '<span class="shade"></span>' +
+          (c.frozen ? '<div class="frozen-tag">❄</div>' : '') +
+        '</div>';
+    }
     return '<div class="art token-art">' +
         '<svg class="gear-ico" viewBox="0 0 100 100" aria-hidden="true">' +
           '<path d="' + gearPath(50,50,38,30,11) + '"/>' +
@@ -820,6 +1031,7 @@ function artHtml(c){
 function cardHtml(c, side, inModal, where){
   if(!c) return "";
   const cls = ["minion", "el-" + c.el];
+  if(c.token) cls.push("token");
   const myTurn = (side === G.turn);
   const onBoard = where === "board";
   /* 场上的行动状态：可出手 / 本回合已出手 / 刚入场还没醒 */
@@ -864,6 +1076,49 @@ function paintHp(numId, barId, hp){
   const v = Math.max(0, hp);
   const n = $(numId); if(n) n.textContent = v;
   const b = $(barId); if(b) b.style.width = Math.max(0, Math.min(100, v / HERO_HP * 100)) + "%";
+}
+
+function paintHeroFace(id, hero){
+  const el = $(id);
+  if(!el || !hero) return;
+  if(el.dataset.art === String(hero.art)) return;
+  el.dataset.art = String(hero.art);
+  el.src = "../bjsc/art/" + hero.art + ".webp";
+}
+
+function paintHeroUI(me, ai){
+  const h = me.hero, f = ai.hero;
+  if(h){
+    if($("myName")) $("myName").textContent = h.name;
+    paintHeroFace("myFaceImg", h);
+    const sk = h.skill;
+    if($("mySkillName")) $("mySkillName").textContent = sk.name + " " + sk.cost;
+    if($("mySkillIco")) $("mySkillIco").textContent = sk.name.charAt(0);
+    if($("mySkillCost")) $("mySkillCost").textContent = sk.cost;
+    const btn = $("mySkill");
+    if(btn){
+      const usable = G.phase === "play" && G.turn === 0 && !G.over && !me.skillUsed && (me.ap|0) >= sk.cost;
+      btn.style.background = "linear-gradient(160deg, rgba(" + (EL_RGB[h.el]||"47,127,209") + ",.96), rgba(" + (EL_RGB[h.el]||"47,127,209") + ",.74))";
+      btn.classList.toggle("ok", usable);
+      btn.classList.toggle("off", !usable);
+      btn.classList.toggle("used", !!me.skillUsed);
+      btn.title = "英雄技能「" + sk.name + "」（" + sk.cost + " 点行动力，每回合一次）：" + skillText(h);
+    }
+  }
+  if(f){
+    if($("enemyName")) $("enemyName").textContent = f.name;
+    paintHeroFace("foeFaceImg", f);
+    const sk2 = f.skill;
+    if($("foeSkillName")) $("foeSkillName").textContent = sk2.name + " " + sk2.cost;
+    if($("foeSkillIco")) $("foeSkillIco").textContent = sk2.name.charAt(0);
+    if($("foeSkillCost")) $("foeSkillCost").textContent = sk2.cost;
+    const fb = $("foeSkill");
+    if(fb){
+      fb.style.background = "linear-gradient(160deg, rgba(" + (EL_RGB[f.el]||"191,68,68") + ",.92), rgba(" + (EL_RGB[f.el]||"191,68,68") + ",.66))";
+      fb.classList.toggle("used", !!ai.skillUsed);
+      fb.title = "对手英雄技能「" + sk2.name + "」（" + sk2.cost + " 点）：" + skillText(f);
+    }
+  }
 }
 
 function render(){
@@ -923,6 +1178,8 @@ function render(){
     }
     lastAct = ap;
   }
+  /* 英雄：名字 / 头像 / 技能按钮 */
+  paintHeroUI(me, ai);
   const heroOpen = G.selected && tauntGate(1);
   $("enemyBar").classList.toggle("attackable", !!heroOpen);
   renderLog();
@@ -975,6 +1232,8 @@ function bindCards(){
     };
   });
   $("enemyBar").onclick = onEnemyHeroClick;
+  const skBtn = $("mySkill");
+  if(skBtn) skBtn.onclick = function(e){ if(e && e.stopPropagation) e.stopPropagation(); useSkill(0); };
 }
 
 function onHandClick(idx){
@@ -1051,6 +1310,7 @@ function showHelp(){
     '<p><b>只有一条资源：行动力</b>（英雄条上的闪电）。双方 40 点生命，把对手打完就赢。</p>' +
     '<p>每回合开始先答 2 道题：<b>基础 3 点 + 答对每题 1 点</b>，本回合最多 5 点；答错不扣血，只是少点。用不完不累积，下回合重新给。</p>' +
     '<p><b>出牌花卡面点数，攻击花 1 点</b>，两者共用这一个池子——所以答得好 = 这回合能做更多事。点数不够时手牌会变暗、随从动不了，画面会直接告诉你差多少。</p>' +
+    '<p><b>英雄技能</b>：英雄条上的方形按钮就是你的英雄技能，名字和花费写在英雄名旁边。每回合限一次，花 1~3 点行动力，和出牌抢同一个池子——所以多答对一题，往往等于多放一次技能。七位英雄各不相同：焰心·灼击（打攻击最高的随从）、霜语·霜缚（冰封 + 抽牌）、磐林·育苗（召唤 2/2 嘲讽）、雷枢·连锁（打两个随从）、圣辉·圣佑（回 4 血 + 圣盾）、影织·窥影（抽牌 + 削攻）、机枢·超频（随从 +1/+1）。</p>' +
     '<p>另外每个随从每回合只能出手一次，出手后卡面变灰并标「已行动」；刚入场的随从（冲锋除外）当回合不能动，标「召唤中」，下回合才亮绿边。对手有嘲讽随从时必须先解掉。牌库抽空后疲劳逐渐加重。</p>' +
     '<p>每张牌只有一个关键词，按元素固定：</p>' +
     '<table class="kwtable"><thead><tr><th>元素</th><th>关键词</th><th>效果</th></tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -1079,8 +1339,10 @@ const TUT_KEY = "bc_tut_v1";
 const TUT_STEPS = [
   {wait:"start", btn:"开始教学",
    tip:"规则只有一条资源：行动力（闪电）。每回合答题拿点，出牌和攻击都花它；40 点血打完就赢。这三回合我带你走一遍。"},
+  {wait:"skill", focus:"#mySkill",
+   tip:"先认识英雄技能：你操控的是「焰心」，技能「灼击」花 1 点行动力，打对手攻击最高的随从；他场上没人，就直接打脸 2 点。点一下英雄条上的方形按钮试试。"},
   {wait:"play", focus:"#myHand .minion:nth-child(1)",
-   tip:"点这张 1 点的「维修学徒」——出牌花卡面点数，1 点就是 1 点行动力。手牌亮着的就是现在出得起的。"},
+   tip:"技能和出牌抢同一条行动力。现在点这张 1 点的「维修学徒」——出牌花卡面点数，1 点就是 1 点行动力。"},
   {wait:"end", focus:"#btnEnd",
    tip:"它刚上场，这一回合还不能攻击（召唤晕）。点右下「结束回合」，把回合交给对手。"},
   {wait:"aiturn",
@@ -1090,7 +1352,7 @@ const TUT_STEPS = [
   {wait:"trade", focus:"#enemyBoard .minion:nth-child(1)",
    tip:"再点对手的随从：两边按攻击力互相扣血，这叫「交换」。"},
   {wait:"play", focus:"#myHand .minion:nth-child(1)",
-   tip:"这回合还剩 3 点。出这张 2 点的「坚垒」——它带「嘲讽」，对手必须先打它，才能打你的英雄。"},
+   tip:"这回合还剩 4 点。出这张 2 点的「坚垒」——它带「嘲讽」，对手必须先打它，才能打你的英雄。"},
   {wait:"end", focus:"#btnEnd",
    tip:"嘲讽挡在前面，你的英雄就安全。再结束一次回合。"},
   {wait:"aiturn",
@@ -1193,6 +1455,8 @@ function setupTutorial(){
   me.deck = tutDeck("weixiu", 6);
   ai.hand = [tutCard("bopu", 1, 2, 2, null), tutCard("bopu", 1, 2, 2, null)];
   ai.deck = tutDeck("bopu", 6);
+  me.hero = heroById("yanxin");        // 教学固定「焰心」，演示技能打脸
+  ai.hero = heroById("shuangyu");
   me.ap = AP_CAP; ai.ap = AP_CAP;      // 教学局不答题，直接给满行动力，免得卡住引导步骤
   G.phase = "play";
   G.turn = 0;
@@ -1415,6 +1679,8 @@ window.__BC = {
   get TUT(){ return TUT; },
   startBattle: startBattle, tutWanted: tutWanted,
   KW: KW, EL_KW: EL_KW, HEROES: HEROES, ART_NUM: ART_NUM, FRAME_EL: FRAME_EL, EL_CN: EL_CN,
+  HERO_LIST: HERO_LIST, SKILL_TXT: SKILL_TXT, skillText: skillText, heroById: heroById,
+  useSkill: useSkill,
   derive: derive, buzzNum: buzzNum, esc: esc, artHtml: artHtml, findHero: findHero,
   toast: toast, cardHtml: cardHtml,
   get deck(){ return PLAYER_DECK; }

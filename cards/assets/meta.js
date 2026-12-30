@@ -67,6 +67,53 @@ function renderScope(){
   if(el) el.textContent = scopeText(quizScope());
 }
 
+/* ---------- 英雄（一人一技能，技能花行动力，每回合一次） ---------- */
+const HEROES_UI = B.HERO_LIST || [];
+const DEFAULT_HERO = HEROES_UI.length ? HEROES_UI[0].id : "yanxin";
+
+function heroInfo(id){
+  for(let i=0;i<HEROES_UI.length;i++) if(HEROES_UI[i].id === id) return HEROES_UI[i];
+  return HEROES_UI[0] || null;
+}
+function myHero(){ return heroInfo(S && S.hero ? S.hero : DEFAULT_HERO); }
+function heroSrc(h){ return h ? "../bjsc/art/" + h.art + ".webp" : ""; }
+
+function renderHeroChip(){
+  const h = myHero();
+  if(!h){ return; }
+  const img = $("shHeroImg");
+  if(img && img.dataset.art !== String(h.art)){
+    img.dataset.art = String(h.art);
+    img.src = heroSrc(h);
+  }
+  if($("shHeroName")) $("shHeroName").textContent = h.name;
+  if($("shHeroSkill")) $("shHeroSkill").textContent = h.skill.name + " " + h.skill.cost + " 点";
+}
+
+function renderHeroPicker(){
+  const cur = myHero();
+  $("shSheetBody").innerHTML =
+    '<p class="sh-note">每位英雄绑定一个元素亲和，并有一个独有技能。<b>技能花行动力、每回合限用一次</b>，所以答对得多就等于多放一次技能。技能目标自动挑，手机上不用再点第二次。</p>' +
+    '<div class="hero-grid">' + HEROES_UI.map(function(h){
+      return '<div class="hero-card el-' + h.el + (cur && cur.id === h.id ? ' on' : '') + '" data-hero="' + h.id + '">' +
+          '<div class="hc-face"><img src="' + heroSrc(h) + '" alt="" loading="lazy" onerror="this.remove()"><span class="hc-el">' + EL_CN[h.el] + '</span></div>' +
+          '<div class="hc-body">' +
+            '<div class="hc-name">' + h.name + '</div>' +
+            '<div class="hc-skill"><b>' + h.skill.name + '</b><i>' + h.skill.cost + ' 点</i></div>' +
+            '<div class="hc-tx">' + (B.SKILL_TXT ? B.SKILL_TXT[h.skill.type] : "") + '</div>' +
+          '</div>' +
+          (cur && cur.id === h.id ? '<span class="hc-badge">使用中</span>' : '') +
+        '</div>';
+    }).join("") + '</div>' +
+    '<p class="sh-note">选好就开始对战：首页的英雄条上能看到自己的技能，对局里点那个方形按钮就能放。</p>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-hero]"), function(el){
+    el.onclick = function(){
+      S.hero = el.dataset.hero; save();
+      renderHeroChip(); renderHeroPicker(); toast("已选择 " + heroInfo(S.hero).name);
+    };
+  });
+}
+
 /* ---------- 存档 ---------- */
 let S = null;
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -81,7 +128,7 @@ function starter(){
   ids.forEach(function(id){ coll[id] = HERO[id].star === 5 ? 1 : 2; });
   const st = { v:1, gold:NEWGIFT.gold, dust:NEWGIFT.dust, coll:coll,
                packs:{ normal:NEWGIFT.packs.normal, epic:NEWGIFT.packs.epic },
-               deck:[], games:0, wins:0, tutDone:0, gift:1 };
+               deck:[], games:0, wins:0, tutDone:0, gift:1, hero:DEFAULT_HERO };
   const keep = S; S = st; st.deck = autoFill(); S = keep;
   return st;
 }
@@ -94,6 +141,7 @@ function load(){
   raw.dust = Math.max(0, raw.dust|0);
   raw.packs = raw.packs || { normal:0, epic:0 };
   raw.deck = (raw.deck || []).filter(function(id){ return HERO[id] && (raw.coll[id]|0) > 0; });
+  if(!raw.hero || !HEROES_UI.some(function(h){ return h.id === raw.hero; })) raw.hero = DEFAULT_HERO;
   if(!raw.deck.length) raw.deck = autoFillFor(raw);
   return raw;
 }
@@ -199,6 +247,7 @@ function renderHome(){
   $("shPlay").classList.toggle("warn", !!bad);
   $("shProg").textContent = "胜 " + (S.wins|0) + " 场 · 对局 " + (S.games|0) + " 场 · 收藏 " + ownedTotal() + "/" + CARDS.length;
   renderScope();
+  renderHeroChip();
   renderFan();
 }
 
@@ -218,7 +267,7 @@ function renderFan(){
 }
 
 /* ---------- 面板 ---------- */
-const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法", quiz:"出题范围" };
+const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法", quiz:"出题范围", hero:"选择英雄" };
 let sheetKind = null;
 
 function openSheet(kind){
@@ -228,7 +277,7 @@ function openSheet(kind){
   $("shSheetFoot").innerHTML = "";
   $("shSheet").classList.remove("hide");
   $("shSheetBody").scrollTop = 0;
-  ({ pack:renderPack, shop:renderShop, coll:renderColl, deck:renderDeck, play:renderPlay, quiz:renderQuiz })[kind]();
+  ({ pack:renderPack, shop:renderShop, coll:renderColl, deck:renderDeck, play:renderPlay, quiz:renderQuiz, hero:renderHeroPicker })[kind]();
 }
 function closeSheet(){ $("shSheet").classList.add("hide"); sheetKind = null; }
 
@@ -516,6 +565,7 @@ function renderPlay(){
   $("shSheetBody").innerHTML =
     '<p class="sh-lead"><b>只有一条资源：行动力（闪电）</b>。双方 40 点生命，把对手打完就赢。</p>' +
     '<p class="sh-lead">每回合开始先答 2 道题：<b>基础 3 点 + 答对每题 1 点，本回合最多 5 点</b>。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新给。答题范围在首页「出题范围」里自选。</p>' +
+    '<p class="sh-lead"><b>英雄技能</b>：每位英雄有一个独有技能，<b>花 1~3 点行动力、每回合限用一次</b>，和出牌抢同一个池子。技能目标自动挑（打攻击最高的、给最左边的随从加等），不用二次点选。首页可以换英雄，对局里点英雄条上的方形按钮就能放。</p>' +
     '<p class="sh-lead">随从入场当回合不能攻击（冲锋除外），下回合可以攻击敌方随从或直接打脸；对手有嘲讽随从时必须先解掉。</p>' +
     '<div class="sh-tb">' +
       EL_ORDER.map(function(el){
@@ -530,7 +580,7 @@ function renderPlay(){
     '</div>';
   $("playTut").onclick = function(){
     S.tutDone = 0; save();
-    hide(); B.startBattle(S.deck.map(function(id){ return HERO[id]; }), true);
+    hide(); B.startBattle(S.deck.map(function(id){ return HERO[id]; }), true, myHero() ? myHero().id : DEFAULT_HERO);
   };
   $("playReset").onclick = function(){
     if(!confirm("重置会清空金币、卡包和收藏，确定吗？")) return;
@@ -586,7 +636,7 @@ function startBattle(){
   const tut = !S.tutDone && !skipTut;
   if(tut){ S.tutDone = 1; save(); }
   hide();
-  B.startBattle(list, tut);
+  B.startBattle(list, tut, myHero() ? myHero().id : DEFAULT_HERO);
 }
 
 /* 打完结算：给金币，把奖励写进结算弹窗 */
@@ -632,6 +682,8 @@ function wire(){
   $("shPlay").onclick = startBattle;
   const scopeBtn = $("shScope");
   if(scopeBtn) scopeBtn.onclick = function(){ openSheet("quiz"); };
+  const heroBtn = $("shHero");
+  if(heroBtn) heroBtn.onclick = function(){ openSheet("hero"); };
   Array.prototype.forEach.call(document.querySelectorAll(".sh-entry"), function(el){
     el.onclick = function(){ openSheet(el.dataset.go); };
   });
@@ -668,6 +720,7 @@ window.__SHELL = {
     if(pack) S.packs[pack] = (S.packs[pack]|0) + 1;
     save(); renderHome();
   },
-  reset: function(){ try{ localStorage.removeItem(KEY); }catch(e){} S = starter(); save(); show(); }
+  reset: function(){ try{ localStorage.removeItem(KEY); }catch(e){} S = starter(); save(); show(); },
+  hero: myHero, setHero: function(id){ S.hero = id; save(); renderHome(); }
 };
 })();
