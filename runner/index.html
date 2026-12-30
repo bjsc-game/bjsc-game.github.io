@@ -1300,32 +1300,52 @@ function drawCone(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 悬空横杆：高位滑铲钻过 */
+/* 悬空横杆：高位滑铲钻过（侧视立体横梁） */
 function drawRailBar(x, gy, ph, s, wid){
   var halfW = wid * 0.78;
-  var barH = Math.max(8, 14 * s);
+  var postW = Math.max(6, 9 * s);
+  var barH = Math.max(16, 20 * s);
   var barY = gy - ph * 0.80;
+  var beamL = x - halfW - postW * 0.3, beamR = x + halfW + postW * 0.3, beamW = beamR - beamL;
   ctx.save();
-  // 两短柱（纯侧视：细立柱落地）
-  ctx.fillStyle = '#D9D2C2';
-  ctx.fillRect(x - halfW, barY, Math.max(4, 6 * s), gy - barY);
-  ctx.fillRect(x + halfW - Math.max(4, 6 * s), barY, Math.max(4, 6 * s), gy - barY);
-  // 落地小脚
-  ctx.fillStyle = '#B9B2A1';
-  var ftW = Math.max(8, 13 * s);
-  ctx.fillRect(x - halfW - ftW * 0.3, gy - 3 * s, ftW, 3 * s);
-  ctx.fillRect(x + halfW - Math.max(4, 6 * s) - ftW * 0.7, gy - 3 * s, ftW, 3 * s);
-  // 横杆（黄黑警示）
-  ctx.fillStyle = '#F2C94C';
-  ctx.fillRect(x - halfW, barY, halfW * 2, barH);
-  ctx.strokeStyle = '#9C7A1E'; ctx.lineWidth = Math.max(1.2, 2 * s);
-  ctx.strokeRect(x - halfW, barY, halfW * 2, barH);
-  // 黑斜纹
-  ctx.strokeStyle = 'rgba(60,50,20,.55)'; ctx.lineWidth = Math.max(2, 3 * s);
-  for (var si = -1; si < 4; si++){
-    var sx0 = x - halfW + si * halfW * 0.5;
-    ctx.beginPath(); ctx.moveTo(sx0, barY + barH); ctx.lineTo(sx0 + halfW * 0.24, barY); ctx.stroke();
+  // 立柱：带左右明暗的圆柱感 + 落地基座
+  function post(px){
+    var g = ctx.createLinearGradient(px, 0, px + postW, 0);
+    g.addColorStop(0, '#B7B0A1');
+    g.addColorStop(0.35, '#EDE8DB');
+    g.addColorStop(1, '#948D7E');
+    ctx.fillStyle = g;
+    ctx.fillRect(px, barY, postW, gy - barY);
+    ctx.fillStyle = '#8F8878';
+    var ftW = Math.max(12, 18 * s);
+    roundRect(px - (ftW - postW) / 2, gy - 4 * s, ftW, 4 * s, 1.5 * s); ctx.fill();
   }
+  post(x - halfW);
+  post(x + halfW - postW);
+  // 横梁本体（竖向渐变出厚度）
+  var bg = ctx.createLinearGradient(0, barY, 0, barY + barH);
+  bg.addColorStop(0, '#F6D76B');
+  bg.addColorStop(0.5, '#F2C94C');
+  bg.addColorStop(1, '#D9A93A');
+  ctx.fillStyle = bg;
+  roundRect(beamL, barY, beamW, barH, 3 * s); ctx.fill();
+  // 斜纹裁剪进梁内
+  ctx.save();
+  roundRect(beamL, barY, beamW, barH, 3 * s); ctx.clip();
+  ctx.strokeStyle = 'rgba(70,55,18,.5)';
+  ctx.lineWidth = Math.max(3, 4.5 * s);
+  for (var si = -1; si < 6; si++){
+    var sx0 = x - halfW + si * halfW * 0.45;
+    ctx.beginPath(); ctx.moveTo(sx0, barY + barH + 2 * s); ctx.lineTo(sx0 + halfW * 0.22, barY - 2 * s); ctx.stroke();
+  }
+  // 顶部高光 / 底部暗边，强化厚度
+  ctx.fillStyle = 'rgba(255,255,255,.45)';
+  ctx.fillRect(beamL, barY, beamW, barH * 0.28);
+  ctx.fillStyle = 'rgba(120,80,20,.35)';
+  ctx.fillRect(beamL, barY + barH - barH * 0.22, beamW, barH * 0.22);
+  ctx.restore();
+  ctx.strokeStyle = '#8A6B1C'; ctx.lineWidth = Math.max(1.4, 2.2 * s);
+  roundRect(beamL, barY, beamW, barH, 3 * s); ctx.stroke();
   ctx.restore();
 }
 
