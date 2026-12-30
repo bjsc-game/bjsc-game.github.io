@@ -218,7 +218,8 @@ function attack(att, targetSide, target){
     tgtSide: targetSide, tgtUid: target ? target.uid : null, tgtRect: tgtRect,
     heroBar: target ? null : heroBarId, heroRect: heroRect,
     dmgT: dmgToTarget, dmgS: dmgToAtt,
-    color: target ? (EL_RGB[target.el] || "210,210,210") : (targetSide === 1 ? "208,80,80" : "47,127,209")
+    /* 特效配色跟着“出手者的元素”走：火焰砍出来就是红的，冰霜砍出来是蓝的 */
+    color: EL_RGB[att.el] || (target ? (EL_RGB[target.el] || "210,210,210") : (targetSide === 1 ? "208,80,80" : "47,127,209"))
   });
   tutFire(target ? "trade" : "face");
   return true;
@@ -483,8 +484,33 @@ const FX = (function(){
       add("fx-spark", "--c:" + rgb + ";--dx:" + (Math.cos(a) * dist).toFixed(1) + "px;--dy:" + (Math.sin(a) * dist).toFixed(1) + "px", cx, cy, 680);
     }
   }
-  function dmg(text, cx, cy, small){
-    const d = add("fx-dmg" + (small ? " sm" : ""), "", cx, cy, 900);
+  /* 冲刺尾迹：从出手卡中心沿路径朝目标拖出一道元素光带 */
+  function trail(cx, cy, ang, len, rgb){
+    const d = add("fx-trail", "--c:" + rgb + ";--ang:" + (ang * 180 / Math.PI).toFixed(1) + "deg", cx, cy, 520);
+    d.style.width = Math.round(Math.max(64, len)) + "px";
+    d.style.marginTop = "-5px";
+  }
+  /* 阵亡碎裂：白光炸开后化作一堆元素碎屑落地 */
+  function crumble(rect, rgb){
+    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    add("fx-burst", "--c:" + rgb, cx, cy, 640);
+    add("fx-ring", "--c:" + rgb, cx, cy, 700);
+    for(let i = 0; i < 14; i++){
+      const a = Math.random() * Math.PI * 2, dist = 16 + Math.random() * 42;
+      const side = 5 + Math.random() * 5;
+      const d = add("fx-ash", "--c:" + rgb +
+        ";--dx:" + (Math.cos(a) * dist).toFixed(1) + "px" +
+        ";--dy:" + (Math.sin(a) * dist + 22).toFixed(1) + "px" +
+        ";--rot:" + (Math.random() * 320 - 160).toFixed(0) + "deg",
+        cx + (Math.random() - .5) * rect.width * .8, cy + (Math.random() - .5) * rect.height * .7, 1000);
+      d.style.width = side.toFixed(1) + "px";
+      d.style.height = side.toFixed(1) + "px";
+    }
+  }
+  function dmg(text, cx, cy, small, rgb, big){
+    cx = Math.max(28, Math.min(cx, window.innerWidth - 28));
+    cy = Math.max(24, Math.min(cy, window.innerHeight - 24));
+    const d = add("fx-dmg" + (small ? " sm" : "") + (big ? " big" : ""), "--c:" + (rgb || "208,80,80"), cx, cy, small ? 820 : 1020);
     d.textContent = text;
   }
   function play(ev){
@@ -501,22 +527,35 @@ const FX = (function(){
         if(fr.width) tc = { x: fr.left + fr.width / 2, y: fr.top + fr.height / 2 };
       }
     }
-    // 出手：把现存的攻击者卡片朝目标方向弹一下
+    // 出手：先回拉蓄力再冲刺，沿路径拖尾，命中处爆开
     const srcEl = ev.srcUid ? find(ev.srcSide, ev.srcUid) : null;
+    let hx = 0, hy = 0;
     if(srcEl && srcEl.style && ev.srcRect && tc){
       const sc = { x: ev.srcRect.left + ev.srcRect.width / 2, y: ev.srcRect.top + ev.srcRect.height / 2 };
       let dx = tc.x - sc.x, dy = tc.y - sc.y;
-      const len = Math.hypot(dx, dy) || 1, cap = Math.min(64, len * .55);
-      dx = dx / len * cap; dy = dy / len * cap;
-      srcEl.style.setProperty("--tx", dx.toFixed(1) + "px");
-      srcEl.style.setProperty("--ty", dy.toFixed(1) + "px");
+      const len = Math.hypot(dx, dy) || 1, cap = Math.min(46, len * .55);
+      hx = dx / len; hy = dy / len;
+      srcEl.style.setProperty("--tx", (hx * cap).toFixed(1) + "px");
+      srcEl.style.setProperty("--ty", (hy * cap).toFixed(1) + "px");
       srcEl.classList.add("va-lunge");
-      setTimeout(function(){ srcEl.classList.remove("va-lunge"); }, 440);
+      setTimeout(function(){ srcEl.classList.remove("va-lunge"); }, 520);
+      trail(sc.x, sc.y, Math.atan2(dy, dx), Math.min(len, 190) * .9, ev.color);
     }
-    // 被打的随从：抖动 + 白光
+    // 被打的随从：顺着攻击方向被撞退 + 白光，血球弹一下；如果它已经阵亡（DOM 已被移除）就碎成渣
     if(ev.tgtUid){
       const t = find(ev.tgtSide, ev.tgtUid);
-      if(t && t.classList){ t.classList.add("va-hit"); setTimeout(function(){ t.classList.remove("va-hit"); }, 420); }
+      if(t && t.classList){
+        t.style.setProperty("--hdx", (hx * 8).toFixed(1) + "px");
+        t.style.setProperty("--hdy", (hy * 8).toFixed(1) + "px");
+        t.style.setProperty("--hrot", (hx >= 0 ? 1.8 : -1.8).toFixed(1) + "deg");
+        t.classList.add("va-hit");
+        setTimeout(function(){
+          t.classList.remove("va-hit");
+          t.style.removeProperty("--hdx"); t.style.removeProperty("--hdy"); t.style.removeProperty("--hrot");
+        }, 480);
+      } else if(ev.tgtRect){
+        crumble(ev.tgtRect, ev.color);
+      }
     }
     if(ev.heroBar && ev.heroRect){
       const hr = ev.heroRect, col = ev.color;
@@ -545,9 +584,13 @@ const FX = (function(){
       if(ev.heroBar){
         /* 英雄伤害用条内浮字，避免固定定位被遮挡 */
       }else if(ev.dmgT){
-        dmg("-" + ev.dmgT.toFixed(0), tc.x, tc.y - 6, false);
+        /* 随从掉血：数字从血球边上弹出来，不再糊在卡面中央 */
+        let nx = tc.x, ny = tc.y - 6;
+        if(ev.tgtRect){ nx = ev.tgtRect.right - ev.tgtRect.width * .2; ny = ev.tgtRect.bottom - ev.tgtRect.height * .1; }
+        dmg("-" + ev.dmgT.toFixed(0), nx, ny, false, ev.color, ev.dmgT >= 5);
+        if(ev.dmgT >= 5){ const app = $("app"); if(app && app.classList){ app.classList.add("va-shake"); setTimeout(function(){ app.classList.remove("va-shake"); }, 340); } }
       }
-      if(ev.dmgS > 0 && ev.srcRect) dmg("-" + ev.dmgS.toFixed(0), ev.srcRect.left + ev.srcRect.width / 2, ev.srcRect.top + 10, true);
+      if(ev.dmgS > 0 && ev.srcRect) dmg("-" + ev.dmgS.toFixed(0), ev.srcRect.left + ev.srcRect.width / 2, ev.srcRect.top + 10, true, ev.color);
     }
   }
   return {

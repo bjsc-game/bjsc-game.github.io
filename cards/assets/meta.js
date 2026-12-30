@@ -140,12 +140,11 @@ function face(h, opt){
       '<div class="m-name">' + h.name + '</div>' +
       '<div class="cost">' + d.cost + '</div>' +
       '<div class="tags">' + (tag ? '<span class="kw">' + tag + '</span>' : '') + '</div>' +
-      '<div class="m-foot"><span>' + EL_CN[h.el] + '</span></div>' +
+      '<div class="m-foot"><span>' + EL_CN[h.el] + '</span>' + (opt.stars ? '<i class="m-stars">' + '★'.repeat(h.star) + '</i>' : '') + '</div>' +
       (frame ? '<img class="frame" src="assets/art/frame-' + frame + '.webp" alt="" aria-hidden="true" onerror="this.remove()">' : '') +
       '<div class="atk">' + d.atk + '</div>' +
       '<div class="hp">' + d.hp + '</div>' +
       (opt.badge ? '<span class="sh-badge">' + opt.badge + '</span>' : '') +
-      (opt.stars ? '<span class="sh-stars">' + "★".repeat(h.star) + '</span>' : '') +
     '</div>';
 }
 
