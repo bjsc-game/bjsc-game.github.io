@@ -721,9 +721,16 @@ function step(dt){
     o.z += raw_speed * d * 1.5;
     if (o.z > 1.12){ S.objs.splice(i, 1); continue; }
 
-    var lo = S.mode === 'land' ? 0.90 : 0.82, hi = S.mode === 'land' ? 1.06 : 1.02;
+    // 拾取物（金币/圆环）判定窗口更宽，障碍窗口更贴合脚下
+    var isPickup = o.type === 'coin' || o.type === 'ring';
+    var lo, hi;
+    if (isPickup){
+      lo = S.mode === 'land' ? 0.80 : 0.76; hi = 1.10;
+    } else {
+      lo = S.mode === 'land' ? 0.90 : 0.82; hi = S.mode === 'land' ? 1.06 : 1.02;
+    }
     if (!o.hit && o.z > lo && o.z < hi){
-      var sameLane = S.mode === 'land' ? true : Math.abs(o.lane - S.laneFx) < 0.55;
+      var sameLane = S.mode === 'land' ? true : Math.abs(o.lane - S.laneFx) < 0.50;
       if (o.type === 'coin'){
         if (sameLane){
           o.hit = true; S.coins++;
@@ -731,7 +738,7 @@ function step(dt){
           S.objs.splice(i, 1);
         }
       } else if (o.type === 'ring'){
-        if (sameLane && S.jump > 0.42){
+        if (sameLane && S.jump > 0.34){
           o.hit = true;
           S.objs.splice(i, 1);
           S.flash = 0.6;
@@ -838,6 +845,17 @@ function drawWorldSide(){
   for (var c = 0; c < 5; c++){
     var cx2 = W - (((c * W * 0.31) + S.dist * 1.7) % (W + 320)) + 160;
     cloud(cx2, H * (0.10 + (c % 3) * 0.07), 30 + (c % 3) * 12);
+  }
+
+  // 更远一层山（更浅、移动更慢）
+  ctx.fillStyle = '#C4E6B8';
+  var hillOff2 = (S.dist * 1.1) % (W * 0.8);
+  for (var hm2 = -1; hm2 < 4; hm2++){
+    var hx2 = hm2 * W * 0.8 - hillOff2;
+    ctx.beginPath();
+    ctx.moveTo(hx2, grassY);
+    ctx.quadraticCurveTo(hx2 + W * 0.22, grassY - H * 0.14, hx2 + W * 0.46, grassY);
+    ctx.closePath(); ctx.fill();
   }
 
   // 远处小山
@@ -1523,6 +1541,12 @@ function drawObj(o){
 
 function star(x, y, r, rot){
   ctx.save();
+  // 柔光光晕
+  var glow = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * 1.7);
+  glow.addColorStop(0, 'rgba(255,210,90,.35)');
+  glow.addColorStop(1, 'rgba(255,210,90,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x, y, r * 1.7, 0, 6.2832); ctx.fill();
   ctx.translate(x, y); ctx.rotate(rot);
   ctx.beginPath();
   for (var i = 0; i < 5; i++){
