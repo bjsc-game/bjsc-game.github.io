@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=13 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=14 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -51,13 +51,25 @@ body{
   user-select:none;-webkit-user-select:none;touch-action:none;
   overscroll-behavior:none;
 }
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
+/* 竖屏游戏框：手机上就是满屏；桌面上限宽 480 居中，两侧留背景，
+   否则 1280 宽会把 3 个工位摊开成 400px 间距、物品栏缩成小方块 */
+#cv{
+  position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);
+  width:min(100vw,480px);height:100%;display:block;z-index:0;
+  background:var(--night)
+}
+@media (min-width:520px){
+  #cv{box-shadow:0 0 0 1px rgba(123,106,153,.16), 0 26px 70px rgba(43,46,78,.18)}
+}
 
 /* 探针：读出安全区底部高度，canvas 布局按它留白 */
 #sb{position:fixed;left:0;bottom:0;width:1px;height:env(safe-area-inset-bottom);pointer-events:none;opacity:0}
 
 /* ===================== HUD ===================== */
-#hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+#hud{
+  position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);
+  width:min(100vw,480px);z-index:5;pointer-events:none
+}
 .hrow{display:flex;align-items:center;gap:7px;padding:calc(8px + env(safe-area-inset-top)) 12px 0}
 .pill{
   display:flex;align-items:center;gap:6px;
@@ -68,7 +80,8 @@ body{
 /* 一天进度：只在店内显示，细长一条，不抢楼层卡片的位置 */
 .dayrow{
   /* 固定贴在状态条下面：包租婆的提示条要让位，两条不能叠在一起 */
-  position:fixed;left:12px;right:12px;top:calc(46px + env(safe-area-inset-top));z-index:6;
+  position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100vw - 24px), 456px);
+  top:calc(46px + env(safe-area-inset-top));z-index:6;
   display:flex;align-items:center;gap:8px;
   background:var(--hudbg);border:1px solid var(--line);border-radius:12px;
   padding:5px 10px;font-size:11px;color:var(--ink2);font-weight:800;
@@ -98,7 +111,7 @@ body{
 #menuBtn:active{transform:translateY(1px)}
 
 #toast{
-  position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.92);
+  position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);
   padding:9px 18px;border-radius:14px;background:rgba(255,255,255,.96);border:1px solid var(--line);
   font-size:15px;font-weight:900;color:var(--ink);text-align:center;max-width:78vw;
   opacity:0;transition:opacity .16s,transform .16s;pointer-events:none;z-index:7;
@@ -109,7 +122,8 @@ body{
 
 /* 包租婆的提示条 */
 #npc{
-  position:fixed;left:12px;right:12px;top:calc(82px + env(safe-area-inset-top));
+  position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100vw - 24px), 456px);
+  top:calc(80px + env(safe-area-inset-top));max-height:58px;
   z-index:7;display:none;align-items:flex-start;gap:9px;
   background:linear-gradient(180deg,#FFFDFA,#FFF4E8);
   border:1px solid var(--line);border-left:4px solid var(--warm);
@@ -117,7 +131,11 @@ body{
 }
 #npc.on{display:flex}
 #npc .who{font-size:11.5px;font-weight:900;color:var(--warm);flex:0 0 auto;padding-top:1px}
-#npcTxt{flex:1;font-size:12.5px;line-height:1.55;color:var(--ink)}
+#npcTxt{
+  flex:1;font-size:12px;line-height:1.42;color:var(--ink);
+  /* 两行封顶：包租婆话一多就把店招压住，店里看着像坏的 */
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
+}
 #npc i{font-style:normal;color:var(--ink2);font-size:13px;padding:0 2px}
 
 /* ===================== 弹层通用 ===================== */
@@ -288,9 +306,12 @@ function readPalette(){
 }
 
 function resize(){
-  W = window.innerWidth; H = window.innerHeight;
+  /* 尺寸取 canvas 自己的 CSS 盒：桌面上它被限宽居中，逻辑尺寸要跟着缩，
+     否则绘制按 1280 摆、点击还在 1280 坐标里算，两边一起错 */
+  W = Math.round(CV.clientWidth) || window.innerWidth;
+  H = Math.round(CV.clientHeight) || window.innerHeight;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
   CV.width = Math.round(W * DPR); CV.height = Math.round(H * DPR);
-  CV.style.width = W + 'px'; CV.style.height = H + 'px';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 
@@ -970,8 +991,10 @@ function layout(){
 
   /* 顶部留一条提示带：包租婆的话住这儿，不压楼层也不挡工位 */
   GEO.tipTop = HUD_T + 2;
-  GEO.tipH = 54;
-  GEO.contentTop = GEO.tipTop + GEO.tipH + 2;
+  GEO.tipH = 58;
+  /* 提示条是 fixed 在 80px 处（天条下面）、最高 58：#npc 底边在 138，
+     所以内容必须从 140 起，否则店招永远被那条提示压掉半行 */
+  GEO.contentTop = Math.max(GEO.tipTop + GEO.tipH + 2, 140);
 
   var bar = barGeom();
   GEO.barY = bar.y; GEO.barH = bar.h;
@@ -1658,14 +1681,18 @@ function drawWallProps(top, wainY){
     ctx.fillRect(-12, -12, 24, 24); ctx.restore();
   } else if (k === 'chicken'){
     /* 炸鸡店：菜单板 + 一只鸡腿插画 + 两瓶饮料 */
-    /* 菜单板改成奶油底 + 深色字：整间店都亮了，再挂一块黑板会显脏 */
-    fillRR(W * 0.10, midY - h * 0.36, Math.min(W * 0.52, 200), Math.min(h * 0.72, 132), 12, '#FFFDF4');
-    strokeRR(W * 0.10, midY - h * 0.36, Math.min(W * 0.52, 200), Math.min(h * 0.72, 132), 12, PAL.brd, 2);
-    ctx.fillStyle = 'rgba(43,46,78,.35)';
-    for (var ln = 0; ln < 4; ln++)
-      ctx.fillRect(W * 0.10 + 14, midY - h * 0.30 + ln * 16, 60 - (ln % 2) * 16, 4);
+    /* 菜单板：右移让开物品栏，写字比画灰棍子像菜单（跟奶茶店同一套画法） */
+    var cbw = Math.min(W * 0.40, 152), cbh = Math.min(h * 0.60, 112);
+    var cbx = Math.max(86, W * 0.10 + 26), cby = midY - cbh / 2;
+    fillRR(cbx, cby, cbw, cbh, 12, '#FFFDF4');
+    strokeRR(cbx, cby, cbw, cbh, 12, PAL.brd, 2);
+    txt('菜单', cbx + 12, cby + 11, 10, PAL.amber, 900, 'left');
+    var CMENU = ['炸鸡 16', '可乐 28', '薯条 42'];
+    for (var ln = 0; ln < 3; ln++){
+      txt(CMENU[ln], cbx + 12, cby + 30 + ln * 22, 9.5, 'rgba(43,46,78,.62)', 800, 'left');
+    }
     /* 菜单板上的插图：一只鸡腿，别画圆——圆点加根棍就是棒棒糖 */
-    var dx = W * 0.10 + Math.min(W * 0.52, 200) - 34, dy = midY - 6;
+    var dx = cbx + cbw - 34, dy = cby + cbh * 0.55;
     ctx.save();
     ctx.translate(dx, dy); ctx.rotate(0.5);
     ctx.fillStyle = PAL.warm2;
@@ -2798,6 +2825,10 @@ function drawShop(){
    ========================================================================= */
 var PT = { down:false, x:0, y:0, x0:0, y0:0, moved:0, mode:null, t0:0, id:null };
 
+/* 视口坐标 → canvas 逻辑坐标：桌面上游戏框是居中的，不减这个偏移点哪儿都偏 */
+function lx(e){ var r = CV.getBoundingClientRect(); return e.clientX - r.left; }
+function ly(e){ var r = CV.getBoundingClientRect(); return e.clientY - r.top; }
+
 function hit(node, x, y){
   return node && x >= node.x && x <= node.x + node.w && y >= node.y && y <= node.y + node.h;
 }
@@ -2821,10 +2852,10 @@ function onDown(e){
   if (!e.isPrimary) return;
   PT.id = e.pointerId;
   PT.down = true; PT.t0 = performance.now();
-  PT.x = PT.x0 = e.clientX; PT.y = PT.y0 = e.clientY;
+  PT.x = PT.x0 = lx(e); PT.y = PT.y0 = ly(e);
   PT.moved = 0; PT.mode = null;
 
-  var x = e.clientX, y = e.clientY;
+  var x = lx(e), y = ly(e);
 
   /* 底部按钮最优先 */
   if (hit(BTN_MAIN, x, y)){ PT.mode = 'btnMain'; return; }
@@ -2880,7 +2911,7 @@ function onDown(e){
 
 function onMove(e){
   if (!PT.down || (PT.id !== null && e.pointerId !== PT.id)) return;
-  var x = e.clientX, y = e.clientY;
+  var x = lx(e), y = ly(e);
   var dx = x - PT.x, dy = y - PT.y;
   PT.moved += Math.abs(dx) + Math.abs(dy);
   PT.x = x; PT.y = y;
@@ -2936,7 +2967,7 @@ function onUp(e){
   if (!PT.down) return;
   if (PT.id !== null && e.pointerId !== PT.id) return;
   PT.down = false;
-  var x = e.clientX, y = e.clientY;
+  var x = lx(e), y = ly(e);
   var mode = PT.mode;
 
   if (mode === 'btnMain'){
