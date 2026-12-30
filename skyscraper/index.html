@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=7 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=8 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -275,6 +275,7 @@ function resize(){
 var BIZ = {
   hair: {
     key:'hair', name:'小剪理发', short:'理发', sw:'#FF8A65', sign:'#FF7E5F',
+    em:'💈',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
     items:[{k:'shampoo',n:'洗发水',p:10,ic:'bottle'},
            {k:'shear',  n:'剪发刀',p:20,ic:'tool'},
            {k:'dryer',  n:'吹风机',p:34,ic:'dryer'},
@@ -283,6 +284,7 @@ var BIZ = {
   },
   cake: {
     key:'cake', name:'甜心蛋糕', short:'蛋糕', sw:'#FFB3C7', sign:'#FF9BBB',
+    em:'🎂',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
     items:[{k:'egg',   n:'鸡蛋',p:10,ic:'egg'},
            {k:'flour', n:'面粉',p:22,ic:'bag'},
            {k:'cream', n:'奶油',p:36,ic:'cone'},
@@ -291,6 +293,7 @@ var BIZ = {
   },
   spa: {
     key:'spa', name:'慢活SPA', short:'SPA', sw:'#7FD8C6', sign:'#5FCFB8',
+    em:'💆',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
     items:[{k:'oil',    n:'精油',p:18,ic:'bottle'},
            {k:'towel',  n:'热毛巾',p:32,ic:'towel'},
            {k:'petal',  n:'花瓣',p:46,ic:'petal'},
@@ -299,6 +302,7 @@ var BIZ = {
   },
   yoga: {
     key:'yoga', name:'静心瑜伽', short:'瑜伽', sw:'#A6C8FF', sign:'#8FB6FF',
+    em:'🧘',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
     items:[{k:'mat',    n:'瑜伽垫',p:20,ic:'mat'},
            {k:'incense',n:'香薰',p:34,ic:'candle'},
            {k:'band',   n:'拉伸带',p:46,ic:'towel'},
@@ -307,6 +311,7 @@ var BIZ = {
   },
   study: {
     key:'study', name:'安静自习室', short:'自习', sw:'#BBA8FF', sign:'#A98CFF',
+    em:'📚',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
     items:[{k:'lamp', n:'小台灯',p:14,ic:'lamp'},
            {k:'note', n:'错题本',p:26,ic:'notes'},
            {k:'work', n:'练习册',p:40,ic:'book'},
@@ -315,6 +320,7 @@ var BIZ = {
   },
   stationery: {
     key:'stationery', name:'同学文具店', short:'文具', sw:'#FFE07A', sign:'#FFD24D',
+    em:'✏️',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
     items:[{k:'pencil', n:'铅笔',  p:8, ic:'pencil'},
            {k:'eraser', n:'橡皮',  p:18,ic:'eraser'},
            {k:'ruler',  n:'直尺',  p:32,ic:'ruler'},
@@ -323,6 +329,7 @@ var BIZ = {
   },
   chicken: {
     key:'chicken', name:'深夜炸鸡', short:'炸鸡', sw:'#FFB067', sign:'#FF9C4A',
+    em:'🍗',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
     items:[{k:'drum',  n:'鸡腿',  p:16,ic:'chicken'},
            {k:'cola',  n:'可乐',  p:28,ic:'cola'},
            {k:'fries', n:'薯条',  p:42,ic:'fries'},
@@ -331,6 +338,7 @@ var BIZ = {
   },
   milktea: {
     key:'milktea', name:'一颗奶盖茶', short:'奶茶', sw:'#FFC1D9', sign:'#FF9FC4',
+    em:'🧋',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
     items:[{k:'tea',    n:'奶茶',  p:12,ic:'cup'},
            {k:'pearl',  n:'珍珠',  p:24,ic:'boba'},
            {k:'pudding',n:'布丁',  p:36,ic:'pudding'},
@@ -339,6 +347,7 @@ var BIZ = {
   },
   flower: {
     key:'flower', name:'一朵花店', short:'花店', sw:'#C7F0A8', sign:'#A8E07E',
+    em:'💐',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
     items:[{k:'bouquet',n:'花束',  p:14,ic:'flower'},
            {k:'wrap',   n:'包装纸',p:26,ic:'wrap'},
            {k:'card',   n:'贺卡',  p:38,ic:'card'},
@@ -347,6 +356,7 @@ var BIZ = {
   },
   pet: {
     key:'pet', name:'毛球宠物店', short:'宠物', sw:'#FFD79B', sign:'#FFC46B',
+    em:'🐾',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
     items:[{k:'brush', n:'毛刷',   p:16,ic:'brush'},
            {k:'bath',  n:'洗澡泡泡',p:28,ic:'bubble'},
            {k:'nail',  n:'指甲剪',  p:42,ic:'claw'},
@@ -585,6 +595,12 @@ function txt(s, x, y, size, color, weight, align, baseline){
   ctx.textBaseline = baseline || 'middle';
   ctx.fillText(s, x, y);
 }
+/* emoji 当店图标：比三个同色泡泡好认，不用给十种店各画一张图 */
+function emoji(ch, x, y, size){
+  ctx.font = (size || 20) + 'px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(ch, x, y);
+}
 function shadowOn(blur, off, color){
   ctx.shadowBlur = blur; ctx.shadowOffsetY = off; ctx.shadowColor = color;
 }
@@ -819,19 +835,11 @@ function drawFloorRow(i, top, mx, bw){
     ctx.beginPath(); ctx.arc(x + 23, y + 20, 3.6, 0, 6.283); ctx.fillStyle = st.c; ctx.fill();
     txt(st.t, x + 31, y + 20.5, 10.5, st.c, 900);
 
-    /* 橱窗：三个泡泡挂在里面，代替夜里的暖灯窗 */
+    /* 橱窗：一格店图标（emoji）+ 底部一点业态色，十种店一眼分得清 */
     var wh = Math.max(26, fh - 48), wy = y + 36, ww = 50;
-    fillRR(x + 14, wy, ww, wh, 12, 'rgba(255,255,255,.88)');
+    fillRR(x + 14, wy, ww, wh, 12, 'rgba(255,255,255,.94)');
     strokeRR(x + 14, wy, ww, wh, 12, biz.sw, 1.6);
-    var bub = [[x + 27, wy + wh * 0.30, 6.5], [x + 44, wy + wh * 0.52, 8], [x + 33, wy + wh * 0.74, 5]];
-    for (var bi = 0; bi < bub.length; bi++){
-      ctx.globalAlpha = 0.85;
-      ctx.beginPath(); ctx.arc(bub[bi][0], bub[bi][1], bub[bi][2], 0, 6.283);
-      ctx.fillStyle = biz.sw; ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = 'rgba(255,255,255,.85)';
-      ctx.beginPath(); ctx.arc(bub[bi][0] - bub[bi][2] * 0.3, bub[bi][1] - bub[bi][2] * 0.34, bub[bi][2] * 0.3, 0, 6.283); ctx.fill();
-    }
+    emoji(biz.em, x + 14 + ww / 2, wy + wh / 2, Math.min(wh * 0.52, 22));
 
     /* 进店箭头 */
     var ax = x + 76, ay = y + fh / 2 + 4;
@@ -1651,10 +1659,12 @@ function drawShopHead(){
   var name = biz.name;
   ctx.font = '900 14px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
   var tw = ctx.measureText(name).width;
-  var sw = tw + 26, sh = 28;
+  /* 左边留一格给 emoji 图标：店名一样长的时候，靠图标分辨是哪家店 */
+  var sw = tw + 48, sh = 28;
   fillRR(10, y, sw, sh, 9, biz.sign);
   strokeRR(10, y, sw, sh, 9, PAL.brd, 2);
-  txt(name, 10 + sw / 2, y + sh / 2 + 1, 14, PAL.deep, 900, 'center');
+  emoji(biz.em, 10 + 17, y + sh / 2, 15);
+  txt(name, 10 + 26 + tw / 2, y + sh / 2 + 1, 14, PAL.deep, 900, 'center');
 
   var tx = 10 + sw + 8;
   txt(String(SHOP.i + 1) + 'F', tx, y + 10, 10, PAL.deep, 900, 'left');
@@ -2908,7 +2918,7 @@ function openRentSheet(i){
     if (open && !firstOk) firstOk = b;
     bizBtns += '<button class="biz" data-biz="' + b + '"' + (open ? '' : ' disabled') + '>' +
       '<span class="sw" style="background:' + biz.sw + '"></span>' +
-      '<b>' + biz.short + '</b><span>' + biz.items[0].n + ' · ' + biz.items[3].n + '</span>' +
+      '<b>' + biz.em + ' ' + biz.short + '</b><span>' + biz.items[0].n + ' · ' + biz.items[3].n + '</span>' +
       (open ? '' : '<em>Lv.' + BIZ_LV[b] + '</em>') +
       '</button>';
   });
@@ -3019,7 +3029,7 @@ function openAgentInfo(i){
   var rate = (AGENT_RATE * starMul(starOf(f))).toFixed(2);
   var html = '<h2>' + (i + 1) + 'F · 代理经营中</h2>' +
     '<div class="sub">这层在下三层，店长自动招呼客人 · 想亲手做得往上开新店，最上 3 间永远手动</div>' +
-    '<div class="rowline"><span>业态</span><b>' + biz.name + '</b></div>' +
+    '<div class="rowline"><span>业态</span><b>' + biz.em + ' ' + biz.name + '</b></div>' +
     '<div class="rowline"><span>答题范围</span><b>' + (f.grade || '') + ' · ' + (f.sub || '综合') + '</b></div>' +
     '<div class="rowline"><span>自动收益</span><b>+' + rate + 'G/s</b></div>' +
     '<div class="rowline"><span>星级</span><b>' + starText(starOf(f)) + ' · Lv.' + f.lv + '</b></div>' +
