@@ -447,3 +447,39 @@ body::after{
   .minion.ready,.minion.targetable{animation:none}
   .modal-mask.show,.modal{animation:none}
 }
+
+/* ---------- 新手教学 ---------- */
+.tut-ui{display:none;position:fixed;inset:0;z-index:40;pointer-events:none}
+.tut-ui.show{display:block}
+.tut-tip{
+  position:fixed;left:50%;transform:translateX(-50%);width:min(92vw,470px);pointer-events:auto;
+  background:rgba(255,255,255,.97);border:1px solid rgba(219,231,242,.95);border-radius:16px;
+  box-shadow:0 20px 44px -20px rgba(16,44,74,.55),var(--inset);padding:11px 13px 12px;z-index:41;
+  animation:tutIn .22s ease-out;
+}
+.tut-tip.pos-top{top:66px}
+.tut-tip.pos-bottom{bottom:calc(12px + env(safe-area-inset-bottom))}
+.tut-tip.pos-mid{top:50%;transform:translate(-50%,-50%)}
+@keyframes tutIn{0%{opacity:0;transform:translateX(-50%) translateY(6px)}100%{opacity:1}}
+.tut-tip.pos-mid{animation:tutInMid .22s ease-out}
+@keyframes tutInMid{0%{opacity:0;transform:translate(-50%,-48%)}100%{opacity:1;transform:translate(-50%,-50%)}}
+.tut-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.tut-no{font-size:11px;font-weight:800;letter-spacing:.6px;color:#7d93a8;background:#eef5fc;border-radius:999px;padding:3px 9px}
+.tut-skip{border:0;background:transparent;color:#8ba1b6;font-size:12px;font-weight:700;cursor:pointer;padding:3px 4px;text-decoration:underline}
+.tut-text{font-size:14px;line-height:1.55;color:#22384c;margin:0 1px 9px}
+.tut-tip .btn{display:block;width:100%;border:none;border-radius:13px;padding:11px 12px;font-size:14px;font-weight:800;
+  background:linear-gradient(180deg,#63b0ec,#2f7fd1 70%,#276fba);color:#fff;cursor:pointer;
+  box-shadow:0 10px 20px -10px rgba(47,127,209,.95),inset 0 1px 0 rgba(255,255,255,.4);transition:transform .12s,filter .12s}
+.tut-tip .btn:hover{transform:translateY(-1px);filter:brightness(1.04)}
+.tut-shade{display:none;position:absolute;inset:0;z-index:30;background:rgba(6,20,34,.5);pointer-events:none}
+.tut-shade.show{display:block}
+.tut-focus{position:relative!important;z-index:31!important;outline:2.5px solid #f2b544;outline-offset:2px;
+  border-radius:14px;animation:tutGlow 1.5s ease-in-out infinite}
+@keyframes tutGlow{0%,100%{outline-color:#f2b544}50%{outline-color:#ffe0a3}}
+@media (max-width:520px){
+  .tut-tip{width:94vw;padding:10px 11px 11px}
+  .tut-text{font-size:13px;line-height:1.5}
+}
+@media (prefers-reduced-motion:reduce){
+  .tut-tip,.tut-focus{animation:none}
+}
