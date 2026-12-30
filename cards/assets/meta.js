@@ -15,6 +15,7 @@ CARDS.forEach(function(h){ HERO[h.id] = h; });
    走 WebAudio 解码播放，和画面同一条时间线；素材在 assets/pack/snd/。 */
 const PK_SND = (function(){
   const FILE = { rip:"rip", swoosh:"swoosh", R:"burst-r", SR:"burst-sr", SSR:"burst-ssr", UR:"burst-ur" };
+  const SND_V = 30;                       /* 换素材时和 index.html 的 ?v= 一起递增，绕过 CDN 缓存 */
   let ctx = null, out = null, buf = {}, loading = false, rec = null, chunks = [];
   function ac(){
     if(ctx) return ctx;
@@ -30,7 +31,7 @@ const PK_SND = (function(){
     const c = ac(); if(!c || loading) return;
     loading = true;
     Object.keys(FILE).forEach(function(k){
-      fetch("assets/pack/snd/" + FILE[k] + ".mp3").then(function(r){
+      fetch("assets/pack/snd/" + FILE[k] + ".mp3?v=" + SND_V).then(function(r){
         if(!r.ok) throw new Error("404 " + FILE[k]);
         return r.arrayBuffer();
       }).then(function(ab){
