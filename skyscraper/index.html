@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=9 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=10 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2216,7 +2216,11 @@ function drawGuest(g, x, y, sc, opts){
     var mw = 24 * k, mx = x - mw / 2, my = hy - hr - 6 * k;
     fillRR(mx, my, mw, 3.4 * k, 2 * k, 'rgba(0,0,0,.45)');
     var mc = g.mood > 70 ? PAL.jade : g.mood > 35 ? PAL.warm : PAL.red;
+    /* 心情见底时条子闪一下：不闪的话玩家根本注意不到客人要跑 */
+    ctx.save();
+    if (g.mood <= 35) ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(SHOP.t * 5 + g.x));
     fillRR(mx, my, Math.max(0.5, mw * (g.mood / 100)), 3.4 * k, 2 * k, mc);
+    ctx.restore();
   }
 
   /* 服务进度：头顶细条 + 身边圆弧 */
@@ -2246,10 +2250,12 @@ function drawNeedBubble(g){
   if (g.st !== 'sit') return;
   /* 正在往他身上拖东西时，气泡让位给高亮圈 */
   if (SHOP.drag && SHOP.drag.kind === 'item' && SHOP.drag.g === g) return;
-  var bx = g.x + 26, by = g.y - 66, s = 15;
-  fillRR(bx - s, by - s, s * 2, s * 2, 7, PAL.paper);
+  /* 气泡随呼吸轻浮，缩小到 13 是为了不压住客人的脸；描边用业态色，一眼知道是哪家店的需求 */
+  var s = 13, bx = g.x + 24, by = g.y - 62 + Math.sin(SHOP.t * 2.4 + g.x) * 1.2;
+  fillRR(bx - s, by - s, s * 2, s * 2, 6, PAL.paper);
+  strokeRR(bx - s, by - s, s * 2, s * 2, 6, SHOP.biz.sw, 1.2);
   ctx.fillStyle = PAL.paper;
-  ctx.beginPath(); ctx.moveTo(bx - s + 4, by + s - 1); ctx.lineTo(bx - s + 12, by + s - 1); ctx.lineTo(bx - s + 4, by + s + 7); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(bx - s + 4, by + s - 1); ctx.lineTo(bx - s + 11, by + s - 1); ctx.lineTo(bx - s + 4, by + s + 6); ctx.closePath(); ctx.fill();
   var it = SHOP.biz.items[g.need];
   icon(it.ic, bx, by - 1, s * 0.62, mixDark(BIZ[SHOP.f.biz].sw, 0.52));
 }
@@ -2357,15 +2363,21 @@ function drawItemBar(){
 
     /* 需要的那格：底部一条绿光来回滚（抄原版的提示音效果） */
     if (need){
+      /* 来回扫的光放在格子顶上：原来压在底部会把价格糊掉 */
       ctx.save();
       ctx.beginPath(); rr(x + 3, y + 3, w - 6, h - 6, 9); ctx.clip();
       var ph = (SHOP.t * 0.8) % 1;
       ctx.globalAlpha = 0.55;
-      fillRR(x + 3 + (w - 6) * ph - 12, y + h - 20, 24, 14, 7, PAL.jade);
+      fillRR(x + 3 + (w - 6) * ph - 10, y + 5, 20, 4, 2, PAL.jade);
       ctx.restore();
     }
 
-    icon(it.ic, x + w / 2, y + 21, 14, mixDark(biz.sw, 0.58));
+    /* emoji 底下垫一块业态色淡圆角，图标就不会像"贴"在格子上 */
+    ctx.save();
+    ctx.globalAlpha = 0.20;
+    fillRR(x + w / 2 - 14, y + 21 - 14, 28, 28, 10, biz.sw);
+    ctx.restore();
+    icon(it.ic, x + w / 2, y + 21, 12.6, mixDark(biz.sw, 0.58));
     txt(it.n, x + w / 2, y + 42, 8.2, PAL.deep, 900, 'center');
     if (own > 0){
       txt('×' + own, x + w / 2, y + 55, 9.5, PAL.jade2, 900, 'center');
