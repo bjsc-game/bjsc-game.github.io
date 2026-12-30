@@ -507,6 +507,43 @@ var ENG3D = (function(){
     }
   }
 
+
+  /* 环境材质：ambientCG 的 PBR 漫反射图直接盖进图集格子，替代程序画的墙/地/木/铁。
+     只盖漫反射，法线由 buildNormalMap 从亮度现推——省一张贴图，砖缝木纹自己就长出来了。 */
+  var ENVSET = [
+    ['plaster', 'assets/mat/PaintedPlaster016_2k/PaintedPlaster016_2k_color.jpg', 2, [120, 122, 116, 0.55]],
+    ['floor',   'assets/mat/wood_cabinet_worn_long_1k/wood_cabinet_worn_long_1k_color.jpg', 3, [104, 92, 80, 0.50]],
+    ['wood',    'assets/mat/wood_peeling_paint_weathered_1k/wood_peeling_paint_weathered_1k_color.jpg', 2, [110, 100, 88, 0.46]],
+    ['metal',   'assets/mat/rusty_metal_04_1k/rusty_metal_04_1k_color.jpg', 2, [96, 92, 86, 0.50]],
+    ['iron',    'assets/mat/rusty_metal_04_1k/rusty_metal_04_1k_color.jpg', 2, [84, 82, 78, 0.54]]
+  ];
+  function loadEnvTextures(){
+    for(var i = 0; i < ENVSET.length; i++){
+      (function(name, url, tile, mute){
+        var img = new Image();
+        img.onload = function(){
+          try{
+            var cell = CELLS[name];
+            /* 半透明盖色压不暗，直接对图做 multiply 压黑：新木地板要先变旧 */
+            var k = mute ? mute[3] : 0.45;
+            var dk = 255 * (1 - Math.min(0.92, k));
+            var c2 = document.createElement('canvas');
+            c2.width = img.width; c2.height = img.height;
+            var g2 = c2.getContext('2d');
+            g2.drawImage(img, 0, 0);
+            g2.globalCompositeOperation = 'multiply';
+            g2.fillStyle = 'rgb(' + (mute ? mute[0] : dk) + ',' + (mute ? mute[1] : dk) + ',' + (mute ? mute[2] : dk) + ')';
+            g2.fillRect(0, 0, c2.width, c2.height);
+            g2.globalCompositeOperation = 'source-over';
+            paintCell(cell, c2, tile);
+          }catch(e){}
+        };
+        img.onerror = function(){};
+        img.src = url + '?v=' + (window.ENV_V || 1);
+      })(ENVSET[i][0], ENVSET[i][1], ENVSET[i][2], ENVSET[i][3]);
+    }
+  }
+
   /* ---------------- 网格构造器 ---------------- */
   function Mesh(){ this.v = []; this.i = []; this.n = 0; this.texId = null; }
   Mesh.prototype.vert = function(x, y, z, nx, ny, nz, u, v, r, g, b, glow){
@@ -696,6 +733,7 @@ var ENG3D = (function(){
     var n = bones.length, M = new Float32Array(n * 12), loc = [], dirs = pose.bdir || null;
     for(var b = 0; b < n; b++){
       var a = pose.ang[b] || [0, 0, 0];
+      if(a.length === 9){ loc[b] = a; continue; }   /* 直接给矩阵，跳过欧拉 */
       var rx = a[0] || 0, ry = a[1] || 0, rz = a[2] || 0;
       var cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
       var m0 = cy * cz + sy * sx * sz, m1 = -cy * sz + sy * sx * cz, m2 = sy * cx;
@@ -1297,6 +1335,7 @@ var ENG3D = (function(){
       gl.clearColor(0.012, 0.018, 0.026, 1);
       ok = true;
       loadCharTextures();
+      loadEnvTextures();
     }catch(e){
       ok = false;
       if(window.console) console.warn('[ENG3D] init failed', e);
