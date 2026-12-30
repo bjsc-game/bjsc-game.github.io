@@ -2143,6 +2143,32 @@ const SFX = (function(){
     win:   function(){ [523, 659, 784, 1047].forEach(function(f, i){ setTimeout(function(){ tone(f, .22, "triangle", .08); }, i * 105); }); },
     lose:  function(){ [392, 311, 233].forEach(function(f, i){ setTimeout(function(){ tone(f, .30, "sine", .08); }, i * 150); }); }
   };
+  /* 录屏用：把对局音效总线接到 MediaRecorder，供线上抓真实音轨（不影响正常播放） */
+  let rd = null, rchunks = [];
+  function recStart(){
+    const c = ac(); if(!c || rd) return false;
+    const dest = c.createMediaStreamDestination();
+    bus.connect(dest);
+    rchunks = [];
+    rd = new MediaRecorder(dest.stream, { mimeType: "audio/webm" });
+    rd.ondataavailable = function(e){ if(e.data && e.data.size) rchunks.push(e.data); };
+    rd._dest = dest;
+    rd.start(200);
+    return true;
+  }
+  function recStop(){
+    return new Promise(function(res){
+      if(!rd){ res(""); return; }
+      const r = rd; rd = null;
+      r.onstop = function(){
+        try{ bus.disconnect(r._dest); }catch(e){}
+        const fr = new FileReader();
+        fr.onload = function(){ res(String(fr.result).split(",")[1] || ""); };
+        fr.readAsDataURL(new Blob(rchunks, { type: "audio/webm" }));
+      };
+      try{ r.stop(); }catch(e){ res(""); }
+    });
+  }
   function play(name){ if(!on) return; try{ unlock(); (bank[name] || function(){})(); }catch(e){} }
   function toggle(){
     on = !on;
@@ -2150,7 +2176,7 @@ const SFX = (function(){
     if(on) play("pick");
     return on;
   }
-  return { play: play, unlock: unlock, toggle: toggle, isOn: function(){ return on; }, vib: vib };
+  return { play: play, unlock: unlock, toggle: toggle, isOn: function(){ return on; }, vib: vib, recStart: recStart, recStop: recStop };
 })();
 
 /* 数字滚动：行动力 / 血量变动时不要“跳变” */
