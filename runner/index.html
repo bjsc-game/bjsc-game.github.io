@@ -797,22 +797,34 @@ function updateHud(){
 function spawnRow(){
   if (S.mode === 'land'){
     var r = Math.random();
-    // 障碍 / 敌人 / 低位陷阱 / 高位横杆 / 施工坑 暂未启用：风格待统一为 Q 版后逐个补回。
-    // 当前横屏只生成金币串、道具、半空平台、跳板。
+    // 名册：踩怪（踩翻得金币）/ 跳跃类低位 / 滑铲类高位
+    var STOMP = ['cat', 'dog', 'turtle', 'snail', 'book', 'crate'];
+    var LOW = ['roadblock', 'stool', 'ball', 'banana', 'can'];
+    var HIGH = ['sign', 'rail', 'table', 'banner'];
     if (S.dist <= 120){
-      if (r < 0.72){
+      if (r < 0.16){
+        addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: LOW[ri(LOW.length)] });
+      } else if (r < 0.32){
+        addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: HIGH[ri(HIGH.length)] });
+      } else if (r < 0.72){
         for (var c2 = 0; c2 < 5; c2++) addObj({ type: 'coin', lane: 1, zOff: c2 * 0.05 });
       } else {
         addObj({ type: 'power', lane: 1, pkind: ['magnet', 'shield', 'heart', 'star'][ri(4)] });
       }
       return;
     }
-    if (r < 0.22){
+    if (r < 0.16){
+      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: STOMP[ri(STOMP.length)] });
+    } else if (r < 0.33){
+      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: LOW[ri(LOW.length)] });
+    } else if (r < 0.48){
+      addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: HIGH[ri(HIGH.length)] });
+    } else if (r < 0.58){
       addObj({ type: 'platform', lane: 1, py: 0.30 });
       for (var cp = 0; cp < 3; cp++) addObj({ type: 'coin', lane: 1, zOff: cp * 0.05, py: GEO.playerH * 0.70 });
-    } else if (r < 0.32){
+    } else if (r < 0.66){
       addObj({ type: 'spring', lane: 1 });
-    } else if (r < 0.72){
+    } else if (r < 0.86){
       for (var c3 = 0; c3 < 5; c3++) addObj({ type: 'coin', lane: 1, zOff: c3 * 0.05 });
     } else {
       addObj({ type: 'power', lane: 1, pkind: ['magnet', 'shield', 'heart', 'star'][ri(4)] });
@@ -1034,9 +1046,9 @@ function step(dt){
         if (S.inv > 0) continue;
         if (!sameLane) continue;
         var ok, stomp = false;
-        var STOMP = { dog: 1, snail: 1, cat: 1 };
+        var STOMP = { cat: 1, dog: 1, turtle: 1, snail: 1, book: 1, crate: 1 };
         if (o.kind === 'low'){
-          // 可踩敌人（小狼/蜗牛/小猫）：下落踩到反弹；其余低位障碍（木桶/锥桶/香蕉皮/泥坑）需跳过
+          // 可踩敌人（小猫/小狗/乌龟/蜗牛/书堆/纸箱堆）：下落踩到反弹并得金币；其余低位障碍（路障/凳子/篮球/香蕉皮/易拉罐）需跳过
           var stompable = !!STOMP[o.vis];
           if (S.jump > 0.34) ok = true;
           else if (stompable && S.jumpV < 0 && S.jump > 0.10) stomp = true;
@@ -1048,6 +1060,8 @@ function step(dt){
         if (stomp){
           o.hit = true;
           S.jumpV = 2.9; S.jumps = 2; S.bounce = 0.2; sfxBounce();
+          S.coins += 2; updateHud();
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.5, 10);
           S.objs.splice(i, 1);
           continue;
         }
@@ -1420,74 +1434,46 @@ function drawObjSide(o){
   ctx.restore();
 
   if (o.kind === 'low'){
-    if (o.vis === 'crate'){
-      drawCrate(x, gy, ph, s, wid);
-    } else if (o.vis === 'cone'){
-      drawCone(x, gy, ph, s, wid);
-    } else if (o.vis === 'barrel'){
-      drawBarrel(x, gy, ph, s, wid);
-    } else if (o.vis === 'banana'){
-      drawBanana(x, gy, ph, s, wid);
-    } else if (o.vis === 'mud'){
-      drawMud(x, gy, ph, s, wid);
-    } else if (o.vis === 'snail'){
-      drawSnail(x, gy, ph, s, wid);
-    } else if (o.vis === 'cat' && spriteReady(IMG.cat)){
+    var v = o.vis;
+    if (v === 'cat' && spriteReady(IMG.cat)){
       var cth = ph * 0.52 * s;
       var ctw = cth * (IMG.cat.naturalWidth / IMG.cat.naturalHeight);
       drawSprite(IMG.cat, x, gy + 2, ctw, cth);
-    } else if (spriteReady(IMG.dog)){
+    } else if (v === 'dog' && spriteReady(IMG.dog)){
       var dh = ph * 0.56 * s;
       var dw = dh * (IMG.dog.naturalWidth / IMG.dog.naturalHeight);
       drawSprite(IMG.dog, x, gy + 2, dw, dh);
+    } else if (v === 'turtle'){
+      drawTurtle(x, gy, ph, s, wid);
+    } else if (v === 'snail'){
+      drawSnail(x, gy, ph, s, wid);
+    } else if (v === 'book'){
+      drawBook(x, gy, ph, s, wid);
+    } else if (v === 'crate'){
+      drawCrate(x, gy, ph, s, wid);
+    } else if (v === 'banana'){
+      drawBanana(x, gy, ph, s, wid);
+    } else if (v === 'roadblock'){
+      drawRoadblock(x, gy, ph, s, wid);
+    } else if (v === 'stool'){
+      drawStool(x, gy, ph, s, wid);
+    } else if (v === 'ball'){
+      drawBall(x, gy, ph, s, wid);
+    } else if (v === 'can'){
+      drawCan(x, gy, ph, s, wid);
     } else {
-      // 书堆兜底
-      var books = ['#E4574C', '#4C8FE0', '#5FBF6A', '#F2C14E'];
-      var bwid = wid, bh = ph * 0.118 * s;
-      for (var bi = 0; bi < 4; bi++){
-        var jitter = (bi % 2 ? -1 : 1) * ph * 0.02 * s;
-        var bx0 = x - bwid / 2 + jitter, by0 = gy - (bi + 1) * bh;
-        ctx.fillStyle = books[bi];
-        roundRect(bx0, by0, bwid, bh * 0.92, 2 * s); ctx.fill();
-        ctx.strokeStyle = 'rgba(43,58,70,.4)'; ctx.lineWidth = Math.max(1, 1.4 * s);
-        roundRect(bx0, by0, bwid, bh * 0.92, 2 * s); ctx.stroke();
-        ctx.fillStyle = 'rgba(60,40,30,.18)';
-        ctx.fillRect(bx0 + bwid * 0.08, by0, 2.2 * s, bh * 0.92);
-        ctx.fillStyle = 'rgba(255,255,255,.75)';
-        ctx.fillRect(bx0 + bwid * 0.18, by0 + bh * 0.22, bwid * 0.7, bh * 0.16);
-      }
+      drawBook(x, gy, ph, s, wid);
     }
   } else {
-    if (o.vis === 'bar'){
-      if (spriteReady(IMG.bar)){
-        var bh = ph * 1.02 * s;
-        var bw = bh * (IMG.bar.naturalWidth / IMG.bar.naturalHeight);
-        drawSprite(IMG.bar, x, gy + 2, bw, bh);
-      } else {
-        drawRailBar(x, gy, ph, s, wid);
-      }
-    } else if (spriteReady(IMG.hurdle)){
-      var hh = ph * 1.02 * s;
-      var hw = hh * (IMG.hurdle.naturalWidth / IMG.hurdle.naturalHeight);
-      drawSprite(IMG.hurdle, x, gy + 2, hw, hh);
+    var hv = o.vis;
+    if (hv === 'sign'){
+      drawSign(x, gy, ph, s, wid);
+    } else if (hv === 'rail'){
+      drawRail(x, gy, ph, s, wid);
+    } else if (hv === 'table'){
+      drawTable(x, gy, ph, s, wid);
     } else {
-      // 栏杆兜底：要滑铲钻过去
-      var barY = gy - ph * 0.80 * s;
-      var halfW = wid * 0.72;
-      ctx.fillStyle = '#F2C94C';
-      ctx.fillRect(x - halfW, barY, halfW * 2, Math.max(7, 13 * s));
-      ctx.fillStyle = 'rgba(255,255,255,.35)';
-      ctx.fillRect(x - halfW, barY, halfW * 2, Math.max(2, 3 * s));
-      ctx.fillStyle = '#D8A530';
-      ctx.fillRect(x - halfW, barY + Math.max(7, 13 * s), halfW * 2, Math.max(2, 4 * s));
-      ctx.fillStyle = '#EDEDE6';
-      ctx.fillRect(x - halfW, barY, Math.max(4, 6 * s), gy - barY);
-      ctx.fillRect(x + halfW - Math.max(4, 6 * s), barY, Math.max(4, 6 * s), gy - barY);
-      ctx.fillStyle = '#C9C2B4';
-      ctx.fillRect(x - halfW - 2 * s, barY - 2 * s, Math.max(6, 9 * s), 4 * s);
-      ctx.fillRect(x + halfW - Math.max(4, 6 * s) - 2 * s, barY - 2 * s, Math.max(6, 9 * s), 4 * s);
-      ctx.fillStyle = '#CFCFC6';
-      ctx.fillRect(x - halfW - 4 * s, gy - 4 * s, halfW * 2 + 8 * s, 4 * s);
+      drawBanner(x, gy, ph, s, wid);
     }
   }
 }
@@ -1650,6 +1636,223 @@ function drawSnail(x, gy, ph, s, wid){
   ctx.fillStyle = '#3A2A20';
   ctx.beginPath(); ctx.arc(x + bw * 0.35, gy - bh * 0.80, bh * 0.06, 0, 6.2832); ctx.fill();
   ctx.beginPath(); ctx.arc(x + bw * 0.18, gy - bh * 0.82, bh * 0.06, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+/* 书本堆（可踩敌人） */
+function drawBook(x, gy, ph, s, wid){
+  var colors = ['#E4574C', '#4C8FE0', '#5FBF6A', '#F2C14E'];
+  var bwid = wid, bh = ph * 0.12 * s;
+  ctx.save();
+  for (var bi = 0; bi < 4; bi++){
+    var jitter = (bi % 2 ? -1 : 1) * ph * 0.018 * s;
+    var bx0 = x - bwid / 2 + jitter, by0 = gy - (bi + 1) * bh;
+    ctx.fillStyle = colors[bi];
+    roundRect(bx0, by0, bwid, bh * 0.92, 2 * s); ctx.fill();
+    ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+    roundRect(bx0, by0, bwid, bh * 0.92, 2 * s); ctx.stroke();
+    ctx.fillStyle = 'rgba(60,40,30,.2)';
+    ctx.fillRect(bx0 + bwid * 0.08, by0, 2.2 * s, bh * 0.92);
+    ctx.fillStyle = 'rgba(255,255,255,.7)';
+    ctx.fillRect(bx0 + bwid * 0.18, by0 + bh * 0.22, bwid * 0.7, bh * 0.16);
+  }
+  ctx.restore();
+}
+
+/* 路障（低位，跳过） */
+function drawRoadblock(x, gy, ph, s, wid){
+  var rw = wid * 1.1, rh = ph * 0.36 * s, postW = Math.max(5, 7 * s);
+  ctx.save();
+  ctx.strokeStyle = '#8A8175'; ctx.lineWidth = postW;
+  ctx.beginPath(); ctx.moveTo(x - rw * 0.32, gy); ctx.lineTo(x - rw * 0.18, gy - rh * 0.7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + rw * 0.32, gy); ctx.lineTo(x + rw * 0.18, gy - rh * 0.7); ctx.stroke();
+  var by = gy - rh * 0.78;
+  var g = ctx.createLinearGradient(x - rw / 2, 0, x + rw / 2, 0);
+  g.addColorStop(0, '#F2A03A'); g.addColorStop(1, '#E8852A');
+  ctx.fillStyle = g; roundRect(x - rw / 2, by, rw, rh * 0.5, 3 * s); ctx.fill();
+  ctx.save(); roundRect(x - rw / 2, by, rw, rh * 0.5, 3 * s); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = rh * 0.22;
+  for (var si = -1; si < 6; si++){
+    ctx.beginPath(); ctx.moveTo(x - rw / 2 + si * rw * 0.22, by + rh * 0.5);
+    ctx.lineTo(x - rw / 2 + si * rw * 0.22 + rw * 0.12, by); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  roundRect(x - rw / 2, by, rw, rh * 0.5, 3 * s); ctx.stroke();
+  ctx.restore();
+}
+
+/* 凳子（低位，跳过） */
+function drawStool(x, gy, ph, s, wid){
+  var sw = wid * 0.8, seatH = ph * 0.10 * s, legH = ph * 0.26 * s, legW = Math.max(4, 6 * s);
+  ctx.save();
+  ctx.strokeStyle = '#B5763A'; ctx.lineWidth = legW;
+  ctx.beginPath(); ctx.moveTo(x - sw * 0.30, gy - legH); ctx.lineTo(x - sw * 0.38, gy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + sw * 0.30, gy - legH); ctx.lineTo(x + sw * 0.38, gy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - sw * 0.10, gy - legH); ctx.lineTo(x - sw * 0.14, gy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + sw * 0.10, gy - legH); ctx.lineTo(x + sw * 0.14, gy); ctx.stroke();
+  var sg = ctx.createLinearGradient(0, gy - legH - seatH, 0, gy - legH);
+  sg.addColorStop(0, '#8A5A2E'); sg.addColorStop(1, '#6E4420');
+  ctx.fillStyle = sg; roundRect(x - sw / 2, gy - legH - seatH, sw, seatH, 3 * s); ctx.fill();
+  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  roundRect(x - sw / 2, gy - legH - seatH, sw, seatH, 3 * s); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.25)';
+  roundRect(x - sw / 2 + sw * 0.06, gy - legH - seatH + seatH * 0.18, sw * 0.88, seatH * 0.3, 2 * s); ctx.fill();
+  ctx.restore();
+}
+
+/* 篮球（低位，跳过） */
+function drawBall(x, gy, ph, s, wid){
+  var r = ph * 0.22 * s;
+  var bounce = Math.sin(performance.now() / 260) * ph * 0.02 * s;
+  var by = gy - bounce;
+  ctx.save();
+  var g = ctx.createRadialGradient(x - r * 0.3, by - r * 0.3, r * 0.2, x, by, r);
+  g.addColorStop(0, '#F2933A'); g.addColorStop(1, '#D96A1E');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, by, r, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  ctx.beginPath(); ctx.arc(x, by, r, 0, 6.2832); ctx.stroke();
+  ctx.strokeStyle = 'rgba(58,46,38,.75)'; ctx.lineWidth = Math.max(1, 1.5 * s);
+  ctx.beginPath(); ctx.moveTo(x - r, by); ctx.lineTo(x + r, by); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, by - r); ctx.lineTo(x, by + r); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x - r * 1.05, by, r * 0.9, -0.9, 0.9); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + r * 1.05, by, r * 0.9, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
+  ctx.restore();
+}
+
+/* 易拉罐（低位，跳过） */
+function drawCan(x, gy, ph, s, wid){
+  var cw = wid * 0.42, ch = ph * 0.34 * s, top = gy - ch;
+  ctx.save();
+  var g = ctx.createLinearGradient(x - cw / 2, 0, x + cw / 2, 0);
+  g.addColorStop(0, '#3E6FB5'); g.addColorStop(0.5, '#5B8FD6'); g.addColorStop(1, '#2E558E');
+  ctx.fillStyle = g; roundRect(x - cw / 2, top, cw, ch, 3 * s); ctx.fill();
+  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  roundRect(x - cw / 2, top, cw, ch, 3 * s); ctx.stroke();
+  ctx.fillStyle = '#C9CFD8';
+  roundRect(x - cw * 0.16, top - 2 * s, cw * 0.32, ch * 0.10, 2 * s); ctx.fill();
+  ctx.strokeStyle = '#8A93A3'; ctx.lineWidth = Math.max(0.8, 1.2 * s);
+  roundRect(x - cw * 0.16, top - 2 * s, cw * 0.32, ch * 0.10, 2 * s); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  ctx.fillRect(x - cw / 2, top + ch * 0.35, cw, ch * 0.18);
+  ctx.restore();
+}
+
+/* 乌龟（可踩敌人） */
+function drawTurtle(x, gy, ph, s, wid){
+  var bw = wid * 0.95, bh = ph * 0.34 * s;
+  ctx.save();
+  var fw = ph * 0.08 * s, fh = ph * 0.07 * s;
+  ctx.fillStyle = '#6FAE5A';
+  roundRect(x - bw * 0.30, gy - fh, fw, fh, 2 * s); ctx.fill();
+  roundRect(x + bw * 0.18, gy - fh, fw, fh, 2 * s); ctx.fill();
+  ctx.fillStyle = '#7FBF6A';
+  roundRect(x - bw / 2, gy - bh * 0.55, bw, bh * 0.55, bh * 0.22); ctx.fill();
+  ctx.fillStyle = '#5FA854';
+  ctx.beginPath(); ctx.ellipse(x - bw * 0.05, gy - bh * 0.62, bw * 0.40, bh * 0.34, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#3E6B34'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  ctx.beginPath(); ctx.ellipse(x - bw * 0.05, gy - bh * 0.62, bw * 0.40, bh * 0.34, 0, 0, 6.2832); ctx.stroke();
+  ctx.strokeStyle = 'rgba(62,107,52,.6)'; ctx.lineWidth = Math.max(1, 1.4 * s);
+  ctx.beginPath(); ctx.arc(x - bw * 0.05, gy - bh * 0.62, bw * 0.22, 0, 6.2832); ctx.stroke();
+  ctx.fillStyle = '#7FBF6A';
+  ctx.beginPath(); ctx.arc(x + bw * 0.44, gy - bh * 0.42, bh * 0.18, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#3E6B34'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
+  ctx.beginPath(); ctx.arc(x + bw * 0.44, gy - bh * 0.42, bh * 0.18, 0, 6.2832); ctx.stroke();
+  ctx.fillStyle = '#2B2B2B';
+  ctx.beginPath(); ctx.arc(x + bw * 0.50, gy - bh * 0.46, bh * 0.05, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+/* 警示牌（高位，滑铲钻过） */
+function drawSign(x, gy, ph, s, wid){
+  var poleW = Math.max(5, 7 * s), poleH = ph * 0.86 * s;
+  var triW = wid * 0.9, triH = ph * 0.34 * s, triTop = gy - poleH;
+  ctx.save();
+  ctx.fillStyle = '#9A938A';
+  roundRect(x - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.fill();
+  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
+  roundRect(x - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x, triTop);
+  ctx.lineTo(x + triW / 2, triTop + triH);
+  ctx.lineTo(x - triW / 2, triTop + triH);
+  ctx.closePath();
+  ctx.fillStyle = '#F2C94C'; ctx.fill();
+  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.4, 2 * s); ctx.stroke();
+  ctx.fillStyle = '#3A2E26';
+  roundRect(x - triW * 0.035, triTop + triH * 0.22, triW * 0.07, triH * 0.42, 2 * s); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, triTop + triH * 0.80, triW * 0.045, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+/* 栏杆（高位，滑铲钻过） */
+function drawRail(x, gy, ph, s, wid){
+  var halfW = wid * 0.85, postW = Math.max(6, 8 * s);
+  var railTop = gy - ph * 0.78 * s;
+  ctx.save();
+  ctx.fillStyle = '#8FB3D9';
+  roundRect(x - halfW - postW / 2, railTop, postW, gy - railTop, 2 * s); ctx.fill();
+  roundRect(x + halfW - postW / 2, railTop, postW, gy - railTop, 2 * s); ctx.fill();
+  ctx.strokeStyle = '#33506E'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
+  roundRect(x - halfW - postW / 2, railTop, postW, gy - railTop, 2 * s); ctx.stroke();
+  roundRect(x + halfW - postW / 2, railTop, postW, gy - railTop, 2 * s); ctx.stroke();
+  var barH = Math.max(6, 9 * s);
+  [0.12, 0.55].forEach(function(f){
+    var by = railTop + (gy - railTop) * f;
+    ctx.fillStyle = '#5B8FD6'; roundRect(x - halfW, by, halfW * 2, barH, 3 * s); ctx.fill();
+    ctx.strokeStyle = '#33506E'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
+    roundRect(x - halfW, by, halfW * 2, barH, 3 * s); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+/* 桌子（高位，滑铲钻过） */
+function drawTable(x, gy, ph, s, wid){
+  var tw = wid * 1.1, th = ph * 0.12 * s, legH = ph * 0.56 * s;
+  var top = gy - legH - th;
+  ctx.save();
+  ctx.strokeStyle = '#B5763A'; ctx.lineWidth = Math.max(5, 7 * s);
+  ctx.beginPath(); ctx.moveTo(x - tw * 0.34, top + th); ctx.lineTo(x - tw * 0.38, gy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + tw * 0.34, top + th); ctx.lineTo(x + tw * 0.38, gy); ctx.stroke();
+  var g = ctx.createLinearGradient(0, top, 0, top + th);
+  g.addColorStop(0, '#A9743E'); g.addColorStop(1, '#8A5A2E');
+  ctx.fillStyle = g; roundRect(x - tw / 2, top, tw, th, 3 * s); ctx.fill();
+  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  roundRect(x - tw / 2, top, tw, th, 3 * s); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.22)';
+  roundRect(x - tw / 2 + tw * 0.05, top + th * 0.16, tw * 0.9, th * 0.28, 2 * s); ctx.fill();
+  ctx.restore();
+}
+
+/* 横幅（高位，滑铲钻过） */
+function drawBanner(x, gy, ph, s, wid){
+  var halfW = wid * 0.9, poleW = Math.max(5, 7 * s), poleH = ph * 0.88 * s;
+  var bH = ph * 0.22 * s, bTop = gy - poleH * 0.78;
+  ctx.save();
+  ctx.fillStyle = '#8A6A4A';
+  roundRect(x - halfW - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.fill();
+  roundRect(x + halfW - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.fill();
+  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
+  roundRect(x - halfW - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.stroke();
+  roundRect(x + halfW - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.stroke();
+  ctx.fillStyle = '#E4574C';
+  ctx.beginPath();
+  ctx.moveTo(x - halfW, bTop);
+  ctx.lineTo(x + halfW, bTop);
+  ctx.lineTo(x + halfW, bTop + bH * 0.8);
+  var waves = 5;
+  for (var wi = waves; wi >= 0; wi--){
+    var wx = x - halfW + wi * (halfW * 2 / waves);
+    ctx.lineTo(wx, bTop + bH);
+    var wx2 = x - halfW + (wi - 0.5) * (halfW * 2 / waves);
+    ctx.lineTo(wx2, bTop + bH * 0.8);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#8A2E26'; ctx.lineWidth = Math.max(1.2, 1.6 * s); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.font = 'bold ' + Math.max(9, ph * 0.13 * s) + 'px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('加油', x, bTop + bH * 0.42);
   ctx.restore();
 }
 
@@ -2387,8 +2590,6 @@ function loadAsset(name, src){ var im = new Image(); im.src = src; IMG[name] = i
 loadAsset('coin', 'art/coin.webp');
 loadAsset('dog', 'art/dog.webp');
 loadAsset('cat', 'art/cat.webp');
-loadAsset('hurdle', 'art/hurdle.webp');
-loadAsset('bar', 'art/bar.webp');
 loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
 loadAsset('player_run', 'art/player_run.webp');
@@ -2488,13 +2689,6 @@ function drawObj(o){
       ctx.fillRect(px0 + w * 0.08, py0, 2 * scale, bh * 0.72);
     }
   } else {
-    // 跨栏（AI 精灵）；未加载完成兜底画栏杆
-    if (spriteReady(IMG.hurdle)){
-      var hh = Math.max(16, GEO.playerH * 0.92 * scale);
-      var hw = hh * (IMG.hurdle.naturalWidth / IMG.hurdle.naturalHeight);
-      drawSprite(IMG.hurdle, x, d.y + 1, hw, hh);
-      return;
-    }
     // 栏杆：高处横杆，需滑铲
     var barY = d.y - Math.max(26, GEO.playerH * 0.86) * scale;
     var bw2 = GEO.half * 0.28 * scale;
