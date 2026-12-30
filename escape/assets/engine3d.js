@@ -49,6 +49,12 @@ var ENG3D = (function(){
      0–16 是代码现画的程序纹理；17–20 是 AI 生成的贴图（皮肤 / 红布 / 白衬衫 / 头发），
      启动时异步载入并盖进对应格子里，所以 uv 不变，只换像素。 */
   /* 曲面细分倍率：1.0 是 v9 的密度，调大变细腻、变慢 */
+  /* ?raw=1 时用外部 glb 转出来的网格替换手捏人物（见 tools/glb2mesh.py） */
+  var RAWON = (function(){
+    if(typeof location === 'undefined') return false;
+    return /(?:^|[?&])raw=1/.test(location.search) && typeof window.GLBMESH === 'object';
+  })();
+  var RAWKEY = { ghost: 'ghost', player: 'student' };
   var TESS = 1.0;          /* 世界默认 1.0；建人物时临时拉到 CHAR_TESS */
   var CHAR_TESS = 1.62;    /* 人物专用细分：用户要的多边形密度 */
   var CELL = 128, COLS = 4, ROWS = 6, CELLPX = 2;   /* 绘制坐标按 128 写，画布按 2 倍出像素 */
@@ -56,7 +62,7 @@ var ENG3D = (function(){
   var CELLS = {};                            /* 名称 → 索引 */
   var cnames = ['floor','wainscot','plaster','wood','metal','blackboard','cloth','paper',
                 'skin','hair','door','iron','tile','concrete','chalk','noise','shadow',
-                'tskin','tdress','tshirt','thair','tface','tfacep'];
+                'tskin','tdress','tshirt','thair','tface','tfacep','white'];
   var atlasCanvas = null, atlasCtx = null;
   var TEXDIR = 'assets/tex/';
   for(var ci = 0; ci < cnames.length; ci++) CELLS[cnames[ci]] = ci;
@@ -443,7 +449,15 @@ var ENG3D = (function(){
                 ['thair', 'hair.jpg', 1], ['tface', 'face2.jpg', 1],
                 ['tfacep', 'face_p.jpg', 1]];
   var texReady = 0, texTotal = TEXSET.length;
+  function paintWhiteCell(){
+    var r = cellOrigin(CELLS.white);
+    atlasCtx.setTransform(1, 0, 0, 1, 0, 0);
+    atlasCtx.fillStyle = '#ffffff';
+    atlasCtx.fillRect(r.x, r.y, CELL * CELLPX, CELL * CELLPX);
+    uploadAtlas();
+  }
   function loadCharTextures(){
+    paintWhiteCell();
     for(var i = 0; i < TEXSET.length; i++){
       (function(name, file, tile){
         var img = new Image();
@@ -597,6 +611,50 @@ var ENG3D = (function(){
                 col[0], col[1], col[2], glow);
     }
     for(var k = 0; k < seg; k++) this.i.push(c0, c0 + 1 + (k + 1) % seg, c0 + 1 + k);
+    return this;
+  };
+
+  var RAWCACHE = {};
+  function rawData(m){
+    var k = m.id || 'm';
+    if(RAWCACHE[k]) return RAWCACHE[k];
+    function f32(b64){
+      var s = atob(b64), n = s.length / 4, u = new Uint8Array(n * 4);
+      for(var i = 0; i < n * 4; i++) u[i] = s.charCodeAt(i);
+      return new Float32Array(u.buffer);
+    }
+    function u8(b64){
+      var s = atob(b64), u = new Uint8Array(s.length);
+      for(var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+      return u;
+    }
+    function u32(b64){
+      var s = atob(b64), n = s.length / 4, u = new Uint8Array(n * 4);
+      for(var i = 0; i < n * 4; i++) u[i] = s.charCodeAt(i);
+      return new Uint32Array(u.buffer);
+    }
+    var d = { pos: f32(m.pos), nrm: f32(m.nrm), col: u8(m.col), idx: u32(m.idx) };
+    RAWCACHE[k] = d;
+    return d;
+  }
+  /* 外来网格：顶点色 + 白底格，所以不需要给它单独一套贴图 */
+  Mesh.prototype.model = function(m, ox, oy, oz, ry, sc, glow){
+    if(!m) return this;
+    var d = rawData(m), q = uv(CELLS.white);
+    var ca = Math.cos(ry || 0), sa = Math.sin(ry || 0), base = this.n;
+    var nv = m.verts;
+    for(var i = 0; i < nv; i++){
+      var x = d.pos[i * 3] * sc, y = d.pos[i * 3 + 1] * sc, z = d.pos[i * 3 + 2] * sc;
+      var nx = d.nrm[i * 3], ny = d.nrm[i * 3 + 1], nz = d.nrm[i * 3 + 2];
+      this.vert(ox + x * ca + z * sa, oy + y, oz - x * sa + z * ca,
+                nx * ca + nz * sa, ny, -nx * sa + nz * ca,
+                (q.u0 + q.u1) / 2, (q.v0 + q.v1) / 2,
+                d.col[i * 3] / 255, d.col[i * 3 + 1] / 255, d.col[i * 3 + 2] / 255,
+                glow || 0);
+    }
+    for(var t = 0; t < m.tris; t++){
+      this.i.push(base + d.idx[t * 3], base + d.idx[t * 3 + 2], base + d.idx[t * 3 + 1]);
+    }
     return this;
   };
 
@@ -1711,6 +1769,12 @@ var ENG3D = (function(){
   function buildPlayer(mesh, p, t){
     var cx = p.x, cz = p.z, ang = p.ang, ca = Math.cos(ang), sa = Math.sin(ang);
     shadowQuad(mesh, cx, cz, 0.245);
+    if(RAWON && window.GLBMESH[RAWKEY.player]){
+      var pb = p.moving ? Math.abs(Math.sin(t * 10.5)) * 0.010 : Math.sin(t * 2.0) * 0.004;
+      var pm = mesh.n;
+      mesh.model(window.GLBMESH[RAWKEY.player], cx, pb, cz, ang, 0.55, 0);
+      return { x: cx, y: 0.55, z: cz, meshFrom: pm, meshTo: mesh.n };
+    }
     var w = p.moving ? Math.sin(t * 10.5) : 0;                 /* 摆腿相位 */
     var bob = p.moving ? Math.abs(Math.sin(t * 10.5)) * 0.010 : Math.sin(t * 2.0) * 0.004;
     function P(ox, oz){ return [cx + ox * ca - oz * sa, cz + ox * sa + oz * ca]; }
@@ -1862,6 +1926,10 @@ var ENG3D = (function(){
   function buildGhost(mesh, g, t){
     var cx = g.x, cz = g.z, ang = g.ang, ca = Math.cos(ang), sa = Math.sin(ang);
     shadowQuad(mesh, cx, cz, 0.34);
+    if(RAWON && window.GLBMESH[RAWKEY.ghost]){
+      mesh.model(window.GLBMESH[RAWKEY.ghost], cx, 0.01 + Math.sin(t * 1.7) * 0.012, cz, ang, 0.58, 0.05);
+      return;
+    }
     var float = Math.sin(t * 1.7) * 0.014;
     var sway = Math.sin(t * 1.15) * 0.024;
     function P(ox, oz){ return [cx + ox * ca - oz * sa, cz + ox * sa + oz * ca]; }
@@ -2077,6 +2145,8 @@ var ENG3D = (function(){
     var meshG = new Mesh();
     TESS = CHAR_TESS;
     if(scene.ghost) buildGhost(meshG, scene.ghost, scene.time);
+    if(scene.raw) meshG.model(scene.raw.m, scene.raw.x || 0, scene.raw.y || 0, scene.raw.z || 0,
+                              scene.raw.ang || 0, scene.raw.sc || 1, scene.raw.glow || 0);
     var mesh = new Mesh();
     var anchors = { player: null, ghost: null, items: [] };
     var t = scene.time;
