@@ -665,7 +665,7 @@ const FX = (function(){
       hx = dx / len; hy = dy / len;
       /* 一路顶到目标卡的下缘：距离减去半张卡高，别在中间就停 */
       const tgtH = ev.tgtRect ? ev.tgtRect.height : (ev.heroRect ? ev.heroRect.height : 0);
-      const travel = Math.max(len * .5, Math.min(len - tgtH * .5, 172));
+      const travel = Math.max(len * .5, Math.min(len - tgtH * .5, window.innerWidth < 560 ? 76 : 172));
       const d = dollFromEl(srcEl, ev.srcRect);
       if(d){
         lay().appendChild(d);
