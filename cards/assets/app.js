@@ -901,16 +901,17 @@ function render(){
   }
   const chip = $("actChip");
   if(chip){
-    const myTurnNow = G.phase === "play" && G.turn === 0 && !G.over;
+    const myTurnNow = !G.over && G.turn === 0 && (G.phase === "play" || G.phase === "quiz");
     const ap = me.ap|0;
-    $("actNum").textContent = ap;
+    $("actNum").textContent = myTurnNow ? ap : "–";
     chip.classList.toggle("off", !myTurnNow);
     chip.classList.toggle("zero", myTurnNow && ap === 0);
     const lbl = $("actLbl"); if(lbl) lbl.textContent = myTurnNow ? "行动力" : "对手回合";
     const pips = $("actPips");
     if(pips){
       let h = "";
-      for(let i=0;i<AP_MAX;i++) h += '<i class="' + (i < ap ? "on" : "") + '"></i>';
+      const on = myTurnNow ? ap : 0;
+      for(let i=0;i<AP_MAX;i++) h += '<i class="' + (i < on ? "on" : "") + '"></i>';
       pips.innerHTML = h;
     }
     if(lastAct !== null && ap !== lastAct && !G.over){
