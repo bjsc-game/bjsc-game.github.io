@@ -750,10 +750,16 @@
     clearTimeout(b._t); b._t = setTimeout(function(){ b.className = 'dl-react'; }, 1100);
   }
   function banner(title, sub){
-    const b = document.getElementById('dlBanner');
-    b.innerHTML = '<b>' + title + '</b><i>' + sub + '</i>';
-    b.className = 'dl-banner show';
-    clearTimeout(b._t); b._t = setTimeout(function(){ b.className = 'dl-banner'; }, 1150);
+    // 不再盖在战场中间：直接在顶部回合条上闪一下
+    const el = document.getElementById('dlRound');
+    if(!el) return;
+    el.textContent = title + ' · ' + sub;
+    el.classList.add('flash');
+    clearTimeout(el._t);
+    el._t = setTimeout(function(){
+      el.classList.remove('flash');
+      el.textContent = '第 ' + (S ? S.round : 1) + ' 回合';
+    }, 1500);
   }
   let toastT = null;
   function toast(txt){
