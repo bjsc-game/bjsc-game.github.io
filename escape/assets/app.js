@@ -477,8 +477,8 @@ var SND = {
     if(!this.ready) return;
     try{
       var c = this.ctx, t = c.currentTime;
-      var near = Math.max(0, 1 - dist / 7.5);
-      var vol = (run ? 0.22 : 0.14) * (0.10 + 0.90 * near * near);
+      var near = Math.max(0, 1 - dist / 9.0);
+      var vol = (run ? 0.22 : 0.14) * (0.05 + 0.95 * near * near);
       if(vol < 0.004) return;
       var s = c.createBufferSource(); s.buffer = this.noiseBuf;
       var f = c.createBiquadFilter(); f.type = 'lowpass';
@@ -2059,7 +2059,9 @@ function hasLOS(ax, ay, bx, by){
 function ghostPan(ax, az){
   var rxv = Math.cos(cam3.yaw), rzv = -Math.sin(cam3.yaw);
   var dx = ax - P.x, dz = az - P.y, l = Math.hypot(dx, dz) || 1;
-  return Math.max(-1, Math.min(1, (dx * rxv + dz * rzv) / (l + 220) * 1.7));
+  var c = (dx * rxv + dz * rzv) / l;          /* 与镜头右向的夹角余弦 */
+  var amp = 1 / (1 + l / 420);                 /* 越远越听不出左右，只剩一层闷响 */
+  return Math.max(-1, Math.min(1, c * amp * 1.7));
 }
 
 function updateHunter(dt){
