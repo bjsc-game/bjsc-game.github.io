@@ -762,13 +762,13 @@ var HEROES = [
   {id:'layi',       name:'蜡翼',     rarity:'SR',   art:'art/hero/layi.webp',      skill:'近日',     desc:'得分 ×1.08，每枚金币 +1；蜡翼滑翔，空中按住跳跃键可缓降', cost:58888, mult:1.08, coin:1, magnet:0, jumps:2, cd:0, act:null, glide:true},
   {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null},
   {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null},
-  {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD22s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6, jumps:3, cd:22, act:'coinstorm'},
-  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD12s）；被动：撞障自动击破不碎心，变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:12, act:'sword', revive:1},
-  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD32s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:32, act:'phase', revive:1},
-  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD25s）；被动：残血全速冲刺，破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:25, act:'dash', glide:true},
-  {id:'lumiere',   name:'卢米埃尔', rarity:'UR',   art:'art/hero/lumiere.webp',    skill:'影戏重演', desc:'3段跳，滑铲期间霸体。主动·影戏重演：进入放映时间并获得磁铁（CD25s）；被动：奖励时间替换为放映时间，金币变高分胶卷，累积×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:25, act:'screen'},
-  {id:'parasha',    name:'帕拉莎',   rarity:'UR',   art:'art/hero/parasha.webp',    skill:'碎心',     desc:'3段跳，跳跃期间霸体。主动·碎心：自碎1心不致死，22秒障碍变高分冰晶、坑洞填平（CD42s）；被动：每损1心收集效率×1.3，损心得12秒冲刺+1层盾。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:42, act:'shard'},
-  {id:'zhezhi',     name:'折枝',     rarity:'UR',   art:'art/hero/zhezhi.webp',     skill:'山寺桃花开', desc:'2段跳，长按滑翔。主动·山寺桃花开：进入花开时节并巨大化，维持到离开后6秒（CD30s）；被动：奖励时间替换为花开时节，金币变高分桃花，每10秒生成桃花，6枚桃花得6秒巨大化。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:30, act:'giant', glide:true}
+  {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD22s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6, jumps:3, cd:22, act:'coinstorm', coinMult:1.5, special:'petal'},
+  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD12s）；被动：撞障自动击破不碎心，变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:12, act:'sword', revive:1, special:'goblet', specialMult:1.5},
+  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD32s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:32, act:'phase', revive:1, starMult:1.5, bonusMult:1.2},
+  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD25s）；被动：残血全速冲刺，破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:25, act:'dash', glide:true, bonusMult:1.2, special:'gear'},
+  {id:'lumiere',   name:'卢米埃尔', rarity:'UR',   art:'art/hero/lumiere.webp',    skill:'影戏重演', desc:'3段跳，滑铲期间霸体。主动·影戏重演：进入放映时间并获得磁铁（CD25s）；被动：奖励时间替换为放映时间，金币变高分胶卷，累积×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:25, act:'screen', bonusMult:1.5, special:'film'},
+  {id:'parasha',    name:'帕拉莎',   rarity:'UR',   art:'art/hero/parasha.webp',    skill:'碎心',     desc:'3段跳，跳跃期间霸体。主动·碎心：自碎1心不致死，22秒障碍变高分冰晶、坑洞填平（CD42s）；被动：每损1心收集效率×1.3，损心得12秒冲刺+1层盾。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:42, act:'shard', soulMult:1.3, special:'ice'},
+  {id:'zhezhi',     name:'折枝',     rarity:'UR',   art:'art/hero/zhezhi.webp',     skill:'山寺桃花开', desc:'2段跳，长按滑翔。主动·山寺桃花开：进入花开时节并巨大化，维持到离开后6秒（CD30s）；被动：奖励时间替换为花开时节，金币变高分桃花，每10秒生成桃花，6枚桃花得6秒巨大化。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:30, act:'giant', glide:true, special:'peach'}
 ];
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
 var HERO_STATE = { wallet: 0, ticket: 0, unlocked: ['detective'], active: 'detective', bag: {}, loadout: [] };
@@ -787,7 +787,13 @@ function saveHero(){ try{ localStorage.setItem('xuepao_hero_v1', JSON.stringify(
 function heroById(id){ for (var i = 0; i < HEROES.length; i++) if (HEROES[i].id === id) return HEROES[i]; return HEROES[0]; }
 // 兜底默认角色；出战位异常时回退侦探
 var DEFAULT_HERO = { id:'runner', name:'校园跑者', rarity:'R', mult:1.00, coin:0, magnet:0, revive:0, glide:false, jumps:2, cd:0, act:null };
-function activeHero(){ var h = heroById(HERO_STATE.active); return h || DEFAULT_HERO; }
+function withDefaults(h){
+  if (!h) h = DEFAULT_HERO;
+  h.coinMult = h.coinMult || 1; h.bonusMult = h.bonusMult || 1;
+  h.starMult = h.starMult || 1; h.soulMult = h.soulMult || 1; h.specialMult = h.specialMult || 1;
+  return h;
+}
+function activeHero(){ return withDefaults(heroById(HERO_STATE.active)); }
 function hJumps(){ return activeHero().jumps || 2; }
 function syncSkillBtn(){
   var sk = $('btnSkill'), skt = $('skillCdt'); if (!sk) return;
@@ -957,14 +963,15 @@ $('achClose').addEventListener('click', function(){ $('achSheet').classList.remo
 
 // 计分：(奔跑距离 + 金币价值) × 出战英雄稀有度倍率
 /* 金币分层：1 铜 / 2 银 / 3 金 / 4 星币（高分），价值计入金币数与充能 */
-var COIN_VALUE = [0, 1, 2, 3, 5];
-var COIN_COLOR = ['', '#C98A4B', '#C7D2DC', '#FFD24A', '#FF7AD9'];
-var COIN_FILL  = ['', '#E0A872', '#E4ECF2', '#FFE082', '#FFB3E6'];
+var COIN_VALUE = [0, 1, 2, 3, 5, 8];
+var COIN_COLOR = ['', '#C98A4B', '#C7D2DC', '#FFD24A', '#FF7AD9', '#B9A7FF'];
+var COIN_FILL  = ['', '#E0A872', '#E4ECF2', '#FFE082', '#FFB3E6', '#D9CEFF'];
 function energyGain(v){ return v * 2.5; }   // 约 40 枚基础币充满能量槽
 
 function score(){
   var h = activeHero();
-  var raw = Math.floor(S.dist) + S.coins * (5 + h.coin);
+  var coinPart = S.coins * (5 + h.coin) * h.coinMult;
+  var raw = Math.floor(S.dist) + coinPart;
   return Math.floor(raw * h.mult);
 }
 
@@ -1146,10 +1153,12 @@ function releaseJump(){
 }
 /* 障碍转高分币（主动技能通用）：tier 3 金 / 4 粉 */
 function obstaclesToCoins(tier){
+  var sp = activeHero().special;
   for (var i = 0; i < S.objs.length; i++){
     var o = S.objs[i];
     if (o.type !== 'obstacle') continue;
-    o.type = 'coin'; o.tier = tier; o.chain = null; o.py = o.py || 0; o.lane = 1;
+    o.type = 'coin'; o.tier = sp ? 5 : tier; o.special = sp || null;
+    o.chain = null; o.py = o.py || 0; o.lane = 1;
   }
 }
 /* 主动技能：按出战英雄 act 触发，带冷却 */
@@ -1357,6 +1366,16 @@ function pitFall(){
   if (S.hearts <= 0){ setTimeout(endGame, 620); }
 }
 
+/* 奖励关主题：按出战英雄主动技能换主题名与主色 */
+function bonusTheme(h){
+  switch (h.act){
+    case 'phase':    return { title:'🌌 粒子世界 · 穿行高分！', color:'#C26DF0' };
+    case 'screen':   return { title:'🎞 放映时间 · 胶卷高分！', color:'#FFB3E6' };
+    case 'giant':    return { title:'🌸 花开时节 · 桃花高分！', color:'#FF9ECF' };
+    case 'coinstorm':return { title:'🎊 狂欢时刻 · 金币如雨！', color:'#FFD24A' };
+    default:         return { title:'🚀 超级奖励关 · 高分星币！', color:'#FF7AD9' };
+  }
+}
 /* 超级奖励关：清障进入高分星币段，结束回到跑道 */
 function enterBonus(){
   S.inBonus = true;
@@ -1367,7 +1386,8 @@ function enterBonus(){
     var t = S.objs[i].type;
     if (t === 'obstacle' || t === 'spring' || t === 'pit') S.objs.splice(i, 1);
   }
-  toast('🚀 超级奖励关 · 高分星币！', '#FF7AD9');
+  var bt = bonusTheme(activeHero());
+  toast(bt.title, bt.color);
   S.flash = 0.6; S.speedLines = 1; sfxDash();
 }
 function exitBonus(){
@@ -1412,7 +1432,7 @@ function updateHud(){
   if (enPill) enPill.classList.toggle('on', S.energy >= 100 || S.inBonus);
   // 顶部状态标签：奖励关 > 开局冲刺 > 答对冲刺
   var tag = $('dashTag');
-  if (S.inBonus){ tag.textContent = '✨ 超级奖励关 · 高分星币'; tag.classList.add('on'); }
+  if (S.inBonus){ tag.textContent = bonusTheme(activeHero()).title; tag.classList.add('on'); }
   else if (S.startDash > 0){ tag.textContent = '冲刺中 · 无敌'; tag.classList.add('on'); }
   else if (S.dash > 0){ tag.textContent = '答对冲刺 · 无敌'; tag.classList.add('on'); }
   else tag.classList.remove('on');
@@ -1693,8 +1713,11 @@ function step(dt){
       var sameLane = S.mode === 'land' ? true : Math.abs(o.lane - S.laneFx) < 0.50;
       if (o.type === 'coin'){
         if (sameLane){
+          var hc = activeHero();
           var tier = o.tier || 1;
-          var val = COIN_VALUE[tier];
+          var val = COIN_VALUE[tier] || 5;
+          if (o.special) val = Math.round(val * hc.specialMult);   // 专属高分币倍率
+          if (S.inBonus) val = Math.round(val * hc.bonusMult);    // 奖励关累积倍率
           var gain = S.double > 0 ? val * 2 : val;
           o.hit = true; S.coins += gain;
           if (!S.inBonus) S.energy = Math.min(100, S.energy + energyGain(val));
@@ -1721,7 +1744,7 @@ function step(dt){
           if (o.pkind === 'magnet'){ S.magnet = 6; toast('磁铁生效 · 吸附金币！', '#FF8A5C'); sfxPower(); }
           else if (o.pkind === 'shield'){ S.shield = 1; toast('护盾就绪！', '#7CC7FF'); sfxShield(); }
           else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A'); updateHud(); sfxHeart(); }
-          else if (o.pkind === 'star'){ S.coins += 5; toast('+5 分', '#FFD24A'); updateHud(); sfxCoin(); }
+          else if (o.pkind === 'star'){ var sv = Math.round(5 * activeHero().starMult); S.coins += sv; toast('+' + sv + ' 分', '#FFD24A'); updateHud(); sfxCoin(); }
           else if (o.pkind === 'giant'){ S.giant = 8; toast('巨人化 · 撞碎障碍！', '#FFB14A'); sfxPower(); }
           else if (o.pkind === 'rocket'){ S.rocket = 5; toast('火箭升空 · 无敌飞行！', '#7CC7FF'); sfxDash(); }
           else if (o.pkind === 'double'){ S.double = 10; toast('双倍金币 · 10 秒！', '#FFD24A'); sfxPower(); }
@@ -2097,7 +2120,7 @@ function drawObjSide(o){
     var cy = gy - ph * 1.02 + (o.py || 0);
     var cr = Math.max(8, (13 + tier * 1.2) * s);
     var ang = o.spin + performance.now() / 380;
-    drawCoin(x + (o.px || 0), cy, cr, tier, ang, s);
+    drawCoin(x + (o.px || 0), cy, cr, tier, ang, s, o.special);
     return;
   }
 
@@ -3459,7 +3482,7 @@ function drawObj(o){
     var tier = o.tier || 1;
     var cy = d.y - Math.max(9, 40 * scale), cr = Math.max(5, (9 + tier) * scale);
     var ang = o.spin + performance.now() / 380;
-    drawCoin(x, cy, cr, tier, ang, scale);
+    drawCoin(x, cy, cr, tier, ang, scale, o.special);
     return;
   }
 
@@ -3533,10 +3556,16 @@ function drawObj(o){
   }
 }
 
-function drawCoin(cx, cy, cr, tier, ang, s){
+var SPECIAL_COLOR = {
+  goblet:['#B8793E','#E8C39A'], gear:['#7E93A1','#C3D2DB'], film:['#6E4A2A','#B98B5E'],
+  ice:['#6FBFE8','#CDEEFF'], peach:['#FF8FC4','#FFD6EA'], petal:['#FF6FC9','#FFC2EC']
+};
+function drawCoin(cx, cy, cr, tier, ang, s, sp){
   tier = tier || 1;
   s = s || 1;
-  var col = COIN_COLOR[tier], fill = COIN_FILL[tier];
+  var col, fill;
+  if (tier === 5 && sp && SPECIAL_COLOR[sp]){ col = SPECIAL_COLOR[sp][0]; fill = SPECIAL_COLOR[sp][1]; }
+  else { col = COIN_COLOR[tier]; fill = COIN_FILL[tier]; }
   ctx.save();
   ctx.translate(cx, cy);
   ctx.shadowColor = col; ctx.shadowBlur = 12 * s;
@@ -3552,6 +3581,35 @@ function drawCoin(cx, cy, cr, tier, ang, s){
     ctx.fillStyle = fill; ctx.fill();
     ctx.shadowBlur = 0;
     ctx.lineWidth = Math.max(1.5, 2.5 * s); ctx.strokeStyle = col; ctx.stroke();
+  } else if (tier === 5){
+    ctx.rotate(ang);
+    ctx.beginPath();
+    if (sp === 'gear'){
+      for (var g = 0; g < 16; g++){
+        var ga = g * Math.PI / 8, gr = g % 2 === 0 ? cr : cr * 0.72;
+        ctx.lineTo(Math.cos(ga) * gr, Math.sin(ga) * gr);
+      }
+    } else if (sp === 'ice'){
+      for (var ic = 0; ic < 4; ic++){
+        var ia = ic * Math.PI / 2 + Math.PI / 4;
+        ctx.lineTo(Math.cos(ia) * cr, Math.sin(ia) * cr);
+        ctx.lineTo(Math.cos(ia + Math.PI / 4) * cr * 0.5, Math.sin(ia + Math.PI / 4) * cr * 0.5);
+      }
+    } else if (sp === 'peach' || sp === 'petal'){
+      for (var p = 0; p < 5; p++){
+        var pa = -Math.PI / 2 + p * 2 * Math.PI / 5;
+        ctx.lineTo(Math.cos(pa) * cr, Math.sin(pa) * cr);
+        ctx.lineTo(Math.cos(pa + Math.PI / 5) * cr * 0.5, Math.sin(pa + Math.PI / 5) * cr * 0.5);
+      }
+    } else {
+      ctx.moveTo(0, -cr); ctx.lineTo(cr * 0.8, 0); ctx.lineTo(0, cr); ctx.lineTo(-cr * 0.8, 0);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = Math.max(1.5, 2.5 * s); ctx.strokeStyle = col; ctx.stroke();
+    ctx.beginPath(); ctx.arc(-cr * 0.25, -cr * 0.25, cr * 0.22, 0, 6.2832);
+    ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.fill();
   } else {
     ctx.beginPath(); ctx.arc(0, 0, cr, 0, 6.2832);
     ctx.fillStyle = fill; ctx.fill();

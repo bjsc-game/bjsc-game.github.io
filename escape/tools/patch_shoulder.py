@@ -26,6 +26,7 @@ def d(R):
 
 p = sys.argv[1] if len(sys.argv) > 1 else 'escape/assets/models/clips.json'
 deg = float(sys.argv[2]) if len(sys.argv) > 2 else 38.0
+elbow = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0   # 肘部恒定弯曲：源动画第 0 帧肘就已经弯了，anim0 基准会把这一截丢掉
 clip = json.load(open(p))
 for name, frames in clip.items():
     for f in frames:
@@ -34,5 +35,11 @@ for name, frames in clip.items():
             Rz = np.array([[math.cos(a), -math.sin(a), 0],[math.sin(a), math.cos(a), 0],[0,0,1]])
             e = d(Rz @ m(*f[b]))
             f[b] = [round(float(x), 6) for x in e]
+        if elbow:
+            for b, sgn in ((6, -1.0), (9, 1.0)):
+                a = math.radians(elbow) * sgn
+                Ry = np.array([[math.cos(a), 0, math.sin(a)],[0,1,0],[-math.sin(a), 0, math.cos(a)]])
+                e = d(Ry @ m(*f[b]))
+                f[b] = [round(float(x), 6) for x in e]
 json.dump(clip, open(p, 'w'), separators=(',', ':'))
 print('肩部下沉 %.0f° 已写入 %s' % (deg, p))

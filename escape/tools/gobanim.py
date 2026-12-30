@@ -26,6 +26,11 @@ def main():
     ap.add_argument('--take', action='append', default=[], help='片段名=源动画名')
     ap.add_argument('--fps', type=int, default=24)
     ap.add_argument('--maxf', type=int, default=64)
+    ap.add_argument('--transpose', action='store_true', help='局部旋转取转置（引擎是按列向量累积，方向反了就靠这个翻回来）')
+    ap.add_argument('--mat', action='store_true',
+                    help='每骨写 9 数旋转矩阵而不是欧拉（欧拉在 ry 接近 180 度时会崩，小腿会拧成麻花）')
+    ap.add_argument('--shoulder', type=float, default=0.0,
+                    help='给肩骨叠一个世界 Z 轴下沉角度（左负右正），单位度')
     ap.add_argument('--local', action='store_true',
                     help='直接搬源骨局部旋转的绝对值（源与模型同一骨架家族时最准，手臂/肘角不会翻）')
     ap.add_argument('--rest', default='anim0', choices=['anim0', 'bind'],
@@ -164,10 +169,21 @@ def main():
                 A[b] = A[6] if b == 7 else A[9]
             for b in (13, 16):
                 A[b] = A[12] if b == 13 else A[15]
+            if a.shoulder:
+                sr = math.radians(a.shoulder)
+                Rz_l = np.array([[math.cos(sr), math.sin(sr), 0], [-math.sin(sr), math.cos(sr), 0], [0, 0, 1]])
+                Rz_r = np.array([[math.cos(sr), -math.sin(sr), 0], [math.sin(sr), math.cos(sr), 0], [0, 0, 1]])
+                A[5] = Rz_l @ A[5]
+                A[8] = Rz_r @ A[8]
             row = []
             for b in range(17):
                 p = rig2char.PARENT_OF[b]
                 L = A[b] if p < 0 else (A[p].T @ A[b])
+                if a.transpose:
+                    L = L.T
+                if a.mat:
+                    row.append([round(float(x), 5) for x in L.T.ravel()])
+                    continue
                 rx = -math.asin(max(-1.0, min(1.0, L[2, 1])))
                 cx = math.cos(rx)
                 if abs(cx) < 1e-5:
