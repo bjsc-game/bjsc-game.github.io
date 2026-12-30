@@ -48,49 +48,45 @@ body{
 .sec h2{font-size:17px;font-weight:900}
 .sec span{font-size:12.5px;color:var(--ink2)}
 
-/* 游戏卡片 */
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:14px}
-.game{
-  display:flex;flex-direction:column;background:var(--card);border:1.5px solid #F3E6CE;
-  border-radius:20px;overflow:hidden;text-decoration:none;color:inherit;
-  box-shadow:var(--shadow);transition:transform .12s,box-shadow .12s;
+/* 游戏卡片：只给入口，不堆说明 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(206px,1fr));gap:18px 14px}
+.game{display:block;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent}
+.game .thumb{
+  position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;
+  background:linear-gradient(180deg,#33451F,#232F18) center/cover no-repeat;
+  box-shadow:0 8px 20px rgba(90,66,30,.18);
+  display:flex;align-items:center;justify-content:center;
+  transition:transform .12s,box-shadow .12s;
 }
-.game:active{transform:translateY(1px) scale(.994);box-shadow:0 6px 16px rgba(90,66,30,.16)}
-.game .thumb{position:relative;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#33451F,#232F18);overflow:hidden}
-.game .thumb img{width:100%;height:100%;object-fit:contain;display:block}
-/* 仅守城卡片：封面铺首页森林横图，标题略缩小 */
+.game:active .thumb{transform:scale(.985);box-shadow:0 4px 12px rgba(90,66,30,.20)}
+.game .thumb img{width:86%;height:86%;object-fit:contain;display:block}
+/* 守城：没有独立封面，铺首页森林横图 */
 .game .thumb.thumb-sc{
-  background:linear-gradient(180deg, rgba(35,47,24,.38), rgba(35,47,24,.48)),
-    url("/bjsc/art/bg_land.webp") center/cover no-repeat;
+  background-image:linear-gradient(180deg, rgba(35,47,24,.42), rgba(35,47,24,.52)), url("/bjsc/art/bg_land.webp");
 }
-.game .thumb.thumb-sc img{width:86%;height:86%}
-.game .thumb.thumb-soon{
-  background-position:center;
-  background-size:cover;
-  background-repeat:no-repeat;
-}
-.game .thumb.thumb-soon img{width:86%;height:86%}
-.game .thumb.thumb-bg{
-  background-position:center;
-  background-size:cover;
-  background-repeat:no-repeat;
-}
-.game .thumb.thumb-bg img{width:86%;height:86%}
 .game .thumb .ver{
-  position:absolute;right:10px;bottom:9px;font-size:11px;font-weight:800;color:#fff;
-  background:rgba(0,0,0,.42);border-radius:8px;padding:2px 8px;backdrop-filter:blur(3px);
+  position:absolute;right:9px;bottom:8px;font-size:11px;font-weight:800;color:#fff;
+  background:rgba(0,0,0,.42);border-radius:8px;padding:2px 7px;backdrop-filter:blur(3px);
 }
 .game .thumb .ver[hidden]{display:none}
-.game .body{padding:13px 14px 15px;display:flex;flex-direction:column;gap:6px;flex:1}
-.game .name{font-size:17px;font-weight:900}
-.game .desc{font-size:12.5px;color:var(--ink2);line-height:1.55;flex:1}
-.game .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
-.game .tag{font-size:11.5px;font-weight:700;color:#7A6A4E;background:#FBF2DE;border-radius:8px;padding:2px 8px}
-.game .go{
-  margin-top:11px;text-align:center;font-size:15px;font-weight:800;color:#fff;
-  background:linear-gradient(180deg,#6FBB46,#4E9630);border-radius:12px;padding:10px;
-  box-shadow:0 3px 0 #3F7C22;
+.game .cap{margin-top:9px;text-align:center;font-size:14px;font-weight:900;letter-spacing:.02em}
+/* 预告位：画面压一层灰，名字淡一点 */
+.game.soon{cursor:default}
+.game.soon .thumb{filter:saturate(.7) brightness(.9)}
+.game.soon:active .thumb{transform:none}
+.game.soon .cap{color:#9A886C;font-weight:800}
+@media (max-width:560px){
+  .grid{grid-template-columns:repeat(2,1fr);gap:14px 10px}
+  .game .thumb{border-radius:14px}
+  .game .cap{margin-top:6px;font-size:12.5px}
+  .game .thumb .ver{font-size:10px;padding:1.5px 6px;right:7px;bottom:6px}
+  .game.soon .thumb .tagl{font-size:9.5px;padding:1.5px 6px;right:6px;bottom:6px}
 }
+.game.soon .thumb .tagl{
+  position:absolute;right:8px;bottom:7px;font-size:10.5px;font-weight:800;color:#fff;
+  background:rgba(70,60,44,.5);border-radius:7px;padding:2px 7px;backdrop-filter:blur(3px);
+}
+
 /* 预留位：未上线的游戏 */
 .slot{
   border:2px dashed #E0D0B2;border-radius:20px;background:rgba(255,255,255,.42);
@@ -127,7 +123,6 @@ body{
   <header class="hero">
     <div class="badge">龙龙老师的班级游戏厅</div>
     <h1>边境游戏站</h1>
-    <p>各游戏独立运行、独立存档，点进去就是自己的进度</p>
   </header>
 
   <!-- ===== 继续上次（有本地存档时才显示） ===== -->
@@ -140,8 +135,7 @@ body{
   <!-- ===== 页脚 ===== -->
   <p class="foot">
     <span class="rule"></span>
-    每个游戏第一次进入需要账号名 + 密码，密码忘了找老师重置<br>
-    进度保存在本机浏览器，清理浏览器数据会丢档
+    进度存在本机浏览器 · 首次进入要账号和密码，忘了找老师重置
   </p>
 </div>
 
@@ -252,42 +246,26 @@ function renderGames(){
   var online = 0;
   for(var i=0;i<GAMES.length;i++){
     var g = GAMES[i];
+    var pic = g.title || g.thumb;
+    var coverStyle = g.cover ? ' style="background-image:url(\'' + g.cover + '\')"' : '';
+    var scCls = g.key === 'bjsc' ? ' thumb-sc' : '';
     if(g.soon){
-      var veil = g.veil==='light'
-        ? 'linear-gradient(180deg, rgba(255,255,255,.36), rgba(255,255,255,.42))'
-        : 'linear-gradient(180deg, rgba(24,30,18,.36), rgba(24,30,18,.46))';
-      var coverStyle = g.cover ? ' style="background-image:' + veil + ',url(\'' + g.cover + '\')"' : '';
-      var thumbCls = 'thumb' + (g.cover ? ' thumb-soon' : '');
-      var soonInner = g.title ? '<img src="' + g.title + '" alt="' + g.name + '">' : '<span class="soon-ico">' + g.icon + '</span>';
       html += '<div class="game soon">' +
-        '<div class="' + thumbCls + '"' + coverStyle + '>' + soonInner +
-          '<span class="ver soon-tag">敬请期待</span></div>' +
-        '<div class="body">' +
-          '<div class="name">' + g.name + '</div>' +
-          '<div class="desc">' + g.desc + '</div>' +
-          '<div class="tags">' + (g.tags||[]).map(function(t){ return '<span class="tag">' + t + '</span>'; }).join('') + '</div>' +
-          '<div class="go soon-go">开发中</div>' +
-        '</div></div>';
+        '<div class="thumb' + scCls + '"' + coverStyle + '>' +
+          (pic ? '<img src="' + pic + '" alt="' + g.name + '">' : '<span class="soon-ico">' + (g.icon || '🔒') + '</span>') +
+          '<span class="tagl">敬请期待</span></div>' +
+        '<div class="cap">' + g.name + '</div></div>';
       continue;
     }
     online++;
-    var hasCover = g.cover && g.title;
-    var thumbCls = 'thumb' + (g.key==='bjsc' ? ' thumb-sc' : (hasCover ? ' thumb-bg' : ''));
-    var coverStyle = hasCover ? ' style="background-image:linear-gradient(180deg, rgba(24,30,18,.34), rgba(24,30,18,.44)),url(\'' + g.cover + '\')"' : '';
-    var thumbImg = g.title || g.thumb;
     html += '<a class="game" href="' + g.href + '">' +
-      // 版本角标先留空，读到版本号再显示，避免闪现一个过期数字
-      '<div class="' + thumbCls + '"' + coverStyle + '><img src="' + thumbImg + '" alt="' + g.name + '">' +
+      '<div class="thumb' + scCls + '"' + coverStyle + '>' +
+        '<img src="' + pic + '" alt="' + g.name + '">' +
         '<span class="ver" data-ver-for="' + g.key + '" hidden></span></div>' +
-      '<div class="body">' +
-        '<div class="name">' + g.name + '</div>' +
-        '<div class="desc">' + g.desc + '</div>' +
-        '<div class="tags">' + (g.tags||[]).map(function(t){ return '<span class="tag">' + t + '</span>'; }).join('') + '</div>' +
-        '<div class="go">进 入</div>' +
-      '</div></a>';
+      '<div class="cap">' + g.name + '</div></a>';
   }
   $('gameGrid').innerHTML = html;
-  $('gameCount').textContent = online + ' 个已上线 · ' + (GAMES.length - online) + ' 个预告';
+  $('gameCount').textContent = online + ' 可玩 · ' + (GAMES.length - online) + ' 预告';
 }
 
 /* ================= 版本号：从各游戏的入口页自动读取 =================
