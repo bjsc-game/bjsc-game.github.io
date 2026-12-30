@@ -549,7 +549,7 @@ var S = {
   magnet: 0, shield: 0,
   giant: 0, rocket: 0, double: 0, revive: 0,
   buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null,
-  peach: 0, peachT: 0,
+  peach: 0, peachT: 0, soulT: 0,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
   onPlatform: null,
   parts: [],
@@ -1056,7 +1056,7 @@ function startGame(mode){
   S.magnet = activeHero().magnet; S.shield = 0;
   S.giant = 0; S.rocket = 0; S.double = 0; S.revive = activeHero().revive ? 1 : 0;
   S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null;
-  S.peach = 0; S.peachT = 0;
+  S.peach = 0; S.peachT = 0; S.soulT = 0;
   applyCarriedProps();
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = [];
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
@@ -1177,6 +1177,7 @@ function passivePass(real){
     S.peachT += real;
     if (S.peachT >= 10){ S.peachT = 0; addObj({ type:'coin', lane:1, zOff:0, tier:5, special:'peach', py:0 }); }
   }
+  if (S.soulT > 0) S.soulT = Math.max(0, S.soulT - real);   // 帕拉莎：损心收集加成限时
 }
 /* 主动技能：按出战英雄 act 触发，带冷却 */
 function doSkill(){
@@ -1360,9 +1361,9 @@ function stumble(msg){
   haptic(30);
   toast(msg || '摔了一跤', '#FF8A72');
   updateHud();
-  // 帕拉莎·碎心：损心后获 12 秒冲刺 + 1 层护盾
+  // 帕拉莎·碎心：损心后获 12 秒冲刺 + 1 层护盾，期间收集 ×1.3
   if (activeHero().act === 'shard' && S.hearts > 0){
-    S.dash = 12; S.shield = 1; toast('碎心反击 · 冲刺 + 护盾！', '#9ADBFF');
+    S.dash = 12; S.shield = 1; S.soulT = 10; toast('碎心反击 · 冲刺 + 护盾！', '#9ADBFF');
   }
   if (S.hearts <= 0 && S.revive > 0){
     S.revive = 0; S.hearts = 2; S.hurt = 0; S.inv = 1.2;
@@ -1465,12 +1466,13 @@ function coinRun(n, opts){
   opts = opts || {};
   var cid = ++S.chainSeq;
   S.chainMap[cid] = { total: n, got: 0 };
+  var sp = S.inBonus ? activeHero().special : null;
   for (var i = 0; i < n; i++){
     var tier;
-    if (S.inBonus) tier = 4;
+    if (S.inBonus) tier = sp ? 5 : 4;
     else if (opts.high) tier = i === n - 1 ? 3 : (i % 2 ? 2 : 1);
     else tier = i === n - 1 ? 3 : (i % 3 === 2 ? 2 : 1);
-    addObj({ type: 'coin', lane: 1, zOff: i * 0.05, tier: tier, chain: cid, py: opts.py || 0 });
+    addObj({ type: 'coin', lane: 1, zOff: i * 0.05, tier: tier, special: sp || null, chain: cid, py: opts.py || 0 });
   }
 }
 
@@ -1741,6 +1743,7 @@ function step(dt){
           var val = COIN_VALUE[tier] || 5;
           if (o.special) val = Math.round(val * hc.specialMult);   // 专属高分币倍率
           if (S.inBonus) val = Math.round(val * hc.bonusMult);    // 奖励关累积倍率
+          if (S.soulT > 0) val = Math.round(val * hc.soulMult);  // 帕拉莎：损心收集加成
           var gain = S.double > 0 ? val * 2 : val;
           o.hit = true; S.coins += gain;
           // 折枝：攒够 6 枚桃花得 6 秒巨大化
