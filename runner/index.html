@@ -80,8 +80,7 @@ body{
 }
 .brand h1 em{font-style:normal;color:#FFE17A}
 .brand p{margin-top:6px;font-size:13px;color:#F2FBFF;text-shadow:0 1px 2px rgba(20,70,100,.35)}
-.modes{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:660px;margin-top:4px}
-@media (max-width:520px){.modes{grid-template-columns:1fr;max-width:400px}}
+.modes{position:relative;display:grid;grid-template-columns:1fr;gap:14px;width:100%;max-width:380px;margin-top:4px}
 .mode{
   border:0;cursor:pointer;text-align:left;background:var(--card);border-radius:22px;
   padding:12px 12px 14px;box-shadow:0 12px 28px rgba(16,70,100,.22);transition:transform .12s;
@@ -249,14 +248,6 @@ body{
       <span>左→右 侧视视角，障碍迎面来 · 电脑、平板、横放的手机</span>
       <div class="go">开始横屏</div>
     </button>
-    <button class="mode" data-mode="port">
-      <div class="shot port" style="background-image:url('art/port_preview.webp')">
-        <div class="tagline">朝前纵深</div>
-      </div>
-      <b>竖屏跑</b>
-      <span>朝前纵深，三条道换道躲闪 · 单手拇指上滑跳、下滑铲</span>
-      <div class="go">开始竖屏</div>
-    </button>
   </div>
 
   <div class="opts">
@@ -267,9 +258,9 @@ body{
     <button class="chip" data-sub="英语">英语</button>
   </div>
 
-  <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 米 · 竖屏 <b>0</b> 米</div>
+  <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 米</div>
   <div class="tips">
-    横屏：<kbd>↑</kbd>/<kbd>空格</kbd> 跳，空中可再跳一次（二段跳）· <kbd>↓</kbd> 滑铲 · 落到低位障碍顶上会反弹 · 竖屏再加 <kbd>←</kbd><kbd>→</kbd> 换道 · 手机上下左右滑<br>
+    <kbd>↑</kbd>/<kbd>空格</kbd> 跳，空中可再跳一次（二段跳）· <kbd>↓</kbd> 滑铲 · 落到低位障碍顶上会反弹 · 手机上下左右滑<br>
     金色圆环要从上面跳进去，才会触发限时答题；圆环里慢动作，答对直接冲刺一段。
   </div>
 </section>
@@ -386,7 +377,7 @@ for (var i = 0; i < modeBtns.length; i++){
 function bestKey(mode){ return 'xuepao_best_' + mode; }
 function getBest(mode){ try{ return parseInt(localStorage.getItem(bestKey(mode)) || '0', 10) || 0; }catch(e){ return 0; } }
 function paintBest(){
-  $('metaBest').innerHTML = '最高纪录：横屏 <b>' + getBest('land') + '</b> 米 · 竖屏 <b>' + getBest('port') + '</b> 米';
+  $('metaBest').innerHTML = '最高纪录：横屏 <b>' + getBest('land') + '</b> 米';
 }
 paintBest();
 
@@ -398,11 +389,11 @@ function buildPool(){
 }
 
 function startGame(mode){
-  S.mode = mode;
+  S.mode = 'land';          // 竖版暂停，当前只开放横版侧视
   S.screen = 'game';
   S.running = true; S.paused = false;
   S.t = 0; S.last = 0;
-  S.dist = 0; S.speed = mode === 'port' ? 14 : 15; S.speedTarget = S.speed;
+  S.dist = 0; S.speed = 15; S.speedTarget = S.speed;
   S.lane = 1; S.laneFx = 1;
   S.jump = 0; S.jumpV = 0; S.sliding = 0;
   S.jumps = 0; S.bounce = 0;
@@ -429,7 +420,7 @@ function endGame(){
   var best = getBest(S.mode), rec = false;
   if (Math.floor(S.dist) > best){ try{ localStorage.setItem(bestKey(S.mode), String(Math.floor(S.dist))); }catch(e){} rec = true; }
   $('newRec').style.display = rec ? 'inline-block' : 'none';
-  $('overSub').textContent = (S.mode === 'land' ? '横屏' : '竖屏') + ' · ' + (S.subject === 'all' ? '混合题库' : S.subject + '题库');
+  $('overSub').textContent = '横屏 · ' + (S.subject === 'all' ? '混合题库' : S.subject + '题库');
   $('sDist').textContent = Math.floor(S.dist);
   $('sCoin').textContent = S.coins;
   $('sQ').textContent = S.correct + '/' + S.asked;
