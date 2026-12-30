@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0B1220">
-<!-- 版本 ?v=2 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=3 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -315,7 +315,7 @@ function newSave(){
     tut: 0,                 /* 新手引导进度：0 未开始 1 拖客 2 给物品 3 收钱 4 完成 */
     floors: [{ biz:'hair', lv:1, svc:0, seatLv:1, bought: now - 120000 }],
     items: {},              /* 背包：物品 key -> 数量 */
-    stat: { served:0, earned:0, swept:0, quiz:0, quizOk:0 },
+    stat: { served:0, earned:0, swept:0, quiz:0, quizOk:0, sat:0 },
     last: now
   };
 }
@@ -373,7 +373,8 @@ function migrate(raw){
     earned: Math.max(0, Math.floor(num(st.earned, s.g))),
     swept:  Math.max(0, Math.floor(num(st.swept, 0))),
     quiz:   Math.max(0, Math.floor(num(st.quiz, 0))),
-    quizOk: Math.max(0, Math.floor(num(st.quizOk, 0)))
+    quizOk: Math.max(0, Math.floor(num(st.quizOk, 0))),
+    sat:    Math.max(0, Math.floor(num(st.sat, 0)))
   };
   return s;
 }
@@ -1017,7 +1018,10 @@ function finishService(g){
   f.svc++;
   f.lv = clamp(1 + Math.floor(f.svc / 14), 1, 11);
   SAVE.stat.served++;
-  var pay = Math.round(g.pay);
+  /* 满意的客人给得更多：答对题的这一单 +28%，够不够爽但别失衡 */
+  var satMul = 1 + 0.28 * (g.sat || 0);
+  var pay = Math.round(g.pay * satMul);
+  if (g.sat) SAVE.stat.sat++;
   addExp(g.exp);
 
   /* 起身走人，钱拍在地上 —— 必须点一下才进账（原版手感） */
@@ -1035,6 +1039,7 @@ function finishService(g){
   dropCash(sx, pay, seatBase);
   if (Math.random() < 0.42) addTrash(sx, seatBase);
   floater('+' + g.exp + ' 经验', sx, g.y - 78, PAL.deep);
+  if (g.sat) floater('满意加成 +28%', sx, g.y - 100, PAL.gold);
 
   if (SAVE.tut === 2){ SAVE.tut = 3; setTimeout(function(){ hint('钱掉在地上了 —— 点它才收得到，不点就白干'); }, 600); }
   markDirty();
@@ -1099,13 +1104,19 @@ function inferGuest(it){
   }
   return null;
 }
-function tryServe(g, k){
+function tryServe(g, k, free){
   var it = itemByKey(k);
   if (!it) return;
   if (g.need !== indexOfItem(it)) { toast('他这会儿要的是「' + SHOP.biz.items[g.need].n + '」'); return; }
   if (!ownsItem(k)){ openItemSheet(g, it); return; }
   if (!useItem(k)) return;
   g.st = 'serve'; g.prog = 0;
+  /* 答题答对拿来的物品 = 客人被哄高兴了：心情拉一档 + 这单单价加成
+     为什么挂在客人身上而不是全局：满意度是"这一单"的，不能攒到下一位客人 */
+  if (free){
+    g.sat = 1;
+    g.mood = Math.min(100, g.mood + 18);
+  }
   floater('开做', g.x, g.y - 76, PAL.warm2);
   if (SAVE.tut === 1){ SAVE.tut = 2; setTimeout(function(){ hint('等进度条走完，客人起身会往地上扔钱'); }, 500); }
 }
@@ -1584,6 +1595,7 @@ function drawGuest(g, x, y, sc, opts){
     var pw = 40 * k, px = x - pw / 2, py = hy - hr - 9 * k;
     fillRR(px, py, pw, 4.5 * k, 2.5 * k, 'rgba(0,0,0,.4)');
     fillRR(px, py, pw * g.prog, 4.5 * k, 2.5 * k, PAL.warm2);
+    if (g.sat) txt('★', px + pw + 8 * k, py + 3.2 * k, 11 * k, PAL.gold, 900, 'center');
     /* 服务中的这点小火花比进度环更像个"正在干活"的动作 */
     if (g.prog < 0.96){
       ctx.save();
@@ -2241,7 +2253,7 @@ var PENDING = null;
 function openItemSheet(g, it){
   /* 从物品栏直接点开的没有目标客人，就自动认领“正等着这东西”的那位 */
   if (!g) g = inferGuest(it);
-  PENDING = { g: g, k: it.k };
+  PENDING = { g: g, k: it.k, free: false };
   var sub = g ? ('客人要「' + it.n + '」' ) : ('补货：' + it.n);
   var html = '<h2>' + it.n + '</h2>' +
     '<div class="sub">' + sub + ' · 买价 ' + it.p + 'G，或答对一题免费拿</div>' +
@@ -2274,7 +2286,8 @@ function doBuyItem(it){
 function afterQuiz(ok, it){
   if (ok){
     giveItem(it.k);
-    toast('答对了 · ' + it.n + ' 免单', 'gold');
+    if (PENDING) PENDING.free = true;      /* 免单的这次要给客人算"满意" */
+    toast('答对了 · ' + it.n + ' 免单，客人更满意', 'gold');
     resumePending();
   } else {
     toast('答错了 · 只能花钱买');
@@ -2287,7 +2300,7 @@ function resumePending(){
   if (!p || !p.g || !SHOP) return;
   if (SHOP.guests.indexOf(p.g) < 0) return;
   if (p.g.st !== 'sit') return;
-  tryServe(p.g, p.k);
+  tryServe(p.g, p.k, p.free);
 }
 
 /* ---------- 租房 ---------- */
@@ -2400,6 +2413,7 @@ function openMenu(){
     '<div class="rowline"><span>累计服务</span><b>' + s.served + ' 位客人</b></div>' +
     '<div class="rowline"><span>累计收入</span><b>' + s.earned + 'G</b></div>' +
     '<div class="rowline"><span>答题</span><b>' + s.quizOk + ' / ' + s.quiz + ' 对</b></div>' +
+    '<div class="rowline"><span>满意单</span><b>' + (s.sat || 0) + ' 单（单价 +28%）</b></div>' +
     '<div class="rowline" style="border:0"><span>存档版本</span><b>v' + SAVE.v + '</b></div>' +
     '<div class="btns vert">' +
       '<a class="btn ghost" href="../index.html" style="text-decoration:none;text-align:center;display:block;line-height:1.4">回大厅</a>' +
