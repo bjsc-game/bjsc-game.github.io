@@ -473,11 +473,10 @@ function startBGM(){
   ensureAudio(); ensureTrack();
   AU.bgmOn = true;
   if (AU.track){
-    AU.backing = true;                 // 录音旋律 + 合成鼓点/轻贝斯垫底
+    AU.backing = false;                 // 曲目自带鼓点贝斯，不再叠加合成垫底，避免两套节奏打架
     AU.track.volume = AU.muted ? 0 : 0.9;
     var p = AU.track.play();
     if (p && p.catch) p.catch(function(){ AU.backing = false; startSynthBGM(); });
-    startSynthBGM();
   } else {
     AU.backing = false;
     startSynthBGM();
