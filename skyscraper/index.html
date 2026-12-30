@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=17 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=18 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -485,20 +485,35 @@ function scopeCount(g, s){
 }
 var SAVE = null;
 
+/* 店面升级：招牌（来客更快）/ 清洁（垃圾更少、扫一次清更多）。
+   和座椅升级分开：座椅管"做得多快"，招牌清洁管"来多少、脏不脏"，三条线才有取舍 */
+var UP_COST = { banner: [0, 260, 720, 1700], clean: [0, 200, 560, 1320] };
+var UP_NAME = { banner:'门头招牌', clean:'清洁设备' };
+/* 口碑两端的效果：rep 0 时来客慢 35%、单价 -10%；rep 100 时来客快 15%、单价 +30% */
+function repSpawnMul(){ return 1.35 - clampNum(SAVE.rep, 0, 100) / 100 * 0.5; }
+function repPayMul(){ return 0.9 + clampNum(SAVE.rep, 0, 100) / 250; }
+function addRep(n){
+  SAVE.rep = clampNum((SAVE.rep || 0) + n, 0, 100);
+  markDirty();
+}
+
 function newSave(){
   var now = Date.now();
   return {
-    v: 3,
+    v: 4,
     g: 0,
     lv: 1,
     exp: 0,
     cur: 0,                 /* 当前站在哪一层（0 = 1F） */
     tut: 0,                 /* 新手引导进度：0 未开始 1 拖客 2 给物品 3 收钱 4 完成 */
-    floors: [{ biz:'hair', lv:1, svc:0, seatLv:1, sub: SUBJECTS[0], grade: GRADES[0], bought: now - 120000 }],
+    floors: [{ biz:'hair', lv:1, svc:0, seatLv:1, banner:1, clean:1, sub: SUBJECTS[0], grade: GRADES[0], bought: now - 120000 }],
     items: {},              /* 背包：物品 key -> 数量 */
     /* 一天 = 一段营业时段：有营业额目标，达标给奖励，不达标客档下滑。
        为什么要"天"：没有结算点，玩法就是无限刷，永远没有"这局打得好不好" */
     day: { no:1, left: DAY_LEN, earned:0, target:0, staffWage:0 },
+    /* 口碑 0~100：跨层共用。差评掉、好评涨，它同时决定"来客快慢"和"单价高低"，
+       让"别让客人等"和"赚快钱"之间有了取舍，而不是永远只拼手速 */
+    rep: 50,
     buff: 0,                /* 上一天达标 → 今天来客更快（1 = 有效） */
     debuff: 0,              /* 上一天没达标 → 今天客人档次降一档 */
     stat: { served:0, earned:0, swept:0, quiz:0, quizOk:0, sat:0 },
@@ -534,6 +549,9 @@ function migrate(raw){
         lv: Math.max(1, Math.min(12, Math.floor(num(f.lv, 1)))),
         svc: Math.max(0, Math.floor(num(f.svc, num(f.count, 0)))),
         seatLv: Math.max(1, Math.min(3, Math.floor(num(f.seatLv, 1)))),
+        /* 店面两项升级：旧档没有就都从 1 级起 */
+        banner: Math.max(1, Math.min(3, Math.floor(num(f.banner, 1)))),
+        clean: Math.max(1, Math.min(3, Math.floor(num(f.clean, 1)))),
         /* 旧档没有出题范围：按楼层顺序轮着分年级+科目，保证每间店都有得考 */
         sub: (typeof f.sub === 'string' && SUBJECTS.indexOf(f.sub) >= 0)
               ? f.sub : SUBJECTS[i % SUBJECTS.length],
@@ -579,7 +597,8 @@ function migrate(raw){
   };
   /* 目标不在这里算：旧档楼层/等级都在，但要等 boot 里 SAVE 就位后统一重算 */
   if (!s.day.target || s.day.target < 5) s.day.target = 0;
-  s.v = 3;
+  s.rep = clampNum(num(raw.rep, 50), 0, 100);
+  s.v = 4;
   s.buff = num(raw.buff, 0) ? 1 : 0;
   s.debuff = num(raw.debuff, 0) ? 1 : 0;
   return s;
@@ -835,10 +854,16 @@ function drawTower(){
   /* 标题（大厅里不放说明文字，说明放游戏里） */
   txt('摩天大楼', 14, GEO.viewTop - 32, 18, PAL.ink, 900, 'left');
   var st2 = autoGainPerSec() > 0
-    ? autoGainPerSec().toFixed(2) + 'G/s（' + agentCount() + ' 层代理）'
-    : (SAVE.floors.length < AGENT_MIN ? '开满 ' + AGENT_MIN + ' 间解锁代理经营' : '');
-  txt('已开 ' + SAVE.floors.length + ' / ' + MAXF + ' 层  ·  ' + st2,
-      14, GEO.viewTop - 13, 11, autoGainPerSec() > 0 ? PAL.jade2 : PAL.ink2, 800, 'left');
+    ? '· ' + autoGainPerSec().toFixed(2) + 'G/s'
+    : (SAVE.floors.length < AGENT_MIN ? '· 开满 ' + AGENT_MIN + ' 间解锁代理' : '');
+  /* 口碑常显在大楼标题行：它是全局的，站在楼里就该看见"街坊怎么评价你" */
+  var repN = Math.round(SAVE.rep);
+  ctx.font = '800 11px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  var head = '已开' + SAVE.floors.length + '/' + MAXF + ' · 口碑' + repN;
+  var headW = ctx.measureText(head).width;
+  txt(head, 14, GEO.viewTop - 13, 11,
+      repN >= 75 ? PAL.jade2 : repN >= 45 ? PAL.ink2 : PAL.red, 800, 'left');
+  txt(st2, 18 + headW, GEO.viewTop - 13, 11, autoGainPerSec() > 0 ? PAL.jade2 : PAL.ink2, 800, 'left');
 
   /* 亮底上必须用亮色版底栏：深色版是给夜色外壳准备的，现在外壳已经变白了 */
   drawBottomBar(true);
@@ -1003,7 +1028,10 @@ function layout(){
   /* 大楼视图的滚动区（标题在 viewTop 上方，别被裁） */
   GEO.viewTop = GEO.contentTop + 46;
   GEO.viewH = Math.max(160, GEO.barY - 8 - GEO.viewTop);
-  GEO.rowH = clamp(GEO.viewH / 4.2, 76, 104);
+  /* 楼层卡高度：至少放 4.2 张，但已开的层数能一屏放下时就收紧到刚好放下。
+     为什么：6 层时按 4.2 张算会差 40 多 px，最上面那层半截钻进标题区，玩家一进楼看不到自己最高的店 */
+  var nf = Math.max(1, Math.min(MAXF, SAVE.floors.length));
+  GEO.rowH = clamp(Math.min(GEO.viewH / 4.2, GEO.viewH / nf - 11), 76, 104);
   GEO.contentH = MAXF * GEO.rowH + 26;
 
   /* 店内自上下：招牌行 → 等位格 → 墙面 → 地面（两排工位） */
@@ -1142,7 +1170,7 @@ function enterShop(i){
   relayoutShop();
   if (n > 4) toast('这层已经扩建过，六个工位一起转');
   markDirty();
-  hint('把上面等位格里的客人拖到工位上（按住他往下拖）');
+  hint('把等位格里的客人按住拖到工位上');
 }
 
 function leaveShop(){
@@ -1198,11 +1226,17 @@ function newGuest(){
     var pi = Math.floor(Math.random() * pool2.length);
     order.push(pool2.splice(pi, 1)[0]);
   }
-  g.order = order;
+  /* 大客户：整体约 9%（tier1 占三成多且不会是大客户，所以条件内取 16%）"点三件、给得多、等不起"的客人。
+     为什么要有：只有普通客时最优解永远是"慢慢来"，加了大客户才有"先招呼谁"的取舍 */
+  var vip = tier >= 2 && Math.random() < 0.16;
+  var ord = order;
+  if (vip) ord = [0,1,2,3].sort(function(){ return Math.random() - 0.5; }).slice(0, 3);
+  g.vip = vip ? 1 : 0;
+  g.order = ord;
   g.step = 0;
-  g.need = order[0];
-  g.pay = Math.round(guestPay(g) * (1 + 0.32 * (order.length - 1)));
-  g.exp = 4 + tier * 3 + (order.length - 1) * 2;
+  g.need = g.order[0];
+  g.pay = Math.round(guestPay(g) * (1 + 0.32 * (g.order.length - 1)) * (vip ? 2.4 : 1));
+  g.exp = 4 + tier * 3 + (g.order.length - 1) * 2 + (vip ? 6 : 0);
   return g;
 }
 var GID = 0;
@@ -1213,7 +1247,8 @@ function guestPay(g){
   var tierMul = 1 + (g.tier - 1) * 0.62;
   var moodMul = 0.72 + Math.max(0, g.mood) / 170;
   var seatMul = 1 + (f.seatLv - 1) * 0.16;
-  return Math.max(2, Math.round(bizBase * tierMul * moodMul * starMul(starOf(f)) * seatMul));
+  /* 口碑进单价：好口碑自己会带贵客来，这是"服务态度换钱"最直接的表达 */
+  return Math.max(2, Math.round(bizBase * tierMul * moodMul * starMul(starOf(f)) * seatMul * repPayMul()));
 }
 
 function freeSlot(){
@@ -1265,7 +1300,10 @@ function shopStep(dt){
   /* 进客节奏：星级高、座位多 → 来得更勤 */
   SHOP.spawnT -= dt;
   if (SHOP.spawnT <= 0){
-    var gap = Math.max(2.0, (3.8 - star * 0.3 - (SHOP.seats.length - 2) * 0.25) * (SAVE.buff ? 0.85 : 1));
+    /* 招牌每级 -12% 间隔，口碑再从 1.35x 拉到 0.85x —— 两笔投资叠在同一个节奏上 */
+    var bannerMul = 1 - 0.12 * ((f.banner || 1) - 1);
+    var gap = Math.max(1.6, (3.8 - star * 0.3 - (SHOP.seats.length - 2) * 0.25)
+                       * (SAVE.buff ? 0.85 : 1) * bannerMul * repSpawnMul());
     SHOP.spawnT = gap * rnd(0.85, 1.25);
     spawnGuest();
   }
@@ -1283,10 +1321,10 @@ function shopStep(dt){
 
     if (g.st === 'wait' || g.st === 'enter'){
       if (g.st === 'enter' && Math.abs(g.x - g.hx) < 6) g.st = 'wait';
-      g.mood -= dt * 1.55 * trashMul;
+      g.mood -= dt * 1.55 * trashMul * (g.vip ? 1.6 : 1);
       if (g.mood <= 0) leaveAngry(g);
     } else if (g.st === 'sit'){
-      g.mood -= dt * 1.15 * trashMul;
+      g.mood -= dt * 1.15 * trashMul * (g.vip ? 1.5 : 1);
       if (g.mood <= 0){ leaveAngry(g); continue; }
     } else if (g.st === 'serve'){
       g.prog += dt / (3.4 / SEAT_SPEED[f.seatLv] * (g.auto ? 1.3 : 1));
@@ -1362,9 +1400,11 @@ function leaveAngry(g){
   if (g.st === 'drag') SHOP.drag = null;
   SHOP.guests.splice(idx, 1);
   SHOP.combo = 0;
-  floater('走了', g.x, g.y - 70, PAL.red);
+  var hit = g.vip ? 8 : 5;
+  addRep(-hit);
+  floater('走了 · 口碑 -' + hit, g.x, g.y - 70, PAL.red);
   SHOP.shake = 0.5;
-  if (SAVE.tut >= 2) toast('客人等烦了，拎包走人');
+  if (SAVE.tut >= 2) toast('客人等烦了，拎包走人 · 口碑 -' + hit);
 }
 
 /* 一单里的一步做完了：还有下一件就换需求继续坐着，没有就结账走人 */
@@ -1396,6 +1436,9 @@ function finishService(g){
   var pay = Math.round(g.pay * satMul * comboMul);
   if (g.sat) SAVE.stat.sat++;
   addExp(g.exp);
+  /* 好评：心情还高就给口碑；大客户满意一次抵好几次普通单 */
+  var repUp = (g.mood >= 70 ? 0.6 : 0) + (g.sat ? 0.6 : 0) + (g.vip ? 6 : 0);
+  if (repUp) addRep(repUp);
 
   /* 起身走人，钱拍在地上 —— 必须点一下才进账（原版手感） */
   if (g.seat >= 0 && SHOP.seats[g.seat]) SHOP.seats[g.seat].g = null;
@@ -1411,7 +1454,8 @@ function finishService(g){
   g.hy = g.y;
   g.hx = g.x;
   dropCash(sx, pay, seatBase);
-  if (Math.random() < 0.42) addTrash(sx, seatBase);
+  /* 清洁设备每级少 18% 垃圾：卫生是"看不见但一直花钱"的那条线 */
+  if (Math.random() < 0.42 * (1 - 0.18 * ((f.clean || 1) - 1))) addTrash(sx, seatBase);
   floater('+' + g.exp + ' 经验', sx, g.y - 78, PAL.deep);
   if (g.sat) floater('满意加成 +28%', sx, g.y - 100, PAL.gold);
 
@@ -1447,10 +1491,21 @@ function collectCash(k){
 function sweepTrash(t){
   var i = SHOP.trash.indexOf(t);
   if (i < 0) return;
-  SHOP.trash.splice(i, 1);
-  SAVE.stat.swept++;
-  addExp(3);
-  floater('扫干净 +3', t.x, t.y - 22, PAL.jade);
+  /* 清洁设备升级后，一次顺手能把旁边那几坨也一起扫了 */
+  var extra = (SHOP.f.clean || 1) - 1, swept = 0;
+  SHOP.trash.splice(i, 1); swept++;
+  while (extra-- > 0){
+    var best = -1, bd = 1e9;
+    SHOP.trash.forEach(function(o, oi){
+      var d = Math.abs(o.x - t.x) + Math.abs(o.y - t.y) * 0.5;
+      if (d < bd){ bd = d; best = oi; }
+    });
+    if (best < 0 || bd > 120) break;
+    SHOP.trash.splice(best, 1); swept++;
+  }
+  SAVE.stat.swept += swept;
+  addExp(3 * swept);
+  floater((swept > 1 ? '连扫 ' + swept + ' 坨 ' : '扫干净 ') + '+' + 3 * swept, t.x, t.y - 22, PAL.jade);
   markDirty();
 }
 
@@ -2395,6 +2450,16 @@ function hairPath(x, hy, hr, v){
   }
 }
 
+/* 四角星：只用来给"贵客/闪光"这种小标记，比正五角星更像灯泡在闪 */
+function star4(x, y, r){
+  ctx.beginPath();
+  ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.28, y - r * 0.28);
+  ctx.lineTo(x + r, y); ctx.lineTo(x + r * 0.28, y + r * 0.28);
+  ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.28, y + r * 0.28);
+  ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.28, y - r * 0.28);
+  ctx.closePath(); ctx.fill();
+}
+
 function drawGuest(g, x, y, sc, opts){
   opts = opts || {};
   var k = sc / 78;
@@ -2623,6 +2688,32 @@ function drawGuest(g, x, y, sc, opts){
   }
   ctx.restore();
 
+  /* 大客户：头顶一圈会呼吸的金光环 + 脚下一团金光。
+     不用文字标签：头顶被需求气泡和"3/3"占满，字号压到 7px 反而糊成一团 */
+  if (g.vip && !opts.ghost){
+    var glow = 0.42 + 0.20 * Math.sin((SHOP.t || 0) * 2.8 + g.x * 0.05);
+    ctx.save();
+    ctx.globalAlpha = glow * 0.55;
+    ctx.fillStyle = PAL.gold;
+    ctx.beginPath(); ctx.ellipse(x, bodyBottom + 5 * k, bw * 0.74, 7.5 * k, 0, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = glow * 0.55;
+    ctx.lineWidth = 5.4 * k;
+    ctx.strokeStyle = '#FFD34D';
+    ctx.beginPath(); ctx.ellipse(x, hy - hr * 1.18, hr * 0.86, hr * 0.34, 0, 0, 6.283); ctx.stroke();
+    ctx.globalAlpha = glow;
+    ctx.lineWidth = 2.2 * k;
+    ctx.strokeStyle = '#E08A00';
+    ctx.beginPath(); ctx.ellipse(x, hy - hr * 1.18, hr * 0.86, hr * 0.34, 0, 0, 6.283); ctx.stroke();
+    /* 三颗小星从光环上冒出来，静止的画面也能看出"这人不一般" */
+    ctx.globalAlpha = glow * 0.95;
+    ctx.fillStyle = '#FFDF6B';
+    for (var si = 0; si < 3; si++){
+      var ang2 = -Math.PI * 0.75 + si * 0.75 + Math.sin((SHOP.t || 0) * 1.7 + si) * 0.1;
+      var rad = hr * 0.95;   /* 别叫 rr：rr 是本文件里的圆角矩形工具函数，撞名会炸绘制循环 */
+      star4(x + Math.cos(ang2) * rad * 1.2, hy - hr * 1.18 + Math.sin(ang2) * rad * 0.42, 3.2 * k);
+    }
+    ctx.restore();
+  }
   /* 心情条 */
   if (!opts.ghost && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
     var mw = 24 * k, mx = x - mw / 2, my = hy - hr - 6 * k;
@@ -3634,6 +3725,7 @@ function openRentSheet(i){
     SAVE.g -= cost;
     SAVE.floors.push({ biz: sel, lv:1, svc:0, seatLv:1, sub: selSub, grade: selGrade, bought: Date.now() });
     SAVE.cur = SAVE.floors.length - 1;
+    layout();   /* 楼层卡高度按"已开层数"算，新开一层必须重排，否则一眼看不全 */
     markDirty(); saveNow();
     closeSheet();
     toast((i + 1) + 'F 开业 · ' + BIZ[sel].name + '（答题：' + selGrade + '·' + selSub + '）', 'gold');
@@ -3678,6 +3770,43 @@ function openAgentInfo(i){
   });
 }
 
+/* ---------- 店面升级：招牌 / 清洁 ---------- */
+function openShopUpSheet(){
+  var f = SHOP.f;
+  var rows = '';
+  ['banner','clean'].forEach(function(k){
+    var lv = f[k] || 1, max = 3;
+    var next = lv >= max ? '已满级' : UP_COST[k][lv] + 'G';
+    /* 写"升级后"的数值：Lv.1 时显示当前的 -0% 等于什么都没说 */
+    var note = lv >= 3 ? '已满级'
+      : k === 'banner' ? '升后：来客间隔 -' + Math.round(12 * lv) + '%'
+      : '升后：垃圾 -' + Math.round(18 * lv) + '% · 一次扫 ' + (lv + 1) + ' 坨';
+    rows += '<div class="rowline"><span>' + UP_NAME[k] + ' Lv.' + lv + '</span><b>' + note + '</b></div>';
+    rows += '<div class="btns"><button class="btn ' + (lv >= max ? 'ghost' : 'main') +
+            '" data-act="buy" data-k="' + k + '"' + (lv >= max ? ' disabled' : '') + '>' +
+            (lv >= max ? '已满级' : '升到 Lv.' + (lv + 1) + ' · ' + next) + '</button></div>';
+  });
+  var html = '<h2>店面升级 · ' + (SHOP.i + 1) + 'F</h2>' +
+    '<div class="sub">招牌管"来多少客"，清洁管"脏不脏"。和座椅（做得多快）分开花，钱才有取舍</div>' +
+    rows +
+    '<div class="btns vert"><button class="btn ghost" data-act="cancel">算了</button></div>';
+  openSheet(html, true);
+  $('panel').querySelector('[data-act="cancel"]').addEventListener('click', closeSheet);
+  $('panel').querySelectorAll('[data-act="buy"]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var k = b.dataset.k, f2 = SHOP.f, lv = f2[k] || 1;
+      if (lv >= 3) return;
+      var cost = UP_COST[k][lv];
+      if (SAVE.g < cost){ toast('要 ' + cost + 'G，钱还不够'); return; }
+      SAVE.g -= cost;
+      f2[k] = lv + 1;
+      toast(UP_NAME[k] + ' 升到 Lv.' + f2[k], 'gold');
+      markDirty(); saveNow();
+      openShopUpSheet();          /* 重开一次，价格和按钮直接刷新 */
+    });
+  });
+}
+
 /* ---------- 座位升级 ---------- */
 function openUpgradeSheet(seat){
   var f = SHOP.f;
@@ -3713,6 +3842,8 @@ function openMenu(){
   var html = '<h2>大楼档案</h2>' +
     '<div class="sub">存档在本地浏览器 · 清浏览器数据会一起没</div>' +
     '<div class="rowline"><span>楼层 / 业态</span><b>' + SAVE.floors.length + ' / ' + MAXF + ' 层</b></div>' +
+    '<div class="rowline"><span>口碑</span><b>' + Math.round(SAVE.rep) + ' / 100 · ' +
+      (SAVE.rep >= 75 ? '贵客常来' : SAVE.rep >= 45 ? '平稳' : '来客变少、单价走低') + '</b></div>' +
     '<div class="rowline"><span>累计服务</span><b>' + s.served + ' 位客人</b></div>' +
     '<div class="rowline"><span>累计收入</span><b>' + s.earned + 'G</b></div>' +
     '<div class="rowline"><span>答题</span><b>' + s.quizOk + ' / ' + s.quiz + ' 对</b></div>' +
@@ -3723,10 +3854,16 @@ function openMenu(){
     '<div class="rowline" style="border:0"><span>存档版本</span><b>v' + SAVE.v + '</b></div>' +
     staffBlock() +
     '<div class="btns vert">' +
+      '<button class="btn jade" data-act="up">店面升级（招牌 / 清洁）</button>' +
       '<a class="btn ghost" href="../index.html" style="text-decoration:none;text-align:center;display:block;line-height:1.4">回大厅</a>' +
       '<button class="btn ghost" data-act="reset">清档重来（不可恢复）</button>' +
     '</div>';
   openSheet(html, true);
+  var upBtn = $('panel').querySelector('[data-act="up"]');
+  if (upBtn) upBtn.addEventListener('click', function(){
+    if (!SHOP){ toast('先进到某一层店里再升级店面'); return; }
+    openShopUpSheet();
+  });
   $('panel').querySelectorAll('[data-act="hire"],[data-act="fire"]').forEach(function(b){
     b.addEventListener('click', function(){
       if (!SHOP){ toast('先进到某一层店里再雇人'); return; }
@@ -3785,6 +3922,8 @@ function settleDay(){
   if (bonus) SAVE.g += bonus;
   SAVE.buff = ok ? 1 : 0;
   SAVE.debuff = ok ? 0 : 1;
+  /* 打烊结果也进口碑：连着几天不达标，街上就不认你家招牌了 */
+  addRep(ok ? 2 : -3);
   SAVE.day.earned = Math.floor(d.earned);
   markDirty(); saveNow();
 
@@ -3793,6 +3932,7 @@ function settleDay(){
     '<div class="rowline"><span>营业额</span><b>' + Math.floor(d.earned) + ' / ' + d.target + 'G</b></div>' +
     '<div class="rowline"><span>奖金</span><b>' + (bonus ? '+' + bonus + 'G' : '没有') + '</b></div>' +
     '<div class="rowline"><span>工资</span><b>' + (wage ? '-' + paid + 'G' + (fired ? '（欠薪，' + fired + ' 人走了）' : '') : '没雇人') + '</b></div>' +
+    '<div class="rowline"><span>口碑</span><b>' + Math.round(SAVE.rep) + ' / 100（' + (ok ? '+2' : '-3') + '）</b></div>' +
     '<div class="rowline" style="border:0"><span>明天目标</span><b>' + dayTarget() + 'G</b></div>' +
     '<div class="btns"><button class="btn main" data-act="next">开下一班</button></div>';
   openSheet(html, true);
