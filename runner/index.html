@@ -743,22 +743,24 @@ bindChips('sub', 'subject');
 bindChips('grade', 'grade');
 $('startBtn').addEventListener('click', function(){ startGame('land'); });
 
-/* ===================== 英雄名册（源自《边境守城》，UR/SSR/SR/R 各取若干） ===================== */
+/* ===================== 英雄名册（源自《边境守城》，人形·精致立绘；UR7 / SSR2 / SR2 / R3） ===================== */
+/* 注：主动技能 / 霸体 / 3段跳 / 专属高分替换物等机制待开发，desc 先记录规划；英雄系统当前下线休眠 */
+/* 已移出正式名册（非人形，立绘文件保留待换）：unicorn 独角兽、dragon 远古魔龙、mecha 合金机甲 */
 var HEROES = [
   {id:'detective',  name:'侦探',     rarity:'R',   art:'art/hero/detective.webp',  skill:'洞察全局', desc:'初始英雄，基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0},
   {id:'alchemist',  name:'炼金师',   rarity:'R',   art:'art/hero/alchemist.webp',  skill:'淘金热浪', desc:'得分 ×1.00，每枚金币额外 +1', cost:28888, mult:1.00, coin:1, magnet:0},
   {id:'missionary', name:'牧师',     rarity:'R',   art:'art/hero/missionary.webp', skill:'起死回生', desc:'开局自带 1 次免费复活', cost:28888, mult:1.00, coin:0, magnet:0, revive:1},
   {id:'king',       name:'国王',     rarity:'SR',   art:'art/hero/king.webp',       skill:'挥金如土', desc:'得分 ×1.08，每枚金币 +1', cost:58888,  mult:1.08, coin:1, magnet:0},
-  {id:'unicorn',    name:'独角兽',   rarity:'SR',   art:'art/hero/unicorn.webp',    skill:'虹彩祝福', desc:'得分 ×1.08，每枚金币 +1', cost:58888,  mult:1.08, coin:1, magnet:0},
-  {id:'mecha',      name:'合金机甲', rarity:'SR',   art:'art/hero/mecha.webp',     skill:'全弹发射', desc:'得分 ×1.08，每枚金币 +1', cost:58888,  mult:1.08, coin:1, magnet:0},
   {id:'layi',       name:'蜡翼',     rarity:'SR',   art:'art/hero/layi.webp',      skill:'近日',     desc:'得分 ×1.08，每枚金币 +1；蜡翼滑翔，空中按住跳跃键可缓降', cost:58888, mult:1.08, coin:1, magnet:0, glide:true},
-  {id:'dragon',     name:'远古魔龙', rarity:'SSR',  art:'art/hero/dragon.webp',     skill:'爆炎狂噬', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0},
   {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0},
   {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0},
-  {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒', cost:188888, mult:1.25, coin:3, magnet:6},
-  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒', cost:188888, mult:1.25, coin:3, magnet:6},
-  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒', cost:188888, mult:1.25, coin:3, magnet:6},
-  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒；机关滑翔翼，空中按住跳跃键可缓降', cost:188888, mult:1.25, coin:3, magnet:6, glide:true}
+  {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD22s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6},
+  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD12s）；被动：撞障自动击破不碎心，变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, revive:1},
+  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD32s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, revive:1},
+  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD25s）；被动：残血全速冲刺，破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, glide:true},
+  {id:'lumiere',   name:'卢米埃尔', rarity:'UR',   art:'art/hero/lumiere.webp',    skill:'影戏重演', desc:'3段跳，滑铲期间霸体。主动·影戏重演：进入放映时间并获得磁铁（CD25s）；被动：奖励时间替换为放映时间，金币变高分胶卷，累积×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0},
+  {id:'parasha',    name:'帕拉莎',   rarity:'UR',   art:'art/hero/parasha.webp',    skill:'碎心',     desc:'3段跳，跳跃期间霸体。主动·碎心：自碎1心不致死，22秒障碍变高分冰晶、坑洞填平（CD42s）；被动：每损1心收集效率×1.3，损心得12秒冲刺+1层盾。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0},
+  {id:'zhezhi',     name:'折枝',     rarity:'UR',   art:'art/hero/zhezhi.webp',     skill:'山寺桃花开', desc:'2段跳，长按滑翔。主动·山寺桃花开：进入花开时节并巨大化，维持到离开后6秒（CD30s）；被动：奖励时间替换为花开时节，金币变高分桃花，每10秒生成桃花，6枚桃花得6秒巨大化。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, glide:true}
 ];
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
 var HERO_STATE = { wallet: 0, ticket: 0, unlocked: ['detective'], active: 'detective', bag: {}, loadout: [] };
