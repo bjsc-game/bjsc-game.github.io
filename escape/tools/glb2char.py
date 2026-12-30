@@ -911,6 +911,25 @@ def add_joints(P, C, B, H, RAD):
 
 
 # ------------------------------------------------------------------ 自带贴图：柱面 UV + 平面烘焙
+
+def pin_far_leg(P, bi, bw, B, H, pairs=((11, 12), (12, 13), (14, 15), (15, 16)), far=0.075):
+    """腿骨上却离腿轴老远的顶点，是短裤/裤脚的薄壳片，绑上去就会随腿甩成尖刺——钉回髋骨。"""
+    n = 0
+    mask_all = np.zeros(len(P), bool)
+    for a_, b_ in pairs:
+        p0 = np.asarray(B[a_], np.float64); p1 = np.asarray(B[b_], np.float64)
+        dv = p1 - p0; L = max(float(np.linalg.norm(dv)), 1e-6); u = dv / L
+        t = np.clip(((P - p0) @ u) / L, 0.0, 1.0)
+        d = np.linalg.norm(P - (p0[None, :] + u[None, :] * (t * L)[:, None]), axis=1)
+        m = (bi[:, 0] == a_) & (d > far * H)
+        if m.any():
+            bi[m, 0] = 0; bw[m, 0] = 255; bi[m, 1:] = 0; bw[m, 1:] = 0
+            mask_all |= m
+            n += int(m.sum())
+    if n:
+        print('   钉回髋骨 %d 顶点（腿上的薄壳片）' % n)
+    return bi, bw, mask_all
+
 def cyl_uv(P, bbox):
     """纯按位置算的柱面 UV：正前半球占左半张图，后半占右半张。
     不用法线判断朝向，保证同一位置在任何网格密度下都拿到同一 uv（否则减面后 uv 会跳）。"""
@@ -1387,6 +1406,9 @@ def main():
             print('   枢轴吸附 %d 根（挪到肢体中轴）' % nmoved)
         BDIR = bone_dirs(B, BH)
         bi, bw, RAD = skin_weights(P, B, BH)
+        bi, bw, _mf = pin_far_leg(P, bi, bw, B, BH)
+        if _mf.any():                        # 这些薄片本来是白的，染成裤子色就"隐身"了
+            Cc[_mf] = np.array([0.075, 0.085, 0.130], np.float32)
         for a, b, child in joint_ranges:       # 关节球整颗钉在子骨上，不参与混合
             bi[a:b, 0] = child; bw[a:b, 0] = 255
             bi[a:b, 1:] = 0; bw[a:b, 1:] = 0
