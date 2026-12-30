@@ -2684,10 +2684,15 @@ function guestFace(g, x, hy, hr, k, opts){
   var ex = hr * 0.37, ey = hy + hr * 0.11;
 
   /* ---- 眉毛：先画眉再画眼，眉压眼才有表情 ---- */
+  /* 戴圆框眼镜的客人：眉毛会被镜框压住，远看像"一直在皱眉"。
+     这类客人眉毛上抬、变淡，镜框才是主角 */
+  var glasses = (g.acc != null ? g.acc : 0) === 1;
+  ctx.save();
+  if (glasses) ctx.globalAlpha = 0.5;
   ctx.strokeStyle = 'rgba(32,38,58,.78)';
   ctx.lineWidth = 1.9 * k;
   ctx.lineCap = 'round';
-  var bx = hr * 0.34, by = hy - hr * 0.34;
+  var bx = hr * 0.34, by = hy - (glasses ? hr * 0.46 : hr * 0.34);
   if (angry || sad){
     /* 内端压低、外端抬高：生气和着急共用一个"八字"，幅度不同 */
     var lift = angry ? hr * 0.16 : hr * 0.09;
@@ -2705,6 +2710,7 @@ function guestFace(g, x, hy, hr, k, opts){
     ctx.quadraticCurveTo(x + bx, by - arcH, x + bx - hr * 0.15, by);
     ctx.stroke();
   }
+  ctx.restore();
 
   /* ---- 眼睛：高兴眯成弯月，其余是圆眼 + 高光 ---- */
   if (happy){
@@ -3123,10 +3129,11 @@ function drawGuest(g, x, y, sc, opts){
   /* 小配件：0 无 / 1 圆框眼镜 / 2 星星发卡 / 3 蝴蝶结，随机给一位客人一点辨识度 */
   var acc = g.acc != null ? g.acc : 0;
   if (acc === 1){
-    ctx.strokeStyle = '#3A3F5C'; ctx.lineWidth = 1.2 * k;
-    ctx.beginPath(); ctx.arc(x - ex, hy + hr * 0.1, hr * 0.3, 0, 6.283); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x + ex, hy + hr * 0.1, hr * 0.3, 0, 6.283); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x - ex + hr * 0.3, hy + hr * 0.1); ctx.lineTo(x + ex - hr * 0.3, hy + hr * 0.1); ctx.stroke();
+    /* 镜框细一点、小一点：原来的粗圈会把眼睛吞掉 */
+    ctx.strokeStyle = 'rgba(58,63,92,.85)'; ctx.lineWidth = 1 * k;
+    ctx.beginPath(); ctx.arc(x - ex, hy + hr * 0.11, hr * 0.27, 0, 6.283); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + ex, hy + hr * 0.11, hr * 0.27, 0, 6.283); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - ex + hr * 0.27, hy + hr * 0.11); ctx.lineTo(x + ex - hr * 0.27, hy + hr * 0.11); ctx.stroke();
   } else if (acc === 2){
     ctx.fillStyle = '#FFD85E';
     var sx = x - hr * 0.72, sy2 = hy - hr * 0.86, sr = hr * 0.26;
@@ -3227,7 +3234,9 @@ function drawNeedBubble(g){
   /* 正在往他身上拖东西时，气泡让位给高亮圈 */
   if (SHOP.drag && SHOP.drag.kind === 'item' && SHOP.drag.g === g) return;
   /* 气泡随呼吸轻浮，缩小到 13 是为了不压住客人的脸；描边用业态色，一眼知道是哪家店的需求 */
-  var s = 13, bx = g.x + 24, by = g.y - 62 + Math.sin(SHOP.t * 2.4 + g.x) * 1.2;
+  /* 往右再挪 3px、抬高 4px：再靠左就把客人的右脸和眉毛压掉了，
+     表情是这版新做的，不能被气泡盖住 */
+  var s = 13, bx = g.x + 27, by = g.y - 66 + Math.sin(SHOP.t * 2.4 + g.x) * 1.2;
   fillRR(bx - s, by - s, s * 2, s * 2, 6, PAL.paper);
   strokeRR(bx - s, by - s, s * 2, s * 2, 6, SHOP.biz.sw, 1.2);
   ctx.fillStyle = PAL.paper;
