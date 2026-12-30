@@ -248,6 +248,7 @@ body.force-portrait #rotateTip{display:flex}
 .prow{display:flex;align-items:center;gap:11px;background:#FBF6EA;border:2px solid #E7E0D0;border-radius:16px;padding:10px 11px;transition:.12s}
 .prow.equipped{border-color:#6FCB4E;box-shadow:0 0 0 2px #6FCB4E}
 .prow .picon{flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}
+.prow .picon img{width:80%;height:80%;object-fit:contain}
 .prow .pinfo{flex:1;min-width:0}
 .prow .pname{font-size:14px;font-weight:900;color:#23404F}
 .prow .pname .pcnt{font-size:11px;color:#6C7C88;font-weight:800;margin-left:5px}
@@ -879,14 +880,14 @@ function isUnlocked(id){ return HERO_STATE.unlocked.indexOf(id) >= 0; }
 /* ===================== 道具目录 / 背包 / 商城 / 装配 ===================== */
 var MAX_LOADOUT = 3;
 var PROPS = [
-  {id:'star',    icon:'⭐', name:'星星',     desc:'开局立即 +5 分',              price:60},
-  {id:'heart',   icon:'❤️', name:'爱心',     desc:'开局生命 +1（上限 3 颗）',   price:120},
-  {id:'shield',  icon:'🛡️', name:'护盾',     desc:'开局带一层护盾，挡一次撞击', price:150},
-  {id:'magnet',  icon:'🧲', name:'磁铁',     desc:'开局 6 秒吸附附近金币',      price:180},
-  {id:'double',  icon:'✖️2', name:'双倍金币', desc:'开局 10 秒金币收益 ×2',      price:200},
-  {id:'giant',   icon:'👊', name:'巨人化',   desc:'开局 8 秒撞碎障碍',           price:220},
-  {id:'rocket',  icon:'🚀', name:'火箭',     desc:'开局 5 秒腾空无敌飞行',      price:260},
-  {id:'revive',  icon:'💚', name:'复活',     desc:'生命耗尽时自动救场一次',      price:300}
+  {id:'star',    art:'art/star.webp',    icon:'⭐', name:'星星',     desc:'开局立即 +5 分',              price:60},
+  {id:'heart',   art:'art/heart.webp',  icon:'❤️', name:'爱心',     desc:'开局生命 +1（上限 3 颗）',   price:120},
+  {id:'shield',  art:'art/shield.webp', icon:'🛡️', name:'护盾',     desc:'开局带一层护盾，挡一次撞击', price:150},
+  {id:'magnet',  art:'art/magnet.webp', icon:'🧲', name:'磁铁',     desc:'开局 6 秒吸附附近金币',      price:180},
+  {id:'double',  art:'art/double.webp',  icon:'✖️2', name:'双倍金币', desc:'开局 10 秒金币收益 ×2',      price:200},
+  {id:'giant',   art:'art/giant.webp',   icon:'👊', name:'巨人化',   desc:'开局 8 秒撞碎障碍',           price:220},
+  {id:'rocket',  art:'art/rocket.webp',  icon:'🚀', name:'火箭',     desc:'开局 5 秒腾空无敌飞行',      price:260},
+  {id:'revive',  art:'art/revive.webp', icon:'💚', name:'复活',     desc:'生命耗尽时自动救场一次',      price:300}
 ];
 function propById(id){ for (var i = 0; i < PROPS.length; i++) if (PROPS[i].id === id) return PROPS[i]; return null; }
 function bagCount(id){ return HERO_STATE.bag[id] || 0; }
@@ -933,7 +934,7 @@ function renderShop(){
     row.className = 'prow' + (eq ? ' equipped' : '');
     var afford = HERO_STATE.ticket >= p.price;
     row.innerHTML =
-      '<div class="picon">' + p.icon + '</div>' +
+      '<div class="picon">' + (p.art ? '<img src="' + p.art + '" alt="' + p.name + '" draggable="false">' : p.icon) + '</div>' +
       '<div class="pinfo"><div class="pname">' + p.name + '<span class="pcnt">持有 ×' + cnt + '</span></div>' +
       '<div class="pdesc">' + p.desc + '</div></div>' +
       '<div class="pacts">' +
@@ -2924,6 +2925,10 @@ function drawRailBar(x, gy, ph, s, wid){
 function drawPower(kind, x, y, r, spin){
   ctx.save();
   ctx.translate(x, y);
+  if (spriteReady(IMG[kind])){
+    drawHeroSprite(kind, 0, r * 0.92, r * 1.75);
+    ctx.restore(); return;
+  }
   if (kind === 'magnet'){
     // 柔光
     var g1 = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.7);
@@ -3653,6 +3658,15 @@ loadAsset('sign', 'art/sign.webp');
 loadAsset('rail', 'art/rail.webp');
 loadAsset('table', 'art/table.webp');
 loadAsset('banner', 'art/banner.webp');
+// 道具徽章精灵
+loadAsset('star', 'art/star.webp');
+loadAsset('heart', 'art/heart.webp');
+loadAsset('shield', 'art/shield.webp');
+loadAsset('magnet', 'art/magnet.webp');
+loadAsset('double', 'art/double.webp');
+loadAsset('giant', 'art/giant.webp');
+loadAsset('rocket', 'art/rocket.webp');
+loadAsset('revive', 'art/revive.webp');
 
 function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 /* 以底部对齐绘制精灵；dw/dh 为显示宽高；返回是否成功 */
