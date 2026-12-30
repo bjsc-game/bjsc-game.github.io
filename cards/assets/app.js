@@ -9,11 +9,12 @@ const ART_NUM = {"detective":29,"archer":25,"alchemist":688,"missionary":45,"kin
 
 const EL_CN = {fire:"火焰",water:"冰霜",mech:"机械",lightning:"雷电",nature:"自然",heaven:"神圣",dream:"暗影"};
 const MAX_BOARD = 7, HERO_HP = 40, HAND_MAX = 10;
-/* v11「行动力」是唯一资源，水晶（mana）已下线：
-   每回合给基础 3 点，答题答对每题 +1（本回合上限 5）；
+/* 「行动力」是唯一资源（水晶 mana 已下线）：
+   v14 起每回合开始答 5 题，**行动力 = 答对题数**（0~5，至少 1 点保底，不至于整回合空过）；
    出牌花卡面点数、攻击花 1 点，共用这一个池子；用不完不累积，下回合重新给。 */
 const AP_BASE = 3, AP_CAP = 5, AP_ATTACK = 1, AP_MAX = AP_CAP;
-const QUIZ_N = 2, DRAW_PER_TURN = 2, QUIZ_KEY = "bc_quiz_scope_v1";
+const QUIZ_N = 5, DRAW_PER_TURN = 2, QUIZ_KEY = "bc_quiz_scope_v1";
+const AI_AP = 4;                 // 对手固定 4 点：相当于 5 题答对 4 题
 
 /* 七元素各一个关键词：全部用炉石术语，一卡一词，卡面 tag + 悬停说明即全部规则 */
 const KW = {
@@ -102,6 +103,11 @@ function makeGear(){
 function buzzNum(c){ return c.star >= 5 ? 2 : 1; }
 
 /* ---------- 开局 ---------- */
+/* 5 题 → 行动力：答对几题就是几点，0 对保底 1 点 */
+function apOfQuiz(ok){
+  return Math.min(AP_CAP, Math.max(1, ok|0));
+}
+
 function mkPlayer(side){
   let pool;
   if(side === 0 && PLAYER_DECK && PLAYER_DECK.length){
@@ -165,13 +171,13 @@ function startTurn(side){
     else { m.canAttack = true; }
   });
   for(let d = 0; d < DRAW_PER_TURN; d++) drawCard(side, false);
-  /* 行动力：基础 3 点；我方答题再加（答完才进 play 相位），对手固定按答对 1 题算（4 点） */
+  /* 行动力：我方先答 5 题，答完按答对数结算（答完才进 play 相位）；对手固定 4 点 */
   if(side === 0){
-    p.ap = AP_BASE;
+    p.ap = 0;
     if(TUT && TUT.on){ p.ap = AP_CAP; }
     else { quizBegin(); }
   }else{
-    p.ap = AP_CAP;                       // 对手按"每回合答对 2 题"拿满 5 点，和答题全对的玩家对称
+    p.ap = AI_AP;                        // 对手相当于 5 题答对 4 题
     log("对手行动力 " + p.ap + "/" + AP_CAP);
   }
   /* 第一次轮到自己、场上有随从时，教一次“行动力”怎么读（每局仅一次，教学局不打扰） */
@@ -1377,7 +1383,7 @@ function showHelp(){
   $("modalBody").innerHTML =
     '<h2>玩法与关键词</h2>' +
     '<p><b>只有一条资源：行动力</b>（英雄条上的闪电）。双方 40 点生命，把对手打完就赢。</p>' +
-    '<p>每回合开始先答 2 道题：<b>基础 3 点 + 答对每题 1 点</b>，本回合最多 5 点；答错不扣血，只是少点。用不完不累积，下回合重新给。</p>' +
+    '<p>每回合开始先答 <b>5 道题</b>：<b>答对几题就是几点行动力</b>（5 题全对 = 5 点，一题没对也保底 1 点，不至于整回合空过）。答错不扣血，只是这回合少点。用不完不累积，下回合重新答 5 题。</p>' +
     '<p><b>出牌花卡面点数，攻击花 1 点</b>，两者共用这一个池子——所以答得好 = 这回合能做更多事。点数不够时手牌会变暗、随从动不了，画面会直接告诉你差多少。</p>' +
     '<p><b>英雄技能</b>：英雄条上的方形按钮就是你的英雄技能，名字和花费写在英雄名旁边。每回合限一次，花 1~3 点行动力，和出牌抢同一个池子——所以多答对一题，往往等于多放一次技能。七位英雄各不相同：焰心·灼击（打攻击最高的随从）、霜语·霜缚（冰封 + 抽牌）、磐林·育苗（召唤 2/2 嘲讽）、雷枢·连锁（打两个随从）、圣辉·圣佑（回 4 血 + 圣盾）、影织·窥影（抽牌 + 削攻）、机枢·超频（随从 +1/+1）。</p>' +
     '<p><b>操作手感</b>：点手牌，卡会飞进战场再落地；选中自己的随从后，鼠标会牵出一条红色虚线帮你瞄准，点对面的随从或英雄就出招。右上角的「♪」可以关掉音效（默认开，手机命中会轻震）。结束回合时如果还剩 2 点以上行动力没花，按钮会先变成「确认结束」，再点一次才真的交回回合。</p>' +
@@ -1545,7 +1551,7 @@ function setupTutorial(){
 /* ---------- 战前答题：每回合开始赚行动力 ----------
    题库来自《边境守城》（assets/quiz-bank.js → window.BC_QUIZ），出题范围在首页自选，
    存 localStorage["bc_quiz_scope_v1"] = {subs:[...], grades:[...]}。
-   每回合 2 题，答对 1 题 +1 行动力（上限 5 点），答完才进 play 相位。 */
+   每回合 5 题，答对 1 题 = 1 点行动力（0 对保底 1 点，上限 5），答完才进 play 相位。 */
 const QUIZ = { on:false, qs:[], i:0, ok:0, lock:false, seen:{} };
 
 function flashChip(cls){
@@ -1603,10 +1609,10 @@ function quizHost(){
 function quizBegin(){
   const pool = quizPool();
   if(!pool.length){
-    G.p[0].ap = Math.min(AP_CAP, AP_BASE + 1);
+    G.p[0].ap = 3;                     // 题库为空（几乎不会发生）：给 3 点保底，别卡住对局
     return false;
   }
-  QUIZ.on = true; QUIZ.i = 0; QUIZ.ok = 0; QUIZ.lock = false;
+  QUIZ.on = true; QUIZ.i = 0; QUIZ.ok = 0; QUIZ.lock = false; QUIZ.res = [];
   QUIZ.qs = quizPick(pool, QUIZ_N);
   G.phase = "quiz";
   G.selected = null;
@@ -1619,20 +1625,26 @@ function renderQuiz(){
   m.classList.add("show");
   if(QUIZ.i >= QUIZ.qs.length) return renderQuizSettle();
   const q = QUIZ.qs[QUIZ.i];
-  const ap = Math.min(AP_CAP, AP_BASE + QUIZ.ok);
+  const ap = apOfQuiz(QUIZ.ok);
+  let dots = "";
+  for(let k = 0; k < QUIZ.qs.length; k++){
+    const st = QUIZ.res[k] === true ? "ok" : (QUIZ.res[k] === false ? "no" : (k === QUIZ.i ? "now" : ""));
+    dots += '<i class="' + st + '"></i>';
+  }
   m.innerHTML =
     '<div class="qz-panel">' +
       '<div class="qz-head">' +
         '<span class="qz-step">回合 ' + (G.turnCount + 1) + ' · 第 ' + (QUIZ.i + 1) + '/' + QUIZ.qs.length + ' 题</span>' +
-        '<span class="qz-ap">⚡ 本回合行动力 <b>' + ap + '</b><i>/' + AP_CAP + '</i></span>' +
+        '<span class="qz-ap">⚡ 已得行动力 <b>' + ap + '</b><i>/' + AP_CAP + '</i></span>' +
       '</div>' +
+      '<div class="qz-dots">' + dots + '</div>' +
       '<div class="qz-tag">' + esc(B.subs[q[0]]) + ' · ' + esc(B.grades[q[1]]) + '<em>' + esc(q[2]) + '</em></div>' +
       '<div class="qz-q">' + esc(q[3]) + '</div>' +
       '<div class="qz-opts">' + q[4].map(function(o, k){
         return '<button class="qz-opt" data-k="' + k + '"><i>' + "ABCD".charAt(k) + '</i><span>' + esc(o) + '</span></button>';
       }).join("") + '</div>' +
       '<div class="qz-verdict" id="qzVerdict"></div>' +
-      '<div class="qz-foot"><button class="qz-skip" id="qzSkip">这回合不答了</button><span>基础 3 点，答对 1 题 +1（上限 5）· 出牌和攻击都花它</span></div>' +
+      '<div class="qz-foot"><button class="qz-skip" id="qzSkip">不答了</button><span>答对 1 题 = 1 点行动力（全对 5 点，0 对保底 1 点）· 出牌攻击都花它</span></div>' +
     '</div>';
   Array.prototype.forEach.call(m.querySelectorAll(".qz-opt"), function(el){
     el.onclick = function(){ quizAnswer(+el.dataset.k); };
@@ -1647,6 +1659,7 @@ function quizAnswer(k){
   QUIZ.lock = true;
   const right = q[5], ok = k === right;
   if(ok) QUIZ.ok++;
+  QUIZ.res[QUIZ.i] = ok;
   Array.prototype.forEach.call(document.querySelectorAll(".qz-opt"), function(el){
     const kk = +el.dataset.k;
     el.disabled = true;
@@ -1656,32 +1669,36 @@ function quizAnswer(k){
   const v = $("qzVerdict");
   if(v){
     v.className = "qz-verdict show " + (ok ? "ok" : "no");
-    v.innerHTML = '<b>' + (ok ? "答对 · 行动力 +1" : "答错 · 正确答案 " + "ABCD".charAt(right)) + '</b>' +
+    v.innerHTML = '<b>' + (ok ? "答对 · 行动力 +1" : "答错 · 正确答案 " + "ABCD".charAt(right) + "（这题没有行动力）") + '</b>' +
       (q[6] ? '<em>' + esc(q[6]) + '</em>' : "");
   }
   setTimeout(function(){
     QUIZ.i++; QUIZ.lock = false;
     if(QUIZ.i >= QUIZ.qs.length) renderQuizSettle(); else renderQuiz();
-  }, ok ? 820 : 1600);
+  }, ok ? 620 : 1180);
 }
 
 function renderQuizSettle(){
   const m = quizHost();
   m.classList.add("show");
   const p = G.p[0];
-  p.ap = Math.min(AP_CAP, AP_BASE + QUIZ.ok);
-  const gain = QUIZ.ok;
+  const total = QUIZ.qs.length || QUIZ_N;
+  p.ap = apOfQuiz(QUIZ.ok);
   render();
   const full = p.ap >= AP_MAX;
+  const rate = Math.round(QUIZ.ok / total * 100);
+  let dots = "";
+  for(let k = 0; k < total; k++) dots += '<i class="' + (QUIZ.res[k] === false ? "no" : "ok") + '"></i>';
   m.innerHTML =
     '<div class="qz-panel qz-sum">' +
       '<div class="qz-head">' +
-        '<span class="qz-step">战前答题完成</span>' +
+        '<span class="qz-step">本回合答题完成</span>' +
         '<span class="qz-ap">⚡ 行动力 <b>' + p.ap + '</b><i>/' + AP_MAX + '</i></span>' +
       '</div>' +
-      '<div class="qz-score"><b>' + QUIZ.ok + '</b><i>/ ' + QUIZ.qs.length + '</i><span>题答对</span></div>' +
-      '<div class="qz-gain">行动力 +' + gain + '<em>本回合 <b>' + p.ap + '</b> / ' + AP_CAP + (full ? " · 已经满格" : "") + '</em></div>' +
-      '<p class="qz-note">本回合行动力 = 基础 3 点 + 答对数，上限 5。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新给。</p>' +
+      '<div class="qz-dots big">' + dots + '</div>' +
+      '<div class="qz-score"><b>' + QUIZ.ok + '</b><i>/ ' + total + '</i><span>题答对 · 正确率 ' + rate + '%</span></div>' +
+      '<div class="qz-gain">行动力 ' + p.ap + '<em>答对 ' + QUIZ.ok + ' 题 = ' + QUIZ.ok + ' 点' + (QUIZ.ok ? '' : '（0 对保底 1 点）') + (full ? " · 满格" : "") + '</em></div>' +
+      '<p class="qz-note">行动力 = 这一回合答对的题数（5 题全对 = 5 点，0 对保底 1 点）。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新答 5 题。</p>' +
       '<button class="qz-btn" id="qzGo">进入回合</button>' +
     '</div>';
   const go = $("qzGo");
@@ -1693,6 +1710,8 @@ function quizFinish(){
   const m = document.getElementById("quiz");
   if(m) m.classList.remove("show");
   if(!G || G.over) return;
+  /* 跳过答题也要按已答对数结算，别让人 0 点空过 */
+  G.p[0].ap = apOfQuiz(QUIZ.ok);
   G.phase = "play";
   G.selected = null;
   render();
@@ -1970,7 +1989,7 @@ window.__BC = {
   get QUIZ(){ return QUIZ; },
   quizBegin: quizBegin, quizAnswer: quizAnswer, quizFinish: quizFinish,
   quizPool: quizPool, quizScope: quizScope, AP_BASE: AP_BASE, AP_CAP: AP_CAP,
-  AP_ATTACK: AP_ATTACK, AP_MAX: AP_MAX, QUIZ_N: QUIZ_N,
+  AP_ATTACK: AP_ATTACK, AP_MAX: AP_MAX, QUIZ_N: QUIZ_N, AI_AP: AI_AP, apOfQuiz: apOfQuiz,
   tutFire: tutFire, tutStep: tutStep, TUT_STEPS: TUT_STEPS,
   get TUT(){ return TUT; },
   startBattle: startBattle, tutWanted: tutWanted,

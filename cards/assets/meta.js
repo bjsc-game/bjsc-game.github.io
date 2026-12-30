@@ -564,7 +564,7 @@ function dropFromDeck(id){
 function renderPlay(){
   $("shSheetBody").innerHTML =
     '<p class="sh-lead"><b>只有一条资源：行动力（闪电）</b>。双方 40 点生命，把对手打完就赢。</p>' +
-    '<p class="sh-lead">每回合开始先答 2 道题：<b>基础 3 点 + 答对每题 1 点，本回合最多 5 点</b>。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新给。答题范围在首页「出题范围」里自选。</p>' +
+    '<p class="sh-lead">每回合开始先答 <b>5 道题</b>：<b>答对几题就是几点行动力</b>（全对 5 点，0 对保底 1 点）。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新答。答题范围在首页「出题范围」里自选。</p>' +
     '<p class="sh-lead"><b>英雄技能</b>：每位英雄有一个独有技能，<b>花 1~3 点行动力、每回合限用一次</b>，和出牌抢同一个池子。技能目标自动挑（打攻击最高的、给最左边的随从加等），不用二次点选。首页可以换英雄，对局里点英雄条上的方形按钮就能放。</p>' +
     '<p class="sh-lead">随从入场当回合不能攻击（冲锋除外），下回合可以攻击敌方随从或直接打脸；对手有嘲讽随从时必须先解掉。</p>' +
     '<div class="sh-tb">' +
@@ -600,7 +600,7 @@ function renderQuiz(){
     return '<button class="qz-chip' + (on ? ' on' : '') + '" data-k="' + kind + '" data-v="' + val + '">' + txt + '</button>';
   };
   $("shSheetBody").innerHTML =
-    '<p class="sh-lead">每回合开始按这个范围出 <b>' + (B.QUIZ_N || 2) + '</b> 道题：<b>答对 1 题 +1 行动力</b>，上限 5 点；每次攻击消耗 1 点。随时可以改，下一回合就生效。</p>' +
+    '<p class="sh-lead">每回合开始按这个范围出 <b>' + (B.QUIZ_N || 5) + '</b> 道题：<b>答对几题就拿几点行动力</b>（0 对保底 1 点，最多 5 点）；每次攻击消耗 1 点。随时可以改，下一回合就生效。</p>' +
     '<div class="sh-sub">科目</div>' +
     '<div class="qz-chips" id="scSubs">' + B.subs.map(function(x){ return chip(sc.subs.indexOf(x) >= 0, x, "sub", x); }).join("") + '</div>' +
     '<div class="sh-sub">年级</div>' +
