@@ -971,13 +971,12 @@
         } else { QI.asked++; snd('warn'); }
         m.querySelectorAll('.qz-opt').forEach(function(b){
           const k = +b.dataset.k;
-          if(k === q[5]) b.classList.add('right');
-          else if(k === pick) b.classList.add('wrong');
+          if(k === pick) b.classList.add(ok ? 'right' : 'wrong');   // 只标自己选的那项，不揭答案、不给解析
           b.disabled = true;
         });
         const tip = document.createElement('div');
         tip.className = 'qz-tip ' + (ok ? 'ok' : 'no');
-        tip.innerHTML = (ok ? '答对，+1 枚万能骰' : '答错，本题不给骰子') + '<i>' + (q[6] || '') + '</i>';
+        tip.textContent = ok ? '答对 · +1 枚万能骰' : '答错 · 本题不给骰子';
         m.querySelector('.dl-over-card').appendChild(tip);
         renderAll();
         const nextLab = (ok ? '答对 +1 万能骰' : '答错') + ' · ' + (QI.asked < QUIZ_MAX ? '继续' : '答完了');
