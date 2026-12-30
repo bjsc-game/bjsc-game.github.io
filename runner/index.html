@@ -242,18 +242,18 @@ body{
   <div class="modes">
     <button class="mode" data-mode="land">
       <div class="shot land" style="background-image:url('art/land_preview.webp')">
-        <div class="tagline">三条道 · 圆环答题</div>
+        <div class="tagline">左→右 侧视</div>
       </div>
       <b>横屏跑</b>
-      <span>宽视野，三条道一眼看清 · 电脑、平板、横放的手机</span>
+      <span>左→右 侧视视角，障碍迎面来 · 电脑、平板、横放的手机</span>
       <div class="go">开始横屏</div>
     </button>
     <button class="mode" data-mode="port">
       <div class="shot port" style="background-image:url('art/port_preview.webp')">
-        <div class="tagline">单手滑 · 竖屏</div>
+        <div class="tagline">朝前纵深</div>
       </div>
       <b>竖屏跑</b>
-      <span>单手可玩，拇指上滑跳、下滑铲 · 手机竖着拿</span>
+      <span>朝前纵深，三条道换道躲闪 · 单手拇指上滑跳、下滑铲</span>
       <div class="go">开始竖屏</div>
     </button>
   </div>
@@ -268,7 +268,7 @@ body{
 
   <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 米 · 竖屏 <b>0</b> 米</div>
   <div class="tips">
-    <kbd>↑</kbd>/<kbd>空格</kbd> 跳 · <kbd>↓</kbd> 滑铲 · <kbd>←</kbd><kbd>→</kbd> 换道 · 手机上下左右滑<br>
+    横屏：<kbd>↑</kbd>/<kbd>空格</kbd> 跳 · <kbd>↓</kbd> 滑铲 · 竖屏再加 <kbd>←</kbd><kbd>→</kbd> 换道 · 手机上下左右滑<br>
     金色圆环要从上面跳进去，才会触发限时答题；圆环里慢动作，答对直接冲刺一段。
   </div>
 </section>
@@ -356,6 +356,8 @@ function layout(){
   GEO.half    = Math.min(W * 0.5, (portrait ? W * 0.46 : W * 0.44));
   GEO.playerH = Math.min(H * (portrait ? 0.17 : 0.22), (portrait ? 132 : 148));
   GEO.playerY = GEO.ground - GEO.playerH * 0.06;
+  GEO.sideX = W * 0.30;
+  GEO.sideGround = H * 0.80;
 }
 
 /* 透视：z 0=远处 1=脚下 */
@@ -455,7 +457,7 @@ function toHome(){
 
 /* ===================== 输入 ===================== */
 function doJump(){
-  if (S.jump <= 0.02 && S.sliding <= 0){ S.jumpV = 2.55; S.jump = 0.02; }
+  if (S.jump <= 0.02 && S.sliding <= 0){ S.jumpV = 3.05; S.jump = 0.02; }
 }
 function doSlide(){
   if (S.sliding > 0) return;
@@ -463,6 +465,7 @@ function doSlide(){
   S.sliding = 0.52;
 }
 function doLane(d){
+  if (S.mode === 'land') return;            // 横屏侧视，没有左右道
   var n = Math.max(0, Math.min(2, S.lane + d));
   if (n !== S.lane) S.lane = n;
 }
@@ -605,6 +608,14 @@ function updateHud(){
 
 /* ===================== 生成物 ===================== */
 function spawnRow(){
+  if (S.mode === 'land'){
+    if (Math.random() < 0.62){
+      addObj({ type: 'obstacle', lane: 1, kind: Math.random() < 0.5 ? 'low' : 'high' });
+    } else {
+      for (var c2 = 0; c2 < 3; c2++) addObj({ type: 'coin', lane: 1, zOff: c2 * 0.05 });
+    }
+    return;
+  }
   var r = Math.random();
   if (r < 0.34){                                     // 单个障碍
     addObj({ type: 'obstacle', lane: ri(3), kind: Math.random() < 0.55 ? 'low' : 'high' });
@@ -687,7 +698,7 @@ function step(dt){
   // 圆环
   S.nextRing -= d * S.speed;
   if (S.nextRing <= 0){
-    S.nextRing = 26 + Math.random() * 12;
+    S.nextRing = S.mode === 'land' ? 18 + Math.random() * 9 : 26 + Math.random() * 12;
     addObj({ type: 'ring', lane: 1 + ri(3) - 1 });
   }
 
@@ -698,8 +709,9 @@ function step(dt){
     o.z += raw_speed * d * 1.5;
     if (o.z > 1.12){ S.objs.splice(i, 1); continue; }
 
-    if (!o.hit && o.z > 0.82 && o.z < 1.02){
-      var sameLane = Math.abs(o.lane - S.laneFx) < 0.55;
+    var lo = S.mode === 'land' ? 0.90 : 0.82, hi = S.mode === 'land' ? 1.06 : 1.02;
+    if (!o.hit && o.z > lo && o.z < hi){
+      var sameLane = S.mode === 'land' ? true : Math.abs(o.lane - S.laneFx) < 0.55;
       if (o.type === 'coin'){
         if (sameLane){
           o.hit = true; S.coins++;
@@ -734,6 +746,7 @@ function step(dt){
 /* ===================== 绘制 ===================== */
 function render(){
   if (S.screen === 'home'){ drawIdle(); return; }
+  if (S.mode === 'land'){ drawWorldSide(); return; }
   drawWorld();
 }
 
@@ -766,6 +779,338 @@ function hills(){
   ctx.quadraticCurveTo(W * 0.25, H * 0.68, W * 0.5, H * 0.77);
   ctx.quadraticCurveTo(W * 0.75, H * 0.86, W, H * 0.74);
   ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+}
+
+/* ===================== 横屏：侧视（左→右） ===================== */
+function sideX(z){ return GEO.sideX + (1 - z) * (W * 0.80); }
+
+function drawWorldSide(){
+  var ph = GEO.playerH, gy = GEO.sideGround;
+  var sc2 = Math.min(1.15, Math.max(0.52, H / 760));   // 场景随屏高缩放
+  var grassY = H * 0.60;                  // 草皮上线
+  var skyBot = grassY + 4;
+
+  // 天空
+  var sky = ctx.createLinearGradient(0, 0, 0, skyBot);
+  sky.addColorStop(0, '#7FC9F0'); sky.addColorStop(0.7, '#AEE2F8'); sky.addColorStop(1, '#E7F7FF');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, skyBot);
+
+  // 太阳 + 云
+  ctx.fillStyle = 'rgba(255,235,150,.9)';
+  ctx.beginPath(); ctx.arc(W * 0.87, H * 0.14, Math.min(W, H) * 0.05, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  for (var c = 0; c < 5; c++){
+    var cx2 = W - (((c * W * 0.31) + S.dist * 1.7) % (W + 320)) + 160;
+    cloud(cx2, H * (0.10 + (c % 3) * 0.07), 30 + (c % 3) * 12);
+  }
+
+  // 远处小山
+  ctx.fillStyle = '#A9D99A';
+  var hillOff = (S.dist * 2.2) % (W * 0.6);
+  for (var hm = -1; hm < 4; hm++){
+    var hx = hm * W * 0.6 - hillOff;
+    ctx.beginPath();
+    ctx.moveTo(hx, grassY);
+    ctx.quadraticCurveTo(hx + W * 0.15, grassY - H * 0.10, hx + W * 0.32, grassY);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // 远景教学楼（比原先窄一点、矮一点，贴住草皮线）
+  var bw = Math.max(62, W * 0.082 * sc2);
+  for (var i = 0; i < 10; i++){
+    var bx = W - (((i * bw * 1.55) + S.dist * 4.6) % (W + bw * 4)) + bw * 2;
+    var hh = (56 + ((i * 41) % 44)) * sc2;
+    ctx.fillStyle = i % 2 ? '#EBE0C9' : '#F4EDDD';
+    roundRect(bx, grassY - hh, bw, hh + 6, 5); ctx.fill();
+    ctx.fillStyle = i % 2 ? '#C6D8E2' : '#CFE0E8';
+    ctx.fillRect(bx + bw * 0.5 - 7 * sc2, grassY - 20 * sc2, 14 * sc2, 20 * sc2);
+    for (var wx = 0; wx < 3; wx++){
+      ctx.fillRect(bx + 9 * sc2 + wx * (bw - 24 * sc2) / 2.3, grassY - hh + 11 * sc2, 8 * sc2, 9 * sc2);
+      ctx.fillRect(bx + 9 * sc2 + wx * (bw - 24 * sc2) / 2.3, grassY - hh + 27 * sc2, 8 * sc2, 9 * sc2);
+    }
+  }
+
+  // 草皮
+  var gr = ctx.createLinearGradient(0, grassY, 0, gy);
+  gr.addColorStop(0, '#97D67F'); gr.addColorStop(1, '#79BE63');
+  ctx.fillStyle = gr; ctx.fillRect(0, grassY, W, gy - grassY + 2);
+
+  // 场边树（草皮上）
+  for (var j = 0; j < 10; j++){
+    var tx = W - (((j * 168) + S.dist * 9.5) % (W + 280)) + 140;
+    tree(tx, grassY + 13 * sc2, (0.62 + (j % 3) * 0.14) * sc2);
+  }
+
+  // 白色矮护栏（草皮与跑道之间）
+  var railGap = 78 * sc2;
+  var railY = gy - 26 * sc2, railOff = (S.dist * 12) % railGap;
+  ctx.strokeStyle = 'rgba(250,248,240,.95)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, railY); ctx.lineTo(W, railY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, railY + 11 * sc2); ctx.lineTo(W, railY + 11 * sc2); ctx.stroke();
+  for (var pj2 = -1; pj2 < W / railGap + 2; pj2++){
+    var px2 = W - (pj2 * railGap - railOff);
+    ctx.fillStyle = 'rgba(250,248,240,.95)';
+    ctx.fillRect(px2 - 2, railY - 5 * sc2, 4, (11 + 11) * sc2);
+  }
+
+  // 跑道：侧面看到一道一道分道线
+  var tb = ctx.createLinearGradient(0, gy, 0, H);
+  tb.addColorStop(0, '#E87A60'); tb.addColorStop(0.5, '#DB644C'); tb.addColorStop(1, '#BF4C39');
+  ctx.fillStyle = tb; ctx.fillRect(0, gy, W, H - gy);
+
+  var bandH = H - gy;
+  var lanesN = 3;
+  for (var ln = 0; ln <= lanesN; ln++){
+    var ly = gy + 8 + ln * (bandH - 12) / lanesN;
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 - ln * 0.14) + ')';
+    ctx.lineWidth = ln === 0 ? 3.5 : 2.5;
+    ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W, ly); ctx.stroke();
+    if (ln === lanesN) continue;
+    var step = 132, off = (S.dist * 40) % step;
+    for (var dx = -step; dx < W + step; dx += step){
+      var x0 = W - (dx + off);
+      ctx.strokeStyle = 'rgba(255,255,255,.45)';
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(x0, ly + 12); ctx.lineTo(x0 + 40, ly + 12); ctx.stroke();
+    }
+  }
+
+  // 物件（远的先画）
+  var list = S.objs.slice().sort(function(p, q){ return p.z - q.z; });
+  for (var i2 = 0; i2 < list.length; i2++) drawObjSide(list[i2]);
+
+  drawPlayerSide();
+
+  // 冲刺速度线
+  if (S.speedLines > 0){
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    ctx.strokeStyle = 'rgba(255,255,255,.9)';
+    for (var k2 = 0; k2 < 18; k2++){
+      var yy2 = ((performance.now() * 1.1 + k2 * 61) % H);
+      ctx.lineWidth = 2 + (k2 % 3);
+      ctx.beginPath(); ctx.moveTo(W, yy2); ctx.lineTo(W - 130, yy2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (S.hurt > 0 || S.flash > 0){
+    ctx.fillStyle = S.hurt > 0 ? 'rgba(240,90,70,' + (0.14 * S.hurt) + ')' : 'rgba(255,225,120,' + (0.35 * S.flash) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+}
+
+/* 横屏物件 */
+function drawObjSide(o){
+  var ph = GEO.playerH, gy = GEO.sideGround;
+  if (o.z < -0.06 || o.z > 1.14) return;
+  var x = sideX(o.z);
+  var s = 0.80 + 0.20 * Math.min(1, o.z);
+
+  if (o.type === 'coin'){
+    star(x, gy - ph * 1.02, Math.max(7, 13 * s), o.spin + performance.now() / 380);
+    return;
+  }
+
+  if (o.type === 'ring'){
+    var rr = ph * 0.50 * s;
+    ctx.save();
+    ctx.translate(x, gy - ph * 1.02 * s);
+    var pulse = 1 + Math.sin(performance.now() / 220) * 0.05;
+    ctx.scale(pulse, pulse);
+    ctx.lineWidth = Math.max(4, 8 * s);
+    ctx.strokeStyle = '#FFD24A';
+    ctx.shadowColor = 'rgba(255,200,60,.95)'; ctx.shadowBlur = 26 * s;
+    ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.98, 0, 0, 6.2832); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = Math.max(1.5, 2.6 * s);
+    ctx.strokeStyle = 'rgba(255,255,255,.95)';
+    ctx.beginPath(); ctx.ellipse(0, 0, rr * 0.86, rr * 0.84, 0, 0, 6.2832); ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // 地面影子
+  var wid = ph * (o.kind === 'low' ? 0.5 : 0.55) * s;
+  ctx.save();
+  ctx.globalAlpha = 0.18; ctx.fillStyle = '#3A2A20';
+  ctx.beginPath(); ctx.ellipse(x, gy + 2, wid * 0.62, 5.5 * s, 0, 0, 6.2832); ctx.fill();
+  ctx.restore();
+
+  if (o.kind === 'low'){
+    // 书堆
+    var books = ['#E4574C', '#4C8FE0', '#5FBF6A', '#F2C14E'];
+    var bwid = wid, bh = ph * 0.118 * s;
+    for (var bi = 0; bi < 4; bi++){
+      var jitter = (bi % 2 ? -1 : 1) * ph * 0.02 * s;
+      ctx.fillStyle = books[bi];
+      roundRect(x - bwid / 2 + jitter, gy - (bi + 1) * bh, bwid, bh * 0.92, 2 * s); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      ctx.fillRect(x - bwid / 2 + jitter + bwid * 0.1, gy - (bi + 1) * bh + bh * 0.22, bwid * 0.8, bh * 0.16);
+    }
+  } else {
+    // 栏杆：要滑铲钻过去
+    var barY = gy - ph * 0.68 * s;
+    var halfW = wid * 0.72;
+    ctx.fillStyle = '#F2C94C';
+    ctx.fillRect(x - halfW, barY, halfW * 2, Math.max(7, 13 * s));
+    ctx.fillStyle = '#D8A530';
+    ctx.fillRect(x - halfW, barY + Math.max(7, 13 * s), halfW * 2, Math.max(2, 4 * s));
+    ctx.fillStyle = '#EDEDE6';
+    ctx.fillRect(x - halfW, barY, Math.max(4, 6 * s), gy - barY);
+    ctx.fillRect(x + halfW - Math.max(4, 6 * s), barY, Math.max(4, 6 * s), gy - barY);
+    ctx.fillStyle = '#CFCFC6';
+    ctx.fillRect(x - halfW - 4 * s, gy - 4 * s, halfW * 2 + 8 * s, 4 * s);
+  }
+}
+
+/* 横屏小人 */
+function drawPlayerSide(){
+  var ph = GEO.playerH, gy = GEO.sideGround;
+  var lift = S.jump * ph * 1.85;
+  var y = gy - lift;
+
+  // 影子
+  var sk = 1 - Math.min(0.5, S.jump * 0.85);
+  ctx.save();
+  ctx.globalAlpha = 0.22; ctx.fillStyle = '#3A2A20';
+  ctx.beginPath(); ctx.ellipse(GEO.sideX + 4, gy + ph * 0.02, ph * 0.30 * sk, ph * 0.075 * sk, 0, 0, 6.2832); ctx.fill();
+  ctx.restore();
+
+  if (S.sliding > 0){ drawSideSlide(y); return; }
+
+  var phase = S.dist * 0.46;
+  var airborne = S.jump > 0.06;
+  var swingA = airborne ? 0.62 : Math.sin(phase);
+  var swingB = airborne ? -0.45 : Math.sin(phase + Math.PI);
+
+  ctx.save();
+  ctx.translate(GEO.sideX, y);
+  if (S.dash > 0) ctx.rotate(-0.15);
+  if (S.hurt > 0) ctx.rotate(0.09);
+
+  // 后腿
+  legSide(swingB, true, airborne);
+  // 书包（背后）
+  ctx.fillStyle = '#F2C14E';
+  roundRect(-ph * 0.27, -ph * 0.75, ph * 0.14, ph * 0.29, ph * 0.05); ctx.fill();
+  ctx.fillStyle = '#D89E2A';
+  roundRect(-ph * 0.24, -ph * 0.63, ph * 0.07, ph * 0.05, ph * 0.015); ctx.fill();
+  // 后手
+  ctx.strokeStyle = '#F5CB9F'; ctx.lineWidth = ph * 0.062; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-ph * 0.04, -ph * 0.72);
+  ctx.quadraticCurveTo(-ph * 0.16, -ph * 0.66, -ph * 0.14 + swingB * ph * 0.09, -ph * 0.52); ctx.stroke();
+  // 身体（略前倾）
+  var body = ctx.createLinearGradient(0, -ph * 0.80, 0, -ph * 0.42);
+  body.addColorStop(0, '#4C8FE0'); body.addColorStop(1, '#2F63B0');
+  ctx.fillStyle = body;
+  roundRect(-ph * 0.16, -ph * 0.79, ph * 0.33, ph * 0.39, ph * 0.10); ctx.fill();
+  ctx.fillStyle = '#EAF2FF';
+  roundRect(-ph * 0.10, -ph * 0.80, ph * 0.17, ph * 0.06, ph * 0.03); ctx.fill();
+  // 头
+  ctx.fillStyle = '#FFDCBA';
+  ctx.beginPath(); ctx.arc(ph * 0.05, -ph * 0.89, ph * 0.135, 0, 6.2832); ctx.fill();
+  // 鸭舌帽
+  ctx.fillStyle = '#E4574C';
+  ctx.beginPath(); ctx.arc(ph * 0.05, -ph * 0.93, ph * 0.142, Math.PI * 1.02, -0.04); ctx.fill();
+  ctx.fillRect(ph * 0.05, -ph * 0.935, ph * 0.21, ph * 0.048);
+  // 眼睛 / 嘴
+  ctx.fillStyle = '#2E3A45';
+  ctx.beginPath(); ctx.arc(ph * 0.105, -ph * 0.875, ph * 0.021, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#C9825F'; ctx.lineWidth = ph * 0.013;
+  ctx.beginPath(); ctx.arc(ph * 0.095, -ph * 0.845, ph * 0.026, 0.3, 2.2); ctx.stroke();
+  // 前手（摆到身前）
+  ctx.strokeStyle = '#FFD9B6'; ctx.lineWidth = ph * 0.066;
+  ctx.beginPath(); ctx.moveTo(ph * 0.10, -ph * 0.72);
+  ctx.quadraticCurveTo(ph * 0.24, -ph * 0.64, ph * 0.16 + swingA * ph * 0.15, -ph * 0.50);
+  ctx.stroke();
+  // 前腿
+  legSide(swingA, false, airborne);
+
+  ctx.restore();
+
+  // 跑动扬尘
+  if (!airborne && S.speed > 8){
+    ctx.save();
+    ctx.globalAlpha = 0.35; ctx.fillStyle = 'rgba(255,255,255,.9)';
+    for (var d3 = 0; d3 < 3; d3++){
+      var px3 = GEO.sideX - 14 - d3 * 12 - (performance.now() * 0.10 + d3 * 20) % 22;
+      ctx.beginPath(); ctx.arc(px3, gy - 4 - (d3 % 2) * 3, 3 + (d3 % 2) * 2, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function legSide(swing, dark, airborne){
+  var ph = GEO.playerH;
+  var footX, footY, kneeX, kneeY;
+  if (airborne){
+    footX = swing > 0 ? ph * 0.13 : -ph * 0.10;
+    footY = swing > 0 ? -ph * 0.24 : -ph * 0.10;
+    kneeX = swing > 0 ? ph * 0.21 : ph * 0.02;
+    kneeY = swing > 0 ? -ph * 0.34 : -ph * 0.26;
+  } else {
+    footX = swing * ph * 0.34;
+    footY = -ph * 0.02;
+    kneeX = swing * ph * 0.24;
+    kneeY = -ph * 0.22;
+  }
+  ctx.strokeStyle = dark ? '#2F4A63' : '#3E5B78';
+  ctx.lineWidth = ph * 0.09; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, -ph * 0.42);
+  ctx.quadraticCurveTo(kneeX, kneeY, footX, footY);
+  ctx.stroke();
+  ctx.fillStyle = dark ? '#24384B' : '#2F4A63';
+  ctx.beginPath(); ctx.ellipse(footX + ph * 0.035, footY, ph * 0.078, ph * 0.038, 0, 0, 6.2832); ctx.fill();
+}
+
+/* 滑铲姿态：身体压低、腿往前伸 */
+function drawSideSlide(y){
+  var ph = GEO.playerH, gy = GEO.sideGround;
+  ctx.save();
+  ctx.translate(GEO.sideX, y);
+  ctx.rotate(-0.12);
+  // 腿往前伸
+  ctx.strokeStyle = '#3E5B78'; ctx.lineWidth = ph * 0.10; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(ph * 0.02, -ph * 0.16);
+  ctx.quadraticCurveTo(ph * 0.24, -ph * 0.10, ph * 0.40, -ph * 0.03); ctx.stroke();
+  ctx.strokeStyle = '#2F4A63';
+  ctx.beginPath(); ctx.moveTo(ph * 0.02, -ph * 0.14);
+  ctx.quadraticCurveTo(ph * 0.22, -ph * 0.02, ph * 0.34, ph * 0.0); ctx.stroke();
+  ctx.fillStyle = '#24384B';
+  ctx.beginPath(); ctx.ellipse(ph * 0.40, -ph * 0.03, ph * 0.075, ph * 0.036, 0, 0, 6.2832); ctx.fill();
+  // 身体压低（水平）
+  var body = ctx.createLinearGradient(0, -ph * 0.34, 0, -ph * 0.10);
+  body.addColorStop(0, '#4C8FE0'); body.addColorStop(1, '#2F63B0');
+  ctx.fillStyle = body;
+  roundRect(-ph * 0.16, -ph * 0.34, ph * 0.44, ph * 0.22, ph * 0.09); ctx.fill();
+  // 书包
+  ctx.fillStyle = '#F2C14E';
+  roundRect(-ph * 0.24, -ph * 0.33, ph * 0.13, ph * 0.20, ph * 0.05); ctx.fill();
+  // 手臂往后
+  ctx.strokeStyle = '#FFD9B6'; ctx.lineWidth = ph * 0.062; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-ph * 0.02, -ph * 0.28);
+  ctx.lineTo(-ph * 0.20, -ph * 0.18); ctx.stroke();
+  // 头
+  ctx.fillStyle = '#FFDCBA';
+  ctx.beginPath(); ctx.arc(ph * 0.30, -ph * 0.30, ph * 0.132, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#E4574C';
+  ctx.beginPath(); ctx.arc(ph * 0.30, -ph * 0.34, ph * 0.140, Math.PI * 1.02, -0.04); ctx.fill();
+  ctx.fillRect(ph * 0.30, -ph * 0.345, ph * 0.20, ph * 0.046);
+  ctx.fillStyle = '#2E3A45';
+  ctx.beginPath(); ctx.arc(ph * 0.355, -ph * 0.285, ph * 0.020, 0, 6.2832); ctx.fill();
+  ctx.restore();
+
+  // 身后尘土
+  ctx.save();
+  ctx.globalAlpha = 0.55; ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (var d2 = 0; d2 < 5; d2++){
+    var dx2 = GEO.sideX - 26 - d2 * 15 - (performance.now() * 0.10 % 18);
+    ctx.beginPath(); ctx.arc(dx2, gy - 6 - (d2 % 2) * 4, 4 + (d2 % 2) * 3, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
 }
 
 /* ---- 场景 ---- */
@@ -887,7 +1232,7 @@ function drawWorld(){
 
   // 撞到闪红 / 答对闪光
   if (S.hurt > 0 || S.flash > 0){
-    ctx.fillStyle = S.hurt > 0 ? 'rgba(240,90,70,' + (0.28 * S.hurt) + ')' : 'rgba(255,225,120,' + (0.35 * S.flash) + ')';
+    ctx.fillStyle = S.hurt > 0 ? 'rgba(240,90,70,' + (0.14 * S.hurt) + ')' : 'rgba(255,225,120,' + (0.35 * S.flash) + ')';
     ctx.fillRect(0, 0, W, H);
   }
 }
@@ -936,6 +1281,7 @@ function roundRect(x, y, w, h, r){
 }
 
 function drawObj(o){
+  if (S.mode === 'land'){ drawObjSide(o); return; }
   var d = depth(o.z);
   if (d.y > H + 60) return;
   var k = d.k;
