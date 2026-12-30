@@ -37,7 +37,7 @@ body{
 .pill .ic{font-size:14px}
 .hearts{letter-spacing:2px;font-size:15px}
 .spacer{flex:1}
-#pauseBtn{
+#pauseBtn,#muteBtn{
   pointer-events:auto;width:38px;height:38px;border:0;border-radius:13px;
   background:rgba(255,253,247,.92);font-size:16px;color:var(--ink);
   box-shadow:0 4px 12px rgba(30,60,80,.18);cursor:pointer;
@@ -206,6 +206,7 @@ body{
     <div class="pill" id="hudShield" style="display:none">🛡<small>护盾</small></div>
     <div class="pill" id="hudMagnet" style="display:none">🧲<small id="hudMagnetT">6</small></div>
     <div class="spacer"></div>
+    <button id="muteBtn" aria-label="声音开关">🔊</button>
     <button id="pauseBtn" aria-label="暂停">❚❚</button>
   </div>
   <div id="dashTag">冲刺中 · 无敌</div>
@@ -345,6 +346,90 @@ var S = {
   pool: []
 };
 
+/* ===================== 音效 / BGM（Web Audio 合成，无外部文件） ===================== */
+var AU = {
+  ctx: null, master: null, bgmBus: null, sfxBus: null,
+  muted: false, bgmOn: false, bgmTimer: null, step: 0, nextTime: 0, BPM: 126
+};
+try{ AU.muted = localStorage.getItem('runner_muted') === '1'; }catch(e){}
+
+function ensureAudio(){
+  if (AU.ctx){ if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
+  var AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  AU.ctx = new AC();
+  AU.master = AU.ctx.createGain(); AU.master.gain.value = AU.muted ? 0 : 1; AU.master.connect(AU.ctx.destination);
+  AU.bgmBus = AU.ctx.createGain(); AU.bgmBus.gain.value = 0.30; AU.bgmBus.connect(AU.master);
+  AU.sfxBus = AU.ctx.createGain(); AU.sfxBus.gain.value = 0.6; AU.sfxBus.connect(AU.master);
+}
+function mtof(m){ return 440 * Math.pow(2, (m - 69) / 12); }
+
+function beep(o){
+  if (!AU.ctx || AU.muted) return;
+  var t = AU.ctx.currentTime + (o.when || 0);
+  var osc = AU.ctx.createOscillator(), g = AU.ctx.createGain();
+  osc.type = o.type || 'sine';
+  osc.frequency.setValueAtTime(o.freq, t);
+  if (o.slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.slideTo), t + o.dur);
+  var v = o.vol || 0.2;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+  osc.connect(g); g.connect(o.bus || AU.sfxBus);
+  osc.start(t); osc.stop(t + o.dur + 0.05);
+}
+function noiseHit(o){
+  if (!AU.ctx || AU.muted) return;
+  var dur = o.dur || 0.15;
+  var buf = AU.ctx.createBuffer(1, Math.ceil(AU.ctx.sampleRate * dur), AU.ctx.sampleRate);
+  var d = buf.getChannelData(0);
+  for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  var src = AU.ctx.createBufferSource(); src.buffer = buf;
+  var f = AU.ctx.createBiquadFilter(); f.type = o.ftype || 'lowpass'; f.frequency.value = o.freq || 1200;
+  var g = AU.ctx.createGain(); g.gain.value = o.vol || 0.2;
+  src.connect(f); f.connect(g); g.connect(o.bus || AU.sfxBus);
+  src.start();
+}
+
+/* 具体音效 */
+var sfxJump   = function(){ beep({freq:280, slideTo:620, dur:0.14, type:'square', vol:0.15}); };
+var sfxSlide  = function(){ noiseHit({dur:0.18, vol:0.16, freq:900}); beep({freq:500, slideTo:160, dur:0.16, type:'sine', vol:0.11}); };
+var sfxCoin   = function(){ beep({freq:988, dur:0.07, type:'sine', vol:0.17}); beep({freq:1319, dur:0.12, when:0.07, type:'sine', vol:0.17}); };
+var sfxRing   = function(){ [76, 80, 84].forEach(function(m,i){ beep({freq:mtof(m), dur:0.12, when:i*0.06, type:'triangle', vol:0.17}); }); };
+var sfxCorrect= function(){ [72, 76, 79, 84].forEach(function(m,i){ beep({freq:mtof(m), dur:0.14, when:i*0.07, type:'triangle', vol:0.19}); }); };
+var sfxWrong  = function(){ beep({freq:220, slideTo:140, dur:0.25, type:'sawtooth', vol:0.15}); beep({freq:160, slideTo:110, dur:0.3, when:0.12, type:'sawtooth', vol:0.13}); };
+var sfxHit    = function(){ noiseHit({dur:0.2, vol:0.24, freq:500}); beep({freq:160, slideTo:70, dur:0.22, type:'square', vol:0.17}); };
+var sfxPower  = function(){ [79, 83, 86].forEach(function(m,i){ beep({freq:mtof(m), dur:0.1, when:i*0.05, type:'sine', vol:0.15}); }); };
+var sfxHeart  = function(){ beep({freq:660, dur:0.12, type:'sine', vol:0.17}); beep({freq:880, dur:0.16, when:0.1, type:'sine', vol:0.17}); };
+var sfxShield = function(){ beep({freq:520, dur:0.1, type:'triangle', vol:0.15}); beep({freq:780, dur:0.14, when:0.08, type:'triangle', vol:0.15}); };
+var sfxBounce = function(){ beep({freq:200, slideTo:420, dur:0.14, type:'square', vol:0.14}); };
+var sfxDash   = function(){ beep({freq:300, slideTo:900, dur:0.3, type:'sawtooth', vol:0.13}); };
+var sfxClick  = function(){ beep({freq:700, dur:0.05, type:'sine', vol:0.11}); };
+
+/* 轻快循环 BGM：C 大调，8 分音符步进 */
+var BGM_LEAD = [76,79,84,79, 81,79,76,74, 76,79,84,86, 84,79,76,74];
+var BGM_BASS = [48,48,43,43, 45,45,41,43, 48,48,43,43, 45,45,43,43];
+function bgmStep(){
+  if (!AU.ctx || AU.muted || !AU.bgmOn) return;
+  var spb = 60 / AU.BPM / 2;
+  while (AU.nextTime < AU.ctx.currentTime + 0.25){
+    var i = AU.step % 16;
+    beep({freq:mtof(BGM_LEAD[i]), dur:spb*0.9, type:'triangle', vol:0.15, bus:AU.bgmBus, when:AU.nextTime - AU.ctx.currentTime});
+    beep({freq:mtof(BGM_BASS[i]), dur:spb*1.4, type:'sine', vol:0.19, bus:AU.bgmBus, when:AU.nextTime - AU.ctx.currentTime});
+    if (i % 2 === 1) noiseHit({dur:0.03, vol:0.05, freq:6000, bus:AU.bgmBus});
+    AU.nextTime += spb; AU.step++;
+  }
+}
+function startBGM(){ ensureAudio(); if (!AU.ctx) return; AU.bgmOn = true; AU.step = 0; AU.nextTime = AU.ctx.currentTime + 0.06; if (!AU.bgmTimer) AU.bgmTimer = setInterval(bgmStep, 120); }
+function stopBGM(){ AU.bgmOn = false; }
+function setMuted(m){
+  AU.muted = m; try{ localStorage.setItem('runner_muted', m ? '1' : '0'); }catch(e){}
+  if (AU.master) AU.master.gain.value = m ? 0 : 1;
+  var b = $('muteBtn'); if (b) b.textContent = m ? '🔇' : '🔊';
+}
+$('muteBtn').addEventListener('click', function(){ ensureAudio(); setMuted(!AU.muted); if (!AU.muted) sfxClick(); });
+if (AU.muted) $('muteBtn').textContent = '🔇';
+
 var GEO = {};
 function layout(){
   var portrait = S.mode === 'port';
@@ -411,6 +496,7 @@ function startGame(mode){
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
   buildPool();
   layout();
+  ensureAudio(); startBGM();
   $('home').style.display = 'none';
   $('over').classList.remove('on');
   $('pause').classList.remove('on');
@@ -422,6 +508,7 @@ function startGame(mode){
 
 function endGame(){
   S.running = false;
+  stopBGM();
   $('hud').classList.remove('on');
   $('quiz').classList.remove('on');
   var best = getBest(S.mode), rec = false;
@@ -439,14 +526,15 @@ function endGame(){
 $('again').addEventListener('click', function(){ startGame(S.mode); });
 $('backHome').addEventListener('click', function(){ toHome(); });
 $('pHome').addEventListener('click', function(){ toHome(); });
-$('pResume').addEventListener('click', function(){ S.paused = false; $('pause').classList.remove('on'); resumeLoop(); });
+$('pResume').addEventListener('click', function(){ S.paused = false; $('pause').classList.remove('on'); resumeLoop(); startBGM(); });
 $('pauseBtn').addEventListener('click', function(){
   if (S.quiz) return;
-  S.paused = true; $('pause').classList.add('on');
+  S.paused = true; $('pause').classList.add('on'); stopBGM();
 });
 
 function toHome(){
   S.running = false; S.paused = false; S.quiz = null;
+  stopBGM();
   S.screen = 'home';
   $('hud').classList.remove('on');
   $('quiz').classList.remove('on');
@@ -460,9 +548,9 @@ function toHome(){
 function doJump(){
   var grounded = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0;
   if (grounded || S.coyote > 0){
-    S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
+    S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; sfxJump();
   } else if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < 2){
-    S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18; S.jumpBuf = 0;
+    S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18; S.jumpBuf = 0; sfxJump();
   } else {
     S.jumpBuf = 0.12;                 // 未落地：记录预输入，落地后自动起跳
   }
@@ -470,6 +558,7 @@ function doJump(){
 function doSlide(){
   if (S.jump > 0.05 && S.sliding <= 0){ S.jumpV = -4.2; }   // 空中下压直接落地
   S.sliding = 0.52; S.slideGrace = 0.28;                    // 可刷新时长 + 短暂宽容窗
+  sfxSlide();
 }
 function releaseJump(){
   // 松开跳跃键截断上升速度 → 短按小跳、长按大跳
@@ -569,8 +658,9 @@ function answer(k){
     S.speedLines = 1;
     toast('答对冲刺 · 磁铁护盾加持！', '#FFD24A');
     S.flash = 0.5;
+    sfxCorrect(); sfxDash();
   } else {
-    stumble('答错了 · 摔一跤');
+    stumble('答错了 · 摔一跤'); sfxWrong();
   }
   setTimeout(closeQuiz, right ? 780 : 1150);
 }
@@ -585,7 +675,7 @@ function timeoutQuiz(){
   }
   if (q['解析']) $('qExp').classList.add('on');
   $('qExp').textContent = '时间到 · ' + (q['解析'] ? '解析：' + q['解析'] : '正确答案是 ' + q['答案']);
-  stumble('超时 · 摔一跤');
+  stumble('超时 · 摔一跤'); sfxWrong();
   setTimeout(closeQuiz, 1250);
 }
 
@@ -796,7 +886,7 @@ function step(dt){
       var sameLane = S.mode === 'land' ? true : Math.abs(o.lane - S.laneFx) < 0.50;
       if (o.type === 'coin'){
         if (sameLane){
-          o.hit = true; S.coins++;
+          o.hit = true; S.coins++; sfxCoin();
           spawnSparkle(sideX(o.z) + o.px, GEO.sideGround - GEO.playerH * 1.02 + o.py, 5);
           updateHud();
           S.objs.splice(i, 1);
@@ -805,10 +895,10 @@ function step(dt){
         if (sameLane){
           o.hit = true;
           var pxp = sideX(o.z), pyp = GEO.sideGround - GEO.playerH * 0.95;
-          if (o.pkind === 'magnet'){ S.magnet = 6; toast('磁铁生效 · 吸附金币！', '#FF8A5C'); }
-          else if (o.pkind === 'shield'){ S.shield = 1; toast('护盾就绪！', '#7CC7FF'); }
-          else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A'); updateHud(); }
-          else if (o.pkind === 'star'){ S.coins += 5; toast('+5 分', '#FFD24A'); updateHud(); }
+          if (o.pkind === 'magnet'){ S.magnet = 6; toast('磁铁生效 · 吸附金币！', '#FF8A5C'); sfxPower(); }
+          else if (o.pkind === 'shield'){ S.shield = 1; toast('护盾就绪！', '#7CC7FF'); sfxShield(); }
+          else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A'); updateHud(); sfxHeart(); }
+          else if (o.pkind === 'star'){ S.coins += 5; toast('+5 分', '#FFD24A'); updateHud(); sfxCoin(); }
           spawnSparkle(pxp, pyp, 8);
           S.objs.splice(i, 1);
         }
@@ -817,6 +907,7 @@ function step(dt){
           o.hit = true;
           S.objs.splice(i, 1);
           S.flash = 0.6;
+          sfxRing();
           openQuiz();
         }
       } else if (o.type === 'obstacle'){
@@ -834,7 +925,7 @@ function step(dt){
         if (S.dash > 0 && !ok) ok = true;      // 冲刺撞碎
         if (stomp){
           o.hit = true;
-          S.jumpV = 2.7; S.jumps = 2; S.bounce = 0.2;
+          S.jumpV = 2.7; S.jumps = 2; S.bounce = 0.2; sfxBounce();
           S.objs.splice(i, 1);
           continue;
         }
@@ -843,12 +934,12 @@ function step(dt){
           if (S.shield > 0){
             S.shield = 0; o.hit = true; S.inv = 0.8;
             spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * 0.7, 14);
-            toast('护盾挡下一击！', '#7CC7FF');
+            toast('护盾挡下一击！', '#7CC7FF'); sfxShield();
             S.objs.splice(i, 1);
             continue;
           }
           o.hit = true;
-          stumble(o.kind === 'low' ? '撞上障碍 · 摔一跤' : '撞上横杆 · 摔一跤');
+          stumble(o.kind === 'low' ? '撞上障碍 · 摔一跤' : '撞上横杆 · 摔一跤'); sfxHit();
           if (S.hearts <= 0) return;
         } else if (S.dash > 0){
           o.hit = true;                       // 冲刺撞碎障碍
