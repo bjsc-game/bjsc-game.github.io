@@ -373,10 +373,15 @@ def main():
         for r in js['scenes'][0]['nodes']:
             _walk(r, 0)
         _js2, _bin2 = read_glb(a.glb)
-        tracks = {} if glb2char.ANIM else clipbake.bake(js, _bin2, _js2['skins'][0]['joints'],
-                               depth, bone_of, PARENT_OF, PIVOT, names,
-                               [x for x in a.anims.split(',') if x])
-        glb2char.ANIM = {k: v for k, v in tracks.items()} if tracks else None
+        # clips.json 命中时直接用它，别再拿模型自带动画覆盖（之前这里把 ANIM 清成 None，
+        # 结果线上人物一直跑程序步态，动作库根本没进去）
+        if glb2char.ANIM:
+            tracks = {}
+        else:
+            tracks = clipbake.bake(js, _bin2, _js2['skins'][0]['joints'],
+                                   depth, bone_of, PARENT_OF, PIVOT, names,
+                                   [x for x in a.anims.split(',') if x])
+            glb2char.ANIM = tracks or None
         print('   烘焙片段:', list(tracks.keys()), ['%d帧' % len(v) for v in tracks.values()])
     size = emit(a.out, P, Nn, C, F, a.mode, 'rigged %s' % os.path.basename(a.glb), UV=None, SK=SK, BONES=B)
     print('%s: verts %d tris %d js %d KB' % (a.out, len(P), len(F), size // 1024))
