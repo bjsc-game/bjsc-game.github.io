@@ -220,7 +220,8 @@ var GAMES = [
     desc:'隐蔽就位、瞄准锁定目标，在考场里完成狙击任务。',
     tags:['枪战','狙击射击'],
     cover:'../sniper/art/cover.webp',
-    title:'../sniper/art/title.webp'
+    title:'../sniper/art/title.webp',
+    veil:'light'
   },
   {
     key:'fighter',
@@ -243,7 +244,10 @@ function renderGames(){
   for(var i=0;i<GAMES.length;i++){
     var g = GAMES[i];
     if(g.soon){
-      var coverStyle = g.cover ? ' style="background-image:linear-gradient(180deg, rgba(24,30,18,.36), rgba(24,30,18,.46)),url(\'' + g.cover + '\')"' : '';
+      var veil = g.veil==='light'
+        ? 'linear-gradient(180deg, rgba(255,255,255,.36), rgba(255,255,255,.42))'
+        : 'linear-gradient(180deg, rgba(24,30,18,.36), rgba(24,30,18,.46))';
+      var coverStyle = g.cover ? ' style="background-image:' + veil + ',url(\'' + g.cover + '\')"' : '';
       var thumbCls = 'thumb' + (g.cover ? ' thumb-soon' : '');
       var soonInner = g.title ? '<img src="' + g.title + '" alt="' + g.name + '">' : '<span class="soon-ico">' + g.icon + '</span>';
       html += '<div class="game soon">' +
