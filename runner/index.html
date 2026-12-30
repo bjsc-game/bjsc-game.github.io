@@ -138,6 +138,21 @@ body{
   background:rgba(20,70,100,.16);border-radius:14px;padding:10px 14px}
 .tips kbd{background:rgba(255,255,255,.85);border-radius:5px;padding:1px 6px;color:#365;font-weight:800;font-size:11.5px}
 
+/* 一页玩法教程 */
+.howto{position:relative;width:100%;max-width:560px;display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.hgroup{background:rgba(255,255,255,.92);border-radius:16px;padding:10px 12px;box-shadow:0 8px 20px rgba(16,70,100,.18)}
+.htitle{font-size:13px;font-weight:900;color:#2C6E8E;margin-bottom:6px}
+.hitem{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
+.hitem+.hitem{border-top:1px dashed rgba(44,110,142,.18)}
+.hitem .ic{font-size:20px;line-height:1.2;flex:0 0 26px;text-align:center}
+.hitem b{font-size:13.5px;color:#23404F}
+.hitem p{font-size:12px;color:var(--ink2);line-height:1.55;margin-top:2px}
+.hitem kbd{background:rgba(44,110,142,.12);border-radius:5px;padding:1px 6px;color:#2C6E8E;font-weight:800;font-size:11.5px}
+.startbig{position:relative;margin-top:16px;width:100%;max-width:380px;border:0;cursor:pointer;font-family:inherit;
+  font-size:18px;font-weight:900;color:#fff;padding:15px;border-radius:18px;
+  background:linear-gradient(180deg,#6FCB4E,#4C9F36);box-shadow:0 5px 0 #3B7E29,0 12px 24px rgba(60,120,40,.3)}
+.startbig:active{transform:translateY(2px);box-shadow:0 3px 0 #3B7E29}
+
 /* ===================== 答题 ===================== */
 #quiz{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;padding:14px;
   background:rgba(18,44,60,.42);backdrop-filter:blur(3px)}
@@ -242,15 +257,30 @@ body{
     <p>跳进圆环 → 限时答题 → 答对冲刺，答错摔跤</p>
   </div>
 
-  <div class="modes">
-    <button class="mode" data-mode="land">
-      <div class="shot land" style="background-image:url('art/land_preview.webp')">
-        <div class="tagline">左→右 侧视</div>
-      </div>
-      <b>横屏跑</b>
-      <span>左→右 侧视视角，障碍迎面来 · 电脑、平板、横放的手机</span>
-      <div class="go">开始横屏</div>
-    </button>
+  <div class="howto">
+    <div class="hgroup">
+      <div class="hitem"><span class="ic">🕹️</span><div><b>操作</b><p><kbd>↑</kbd>/<kbd>空格</kbd> 跳（空中可再跳一次·二段跳） · <kbd>↓</kbd> 滑铲 · 手机上下滑动</p></div></div>
+    </div>
+    <div class="hgroup">
+      <div class="htitle">🚧 躲开障碍</div>
+      <div class="hitem"><span class="ic">🦘</span><div><b>低位·跳过去</b><p>路障 · 凳子 · 篮球 · 香蕉皮 · 易拉罐，起跳越过</p></div></div>
+      <div class="hitem"><span class="ic">🚪</span><div><b>高位·钻过去</b><p>警示牌 · 栏杆 · 桌子 · 横幅，滑铲从下面钻过</p></div></div>
+    </div>
+    <div class="hgroup">
+      <div class="htitle">🐾 踩怪得金币</div>
+      <div class="hitem"><span class="ic">🐱</span><div><b>踩上去会反弹</b><p>小猫 · 小狗 · 乌龟 · 蜗牛 · 书本堆 · 纸箱堆，踩到弹起并 +2 金币</p></div></div>
+    </div>
+    <div class="hgroup">
+      <div class="htitle">🎁 道具奖励</div>
+      <div class="hitem"><span class="ic">🪙</span><div><b>金币 · 星星 · 磁铁 · 爱心</b><p>金币攒分、星星加分；磁铁吸附附近金币；爱心 +1 生命</p></div></div>
+    </div>
+    <div class="hgroup">
+      <div class="htitle">⭕ 金色圆环答题</div>
+      <div class="hitem"><span class="ic">💡</span><div><b>跳进圆环再答题</b><p>慢动作四选一、限时 10 秒：答对冲刺加速 + 磁铁 + 护盾；答错摔一跤减速</p></div></div>
+    </div>
+    <div class="hgroup">
+      <div class="hitem"><span class="ic">❤️</span><div><b>三颗心 · 无尽跑</b><p>撞障碍、答错、超时都会掉一颗心，用完结束；没有终点，跑得越远分越高</p></div></div>
+    </div>
   </div>
 
   <div class="opts">
@@ -262,10 +292,8 @@ body{
   </div>
 
   <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 分</div>
-  <div class="tips">
-    <kbd>↑</kbd>/<kbd>空格</kbd> 跳，空中可再跳一次（二段跳）· <kbd>↓</kbd> 滑铲 · 落到低位障碍顶上会反弹 · 手机上下左右滑<br>
-    金色圆环要从上面跳进去，才会触发限时答题；圆环里慢动作，答对直接冲刺一段。
-  </div>
+
+  <button class="startbig" id="startBtn">▶ 开始游戏</button>
 </section>
 
 <!-- ===================== 结算 ===================== -->
@@ -526,10 +554,7 @@ for (var i = 0; i < chips.length; i++){
     S.subject = this.dataset.sub;
   });
 }
-var modeBtns = document.querySelectorAll('.mode');
-for (var i = 0; i < modeBtns.length; i++){
-  modeBtns[i].addEventListener('click', function(){ startGame(this.dataset.mode); });
-}
+$('startBtn').addEventListener('click', function(){ startGame('land'); });
 
 function bestKey(mode){ return 'xuepao_best_' + mode; }
 function getBest(mode){ try{ return parseInt(localStorage.getItem(bestKey(mode)) || '0', 10) || 0; }catch(e){ return 0; } }
@@ -856,11 +881,11 @@ function addObj(o){
 
 /* ===================== 主循环 ===================== */
 var rafId = 0, looping = false;
-function resumeLoop(){ if (!looping){ looping = true; S.last = performance.now(); rafId = requestAnimationFrame(loop); } }
+function resumeLoop(){ S.last = performance.now(); if (!looping){ looping = true; rafId = requestAnimationFrame(loop); } }
 
 function loop(now){
   if (!S.running && S.screen !== 'game'){ looping = false; return; }
-  var raw = Math.min(0.05, (now - S.last) / 1000 || 0);
+  var raw = Math.min(0.05, Math.max(0, (now - S.last) / 1000));
   S.last = now;
   if (!S.paused){ step(raw); }
   render();
@@ -877,12 +902,13 @@ function step(dt){
     if (S.quiz.t <= 0) timeoutQuiz();
   }
   var d = real * (S.quiz ? S.timeScale : 1);
+  if (!isFinite(d)) d = 0;
 
   // 速度：前期慢如蜗牛、爬坡平缓；后期越跑越快，每 500 距离再提速一档
   var base = S.mode === 'port' ? 9 : 9;
   var tier = Math.floor(S.dist / 500);
   var tierBonus = tier * 2.5;
-  var ramp = Math.pow(S.dist / 500, 1.6) * 6;
+  var ramp = Math.pow(Math.max(0, S.dist) / 500, 1.6) * 6;
   var cap = 16 + tierBonus * 2.2;
   S.speedTarget = Math.min(cap, base + ramp + tierBonus);
   var mul = 1;
@@ -891,6 +917,9 @@ function step(dt){
   S.speed += ((S.speedTarget * mul) - S.speed) * Math.min(1, d * 2.2);
 
   S.dist += S.speed * d * 0.55;
+  if (!isFinite(S.speed)) S.speed = 9;
+  if (!isFinite(S.speedTarget)) S.speedTarget = 9;
+  if (!isFinite(S.dist)) S.dist = 0;
 
   updateHud();
 
