@@ -2681,11 +2681,11 @@ function guestFace(g, x, hy, hr, k, opts){
   var angry = !!opts.angry;
   var happy = !!opts.happy || (!angry && mood > 74);
   var sad = !angry && mood < 36;
-  var ex = hr * 0.36, ey = hy + hr * 0.10;
+  var ex = hr * 0.37, ey = hy + hr * 0.11;
 
   /* ---- 眉毛：先画眉再画眼，眉压眼才有表情 ---- */
-  ctx.strokeStyle = 'rgba(32,38,58,.72)';
-  ctx.lineWidth = 1.5 * k;
+  ctx.strokeStyle = 'rgba(32,38,58,.78)';
+  ctx.lineWidth = 1.9 * k;
   ctx.lineCap = 'round';
   var bx = hr * 0.34, by = hy - hr * 0.34;
   if (angry || sad){
@@ -2718,12 +2718,12 @@ function guestFace(g, x, hy, hr, k, opts){
     ctx.stroke();
   } else {
     ctx.fillStyle = '#20263A';
-    var rr0 = sad ? hr * 0.125 : hr * 0.115;
+    var rr0 = sad ? hr * 0.150 : hr * 0.138;
     ctx.beginPath(); ctx.arc(x - ex, ey, rr0, 0, 6.283); ctx.fill();
     ctx.beginPath(); ctx.arc(x + ex, ey, rr0, 0, 6.283); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.88)';
-    ctx.beginPath(); ctx.arc(x - ex + hr * 0.05, ey - hr * 0.04, hr * 0.048, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.arc(x + ex + hr * 0.05, ey - hr * 0.04, hr * 0.048, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.beginPath(); ctx.arc(x - ex + hr * 0.06, ey - hr * 0.06, hr * 0.058, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + ex + hr * 0.06, ey - hr * 0.06, hr * 0.058, 0, 6.283); ctx.fill();
   }
 
   /* ---- 嘴 ---- */
@@ -2749,7 +2749,7 @@ function guestFace(g, x, hy, hr, k, opts){
   } else {
     ctx.strokeStyle = 'rgba(32,38,58,.75)';
     ctx.lineWidth = 1.1 * k;
-    ctx.beginPath(); ctx.arc(x, hy + hr * 0.30, hr * 0.20, 0.35, Math.PI - 0.35); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, hy + hr * 0.30, hr * 0.24, 0.35, Math.PI - 0.35); ctx.stroke();
   }
 
   /* ---- 着急的汗滴：心情见底才出现，比心情条更早提醒 ---- */
@@ -2787,6 +2787,20 @@ function guestDress(g, x, top, bh, bw, hy, hr, k, stand){
     ctx.quadraticCurveTo(x, top + bh * 1.05, x - bw * 0.42, top + bh * 0.98);
     ctx.quadraticCurveTo(x - bw * 0.46, top + bh * 0.72, x - bw * 0.30, top + bh * 0.16);
     ctx.closePath(); ctx.fill();
+    /* 竖纹：纯白围布会把三位客人盖成同一个人，加几道业态色条纹才分得出 */
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = SHOP.biz.sw;
+    for (var vs = -1; vs <= 2; vs++){
+      var vx = x - bw * 0.30 + vs * bw * 0.20;
+      ctx.beginPath();
+      ctx.moveTo(vx, top + bh * 0.20);
+      ctx.lineTo(vx + 3.4 * k, top + bh * 0.20);
+      ctx.lineTo(vx + 3.4 * k + bw * 0.04, top + bh * 0.97);
+      ctx.lineTo(vx + bw * 0.04, top + bh * 0.97);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
     /* 两道褶皱：布要"垂"才像布 */
     ctx.strokeStyle = 'rgba(0,0,0,.10)'; ctx.lineWidth = 1.1 * k;
     ctx.beginPath();
@@ -3099,9 +3113,11 @@ function drawGuest(g, x, y, sc, opts){
     ctx.fillRect(x - hr * 0.5, hy - hr * 1.02, hr * 1.0, hr * 0.18);
   }
   if (g.tier >= 4){
+    /* 金胸针放领口：0.42 那颗正好落在围布/围裙中央，远看像一块污渍 */
     ctx.fillStyle = PAL.gold;
-    ctx.beginPath(); ctx.arc(x, bodyTop + bh * 0.42, 3.4 * k, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.arc(x - 3 * k, bodyTop + bh * 0.42 - 3 * k, 1.2 * k, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + bw * 0.20, bodyTop + bh * 0.10, 3.2 * k, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.beginPath(); ctx.arc(x + bw * 0.20 - 1 * k, bodyTop + bh * 0.10 - 1 * k, 1 * k, 0, 6.283); ctx.fill();
   }
 
   /* 小配件：0 无 / 1 圆框眼镜 / 2 星星发卡 / 3 蝴蝶结，随机给一位客人一点辨识度 */
