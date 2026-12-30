@@ -359,7 +359,7 @@ function ensureAudio(){
   if (!AC) return;
   AU.ctx = new AC();
   AU.master = AU.ctx.createGain(); AU.master.gain.value = AU.muted ? 0 : 1; AU.master.connect(AU.ctx.destination);
-  AU.bgmBus = AU.ctx.createGain(); AU.bgmBus.gain.value = 0.30; AU.bgmBus.connect(AU.master);
+  AU.bgmBus = AU.ctx.createGain(); AU.bgmBus.gain.value = 0.32; AU.bgmBus.connect(AU.master);
   AU.sfxBus = AU.ctx.createGain(); AU.sfxBus.gain.value = 0.6; AU.sfxBus.connect(AU.master);
 }
 function mtof(m){ return 440 * Math.pow(2, (m - 69) / 12); }
@@ -380,6 +380,7 @@ function beep(o){
 }
 function noiseHit(o){
   if (!AU.ctx || AU.muted) return;
+  var t = AU.ctx.currentTime + (o.when || 0);
   var dur = o.dur || 0.15;
   var buf = AU.ctx.createBuffer(1, Math.ceil(AU.ctx.sampleRate * dur), AU.ctx.sampleRate);
   var d = buf.getChannelData(0);
@@ -388,7 +389,7 @@ function noiseHit(o){
   var f = AU.ctx.createBiquadFilter(); f.type = o.ftype || 'lowpass'; f.frequency.value = o.freq || 1200;
   var g = AU.ctx.createGain(); g.gain.value = o.vol || 0.2;
   src.connect(f); f.connect(g); g.connect(o.bus || AU.sfxBus);
-  src.start();
+  src.start(t);
 }
 
 /* 具体音效 */
@@ -406,17 +407,36 @@ var sfxBounce = function(){ beep({freq:200, slideTo:420, dur:0.14, type:'square'
 var sfxDash   = function(){ beep({freq:300, slideTo:900, dur:0.3, type:'sawtooth', vol:0.13}); };
 var sfxClick  = function(){ beep({freq:700, dur:0.05, type:'sine', vol:0.11}); };
 
-/* 轻快循环 BGM：C 大调，8 分音符步进 */
-var BGM_LEAD = [76,79,84,79, 81,79,76,74, 76,79,84,86, 84,79,76,74];
-var BGM_BASS = [48,48,43,43, 45,45,41,43, 48,48,43,43, 45,45,43,43];
+/* 轻快循环 BGM：C 大调 I–V–vi–IV，8 分音符步进；旋律+和弦垫+琶音+贝斯+打击乐，首尾落 C 无缝循环 */
+var BGM_BPM = 128;
+var BGM_CHORDS = [
+  {root:36, pad:[60,64,67], arp:[60,64,67,72]},   // C
+  {root:43, pad:[59,62,67], arp:[59,62,67,74]},   // G
+  {root:45, pad:[57,60,64], arp:[57,60,64,72]},   // Am
+  {root:41, pad:[57,60,65], arp:[57,60,65,72]}    // F
+];
+var BGM_LEAD = [72,76,79,76, 74,79,74,71, 76,72,76,81, 77,76,74,72];
 function bgmStep(){
   if (!AU.ctx || AU.muted || !AU.bgmOn) return;
-  var spb = 60 / AU.BPM / 2;
+  var spb = 60 / BGM_BPM / 2;
   while (AU.nextTime < AU.ctx.currentTime + 0.25){
-    var i = AU.step % 16;
-    beep({freq:mtof(BGM_LEAD[i]), dur:spb*0.9, type:'triangle', vol:0.15, bus:AU.bgmBus, when:AU.nextTime - AU.ctx.currentTime});
-    beep({freq:mtof(BGM_BASS[i]), dur:spb*1.4, type:'sine', vol:0.19, bus:AU.bgmBus, when:AU.nextTime - AU.ctx.currentTime});
-    if (i % 2 === 1) noiseHit({dur:0.03, vol:0.05, freq:6000, bus:AU.bgmBus});
+    var i = AU.step % 16, bar = (i >> 2), st = i % 4;
+    var ch = BGM_CHORDS[bar], at = AU.nextTime - AU.ctx.currentTime;
+    // 主旋律（略带延音，连贯不断）
+    beep({freq:mtof(BGM_LEAD[i]), dur:spb*1.05, type:'triangle', vol:0.13, bus:AU.bgmBus, when:at});
+    // 和弦垫：每小节首拍铺三音，撑住和声与连贯性
+    if (st === 0) ch.pad.forEach(function(m){
+      beep({freq:mtof(m), dur:spb*4.1, type:'sine', vol:0.05, bus:AU.bgmBus, when:at});
+    });
+    // 琶音填充流动感
+    beep({freq:mtof(ch.arp[i % 4]), dur:spb*0.8, type:'triangle', vol:0.05, bus:AU.bgmBus, when:at});
+    // 贝斯：根音起拍，第二拍走八度
+    if (st === 0) beep({freq:mtof(ch.root), dur:spb*1.6, type:'sine', vol:0.16, bus:AU.bgmBus, when:at});
+    if (st === 2) beep({freq:mtof(ch.root+12), dur:spb*1.2, type:'sine', vol:0.13, bus:AU.bgmBus, when:at});
+    // 打击乐：底鼓 1/3 拍，军鼓 2/4 拍，反拍踩镲
+    if (st === 0 || st === 2) beep({freq:120, slideTo:48, dur:0.12, type:'sine', vol:0.18, bus:AU.bgmBus, when:at});
+    if (st === 1 || st === 3) noiseHit({dur:0.09, vol:0.08, freq:1800, ftype:'bandpass', bus:AU.bgmBus, when:at});
+    noiseHit({dur:0.03, vol:0.04, freq:7000, ftype:'highpass', bus:AU.bgmBus, when:at});
     AU.nextTime += spb; AU.step++;
   }
 }
