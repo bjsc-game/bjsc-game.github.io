@@ -563,6 +563,8 @@ $('startBtn').addEventListener('click', function(){ startGame('land'); });
 
 function bestKey(mode){ return 'xuepao_best_' + mode; }
 function getBest(mode){ try{ return parseInt(localStorage.getItem(bestKey(mode)) || '0', 10) || 0; }catch(e){ return 0; } }
+// 计分：奔跑距离 + 每枚金币 5 分（星星同样按 5 分计入）
+function score(){ return Math.floor(S.dist) + S.coins * 5; }
 function paintBest(){
   $('metaBest').innerHTML = '最高纪录：横屏 <b>' + getBest('land') + '</b> 分';
 }
@@ -609,10 +611,10 @@ function endGame(){
   $('hud').classList.remove('on');
   $('quiz').classList.remove('on');
   var best = getBest(S.mode), rec = false;
-  if (Math.floor(S.dist) > best){ try{ localStorage.setItem(bestKey(S.mode), String(Math.floor(S.dist))); }catch(e){} rec = true; }
+  if (score() > best){ try{ localStorage.setItem(bestKey(S.mode), String(score())); }catch(e){} rec = true; }
   $('newRec').style.display = rec ? 'inline-block' : 'none';
   $('overSub').textContent = '横屏 · ' + (S.subject === 'all' ? '混合题库' : S.subject + '题库');
-  $('sDist').textContent = Math.floor(S.dist);
+  $('sDist').textContent = score();
   $('sCoin').textContent = S.coins;
   $('sQ').textContent = S.correct + '/' + S.asked;
   $('sFall').textContent = S.falls;
@@ -814,7 +816,7 @@ function toast(text, color){
 }
 
 function updateHud(){
-  $('hudDist').textContent = Math.floor(S.dist);
+  $('hudDist').textContent = score();
   $('hudCoin').textContent = S.coins;
   var h = '';
   for (var i = 0; i < 3; i++) h += i < S.hearts ? '❤' : '🤍';
