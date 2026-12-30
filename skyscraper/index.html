@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=20 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=21 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -500,7 +500,7 @@ function addRep(n){
 function newSave(){
   var now = Date.now();
   return {
-    v: 6,
+    v: 7,
     g: 0,
     lv: 1,
     exp: 0,
@@ -515,6 +515,8 @@ function newSave(){
     /* 口碑 0~100：跨层共用。差评掉、好评涨，它同时决定"来客快慢"和"单价高低"，
        让"别让客人等"和"赚快钱"之间有了取舍，而不是永远只拼手速 */
     rep: 50,
+    /* 社交：棒棒糖是拉客的道具，每天打烊补 1 根（上限 5） */
+    soc: { candy: 3, day: 0, done: {} },
     buff: 0,                /* 上一天达标 → 今天来客更快（1 = 有效） */
     debuff: 0,              /* 上一天没达标 → 今天客人档次降一档 */
     stat: { served:0, earned:0, swept:0, quiz:0, quizOk:0, sat:0 },
@@ -572,7 +574,15 @@ function migrate(raw){
     }
     s.floors = out;
   }
-  s.cur = Math.max(0, Math.min(s.floors.length - 1, Math.floor(num(raw.cur, 0))));
+  /* 社交字段：老档没有就从 3 根棒棒糖起步，今天的次数按"已结算过"处理 */
+  var sc = raw.soc && typeof raw.soc === 'object' ? raw.soc : {};
+  s.soc = {
+    candy: Math.max(0, Math.min(5, Math.floor(num(sc.candy, 3)))),
+    day: Math.max(0, Math.floor(num(sc.day, 0))),
+    done: (sc.done && typeof sc.done === 'object') ? sc.done : {}
+  };
+  s.v = 7;
+
 
   /* 背包：只留认识的物品 key */
   var known = {};
@@ -607,7 +617,6 @@ function migrate(raw){
   /* 目标不在这里算：旧档楼层/等级都在，但要等 boot 里 SAVE 就位后统一重算 */
   if (!s.day.target || s.day.target < 5) s.day.target = 0;
   s.rep = clampNum(num(raw.rep, 50), 0, 100);
-  s.v = 6;
   s.buff = num(raw.buff, 0) ? 1 : 0;
   s.debuff = num(raw.debuff, 0) ? 1 : 0;
   return s;
@@ -650,6 +659,43 @@ function addExp(n){
     if (unlocked) setTimeout(function(){ toast('解锁业态：' + unlocked, 'gold'); }, 900);
     pulse = 1;
   }
+}
+
+/* ---------- 邻居街（社交，先做单机 NPC） ----------
+   原版的核心乐趣是"偷好友的客人、帮好友扫垃圾"。这里先用确定性 NPC 跑通：
+   同一个 day + 同一位邻居永远算出同样的状态，跨天刷新。
+   将来接真实好友，只要把 nbrState() 换成拉服务端的列表，其余玩法不用改。 */
+var NB = [
+  { id:'zhou', name:'老周的奶茶铺', em:'🧋', biz:'milktea' },
+  { id:'lin',  name:'林姐的理发店', em:'💈', biz:'hair' },
+  { id:'qiu',  name:'小邱的蛋糕房', em:'🎂', biz:'cake' },
+  { id:'yu',   name:'阿玉的瑜伽馆', em:'🧘', biz:'yoga' }
+];
+/* 简易 LCG：玩家刷不出"更好的邻居"，同一天看到的就是同一家 */
+function nbrRand(seed){
+  var x = (Math.floor(seed) * 1103515245 + 12345) & 0x7fffffff;
+  return (x % 1000) / 1000;
+}
+function nbrState(i){
+  var d = SAVE.day.no || 1;
+  var s1 = nbrRand(d * 31 + i * 7), s2 = nbrRand(d * 17 + i * 53), s3 = nbrRand(d * 91 + i * 11);
+  return {
+    idx: i, id: NB[i].id, name: NB[i].name, em: NB[i].em, biz: NB[i].biz,
+    floor: 3 + i * 2,
+    low: 1 + Math.floor(s1 * 3),        /* 等急到能拉走的客人 1~3 位 */
+    trash: Math.floor(s2 * 5),          /* 地上垃圾 0~4 坨 */
+    rank: 1 + Math.floor(s3 * 5)        /* 邻居家星级，纯展示 */
+  };
+}
+/* 每天重置"拉客/扫垃圾"次数：不给次数上限的话，社交会变成无限刷钱 */
+function socToday(){
+  if (!SAVE.soc) SAVE.soc = { candy: 3, day: 0, done: {} };
+  if (SAVE.soc.day !== (SAVE.day.no || 1)){
+    SAVE.soc.day = SAVE.day.no || 1;
+    SAVE.soc.done = {};
+    markDirty();
+  }
+  return SAVE.soc;
 }
 
 /* ---------- 星级 ----------
@@ -969,16 +1015,19 @@ function drawFloorRow(i, top, mx, bw){
 }
 
 /* ---------- 底部两个固定按钮（原版就是常驻的） ---------- */
-var BTN_MAIN = {}, BTN_RENT = {};
+var BTN_MAIN = {}, BTN_RENT = {}, BTN_NB = {};
 function barGeom(){
   var h = 46, gap = 8, y = H - SAFE_B - 10 - h;
   return { y: y, h: h };
 }
 function drawBottomBar(light){
   var b = barGeom(), y = b.y, h = b.h;
-  var wMain = Math.min(112, W * 0.30);
+  /* 三个按钮：大楼 / 邻居 / 快速租房。中间那个是社交入口，390 宽也塞得下 */
+  var wMain = Math.min(96, W * 0.25);
+  var wNb = Math.min(84, W * 0.22);
   BTN_MAIN = { x: 10, y: y, w: wMain, h: h };
-  BTN_RENT = { x: 10 + wMain + 8, y: y, w: W - 20 - wMain - 8, h: h };
+  BTN_NB = { x: 10 + wMain + 8, y: y, w: wNb, h: h };
+  BTN_RENT = { x: 10 + wMain + wNb + 16, y: y, w: W - 20 - wMain - wNb - 16, h: h };
 
   /* 店里底色是亮的，按钮就得换成奶油块 + 粗描边，不然像对话框贴上去的 */
   var face = light ? PAL.card : 'rgba(255,255,255,.08)';
@@ -994,6 +1043,17 @@ function drawBottomBar(light){
   ctx.globalAlpha = inTower ? 0.78 : 1;
   txt('🏢 大楼', BTN_MAIN.x + BTN_MAIN.w / 2, y + h / 2 + 1, 14, inkc, 900, 'center');
   ctx.globalAlpha = 1;
+
+  /* 邻居街：有"能拉/能扫"的东西就亮，右上挂一个小红点提醒别忘 */
+  var nbOn = nbrTodo() > 0;
+  var nbBg = light ? (nbOn ? '#FFE9F3' : PAL.waitbg) : (nbOn ? 'rgba(255,120,180,.20)' : 'rgba(255,255,255,.06)');
+  fillRR(BTN_NB.x, y, BTN_NB.w, h, 13, nbBg);
+  strokeRR(BTN_NB.x, y, BTN_NB.w, h, 13, nbOn ? (light ? PAL.pink : 'rgba(255,120,180,.6)') : edge, lw);
+  txt('👥 邻居', BTN_NB.x + BTN_NB.w / 2, y + h / 2 + 1, 13, nbOn ? (light ? PAL.pink : PAL.pink) : (light ? PAL.brd : PAL.ink2), 900, 'center');
+  if (nbOn){
+    ctx.fillStyle = light ? '#FF4E88' : PAL.pink;
+    ctx.beginPath(); ctx.arc(BTN_NB.x + BTN_NB.w - 7, y + 8, 4.5, 0, 6.2832); ctx.fill();
+  }
 
   /* 快速租房：能租就亮起来 */
   var canAny = nextUnlockable();
@@ -1220,7 +1280,7 @@ var SHAPE_DIM = {
 var CLOTH = ['c1','c2','c3','c4','c5','c6','c7','c8','c9','c10'];
 var HAIRC = ['#20263A','#2A2438','#57432E','#7A4A2A','#3B3357','#4A3B2A'];
 
-function newGuest(){
+function newGuest(skipSpecial){
   var g_id = ++GID;   /* 用序号轮换衣服颜色，保证相邻客人不撞色 */
   /* 昨天没达标 → 今天来的客人档次降一档：这就是"经营不好会疼"的地方 */
   var maxTier = Math.min(4, Math.max(1, 1 + Math.floor(SAVE.lv / 2) - (SAVE.debuff ? 1 : 0)));
@@ -1259,7 +1319,7 @@ function newGuest(){
      为什么要有：答对题必须有跨单的回报，否则每单都从零开始 */
   var loyal = 0;
   var ff = SHOP.f;
-  if (ff && (ff.reg || 0) > 0 && Math.random() < 0.65){
+  if (!skipSpecial && ff && (ff.reg || 0) > 0 && Math.random() < 0.65){
     loyal = 1;
     ff.reg = Math.max(0, (ff.reg || 0) - 1);
     var want = ff.lastItem;
@@ -1270,7 +1330,7 @@ function newGuest(){
     }
   }
 
-  var vip = !loyal && tier >= 2 && Math.random() < 0.16;
+  var vip = !skipSpecial && !loyal && tier >= 2 && Math.random() < 0.16;
   if (vip) ord = [0,1,2,3].sort(function(){ return Math.random() - 0.5; }).slice(0, 3);
   g.vip = vip ? 1 : 0;
   g.loyal = loyal;
@@ -1315,6 +1375,44 @@ function doUpStar(f){
   addRep(f.star >= 6 ? 8 : 3);
   toast('招牌升级：' + starText(f.star) + (f.star >= 6 ? '（钻石）' : '') +
         ' · 单价 ×' + starMul(f.star).toFixed(2), 'gold');
+  markDirty(); saveNow();
+  return true;
+}
+
+/* ---------- 社交：偷邻居的客人、帮邻居扫垃圾 ----------
+   次数按"每天每家一次"限，理由：不限次就成了无限刷钱，社交不能盖过经营 */
+function stealGuest(nbIdx){
+  if (!SHOP){ toast('先进到随便一层店里，再把客人拉过来'); return false; }
+  var soc = socToday(), st = nbrState(nbIdx), key = 's' + nbIdx;
+  if (soc.done[key]){ toast('今天已经拉过 ' + st.name + ' 的客人了，明天再来'); return false; }
+  if (soc.candy <= 0){ toast('棒棒糖用完了 —— 打烊后会补 1 根'); return false; }
+  if (st.low <= 0){ toast(st.name + ' 现在没有等急的客人'); return false; }
+  var slot = freeSlot();
+  if (slot < 0){ toast('自己店里等位区满了，先招呼几位再拉'); return false; }
+  soc.candy--;
+  soc.done[key] = 1;
+  /* 用真实的新客人生成，只是跳过老客/大客户判定：拉来的人不会自带特殊标签 */
+  var g = newGuest(true);
+  g.slot = slot;
+  g.mood = 46;                       /* 在人家店里等到快炸了，心情本来就低 */
+  g.hx = SHOP.benchX[slot]; g.hy = GEO.waitY;
+  g.nbr = st.name;
+  SHOP.guests.push(g);
+  addRep(1);
+  /* 不在这里飘字：等位区只有 54px 高，飘字必然压住店招行。
+     头顶的 🍭 标记 + toast 已经够说明"这人是从邻居家拉来的" */
+  toast('🍭 拉到一位 · 口碑 +1（棒棒糖剩 ' + soc.candy + '）', 'gold');
+  markDirty(); saveNow();
+  return true;
+}
+function sweepNbr(nbIdx){
+  var soc = socToday(), st = nbrState(nbIdx), key = 'w' + nbIdx;
+  if (soc.done[key]){ toast('今天已经帮 ' + st.name + ' 扫过了'); return false; }
+  if (st.trash <= 0){ toast(st.name + ' 地上挺干净，不用扫'); return false; }
+  soc.done[key] = 1;
+  var rep = st.trash >= 3 ? 2 : 1;
+  addRep(rep);
+  toast('帮 ' + st.name + ' 扫了 ' + st.trash + ' 坨垃圾 · 口碑 +' + rep, 'gold');
   markDirty(); saveNow();
   return true;
 }
@@ -2779,6 +2877,10 @@ function drawGuest(g, x, y, sc, opts){
   if (g.loyal && !opts.ghost){
     emoji('💗', x - hr * 1.55, hy - hr * 1.02, Math.round(14 * k));
   }
+  /* 从邻居家拉来的客人：棒棒糖标记，一眼知道"这是社交来的" */
+  if (g.nbr && !opts.ghost){
+    emoji('🍭', x - hr * 1.55, hy - hr * 1.02, Math.round(13 * k));
+  }
   /* 心情条 */
   if (!opts.ghost && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
     var mw = 24 * k, mx = x - mw / 2, my = hy - hr - 6 * k;
@@ -3240,6 +3342,7 @@ function onDown(e){
 
   /* 底部按钮最优先 */
   if (hit(BTN_MAIN, x, y)){ PT.mode = 'btnMain'; return; }
+  if (hit(BTN_NB, x, y)){ PT.mode = 'btnNb'; return; }
   if (hit(BTN_RENT, x, y)){ PT.mode = 'btnRent'; return; }
 
   if (UI.view === 'tower'){ PT.mode = 'scroll'; return; }
@@ -3354,6 +3457,11 @@ function onUp(e){
   if (mode === 'btnMain'){
     BTN_MAIN.press = 0.2;
     if (UI.view === 'shop') leaveShop(); else goTowerPulse();
+    return;
+  }
+  if (mode === 'btnNb'){
+    BTN_NB.press = 0.2;
+    openNeighborSheet();
     return;
   }
   if (mode === 'btnRent'){
@@ -3920,6 +4028,63 @@ function openUpgradeSheet(seat){
 }
 
 /* ---------- 菜单 / 离线 / 首进 ---------- */
+/* ---------- 邻居街面板 ----------
+   红点判定和面板共用一套规则，避免"亮了但进去没得点" */
+function nbrTodo(){
+  var soc = socToday(), n = 0;
+  for (var i = 0; i < NB.length; i++){
+    var st = nbrState(i);
+    if (!soc.done['s' + i] && soc.candy > 0 && st.low > 0) n++;
+    if (!soc.done['w' + i] && st.trash > 0) n++;
+  }
+  return n;
+}
+function nbStar(n){
+  return n >= 6 ? '◆' : new Array(n + 1).join('★');
+}
+function openNeighborSheet(){
+  var soc = socToday(), todo = nbrTodo();
+  var html = '<h2>👥 邻居街</h2>' +
+    '<div class="sub">邻居家等急的客人（心情 &lt; 50）能用棒棒糖拉到自家店里，招呼好就是你的一单；' +
+    '帮他扫垃圾换口碑。每家每天各一次，打烊补 1 根棒棒糖。</div>' +
+    '<div class="rowline"><span>我的棒棒糖</span><b>🍭 ×' + soc.candy + '</b></div>' +
+    '<div class="rowline"><span>今天还能做</span><b>' + (todo ? todo + ' 件事' : '都做完了') + '</b></div>' +
+    (SHOP ? '' : '<div class="sub" style="color:#E0608F;margin-top:6px">现在在大楼里：拉客要先进到某一层店里</div>');
+  for (var i = 0; i < NB.length; i++){
+    var st = nbrState(i);
+    var didS = !!soc.done['s' + i], didW = !!soc.done['w' + i];
+    var canS = !didS && soc.candy > 0 && st.low > 0;
+    html += '<div style="height:12px"></div>' +
+      '<div class="rowline" style="border:0;padding-bottom:2px"><span>' + st.em + ' ' + st.name + '</span>' +
+        '<b>' + nbStar(st.rank) + ' · ' + st.floor + 'F</b></div>' +
+      '<div class="sub" style="margin:0 0 8px">等急的客人 ' + st.low + ' 位 · 地上垃圾 ' + st.trash + ' 坨</div>' +
+      '<div class="btns">' +
+        '<button class="btn ' + (canS ? 'main' : 'ghost') + '" data-act="steal" data-i="' + i + '"' +
+          (didS ? ' disabled' : '') + '>' + (didS ? '今天拉过了' : '🍭 拉一位') + '</button>' +
+        '<button class="btn ' + (!didW && st.trash > 0 ? 'jade' : 'ghost') + '" data-act="sweep" data-i="' + i + '"' +
+          (didW ? ' disabled' : '') + '>' + (didW ? '扫过了' : (st.trash > 0 ? '🧹 扫 ' + st.trash + ' 坨' : '挺干净')) + '</button>' +
+      '</div>';
+  }
+  html += '<div class="btns" style="margin-top:14px"><button class="btn ghost" data-act="close">关上</button></div>';
+  openSheet(html, true);
+
+  $('panel').querySelectorAll('[data-act="steal"]').forEach(function(b){
+    b.addEventListener('click', function(){
+      /* 拉成功就直接关面板 —— 玩家要看到客人真的坐进等位区；
+         没成功（次数/糖/满员）才重开面板刷新状态 */
+      if (stealGuest(+b.dataset.i)) closeSheet(); else openNeighborSheet();
+    });
+  });
+  $('panel').querySelectorAll('[data-act="sweep"]').forEach(function(b){
+    b.addEventListener('click', function(){
+      sweepNbr(+b.dataset.i);
+      openNeighborSheet();
+    });
+  });
+  var cb = $('panel').querySelector('[data-act="close"]');
+  if (cb) cb.addEventListener('click', function(){ closeSheet(); });
+}
+
 function openMenu(){
   var s = SAVE.stat;
   var html = '<h2>大楼档案</h2>' +
@@ -3938,10 +4103,13 @@ function openMenu(){
     staffBlock() +
     '<div class="btns vert">' +
       '<button class="btn jade" data-act="up">店面升级（星级 / 招牌 / 清洁）</button>' +
+      '<button class="btn" data-act="nb">👥 邻居街（拉客 / 帮扫垃圾）</button>' +
       '<a class="btn ghost" href="../index.html" style="text-decoration:none;text-align:center;display:block;line-height:1.4">回大厅</a>' +
       '<button class="btn ghost" data-act="reset">清档重来（不可恢复）</button>' +
     '</div>';
   openSheet(html, true);
+  var nbBtn = $('panel').querySelector('[data-act="nb"]');
+  if (nbBtn) nbBtn.addEventListener('click', function(){ openNeighborSheet(); });
   var upBtn = $('panel').querySelector('[data-act="up"]');
   if (upBtn) upBtn.addEventListener('click', function(){
     if (!SHOP){ toast('先进到某一层店里再升级店面'); return; }
@@ -4007,6 +4175,10 @@ function settleDay(){
   SAVE.debuff = ok ? 0 : 1;
   /* 打烊结果也进口碑：连着几天不达标，街上就不认你家招牌了 */
   addRep(ok ? 2 : -3);
+  /* 每天补 1 根棒棒糖（上限 5）：拉客是"每天有得用但不囤"，不是攒一波梭哈 */
+  if (!SAVE.soc) SAVE.soc = { candy: 3, day: 0, done: {} };
+  var beforeCandy = SAVE.soc.candy || 0;
+  SAVE.soc.candy = Math.min(5, beforeCandy + 1);
   SAVE.day.earned = Math.floor(d.earned);
   markDirty(); saveNow();
 
@@ -4016,6 +4188,7 @@ function settleDay(){
     '<div class="rowline"><span>奖金</span><b>' + (bonus ? '+' + bonus + 'G' : '没有') + '</b></div>' +
     '<div class="rowline"><span>工资</span><b>' + (wage ? '-' + paid + 'G' + (fired ? '（欠薪，' + fired + ' 人走了）' : '') : '没雇人') + '</b></div>' +
     '<div class="rowline"><span>口碑</span><b>' + Math.round(SAVE.rep) + ' / 100（' + (ok ? '+2' : '-3') + '）</b></div>' +
+    '<div class="rowline"><span>棒棒糖</span><b>' + (SAVE.soc.candy > beforeCandy ? '补 +1 · 现在 ' + SAVE.soc.candy + ' 根' : '已满 5 根') + '</b></div>' +
     '<div class="rowline" style="border:0"><span>明天目标</span><b>' + dayTarget() + 'G</b></div>' +
     '<div class="btns"><button class="btn main" data-act="next">开下一班</button></div>';
   openSheet(html, true);
