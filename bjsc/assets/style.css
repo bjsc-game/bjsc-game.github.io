@@ -669,13 +669,13 @@ body.land .sealwall{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 .poolviewer{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 6px 18px rgba(120,100,70,.10);margin:10px 0 14px}
 .poolstage{position:relative;height:min(54vh,470px);overflow:hidden;background:#F7F1E7}
 .poolstage:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(247,241,231,.72) 0%,rgba(247,241,231,0) 14%,rgba(247,241,231,0) 86%,rgba(247,241,231,.8) 100%)}
-.poolstage .pbg{position:absolute;inset:-32px;background-size:cover;background-position:center;filter:blur(44px) saturate(1.02);opacity:.5;transform:scale(1.1)}
-.poolstage .pimg{position:relative;width:100%;height:100%;object-fit:cover;display:block}
-.poolstage.wide{height:auto;aspect-ratio:2 / 1;max-height:min(56vh,520px);max-width:880px;margin:0 auto}.poolstage.wide .pimg{object-fit:contain;object-position:center;filter:brightness(1.06) saturate(1.04)}body.land #page_shop.active{display:flex;flex-direction:column;overflow:hidden}
+.poolstage .pbg{position:absolute;inset:-32px;background-size:cover;background-position:center;filter:blur(44px) saturate(1.02);opacity:.5;transform:scale(1.1);z-index:0}
+.poolstage .pimg{position:relative;width:100%;height:100%;object-fit:cover;display:block;z-index:1}
+.poolstage.wide{height:auto;aspect-ratio:2 / 1;max-height:min(56vh,520px);margin:0 auto}.poolstage.wide .pimg{object-fit:cover;object-position:center}body.land #page_shop.active{display:flex;flex-direction:column;overflow:hidden}
 body.land #page_shop .poolviewer{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 body.land #page_shop .poolinfo{flex:0 0 auto}
 body.land #page_shop .recordcard{flex:0 0 auto;max-height:132px;overflow:auto}
-body.land .poolstage.wide{aspect-ratio:2/1;width:100%;height:auto;max-height:min(56vh,520px);flex:0 0 auto;min-height:0;max-width:880px;margin:0 auto}
+body.land .poolstage.wide{aspect-ratio:2/1;width:100%;height:auto;max-height:min(56vh,520px);flex:0 0 auto;min-height:0;margin:0 auto}
 body.land .poolstage.wide .pimg{object-position:center}
 @media (max-height:800px){
   body.land #page_shop .recordcard{display:none}
@@ -696,7 +696,7 @@ body.land #page_shop .poolinfo .chips::-webkit-scrollbar{height:0}
 .walletbar .witem{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-width:0}
 .walletbar .witem .wn{display:inline-flex;align-items:center;gap:3px;font-style:normal}
 .walletbar .witem .wv{font-weight:900;font-size:14px}
-.poolstage.wide:after{background:linear-gradient(180deg,rgba(43,30,15,.34) 0%,rgba(43,30,15,.14) 32%,rgba(43,30,15,.14) 68%,rgba(43,30,15,.38) 100%)}
+.poolstage.wide:after{background:transparent}
 .parrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.86);color:#5B6B48;font-size:24px;font-weight:900;line-height:36px;text-align:center;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);z-index:3;padding:0}
 .parrow.l{left:8px}.parrow.r{right:8px}
 .ptip{position:absolute;top:calc(50% + 23px);font-size:10px;line-height:1.1;color:#5B6B48;background:rgba(255,255,255,.93);border-radius:9px;padding:3px 5px;white-space:nowrap;z-index:3;box-shadow:0 1px 6px rgba(0,0,0,.15);max-width:52px;overflow:hidden;text-overflow:ellipsis;pointer-events:none;text-align:center}
