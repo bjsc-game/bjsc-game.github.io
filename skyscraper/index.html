@@ -1382,7 +1382,13 @@ function doUpStar(f){
 /* ---------- 社交：偷邻居的客人、帮邻居扫垃圾 ----------
    次数按"每天每家一次"限，理由：不限次就成了无限刷钱，社交不能盖过经营 */
 function stealGuest(nbIdx){
-  if (!SHOP){ toast('先进到随便一层店里，再把客人拉过来'); return false; }
+  /* 在大楼里点"拉一位"就直接进最上面那间手动店：
+     让玩家被一句"先进店"挡回去是最容易让人放弃的摩擦，最上层一定是手动层 */
+  if (!SHOP){
+    closeSheet();
+    enterShop(SAVE.floors.length - 1);
+    if (!SHOP){ toast('先开一家店，才有地方招呼客人'); return false; }
+  }
   var soc = socToday(), st = nbrState(nbIdx), key = 's' + nbIdx;
   if (soc.done[key]){ toast('今天已经拉过 ' + st.name + ' 的客人了，明天再来'); return false; }
   if (soc.candy <= 0){ toast('棒棒糖用完了 —— 打烊后会补 1 根'); return false; }
@@ -4049,7 +4055,8 @@ function openNeighborSheet(){
     '帮他扫垃圾换口碑。每家每天各一次，打烊补 1 根棒棒糖。</div>' +
     '<div class="rowline"><span>我的棒棒糖</span><b>🍭 ×' + soc.candy + '</b></div>' +
     '<div class="rowline"><span>今天还能做</span><b>' + (todo ? todo + ' 件事' : '都做完了') + '</b></div>' +
-    (SHOP ? '' : '<div class="sub" style="color:#E0608F;margin-top:6px">现在在大楼里：拉客要先进到某一层店里</div>');
+    /* 不再提示"先进店"：拉客会自动进最上层手动店（见 stealGuest） */
+    '';
   for (var i = 0; i < NB.length; i++){
     var st = nbrState(i);
     var didS = !!soc.done['s' + i], didW = !!soc.done['w' + i];
