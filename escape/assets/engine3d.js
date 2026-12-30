@@ -598,6 +598,93 @@ var ENG3D = (function(){
     return this;
   };
 
+  /* 沿一条折线扫出来的管子：每个点一个半径，环与环之间顶点连续，法线按径向给。
+     四肢用它做就是一整根带关节的曲面，不再是"两截锥 + 一个球"接起来的
+     （两截锥在肘/膝处法线是断的，转身时能看到一圈折痕）。 */
+  Mesh.prototype.loft = function(path, radii, seg, cell, col, glow, cap, ao){
+    var q = uv(cell), n = path.length;
+    seg = Math.max(6, Math.round((seg || 10) * TESS));
+    var fr = [];
+    for(var i = 0; i < n; i++){
+      var p0 = path[Math.max(0, i - 1)], p1 = path[Math.min(n - 1, i + 1)];
+      var tx = p1[0] - p0[0], ty = p1[1] - p0[1], tz = p1[2] - p0[2];
+      var tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
+      tx /= tl; ty /= tl; tz /= tl;
+      var rx = 0, ry = 0, rz = 1;
+      if(Math.abs(tz) > 0.9){ rx = 1; ry = 0; rz = 0; }
+      var ux = ty * rz - tz * ry, uy = tz * rx - tx * rz, uz = tx * ry - ty * rx;
+      var ul = Math.sqrt(ux * ux + uy * uy + uz * uz) || 1;
+      ux /= ul; uy /= ul; uz /= ul;
+      var vx = uy * tz - uz * ty, vy = uz * tx - ux * tz, vz = ux * ty - uy * tx;
+      fr.push([ux, uy, uz, vx, vy, vz, tx, ty, tz]);
+    }
+    var start = this.n;
+    for(var i2 = 0; i2 < n; i2++){
+      var P0 = path[i2], R = radii[i2], F = fr[i2];
+      for(var k = 0; k < seg; k++){
+        var a = k / seg * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        var nx = F[0] * ca + F[3] * sa, ny = F[1] * ca + F[4] * sa, nz = F[2] * ca + F[5] * sa;
+        var u = q.u0 + (q.u1 - q.u0) * (k / seg);
+        var v = q.v0 + (q.v1 - q.v0) * (i2 / (n - 1));
+        var sh = 1;
+        if(ao){
+          if(ao.ring) sh *= ao.ring[i2] === undefined ? 1 : ao.ring[i2];
+          if(ao.dir){
+            var dp = nx * ao.dir[0] + ny * ao.dir[1] + nz * ao.dir[2];
+            if(dp > 0) sh *= 1 - (ao.depth || 0.30) * Math.min(1, dp);
+          }
+        }
+        this.vert(P0[0] + nx * R, P0[1] + ny * R, P0[2] + nz * R, nx, ny, nz,
+                  u, v, col[0] * sh, col[1] * sh, col[2] * sh, glow);
+      }
+    }
+    for(var i3 = 0; i3 < n - 1; i3++){
+      for(var k2 = 0; k2 < seg; k2++){
+        var A = start + i3 * seg + k2;
+        var B = start + i3 * seg + (k2 + 1) % seg;
+        var C = start + (i3 + 1) * seg + (k2 + 1) % seg;
+        var D = start + (i3 + 1) * seg + k2;
+        this.i.push(A, C, B, A, D, C);
+      }
+    }
+    if(cap !== false){
+      [-1, 1].forEach(function(side){
+        var idx = side < 0 ? 0 : n - 1;
+        var Pt = path[idx], F = fr[idx], R = radii[idx];
+        var c0 = this.n;
+        var nyy = F[1] * side, nxx = F[0] * side, nzz = F[2] * side;
+        this.vert(Pt[0], Pt[1], Pt[2], nxx, nyy, nzz, (q.u0 + q.u1) / 2, side < 0 ? q.v0 : q.v1,
+                  col[0], col[1], col[2], glow);
+        for(var k3 = 0; k3 < seg; k3++){
+          var a3 = k3 / seg * Math.PI * 2 * side, c3 = Math.cos(a3), s3 = Math.sin(a3);
+          this.vert(Pt[0] + (F[0] * c3 + F[3] * s3) * R, Pt[1] + (F[1] * c3 + F[4] * s3) * R,
+                    Pt[2] + (F[2] * c3 + F[5] * s3) * R, nxx, nyy, nzz,
+                    q.u0 + (q.u1 - q.u0) * (k3 / seg), side < 0 ? q.v0 : q.v1,
+                    col[0], col[1], col[2], glow);
+        }
+        for(var k4 = 0; k4 < seg; k4++){
+          var n1 = c0 + 1 + k4, n2 = c0 + 1 + (k4 + 1) % seg;
+          if(side < 0) this.i.push(c0, n1, n2); else this.i.push(c0, n2, n1);
+        }
+      }, this);
+    }
+    return this;
+  };
+
+  /* 三点的二次贝塞尔 + 半径插值，用来把"肩-肘-腕""踝-膝-髋"变成一条光滑的管线 */
+  function limb(a, b, c, r0, r1, r2, n){
+    var pts = [], rads = [];
+    n = n || 9;
+    for(var i = 0; i < n; i++){
+      var t = i / (n - 1), it = 1 - t;
+      pts.push([it * it * a[0] + 2 * it * t * b[0] + t * t * c[0],
+                it * it * a[1] + 2 * it * t * b[1] + t * t * c[1],
+                it * it * a[2] + 2 * it * t * b[2] + t * t * c[2]]);
+      rads.push(it * it * r0 + 2 * it * t * r1 + t * t * r2);
+    }
+    return [pts, rads];
+  }
+
   /* 椭球，cut<1 只留上半（做头发、帽子） */
   Mesh.prototype.sphere = function(cx, cy, cz, rx, ry, rz, seg, rings, cell, col, glow, cut){
     var q = uv(cell);
@@ -1639,16 +1726,19 @@ var ENG3D = (function(){
       mesh.box(ank[0] - 0.038, 0.004 + yb, ank[1] - 0.050 + sw * 0.01, 0.076, 0.012, 0.112, CELLS.iron, [0.18, 0.19, 0.22]);
       /* 白袜 */
       mesh.cyl(ank[0], ank[1], 0.048 + yb, 0.085 + yb, 0.036, 0.038, 9, CELLS.plaster, [0.72, 0.74, 0.80], 0, true);
-      /* 小腿 / 大腿 */
-      mesh.seg(ank[0], 0.082 + yb, ank[1], knee[0], 0.232 + yb, knee[1], 0.040, 0.052, 10, CELLS.wainscot, PANTS, 0);
-      mesh.sphere(knee[0], 0.232 + yb, knee[1], 0.049, 0.047, 0.049, 8, 4, CELLS.wainscot, PANTS, 0);
-      mesh.seg(knee[0], 0.238 + yb, knee[1], hip[0], 0.412 + yb, hip[1], 0.051, 0.066, 10, CELLS.wainscot, PANTS, 0);
+      /* 整条腿是一根连续管线（踝 → 膝 → 髋），膝处靠半径起伏做出关节，不再是三块拼接 */
+      var LG = limb([ank[0], 0.080 + yb, ank[1]], [knee[0], 0.228 + yb, knee[1]], [hip[0], 0.418 + yb, hip[1]],
+                    0.038, 0.050, 0.067, 10);
+      mesh.loft(LG[0], LG[1], 13, CELLS.wainscot, PANTS, 0, true,
+                {ring: [1.0, 0.98, 0.94, 0.90, 0.88, 0.90, 0.93, 0.96, 0.98, 0.99],
+                 dir: [0, 0.34, -0.94], depth: 0.26});
     });
 
     /* ---------- 髋 / 腰 / 胸：车削体，衣服有腰线 ---------- */
     mesh.lathe(cx, cz, densifyProf([[0.395 + yb, 0.072], [0.425 + yb, 0.100], [0.465 + yb, 0.101],
                         [0.505 + yb, 0.092], [0.545 + yb, 0.093], [0.585 + yb, 0.104],
-                        [0.620 + yb, 0.110], [0.640 + yb, 0.104]], 20), 20, CELLS.tshirt, BLOUSE, 0);
+                        [0.615 + yb, 0.108], [0.640 + yb, 0.100], [0.660 + yb, 0.079],
+                        [0.676 + yb, 0.052], [0.688 + yb, 0.036]], 20), 24, CELLS.tshirt, BLOUSE, 0);
     /* 下摆带一点布料的垂坠 */
     mesh.lathe(cx, cz, [[0.470 + yb, 0.096], [0.505 + yb, 0.100]], 16, CELLS.tshirt, [0.66, 0.70, 0.78], 0);
     /* 门襟 + 三颗纽扣 */
@@ -1669,10 +1759,18 @@ var ENG3D = (function(){
     [-1, 1].forEach(function(sd){
       var sw = -w * sd;
       var SH = P(sd * 0.114, sw * 0.012), EL = P(sd * 0.130, sw * 0.052), WR = P(sd * 0.136, sw * 0.082 + 0.014);
-      mesh.sphere(SH[0], 0.616 + yb, SH[1], 0.054, 0.048, 0.052, 10, 5, CELLS.tshirt, BLOUSE, 0);
-      mesh.seg(SH[0], 0.612 + yb, SH[1], EL[0], 0.508 + yb, EL[1], 0.043, 0.036, 9, CELLS.tshirt, [0.66, 0.70, 0.79], 0);
-      mesh.sphere(EL[0], 0.505 + yb, EL[1], 0.035, 0.034, 0.035, 8, 3, CELLS.tshirt, [0.64, 0.68, 0.77], 0);
-      mesh.seg(EL[0], 0.500 + yb, EL[1], WR[0], 0.402 + yb, WR[1], 0.033, 0.028, 9, CELLS.tskin, SKIN, 0);
+      /* 肩不再单摆一颗球：袖子从躯干里长出来，先鼓出三角肌再收到肘，一条曲面到底 */
+      var IN = P(sd * 0.062, sw * 0.006);
+      var UA = limb([IN[0], 0.674 + yb, IN[1]], [SH[0], 0.598 + yb, SH[1]], [EL[0], 0.500 + yb, EL[1]],
+                    0.024, 0.052, 0.034, 11);
+      mesh.loft(UA[0], UA[1], 14, CELLS.tshirt, [0.66, 0.70, 0.79], 0, true,
+                {ring: [0.50, 0.58, 0.68, 0.78, 0.86, 0.91, 0.95, 0.97, 0.99, 1.0, 1.0],
+                 dir: [-sd * 0.86, -0.26, -0.10], depth: 0.30});
+      var FA = limb([EL[0], 0.502 + yb, EL[1]], [WR[0], 0.452 + yb, WR[1]], [WR[0], 0.400 + yb, WR[1]],
+                    0.033, 0.030, 0.027, 7);
+      mesh.loft(FA[0], FA[1], 12, CELLS.tskin, SKIN, 0, true,
+                {ring: [0.74, 0.84, 0.92, 0.96, 0.99, 1.0, 1.0],
+                 dir: [-sd * 0.86, -0.24, -0.10], depth: 0.28});
       /* 袖口 */
       mesh.cyl(EL[0], EL[1], 0.492 + yb, 0.512 + yb, 0.037, 0.037, 9, CELLS.tshirt, [0.60, 0.64, 0.73], 0, true);
       /* 手：掌 + 四指（两节）+ 拇指。握电筒的那只蜷得更紧 */
@@ -1793,9 +1891,11 @@ var ENG3D = (function(){
       var SH = P(sd * 0.086, 0.006);
       var EL = P(sd * 0.118, 0.012 + reach * 0.45);
       var WR = P(sd * 0.142, 0.014 + reach);
-      mesh.seg(SH[0], y0 + 0.786, SH[1], EL[0], y0 + 0.640, EL[1], 0.030, 0.024, 9, CELLS.tskin, PALE, 0.12);
-      mesh.sphere(EL[0], y0 + 0.636, EL[1], 0.024, 0.022, 0.024, 8, 4, CELLS.tskin, PALE, 0.12);
-      mesh.seg(EL[0], y0 + 0.632, EL[1], WR[0], HANDY + 0.028, WR[1], 0.022, 0.017, 9, CELLS.tskin, PALE, 0.12);
+      var ARM = limb([SH[0], y0 + 0.790, SH[1]], [EL[0], y0 + 0.636, EL[1] + 0.006],
+                     [WR[0], HANDY + 0.030, WR[1] + 0.002], 0.029, 0.024, 0.016, 12);
+      mesh.loft(ARM[0], ARM[1], 13, CELLS.tskin, PALE, 0.12, true,
+                {ring: [0.52, 0.60, 0.70, 0.80, 0.88, 0.93, 0.96, 0.98, 0.99, 1.0, 1.0, 1.0],
+                 dir: [-sd * 0.86, -0.30, -0.10], depth: 0.34});
       /* 手：掌 + 两节细指（鬼的手指更长更细，指尖带一点亮） */
       buildHand(mesh, WR[0], WR[1], ang, HANDY + 0.014, PALE,
                 {len: 0.052, w: 0.040, h: 0.040, d: 0.019, curl: 0.34, glow: 0.12, mirror: sd < 0});
