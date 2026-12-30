@@ -4510,9 +4510,11 @@ function petFloatRender(){
   box.onmouseleave = ()=>{ box.classList.remove('peek'); };
   const eyesHost=box.querySelector('#petEyes'); const whiteHost=box.querySelector('#petEyeWhite'); const EY=PET_EYES[p.type];
   if(EY){
-    const mkEye=(e,i)=>`<span class="pf-eye" data-eye="${i}" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%;width:${(e.iw*100).toFixed(1)}%"><span class="pf-iris" style="background:${EY.iris}"></span><span class="pf-pupil"></span><span class="pf-glint"></span></span>`;
-    if(whiteHost) whiteHost.innerHTML=EY.eyes.map(e=>`<span class="pf-wht" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%;width:${(e.w*100).toFixed(1)}%;height:${(e.w*100).toFixed(1)}%"></span>`).join('');
+    const mkEye=(e,i)=>`<span class="pf-eye" data-eye="${i}" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%;width:${(e.iw*100).toFixed(1)}%"><span class="pf-iris"></span><span class="pf-pupil"></span><span class="pf-glint"></span></span>`;
+    if(whiteHost) whiteHost.innerHTML=EY.eyes.map(e=>`<span class="pf-wht" style="left:${(e.x*100).toFixed(1)}%;top:${(e.y*100).toFixed(1)}%;width:${(e.w*100).toFixed(1)}%"></span>`).join('');
     if(eyesHost) eyesHost.innerHTML=EY.eyes.map(mkEye).join('');
+    // 该 webview 不解析 radial-gradient 渐变，虹膜用纯色背景兜底，保证双猫瞳孔分色可见
+    if(eyesHost) eyesHost.querySelectorAll('.pf-iris').forEach(el=>{ el.style.backgroundColor=EY.irisColor; });
   }
   petApplyPos();
 }
@@ -4651,10 +4653,10 @@ window.addEventListener('resize', ()=>{ petApplyPos(); });
 /* 可动眼球：眼位(相对头像百分比)、眼白/眼球直径占比、虹膜配色与眼眶可动限位；
    分层：眼白层(底) → 眼球层 → 挖洞头像(上)。w=眼白直径占比, iw=眼球直径占比, mv=眼眶内可动像素 */
 const PET_EYES = {
-  yuyuan: { iris:'radial-gradient(circle at 38% 32%, #FFEFA8 0%, #F2C24B 58%, #B9831F 100)', mv:2.4, eyes:[
+  yuyuan: { iris:'radial-gradient(circle at 38% 32%, #FFEFA8 0%, #F2C24B 58%, #B9831F 100)', irisColor:'#E8B63A', mv:2.4, eyes:[
     {x:0.358,y:0.568,w:0.108,iw:0.098},
     {x:0.610,y:0.465,w:0.108,iw:0.098}] },
-  ruibao: { iris:'radial-gradient(circle at 38% 32%, #CFF5D6 0%, #5CC474 58%, #2E7C46 100)', mv:2.4, eyes:[
+  ruibao: { iris:'radial-gradient(circle at 38% 32%, #CFF5D6 0%, #5CC474 58%, #2E7C46 100)', irisColor:'#4FB86A', mv:2.4, eyes:[
     {x:0.357,y:0.651,w:0.111,iw:0.100},
     {x:0.649,y:0.574,w:0.111,iw:0.100}] }
 };
