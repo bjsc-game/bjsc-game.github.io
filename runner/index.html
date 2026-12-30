@@ -22,6 +22,14 @@ body{
 }
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0}
 
+/* 竖屏横置引导遮罩 */
+#rotateTip{position:fixed;inset:0;z-index:999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(160deg,#2C6E8E,#7FC3E8);color:#fff;text-align:center}
+#rotateTip .rt-phone{font-size:54px;animation:rtRotate 1.6s ease-in-out infinite}
+@keyframes rtRotate{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+#rotateTip .rt-text{font-size:22px;font-weight:900}
+#rotateTip .rt-sub{font-size:13px;opacity:.85}
+body.force-portrait #rotateTip{display:flex}
+
 /* ===================== HUD ===================== */
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s}
 #hud.on{opacity:1}
@@ -313,6 +321,13 @@ body{
 
 <canvas id="cv"></canvas>
 
+<!-- 竖屏引导：本游戏为横屏跑酷，竖握时提示横置 -->
+<div id="rotateTip" aria-hidden="true">
+  <div class="rt-phone">📱</div>
+  <div class="rt-text">请横置手机</div>
+  <div class="rt-sub">横握屏幕开始跑酷</div>
+</div>
+
 <!-- ===================== HUD ===================== -->
 <div id="hud">
   <div class="hud-top">
@@ -532,7 +547,14 @@ function resize(){
   CV.style.width = W + 'px'; CV.style.height = H + 'px';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
-window.addEventListener('resize', function(){ resize(); if (S.screen === 'game') layout(); });
+// 横屏跑酷：竖握时打标，显示横置引导遮罩
+function syncOrientation(){
+  var portrait = window.innerWidth < window.innerHeight;
+  document.body.classList.toggle('force-portrait', portrait);
+}
+window.addEventListener('resize', function(){ resize(); syncOrientation(); if (S.screen === 'game') layout(); });
+window.addEventListener('orientationchange', syncOrientation);
+syncOrientation();
 
 var $ = function(id){ return document.getElementById(id); };
 
@@ -1106,6 +1128,7 @@ function buildPool(){
 
 function startGame(mode){
   S.mode = 'land';          // 竖版暂停，当前只开放横版侧视
+  try{ if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function(){}); }catch(e){}
   S.screen = 'game';
   S.running = true; S.paused = false;
   S.t = 0; S.last = 0;
