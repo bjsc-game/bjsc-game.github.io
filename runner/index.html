@@ -191,6 +191,8 @@ body{
 .herobar{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;width:100%;max-width:380px}
 .heroEntry{flex:1;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:900;color:#2C6E8E;background:#fff;border-radius:14px;padding:11px 12px;box-shadow:0 3px 0 rgba(44,110,142,.18)}
 .heroEntry .activeName{display:block;font-size:12px;color:var(--ink2);font-weight:800;margin-top:2px}
+/* 英雄系统暂未完成，入口按钮先隐藏（面板与名册代码休眠保留） */
+#heroBtn{display:none}
 .wallet{font-size:13px;font-weight:900;color:#6B4300;background:#FFE9A8;border-radius:999px;padding:6px 12px;white-space:nowrap}
 .wallet b{color:#B87A00}
 .heroPanel{max-width:620px;width:100%;max-height:86vh;display:flex;flex-direction:column}
@@ -356,7 +358,7 @@ body{
 
   <div class="howto">
     <div class="hgroup">
-      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>屏幕右下「跳跃 / 滑铲」按键点按触发；键盘 <kbd>↑</kbd>/<kbd>空格</kbd> 跳、<kbd>↓</kbd> 铲；空中可再跳一次（二段跳）；带翼英雄（蜡翼 / 鲁班）空中按住跳跃键可滑翔缓降</p></div></div>
+      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>屏幕右下「跳跃 / 滑铲」按键点按触发；键盘 <kbd>↑</kbd>/<kbd>空格</kbd> 跳、<kbd>↓</kbd> 铲；离地后可再跳一次（二段跳）</p></div></div>
     </div>
     <div class="hgroup">
       <div class="htitle">🚧 躲开障碍</div>
@@ -769,7 +771,9 @@ HERO_STATE.loadout = HERO_STATE.loadout || [];
 if (!heroById(HERO_STATE.active) || HERO_STATE.active === 'archer'){ HERO_STATE.active = 'detective'; }
 function saveHero(){ try{ localStorage.setItem('xuepao_hero_v1', JSON.stringify(HERO_STATE)); }catch(e){} }
 function heroById(id){ for (var i = 0; i < HEROES.length; i++) if (HEROES[i].id === id) return HEROES[i]; return HEROES[0]; }
-function activeHero(){ return heroById(HERO_STATE.active); }
+// 英雄系统暂未完成，先下线：固定使用默认基础角色，名册 / 选择 / 解锁逻辑保留休眠待接回
+var DEFAULT_HERO = { id:'runner', name:'校园跑者', rarity:'R', mult:1.00, coin:0, magnet:0, revive:0, glide:false };
+function activeHero(){ return DEFAULT_HERO; }
 function isUnlocked(id){ return HERO_STATE.unlocked.indexOf(id) >= 0; }
 
 /* ===================== 道具目录 / 背包 / 商城 / 装配 ===================== */
@@ -875,7 +879,6 @@ var ACHIEVEMENTS = [
   {id:'score_5000', icon:'👑', name:'五千传奇',   desc:'单局最高 5000 分',   target:5000, metric:'best',    reward:{prop:'rocket', qty:1}},
   {id:'correct_20', icon:'💡', name:'答题小能手', desc:'累计答对 20 题',     target:20,   metric:'correct', reward:{prop:'heart', qty:1}},
   {id:'correct_100', icon:'📚', name:'知识渊博',   desc:'累计答对 100 题',    target:100,  metric:'correct', reward:{prop:'revive', qty:1}},
-  {id:'hero_3',     icon:'🤝', name:'队伍扩充',   desc:'解锁 3 名英雄',       target:3,    metric:'heroes',  reward:{prop:'giant', qty:1}},
   {id:'prop_10',    icon:'🎁', name:'道具收藏家', desc:'累计拾取 10 个道具',  target:10,   metric:'props',   reward:{prop:'star', qty:3}}
 ];
 function achProgress(a){
