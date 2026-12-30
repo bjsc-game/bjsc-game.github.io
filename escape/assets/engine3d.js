@@ -1023,7 +1023,7 @@ var ENG3D = (function(){
     function P(ox, oz){ return [cx + ox * ca - oz * sa, cz + ox * sa + oz * ca]; }
 
     var DRESS = [0.64, 0.20, 0.22], BODICE = [0.36, 0.13, 0.15], TRIM = [0.24, 0.09, 0.11];
-    var PALE = [1.02, 0.99, 1.01], HAIRC = [0.44, 0.44, 0.52];
+    var PALE = [0.88, 0.85, 0.87], HAIRC = [0.40, 0.40, 0.48];
     var y0 = 0.02 + float;
     var reach = g.chase ? 0.19 : 0.02;
     var sx = sway * 0.4;
@@ -1069,7 +1069,7 @@ var ENG3D = (function(){
     /* ---------- 脖子 / 头：惨白，下颌尖，脸往前探 ---------- */
     mesh.cyl(cx + sx * 1.2, cz, y0 + 0.828, y0 + 0.890, 0.028, 0.032, 10, CELLS.tskin, PALE, 0.26, true);
     var hx = cx + sx * 1.3, hz = cz + 0.008, hy = y0 + 0.958;
-    mesh.sphere(hx, hy, hz, 0.090, 0.114, 0.088, 18, 10, CELLS.tskin, PALE, 0.10);
+    mesh.sphere(hx, hy, hz, 0.090, 0.114, 0.088, 18, 10, CELLS.tskin, PALE, 0.05);
     mesh.sphere(hx, hy - 0.056, hz + 0.012, 0.072, 0.050, 0.070, 14, 7, CELLS.tskin, [1.14, 1.11, 1.10], 0.28);
     /* 颧骨 / 眉骨 / 眼窝 / 红瞳 */
     [-1, 1].forEach(function(sd){
@@ -1080,12 +1080,14 @@ var ENG3D = (function(){
       mesh.seg(BR[0] - 0.026, hy + 0.022 + rb * 0.35, BR[1] - 0.004,
                BR[0] + 0.024, hy + 0.030 - rb * 0.35, BR[1] - 0.010, 0.0075, 0.006, 4, CELLS.tskin, [0.92, 0.88, 0.90], 0.06);
       var E = P(sd * 0.042, 0.086);
-      mesh.sphere(E[0], hy + 0.006, E[1], 0.026, 0.020, 0.009, 9, 5, CELLS.noise, [0.06, 0.02, 0.03], 0);
+      mesh.sphere(E[0], hy + 0.006, E[1], 0.026, 0.021, 0.012, 10, 6, CELLS.noise, [0.035, 0.012, 0.018], 0);
+      /* 眼周一圈暗影，眼窝才像凹进去 */
+      mesh.sphere(E[0], hy + 0.006, E[1] - 0.008, 0.034, 0.026, 0.006, 10, 5, CELLS.noise, [0.16, 0.10, 0.12], 0);
       /* 眼窝下方的青黑泪痕，往颧骨方向拖长 */
       mesh.seg(E[0], hy - 0.008, E[1] - 0.002, E[0] + sd * 0.004, hy - 0.044, E[1] - 0.006,
                0.009, 0.004, 5, CELLS.noise, [0.10, 0.06, 0.09], 0);
       var E2 = P(sd * 0.043, 0.093);
-      mesh.sphere(E2[0], hy + 0.004, E2[1], 0.008, 0.007, 0.006, 7, 4, CELLS.chalk, [6.0, 0.16, 0.14], 2.2);
+      mesh.sphere(E2[0], hy + 0.004, E2[1], 0.0055, 0.0055, 0.005, 7, 4, CELLS.chalk, [2.6, 0.10, 0.10], 0.9);
     });
     /* 鼻子 */
     mesh.seg(hx, hy + 0.008, hz + 0.084, hx, hy - 0.026, hz + 0.096, 0.010, 0.007, 6, CELLS.tskin, PALE, 0.26);
