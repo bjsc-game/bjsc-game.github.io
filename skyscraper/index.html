@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=23 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=24 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -930,10 +930,18 @@ function drawTower(){
     strokeRR(lcx - dw - 3, dy - 3, dw * 2 + 6, dh + 6, 6, 'rgba(74,61,99,.22)', 1.5);
     for (var dv = 0; dv < 2; dv++){
       var dx2 = lcx - dw + dv * dw;
-      fillRR(dx2 + 2, dy + 2, dw - 4, dh - 2, 3, '#DFE7F2');
+      /* 金属门：横向一道亮→暗的渐变，平涂的浅灰蓝像两块塑料板 */
+      var dg = ctx.createLinearGradient(dx2, dy, dx2 + dw, dy);
+      dg.addColorStop(0, '#F4F8FD');
+      dg.addColorStop(0.42, '#CFDAEA');
+      dg.addColorStop(1, '#A9B8CE');
+      ctx.fillStyle = dg;
+      rr(dx2 + 2, dy + 2, dw - 4, dh - 2, 3); ctx.fill();
       ctx.save();
-      ctx.globalAlpha = 0.55; ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(dx2 + 6, dy + 5, 3, dh - 8);
+      ctx.globalAlpha = 0.6; ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(dx2 + 6, dy + 5, 2.5, dh - 8);
+      ctx.globalAlpha = 0.25;
+      ctx.fillRect(dx2 + 12, dy + 5, 1.2, dh - 8);
       ctx.restore();
     }
     /* 门缝 + 楼层指示灯 */
@@ -2489,7 +2497,11 @@ function drawDoor(){
   fillRR(x - 3, y - 4, w + 6, h + 4, 8, PAL.cream2);
   strokeRR(x - 3, y - 4, w + 6, h + 4, 8, PAL.brd, 2);
   var gx = x + 3, gw = w - 6, gh = h * 0.50;
-  fillRR(gx, y + 3, gw, gh, 5, '#D6ECF7');
+  var gg = ctx.createLinearGradient(gx, y + 3, gx + gw, y + 3 + gh);
+  gg.addColorStop(0, '#E8F7FF');
+  gg.addColorStop(0.5, '#C6E4F4');
+  gg.addColorStop(1, '#9FCBE4');
+  ctx.fillStyle = gg; rr(gx, y + 3, gw, gh, 5); ctx.fill();
   strokeRR(gx, y + 3, gw, gh, 5, PAL.brd, 1.4);
   /* 玻璃反光：两道斜白条，一眼是"玻璃"不是塑料板 */
   ctx.save();
@@ -3349,7 +3361,6 @@ function drawGuest(g, x, y, sc, opts){
   }
 
   /* 身体：肩→腰→摆全用二次曲线，肩头有圆角，下摆略外扩 */
-  ctx.fillStyle = g.cloth;
   ctx.beginPath();
   ctx.moveTo(x - bw * 0.40, bodyTop + bh * 0.14);
   ctx.quadraticCurveTo(x - bw * 0.53, bodyTop + bh * 0.04, x - bw * 0.33, bodyTop + bh * 0.01);
@@ -3358,7 +3369,15 @@ function drawGuest(g, x, y, sc, opts){
   ctx.quadraticCurveTo(x + bw * 0.51, bodyTop + bh * 0.66, x + bw * 0.40, bodyBottom - 1 * k);
   ctx.quadraticCurveTo(x, bodyBottom + 4 * k, x - bw * 0.40, bodyBottom - 1 * k);
   ctx.quadraticCurveTo(x - bw * 0.51, bodyTop + bh * 0.66, x - bw * 0.40, bodyTop + bh * 0.14);
-  ctx.closePath(); ctx.fill();
+  ctx.closePath();
+  /* 先垫一圈白边再填色（像贴纸那样）：客人穿着白围布坐在业态色靠背上，
+     两种浅色挨着不画分界，人就像被椅子"吞"进去了 */
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,.92)';
+  ctx.lineWidth = 3.6 * k; ctx.lineJoin = 'round';
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = g.cloth; ctx.fill();
   if (opts.outline){ ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.4 * k; ctx.stroke(); }
   /* 领口：圆角 V 领，比三角柔和 */
   ctx.fillStyle = 'rgba(255,255,255,.17)';
@@ -3634,26 +3653,43 @@ function drawSeat(seat, idx){
   var x = seat.x, w = seat.cw || 96, sy = seat.sy;
   var cab = w * 0.62;
 
-  /* 地上的一圈光，告诉你这里能坐人 */
-  ctx.save();
-  ctx.globalAlpha = seat.g ? 0.08 : 0.18;
-  ctx.fillStyle = seat.g ? PAL.brd : SHOP.biz.sw;
-  ctx.beginPath(); ctx.ellipse(x, seat.y + 4, cab * 0.78, 15, 0, 0, 6.283); ctx.fill();
-  ctx.restore();
+  /* 地上的一圈光：空座画成虚线圆环 + 座位号，既提示"这里能拖人过来"，
+     也把椅子下面那片空地收住；坐人时收成一层淡影，别跟客人抢眼 */
+  if (seat.g){
+    ctx.save();
+    ctx.globalAlpha = 0.08; ctx.fillStyle = PAL.brd;
+    ctx.beginPath(); ctx.ellipse(x, seat.y + 4, cab * 0.78, 15, 0, 0, 6.283); ctx.fill();
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.globalAlpha = 0.34; ctx.strokeStyle = SHOP.biz.sw; ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    /* 圈画在椅脚（seat.sy）而不是 seat.y：seat.y 是客人落脚点，比椅子低一截，
+       画在那儿就成了"椅子下面还有一个虚线圈"，两件家具似的 */
+    ctx.beginPath(); ctx.ellipse(x, seat.sy + 10, cab * 0.66, 12, 0, 0, 6.283); ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.26; ctx.fillStyle = SHOP.biz.sw;
+    ctx.beginPath(); ctx.ellipse(x, seat.sy + 10, cab * 0.66, 12, 0, 0, 6.283); ctx.fill();
+    ctx.restore();
+    txt(String((idx || 0) + 1), x, seat.sy + 14, 9.5, 'rgba(43,46,78,.40)', 900, 'center');
+  }
 
   /* 椅背：上沿弧形外鼓、两侧内收，正面看是"沙发靠背"而不是一块圆角牌子 */
   function backPath(){
     ctx.beginPath();
-    ctx.moveTo(x - w * 0.28, sy - 20);
-    ctx.quadraticCurveTo(x - w * 0.32, sy - 55, x - w * 0.21, sy - 59);
-    ctx.quadraticCurveTo(x, sy - 64, x + w * 0.21, sy - 59);
-    ctx.quadraticCurveTo(x + w * 0.32, sy - 55, x + w * 0.28, sy - 20);
+    /* 靠背两侧收 4%：客人身体才 40 来 px，椅子 96 px，原来两边露出的橙色
+       像长了两片翅膀，人和椅子谁也不像坐在一起 */
+    ctx.moveTo(x - w * 0.245, sy - 20);
+    ctx.quadraticCurveTo(x - w * 0.285, sy - 54, x - w * 0.19, sy - 58);
+    ctx.quadraticCurveTo(x, sy - 63, x + w * 0.19, sy - 58);
+    ctx.quadraticCurveTo(x + w * 0.285, sy - 54, x + w * 0.245, sy - 20);
     ctx.quadraticCurveTo(x, sy - 16, x - w * 0.28, sy - 20);
     ctx.closePath();
   }
   backPath();
   /* 靠背用浅业态色而不是纯白：六张纯白靠背会把整间店的注意力全吸到椅背上 */
-  ctx.fillStyle = mixLight(SHOP.biz.sw, 0.80); ctx.fill();
+  ctx.fillStyle = mixLight(SHOP.biz.sw, 0.66); ctx.fill();
   ctx.save();
   backPath(); ctx.clip();
   ctx.globalAlpha = 0.30; ctx.fillStyle = mixLight(SHOP.biz.sw, 0.55);
@@ -3697,10 +3733,10 @@ function drawSeat(seat, idx){
 
   /* 坐垫：前缘外鼓的胖垫子 + 一道缝线 + 顶部高光，坐上去像陷进去 */
   ctx.beginPath();
-  ctx.moveTo(x - w * 0.32, sy - 30);
-  ctx.quadraticCurveTo(x - w * 0.36, sy - 9, x - w * 0.21, sy - 5);
-  ctx.quadraticCurveTo(x, sy - 1, x + w * 0.21, sy - 5);
-  ctx.quadraticCurveTo(x + w * 0.36, sy - 9, x + w * 0.32, sy - 30);
+  ctx.moveTo(x - w * 0.29, sy - 30);
+  ctx.quadraticCurveTo(x - w * 0.32, sy - 9, x - w * 0.19, sy - 5);
+  ctx.quadraticCurveTo(x, sy - 1, x + w * 0.19, sy - 5);
+  ctx.quadraticCurveTo(x + w * 0.32, sy - 9, x + w * 0.29, sy - 30);
   ctx.quadraticCurveTo(x, sy - 36, x - w * 0.32, sy - 30);
   ctx.closePath();
   ctx.fillStyle = SHOP.biz.sw; ctx.fill();
@@ -3742,23 +3778,20 @@ function drawSeat(seat, idx){
   ctx.beginPath(); ctx.arc(x + w * 0.155, sy - 22, 1.7, 0, 6.283); ctx.fill();
   ctx.restore();
 
-  /* 扶手：两颗圆球，椅子有扶手才像单人沙发 */
-  ctx.fillStyle = PAL.card;
-  ctx.beginPath(); ctx.arc(x - w * 0.35, sy - 26, 5.2, 0, 6.283); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + w * 0.35, sy - 26, 5.2, 0, 6.283); ctx.fill();
-  ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.arc(x - w * 0.35, sy - 26, 5.2, 0, 6.283); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x + w * 0.35, sy - 26, 5.2, 0, 6.283); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.6)';
-  ctx.beginPath(); ctx.arc(x - w * 0.37, sy - 28, 1.8, 0, 6.283); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + w * 0.33, sy - 28, 1.8, 0, 6.283); ctx.fill();
-  /* 扶手立柱：圆球浮在坐垫边上会像掉下来的珠子，给它一条腿 */
-  ctx.fillStyle = mixLight(SHOP.biz.sw, 0.72);
-  rr(x - w * 0.37, sy - 25, 5, 9, 2.5); ctx.fill();
-  rr(x + w * 0.33, sy - 25, 5, 9, 2.5); ctx.fill();
-  ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1;
-  rr(x - w * 0.37, sy - 25, 5, 9, 2.5); ctx.stroke();
-  rr(x + w * 0.33, sy - 25, 5, 9, 2.5); ctx.stroke();
+  /* 扶手：原来两颗纯白圆球正好落在客人手臂的高度，特写里像人长了两颗白肉球。
+     改成坐垫外侧的矮扶手头 + 短柱，颜色压到业态色深一档，把客人的手臂让出来 */
+  for (var ah = -1; ah <= 1; ah += 2){
+    var ahx = x + ah * w * 0.335, ahy = sy - 16;
+    /* 立柱先画，扶手头压在上面才像长在椅子上 */
+    ctx.fillStyle = mixLight(SHOP.biz.sw, 0.58);
+    rr(ahx - 2.4, ahy + 2, 4.8, 9, 2.2); ctx.fill();
+    ctx.fillStyle = mixLight(SHOP.biz.sw, 0.40);
+    rr(ahx - 5, ahy - 4.5, 10, 8, 4); ctx.fill();
+    ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.3;
+    rr(ahx - 5, ahy - 4.5, 10, 8, 4); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    rr(ahx - 3.4, ahy - 3, 4.6, 1.6, 0.8); ctx.fill();
+  }
 
   /* 腿：上粗下细的木锥腿，比等宽小方块稳 */
   ctx.fillStyle = PAL.brd;
