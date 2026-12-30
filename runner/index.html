@@ -217,6 +217,7 @@ body{
 /* ===================== 道具铺（背包 / 商店 / 装配） ===================== */
 .shopPanel{max-width:620px;width:100%;max-height:86vh;display:flex;flex-direction:column}
 #shopSheet{z-index:20}
+#achSheet{z-index:20}
 .shopHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .shopHead h2{font-size:20px}
 .shopHeadRight{display:flex;align-items:center;gap:10px}
@@ -236,6 +237,8 @@ body{
 .pbtn.ghost{background:#EFE7D5;color:#6C7C88}
 .pbtn.buy{background:linear-gradient(180deg,#FFD24A,#F0B52A);color:#6B4300;box-shadow:0 2px 0 #D99A1E}
 .pbtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.prow.claimed{opacity:.55}
+.prow.ready{border-color:#FFD24A;box-shadow:0 0 0 2px #FFD24A}
 .herobar{flex-wrap:wrap}
 
 /* ===================== 答题 ===================== */
@@ -409,6 +412,7 @@ body{
   <div class="herobar">
     <button class="heroEntry" id="heroBtn">🐣 选择英雄<span class="activeName" id="activeName"></span></button>
     <button class="heroEntry" id="shopBtn">🎒 道具铺<span class="activeName" id="shopName">背包 · 装配随身道具</span></button>
+    <button class="heroEntry" id="achBtn">🏅 成就<span class="activeName" id="achName">里程碑奖励</span></button>
     <span class="wallet">🪙 <b id="walletVal">0</b></span>
   </div>
 
@@ -444,6 +448,21 @@ body{
     </div>
     <div class="shopHint">用金币在下方购买存入背包；<b>点「带上」装配随身道具，开局自动生效</b>，最多同时带 <b>3 件</b>；携带道具开局即消耗一件。</div>
     <div class="shopGrid" id="shopGrid"></div>
+  </div>
+</div>
+
+<!-- ===================== 成就 / 里程碑 ===================== -->
+<div class="sheet" id="achSheet">
+  <div class="panel shopPanel">
+    <div class="shopHead">
+      <h2>🏅 成就</h2>
+      <div class="shopHeadRight">
+        <span class="wallet">🪙 <b id="walletVal4">0</b></span>
+        <button class="btn ghost hClose" id="achClose">返回</button>
+      </div>
+    </div>
+    <div class="shopHint">达成里程碑即可领取奖励：金币直接入账钱包，道具存入背包；已领取的成就不会重复发奖。</div>
+    <div class="shopGrid" id="achGrid"></div>
   </div>
 </div>
 
@@ -514,7 +533,7 @@ var S = {
   jump: 0, jumpV: 0, sliding: 0, slideGrace: 0,
   jumps: 0, bounce: 0,
   jumpHeld: false, glide: false, glideT: 0, canGlide: false,
-  hearts: 3, coins: 0, falls: 0,
+  hearts: 3, coins: 0, falls: 0, props: 0,
   asked: 0, correct: 0,
   dash: 0, hurt: 0, inv: 0,
   magnet: 0, shield: 0,
@@ -842,6 +861,73 @@ function renderShop(){
 $('shopBtn').addEventListener('click', function(){ renderShop(); $('shopSheet').classList.add('on'); });
 $('shopClose').addEventListener('click', function(){ $('shopSheet').classList.remove('on'); });
 
+/* ===================== 成就 / 里程碑 ===================== */
+var STATS = { runs: 0, dist: 0, coins: 0, correct: 0, props: 0, claimed: [] };
+try{ var _st = JSON.parse(localStorage.getItem('xuepao_stats_v1') || 'null'); if (_st) STATS = Object.assign(STATS, _st); }catch(e){}
+function saveStats(){ try{ localStorage.setItem('xuepao_stats_v1', JSON.stringify(STATS)); }catch(e){} }
+
+var ACHIEVEMENTS = [
+  {id:'first_run',  icon:'🏁', name:'初次起跑',   desc:'完成第 1 局',        target:1,    metric:'runs',    reward:{coin:100}},
+  {id:'runner_10',  icon:'🏃', name:'长跑健将',   desc:'累计完成 10 局',     target:10,   metric:'runs',    reward:{prop:'shield', qty:1}},
+  {id:'coins_500',  icon:'🪙', name:'小有积蓄',   desc:'累计拾取 500 金币',  target:500,  metric:'coins',   reward:{coin:200}},
+  {id:'coins_2000', icon:'💰', name:'金币大亨',   desc:'累计拾取 2000 金币', target:2000, metric:'coins',   reward:{prop:'magnet', qty:1}},
+  {id:'score_1000', icon:'🎯', name:'千分达人',   desc:'单局最高 1000 分',   target:1000, metric:'best',    reward:{prop:'double', qty:1}},
+  {id:'score_5000', icon:'👑', name:'五千传奇',   desc:'单局最高 5000 分',   target:5000, metric:'best',    reward:{prop:'rocket', qty:1}},
+  {id:'correct_20', icon:'💡', name:'答题小能手', desc:'累计答对 20 题',     target:20,   metric:'correct', reward:{prop:'heart', qty:1}},
+  {id:'correct_100', icon:'📚', name:'知识渊博',   desc:'累计答对 100 题',    target:100,  metric:'correct', reward:{prop:'revive', qty:1}},
+  {id:'hero_3',     icon:'🤝', name:'队伍扩充',   desc:'解锁 3 名英雄',       target:3,    metric:'heroes',  reward:{prop:'giant', qty:1}},
+  {id:'prop_10',    icon:'🎁', name:'道具收藏家', desc:'累计拾取 10 个道具',  target:10,   metric:'props',   reward:{prop:'star', qty:3}}
+];
+function achProgress(a){
+  switch (a.metric){
+    case 'runs': return STATS.runs;
+    case 'coins': return STATS.coins;
+    case 'best': return getBest('land');
+    case 'correct': return STATS.correct;
+    case 'props': return STATS.props;
+    case 'heroes': return HERO_STATE.unlocked.length;
+  }
+  return 0;
+}
+function achClaimed(id){ return STATS.claimed.indexOf(id) >= 0; }
+function rewardText(a){
+  if (a.reward.coin) return '🪙 ' + a.reward.coin;
+  var pp = propById(a.reward.prop);
+  return (pp ? pp.icon : '🎁') + ' ×' + (a.reward.qty || 1);
+}
+function renderAch(){
+  var grid = $('achGrid'); if (!grid) return;
+  grid.innerHTML = '';
+  ACHIEVEMENTS.forEach(function(a){
+    var cur = Math.min(achProgress(a), a.target);
+    var done = cur >= a.target, claimed = achClaimed(a.id);
+    var row = document.createElement('div');
+    row.className = 'prow' + (claimed ? ' claimed' : (done ? ' ready' : ''));
+    var btn;
+    if (claimed){ btn = '<button class="pbtn ghost" disabled>已领取</button>'; }
+    else if (done){ btn = '<button class="pbtn main">领取</button>'; }
+    else { btn = '<button class="pbtn ghost" disabled>' + cur + '/' + a.target + '</button>'; }
+    row.innerHTML =
+      '<div class="picon">' + a.icon + '</div>' +
+      '<div class="pinfo"><div class="pname">' + a.name + '<span class="pcnt">' + cur + '/' + a.target + '</span></div>' +
+      '<div class="pdesc">' + a.desc + ' · 奖励 ' + rewardText(a) + '</div></div>' +
+      '<div class="pacts">' + btn + '</div>';
+    var b = row.querySelector('.pbtn');
+    if (done && !claimed) b.addEventListener('click', function(){ claimAch(a); });
+    grid.appendChild(row);
+  });
+}
+function claimAch(a){
+  if (achClaimed(a.id)) return;
+  if (a.reward.coin) HERO_STATE.wallet += a.reward.coin;
+  if (a.reward.prop) HERO_STATE.bag[a.reward.prop] = bagCount(a.reward.prop) + (a.reward.qty || 1);
+  STATS.claimed.push(a.id);
+  saveHero(); saveStats(); paintWallet(); renderAch();
+  toast('成就「' + a.name + '」奖励已入账', '#6FCB4E');
+}
+$('achBtn').addEventListener('click', function(){ renderAch(); $('achSheet').classList.add('on'); });
+$('achClose').addEventListener('click', function(){ $('achSheet').classList.remove('on'); });
+
 // 计分：(奔跑距离 + 金币价值) × 出战英雄稀有度倍率
 /* 金币分层：1 铜 / 2 银 / 3 金 / 4 星币（高分），价值计入金币数与充能 */
 var COIN_VALUE = [0, 1, 2, 3, 5];
@@ -860,6 +946,7 @@ function paintWallet(){
   if ($('walletVal')) $('walletVal').textContent = HERO_STATE.wallet;
   if ($('walletVal2')) $('walletVal2').textContent = HERO_STATE.wallet;
   if ($('walletVal3')) $('walletVal3').textContent = HERO_STATE.wallet;
+  if ($('walletVal4')) $('walletVal4').textContent = HERO_STATE.wallet;
   var h = activeHero();
   if ($('activeName')) $('activeName').textContent = h.name + ' · ' + RARITY_META[h.rarity].label;
 }
@@ -927,7 +1014,7 @@ function startGame(mode){
   S.jump = 0; S.jumpV = 0; S.sliding = 0; S.slideGrace = 0;
   S.jumps = 0; S.bounce = 0;
   S.jumpHeld = false; S.glide = false; S.glideT = 1.8; S.canGlide = !!activeHero().glide;
-  S.hearts = 3; S.coins = 0; S.falls = 0;
+  S.hearts = 3; S.coins = 0; S.falls = 0; S.props = 0;
   S.asked = 0; S.correct = 0;
   S.dash = 0; S.hurt = 0; S.inv = 0;
   S.magnet = activeHero().magnet; S.shield = 0;
@@ -947,6 +1034,7 @@ function startGame(mode){
   $('quiz').classList.remove('on');
   $('shopSheet').classList.remove('on');
   $('heroSheet').classList.remove('on');
+  $('achSheet').classList.remove('on');
   $('hud').classList.add('on');
   updateHud();
   resumeLoop();
@@ -967,6 +1055,9 @@ function endGame(){
   $('sCoin').textContent = S.coins;
   // 本局金币汇入持久钱包
   HERO_STATE.wallet += S.coins; saveHero(); paintWallet();
+  // 累计成就统计
+  STATS.runs++; STATS.dist += Math.floor(S.dist); STATS.coins += S.coins;
+  STATS.correct += S.correct; STATS.props += S.props || 0; saveStats();
   $('sQ').textContent = S.correct + '/' + S.asked;
   $('sFall').textContent = S.falls;
   $('over').classList.add('on');
@@ -1555,6 +1646,7 @@ function step(dt){
           else if (o.pkind === 'rocket'){ S.rocket = 5; toast('火箭升空 · 无敌飞行！', '#7CC7FF'); sfxDash(); }
           else if (o.pkind === 'double'){ S.double = 10; toast('双倍金币 · 10 秒！', '#FFD24A'); sfxPower(); }
           else if (o.pkind === 'revive'){ S.revive = 1; toast('复活机会已储备！', '#6FCB4E'); sfxHeart(); }
+          S.props = (S.props || 0) + 1;
           spawnSparkle(pxp, pyp, 8);
           S.objs.splice(i, 1);
         }
