@@ -2015,7 +2015,7 @@ function drawShopBg(){
 /* 一只柜台里的小奶油蛋糕：托盘 + 梯形糕体 + 奶油顶 + 樱桃。
    柜里那一格原来是个圆角色块，远看像垃圾袋，得真有"蛋糕"的形状 */
 function drawCake(x, baseY, col){
-  var w = 24, h = 17;
+  var w = 26, h = 19;
   /* 托盘 */
   ctx.fillStyle = 'rgba(255,255,255,.9)';
   rr(x - w / 2 - 2, baseY - 1, w + 4, 3.5, 1.6); ctx.fill();
@@ -2097,7 +2097,7 @@ function drawWallProps(top, wainY){
     var cxl = Math.max(W * 0.52 - cw2 / 2, 74);      /* 左边界让开物品栏 */
     fillRR(cxl, midY - chh / 2, cw2, chh, 8, '#FDEFE2');
     strokeRR(cxl, midY - chh / 2, cw2, chh, 8, PAL.brd, 2);
-    var cakeCols = ['#FFC0D3', '#FFD9A0', '#B7E4C7'];
+    var cakeCols = ['#FF8FB2', '#FFBE5C', '#79CF9C'];
     for (var rr2 = 0; rr2 < 3; rr2++){
       var sy2 = midY - chh / 2 + 10 + rr2 * ((chh - 16) / 3);
       /* 玻璃层板：一道亮白 + 底下一道薄暗，柜子才有"层" */
