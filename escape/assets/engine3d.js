@@ -1948,9 +1948,9 @@ var ENG3D = (function(){
     return { ang: A, dy: dy, gx: gx, gy: gy };
   }
 
-  function buildPlayer(mesh, p, t){
+  function buildPlayer(mesh, p, t, meshS){
     var cx = p.x, cz = p.z, ang = p.ang, ca = Math.cos(ang), sa = Math.sin(ang);
-    shadowQuad(mesh, cx, cz, 0.245);
+    shadowQuad(meshS, cx, cz, 0.245);
     if(RAWON && window.GLBMESH[RAWKEY.player]){
       var pm = mesh.n, gm = window.GLBMESH[RAWKEY.player];
       var mode = p.mode || (p.moving ? (p.run ? 'run' : 'walk') : 'idle');
@@ -2106,9 +2106,9 @@ var ENG3D = (function(){
     return { x: cx, y: 0.70 + bob, z: cz };
   }
 
-  function buildGhost(mesh, g, t){
+  function buildGhost(mesh, g, t, meshS){
     var cx = g.x, cz = g.z, ang = g.ang, ca = Math.cos(ang), sa = Math.sin(ang);
-    shadowQuad(mesh, cx, cz, 0.34);
+    shadowQuad(meshS, cx, cz, 0.34);
     if(RAWON && window.GLBMESH[RAWKEY.ghost]){
       /* 她走路不太像人：步幅小、频率偏慢，加一点上下浮，看着是"飘着过来"的 */
       var gm2 = window.GLBMESH[RAWKEY.ghost];
@@ -2330,15 +2330,16 @@ var ENG3D = (function(){
 
     /* 人物网格先建：阴影 pass 与主 pass 共用，避免建两遍 */
     var meshG = new Mesh();
+    var meshS = new Mesh();      /* 脚下的接地影单独一个网格：它必须走图集，不能跟着人物贴图走 */
     TESS = CHAR_TESS;
-    if(scene.ghost) buildGhost(meshG, scene.ghost, scene.time);
+    if(scene.ghost) buildGhost(meshG, scene.ghost, scene.time, meshS);
     if(scene.raw) meshG.model(scene.raw.m, scene.raw.x || 0, scene.raw.y || 0, scene.raw.z || 0,
                               scene.raw.ang || 0, scene.raw.sc || 1, scene.raw.glow || 0, scene.raw.pose || null);
     var meshP = new Mesh();
     var mesh = new Mesh();
     var anchors = { player: null, ghost: null, items: [] };
     var t = scene.time;
-    if(scene.player) anchors.player = buildPlayer(meshP, scene.player, t);
+    if(scene.player) anchors.player = buildPlayer(meshP, scene.player, t, meshS);
     if(scene.ghost) anchors.ghost = { x: scene.ghost.x, y: 0.9, z: scene.ghost.z };
     if(scene.items) for(k = 0; k < scene.items.length; k++) anchors.items.push(buildItem(mesh, scene.items[k]));
     TESS = 1.0;
@@ -2443,6 +2444,7 @@ var ENG3D = (function(){
     gl.drawElements(gl.TRIANGLES, worldCount, worldBuf.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
 
     /* 动态：人物 / 道具 */
+    if(meshS.i.length) drawDyn(meshS, false);   /* 先铺接地影，再画人物 */
     if(meshG.i.length) drawDyn(meshG, true);
     if(meshP.i.length) drawDyn(meshP, true);
     if(mesh.i.length) drawDyn(mesh, true);
