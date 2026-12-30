@@ -602,7 +602,7 @@ var ENG3D = (function(){
       }
       if(f.t === 'desk'){
         /* 桌面 + 四条腿 */
-        mesh.box(f.x + 0.05, hh - 0.05, f.y + 0.05, w - 0.10, 0.05, d - 0.10, CELLS.wood, [1.05, 1.0, 0.95], { bottom: true });
+        mesh.box(f.x + 0.05, hh - 0.05, f.y + 0.05, w - 0.10, 0.05, d - 0.10, CELLS.wood, [0.62, 0.51, 0.42], { bottom: true });
         var lg = 0.05;
         [[f.x + 0.08, f.y + 0.08], [f.x + w - 0.13, f.y + 0.08], [f.x + 0.08, f.y + d - 0.13], [f.x + w - 0.13, f.y + d - 0.13]].forEach(function(p){
           mesh.box(p[0], 0, p[1], lg, hh - 0.05, lg, CELLS.iron, [0.55, 0.6, 0.65]);
