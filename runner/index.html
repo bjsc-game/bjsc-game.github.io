@@ -217,6 +217,8 @@ body{
 .hcard .hlevel{display:inline-block;font-size:10.5px;font-weight:900;color:#5A3D99;background:#EFE3FF;border-radius:999px;padding:1px 8px;margin-top:3px}
 .hcard .hexp{height:5px;border-radius:999px;background:#EFE7D5;overflow:hidden;margin:4px 6px 0}
 .hcard .hexp i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#B98CFF,#7CC7FF)}
+.hcard .awbadge{display:inline-block;font-size:10.5px;font-weight:900;color:#8A5A00;background:#FFE9B0;border-radius:999px;padding:1px 8px;margin-top:3px}
+.hbtn.awake{background:linear-gradient(180deg,#FFB347,#F08A1D);color:#fff;box-shadow:0 2px 0 #C76E0F;margin-top:5px}
 .hcard .hskill{font-size:11px;color:#2C6E8E;font-weight:800;margin-top:1px}
 .hcard .hdesc{font-size:10.5px;color:var(--ink2);line-height:1.45;margin-top:3px;min-height:30px}
 .hcard .hbtn{margin-top:6px;border:0;border-radius:10px;padding:7px 10px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer}
@@ -315,6 +317,7 @@ body{
 <div id="hud">
   <div class="hud-top">
     <div class="pill"><span class="ic">🏆</span><span id="hudDist">0</span><small>分</small></div>
+    <div class="pill"><span class="ic" id="hudThemeIc">🌤</span><small id="hudThemeName">春日白昼</small></div>
     <div class="pill"><span class="ic">☆</span><span id="hudCoin">0</span></div>
     <div class="pill energy"><span class="ic">⚡</span><div class="enbar"><i id="hudEnergy"></i></div><small id="hudEnergyT">0</small></div>
     <div class="pill"><span class="hearts" id="hudHeart">❤❤❤</span></div>
@@ -785,7 +788,10 @@ HERO_STATE.ticket = HERO_STATE.ticket || 0;
 HERO_STATE.levels = HERO_STATE.levels || {};
 // 等级成长：每级得分倍率 +0.008、每枚金币 +0.03；上限 20 级
 var LEVEL_MAX = 20;
-function heroProgress(id){ var p = (HERO_STATE.levels || {})[id]; return p || { lv: 1, exp: 0 }; }
+// 满级后觉醒突破：最多 5 阶，每阶得分倍率 +0.02、每枚金币 +0.1；点券费用逐阶递增
+var AWAKEN_MAX = 5;
+function awakenCost(aw){ return 1500 * (aw + 1); }
+function heroProgress(id){ var p = (HERO_STATE.levels || {})[id]; p = p || { lv: 1, exp: 0 }; p.aw = p.aw || 0; return p; }
 function expNeed(lv){ return 100 * lv; }
 function addExp(id, exp){
   var p = heroProgress(id);
@@ -818,10 +824,23 @@ function activeHero(){
   var h = Object.assign({}, heroById(HERO_STATE.active) || DEFAULT_HERO);
   withDefaults(h);
   var p = heroProgress(h.id);
-  h.level = p.lv;
-  h.mult = +(h.mult + (p.lv - 1) * 0.008).toFixed(3);
-  h.coin = +(h.coin + (p.lv - 1) * 0.03).toFixed(2);
+  h.level = p.lv; h.aw = p.aw;
+  h.mult = +(h.mult + (p.lv - 1) * 0.008 + p.aw * 0.02).toFixed(3);
+  h.coin = +(h.coin + (p.lv - 1) * 0.03 + p.aw * 0.1).toFixed(2);
   return h;
+}
+// 觉醒突破：仅满级、未满觉醒且点券足够时升一阶
+function awaken(id){
+  var p = heroProgress(id);
+  if (p.lv < LEVEL_MAX) return { ok: false, msg: '升到 Lv.' + LEVEL_MAX  + ' 后才能觉醒' };
+  if (p.aw >= AWAKEN_MAX) return { ok: false, msg: '已达满觉醒' };
+  var cost = awakenCost(p.aw);
+  if (HERO_STATE.ticket < cost) return { ok: false, msg: '点券不足，需要 🎫' + cost };
+  HERO_STATE.ticket -= cost;
+  p.aw++;
+  HERO_STATE.levels[id] = p;
+  saveHero();
+  return { ok: true, msg: '✨ 觉醒至第 ' + p.aw + ' 阶' };
 }
 function hJumps(){ return activeHero().jumps || 2; }
 function syncSkillBtn(){
@@ -1022,23 +1041,34 @@ function renderHeroGrid(){
     var meta = RARITY_META[h.rarity];
     var p = heroProgress(h.id);
     var expPct = p.lv >= LEVEL_MAX ? 100 : Math.min(100, Math.round(p.exp / expNeed(p.lv) * 100));
+    var awakeReady = un && p.lv >= LEVEL_MAX && p.aw < AWAKEN_MAX;
     var lvlHtml = un
       ? '<div class="hlevel">Lv.' + p.lv + (p.lv >= LEVEL_MAX ? ' MAX' : '') + '</div>' +
         '<div class="hexp"><i style="width:' + expPct + '%"></i></div>'
       : '';
+    var awHtml = un && p.lv >= LEVEL_MAX
+      ? '<div class="awbadge">✦ 觉醒 ' + p.aw + '/' + AWAKEN_MAX + '</div>' : '';
     var card = document.createElement('div');
     card.className = 'hcard' + (active ? ' active' : '') + (un ? '' : ' locked');
     var btnLabel, btnCls;
     if (active){ btnLabel = '出战中'; btnCls = 'hbtn main'; }
     else if (un){ btnLabel = '出战'; btnCls = 'hbtn main'; }
     else { btnLabel = '🎫 ' + h.cost + ' 解锁'; btnCls = 'hbtn ghost'; }
+    var awakeBtn = awakeReady ? '<button class="hbtn awake">✨ 觉醒 🎫' + awakenCost(p.aw) + '</button>' : '';
     card.innerHTML =
       '<div class="hface"><img src="' + h.art + '" alt="' + h.name + '">' +
       '<span class="rtag" style="background:' + meta.c + '">' + meta.label + '</span></div>' +
-      '<div class="hname">' + h.name + '</div>' + lvlHtml +
+      '<div class="hname">' + h.name + '</div>' + lvlHtml + awHtml +
       '<div class="hskill">' + h.skill + '</div>' +
       '<div class="hdesc">' + h.desc + '</div>' +
-      '<button class="' + btnCls + '">' + btnLabel + '</button>';
+      '<button class="' + btnCls + '">' + btnLabel + '</button>' + awakeBtn;
+    var awakeEl = card.querySelector('.hbtn.awake');
+    if (awakeEl) awakeEl.addEventListener('click', function(ev){
+      ev.stopPropagation();
+      var r = awaken(h.id);
+      toast(r.msg, r.ok ? '#6FCB4E' : '#FF7A9A');
+      if (r.ok){ renderHeroGrid(); paintWallet(); }
+    });
     card.addEventListener('click', function(){
       if (un){
         HERO_STATE.active = h.id; saveHero(); renderHeroGrid(); paintWallet();
@@ -1475,6 +1505,9 @@ function toast(text, color){
 
 function updateHud(){
   $('hudDist').textContent = score();
+  var th = curTheme();
+  if ($('hudThemeName')) $('hudThemeName').textContent = th.name;
+  if ($('hudThemeIc')) $('hudThemeIc').textContent = th.night ? '🌙' : '🌤';
   $('hudCoin').textContent = S.coins;
   var h = '';
   for (var i = 0; i < 3; i++) h += i < S.hearts ? '❤' : '🤍';
@@ -1997,13 +2030,35 @@ function drawParts(){
 
 /* 场景轮换：按里程分段切换主题（天空 / 远山 / 草地 / 氛围色） */
 var THEMES = [
-  { name:'春日白昼', skyTop:'#7FC9F0', skyBot:'#E7F7FF', hillFar:'#C4E6B8', hillNear:'#A9D99A', grassFar:'#97D67F', grassNear:'#79BE63', glow:null },
-  { name:'黄昏暖橙', skyTop:'#FFB27A', skyBot:'#FFE3C2', hillFar:'#E8A98A', hillNear:'#D98E72', grassFar:'#B7C96A', grassNear:'#93AC55', glow:'rgba(255,150,80,.13)' },
-  { name:'星夜蓝紫', skyTop:'#2B3A67', skyBot:'#5A6E9E', hillFar:'#3E4E7E', hillNear:'#4A5C8E', grassFar:'#4E7A5A', grassNear:'#3E6349', glow:'rgba(40,50,110,.22)' },
-  { name:'清晨粉霞', skyTop:'#FFC7D9', skyBot:'#E9F3FF', hillFar:'#EBC4D6', hillNear:'#D9B3CC', grassFar:'#A9D98F', grassNear:'#86BE72', glow:'rgba(255,180,210,.12)' }
+  { name:'春日白昼', night:false, skyTop:'#7FC9F0', skyBot:'#E7F7FF', hillFar:'#C4E6B8', hillNear:'#A9D99A', grassFar:'#97D67F', grassNear:'#79BE63', glow:null },
+  { name:'黄昏暖橙', night:false, skyTop:'#FFB27A', skyBot:'#FFE3C2', hillFar:'#E8A98A', hillNear:'#D98E72', grassFar:'#B7C96A', grassNear:'#93AC55', glow:'rgba(255,150,80,.13)' },
+  { name:'星夜蓝紫', night:true,  skyTop:'#2B3A67', skyBot:'#5A6E9E', hillFar:'#3E4E7E', hillNear:'#4A5C8E', grassFar:'#4E7A5A', grassNear:'#3E6349', glow:'rgba(40,50,110,.22)' },
+  { name:'清晨粉霞', night:false, skyTop:'#FFC7D9', skyBot:'#E9F3FF', hillFar:'#EBC4D6', hillNear:'#D9B3CC', grassFar:'#A9D98F', grassNear:'#86BE72', glow:'rgba(255,180,210,.12)' }
 ];
 var THEME_LEN = 600;   // 每 600 米切换一套
 function curTheme(){ return THEMES[Math.floor(S.dist / THEME_LEN) % THEMES.length]; }
+// 夜晚天体：星星 + 月亮（背景图就绪 / 程序化远景共用）
+function drawNightSky(){
+  for (var st = 0; st < 18; st++){
+    var sx = ((st * 137.5 + S.dist * 1.2) % W);
+    var sy = (st * 61.8) % (H * 0.42);
+    var tw = 0.5 + 0.5 * Math.sin(S.dist * 0.05 + st);
+    ctx.globalAlpha = 0.35 + 0.5 * tw;
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath(); ctx.arc(sx, sy, 1 + (st % 3) * 0.7, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  var mrx = W * 0.85, mry = H * 0.15, mrr = Math.min(W, H) * 0.055;
+  var mhalo = ctx.createRadialGradient(mrx, mry, mrr * 0.2, mrx, mry, mrr * 2.6);
+  mhalo.addColorStop(0, 'rgba(230,235,255,.35)'); mhalo.addColorStop(1, 'rgba(230,235,255,0)');
+  ctx.fillStyle = mhalo; ctx.fillRect(mrx - mrr * 3, mry - mrr * 3, mrr * 6, mrr * 6);
+  ctx.fillStyle = 'rgba(245,247,255,.95)';
+  ctx.beginPath(); ctx.arc(mrx, mry, mrr, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(200,208,230,.5)';
+  [[-0.3, -0.15, 0.22], [0.2, 0.25, 0.16], [0.15, -0.3, 0.13]].forEach(function(k){
+    ctx.beginPath(); ctx.arc(mrx + k[0] * mrr, mry + k[1] * mrr, k[2] * mrr, 0, 6.2832); ctx.fill();
+  });
+}
 
 function drawWorldSide(){
   var ph = GEO.playerH, gy = GEO.sideGround, trackTop = GEO.trackTop;
@@ -2017,23 +2072,33 @@ function drawWorldSide(){
     // AI 背景全景：天空 + 远山 + 教学楼 + 草地，铺到跑道上沿
     ctx.drawImage(IMG.bg, 0, 0, W, trackTop);
     if (theme.glow){ ctx.fillStyle = theme.glow; ctx.fillRect(0, 0, W, trackTop); }
+    if (theme.night){
+      // 背景图为白天原画，叠深蓝遮罩压暗后再补月亮星星
+      ctx.fillStyle = 'rgba(18,28,66,.45)'; ctx.fillRect(0, 0, W, trackTop);
+      drawNightSky();
+    }
   } else {
   // 天空
   var sky = ctx.createLinearGradient(0, 0, 0, skyBot);
   sky.addColorStop(0, theme.skyTop); sky.addColorStop(0.7, theme.skyBot); sky.addColorStop(1, theme.skyBot);
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, skyBot);
 
-  // 太阳 + 云
-  var srx = W * 0.87, sry = H * 0.14, srr = Math.min(W, H) * 0.05;
-  var shalo = ctx.createRadialGradient(srx, sry, srr * 0.2, srx, sry, srr * 2.8);
-  shalo.addColorStop(0, 'rgba(255,238,170,.45)'); shalo.addColorStop(1, 'rgba(255,238,170,0)');
-  ctx.fillStyle = shalo; ctx.fillRect(srx - srr * 3, sry - srr * 3, srr * 6, srr * 6);
-  ctx.fillStyle = 'rgba(255,235,150,.9)';
-  ctx.beginPath(); ctx.arc(srx, sry, srr, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  for (var c = 0; c < 5; c++){
-    var cx2 = W - (((c * W * 0.31) + S.dist * 1.7) % (W + 320)) + 160;
-    cloud(cx2, H * (0.10 + (c % 3) * 0.07), 30 + (c % 3) * 12);
+  // 天体：白天画太阳 + 云，夜晚画月亮 + 星星
+  if (theme.night){
+    drawNightSky();
+  } else {
+    // 太阳 + 云
+    var srx = W * 0.87, sry = H * 0.14, srr = Math.min(W, H) * 0.05;
+    var shalo = ctx.createRadialGradient(srx, sry, srr * 0.2, srx, sry, srr * 2.8);
+    shalo.addColorStop(0, 'rgba(255,238,170,.45)'); shalo.addColorStop(1, 'rgba(255,238,170,0)');
+    ctx.fillStyle = shalo; ctx.fillRect(srx - srr * 3, sry - srr * 3, srr * 6, srr * 6);
+    ctx.fillStyle = 'rgba(255,235,150,.9)';
+    ctx.beginPath(); ctx.arc(srx, sry, srr, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (var c = 0; c < 5; c++){
+      var cx2 = W - (((c * W * 0.31) + S.dist * 1.7) % (W + 320)) + 160;
+      cloud(cx2, H * (0.10 + (c % 3) * 0.07), 30 + (c % 3) * 12);
+    }
   }
 
   // 更远一层山（更浅、移动更慢）
