@@ -557,7 +557,7 @@ function startGame(mode){
   S.dash = 0; S.hurt = 0; S.inv = 0;
   S.magnet = 0; S.shield = 0;
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.parts = [];
-  S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 9;
+  S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
   buildPool();
   layout();
@@ -785,21 +785,21 @@ function updateHud(){
 function spawnRow(){
   if (S.mode === 'land'){
     var r = Math.random();
-    if (r < 0.30){
+    if (r < 0.26){
       var lowVis = ['dog', 'crate', 'cone'][ri(3)];
       addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: lowVis });
-    } else if (r < 0.52){
+    } else if (r < 0.46){
       var highVis = ['hurdle', 'bar'][ri(2)];
       addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: highVis });
-    } else if (r < 0.70){
-      for (var c2 = 0; c2 < 3; c2++) addObj({ type: 'coin', lane: 1, zOff: c2 * 0.05 });
+    } else if (r < 0.72){
+      for (var c2 = 0; c2 < 5; c2++) addObj({ type: 'coin', lane: 1, zOff: c2 * 0.05 });
     } else if (r < 0.84){
       var pk = ['magnet', 'shield', 'heart', 'star'][ri(4)];
       addObj({ type: 'power', pkind: pk, lane: 1 });
     } else {
       var mk = Math.random() < 0.5 ? 'low' : 'high';
       addObj({ type: 'obstacle', lane: 1, kind: mk, vis: mk === 'low' ? ['dog','crate','cone'][ri(3)] : ['hurdle','bar'][ri(2)] });
-      for (var ca = 0; ca < 3; ca++) addObj({ type: 'coin', lane: 1, zOff: ca * 0.05 });
+      for (var ca = 0; ca < 5; ca++) addObj({ type: 'coin', lane: 1, zOff: ca * 0.05 });
     }
     return;
   }
@@ -918,7 +918,7 @@ function step(dt){
   // 圆环
   S.nextRing -= d * S.speed;
   if (S.nextRing <= 0){
-    S.nextRing = S.mode === 'land' ? 18 + Math.random() * 9 : 26 + Math.random() * 12;
+    S.nextRing = S.mode === 'land' ? 36 + Math.random() * 16 : 44 + Math.random() * 16;
     addObj({ type: 'ring', lane: 1 + ri(3) - 1 });
   }
 
@@ -1295,7 +1295,7 @@ function drawObjSide(o){
   var s = 0.80 + 0.20 * Math.min(1, o.z);
 
   if (o.type === 'coin'){
-    var cy = gy - ph * 1.02 + (o.py || 0), cr = Math.max(7, 13 * s);
+    var cy = gy - ph * 1.02 + (o.py || 0), cr = Math.max(8, 16 * s);
     if (spriteReady(IMG.coin)){
       var ang = o.spin + performance.now() / 380;
       var cd = cr * 2;
