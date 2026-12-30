@@ -160,6 +160,33 @@ body{
   background:linear-gradient(180deg,#6FCB4E,#4C9F36);box-shadow:0 5px 0 #3B7E29,0 12px 24px rgba(60,120,40,.3)}
 .startbig:active{transform:translateY(2px);box-shadow:0 3px 0 #3B7E29}
 
+/* ===================== 英雄名册 ===================== */
+.herobar{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;width:100%;max-width:380px}
+.heroEntry{flex:1;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:900;color:#2C6E8E;background:#fff;border-radius:14px;padding:11px 12px;box-shadow:0 3px 0 rgba(44,110,142,.18)}
+.heroEntry .activeName{display:block;font-size:12px;color:var(--ink2);font-weight:800;margin-top:2px}
+.wallet{font-size:13px;font-weight:900;color:#6B4300;background:#FFE9A8;border-radius:999px;padding:6px 12px;white-space:nowrap}
+.wallet b{color:#B87A00}
+.heroPanel{max-width:620px;width:100%;max-height:86vh;display:flex;flex-direction:column}
+#heroSheet{z-index:20}
+.heroHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.heroHead h2{font-size:20px}
+.heroHeadRight{display:flex;align-items:center;gap:10px}
+.hClose{flex:0 0 auto;padding:8px 14px;font-size:13px}
+.heroGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;overflow:auto;margin-top:10px;padding:2px 2px 8px}
+.hcard{position:relative;border-radius:16px;padding:8px;cursor:pointer;background:#FBF6EA;border:2px solid #E7E0D0;text-align:center;transition:.12s}
+.hcard.active{border-color:#6FCB4E;box-shadow:0 0 0 2px #6FCB4E,0 8px 18px rgba(80,160,60,.25)}
+.hcard .hface{position:relative;width:100%;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#DCEFFB}
+.hcard .hface img{width:100%;height:100%;object-fit:cover}
+.hcard .rtag{position:absolute;top:6px;left:6px;font-size:10.5px;font-weight:900;color:#fff;border-radius:999px;padding:2px 8px}
+.hcard .hname{font-size:13px;font-weight:900;color:#23404F;margin-top:7px}
+.hcard .hskill{font-size:11px;color:#2C6E8E;font-weight:800;margin-top:1px}
+.hcard .hdesc{font-size:10.5px;color:var(--ink2);line-height:1.45;margin-top:3px;min-height:30px}
+.hcard .hbtn{margin-top:6px;border:0;border-radius:10px;padding:7px 10px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer}
+.hbtn.main{background:linear-gradient(180deg,#6FCB4E,#4C9F36);color:#fff;box-shadow:0 2px 0 #3B7E29}
+.hbtn.ghost{background:#EFE7D5;color:#6C7C88}
+.hcard.locked .hface{filter:grayscale(.35)}
+.hcard .cost{color:#B87A00}
+
 /* ===================== 答题 ===================== */
 #quiz{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;padding:14px;
   background:rgba(18,44,60,.42);backdrop-filter:blur(3px)}
@@ -312,10 +339,30 @@ body{
     </div>
   </div>
 
+  <div class="herobar">
+    <button class="heroEntry" id="heroBtn">🐣 选择英雄<span class="activeName" id="activeName"></span></button>
+    <span class="wallet">🪙 <b id="walletVal">0</b></span>
+  </div>
+
   <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 分</div>
 
   <button class="startbig" id="startBtn">▶ 开始游戏</button>
 </section>
+
+<!-- ===================== 英雄选择 / 图鉴 ===================== -->
+<div class="sheet" id="heroSheet">
+  <div class="panel heroPanel">
+    <div class="heroHead">
+      <h2>英雄名册</h2>
+      <div class="heroHeadRight">
+        <span class="wallet">🪙 <b id="walletVal2">0</b></span>
+        <button class="btn ghost hClose" id="heroClose">返回</button>
+      </div>
+    </div>
+    <div class="sub" id="heroSub">点选出战；未解锁英雄可用金币解锁</div>
+    <div class="heroGrid" id="heroGrid"></div>
+  </div>
+</div>
 
 <!-- ===================== 结算 ===================== -->
 <div class="sheet" id="over">
@@ -582,10 +629,86 @@ bindChips('sub', 'subject');
 bindChips('grade', 'grade');
 $('startBtn').addEventListener('click', function(){ startGame('land'); });
 
+/* ===================== 英雄名册（源自《边境守城》，UR/SSR/SR/R 各取若干） ===================== */
+var HEROES = [
+  {id:'detective',  name:'侦探',     rarity:'R',   art:'art/hero/detective.webp',  skill:'洞察全局', desc:'基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0},
+  {id:'archer',     name:'神射手',   rarity:'R',   art:'art/hero/archer.webp',     skill:'一箭穿云', desc:'基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0},
+  {id:'missionary', name:'牧师',     rarity:'R',   art:'art/hero/missionary.webp', skill:'圣光愈疗', desc:'基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0},
+  {id:'king',       name:'国王',     rarity:'SR',   art:'art/hero/king.webp',       skill:'挥金如土', desc:'得分 ×1.08，每枚金币 +1', cost:300,  mult:1.08, coin:1, magnet:0},
+  {id:'unicorn',    name:'独角兽',   rarity:'SR',   art:'art/hero/unicorn.webp',    skill:'虹彩祝福', desc:'得分 ×1.08，每枚金币 +1', cost:300,  mult:1.08, coin:1, magnet:0},
+  {id:'mecha',      name:'合金机甲', rarity:'SR',   art:'art/hero/mecha.webp',     skill:'全弹发射', desc:'得分 ×1.08，每枚金币 +1', cost:300,  mult:1.08, coin:1, magnet:0},
+  {id:'dragon',     name:'远古魔龙', rarity:'SSR',  art:'art/hero/dragon.webp',     skill:'爆炎狂噬', desc:'得分 ×1.16，每枚金币 +2', cost:600,  mult:1.16, coin:2, magnet:0},
+  {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2', cost:600,  mult:1.16, coin:2, magnet:0},
+  {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2', cost:600,  mult:1.16, coin:2, magnet:0},
+  {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒', cost:1000, mult:1.25, coin:3, magnet:6},
+  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒', cost:1000, mult:1.25, coin:3, magnet:6},
+  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒', cost:1000, mult:1.25, coin:3, magnet:6}
+];
+var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
+var HERO_STATE = { wallet: 0, unlocked: ['detective', 'archer', 'missionary'], active: 'detective' };
+try{ var _hs = JSON.parse(localStorage.getItem('xuepao_hero_v1') || 'null'); if (_hs && _hs.unlocked && _hs.unlocked.length) HERO_STATE = _hs; }catch(e){}
+// R 档默认免费开放
+['detective', 'archer', 'missionary'].forEach(function(id){ if (HERO_STATE.unlocked.indexOf(id) < 0) HERO_STATE.unlocked.push(id); });
+function saveHero(){ try{ localStorage.setItem('xuepao_hero_v1', JSON.stringify(HERO_STATE)); }catch(e){} }
+function heroById(id){ for (var i = 0; i < HEROES.length; i++) if (HEROES[i].id === id) return HEROES[i]; return HEROES[0]; }
+function activeHero(){ return heroById(HERO_STATE.active); }
+function isUnlocked(id){ return HERO_STATE.unlocked.indexOf(id) >= 0; }
+
+// 计分：(奔跑距离 + 金币价值) × 出战英雄稀有度倍率
+function score(){
+  var h = activeHero();
+  var raw = Math.floor(S.dist) + S.coins * (5 + h.coin);
+  return Math.floor(raw * h.mult);
+}
+
+/* ===================== 英雄面板渲染 ===================== */
+function paintWallet(){
+  if ($('walletVal')) $('walletVal').textContent = HERO_STATE.wallet;
+  if ($('walletVal2')) $('walletVal2').textContent = HERO_STATE.wallet;
+  var h = activeHero();
+  if ($('activeName')) $('activeName').textContent = h.name + ' · ' + RARITY_META[h.rarity].label;
+}
+function renderHeroGrid(){
+  var grid = $('heroGrid'); if (!grid) return;
+  grid.innerHTML = '';
+  HEROES.forEach(function(h){
+    var un = isUnlocked(h.id), active = HERO_STATE.active === h.id;
+    var meta = RARITY_META[h.rarity];
+    var card = document.createElement('div');
+    card.className = 'hcard' + (active ? ' active' : '') + (un ? '' : ' locked');
+    var btnLabel, btnCls;
+    if (active){ btnLabel = '出战中'; btnCls = 'hbtn main'; }
+    else if (un){ btnLabel = '出战'; btnCls = 'hbtn main'; }
+    else { btnLabel = '🪙 ' + h.cost + ' 解锁'; btnCls = 'hbtn ghost'; }
+    card.innerHTML =
+      '<div class="hface"><img src="' + h.art + '" alt="' + h.name + '">' +
+      '<span class="rtag" style="background:' + meta.c + '">' + meta.label + '</span></div>' +
+      '<div class="hname">' + h.name + '</div>' +
+      '<div class="hskill">' + h.skill + '</div>' +
+      '<div class="hdesc">' + h.desc + '</div>' +
+      '<button class="' + btnCls + '">' + btnLabel + '</button>';
+    card.addEventListener('click', function(){
+      if (un){
+        HERO_STATE.active = h.id; saveHero(); renderHeroGrid(); paintWallet();
+      } else if (HERO_STATE.wallet >= h.cost){
+        HERO_STATE.wallet -= h.cost;
+        HERO_STATE.unlocked.push(h.id);
+        HERO_STATE.active = h.id; saveHero(); renderHeroGrid(); paintWallet();
+        toast('已解锁 ' + h.name, '#6FCB4E');
+      } else {
+        toast('金币不足，再去跑几局吧', '#FF7A9A');
+      }
+    });
+    grid.appendChild(card);
+  });
+}
+$('heroBtn').addEventListener('click', function(){ renderHeroGrid(); paintWallet(); $('heroSheet').classList.add('on'); });
+$('heroClose').addEventListener('click', function(){ $('heroSheet').classList.remove('on'); });
+paintWallet();
+
 function bestKey(mode){ return 'xuepao_best_' + mode; }
 function getBest(mode){ try{ return parseInt(localStorage.getItem(bestKey(mode)) || '0', 10) || 0; }catch(e){ return 0; } }
-// 计分：奔跑距离 + 每枚金币 5 分（星星同样按 5 分计入）
-function score(){ return Math.floor(S.dist) + S.coins * 5; }
+
 function paintBest(){
   $('metaBest').innerHTML = '最高纪录：横屏 <b>' + getBest('land') + '</b> 分';
 }
@@ -611,7 +734,7 @@ function startGame(mode){
   S.hearts = 3; S.coins = 0; S.falls = 0;
   S.asked = 0; S.correct = 0;
   S.dash = 0; S.hurt = 0; S.inv = 0;
-  S.magnet = 0; S.shield = 0;
+  S.magnet = activeHero().magnet; S.shield = 0;
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = [];
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
@@ -640,6 +763,8 @@ function endGame(){
   $('overSub').textContent = '横屏 · ' + subTxt + ' · ' + gradeTxt;
   $('sDist').textContent = score();
   $('sCoin').textContent = S.coins;
+  // 本局金币汇入持久钱包
+  HERO_STATE.wallet += S.coins; saveHero(); paintWallet();
   $('sQ').textContent = S.correct + '/' + S.asked;
   $('sFall').textContent = S.falls;
   $('over').classList.add('on');
