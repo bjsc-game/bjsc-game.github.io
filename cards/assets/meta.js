@@ -797,7 +797,15 @@ function bindScopeChips(rerender){
 /* 开打前的赛前设置：先把科目 / 年级 定下来，再进换牌 */
 function renderSetup(){
   const Bk = quizBank();
-  if(!Bk){ $("shSheetBody").innerHTML = '<p class="sh-lead">题库没加载出来，刷新一下试试。</p>'; $("shSheetFoot").innerHTML = ""; return; }
+  if(!Bk){
+    $("shSheetBody").innerHTML = '<p class="sh-lead">对局靠投元素骰付费用，三张角色牌就看你的卡组；知识练习的题库这会儿没加载出来，不影响开打。</p>';
+    $("shSheetFoot").innerHTML =
+      '<button class="sh-btn" id="suGo">开打</button>' +
+      '<button class="sh-btn ghost" id="suCancel">再想想</button>';
+    $("suGo").onclick = function(){ closeSheet(); beginBattle(); };
+    $("suCancel").onclick = function(){ closeSheet(); };
+    return;
+  }
   const sc = quizScope();
   const chip = function(on, txt, kind, val){
     return '<button class="qz-chip' + (on ? ' on' : '') + '" data-k="' + kind + '" data-v="' + val + '">' + txt + '</button>';
@@ -825,7 +833,7 @@ function startBattle(){
   const skipTut = /[?&]tut=0/.test(location.search);
   const tut = !S.tutDone && !skipTut;
   if(tut){ S.tutDone = 1; save(); beginBattle(true); return; }
-  openSheet("setup");
+  beginBattle();
 }
 
 /* 真正开打（教学局直接进，普通局从赛前设置里点「就按这个范围开打」） */
