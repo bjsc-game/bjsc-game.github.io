@@ -350,7 +350,7 @@ var S = {
 var AU = {
   ctx: null, master: null, bgmBus: null, sfxBus: null,
   muted: false, bgmOn: false, bgmTimer: null, step: 0, nextTime: 0, BPM: 130,
-  track: null, trackFail: false
+  track: null, trackFail: false, backing: false
 };
 try{ AU.muted = localStorage.getItem('runner_muted') === '1'; }catch(e){}
 
@@ -426,20 +426,21 @@ var BGM_CHORDS = [
   {root:41, pad:[57,60,65], arp:[77,81,84,89]}     // F
 ];
 var BGM_LEAD = [72,76,79,76, 74,79,74,79, 81,76,81,84, 77,81,79,72];
-// 钟琴 / 钢片琴音色：基音 + 非整数倍金属泛音分层叠加，快起音、金属余响，叠高频敲击瞬态
+// 钟琴 / 音乐盒音色：基音 + 八度泛音（去掉发刺的高倍金属泛音），快起音、柔和余响
 function glock(m, vol, at){
   var f = mtof(m);
-  [[1.00,1.00,0.55],[2.00,0.55,0.35],[2.94,0.28,0.22],[4.16,0.14,0.14]].forEach(function(p){
+  [[1.00,1.00,0.5],[2.00,0.5,0.32]].forEach(function(p){
     beep({freq:f*p[0], dur:p[2], type:'sine', vol:vol*p[1], bus:AU.bgmBus, when:at});
   });
-  noiseHit({dur:0.02, vol:vol*0.3, freq:8000, ftype:'highpass', bus:AU.bgmBus, when:at});
 }
 function bgmStep(){
   if (!AU.ctx || AU.muted || !AU.bgmOn) return;
   var spb = 60 / BGM_BPM / 2;
+  var backing = !!AU.backing;   // 录音旋律在放时，合成侧只做鼓点 + 轻贝斯垫底
   while (AU.nextTime < AU.ctx.currentTime + 0.25){
     var i = AU.step % 16, bar = (i >> 2), st = i % 4;
     var ch = BGM_CHORDS[bar], at = AU.nextTime - AU.ctx.currentTime;
+  if (!backing){
     // 主旋律：钟琴脆亮弹跳
     glock(BGM_LEAD[i], 0.11, at);
     // 和弦垫：轻铺托住和声
@@ -448,13 +449,18 @@ function bgmStep(){
     });
     // 高音琶音闪光（钟琴泛音层）
     glock(ch.arp[i % 4], 0.05, at);
-    // 蹦跳贝斯：八分音符根音 / 八度 / 五度交替
+  }
+  // 贝斯：垫底模式只走根音、更轻；完整模式八分音符蹦跳
+  if (backing){
+    if (st === 0) beep({freq:mtof(ch.root), dur:spb*1.2, type:'sine', vol:0.10, bus:AU.bgmBus, when:at});
+  } else {
     var bp = [0,12,0,7][st];
     beep({freq:mtof(ch.root+bp), dur:spb*0.6, type:'sine', vol:0.15, bus:AU.bgmBus, when:at});
-    // 打击乐：底鼓 1/3 拍，军鼓 2/4 拍，反拍踩镲
-    if (st === 0 || st === 2) beep({freq:120, slideTo:48, dur:0.12, type:'sine', vol:0.16, bus:AU.bgmBus, when:at});
-    if (st === 1 || st === 3) noiseHit({dur:0.09, vol:0.07, freq:1800, ftype:'bandpass', bus:AU.bgmBus, when:at});
-    noiseHit({dur:0.03, vol:0.035, freq:7000, ftype:'highpass', bus:AU.bgmBus, when:at});
+  }
+  // 打击乐：底鼓 1/3 拍，军鼓 2/4 拍，反拍踩镲
+  if (st === 0 || st === 2) beep({freq:120, slideTo:48, dur:0.12, type:'sine', vol:0.16, bus:AU.bgmBus, when:at});
+  if (st === 1 || st === 3) noiseHit({dur:0.09, vol:0.07, freq:1800, ftype:'bandpass', bus:AU.bgmBus, when:at});
+  noiseHit({dur:0.03, vol:0.035, freq:7000, ftype:'highpass', bus:AU.bgmBus, when:at});
     AU.nextTime += spb; AU.step++;
   }
 }
@@ -467,10 +473,13 @@ function startBGM(){
   ensureAudio(); ensureTrack();
   AU.bgmOn = true;
   if (AU.track){
+    AU.backing = true;                 // 录音旋律 + 合成鼓点/轻贝斯垫底
     AU.track.volume = AU.muted ? 0 : 0.9;
     var p = AU.track.play();
-    if (p && p.catch) p.catch(function(){ startSynthBGM(); });
+    if (p && p.catch) p.catch(function(){ AU.backing = false; startSynthBGM(); });
+    startSynthBGM();
   } else {
+    AU.backing = false;
     startSynthBGM();
   }
 }
