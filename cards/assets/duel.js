@@ -20,9 +20,9 @@
   // 只有四条「可附着元素」之间两两反应（6 条），加神圣⇄暗影一条；机械不参与任何反应
   const REACT = [
     { id:'汽化', a:'fire',      b:'water',     dmg:2, tag:'dmgdown',      tip:'伤害 +2，目标下回合受到的伤害 −1' },
-    { id:'过载', a:'fire',      b:'lightning', dmg:2, tag:'switch',       tip:'伤害 +2，强制对方换人' },
+    { id:'爆燃', a:'fire',      b:'lightning', dmg:2, tag:'switch',       tip:'伤害 +2，强制对方换人' },
     { id:'燎原', a:'fire',      b:'nature',    dmg:1, tag:'burn',         tip:'伤害 +1，附上燃烧烈焰' },
-    { id:'导电', a:'water',     b:'lightning', dmg:1, tag:'back1',        tip:'伤害 +1，对方后台各 1 点穿透' },
+    { id:'降阻', a:'water',     b:'lightning', dmg:1, tag:'back1',        tip:'伤害 +1，对方后台各 1 点穿透' },
     { id:'明蚀', a:'heaven',    b:'dream',     dmg:2, tag:'ignore',       tip:'伤害 +2，无视护盾' }
   ];
   const RMAP = {};
