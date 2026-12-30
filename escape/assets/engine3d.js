@@ -257,6 +257,129 @@ var ENG3D = (function(){
     return this;
   };
 
+  /* ---------------- 圆滑图元：圆柱 / 椭球 / 车削体 / 旋转盒 ----------------
+     人物不再用方块拼：腿是带膝盖的圆柱、躯干和头是椭球、裙子是车削体，
+     法线按曲面算，灯扫过去有明暗过渡，就不是"一堆盒子"了。 */
+
+  Mesh.prototype.cyl = function(cx, cz, y0, y1, r0, r1, seg, cell, col, glow, noCaps){
+    var q = uv(cell);
+    seg = seg || 14;
+    var h = y1 - y0, dr = r1 - r0;
+    var L = Math.sqrt(h * h + dr * dr) || 1;
+    var ny = -dr / L;
+    for(var k = 0; k < seg; k++){
+      var a0 = k / seg * Math.PI * 2, a1 = (k + 1) / seg * Math.PI * 2;
+      var c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      var i0 = this.n;
+      this.vert(cx + c0 * r0, y0, cz + s0 * r0, c0 * h / L, ny, s0 * h / L, q.u0, q.v0, col[0],col[1],col[2], glow);
+      this.vert(cx + c1 * r0, y0, cz + s1 * r0, c1 * h / L, ny, s1 * h / L, q.u1, q.v0, col[0],col[1],col[2], glow);
+      this.vert(cx + c1 * r1, y1, cz + s1 * r1, c1 * h / L, ny, s1 * h / L, q.u1, q.v1, col[0],col[1],col[2], glow);
+      this.vert(cx + c0 * r1, y1, cz + s0 * r1, c0 * h / L, ny, s0 * h / L, q.u0, q.v1, col[0],col[1],col[2], glow);
+      this.i.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
+    }
+    if(!noCaps){
+      for(var k2 = 0; k2 < seg; k2++){
+        var b0 = k2 / seg * Math.PI * 2, b1 = (k2 + 1) / seg * Math.PI * 2;
+        var t0 = this.n;
+        this.vert(cx, y1, cz, 0,1,0, q.u0, q.v0, col[0],col[1],col[2], glow);
+        this.vert(cx + Math.cos(b1) * r1, y1, cz + Math.sin(b1) * r1, 0,1,0, q.u1, q.v0, col[0],col[1],col[2], glow);
+        this.vert(cx + Math.cos(b0) * r1, y1, cz + Math.sin(b0) * r1, 0,1,0, q.u0, q.v1, col[0],col[1],col[2], glow);
+        this.i.push(t0, t0 + 2, t0 + 1);
+        var d0 = this.n;
+        this.vert(cx, y0, cz, 0,-1,0, q.u0, q.v0, col[0],col[1],col[2], glow);
+        this.vert(cx + Math.cos(b0) * r0, y0, cz + Math.sin(b0) * r0, 0,-1,0, q.u1, q.v0, col[0],col[1],col[2], glow);
+        this.vert(cx + Math.cos(b1) * r0, y0, cz + Math.sin(b1) * r0, 0,-1,0, q.u0, q.v1, col[0],col[1],col[2], glow);
+        this.i.push(d0, d0 + 2, d0 + 1);
+      }
+    }
+    return this;
+  };
+
+  /* 椭球，cut<1 只留上半（做头发、帽子） */
+  Mesh.prototype.sphere = function(cx, cy, cz, rx, ry, rz, seg, rings, cell, col, glow, cut){
+    var q = uv(cell);
+    seg = seg || 12; rings = rings || 6;
+    cut = (cut === undefined) ? 1 : cut;
+    var vStart = Math.acos(1 - 2 * cut), vEnd = 0;   /* cut=1 整颗，cut=0.5 只留上半 */
+
+    for(var i = 0; i < rings; i++){
+      var v0 = vStart + (vEnd - vStart) * (i / rings);
+      var v1 = vStart + (vEnd - vStart) * ((i + 1) / rings);
+      for(var j = 0; j < seg; j++){
+        var u0 = j / seg * Math.PI * 2, u1 = (j + 1) / seg * Math.PI * 2;
+        var pts = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+        var i0 = this.n;
+        for(var m = 0; m < 4; m++){
+          var uu = pts[m][0], vv = pts[m][1];
+          var nx = Math.cos(uu) * Math.sin(vv), ny = Math.cos(vv), nz = Math.sin(uu) * Math.sin(vv);
+          this.vert(cx + nx * rx, cy + ny * ry, cz + nz * rz,
+                    nx / rx, ny / ry, nz / rz,
+                    m === 0 || m === 3 ? q.u0 : q.u1,
+                    q.v0 + (q.v1 - q.v0) * ((m < 2 ? i : i + 1) / rings) * 0.35,
+                    col[0], col[1], col[2], glow);
+        }
+        this.i.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
+      }
+    }
+    return this;
+  };
+
+  /* 车削体：prof = [[y, r], ...] 自下而上 */
+  Mesh.prototype.lathe = function(cx, cz, prof, seg, cell, col, glow){
+    var q = uv(cell), n = prof.length;
+    seg = seg || 16;
+    for(var p = 0; p < n - 1; p++){
+      var p0 = prof[p], p1 = prof[p + 1];
+      var dy = p1[0] - p0[0], dr = p1[1] - p0[1];
+      var L = Math.sqrt(dy * dy + dr * dr) || 1;
+      var ny = -dr / L;
+      var v0 = q.v0 + (q.v1 - q.v0) * (p / (n - 1));
+      var v1 = q.v0 + (q.v1 - q.v0) * ((p + 1) / (n - 1));
+      for(var k = 0; k < seg; k++){
+        var a0 = k / seg * Math.PI * 2, a1 = (k + 1) / seg * Math.PI * 2;
+        var c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+        var i0 = this.n;
+        this.vert(cx + c0 * p0[1], p0[0], cz + s0 * p0[1], c0 * dy / L, ny, s0 * dy / L, q.u0, v0, col[0],col[1],col[2], glow);
+        this.vert(cx + c1 * p0[1], p0[0], cz + s1 * p0[1], c1 * dy / L, ny, s1 * dy / L, q.u1, v0, col[0],col[1],col[2], glow);
+        this.vert(cx + c1 * p1[1], p1[0], cz + s1 * p1[1], c1 * dy / L, ny, s1 * dy / L, q.u1, v1, col[0],col[1],col[2], glow);
+        this.vert(cx + c0 * p1[1], p1[0], cz + s0 * p1[1], c0 * dy / L, ny, s0 * dy / L, q.u0, v1, col[0],col[1],col[2], glow);
+        this.i.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
+      }
+    }
+    var top = prof[n - 1];
+    if(top[1] > 0.0005){
+      for(var kt = 0; kt < seg; kt++){
+        var ta = kt / seg * Math.PI * 2, tb = (kt + 1) / seg * Math.PI * 2, t1 = this.n;
+        this.vert(cx, top[0], cz, 0,1,0, q.u0, q.v0, col[0],col[1],col[2], glow);
+        this.vert(cx + Math.cos(tb) * top[1], top[0], cz + Math.sin(tb) * top[1], 0,1,0, q.u1, q.v0, col[0],col[1],col[2], glow);
+        this.vert(cx + Math.cos(ta) * top[1], top[0], cz + Math.sin(ta) * top[1], 0,1,0, q.u0, q.v1, col[0],col[1],col[2], glow);
+        this.i.push(t1, t1 + 2, t1 + 1);
+      }
+    }
+
+    return this;
+  };
+
+  /* 会跟着人转向的盒子：给戒尺、卷子这种本来就是方的东西用 */
+  Mesh.prototype.rotBox = function(cx, cz, ang, ox, oy, oz, w, h, d, cell, col, glow){
+    var q = uv(cell), ca = Math.cos(ang), sa = Math.sin(ang);
+    function W(lx, ly, lz){
+      return [cx + lx * ca - lz * sa, oy + ly, cz + lx * sa + lz * ca];
+    }
+    function N(lx, lz){ return [lx * ca - lz * sa, 0, lx * sa + lz * ca]; }
+    var hw = w / 2, hd = d / 2;
+    var A = W(-hw, 0,  hd), B = W( hw, 0,  hd), C = W( hw, 0, -hd), D = W(-hw, 0, -hd);
+    var A2 = W(-hw, h,  hd), B2 = W( hw, h,  hd), C2 = W( hw, h, -hd), D2 = W(-hw, h, -hd);
+    function P(p, n){ return [p[0], p[1], p[2], n[0], n[1], n[2]]; }
+    var nF = N(0, 1), nB = N(0, -1), nL = N(-1, 0), nR = N(1, 0);
+    this.quad(P(A,nB), P(B,nB), P(B2,nB), P(A2,nB), q, col, glow);
+    this.quad(P(B,nF), P(C,nF), P(C2,nF), P(B2,nF), q, col, glow);
+    this.quad(P(C,nR), P(D,nR), P(D2,nR), P(C2,nR), q, col, glow);
+    this.quad(P(D,nL), P(A,nL), P(A2,nL), P(D2,nL), q, col, glow);
+    this.quad(P(A2,[0,1,0]), P(B2,[0,1,0]), P(C2,[0,1,0]), P(D2,[0,1,0]), q, col, glow);
+    return this;
+  };
+
   function upload(mesh){
     var buf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
@@ -282,21 +405,27 @@ var ENG3D = (function(){
     'precision mediump float;',
     'varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec3 vT; varying float vG;',
     'uniform sampler2D uTex; uniform vec3 uCam; uniform vec3 uAmb;',
-    'uniform vec3 uLPos[6]; uniform vec3 uLCol[6]; uniform float uLRange[6];',
+    'uniform vec3 uLPos[4]; uniform vec3 uLCol[4]; uniform float uLRange[4];',
     'uniform vec3 uFogCol; uniform float uFogNear; uniform float uFogFar;',
     'void main(){',
     '  vec4 tex = texture2D(uTex, vUv);',
     '  vec3 base = tex.rgb * vT;',
     '  vec3 n = normalize(vN);',
     '  vec3 acc = uAmb;',
-    '  for(int i = 0; i < 6; i++){',
+    '  for(int i = 0; i < 4; i++){',
     '    vec3 d = uLPos[i] - vW;',
     '    float dist = length(d) + 0.0001;',
     '    float att = clamp(1.0 - dist / max(uLRange[i], 0.001), 0.0, 1.0);',
     '    att = pow(att, 1.45);',
     '    float ndl = max(dot(n, d / dist), 0.0);',
     '    acc += uLCol[i] * att * (0.24 + 0.76 * ndl);',
+    '    vec3 hv = normalize(d / dist + normalize(uCam - vW));',
+    '    float sd = max(dot(n, hv), 0.0); sd *= sd; sd *= sd; sd *= sd;',
+    '    acc += uLCol[i] * att * sd * 0.55;',
     '  }',
+    '  /* 边缘的一线冷光：让圆的东西看着是圆的，不是平的 */',
+    '  float rf = 1.0 - max(dot(n, normalize(uCam - vW)), 0.0); rf *= rf;',
+    '  acc += vec3(0.20, 0.30, 0.46) * rf * 0.30;',
     '  vec3 col = base * acc;',
     '  col += base * vG * 2.2;',
     '  float fg = smoothstep(uFogNear, uFogFar, length(vW - uCam));',
@@ -336,7 +465,7 @@ var ENG3D = (function(){
         prog.u[n] = gl.getUniformLocation(prog, n);
       });
       prog.uLPos = []; prog.uLCol = []; prog.uLRange = [];
-      for(var i = 0; i < 6; i++){
+      for(var i = 0; i < 4; i++){
         prog.uLPos.push(gl.getUniformLocation(prog, 'uLPos[' + i + ']'));
         prog.uLCol.push(gl.getUniformLocation(prog, 'uLCol[' + i + ']'));
         prog.uLRange.push(gl.getUniformLocation(prog, 'uLRange[' + i + ']'));
@@ -554,76 +683,145 @@ var ENG3D = (function(){
   }
 
   function buildPlayer(mesh, p, t){
-    var cx = p.x, cz = p.z, ang = p.ang;
-
-    shadowQuad(mesh, cx, cz, 0.24);
+    var cx = p.x, cz = p.z, ang = p.ang, ca = Math.cos(ang), sa = Math.sin(ang);
+    shadowQuad(mesh, cx, cz, 0.25);
     var walk = p.moving ? Math.sin(t * 11) : 0;
-    var bob = p.moving ? Math.abs(Math.sin(t * 11)) * 0.012 : Math.sin(t * 2.1) * 0.006;
-    var shirt = [1.30, 1.33, 1.40], pants = [0.26, 0.30, 0.42], skin = [1.20, 1.12, 1.02];
-    /* 腿 */
-    charBox(mesh, cx, cz, ang, -0.075, walk * 0.075, 0.02, 0.11, 0.34, 0.13, CELLS.wainscot, pants);
-    charBox(mesh, cx, cz, ang,  0.075, -walk * 0.075, 0.02, 0.11, 0.34, 0.13, CELLS.wainscot, pants);
-    /* 身体（校服白衬衫） */
-    charBox(mesh, cx, cz, ang, 0, 0, 0.33 + bob, 0.29, 0.30, 0.19, CELLS.plaster, shirt);
-    /* 手臂 */
-    charBox(mesh, cx, cz, ang, -0.175, -walk * 0.05, 0.36 + bob, 0.09, 0.28, 0.11, CELLS.plaster, [0.8,0.82,0.88]);
-    charBox(mesh, cx, cz, ang,  0.175,  walk * 0.05, 0.36 + bob, 0.09, 0.28, 0.11, CELLS.plaster, [0.8,0.82,0.88]);
-    /* 头 + 头发 */
-    charBox(mesh, cx, cz, ang, 0, 0, 0.63 + bob, 0.19, 0.20, 0.19, CELLS.skin, skin);
-    charBox(mesh, cx, cz, ang, 0, -0.02, 0.80 + bob, 0.21, 0.05, 0.21, CELLS.hair, [1,1,1]);
-    /* 手里的手电：一点暖光 */
-    charBox(mesh, cx, cz, ang, 0.17, 0.16, 0.44 + bob, 0.06, 0.06, 0.12, CELLS.chalk, [4.0, 3.2, 1.8], 2.4);
-    return { x: cx, y: 0.68 + bob, z: cz };
+    var bob = p.moving ? Math.abs(Math.sin(t * 11)) * 0.011 : Math.sin(t * 2.1) * 0.005;
+    var shirt = [1.26, 1.30, 1.36], pants = [0.30, 0.34, 0.46];
+    var skin = [1.16, 1.08, 0.98], shoe = [0.22, 0.22, 0.26];
+    function P(ox, oz){ return [cx + ox * ca - oz * sa, cz + ox * sa + oz * ca]; }
+    var w = walk;
+
+    /* 腿：大腿 + 小腿 + 鞋，膝盖有折角 */
+    [-1, 1].forEach(function(s){
+      var sw = w * s;
+      var K = P(s * 0.068, sw * 0.05), A = P(s * 0.062, -sw * 0.045), F = P(s * 0.07, sw * 0.085);
+      mesh.cyl(A[0], A[1], 0.40 + bob, 0.245, 0.062, 0.050, 8, CELLS.wainscot, pants, 0, true);
+      mesh.cyl(K[0], K[1], 0.245, 0.055, 0.050, 0.040, 8, CELLS.wainscot, pants, 0, true);
+      mesh.sphere(F[0], 0.035, F[1], 0.052, 0.030, 0.075, 5, 2, CELLS.noise, shoe, 0);
+    });
+
+    /* 躯干：椭球 + 肩头 */
+    mesh.sphere(cx, 0.535 + bob, cz, 0.138, 0.155, 0.098, 11, 6, CELLS.plaster, shirt, 0);
+    [-1, 1].forEach(function(s){
+      var S = P(s * 0.112, 0);
+      mesh.sphere(S[0], 0.625 + bob, S[1], 0.058, 0.050, 0.058, 5, 2, CELLS.plaster, [1.05, 1.08, 1.14], 0);
+    });
+    /* 领口那点暗，让胸口不是一块白 */
+    mesh.cyl(cx, cz, 0.628 + bob, 0.665 + bob, 0.040, 0.036, 8, CELLS.skin, [0.55, 0.5, 0.5], 0, true);
+
+    /* 手臂：上臂 + 前臂 + 手 */
+    [-1, 1].forEach(function(s){
+      var sw = -w * s;
+      var SH = P(s * 0.118, sw * 0.02), EL = P(s * 0.132, sw * 0.05), HD = P(s * 0.128, sw * 0.07 + 0.01);
+      mesh.cyl(SH[0], SH[1], 0.63 + bob, 0.505, 0.042, 0.036, 8, CELLS.plaster, [0.92, 0.95, 1.0], 0, true);
+      mesh.cyl(EL[0], EL[1], 0.505, 0.395, 0.036, 0.030, 8, CELLS.plaster, [0.88, 0.90, 0.96], 0, true);
+      mesh.sphere(HD[0], 0.385 + bob, HD[1], 0.034, 0.038, 0.034, 5, 2, CELLS.skin, skin, 0);
+    });
+
+    /* 脖子 + 头 + 头发 */
+    mesh.cyl(cx, cz, 0.655 + bob, 0.700 + bob, 0.033, 0.031, 8, CELLS.skin, skin, 0, true);
+    mesh.sphere(cx, 0.775 + bob, cz, 0.090, 0.103, 0.088, 11, 6, CELLS.skin, skin, 0);
+    mesh.sphere(cx, 0.782 + bob, cz - 0.012, 0.096, 0.107, 0.093, 8, 3, CELLS.hair, [1, 1, 1], 0, 0.55);
+    /* 额前的碎发：一小片压下来 */
+    mesh.sphere(cx, 0.842 + bob, cz + 0.030, 0.072, 0.030, 0.040, 8, 3, CELLS.hair, [0.9, 0.9, 0.9], 0, 0.8);
+
+    /* 手电：握在右手，灯头是一点暖光 */
+    var H = P(0.135, 0.075);
+    mesh.cyl(H[0], H[1], 0.372 + bob, 0.452 + bob, 0.028, 0.024, 8, CELLS.metal, [0.9, 0.95, 1.0], 0, true);
+    mesh.sphere(H[0], 0.462 + bob, H[1], 0.026, 0.020, 0.026, 5, 2, CELLS.chalk, [4.2, 3.4, 1.9], 2.6);
+
+    return { x: cx, y: 0.70 + bob, z: cz };
   }
 
   function buildGhost(mesh, g, t){
-    var cx = g.x, cz = g.z, ang = g.ang;
+    var cx = g.x, cz = g.z, ang = g.ang, ca = Math.cos(ang), sa = Math.sin(ang);
     shadowQuad(mesh, cx, cz, 0.34);
-    var float = Math.sin(t * 1.7) * 0.022;
-    var sway = Math.sin(t * 1.15) * 0.03;
-    var red = [1.0, 1.0, 1.0], pale = [1.12, 1.06, 1.0], hair = [1, 1, 1];
+    var float = Math.sin(t * 1.7) * 0.018;
+    var sway = Math.sin(t * 1.15) * 0.030;
+    var red = [1.0, 0.98, 1.0];                    /* 裙子 */
+    var bod = [0.62, 0.42, 0.44];                  /* 上身：暗红，和裙子拉开层次 */
+    var pale = [1.12, 1.07, 1.02], hair = [1, 1, 1];
     var y0 = 0.02 + float;
-    /* 红裙：两层圆台，下摆更宽 */
-    mesh.cone(cx, cz, y0, y0 + 0.30, 0.34, 0.22, 10, CELLS.cloth, red);
-    mesh.cone(cx, cz, y0 + 0.30, y0 + 0.52, 0.22, 0.16, 10, CELLS.cloth, red);
-    /* 上身 */
-    charBox(mesh, cx, cz, ang, 0, 0, y0 + 0.50, 0.26, 0.24, 0.17, CELLS.cloth, [0.92, 0.9, 0.92]);
-    /* 长臂：追赶时前伸 */
-    var reach = g.chase ? 0.26 : 0.05;
-    [-1, 1].forEach(function(s){
-      charBox(mesh, cx, cz, ang, s * 0.16, reach * 0.6, y0 + 0.44, 0.075, 0.34, 0.09, CELLS.skin, pale);
-      charBox(mesh, cx, cz, ang, s * 0.17, reach, y0 + 0.30, 0.065, 0.16, 0.08, CELLS.skin, pale);
-    });
-    /* 头：惨白，微微歪 */
-    charBox(mesh, cx, cz, ang, sway * 0.6, 0, y0 + 0.74, 0.20, 0.21, 0.20, CELLS.skin, pale);
-    /* 头发：贴在后脑的一层，再垂到腰（薄片，走路时会摆） */
-    charBox(mesh, cx, cz, ang, 0, -0.055, y0 + 0.80, 0.215, 0.16, 0.14, CELLS.hair, hair);
-    charBox(mesh, cx, cz, ang, 0, -0.10, y0 + 0.52, 0.20, 0.30, 0.075, CELLS.hair, hair);
-    charBox(mesh, cx, cz, ang, -0.105, -0.03, y0 + 0.60, 0.045, 0.34, 0.13, CELLS.hair, hair);
-    charBox(mesh, cx, cz, ang,  0.105, -0.03, y0 + 0.60, 0.045, 0.34, 0.13, CELLS.hair, hair);
-    /* 额前垂下来的一道，把脸切一半 */
-    charBox(mesh, cx, cz, ang, -0.02, 0.10, y0 + 0.90, 0.16, 0.03, 0.10, CELLS.hair, hair);
-    /* 脸：两只红瞳 + 咧嘴（自发光） */
-    var ca = Math.cos(ang), sa = Math.sin(ang);
-    function fp(ox, oz, y, w, h, col, glow){
-      var wx = cx + ox * ca - oz * sa, wz = cz + ox * sa + oz * ca;
-      /* 面朝 ang 的薄片 */
-      var nx = sa, nz = -ca;
-      var rx = ca * w / 2, rz = sa * w / 2;
-      mesh.quad([wx - rx, y, wz - rz, nx, 0, nz], [wx + rx, y, wz + rz, nx, 0, nz],
-                [wx + rx, y + h, wz + rz, nx, 0, nz], [wx - rx, y + h, wz - rz, nx, 0, nz],
-                uv(CELLS.chalk), col, glow);
+    function P(ox, oz){ return [cx + ox * ca - oz * sa, cz + ox * sa + oz * ca]; }
+
+    /* 裙子：一条平滑的车削体，下摆宽、腰收进去 */
+    var dprof = [];
+    for(var k = 0; k <= 10; k++){
+      var tt = k / 10;
+      dprof.push([y0 + 0.62 * tt, 0.140 + 0.108 * Math.pow(1 - tt, 1.8)]);
     }
-    fp(-0.055, 0.101, y0 + 0.845, 0.055, 0.028, [7.0, 0.35, 0.3], 3.0);
-    fp( 0.055, 0.101, y0 + 0.845, 0.055, 0.028, [7.0, 0.35, 0.3], 3.0);
-    fp( 0,      0.102, y0 + 0.785, 0.13, 0.035, [1.0, 0.06, 0.05], 1.4);
-    /* 手里的戒尺 */
-    charBox(mesh, cx, cz, ang, 0.26, reach + 0.10, y0 + 0.34, 0.035, 0.035, 0.42, CELLS.wood, [1.3, 1.1, 0.8]);
-    if(g.chase) charBox(mesh, cx, cz, ang, 0.26, reach + 0.10, y0 + 0.52, 0.05, 0.20, 0.05, CELLS.wood, [1.3, 1.1, 0.8]);
-    /* 抱着的卷子 */
-    charBox(mesh, cx, cz, ang, -0.24, reach + 0.02, y0 + 0.34, 0.22, 0.015, 0.30, CELLS.paper, [1, 1, 1]);
-    charBox(mesh, cx, cz, ang, -0.24, reach + 0.02, y0 + 0.355, 0.22, 0.015, 0.30, CELLS.paper, [0.92, 0.9, 0.86]);
-    return { x: cx, y: y0 + 0.86, z: cz };
+    mesh.lathe(cx + sway * 0.22, cz, dprof, 14, CELLS.cloth, red, 0.10);
+
+    /* 上身：一截暗红的胸，别让裙子一直顶到下巴 */
+    mesh.sphere(cx + sway * 0.3, y0 + 0.688, cz, 0.152, 0.108, 0.101, 11, 6, CELLS.cloth, bod, 0.09);
+    [-1, 1].forEach(function(s){
+      var S = P(s * 0.132, 0);
+      mesh.sphere(S[0], y0 + 0.742, S[1], 0.050, 0.044, 0.050, 5, 2, CELLS.cloth, [0.66, 0.50, 0.52], 0);
+      mesh.cyl(S[0], S[1], y0 + 0.745, y0 + 0.630, 0.046, 0.040, 6, CELLS.cloth, bod, 0, true);
+    });
+
+    /* 手臂：肩 → 肘 → 腕，追人的时候整条往前伸 */
+    var reach = g.chase ? 0.20 : 0.03;
+    [-1, 1].forEach(function(s){
+      var SH = P(s * 0.128, 0);
+      var EL = P(s * 0.180, reach * 0.55);
+      var WR = P(s * 0.228, reach);
+      mesh.cyl(SH[0], SH[1], y0 + 0.700, y0 + 0.520, 0.031, 0.026, 6, CELLS.skin, pale, 0.24, true);
+      mesh.cyl(EL[0], EL[1], y0 + 0.520, y0 + 0.345, 0.026, 0.020, 6, CELLS.skin, pale, 0.24, true);
+      /* 手：手掌 + 三根细长手指 */
+      mesh.sphere(WR[0], y0 + 0.334, WR[1], 0.028, 0.033, 0.025, 5, 2, CELLS.skin, pale, 0.24);
+      for(var f = -1; f <= 1; f++){
+        var F0 = P(s * 0.228 + f * 0.014, reach + (f === 0 ? 0.010 : 0.004));
+        mesh.cyl(F0[0], F0[1], y0 + 0.330, y0 + 0.244, 0.007, 0.004, 5, CELLS.skin, pale, 0.24, true);
+      }
+    });
+
+    /* 脖子 + 头：惨白、略微歪着 */
+    var hx = cx + sway * 0.55, hz = cz;
+    mesh.cyl(hx, hz, y0 + 0.740, y0 + 0.810, 0.036, 0.033, 8, CELLS.skin, pale, 0.20, true);
+    mesh.sphere(hx, y0 + 0.895, hz, 0.106, 0.122, 0.101, 12, 6, CELLS.skin, pale, 0.30);
+    if(!g.nohair){
+    /* 头发：只盖住头顶和后半边，额头留出来 */
+    mesh.sphere(hx, y0 + 0.918, hz - 0.038, 0.108, 0.108, 0.103, 10, 5, CELLS.hair, hair, 0, 0.26);
+    mesh.sphere(hx, y0 + 0.878, hz - 0.062, 0.100, 0.122, 0.062, 8, 3, CELLS.hair, hair, 0);
+    /* 长发：九条细的，只长在后半圈，从后脑垂到腰 */
+    /* 长发分两束垂在两侧（像帘子），不挡脸 */
+    [-1, 1].forEach(function(s){
+      var SW = P(s * 0.104, -0.010);
+      var sw3 = Math.sin(t * 1.05 + s) * 0.012;
+      mesh.cyl(SW[0] + sw3, SW[1], y0 + 0.900, y0 + 0.560 + Math.sin(t * 1.9 + s) * 0.02,
+               0.042, 0.022, 6, CELLS.hair, hair, 0, true);
+    });
+    /* 后脑一把，垂到肩 */
+    var BK = P(0, -0.070);
+    mesh.cyl(BK[0], BK[1], y0 + 0.900, y0 + 0.600, 0.088, 0.052, 6, CELLS.hair, hair, 0, true);
+
+
+    }
+    /* 脸：眼窝 + 红瞳 + 咧开的嘴 + 几颗白牙（没有血） */
+    [-1, 1].forEach(function(s){
+      var E = P(s * 0.042, 0.086);
+      mesh.sphere(E[0], y0 + 0.902, E[1], 0.024, 0.021, 0.010, 5, 2, CELLS.noise, [0.16, 0.10, 0.10], 0);
+      var E2 = P(s * 0.042, 0.099);
+      mesh.sphere(E2[0], y0 + 0.901, E2[1], 0.012, 0.011, 0.008, 5, 2, CELLS.chalk, [4.6, 0.22, 0.20], 1.5);
+    });
+    var M = P(0, 0.095);
+    mesh.sphere(M[0], y0 + 0.842, M[1], 0.058, 0.021, 0.012, 8, 3, CELLS.noise, [0.10, 0.03, 0.03], 0.5);
+    [-0.034, -0.010, 0.016, 0.040].forEach(function(ox){
+      var T = P(ox, 0.099);
+      mesh.sphere(T[0], y0 + 0.847, T[1], 0.008, 0.007, 0.006, 5, 3, CELLS.chalk, [1.05, 1.0, 0.95], 0.35);
+    });
+
+    /* 手里的戒尺（追人时抬起来） */
+    var rh = P(0.238, reach + 0.02);
+    mesh.rotBox(rh[0], rh[1], ang, 0, y0 + 0.300, 0, 0.026, g.chase ? 0.60 : 0.48, 0.010, CELLS.wood, [1.05, 0.92, 0.72], 0);
+    /* 抱着的卷子：左手一沓 */
+    var lh = P(-0.238, reach + 0.02);
+    mesh.rotBox(lh[0], lh[1], ang, 0, y0 + 0.290, 0.005, 0.19, 0.012, 0.25, CELLS.paper, [1, 1, 1], 0);
+    mesh.rotBox(lh[0], lh[1], ang, 0, y0 + 0.303, 0.005, 0.185, 0.010, 0.245, CELLS.paper, [0.92, 0.90, 0.86], 0);
+
+    return { x: cx, y: y0 + 0.89, z: cz };
   }
 
   function buildItem(mesh, it){
@@ -666,7 +864,7 @@ var ENG3D = (function(){
       var db = (b.x - cam.eye[0]) ** 2 + (b.z - cam.eye[2]) ** 2;
       return da - db;
     });
-    for(var i = 0; i < 6; i++){
+    for(var i = 0; i < 4; i++){
       var L = ls[i];
       if(L){
         gl.uniform3f(prog.uLPos[i], L.x, L.y, L.z);
@@ -715,6 +913,8 @@ var ENG3D = (function(){
   }
 
   function drawDyn(mesh, withDepth){
+    /* 人物的椭球/车削体绕序各不相同，这里关掉背面剔除，靠深度缓冲解决遮挡 */
+    gl.disable(gl.CULL_FACE);
     gl.bindBuffer(gl.ARRAY_BUFFER, dynBuffers.vb);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.DYNAMIC_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, dynBuffers.ib);

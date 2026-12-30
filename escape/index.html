@@ -9,7 +9,7 @@
 <title>逃离自习室 · 潜行逃脱</title>
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=5">
+<link rel="stylesheet" href="assets/style.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -49,6 +49,13 @@
       <button class="tbtn big" id="bAct" title="互动">互动</button>
       <button class="tbtn run" id="bRun" title="按住跑">跑</button>
     </div>
+  </div>
+
+  <!-- 竖屏时挡住，让人把手机横过来 -->
+  <div class="rotate" id="rotate">
+    <div class="rot-phone"><i></i></div>
+    <p class="rot-t">把手机横过来</p>
+    <p class="rot-s">横屏才看得清走廊两端。这里只认横屏。</p>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -172,7 +179,7 @@
   </section>
 </div>
 <script src="assets/questions.js?v=1"></script>
-<script src="assets/engine3d.js?v=1"></script>
-  <script src="assets/app.js?v=9"></script>
+<script src="assets/engine3d.js?v=3"></script>
+  <script src="assets/app.js?v=10"></script>
 </body>
 </html>

@@ -254,63 +254,138 @@ var SND = {
     }
     return ir;
   },
-  /* ---------------- 环境 BGM：冷底噪 + 呼吸 + 远处的学校 ---------------- */
+  /* ---------------- 环境 BGM：阴森那一套 ----------------
+     五层叠在一起：地底的低鸣、走调的合唱团、耳鸣、呼吸、心跳；
+     再随机撒音乐盒（小二度，走调）、下课铃、椅子拖地、耳语、门轴。
+     全走 master（含走廊混响），所以听起来像在空教学楼里。 */
   ambient:function(on){
     if(!this.ready) return;
-    var self = this, c = this.ctx;
+    var self = this, c = this.ctx, t0 = c.currentTime;
     if(on){
       if(this.ambOn) return;
       this.ambOn = true;
+      var nodes = [];
       try{
-        /* 1) 两层失谐长音，像空教室的电流声 */
-        var padGain = c.createGain(); padGain.gain.value = 0.0001;
-        var pl = c.createBiquadFilter(); pl.type = 'lowpass'; pl.frequency.value = 380; pl.Q.value = 1.4;
-        pl.connect(padGain); padGain.connect(this.master);
-        [55, 82.41, 110.3, 110.9].forEach(function(fr, i){
-          var o = c.createOscillator(); o.type = i % 2 ? 'sine' : 'triangle';
-          o.frequency.value = fr; o.detune.value = (i % 2 ? 6 : -5);
-          var g = c.createGain(); g.gain.value = i === 0 ? 0.5 : 0.18;
-          o.connect(g); g.connect(pl); o.start();
+        /* —— 总轨：一个慢速的音量起伏，像整栋楼在喘 —— */
+        var bus = c.createGain(); bus.gain.value = 0.0001; bus.connect(this.master);
+        var busLfo = c.createOscillator(); busLfo.type = 'sine'; busLfo.frequency.value = 0.037;
+        var busLfoG = c.createGain(); busLfoG.gain.value = 0.028;
+        busLfo.connect(busLfoG); busLfoG.connect(bus.gain); busLfo.start();
+        nodes.push(busLfo);
+
+        /* 1) 地底：36.7Hz + 55Hz，过低通，慢慢涌上来 */
+        var subF = c.createBiquadFilter(); subF.type = 'lowpass'; subF.frequency.value = 165; subF.Q.value = 2.2;
+        subF.connect(bus);
+        [[36.71, 0.055, 'sawtooth'], [55, 0.030, 'triangle'], [36.95, 0.045, 'sawtooth']].forEach(function(o){
+          var os = c.createOscillator(); os.type = o[2]; os.frequency.value = o[0];
+          var g = c.createGain(); g.gain.value = o[1];
+          os.connect(g); g.connect(subF); os.start(); nodes.push(os);
         });
-        /* 2) 缓慢起伏的「呼吸」 */
+        var subLfo = c.createOscillator(); subLfo.type = 'sine'; subLfo.frequency.value = 0.061;
+        var subLfoG = c.createGain(); subLfoG.gain.value = 42;
+        subLfo.connect(subLfoG); subLfoG.connect(subF.frequency); subLfo.start(); nodes.push(subLfo);
+
+        /* 2) 走调的合唱：小三度 + 增四度，两个滤波器像元音一样缓慢开合 */
+        var choir = c.createGain(); choir.gain.value = 0.020; choir.connect(bus);
+        var formant = c.createBiquadFilter(); formant.type = 'bandpass'; formant.frequency.value = 470; formant.Q.value = 3.2;
+        formant.connect(choir);
+        [146.83, 155.56, 207.65, 220.0, 233.08].forEach(function(fr, i){
+          var os = c.createOscillator(); os.type = i % 2 ? 'triangle' : 'sine';
+          os.frequency.value = fr; os.detune.value = (i % 2 ? 11 : -9) + i * 2;
+          var g = c.createGain(); g.gain.value = i < 2 ? 0.5 : 0.28;
+          os.connect(g); g.connect(formant); os.start(); nodes.push(os);
+        });
+        var fLfo = c.createOscillator(); fLfo.type = 'sine'; fLfo.frequency.value = 0.048;
+        var fLfoG = c.createGain(); fLfoG.gain.value = 210;
+        fLfo.connect(fLfoG); fLfoG.connect(formant.frequency); fLfo.start(); nodes.push(fLfo);
+
+        /* 3) 耳鸣：极轻的一根 7.4kHz，偶尔抖一下 */
+        var tin = c.createOscillator(); tin.type = 'sine'; tin.frequency.value = 7420;
+        var tinG = c.createGain(); tinG.gain.value = 0.0035;
+        var tinLfo = c.createOscillator(); tinLfo.type = 'sine'; tinLfo.frequency.value = 0.19;
+        var tinLfoG = c.createGain(); tinLfoG.gain.value = 0.0022;
+        tinLfo.connect(tinLfoG); tinLfoG.connect(tinG.gain); tinLfo.start();
+        tin.connect(tinG); tinG.connect(this.master); tin.start();
+        nodes.push(tin, tinLfo);
+
+        /* 4) 呼吸：白噪过 420Hz 带通，被 0.055Hz 推着走 */
         var brN = c.createBufferSource(); brN.buffer = this.noiseBuf; brN.loop = true;
-        var brF = c.createBiquadFilter(); brF.type = 'bandpass'; brF.frequency.value = 420; brF.Q.value = 0.8;
+        var brF = c.createBiquadFilter(); brF.type = 'bandpass'; brF.frequency.value = 380; brF.Q.value = 0.9;
         var brG = c.createGain(); brG.gain.value = 0.0001;
+        brN.connect(brF); brF.connect(brG); brG.connect(bus); brN.start();
         var brL = c.createOscillator(); brL.type = 'sine'; brL.frequency.value = 0.055;
-        var brLG = c.createGain(); brLG.gain.value = 0.016;
+        var brLG = c.createGain(); brLG.gain.value = 0.017;
         brL.connect(brLG); brLG.connect(brG.gain); brL.start();
-        brN.connect(brF); brF.connect(brG); brG.connect(this.master); brN.start();
-        this.pad = { g:padGain, br:brG, nodes:[brN, brL] };
-        padGain.gain.setTargetAtTime(0.05, c.currentTime, 2.2);
-        brG.gain.setTargetAtTime(0.02, c.currentTime, 3.0);
+        nodes.push(brN, brL);
+
+        this.pad = { bus: bus, subF: subF, formant: formant, brG: brG, nodes: nodes };
+        bus.gain.setTargetAtTime(0.095, t0, 3.0);
+        brG.gain.setTargetAtTime(0.018, t0, 3.4);
       }catch(e){}
-      /* 3) 随机飘出来的学校声音 */
+
+      /* 心跳：一开始慢，被追的时候才急 */
+      var beat = function(){
+        if(!self.ambOn) return;
+        var tens = (typeof G !== 'undefined' && G.tension) ? G.tension : 0;
+        self.thump(0.22 + 0.55 * tens);
+        setTimeout(function(){ if(self.ambOn) self.thump(0.10 + 0.30 * tens); }, 240);
+        self.beatTimer = setTimeout(beat, 1900 - 900 * tens + Math.random() * 260);
+      };
+      this.beatTimer = setTimeout(beat, 2600);
+
+      /* 随机事件：远处的学校 + 偶尔一段走调的音乐盒 */
       var tick = function(){
         if(!self.ambOn) return;
         var r = Math.random();
-        if(r < 0.26) self.bell();
-        else if(r < 0.48) self.chairScrape();
-        else if(r < 0.66) self.paper();
-        else if(r < 0.8) self.pipe();
-        else if(r < 0.9) self.whisper();
+        if(r < 0.16) self.musicBox();
+        else if(r < 0.30) self.bell();
+        else if(r < 0.46) self.chairScrape();
+        else if(r < 0.60) self.paper();
+        else if(r < 0.72) self.pipe();
+        else if(r < 0.86) self.whisper();
         else self.creak();
-        self.ambTimer = setTimeout(tick, 9000 + Math.random() * 16000);
+        self.ambTimer = setTimeout(tick, 6000 + Math.random() * 12000);
       };
-      this.ambTimer = setTimeout(tick, 4500);
+      this.ambTimer = setTimeout(tick, 3200);
     }else{
       this.ambOn = false;
-      clearTimeout(this.ambTimer);
+      clearTimeout(this.ambTimer); clearTimeout(this.beatTimer);
       try{
         if(this.pad){
-          this.pad.g.gain.setTargetAtTime(0.0001, c.currentTime, 0.8);
-          this.pad.br.gain.setTargetAtTime(0.0001, c.currentTime, 0.8);
-          var pn = this.pad.nodes;
-          setTimeout(function(){ pn.forEach(function(nd){ try{ nd.stop(); }catch(e){} }); }, 2200);
+          var pad = this.pad;
+          pad.bus.gain.setTargetAtTime(0.0001, c.currentTime, 0.6);
+          setTimeout(function(){
+            pad.nodes.forEach(function(nd){ try{ nd.stop(); }catch(e){} });
+            try{ pad.bus.disconnect(); }catch(e){}
+          }, 1800);
           this.pad = null;
         }
       }catch(e){}
     }
   },
+  /* 走调的音乐盒：一个四音动机，小节间换，最后一个音永远差半度 */
+  musicBox:function(){
+    if(!this.ready) return;
+    var self = this, c = this.ctx;
+    var scales = [[587.33, 698.46, 622.25, 554.37], [523.25, 466.16, 554.37, 493.88],
+                  [659.25, 587.33, 698.46, 622.25]];
+    var seq = scales[Math.floor(Math.random() * scales.length)];
+    var t = c.currentTime + 0.05, step = 0.52 + Math.random() * 0.22;
+    seq.forEach(function(f, i){
+      var when = t + i * step;
+      try{
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f * (1 + (Math.random() - 0.5) * 0.004), when);
+        g.gain.setValueAtTime(0, when);
+        g.gain.linearRampToValueAtTime(0.028, when + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0006, when + 1.5);
+        o.connect(g); g.connect(self.master);
+        o.start(when); o.stop(when + 1.6);
+      }catch(e){}
+    });
+  },
+
   /* 下课铃（远处的、走调的） */
   bell:function(){
     if(!this.ready) return;
@@ -329,7 +404,15 @@ var SND = {
   lockClick:function(){ this.tone(1800, 0.05, 'square', 0.05); this.tone(720, 0.12, 'triangle', 0.035, 300); },
   setTension:function(v){
     if(!this.ready) return;
-    try{ this.droneGain.gain.setTargetAtTime(0.02 + 0.11 * v, this.ctx.currentTime, 0.5); }catch(e){}
+    try{
+      var c = this.ctx, now = c.currentTime;
+      this.droneGain.gain.setTargetAtTime(0.02 + 0.11 * v, now, 0.5);
+      /* 越紧张：合唱的元音更尖、地底更低、耳鸣更亮 */
+      if(this.pad){
+        this.pad.formant.frequency.setTargetAtTime(470 + 560 * v, now, 0.7);
+        this.pad.subF.frequency.setTargetAtTime(165 - 60 * v, now, 0.9);
+      }
+    }catch(e){}
   },
   tone:function(freq, dur, type, vol, slideTo){
     if(!this.ready) return;
@@ -488,7 +571,7 @@ function boot(){
    'joy','joyKnob','bChalk','bLight','bAct','bRun','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
-   'qOpts','qFeed','poolInfo','btnRules','btnMute'].forEach(function(k){ el[k] = $(k); });
+   'qOpts','qFeed','poolInfo','btnRules','btnMute','rotate'].forEach(function(k){ el[k] = $(k); });
 
   resize();
   buildWorld();
@@ -525,6 +608,9 @@ function resize(){
   /* 触屏设备才显示虚拟摇杆，桌面用键盘 */
   var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   el.touch.hidden = !coarse;
+  /* 手机竖着就拿不到操作空间：直接挡住，让人横过来（桌面窗口竖着不算） */
+  var portrait = vh > vw;
+  document.body.classList.toggle('rot', !!coarse && portrait);
 }
 
 /* ================= 预渲染整栋楼（俯视伪 3D） =================
@@ -1312,7 +1398,25 @@ function showOverlay(id){
 }
 
 /* ================= 开局 / 暂停 / 结算 ================= */
+/* 手机横屏：全屏 + 方向锁。锁不上就算了，至少把提示挡住 */
+function lockLandscape(){
+  try{
+    var d = document.documentElement;
+    if(!document.fullscreenElement && d.requestFullscreen){
+      var p = d.requestFullscreen({ navigationUI: 'hide' });
+      if(p && p.catch) p.catch(function(){});
+    }
+  }catch(e){}
+  try{
+    if(screen.orientation && screen.orientation.lock){
+      var q = screen.orientation.lock('landscape');
+      if(q && q.catch) q.catch(function(){});
+    }
+  }catch(e){}
+}
+
 function startGame(){
+  lockLandscape();
   resetGame();
   if(!QUIZ.pool.length){ buildPool(); refreshSetup(); }
   showOverlay(null);
@@ -2805,6 +2909,7 @@ function startExec(){
   P.moving = false;
   SND.stinger();
   SND.growl();
+  try{ showOverlay(null); }catch(e){}        /* 被抓的一瞬间，答题面板也要收掉 */
   try{ el.hud.hidden = true; }catch(e){}
   try{ el.touch.hidden = true; }catch(e){}
   try{ el.toast.classList.remove('show'); el.toast.textContent = ''; }catch(e){}
@@ -2897,7 +3002,9 @@ function drawExec(ctx){
   /* 她是主角：从走廊那头扑到镜头前 */
   var ap = clamp((t - 0.1) / 1.1, 0, 1);
   var ez = 1 - Math.pow(1 - ap, 3);
-  var k = 2.55 + 4.35 * ez + (x.strikes >= 4 ? 0.55 : 0);
+  /* 舞台高度不同，人也要跟着缩：横屏时不然她的脸会糊满整块屏幕 */
+  var kScale = Math.max(0.46, Math.min(1.0, h / 780));
+  var k = (2.55 + 4.35 * ez + (x.strikes >= 4 ? 0.55 : 0)) * kScale;
   var feetY = h * (0.86 - 0.05 * ez) + Math.sin(t * 2.1) * 3;
   /* 每一鞭的摆动 */
   var since = t - (x.next - 0.42);
@@ -3024,9 +3131,9 @@ function drawExec(ctx){
     ctx.save();
     ctx.globalAlpha = said * (0.86 + 0.14 * Math.sin(t * 22));
     ctx.textAlign = 'center';
-    var fs = Math.round(Math.min(w * 0.108, 42));
+    var fs = Math.round(Math.min(w * 0.108, h * 0.108, 42));
     ctx.font = '900 ' + fs + 'px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif';
-    var ty = h * 0.665;
+    var ty = h * (h < 560 ? 0.60 : 0.665);
     var l1 = '做不完试卷，', l2 = '不准回家！';
     ctx.fillStyle = 'rgba(110,8,8,.6)';
     ctx.fillText(l1, w * 0.5 + 3 + jit * 0.4, ty + 3);
