@@ -269,7 +269,7 @@ body{
 
   <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 米 · 竖屏 <b>0</b> 米</div>
   <div class="tips">
-    横屏：<kbd>↑</kbd>/<kbd>空格</kbd> 跳，空中可再跳一次（二段跳）· <kbd>↓</kbd> 滑铲 · 落到书堆顶上会反弹 · 竖屏再加 <kbd>←</kbd><kbd>→</kbd> 换道 · 手机上下左右滑<br>
+    横屏：<kbd>↑</kbd>/<kbd>空格</kbd> 跳，空中可再跳一次（二段跳）· <kbd>↓</kbd> 滑铲 · 落到低位障碍顶上会反弹 · 竖屏再加 <kbd>←</kbd><kbd>→</kbd> 换道 · 手机上下左右滑<br>
     金色圆环要从上面跳进去，才会触发限时答题；圆环里慢动作，答对直接冲刺一段。
   </div>
 </section>
@@ -764,7 +764,7 @@ function step(dt){
         }
         if (!ok){
           o.hit = true;
-          stumble(o.kind === 'low' ? '撞上书堆 · 摔一跤' : '撞上栏杆 · 摔一跤');
+          stumble(o.kind === 'low' ? '撞上小狗 · 摔一跤' : '撞上跨栏 · 摔一跤');
           if (S.hearts <= 0) return;
         } else if (S.dash > 0){
           o.hit = true;                       // 冲刺撞碎障碍
@@ -997,7 +997,18 @@ function drawObjSide(o){
   var s = 0.80 + 0.20 * Math.min(1, o.z);
 
   if (o.type === 'coin'){
-    star(x, gy - ph * 1.02, Math.max(7, 13 * s), o.spin + performance.now() / 380);
+    var cy = gy - ph * 1.02, cr = Math.max(7, 13 * s);
+    if (spriteReady(IMG.coin)){
+      var ang = o.spin + performance.now() / 380;
+      var cd = cr * 2;
+      var cw = Math.max(cr * 0.55, cd * Math.abs(Math.cos(ang)));
+      ctx.save();
+      ctx.translate(x, cy);
+      ctx.drawImage(IMG.coin, -cw / 2, -cr, cw, cd);
+      ctx.restore();
+    } else {
+      star(x, cy, cr, ang);
+    }
     return;
   }
 
@@ -1027,6 +1038,13 @@ function drawObjSide(o){
   ctx.restore();
 
   if (o.kind === 'low'){
+    // 小狗（AI 精灵）；未加载完成时兜底画书堆
+    if (spriteReady(IMG.dog)){
+      var dh = ph * 0.56 * s;
+      var dw = dh * (IMG.dog.naturalWidth / IMG.dog.naturalHeight);
+      drawSprite(IMG.dog, x, gy + 2, dw, dh);
+      return;
+    }
     // 书堆
     var books = ['#E4574C', '#4C8FE0', '#5FBF6A', '#F2C14E'];
     var bwid = wid, bh = ph * 0.118 * s;
@@ -1044,6 +1062,13 @@ function drawObjSide(o){
       ctx.fillRect(bx0 + bwid * 0.18, by0 + bh * 0.22, bwid * 0.7, bh * 0.16);
     }
   } else {
+    // 跨栏（AI 精灵）；未加载完成时兜底画栏杆
+    if (spriteReady(IMG.hurdle)){
+      var hh = ph * 0.74 * s;
+      var hw = hh * (IMG.hurdle.naturalWidth / IMG.hurdle.naturalHeight);
+      drawSprite(IMG.hurdle, x, gy + 2, hw, hh);
+      return;
+    }
     // 栏杆：要滑铲钻过去
     var barY = gy - ph * 0.68 * s;
     var halfW = wid * 0.72;
@@ -1116,6 +1141,11 @@ function drawPlayerSide(){
   roundRect(-ph * 0.16, -ph * 0.79, ph * 0.33, ph * 0.39, ph * 0.10); ctx.stroke();
   ctx.fillStyle = 'rgba(18,46,86,.22)';
   roundRect(ph * 0.02, -ph * 0.75, ph * 0.13, ph * 0.31, ph * 0.07); ctx.fill();
+  // 拉链中缝 + 口袋
+  ctx.strokeStyle = 'rgba(18,46,86,.5)'; ctx.lineWidth = ph * 0.016;
+  ctx.beginPath(); ctx.moveTo(ph * 0.04, -ph * 0.77); ctx.lineTo(ph * 0.04, -ph * 0.46); ctx.stroke();
+  ctx.fillStyle = 'rgba(18,46,86,.18)';
+  roundRect(-ph * 0.10, -ph * 0.58, ph * 0.09, ph * 0.11, ph * 0.025); ctx.fill();
   ctx.fillStyle = '#EAF2FF';
   roundRect(-ph * 0.10, -ph * 0.80, ph * 0.17, ph * 0.06, ph * 0.03); ctx.fill();
   // 头发（脑后）
@@ -1126,8 +1156,9 @@ function drawPlayerSide(){
   ctx.beginPath(); ctx.arc(ph * 0.05, -ph * 0.89, ph * 0.135, 0, 6.2832); ctx.fill();
   ctx.strokeStyle = '#2B3A46'; ctx.lineWidth = ph * 0.022;
   ctx.beginPath(); ctx.arc(ph * 0.05, -ph * 0.89, ph * 0.135, 0, 6.2832); ctx.stroke();
-  ctx.fillStyle = 'rgba(232,150,110,.18)';
-  ctx.beginPath(); ctx.arc(ph * 0.095, -ph * 0.86, ph * 0.09, 0, 6.2832); ctx.fill();
+  // 腮红
+  ctx.fillStyle = 'rgba(240,140,130,.32)';
+  ctx.beginPath(); ctx.ellipse(ph * 0.09, -ph * 0.835, ph * 0.026, ph * 0.015, 0, 0, 6.2832); ctx.fill();
   // 鸭舌帽
   ctx.fillStyle = '#E4574C';
   ctx.beginPath(); ctx.arc(ph * 0.05, -ph * 0.93, ph * 0.142, Math.PI * 1.02, -0.04); ctx.fill();
@@ -1136,11 +1167,20 @@ function drawPlayerSide(){
   ctx.fillRect(ph * 0.05, -ph * 0.935, ph * 0.21, ph * 0.048);
   ctx.fillStyle = '#C24136';
   ctx.fillRect(ph * 0.05, -ph * 0.895, ph * 0.21, ph * 0.018);
-  // 眼睛 / 嘴
-  ctx.fillStyle = '#2E3A45';
-  ctx.beginPath(); ctx.arc(ph * 0.105, -ph * 0.875, ph * 0.021, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#C9825F'; ctx.lineWidth = ph * 0.013;
-  ctx.beginPath(); ctx.arc(ph * 0.095, -ph * 0.845, ph * 0.026, 0.3, 2.2); ctx.stroke();
+  ctx.fillStyle = '#B2342B';
+  ctx.beginPath(); ctx.arc(ph * 0.05, -ph * 1.01, ph * 0.016, 0, 6.2832); ctx.fill();
+  // 眉毛 + 眼睛（带高光）
+  ctx.strokeStyle = '#4A3122'; ctx.lineWidth = ph * 0.013; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(ph * 0.08, -ph * 0.915); ctx.lineTo(ph * 0.13, -ph * 0.91); ctx.stroke();
+  ctx.fillStyle = '#33261F';
+  ctx.beginPath(); ctx.arc(ph * 0.105, -ph * 0.875, ph * 0.023, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.arc(ph * 0.112, -ph * 0.883, ph * 0.008, 0, 6.2832); ctx.fill();
+  // 嘴（小开口）
+  ctx.fillStyle = '#7A2E26';
+  ctx.beginPath(); ctx.ellipse(ph * 0.115, -ph * 0.836, ph * 0.015, ph * 0.013, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#E8786E';
+  ctx.beginPath(); ctx.ellipse(ph * 0.115, -ph * 0.832, ph * 0.009, ph * 0.006, 0, 0, 6.2832); ctx.fill();
   // 前手（摆到身前）
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#E0A87E'; ctx.lineWidth = ph * 0.078;
@@ -1458,6 +1498,21 @@ function roundRect(x, y, w, h, r){
   ctx.closePath();
 }
 
+/* ---------- AI 精灵预加载 ---------- */
+var IMG = {};
+function loadAsset(name, src){ var im = new Image(); im.src = src; IMG[name] = im; }
+loadAsset('coin', 'art/coin.webp');
+loadAsset('dog', 'art/dog.webp');
+loadAsset('hurdle', 'art/hurdle.webp');
+
+function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
+/* 以底部对齐绘制精灵；dw/dh 为显示宽高；返回是否成功 */
+function drawSprite(im, cx, baseY, dw, dh){
+  if (!spriteReady(im)) return false;
+  ctx.drawImage(im, cx - dw / 2, baseY - dh, dw, dh);
+  return true;
+}
+
 // 确定性伪随机（网格颗粒不随帧闪烁）
 function rhash(x, y){ var h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); }
 
@@ -1470,8 +1525,17 @@ function drawObj(o){
   var scale = k;
 
   if (o.type === 'coin'){
-    var cy = d.y - Math.max(9, 40 * scale);
-    star(x, cy, Math.max(5, 11 * scale), o.spin + performance.now() / 380);
+    var cy = d.y - Math.max(9, 40 * scale), cr = Math.max(5, 11 * scale);
+    if (spriteReady(IMG.coin)){
+      var ang = o.spin + performance.now() / 380, cd = cr * 2;
+      var cw = Math.max(cr * 0.55, cd * Math.abs(Math.cos(ang)));
+      ctx.save();
+      ctx.translate(x, cy);
+      ctx.drawImage(IMG.coin, -cw / 2, -cr, cw, cd);
+      ctx.restore();
+    } else {
+      star(x, cy, cr, ang);
+    }
     return;
   }
 
@@ -1503,6 +1567,12 @@ function drawObj(o){
   ctx.restore();
   var h = Math.max(14, GEO.playerH * 0.5 * scale);
   if (o.kind === 'low'){
+    // 小狗（AI 精灵）；未加载完成兜底画书堆
+    if (spriteReady(IMG.dog)){
+      var dh = h, dw = dh * (IMG.dog.naturalWidth / IMG.dog.naturalHeight);
+      drawSprite(IMG.dog, x, d.y + 1, dw, dh);
+      return;
+    }
     // 书堆 / 椅子：地面障碍，需跳
     var by = d.y - h;
     ctx.fillStyle = '#8B5E3C';
@@ -1521,6 +1591,13 @@ function drawObj(o){
       ctx.fillRect(px0 + w * 0.08, py0, 2 * scale, bh * 0.72);
     }
   } else {
+    // 跨栏（AI 精灵）；未加载完成兜底画栏杆
+    if (spriteReady(IMG.hurdle)){
+      var hh = Math.max(16, GEO.playerH * 0.92 * scale);
+      var hw = hh * (IMG.hurdle.naturalWidth / IMG.hurdle.naturalHeight);
+      drawSprite(IMG.hurdle, x, d.y + 1, hw, hh);
+      return;
+    }
     // 栏杆：高处横杆，需滑铲
     var barY = d.y - Math.max(26, GEO.playerH * 0.86) * scale;
     var bw2 = GEO.half * 0.28 * scale;
@@ -1614,6 +1691,12 @@ function drawPlayer(){
   ctx.fillStyle = 'rgba(18,46,86,.20)';
   roundRect(-ph * 0.15, -ph * 0.74, ph * 0.12, ph * 0.30, ph * 0.06); ctx.fill();
   roundRect(ph * 0.03, -ph * 0.74, ph * 0.12, ph * 0.30, ph * 0.06); ctx.fill();
+  // 拉链中缝 + 口袋
+  ctx.strokeStyle = 'rgba(18,46,86,.5)'; ctx.lineWidth = ph * 0.018;
+  ctx.beginPath(); ctx.moveTo(0, -ph * 0.75); ctx.lineTo(0, -ph * 0.44); ctx.stroke();
+  ctx.fillStyle = 'rgba(18,46,86,.18)';
+  roundRect(-ph * 0.135, -ph * 0.56, ph * 0.095, ph * 0.11, ph * 0.025); ctx.fill();
+  roundRect(ph * 0.04, -ph * 0.56, ph * 0.095, ph * 0.11, ph * 0.025); ctx.fill();
   // 衣领
   ctx.fillStyle = '#EAF2FF';
   roundRect(-ph * 0.09, -ph * 0.79, ph * 0.18, ph * 0.07, ph * 0.03); ctx.fill();
@@ -1621,6 +1704,8 @@ function drawPlayer(){
   // 书包
   ctx.fillStyle = '#F2C14E';
   roundRect(-ph * 0.25, -ph * 0.72, ph * 0.1, ph * 0.26, ph * 0.045); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,80,10,.5)'; ctx.lineWidth = ph * 0.014;
+  roundRect(-ph * 0.25, -ph * 0.72, ph * 0.1, ph * 0.26, ph * 0.045); ctx.stroke();
   ctx.fillStyle = '#D89E2A';
   roundRect(-ph * 0.23, -ph * 0.60, ph * 0.06, ph * 0.05, ph * 0.015); ctx.fill();
 
@@ -1632,6 +1717,10 @@ function drawPlayer(){
   ctx.strokeStyle = '#FFD9B6'; ctx.lineWidth = ph * 0.058;
   ctx.beginPath(); ctx.moveTo(-ph * 0.13, -ph * 0.72); ctx.lineTo(-ph * 0.20 - swing * ph * 0.07, -ph * 0.50); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(ph * 0.13, -ph * 0.72); ctx.lineTo(ph * 0.20 + swing * ph * 0.07, -ph * 0.50); ctx.stroke();
+  // 袖口
+  ctx.fillStyle = '#EAF2FF';
+  ctx.beginPath(); ctx.arc(-ph * 0.20 - swing * ph * 0.07, -ph * 0.52, ph * 0.035, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(ph * 0.20 + swing * ph * 0.07, -ph * 0.52, ph * 0.035, 0, 6.2832); ctx.fill();
 
   // 头发（后脑一圈）
   ctx.fillStyle = '#5A3B28';
@@ -1641,6 +1730,12 @@ function drawPlayer(){
   ctx.beginPath(); ctx.arc(0, -ph * 0.86, ph * 0.145, 0, 6.2832); ctx.fill();
   ctx.strokeStyle = '#2B3A46'; ctx.lineWidth = ph * 0.022;
   ctx.beginPath(); ctx.arc(0, -ph * 0.86, ph * 0.145, 0, 6.2832); ctx.stroke();
+  // 刘海（帽檐下、眼睛上方露出）
+  ctx.fillStyle = '#5A3B28';
+  for (var bi2 = -1; bi2 <= 1; bi2++){
+    ctx.beginPath();
+    ctx.arc(bi2 * ph * 0.055, -ph * 0.885, ph * 0.030, 0, Math.PI); ctx.fill();
+  }
 
   // 鸭舌帽
   ctx.fillStyle = '#E4574C';
@@ -1650,12 +1745,30 @@ function drawPlayer(){
   ctx.fillRect(0, -ph * 0.905, ph * 0.20, ph * 0.048);
   ctx.fillStyle = '#C24136';
   ctx.fillRect(0, -ph * 0.865, ph * 0.20, ph * 0.018);
+  ctx.fillStyle = '#B2342B';
+  ctx.beginPath(); ctx.arc(0, -ph * 0.985, ph * 0.018, 0, 6.2832); ctx.fill();
 
-  // 眼睛 + 笑
-  ctx.fillStyle = '#2E3A45';
-  ctx.beginPath(); ctx.arc(ph * 0.055, -ph * 0.845, ph * 0.021, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#D89070'; ctx.lineWidth = ph * 0.014;
-  ctx.beginPath(); ctx.arc(ph * 0.03, -ph * 0.81, ph * 0.038, 0.15, 1.9); ctx.stroke();
+  // 眉毛
+  ctx.strokeStyle = '#4A3122'; ctx.lineWidth = ph * 0.014; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-ph * 0.085, -ph * 0.90); ctx.lineTo(-ph * 0.035, -ph * 0.905); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ph * 0.035, -ph * 0.905); ctx.lineTo(ph * 0.085, -ph * 0.90); ctx.stroke();
+  // 双眼（深色瞳孔 + 高光）
+  var eyeY = -ph * 0.845;
+  ctx.fillStyle = '#33261F';
+  ctx.beginPath(); ctx.arc(-ph * 0.058, eyeY, ph * 0.024, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(ph * 0.058, eyeY, ph * 0.024, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.arc(-ph * 0.066, eyeY - ph * 0.008, ph * 0.008, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(ph * 0.050, eyeY - ph * 0.008, ph * 0.008, 0, 6.2832); ctx.fill();
+  // 腮红
+  ctx.fillStyle = 'rgba(240,140,130,.35)';
+  ctx.beginPath(); ctx.ellipse(-ph * 0.10, -ph * 0.815, ph * 0.028, ph * 0.016, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(ph * 0.10, -ph * 0.815, ph * 0.028, ph * 0.016, 0, 0, 6.2832); ctx.fill();
+  // 嘴（小开口 + 舌头）
+  ctx.fillStyle = '#7A2E26';
+  ctx.beginPath(); ctx.ellipse(0, -ph * 0.812, ph * 0.020, ph * 0.016, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#E8786E';
+  ctx.beginPath(); ctx.ellipse(0, -ph * 0.806, ph * 0.012, ph * 0.007, 0, 0, 6.2832); ctx.fill();
 
   ctx.restore();
 
