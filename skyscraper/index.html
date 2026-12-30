@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=21 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=22 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -1004,6 +1004,40 @@ function drawFloorRow(i, top, mx, bw){
     fillRR(x + 14, wy, ww, wh, 12, 'rgba(255,255,255,.94)');
     strokeRR(x + 14, wy, ww, wh, 12, biz.sw, 1.6);
     emoji(biz.em, x + 14 + ww / 2, wy + wh / 2, Math.min(wh * 0.52, 22));
+    /* 橱窗遮阳棚：一道带白条纹的小檐 + 三颗小灯泡。
+       大楼视图里全是一模一样的白卡，就靠这种"店门口的小东西"把十家店区分开 */
+    var awx = x + 12, aww = ww + 4, awy = wy + wh - 1;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(awx, awy);
+    ctx.lineTo(awx + aww, awy);
+    ctx.lineTo(awx + aww - 5, awy + 7);
+    ctx.lineTo(awx + 5, awy + 7);
+    ctx.closePath();
+    ctx.fillStyle = biz.sw; ctx.fill();
+    /* 白条纹要够白才看得出是"棚"，0.55 那版几乎看不见 */
+    ctx.globalAlpha = 0.82;
+    ctx.fillStyle = '#FFFFFF';
+    for (var aws = 0; aws < 4; aws++){
+      var swx = awx + 5 + aws * 12;
+      ctx.beginPath();
+      ctx.moveTo(swx, awy + 0.6);
+      ctx.lineTo(swx + 6, awy + 0.6);
+      ctx.lineTo(swx + 5, awy + 6.8);
+      ctx.lineTo(swx + 1, awy + 6.8);
+      ctx.closePath(); ctx.fill();
+    }
+    /* 三颗小灯挂在棚沿上：亮度跟着时间呼吸，一眼是"正在营业的店" */
+    for (var bl = -1; bl <= 1; bl++){
+      var pulse = 0.55 + 0.45 * Math.sin(Date.now() / 620 + i * 1.7 + bl);
+      ctx.globalAlpha = 0.45 + 0.55 * pulse;
+      ctx.fillStyle = PAL.gold;
+      ctx.beginPath(); ctx.arc(x + 14 + ww / 2 + bl * 12, awy + 1.4, 2.2, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(x + 14 + ww / 2 + bl * 12 - 0.7, awy + 0.7, 0.8, 0, 6.283); ctx.fill();
+    }
+    ctx.restore();
 
     /* 进店箭头 */
     var ax = x + 76, ay = y + fh / 2 + 4;
@@ -2640,6 +2674,203 @@ function star4(x, y, r){
   ctx.closePath(); ctx.fill();
 }
 
+/* 表情：三档心情给三张脸 —— 高兴眯眼笑、平常微笑、快炸了皱眉撇嘴。
+   动画里最省钱的"活人感"就是这个，不用加一张图。 */
+function guestFace(g, x, hy, hr, k, opts){
+  var mood = opts.mood != null ? opts.mood : (g.mood != null ? g.mood : 80);
+  var angry = !!opts.angry;
+  var happy = !!opts.happy || (!angry && mood > 74);
+  var sad = !angry && mood < 36;
+  var ex = hr * 0.36, ey = hy + hr * 0.10;
+
+  /* ---- 眉毛：先画眉再画眼，眉压眼才有表情 ---- */
+  ctx.strokeStyle = 'rgba(32,38,58,.72)';
+  ctx.lineWidth = 1.5 * k;
+  ctx.lineCap = 'round';
+  var bx = hr * 0.34, by = hy - hr * 0.34;
+  if (angry || sad){
+    /* 内端压低、外端抬高：生气和着急共用一个"八字"，幅度不同 */
+    var lift = angry ? hr * 0.16 : hr * 0.09;
+    ctx.beginPath();
+    ctx.moveTo(x - bx - hr * 0.16, by - lift); ctx.lineTo(x - bx + hr * 0.14, by + lift * 0.5);
+    ctx.moveTo(x + bx + hr * 0.16, by - lift); ctx.lineTo(x + bx - hr * 0.14, by + lift * 0.5);
+    ctx.stroke();
+  } else {
+    /* 平常：一道轻弧；高兴时外侧略挑，像在笑 */
+    var arcH = happy ? hr * 0.16 : hr * 0.10;
+    ctx.beginPath();
+    ctx.moveTo(x - bx - hr * 0.15, by);
+    ctx.quadraticCurveTo(x - bx, by - arcH, x - bx + hr * 0.15, by);
+    ctx.moveTo(x + bx + hr * 0.15, by);
+    ctx.quadraticCurveTo(x + bx, by - arcH, x + bx - hr * 0.15, by);
+    ctx.stroke();
+  }
+
+  /* ---- 眼睛：高兴眯成弯月，其余是圆眼 + 高光 ---- */
+  if (happy){
+    ctx.strokeStyle = '#20263A';
+    ctx.lineWidth = 2.1 * k;
+    ctx.beginPath();
+    ctx.arc(x - ex, ey + hr * 0.05, hr * 0.20, Math.PI + 0.42, -0.42);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + ex, ey + hr * 0.05, hr * 0.20, Math.PI + 0.42, -0.42);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#20263A';
+    var rr0 = sad ? hr * 0.125 : hr * 0.115;
+    ctx.beginPath(); ctx.arc(x - ex, ey, rr0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + ex, ey, rr0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.88)';
+    ctx.beginPath(); ctx.arc(x - ex + hr * 0.05, ey - hr * 0.04, hr * 0.048, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + ex + hr * 0.05, ey - hr * 0.04, hr * 0.048, 0, 6.283); ctx.fill();
+  }
+
+  /* ---- 嘴 ---- */
+  if (angry){
+    ctx.strokeStyle = '#20263A'; ctx.lineWidth = 1.5 * k;
+    ctx.beginPath(); ctx.arc(x, hy + hr * 0.42, hr * 0.22, Math.PI + 0.3, -0.3); ctx.stroke();
+  } else if (sad){
+    /* 快炸了：嘴微张 + 一点点嘴角下垂的阴影。
+       千万别再叠一条向下弧 —— 两条线就是一个"双嘴"，上一版踩过 */
+    ctx.fillStyle = 'rgba(90,40,60,.55)';
+    ctx.beginPath(); ctx.ellipse(x, hy + hr * 0.42, hr * 0.15, hr * 0.11, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(32,38,58,.35)';
+    ctx.beginPath();
+    ctx.ellipse(x, hy + hr * 0.56, hr * 0.17, hr * 0.045, 0, 0, 6.283); ctx.fill();
+  } else if (happy){
+    /* 高兴：张嘴笑，露出一点舌头，比半圆线可爱 */
+    ctx.fillStyle = '#3C2233';
+    ctx.beginPath(); ctx.arc(x, hy + hr * 0.28, hr * 0.25, 0.15, Math.PI - 0.15); ctx.fill();
+    ctx.fillStyle = '#FF7E9D';
+    ctx.beginPath();
+    ctx.ellipse(x, hy + hr * 0.50, hr * 0.10, hr * 0.055, 0, 0, 6.283);
+    ctx.fill();
+  } else {
+    ctx.strokeStyle = 'rgba(32,38,58,.75)';
+    ctx.lineWidth = 1.1 * k;
+    ctx.beginPath(); ctx.arc(x, hy + hr * 0.30, hr * 0.20, 0.35, Math.PI - 0.35); ctx.stroke();
+  }
+
+  /* ---- 着急的汗滴：心情见底才出现，比心情条更早提醒 ---- */
+  if (mood < 22 && !opts.ghost){
+    /* 放脸左侧：右侧是需求气泡，放右边会被整个盖住 */
+    var wob = Math.sin((SHOP.t || 0) * 6 + x) * 0.6;
+    var wx = x - hr * 0.92;
+    ctx.fillStyle = 'rgba(120,200,255,.92)';
+    ctx.beginPath();
+    ctx.moveTo(wx, hy - hr * 0.62 + wob);
+    ctx.quadraticCurveTo(wx - hr * 0.18, hy - hr * 0.22 + wob, wx, hy - hr * 0.10 + wob);
+    ctx.quadraticCurveTo(wx + hr * 0.18, hy - hr * 0.22 + wob, wx, hy - hr * 0.62 + wob);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.beginPath();
+    ctx.arc(wx - hr * 0.04, hy - hr * 0.30 + wob, hr * 0.05, 0, 6.283);
+    ctx.fill();
+  }
+}
+
+/* 业态装扮：五家店五样"身外之物"，比给每个业态配一张背景图省得多。
+   只画在身体上（不碰腿），坐姿站着都不变形。 */
+function guestDress(g, x, top, bh, bw, hy, hr, k, stand){
+  var biz = (SHOP && SHOP.f) ? SHOP.f.biz : null;
+  if (!biz) return;
+  ctx.save();
+
+  if (biz === 'hair'){
+    /* 理发围布：从脖子垂到腰的浅色布 + 一道扎口 */
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.beginPath();
+    ctx.moveTo(x - bw * 0.30, top + bh * 0.16);
+    ctx.quadraticCurveTo(x, top + bh * 0.10, x + bw * 0.30, top + bh * 0.16);
+    ctx.quadraticCurveTo(x + bw * 0.46, top + bh * 0.72, x + bw * 0.42, top + bh * 0.98);
+    ctx.quadraticCurveTo(x, top + bh * 1.05, x - bw * 0.42, top + bh * 0.98);
+    ctx.quadraticCurveTo(x - bw * 0.46, top + bh * 0.72, x - bw * 0.30, top + bh * 0.16);
+    ctx.closePath(); ctx.fill();
+    /* 两道褶皱：布要"垂"才像布 */
+    ctx.strokeStyle = 'rgba(0,0,0,.10)'; ctx.lineWidth = 1.1 * k;
+    ctx.beginPath();
+    ctx.moveTo(x - bw * 0.16, top + bh * 0.26);
+    ctx.quadraticCurveTo(x - bw * 0.20, top + bh * 0.62, x - bw * 0.14, top + bh * 0.94);
+    ctx.moveTo(x + bw * 0.16, top + bh * 0.26);
+    ctx.quadraticCurveTo(x + bw * 0.20, top + bh * 0.62, x + bw * 0.14, top + bh * 0.94);
+    ctx.stroke();
+    /* 脖子处的黑扎带 */
+    ctx.fillStyle = 'rgba(43,46,78,.55)';
+    rr(x - bw * 0.30, top + bh * 0.13, bw * 0.60, bh * 0.06, 2 * k); ctx.fill();
+  } else if (biz === 'cake'){
+    /* 蛋糕店围裙：浅粉 + 两条肩带 + 一只方口袋 */
+    /* 围裙要"盖住半个身子"才像围裙：上一版太窄，看着像套了件白 T */
+    ctx.fillStyle = 'rgba(255,255,255,.90)';
+    ctx.beginPath();
+    ctx.moveTo(x - bw * 0.31, top + bh * 0.34);
+    ctx.quadraticCurveTo(x, top + bh * 0.29, x + bw * 0.31, top + bh * 0.34);
+    ctx.lineTo(x + bw * 0.37, top + bh * 0.99);
+    ctx.quadraticCurveTo(x, top + bh * 1.04, x - bw * 0.37, top + bh * 0.99);
+    ctx.closePath(); ctx.fill();
+    /* 吊带：从围裙两上角收到后颈，V 形比两根平行竖条自然 */
+    ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 2.6 * k; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - bw * 0.28, top + bh * 0.35);
+    ctx.quadraticCurveTo(x - bw * 0.20, top + bh * 0.10, x - bw * 0.06, top + bh * 0.02);
+    ctx.moveTo(x + bw * 0.28, top + bh * 0.35);
+    ctx.quadraticCurveTo(x + bw * 0.20, top + bh * 0.10, x + bw * 0.06, top + bh * 0.02);
+    ctx.stroke();
+    /* 腰间一条带子 + 方口袋 */
+    ctx.fillStyle = 'rgba(0,0,0,.07)';
+    rr(x - bw * 0.33, top + bh * 0.56, bw * 0.66, bh * 0.06, 2 * k); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.10)';
+    rr(x - bw * 0.17, top + bh * 0.68, bw * 0.34, bh * 0.15, 2 * k); ctx.fill();
+  } else if (biz === 'yoga'){
+    /* 瑜伽馆：一块叠好的白毛巾搭在左肩 + 手腕护腕。
+       之前画成"白围兜"，看着像吃饭漏了；
+       毛巾是斜的，一动就有"刚练完"的感觉 */
+    ctx.save();
+    ctx.translate(x - bw * 0.26, top + bh * 0.16);
+    ctx.rotate(-0.34);
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    rr(-bw * 0.10, 0, bw * 0.20, bh * 0.52, 3 * k); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.07)';
+    rr(-bw * 0.10, bh * 0.16, bw * 0.20, 2.4 * k, 1 * k); ctx.fill();
+    ctx.restore();
+    /* 护腕：两只手腕上的一圈深色环 */
+    ctx.strokeStyle = 'rgba(43,46,78,.42)'; ctx.lineWidth = 2.4 * k;
+    ctx.beginPath();
+    ctx.ellipse(x - bw * 0.46, top + bh * 0.77, bw * 0.07, bh * 0.024, 0, 0, 6.283);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x + bw * 0.46, top + bh * 0.77, bw * 0.07, bh * 0.024, 0, 0, 6.283);
+    ctx.stroke();
+  } else if (biz === 'study'){
+    /* 自习室/文具店：白衬衫领 + 一条领结，像个学生 */
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(x - bw * 0.20, top + bh * 0.01);
+    ctx.lineTo(x - bw * 0.06, top + bh * 0.16);
+    ctx.lineTo(x - bw * 0.18, top + bh * 0.26);
+    ctx.lineTo(x - bw * 0.28, top + bh * 0.10);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x + bw * 0.20, top + bh * 0.01);
+    ctx.lineTo(x + bw * 0.06, top + bh * 0.16);
+    ctx.lineTo(x + bw * 0.18, top + bh * 0.26);
+    ctx.lineTo(x + bw * 0.28, top + bh * 0.10);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#E4553C';
+    ctx.beginPath();
+    ctx.moveTo(x, top + bh * 0.15);
+    ctx.lineTo(x - bw * 0.09, top + bh * 0.10);
+    ctx.lineTo(x - bw * 0.09, top + bh * 0.22);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, top + bh * 0.15);
+    ctx.lineTo(x + bw * 0.09, top + bh * 0.10);
+    ctx.lineTo(x + bw * 0.09, top + bh * 0.22);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawGuest(g, x, y, sc, opts){
   opts = opts || {};
   var k = sc / 78;
@@ -2682,24 +2913,25 @@ function drawGuest(g, x, y, sc, opts){
     ctx.closePath(); ctx.fill();
     for (var sd = -1; sd <= 1; sd += 2){
       var lx = x + sd * bw * 0.30;
-      /* 小腿：上宽下窄，脚踝收口 */
+      /* 小腿：上宽下窄，脚踝收口。
+         长度收 4px：再长就成了"站在椅子前"，脚比椅子腿还低一大截 */
       ctx.fillStyle = '#2B3448';
       ctx.beginPath();
       ctx.moveTo(lx - bw * 0.115, y + 8 * k);
-      ctx.quadraticCurveTo(lx - bw * 0.125, y + 16 * k, lx - bw * 0.088, y + 22 * k);
-      ctx.lineTo(lx + bw * 0.088, y + 22 * k);
-      ctx.quadraticCurveTo(lx + bw * 0.125, y + 16 * k, lx + bw * 0.115, y + 8 * k);
+      ctx.quadraticCurveTo(lx - bw * 0.125, y + 14 * k, lx - bw * 0.088, y + 19 * k);
+      ctx.lineTo(lx + bw * 0.088, y + 19 * k);
+      ctx.quadraticCurveTo(lx + bw * 0.125, y + 14 * k, lx + bw * 0.115, y + 8 * k);
       ctx.closePath(); ctx.fill();
       /* 鞋：前掌带一点翘起的圆弧 + 浅色鞋底 */
       ctx.fillStyle = '#3D475C';
       ctx.beginPath();
-      ctx.moveTo(lx - bw * 0.105, y + 19 * k);
-      ctx.quadraticCurveTo(lx - bw * 0.17, y + 26 * k, lx - bw * 0.035, y + 27 * k);
-      ctx.lineTo(lx + bw * 0.115, y + 27 * k);
-      ctx.quadraticCurveTo(lx + bw * 0.165, y + 25 * k, lx + bw * 0.115, y + 20 * k);
+      ctx.moveTo(lx - bw * 0.105, y + 16 * k);
+      ctx.quadraticCurveTo(lx - bw * 0.17, y + 22 * k, lx - bw * 0.035, y + 23 * k);
+      ctx.lineTo(lx + bw * 0.115, y + 23 * k);
+      ctx.quadraticCurveTo(lx + bw * 0.165, y + 21 * k, lx + bw * 0.115, y + 17 * k);
       ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.30)';
-      rr(lx - bw * 0.095, y + 24.6 * k, bw * 0.215, 1.9 * k, k); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.34)';
+      rr(lx - bw * 0.095, y + 21 * k, bw * 0.215, 1.9 * k, k); ctx.fill();
     }
   } else {
     for (var sg = -1; sg <= 1; sg += 2){
@@ -2782,7 +3014,46 @@ function drawGuest(g, x, y, sc, opts){
     ctx.fillStyle = g.skin;
     ctx.beginPath();
     ctx.ellipse(x + as * bw * 0.47, bodyTop + bh * 0.84, 3.5 * k, 4 * k, as * 0.2, 0, 6.283); ctx.fill();
+    /* 手指：手掌上补两道短弧，远看是"握着的拳"，比一颗椭圆手更像手 */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0,0,0,.16)'; ctx.lineWidth = 0.9 * k;
+    for (var fg = 0; fg < 2; fg++){
+      ctx.beginPath();
+      ctx.arc(x + as * bw * 0.47 + as * (1.2 + fg * 1.9) * k, bodyTop + bh * 0.845,
+              2.0 * k, Math.PI * 0.15, Math.PI * 1.05);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
+
+  /* 衣服细节：便宜衣服也吃这几笔 —— 三颗纽扣 + 一只小口袋 */
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  for (var nb = 0; nb < 3; nb++){
+    ctx.beginPath();
+    /* 从 0.40 起：0.30 那颗会贴在脖子下方，远看像颗奶嘴 */
+    ctx.arc(x, bodyTop + bh * (0.40 + nb * 0.15), Math.max(1.1, 1.6 * k), 0, 6.283);
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.globalAlpha = 0.14;
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 1.1 * k;
+  ctx.beginPath();
+  ctx.moveTo(x + bw * 0.12, bodyTop + bh * 0.58);
+  ctx.quadraticCurveTo(x + bw * 0.26, bodyTop + bh * 0.56, x + bw * 0.27, bodyTop + bh * 0.68);
+  ctx.stroke();
+  ctx.restore();
+  /* 低档客人穿印花衫：两道横纹，一眼分出"这单便宜" */
+  if (g.tier <= 1){
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = '#FFFFFF';
+    rr(x - bw * 0.34, bodyTop + bh * 0.20, bw * 0.68, bh * 0.055, 1.6 * k); ctx.fill();
+    rr(x - bw * 0.34, bodyTop + bh * 0.31, bw * 0.68, bh * 0.045, 1.6 * k); ctx.fill();
+    ctx.restore();
+  }
+
+  /* 业态装扮：客人一坐下就知道进的是哪家店 —— 围布、围裙、头巾、背心、校服领 */
+  if (!opts.ghost) guestDress(g, x, bodyTop, bh, bw, hy, hr, k, stand);
 
   /* 脖子：没脖子时头像是直接插在肩膀上，坐姿尤其明显 */
   ctx.fillStyle = mixDark(g.skin, 0.16);
@@ -2797,7 +3068,18 @@ function drawGuest(g, x, y, sc, opts){
   ctx.beginPath(); ctx.ellipse(x + hr * 0.97, hy + hr * 0.12, hr * 0.20, hr * 0.27, 0, 0, 6.283); ctx.fill();
   ctx.fillStyle = hair === 3 ? g.cloth : hairCol;
   hairPath(x, hy, hr, hair);
-
+  /* 发丝高光：一道弯月形亮弧，深色头发才不糊成一块黑 */
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.ellipse(x - hr * 0.34, hy - hr * 0.74, hr * 0.34, hr * 0.10, -0.5, 0, 6.283);
+  ctx.fill();
+  ctx.globalAlpha = 0.12;
+  ctx.beginPath();
+  ctx.ellipse(x + hr * 0.46, hy - hr * 0.52, hr * 0.20, hr * 0.07, 0.6, 0, 6.283);
+  ctx.fill();
+  ctx.restore();
   /* 腮红：两块淡粉色，可爱度主要靠它 */
   ctx.save();
   ctx.fillStyle = 'rgba(255,128,150,.34)';
@@ -2805,29 +3087,9 @@ function drawGuest(g, x, y, sc, opts){
   ctx.beginPath(); ctx.ellipse(x + hr * 0.58, hy + hr * 0.34, hr * 0.26, hr * 0.16, 0, 0, 6.283); ctx.fill();
   ctx.restore();
 
-  /* 五官：眼睛带一点高光，比纯黑点更像表情 */
-  ctx.fillStyle = '#20263A';
-  var ex = hr * 0.36;
-  ctx.beginPath(); ctx.arc(x - ex, hy + hr * 0.1, hr * 0.115, 0, 6.283); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + ex, hy + hr * 0.1, hr * 0.115, 0, 6.283); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  ctx.beginPath(); ctx.arc(x - ex + hr * 0.05, hy + hr * 0.06, hr * 0.045, 0, 6.283); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + ex + hr * 0.05, hy + hr * 0.06, hr * 0.045, 0, 6.283); ctx.fill();
-  /* 默认就带一点点微笑，除非明确生气 */
-  if (!opts.angry){
-    ctx.strokeStyle = 'rgba(32,38,58,.75)'; ctx.lineWidth = 1.1 * k;
-    ctx.beginPath(); ctx.arc(x, hy + hr * 0.3, hr * 0.2, 0.35, Math.PI - 0.35); ctx.stroke();
-  }
-  if (opts.happy){
-    ctx.strokeStyle = '#20263A'; ctx.lineWidth = 1.3 * k;
-    ctx.beginPath(); ctx.arc(x, hy + hr * 0.26, hr * 0.28, 0.2, Math.PI - 0.2); ctx.stroke();
-  }
-  if (opts.angry){
-    ctx.strokeStyle = '#20263A'; ctx.lineWidth = 1.5 * k;
-    ctx.beginPath(); ctx.moveTo(x - hr * 0.52, hy - hr * 0.22); ctx.lineTo(x - hr * 0.14, hy - hr * 0.38); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(x + hr * 0.52, hy - hr * 0.22); ctx.lineTo(x + hr * 0.14, hy - hr * 0.38); ctx.stroke();
-    ctx.beginPath(); ctx.arc(x, hy + hr * 0.42, hr * 0.22, Math.PI + 0.3, -0.3); ctx.stroke();
-  }
+  /* 五官交给 guestFace：心情驱动眉毛/眼睛/嘴，玩家不读数字也能看出谁要炸了 */
+  var ex = hr * 0.36;          /* 配件（眼镜等）也要用到这个眼距 */
+  guestFace(g, x, hy, hr, k, opts);
 
   /* 客人层次：配饰区分消费档 */
   if (g.tier >= 3){
@@ -2866,6 +3128,26 @@ function drawGuest(g, x, y, sc, opts){
     ctx.beginPath(); ctx.moveTo(bx2, by2);
     ctx.lineTo(bx2 + hr * 0.42, by2 - hr * 0.3); ctx.lineTo(bx2 + hr * 0.42, by2 + hr * 0.3); ctx.closePath(); ctx.fill();
   }
+  /* SPA 头巾：得压在头发之后，否则被头发盖回去 */
+  if (!opts.ghost && SHOP && SHOP.f && SHOP.f.biz === 'spa'){
+    ctx.save();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    /* 头巾往上收：压到眉毛就成了"帽子盖脸"，表情全白画 */
+    ctx.ellipse(x, hy - hr * 0.92, hr * 0.92, hr * 0.30, 0, Math.PI, 6.283);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    rr(x - hr * 0.30, hy - hr * 1.26, hr * 0.60, hr * 0.26, hr * 0.13); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.10)'; ctx.lineWidth = 1 * k;
+    ctx.beginPath();
+    ctx.moveTo(x - hr * 0.50, hy - hr * 0.94);
+    ctx.quadraticCurveTo(x, hy - hr * 0.80, x + hr * 0.50, hy - hr * 0.94);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(233,120,160,.55)';
+    ctx.beginPath(); ctx.arc(x + hr * 0.60, hy - hr * 1.10, hr * 0.12, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+
   ctx.restore();
 
   /* 大客户：脚下一圈金光 + 头左侧一顶皇冠。
@@ -2986,6 +3268,25 @@ function drawSeat(seat, idx){
   ctx.fillStyle = 'rgba(43,46,78,.22)';
   ctx.beginPath(); ctx.arc(x - w * 0.20, sy - 39, 2.4, 0, 6.283); ctx.fill();
   ctx.beginPath(); ctx.arc(x + w * 0.20, sy - 39, 2.4, 0, 6.283); ctx.fill();
+  /* 椅背内侧滚边：与外描边间一条浅色细线，软包才有"缝过的边" */
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(x - w * 0.24, sy - 22);
+  ctx.quadraticCurveTo(x - w * 0.27, sy - 52, x - w * 0.18, sy - 55);
+  ctx.quadraticCurveTo(x, sy - 59.5, x + w * 0.18, sy - 55);
+  ctx.quadraticCurveTo(x + w * 0.27, sy - 52, x + w * 0.24, sy - 22);
+  ctx.stroke();
+  ctx.restore();
+  /* 四个角钉：小铜钉，家具感靠这些"多余的"小圆点堆出来 */
+  ctx.fillStyle = 'rgba(43,46,78,.34)';
+  ctx.beginPath(); ctx.arc(x - w * 0.235, sy - 25, 1.9, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + w * 0.235, sy - 25, 1.9, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  ctx.beginPath(); ctx.arc(x - w * 0.235, sy - 25.6, 0.8, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + w * 0.235, sy - 25.6, 0.8, 0, 6.283); ctx.fill();
+
   ctx.fillStyle = PAL.pink;
   var hx2 = x, hy2 = sy - 39, hs = 3.6;
   ctx.beginPath();
@@ -3034,6 +3335,13 @@ function drawSeat(seat, idx){
   ctx.stroke();
   ctx.restore();
 
+  /* 坐垫两枚角扣：和靠背的扣子呼应，六张椅子一起看才不单调 */
+  ctx.save();
+  ctx.fillStyle = 'rgba(43,46,78,.20)';
+  ctx.beginPath(); ctx.arc(x - w * 0.155, sy - 22, 1.7, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + w * 0.155, sy - 22, 1.7, 0, 6.283); ctx.fill();
+  ctx.restore();
+
   /* 扶手：两颗圆球，椅子有扶手才像单人沙发 */
   ctx.fillStyle = PAL.card;
   ctx.beginPath(); ctx.arc(x - w * 0.35, sy - 26, 5.2, 0, 6.283); ctx.fill();
@@ -3062,11 +3370,38 @@ function drawSeat(seat, idx){
     ctx.lineTo(llx + 1.5, sy + 7);
     ctx.quadraticCurveTo(llx + 2.6, sy + 3, llx + 3.4, sy - 6);
     ctx.closePath(); ctx.fill();
+    /* 木腿高光：一道竖亮线，圆柱木才有体积 */
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    rr(llx - 1.6, sy - 4, 1.2, 9, 0.6); ctx.fill();
+    /* 脚垫：金属小圆垫，落地才稳 */
+    ctx.fillStyle = 'rgba(43,46,78,.55)';
+    ctx.beginPath(); ctx.ellipse(llx, sy + 8, 3.2, 1.5, 0, 0, 6.283); ctx.fill();
   }
+  /* 横撑：两条腿之间一根木条，不然四条腿像插在空气里 */
+  ctx.save();
+  ctx.globalAlpha = 0.75;
+  ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x - w * 0.17, sy + 2); ctx.lineTo(x + w * 0.17, sy + 2);
+  ctx.stroke();
+  ctx.restore();
   /* 座位升级过就加一颗小星星，等级看得出来 */
   if (SHOP.f.seatLv >= 2){
     ctx.fillStyle = PAL.gold;
     ctx.beginPath(); ctx.arc(x + w * 0.26, sy - 16, 3.2, 0, 6.283); ctx.fill();
+  }
+  /* 满级：扶手球与坐垫镶金边，"花钱升过的椅子"该看得出来 */
+  if (SHOP.f.seatLv >= 3){
+    ctx.save();
+    ctx.strokeStyle = PAL.gold; ctx.lineWidth = 1.4;
+    ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x - w * 0.30, sy - 26);
+    ctx.quadraticCurveTo(x - w * 0.34, sy - 8, x - w * 0.20, sy - 4);
+    ctx.quadraticCurveTo(x, sy - 0.5, x + w * 0.20, sy - 4);
+    ctx.quadraticCurveTo(x + w * 0.34, sy - 8, x + w * 0.30, sy - 26);
+    ctx.stroke();
+    ctx.restore();
   }
 
   /* 旁边小台子：放着这一级要用的那个东西（视觉提示，不参与点击） */
