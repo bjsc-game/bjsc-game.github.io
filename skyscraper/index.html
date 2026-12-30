@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=15 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=16 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -845,7 +845,8 @@ function drawTower(){
 }
 
 function drawFloorRow(i, top, mx, bw){
-  var fh = GEO.rowH - 7;
+  /* 卡高留 11px 空隙：留 7 时上下两张虚线卡会连成一个大框，看着像画错 */
+  var fh = GEO.rowH - 11;
   var x = mx + 6 + 30, w = bw - 12 - 30;
   var y = top + 3;
   var f = SAVE.floors[i];
