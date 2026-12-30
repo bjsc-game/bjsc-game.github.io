@@ -37,7 +37,9 @@ def arr(e, dtype=np.float64):
 
 def clean(n):
     n = (n or '').split(':')[-1]
-    return n.replace('mixamorig_', '').replace('Bip01_', '').strip()
+    import re as _re
+    n = _re.sub(r'^mixamorig\d*_?', '', n)       # mixamorig_ / mixamorig5_ / mixamorig1_ ...
+    return n.replace('Bip01_', '').strip()
 
 
 def sources(e):

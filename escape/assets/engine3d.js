@@ -2067,7 +2067,7 @@ var ENG3D = (function(){
       var pm = mesh.n, gm = window.GLBMESH[RAWKEY.player];
       var mode = p.mode || (p.moving ? (p.run ? 'run' : 'walk') : 'idle');
       var ps = charPose(mode, t + (p.ph || 0), gm.bones, !!gm.arms);
-      mesh.model(gm, cx, 0.014, cz, ang, 0.52, 0, ps);
+      mesh.model(gm, cx, 0.014, cz, ang, 0.86, 0, ps);
       return { x: cx, y: 0.55, z: cz, meshFrom: pm, meshTo: mesh.n };
     }
     var w = p.moving ? Math.sin(t * 10.5) : 0;                 /* 摆腿相位 */
