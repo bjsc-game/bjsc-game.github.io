@@ -1223,12 +1223,12 @@ function drawObjSide(o){
     if (o.vis === 'bar'){
       drawRailBar(x, gy, ph, s, wid);
     } else if (spriteReady(IMG.hurdle)){
-      var hh = ph * 0.74 * s;
+      var hh = ph * 1.02 * s;
       var hw = hh * (IMG.hurdle.naturalWidth / IMG.hurdle.naturalHeight);
       drawSprite(IMG.hurdle, x, gy + 2, hw, hh);
     } else {
       // 栏杆兜底：要滑铲钻过去
-      var barY = gy - ph * 0.68 * s;
+      var barY = gy - ph * 0.80 * s;
       var halfW = wid * 0.72;
       ctx.fillStyle = '#F2C94C';
       ctx.fillRect(x - halfW, barY, halfW * 2, Math.max(7, 13 * s));
@@ -1303,7 +1303,7 @@ function drawCone(x, gy, ph, s, wid){
 /* 悬空横杆：高位滑铲钻过 */
 function drawRailBar(x, gy, ph, s, wid){
   var halfW = wid * 0.78;
-  var barY = gy - ph * 0.66;
+  var barY = gy - ph * 0.80;
   ctx.save();
   // 两短柱
   ctx.fillStyle = '#D9D2C2';
