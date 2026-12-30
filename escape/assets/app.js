@@ -576,6 +576,7 @@ function boot(){
   resize();
   buildWorld();
   init3D();
+  loadScareFace();
   resetGame();
   bindInput();
   bindDom();
@@ -1832,12 +1833,20 @@ function loop(ts){
   lastT = ts;
   if(G.state === 'play' || G.state === 'winning') update(dt);
   else if(G.state === 'exec') updateExec(dt);
+  if(SCARE.t >= 0){ SCARE.t += dt; if(SCARE.t > SCARE.len) SCARE.t = -1; }
+  if(SCARE.cool > 0) SCARE.cool = Math.max(0, SCARE.cool - dt);
   render();
   requestAnimationFrame(loop);
 }
 
 function update(dt){
   G.elapsed += dt;
+  /* 贴脸惊吓：追到 0.35 米以内先闪一张脸，40 秒内只来一次 */
+  if(AI.state === 'chase' && !G.hiding && SCARE.cool <= 0 && SCARE.t < 0 &&
+     Math.hypot(AI.x - P.x, AI.y - P.y) < 0.95 * TILE) startScare();
+  /* 闪脸这 0.36 秒里时间停住：她被自己的脸定住，你也动不了。
+     不然 26px 的抓人判定会先把这段动画切掉，只剩两帧。 */
+  if(SCARE.t >= 0 && SCARE.t < 0.36) return;
   for(var jk in G.jam){ if(G.jam[jk] > 0) G.jam[jk] = Math.max(0, G.jam[jk] - dt); }
   updatePlayer(dt);
   updateHunter(dt);
@@ -2152,14 +2161,30 @@ function updateTension(dt){
   }
 }
 
+
+/* 3D 起不来（老浏览器 / 关了硬件加速 / 显卡被拒）就退回 2D 俯视角。
+   以前是静默降级：所有 3D 美术（阴影、体积光、第三人称）全没了，玩家还以为是"就长这样"。
+   这里给一次性说明，localStorage 记账，同一个人同一种原因只提醒一次。 */
+function fallbackNote(reason){
+  try{
+    var key = 'esc2d_' + reason;
+    if(localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+  }catch(e){}
+  var txt = reason === 'fail'
+    ? '这台设备没跑起 WebGL，已切到俯视角 2D 模式。画面会比 3D 简单，玩法一样。'
+    : '当前是俯视角 2D 模式（地址里带了 r=2d）。去掉参数可回到 3D。';
+  setTimeout(function(){ try{ toast(txt, 6.5); }catch(e){} }, 600);
+}
+
 /* ================= 绘制 ================= */
 
 /* ================= 真 3D 渲染层 ================= */
 function init3D(){
   var q = (location.search + '').toLowerCase();
-  if(q.indexOf('r=2d') >= 0 || !glCanvas){ use3D = false; return; }
+  if(q.indexOf('r=2d') >= 0 || !glCanvas){ use3D = false; fallbackNote('r2d'); return; }
   use3D = ENG3D.init(glCanvas);
-  if(!use3D) return;
+  if(!use3D){ fallbackNote('fail'); return; }
   var doors = [], gate = null;
   for(var z = 0; z < H; z++){
     for(var x = 0; x < W; x++){
@@ -2229,7 +2254,8 @@ function updateCam3(dt){
     eye:[ex, eyeY, ez],
     /* 对准人物上半身：镜头再近也不会把人顶出画面下沿 */
     target:[cam3.x + ux * (dist > 1.6 ? 0.22 : 0), 0.56, cam3.z + uz * (dist > 1.6 ? 0.22 : 0)],
-    fov: G.hiding ? 0.95 : (1.06 + (AI.state === 'chase' ? 0.05 : 0))
+    /* 贴脸那一瞬间视野收到 40°，脸才显得"占满屏" */
+    fov: (SCARE.t >= 0 && SCARE.t < 0.30) ? 0.70 : (G.hiding ? 0.95 : (1.06 + (AI.state === 'chase' ? 0.05 : 0)))
   };
 }
 
@@ -2390,11 +2416,13 @@ function render(){
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, vw, vh);
     drawExec(ctx);
+    drawScare(ctx);
     return;
   }
   if(use3D){
     if(glCanvas && glCanvas.style.display === 'none') glCanvas.style.display = 'block';
     render3D();
+    drawScare(ctx);
     return;
   }
   /* 允许相机略微越界：地图边缘的房间（尤其校门）不会顶到屏幕最底、被触屏按钮挡住 */
@@ -2964,6 +2992,105 @@ function drawHunter(ctx){
     ctx.beginPath(); ctx.arc(AI.x, AI.y - 16, 58, 0, 6.3); ctx.fill();
     ctx.restore();
   }
+  drawScare(ctx);
+}
+
+/* ---------- 贴脸惊吓：全屏 2D billboard ----------
+   ｜  0→0.12s  推近（1.55→1.0）+ 视野收到 40°
+   ｜  0.12→0.30s 定格抖动 ±3px、scale 1.0→1.06、RGB 色差 2px、四倍暗角
+   ｜  0.30→0.36s 闪黑两帧
+   ｜  0.36→0.45s 抽回、留残影
+   素材是深底的鬼脸，用 screen 混合画上去，黑色的底自然就消失了，
+   不用抠图也不会看到一块"照片"。 */
+var SCARE = { t:-1, len:0.45, cool:0, img:null, red:null, cyan:null, tried:false };
+
+function loadScareFace(){
+  if(SCARE.tried) return;
+  SCARE.tried = true;
+  var im = new Image();
+  im.onload = function(){
+    SCARE.img = im;
+    /* 色差用的两张染色副本：一次做完，触发时不用现生成 */
+    function tint(col){
+      var c = document.createElement('canvas');
+      c.width = 1024; c.height = 1024;
+      var g = c.getContext('2d');
+      g.drawImage(im, 0, 0, 1024, 1024);
+      g.globalCompositeOperation = 'multiply';
+      g.fillStyle = col; g.fillRect(0, 0, 1024, 1024);
+      return c;
+    }
+    SCARE.red = tint('#ff4038');
+    SCARE.cyan = tint('#38e0ff');
+  };
+  im.src = 'art/scare_face.webp';
+}
+
+function startScare(){
+  if(SCARE.t >= 0) return;
+  SCARE.t = 0; SCARE.cool = 40;
+  SND.stinger(); SND.growl();
+}
+
+function drawScare(ctx){
+  var t = SCARE.t;
+  if(t < 0 || !SCARE.img) return;
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalCompositeOperation = 'screen';
+
+  var sc = 1, alpha = 1, sh = 0, ab = 0;
+  if(t < 0.12){                          /* 推近：脸从小往画面上撞 */
+    sc = 0.88 + 0.12 * (t / 0.12);
+  }else if(t < 0.30){                    /* 定格、抖动、胀、色差 */
+    var p2 = (t - 0.12) / 0.18;
+    sc = 1.0 + 0.06 * p2;
+    sh = 3; ab = 2;
+  }else if(t < 0.36){                    /* 闪黑两帧 */
+    ctx.restore();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, vw, vh);
+    return;
+  }else{                                 /* 抽回，留残影 */
+    var p3 = (t - 0.36) / 0.09;
+    sc = 1.06 - 0.22 * p3;
+    alpha = 1 - p3;
+    ab = 2 * (1 - p3);
+  }
+
+  /* 先把世界压黑：手机横屏是 2.16:1，一张方脸铺满是看不全的，
+     压黑之后脸在中间、四周是黑，才是"她挡住了所有光" */
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 0.90 * alpha;
+  ctx.fillStyle = '#050406';
+  ctx.fillRect(0, 0, vw, vh);
+
+  ctx.globalCompositeOperation = 'screen';
+  /* 脸按高度取基准（宽屏上略过一点，正好裁掉头顶和下巴，只剩眼睛和嘴） */
+  var S = Math.max(vw * 0.80, vh * 1.18) * sc;
+  var x = (vw - S) / 2 + (sh ? (Math.random() - 0.5) * 2 * sh : 0);
+  var y = (vh - S) / 2 + (sh ? (Math.random() - 0.5) * 2 * sh : 0);
+
+  if(ab > 0 && SCARE.red && SCARE.cyan){
+    ctx.globalAlpha = 0.55 * alpha;
+    ctx.drawImage(SCARE.red, x - ab, y, S, S);
+    ctx.drawImage(SCARE.cyan, x + ab, y, S, S);
+  }
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(SCARE.img, x, y, S, S);
+
+  /* 四倍暗角：只留中间那张脸 */
+  ctx.globalCompositeOperation = 'source-over';
+  var vg = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.16,
+                                    vw / 2, vh / 2, Math.max(vw, vh) * 0.62);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(0.55, 'rgba(0,0,0,0.45)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.95)');
+  ctx.globalAlpha = Math.min(1, alpha + 0.15);
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, vw, vh);
+  ctx.restore();
 }
 
 /* ---------- 处决：第一人称，她按住你，戒尺一下一下落下来 ---------- */
@@ -3502,7 +3629,7 @@ if(document.readyState === 'loading'){
 if(/[?&]dev/.test(location.search)){
   window.__esc = {
     G:G, P:P, AI:AI, QUIZ:QUIZ, PUZZLES:PUZZLES, HIDE:HIDE, SND:SND,
-    grid:solidGrid, eng:typeof ENG3D !== 'undefined' ? ENG3D : null, use3D:function(){ return use3D; }, cam3:cam3,
+    grid:solidGrid, eng:typeof ENG3D !== 'undefined' ? ENG3D : null, SCARE:SCARE, use3D:function(){ return use3D; }, cam3:cam3,
     tp:function(tx, ty){ P.x = (tx + 0.5) * TILE; P.y = (ty + 0.5) * TILE; },
     card:function(){ G.hasCard = true; G.doorOpen = true; updateHud(); },
     key:function(){ G.hasKey = true; updateHud(); },

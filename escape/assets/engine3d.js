@@ -306,6 +306,31 @@ var ENG3D = (function(){
 
     c.setTransform(1, 0, 0, 1, 0, 0);
     atlasCanvas = cv; atlasCtx = c;
+
+    /* 图集内自铺：一格 256px 铺 1 米墙 = 256px/米，凑近就是一坨马赛克。
+       把格里的纹理缩到 1/2 再铺 2×2（或 2×1），等效密度直接翻倍，
+       几何面数和贴图张数都不用加，法线图也是从铺完的图上重算的，跟着一起变细。 */
+    (function tileCells(){
+      function tileCell(i, nx, ny){
+        var o = cellOrigin(i), S = CELL * CELLPX;
+        var t = document.createElement('canvas'); t.width = S; t.height = S;
+        var tc = t.getContext('2d');
+        tc.drawImage(cv, o.x, o.y, S, S, 0, 0, S, S);
+        c.clearRect(o.x, o.y, S, S);
+        var sw = S / nx, sh = S / ny;
+        for(var ty = 0; ty < ny; ty++){
+          for(var tx = 0; tx < nx; tx++){
+            c.drawImage(t, 0, 0, S, S, o.x + tx * sw, o.y + ty * sh, sw, sh);
+          }
+        }
+      }
+      tileCell(CELLS.floor, 2, 2);      /* 地砖 0.5 米一块，缝也翻倍，近看有颗粒了 */
+      tileCell(CELLS.tile, 2, 2);       /* 卫生间小瓷砖 */
+      tileCell(CELLS.plaster, 2, 1);    /* 墙只横向铺：竖向水渍要保持连续 */
+      tileCell(CELLS.wainscot, 2, 1);
+      tileCell(CELLS.concrete, 2, 1);
+    })();
+
     buildNormalMap();
     return uploadAtlas();
   }
@@ -505,10 +530,11 @@ var ENG3D = (function(){
       var p2 = [cx + Math.cos(a1) * r1, y1, cz + Math.sin(a1) * r1, nx0, 0.1, nz0];
       var p3 = [cx + Math.cos(a0) * r1, y1, cz + Math.sin(a0) * r1, nx0, 0.1, nz0];
       var i0 = this.n;
-      this.vert(p0[0],p0[1],p0[2],p0[3],p0[4],p0[5], q.u0, q.v0, col[0],col[1],col[2], glow);
-      this.vert(p1[0],p1[1],p1[2],p1[3],p1[4],p1[5], q.u1, q.v0, col[0],col[1],col[2], glow);
-      this.vert(p2[0],p2[1],p2[2],p2[3],p2[4],p2[5], q.u1, q.v1, col[0],col[1],col[2], glow);
-      this.vert(p3[0],p3[1],p3[2],p3[3],p3[4],p3[5], q.u0, q.v1, col[0],col[1],col[2], glow);
+      var uk0 = q.u0 + (q.u1 - q.u0) * (k / seg), uk1 = q.u0 + (q.u1 - q.u0) * ((k + 1) / seg);
+      this.vert(p0[0],p0[1],p0[2],p0[3],p0[4],p0[5], uk0, q.v0, col[0],col[1],col[2], glow);
+      this.vert(p1[0],p1[1],p1[2],p1[3],p1[4],p1[5], uk1, q.v0, col[0],col[1],col[2], glow);
+      this.vert(p2[0],p2[1],p2[2],p2[3],p2[4],p2[5], uk1, q.v1, col[0],col[1],col[2], glow);
+      this.vert(p3[0],p3[1],p3[2],p3[3],p3[4],p3[5], uk0, q.v1, col[0],col[1],col[2], glow);
       this.i.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
     }
     return this;
@@ -528,10 +554,11 @@ var ENG3D = (function(){
       var a0 = k / seg * Math.PI * 2, a1 = (k + 1) / seg * Math.PI * 2;
       var c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
       var i0 = this.n;
-      this.vert(cx + c0 * r0, y0, cz + s0 * r0, c0 * h / L, ny, s0 * h / L, q.u0, q.v0, col[0],col[1],col[2], glow);
-      this.vert(cx + c1 * r0, y0, cz + s1 * r0, c1 * h / L, ny, s1 * h / L, q.u1, q.v0, col[0],col[1],col[2], glow);
-      this.vert(cx + c1 * r1, y1, cz + s1 * r1, c1 * h / L, ny, s1 * h / L, q.u1, q.v1, col[0],col[1],col[2], glow);
-      this.vert(cx + c0 * r1, y1, cz + s0 * r1, c0 * h / L, ny, s0 * h / L, q.u0, q.v1, col[0],col[1],col[2], glow);
+      var uk0 = q.u0 + (q.u1 - q.u0) * (k / seg), uk1 = q.u0 + (q.u1 - q.u0) * ((k + 1) / seg);
+      this.vert(cx + c0 * r0, y0, cz + s0 * r0, c0 * h / L, ny, s0 * h / L, uk0, q.v0, col[0],col[1],col[2], glow);
+      this.vert(cx + c1 * r0, y0, cz + s1 * r0, c1 * h / L, ny, s1 * h / L, uk1, q.v0, col[0],col[1],col[2], glow);
+      this.vert(cx + c1 * r1, y1, cz + s1 * r1, c1 * h / L, ny, s1 * h / L, uk1, q.v1, col[0],col[1],col[2], glow);
+      this.vert(cx + c0 * r1, y1, cz + s0 * r1, c0 * h / L, ny, s0 * h / L, uk0, q.v1, col[0],col[1],col[2], glow);
       this.i.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
     }
     if(!noCaps){
@@ -567,13 +594,16 @@ var ENG3D = (function(){
         var u0 = j / seg * Math.PI * 2, u1 = (j + 1) / seg * Math.PI * 2;
         var pts = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
         var i0 = this.n;
+        /* 经纬 UV：u 绕一圈连续、v 从顶到底连续，换成贴图只贴一次，不再是每段复制一整张 */
+        var uk0 = q.u0 + (q.u1 - q.u0) * (j / seg), uk1 = q.u0 + (q.u1 - q.u0) * ((j + 1) / seg);
+        var vk0 = q.v0 + (q.v1 - q.v0) * (i / rings), vk1 = q.v0 + (q.v1 - q.v0) * ((i + 1) / rings);
         for(var m = 0; m < 4; m++){
           var uu = pts[m][0], vv = pts[m][1];
           var nx = Math.cos(uu) * Math.sin(vv), ny = Math.cos(vv), nz = Math.sin(uu) * Math.sin(vv);
           this.vert(cx + nx * rx, cy + ny * ry, cz + nz * rz,
                     nx / rx, ny / ry, nz / rz,
-                    m === 0 || m === 3 ? q.u0 : q.u1,
-                    q.v0 + (q.v1 - q.v0) * ((m < 2 ? i : i + 1) / rings) * 0.35,
+                    m === 0 || m === 3 ? uk0 : uk1,
+                    m < 2 ? vk0 : vk1,
                     col[0], col[1], col[2], glow);
         }
         this.i.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
@@ -596,19 +626,22 @@ var ENG3D = (function(){
       var v1 = q.v0 + (q.v1 - q.v0) * ((p + 1) / (n - 1));
       for(var k = 0; k < seg; k++){
         var a0 = k / seg * Math.PI * 2, a1 = (k + 1) / seg * Math.PI * 2;
+        /* 柱面 UV：u 沿圆周连续走一格，不再每段都把整格贴图复制一遍（裙子 30 段 = 贴图绕 30 次的老问题） */
+        var uk0 = q.u0 + (q.u1 - q.u0) * (k / seg), uk1 = q.u0 + (q.u1 - q.u0) * ((k + 1) / seg);
         var c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
         var r00 = p0[1], r01 = p0[1], r10 = p1[1], r11 = p1[1];
         if(mod){
-          var t0p = (p + (k + 0.5) / seg * 0) / (n - 1), t1p = (p + 1) / (n - 1);
-          var am = (a0 + a1) * 0.5;
-          r00 = r01 = p0[1] * mod(am, p / (n - 1));
-          r10 = r11 = p1[1] * mod(am, t1p);
+          var t1p = (p + 1) / (n - 1), t0p = p / (n - 1);
+          /* 半径按"角度"取值而不是按"段"取值：相邻两段的接缝处取到同一个半径，
+             裙子褶子才不会裂出一条条黑缝（以前每段取中角，缝隙漏底色） */
+          r00 = p0[1] * mod(a0, t0p); r01 = p0[1] * mod(a1, t0p);
+          r10 = p1[1] * mod(a0, t1p); r11 = p1[1] * mod(a1, t1p);
         }
         var i0 = this.n;
-        this.vert(cx + c0 * r00, p0[0], cz + s0 * r00, c0 * dy / L, ny, s0 * dy / L, q.u0, v0, col[0],col[1],col[2], glow);
-        this.vert(cx + c1 * r01, p0[0], cz + s1 * r01, c1 * dy / L, ny, s1 * dy / L, q.u1, v0, col[0],col[1],col[2], glow);
-        this.vert(cx + c1 * r11, p1[0], cz + s1 * r11, c1 * dy / L, ny, s1 * dy / L, q.u1, v1, col[0],col[1],col[2], glow);
-        this.vert(cx + c0 * r10, p1[0], cz + s0 * r10, c0 * dy / L, ny, s0 * dy / L, q.u0, v1, col[0],col[1],col[2], glow);
+        this.vert(cx + c0 * r00, p0[0], cz + s0 * r00, c0 * dy / L, ny, s0 * dy / L, uk0, v0, col[0],col[1],col[2], glow);
+        this.vert(cx + c1 * r01, p0[0], cz + s1 * r01, c1 * dy / L, ny, s1 * dy / L, uk1, v0, col[0],col[1],col[2], glow);
+        this.vert(cx + c1 * r11, p1[0], cz + s1 * r11, c1 * dy / L, ny, s1 * dy / L, uk1, v1, col[0],col[1],col[2], glow);
+        this.vert(cx + c0 * r10, p1[0], cz + s0 * r10, c0 * dy / L, ny, s0 * dy / L, uk0, v1, col[0],col[1],col[2], glow);
         this.i.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
       }
     }
@@ -669,10 +702,11 @@ var ENG3D = (function(){
       var n0x = bx * ca0 + cxx * sa0, n0y = by * ca0 + cyy * sa0, n0z = bz * ca0 + czz * sa0;
       var n1x = bx * ca1 + cxx * sa1, n1y = by * ca1 + cyy * sa1, n1z = bz * ca1 + czz * sa1;
       var i0 = this.n;
-      this.vert(x0 + n0x * r0, y0 + n0y * r0, z0 + n0z * r0, (n0x - ax * sl) * ns, (n0y - ay * sl) * ns, (n0z - az * sl) * ns, q.u0, q.v0, col[0], col[1], col[2], glow);
-      this.vert(x0 + n1x * r0, y0 + n1y * r0, z0 + n1z * r0, (n1x - ax * sl) * ns, (n1y - ay * sl) * ns, (n1z - az * sl) * ns, q.u1, q.v0, col[0], col[1], col[2], glow);
-      this.vert(x1 + n1x * r1, y1 + n1y * r1, z1 + n1z * r1, (n1x - ax * sl) * ns, (n1y - ay * sl) * ns, (n1z - az * sl) * ns, q.u1, q.v1, col[0], col[1], col[2], glow);
-      this.vert(x1 + n0x * r1, y1 + n0y * r1, z1 + n0z * r1, (n0x - ax * sl) * ns, (n0y - ay * sl) * ns, (n0z - az * sl) * ns, q.u0, q.v1, col[0], col[1], col[2], glow);
+      var uk0 = q.u0 + (q.u1 - q.u0) * (k / seg), uk1 = q.u0 + (q.u1 - q.u0) * ((k + 1) / seg);
+      this.vert(x0 + n0x * r0, y0 + n0y * r0, z0 + n0z * r0, (n0x - ax * sl) * ns, (n0y - ay * sl) * ns, (n0z - az * sl) * ns, uk0, q.v0, col[0], col[1], col[2], glow);
+      this.vert(x0 + n1x * r0, y0 + n1y * r0, z0 + n1z * r0, (n1x - ax * sl) * ns, (n1y - ay * sl) * ns, (n1z - az * sl) * ns, uk1, q.v0, col[0], col[1], col[2], glow);
+      this.vert(x1 + n1x * r1, y1 + n1y * r1, z1 + n1z * r1, (n1x - ax * sl) * ns, (n1y - ay * sl) * ns, (n1z - az * sl) * ns, uk1, q.v1, col[0], col[1], col[2], glow);
+      this.vert(x1 + n0x * r1, y1 + n0y * r1, z1 + n0z * r1, (n0x - ax * sl) * ns, (n0y - ay * sl) * ns, (n0z - az * sl) * ns, uk0, q.v1, col[0], col[1], col[2], glow);
       this.i.push(i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2);
     }
     return this;
@@ -1625,7 +1659,8 @@ var ENG3D = (function(){
     function P(ox, oz){ return [cx + ox * ca - oz * sa, cz + ox * sa + oz * ca]; }
 
     var DRESS = [0.64, 0.20, 0.22], BODICE = [0.36, 0.13, 0.15], TRIM = [0.24, 0.09, 0.11];
-    var PALE = [0.74, 0.70, 0.71], HAIRC = [0.40, 0.40, 0.48];
+    /* 肤色压到灰白：原来 0.74 配手电 1.55 的强度，胳膊和脸全打到爆白，一点结构都看不见 */
+    var PALE = [0.56, 0.53, 0.55], HAIRC = [0.40, 0.40, 0.48];
     var y0 = 0.02 + float;
     var reach = g.chase ? 0.19 : 0.02;
     var sx = sway * 0.4;
@@ -1696,7 +1731,9 @@ var ENG3D = (function(){
     /* ---------- 头发：发罩 + 中分刘海 + 两侧发帘 + 脑后发团（都不挡脸） ---------- */
     if(!g.nohair){
       /* 后脑：大半球，罩住后脑和头顶 */
-      mesh.sphere(hx, hy + 0.018, hz - 0.030, 0.106, 0.114, 0.102, 18, 8, CELLS.noise, HAIRC, 0, 0.62);
+      mesh.sphere(hx, hy + 0.020, hz - 0.020, 0.110, 0.121, 0.106, 18, 8, CELLS.thair, HAIRC, 0, 0.58);
+      /* 头顶补一片，别在颅顶露出一块白（以前正面看就是秃了一角） */
+      mesh.sphere(hx, hy + 0.040, hz - 0.004, 0.094, 0.062, 0.098, 16, 6, CELLS.thair, HAIRC, 0, 0.55);
       /* 齐刘海：一圈贴着额头垂下来的发缕，遮到眉毛，剪得参差 */
       if(!g.nofringe) for(var fq = 0; fq < 15; fq++){
         var az = -1.12 + 2.24 * fq / 14;
@@ -1704,7 +1741,7 @@ var ENG3D = (function(){
         var FXa = Math.sin(az) * rr, FZa = Math.cos(az) * 0.100;
         var FXb = Math.sin(az) * 0.0975, FZb = Math.cos(az) * 0.104;
         mesh.seg(hx + FXa, hy + 0.092, hz + FZa, hx + FXb, hy + tip, hz + FZb,
-                 0.0095, 0.0030, 5, CELLS.noise, HAIRC, 0);
+                 0.0095, 0.0030, 5, CELLS.thair, HAIRC, 0);
       }
       /* 中分两缕：从额头两侧垂到颧骨，别盖住眼睛 */
       if(!g.nofringe) [-1, 1].forEach(function(sd){
@@ -1714,19 +1751,19 @@ var ENG3D = (function(){
       /* 两侧发帘：贴着耳朵外侧垂到肩，z 稍微往后，不糊脸 */
       if(!g.nocurtain) [-1, 1].forEach(function(sd){
         var C0 = P(sd * 0.098, -0.004), C1 = P(sd * 0.112, -0.020), C2 = P(sd * 0.118, -0.010);
-        mesh.seg(C0[0], hy + 0.030, C0[1], C1[0], hy - 0.090, C1[1], 0.030, 0.019, 7, CELLS.noise, HAIRC, 0);
-        mesh.seg(C1[0], hy - 0.086, C1[1], C2[0] + Math.sin(t * 1.6 + sd) * 0.008, y0 + 0.640, C2[1], 0.020, 0.010, 7, CELLS.noise, HAIRC, 0);
+        mesh.seg(C0[0], hy + 0.030, C0[1], C1[0], hy - 0.090, C1[1], 0.030, 0.019, 7, CELLS.thair, HAIRC, 0);
+        mesh.seg(C1[0], hy - 0.086, C1[1], C2[0] + Math.sin(t * 1.6 + sd) * 0.008, y0 + 0.640, C2[1], 0.020, 0.010, 7, CELLS.thair, HAIRC, 0);
       });
       /* 脑后发团 */
       var BK = P(0, -0.070);
       if(!g.nobun) mesh.lathe(BK[0], BK[1], [[y0 + 0.640, 0.036], [y0 + 0.760, 0.058], [y0 + 0.900, 0.072], [y0 + 0.980, 0.058], [y0 + 1.020, 0.026]],
-                 14, CELLS.noise, HAIRC, 0);
+                 14, CELLS.thair, HAIRC, 0);
       /* 几缕碎发，只从后颈往外散 */
       if(!g.nostrand) for(var hs = 0; hs < 5; hs++){
         var a3 = (hs / 5 - 0.5) * 1.7;
         var H0 = P(Math.sin(a3) * 0.076, -0.062 + Math.cos(a3) * 0.016);
         var H1 = P(Math.sin(a3) * 0.104, -0.082 + Math.cos(a3) * 0.024);
-        mesh.seg(H0[0], hy + 0.020, H0[1], H1[0], y0 + 0.660 + (hs % 3) * 0.05, H1[1], 0.009, 0.0035, 5, CELLS.noise, [0.36, 0.36, 0.44], 0);
+        mesh.seg(H0[0], hy + 0.020, H0[1], H1[0], y0 + 0.660 + (hs % 3) * 0.05, H1[1], 0.009, 0.0035, 5, CELLS.thair, [0.36, 0.36, 0.44], 0);
       }
     }
 
@@ -1738,11 +1775,12 @@ var ENG3D = (function(){
       mesh.box(RC[0] - 0.007, y0 + 0.270 + rc * 0.070, RC[1] - 0.003, 0.014, 0.005, 0.003, CELLS.noise, [0.12, 0.08, 0.06]);
     }
     var lh = P(-0.156, 0.020 + reach);
-    mesh.rotBox(lh[0], lh[1], ang, 0, HANDY - 0.012, 0.004, 0.185, 0.022, 0.250, CELLS.paper, [1, 1, 1], 0);
-    mesh.rotBox(lh[0], lh[1], ang, 0, HANDY + 0.012, 0.004, 0.180, 0.020, 0.245, CELLS.paper, [0.90, 0.88, 0.84], 0);
+    /* 卷子改成竖着抱在小臂前：原来是一块横着的白板飘在胯边，看着像悬空的抽屉 */
+    mesh.rotBox(lh[0], lh[1], ang, 0, HANDY + 0.070, 0.014, 0.150, 0.208, 0.013, CELLS.paper, [0.96, 0.96, 0.94], 0);
+    mesh.rotBox(lh[0], lh[1], ang, 0, HANDY + 0.066, 0.030, 0.138, 0.196, 0.010, CELLS.paper, [0.86, 0.86, 0.82], 0);
     /* 红笔压在卷子上 */
-    var PN = P(-0.118, 0.030 + reach);
-    mesh.seg(PN[0], HANDY + 0.024, PN[1], PN[0] + 0.105 * ca, HANDY + 0.024, PN[1] + 0.105 * sa, 0.005, 0.004, 5, CELLS.chalk, [1.7, 0.24, 0.26], 0.7);
+    var PN = P(-0.118, 0.046 + reach);
+    mesh.seg(PN[0], HANDY + 0.096, PN[1], PN[0] + 0.105 * ca, HANDY + 0.096, PN[1] + 0.105 * sa, 0.005, 0.004, 5, CELLS.chalk, [1.7, 0.24, 0.26], 0.7);
 
     return { x: cx, y: y0 + 0.96, z: cz };
   }
