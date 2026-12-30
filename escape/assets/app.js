@@ -339,7 +339,7 @@ var SND = {
         brL.connect(brLG); brLG.connect(brG.gain); brL.start();
         nodes.push(brN, brL);
 
-        this.pad = { bus: bus, subF: subF, formant: formant, brG: brG, nodes: nodes };
+        this.pad = { bus: bus, subF: subF, formant: formant, brG: brG, tinG: tinG, nodes: nodes };
         bus.gain.setTargetAtTime(0.095, t0, 3.0);
         brG.gain.setTargetAtTime(0.018, t0, 3.4);
       }catch(e){}
@@ -432,6 +432,9 @@ var SND = {
       if(this.pad){
         this.pad.formant.frequency.setTargetAtTime(470 + 560 * v, now, 0.7);
         this.pad.subF.frequency.setTargetAtTime(165 - 60 * v, now, 0.9);
+        /* 她越近，耳鸣越尖、呼吸越粗：这两层是"贴着后颈"的感觉来源 */
+        if(this.pad.tinG) this.pad.tinG.gain.setTargetAtTime(0.0035 + 0.011 * v, now, 0.8);
+        if(this.pad.brG)  this.pad.brG.gain.setTargetAtTime(0.018 + 0.072 * v, now, 0.7);
       }
     }catch(e){}
   },
@@ -467,6 +470,42 @@ var SND = {
   },
   step:function(run){
     this.noise(run ? 0.09 : 0.07, 'lowpass', run ? 1100 : 780, 0.8, run ? 0.10 : 0.055);
+  },
+  /* 她的脚：不是走路，是鞋底拖着地。方位走 StereoPanner，音量按距离平方衰减，
+     所以闭着眼也能听出她在左还是右、还有多远。 */
+  ghostStep:function(dist, pan, run){
+    if(!this.ready) return;
+    try{
+      var c = this.ctx, t = c.currentTime;
+      var near = Math.max(0, 1 - dist / 7.5);
+      var vol = (run ? 0.22 : 0.14) * (0.10 + 0.90 * near * near);
+      if(vol < 0.004) return;
+      var s = c.createBufferSource(); s.buffer = this.noiseBuf;
+      var f = c.createBiquadFilter(); f.type = 'lowpass';
+      f.frequency.setValueAtTime(run ? 640 : 420, t);
+      f.frequency.exponentialRampToValueAtTime(150, t + 0.30);
+      f.Q.value = 1.15;
+      var g = c.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + (run ? 0.26 : 0.44));
+      var pn = c.createStereoPanner ? c.createStereoPanner() : null;
+      s.connect(f); f.connect(g);
+      if(pn){ pn.pan.value = Math.max(-1, Math.min(1, pan || 0)); g.connect(pn); pn.connect(this.master); }
+      else g.connect(this.master);
+      s.start(t); s.stop(t + 0.55);
+      /* 拖地的低频摩擦：让它听着重，不是飘 */
+      var o = c.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(66, t); o.frequency.exponentialRampToValueAtTime(41, t + 0.3);
+      var og = c.createGain(); og.gain.setValueAtTime(0, t);
+      og.gain.linearRampToValueAtTime(vol * 0.5, t + 0.03);
+      og.gain.exponentialRampToValueAtTime(0.0008, t + 0.36);
+      o.connect(og); og.connect(this.master); o.start(t); o.stop(t + 0.42);
+    }catch(e){}
+  },
+  /* 手电快没电时的接触不良：一声极轻的电流轻响 */
+  zzt:function(v){
+    this.tone(2100 + Math.random() * 900, 0.025, 'square', 0.010 + 0.018 * (v || 0), 900);
   },
   thump:function(v){
     this.tone(44, 0.20, 'sine', 0.10 + 0.12 * v);
@@ -1951,6 +1990,10 @@ function updatePlayer(dt){
 
   if(P.light && P.bat > 0) P.bat = Math.max(0, P.bat - 1.05 * dt);
   if(P.bat <= 0 && P.light){ P.light = false; toast('手电灭了。', 1.8); }
+  if(P.light && P.bat < 20){
+    G.zztT = (G.zztT || 0) - dt;
+    if(G.zztT <= 0){ G.zztT = 0.9 + Math.random() * 2.6; SND.zzt(1 - P.bat / 20); }
+  }
 
   /* 记忆光：把走过的地方烤进探索图——暗，但不是纯黑。限频，否则几帧就全亮 */
   G.markT = (G.markT || 0) - dt;
@@ -2010,6 +2053,13 @@ function hasLOS(ax, ay, bx, by){
     if(solidGrid[ty * W + tx]) return false;
   }
   return true;
+}
+
+/* 目标在听者的左还是右：投影到镜头右向量，归一化到 [-1,1] */
+function ghostPan(ax, az){
+  var rxv = Math.cos(cam3.yaw), rzv = -Math.sin(cam3.yaw);
+  var dx = ax - P.x, dz = az - P.y, l = Math.hypot(dx, dz) || 1;
+  return Math.max(-1, Math.min(1, (dx * rxv + dz * rzv) / (l + 220) * 1.7));
 }
 
 function updateHunter(dt){
@@ -2091,12 +2141,19 @@ function updateHunter(dt){
 
   /* 沿路径走 */
   if(AI.path.length){
+    AI.stepAcc = (AI.stepAcc || 0);
     var node = AI.path[0];
     var tx2 = (node[0] + 0.5) * TILE, ty2 = (node[1] + 0.5) * TILE;
     var vx = tx2 - AI.x, vy = ty2 - AI.y, l = Math.hypot(vx, vy) || 1;
     var stepLen = Math.min(l, speed * dt);
     AI.x += vx / l * stepLen; AI.y += vy / l * stepLen;
     AI.face = Math.atan2(vy, vx);
+    /* 她每挪一段就出一声拖地的响，按左右声道分开：关灯闭眼也能听方位 */
+    AI.stepAcc += stepLen;
+    if(AI.stepAcc > (AI.state === 'chase' ? 24 : 32)){
+      AI.stepAcc = 0;
+      SND.ghostStep(Math.hypot(P.x - AI.x, P.y - AI.y) / TILE, ghostPan(AI.x, AI.y), AI.state === 'chase');
+    }
     if(l < 5){
       AI.path.shift();
       if(!AI.path.length){
@@ -2257,6 +2314,7 @@ function freeAlong(cx, cz, ux, uz, maxD){
 /* 第三人称：镜头在人物背后，方向会自动挑"背后最空"的那一面旋转过去；
    输入是屏幕相对的（按上就是往屏幕里走），所以镜头转了手感也不变。 */
 function updateCam3(dt){
+
   var px = P.x / TILE, pz = P.y / TILE;
   if(cam3.look === null){ cam3.x = px; cam3.z = pz; cam3.yawS = cam3.yaw; }
   var k = 1 - Math.pow(0.0016, dt);         /* 帧率无关的跟随插值 */
@@ -2301,13 +2359,13 @@ function buildLights(){
   var px = P.x / TILE, pz = P.y / TILE;
   /* 手电（或摸黑时的一点微光） */
   if(P.light && P.bat > 0.5 && !G.hiding){
-    var b = 0.55 + 0.45 * Math.min(1, P.bat / 40);
+    var b = 0.42 + 0.58 * Math.min(1, P.bat / 45);
     /* 灯泡的呼吸 + 电量见底时的接触不良式抖动 */
     var breathe = 0.94 + Math.sin(G.elapsed * 2.3) * 0.035 + Math.sin(G.elapsed * 11.7) * 0.02;
     var brown = P.bat < 22 ? (0.45 + Math.random() * 0.55) : 1;
     b *= breathe * brown;
     out.push({ x:px + Math.sin(-P.face) * 0.5, y:0.62, z:pz + Math.cos(-P.face) * 0.5,
-      r:1.55 * b, g:1.26 * b, b:0.94 * b, range:7.6 * (0.92 + b * 0.08) });
+      r:1.55 * b, g:1.26 * b, b:0.94 * b, range:4.9 + 3.1 * b });
   }else{
     out.push({ x:px, y:0.55, z:pz, r:0.16, g:0.20, b:0.28, range:1.7 });
   }
@@ -3140,6 +3198,8 @@ function startExec(){
   P.moving = false;
   SND.stinger();
   SND.growl();
+  /* 先贴脸：她那半张笑脸直接压上来，再落到戒尺那一段 */
+  SCARE.t = 0; SCARE.cool = 40;
   try{ showOverlay(null); }catch(e){}        /* 被抓的一瞬间，答题面板也要收掉 */
   try{ el.hud.hidden = true; }catch(e){}
   try{ el.touch.hidden = true; }catch(e){}
@@ -3182,7 +3242,11 @@ function drawExec(ctx){
   var shx = Math.sin(t * 93) * shk, shy = Math.cos(t * 77) * shk;
 
   ctx.save();
-  ctx.translate(shx, shy);
+  ctx.translate(w * 0.5, h * 0.5);
+  /* 贴着你的呼吸：画面跟着她的喘气一涨一缩 */
+  var br = 1 + Math.sin(t * 1.9) * 0.006 + Math.sin(t * 0.7) * 0.004;
+  ctx.scale(br, br);
+  ctx.translate(-w * 0.5 + shx, -h * 0.5 + shy);
 
   /* 教室，从地板上看过去 */
   var bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -3392,6 +3456,22 @@ function drawExec(ctx){
   }
   ctx.restore();
 
+  /* 最后 0.6 秒她的脸从正中胀满画面，然后一刀黑掉 */
+  if(SCARE.img && t > 4.9){
+    var zk = clamp((t - 4.9) / 0.7, 0, 1);
+    var S2 = Math.max(w, h) * (0.34 + 3.4 * zk * zk);
+    ctx.save();
+    /* 先把底下那间教室压进黑里，再用 screen 把脸叠上去：
+       这张图的底是纯黑，滤色之后黑边自动消失，额发边缘还留着锯齿的糙劲 */
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(2,3,4,' + (0.92 * zk) + ')';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'screen';
+    ctx.drawImage(SCARE.img, w * 0.5 - S2 / 2, h * 0.5 - S2 / 2, S2, S2);
+    ctx.restore();
+  }
+
   /* 结尾压暗，交给结算面板 */
   if(t > 5.4){
     ctx.fillStyle = 'rgba(0,0,0,' + clamp((t - 5.4) / 0.5, 0, 0.92) + ')';
@@ -3574,8 +3654,32 @@ function drawVignette(ctx){
   ctx.fillStyle = 'rgba(96,105,86,.04)';
   ctx.fillRect(0, 0, vw, vh);
   ctx.restore();
+  if(G.tension > 0.18){
+    var tg = Math.min(1, (G.tension - 0.18) / 0.62);
+    /* 视野被挤成一条缝：暗角内径收、外径收，四周先黑掉 */
+    var g2 = ctx.createRadialGradient(vw / 2, vh / 2,
+                 Math.min(vw, vh) * (0.30 - 0.17 * tg), vw / 2, vh / 2,
+                 Math.max(vw, vh) * (0.74 - 0.24 * tg));
+    g2.addColorStop(0, 'rgba(0,0,0,0)');
+    g2.addColorStop(1, 'rgba(0,0,0,' + (0.52 + 0.34 * tg) + ')');
+    ctx.fillStyle = g2; ctx.fillRect(0, 0, vw, vh);
+    /* 粗噪点：像老录像带被磁头刮过，越近越密 */
+    ctx.save();
+    ctx.globalAlpha = 0.05 + 0.15 * tg;
+    var lines = 24 + Math.floor(54 * tg);
+    for(var i2 = 0; i2 < lines; i2++){
+      var yy = Math.random() * vh;
+      ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)';
+      ctx.fillRect(0, yy, vw, 1 + Math.random() * 1.6);
+    }
+    ctx.restore();
+  }
   if(G.tension > 0.35){
-    ctx.fillStyle = 'rgba(120,24,16,' + (G.tension - 0.35) * 0.22 + ')';
+    ctx.fillStyle = 'rgba(120,24,16,' + (G.tension - 0.35) * 0.26 + ')';
+    ctx.fillRect(0, 0, vw, vh);
+    /* 心跳的搏动：红光跟着一下一下压上来 */
+    var beat = (Math.sin(G.elapsed * (5.4 + 4.2 * G.tension)) * 0.5 + 0.5);
+    ctx.fillStyle = 'rgba(96,10,6,' + (0.05 + 0.10 * G.tension) * beat + ')';
     ctx.fillRect(0, 0, vw, vh);
   }
 }
