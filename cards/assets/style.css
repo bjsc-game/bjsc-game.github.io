@@ -1145,3 +1145,71 @@ body::after{
 .fx-seam{z-index:99}
 .fx-dmg,.fx-hero-dmg{z-index:99}
 .fx-flash{z-index:94}
+
+/* ---------- v13 手感：出牌飞行 / 落地 / 抽牌滑入 / 回合横幅 / 瞄准线 / 按压反馈 ---------- */
+.minion.va-land{animation:vaLand .44s cubic-bezier(.2,.9,.3,1.18)}
+@keyframes vaLand{
+  0%{transform:scale(1.1) translateY(-9px)}
+  38%{transform:scale(.94) translateY(2px)}
+  64%{transform:scale(1.035) translateY(-2px)}
+  100%{transform:none}
+}
+.minion.va-draw{animation:vaDraw .36s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes vaDraw{
+  0%{opacity:0;transform:translate(58px,-32px) rotate(9deg) scale(.86)}
+  70%{opacity:1;transform:translate(-3px,3px) rotate(-1deg) scale(1.012)}
+  100%{opacity:1;transform:none}
+}
+.fx-dust{position:fixed;width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.9);
+  transform:translate(-50%,-50%) scale(.4);box-shadow:0 0 10px rgba(255,255,255,.45);
+  animation:fxDust .46s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes fxDust{
+  0%{opacity:.95;transform:translate(-50%,-50%) scale(.4)}
+  70%{opacity:.5}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(9,1.5)}
+}
+
+#turnBanner{position:fixed;left:50%;top:27%;z-index:118;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;opacity:0;transition:opacity .16s}
+#turnBanner.show{opacity:1;animation:tbIn .52s cubic-bezier(.2,.8,.3,1.04)}
+#turnBanner b{font-size:clamp(25px,5.2vw,42px);font-weight:900;letter-spacing:.16em;color:#fff;
+  padding:9px 26px 10px;border-radius:16px;background:linear-gradient(160deg,rgba(24,52,82,.88),rgba(15,35,57,.76));
+  box-shadow:0 16px 36px -18px rgba(8,24,44,.95),inset 0 0 0 1px rgba(150,200,245,.34),inset 0 1px 0 rgba(255,255,255,.16);
+  text-shadow:0 3px 20px rgba(8,24,44,.6),0 0 26px rgba(96,172,240,.5);backdrop-filter:blur(7px)}
+#turnBanner i{font-style:normal;font-size:12px;font-weight:800;letter-spacing:.08em;color:#dbeafe;padding:3px 12px 4px;border-radius:999px;background:rgba(12,30,50,.66);box-shadow:inset 0 0 0 1px rgba(150,200,245,.24);backdrop-filter:blur(4px);text-shadow:0 1px 6px rgba(8,24,44,.7)}
+#turnBanner.foe i{color:#ffd9d4;background:rgba(56,18,24,.62);box-shadow:inset 0 0 0 1px rgba(240,160,170,.22)}
+#turnBanner.foe b{background:linear-gradient(160deg,rgba(78,33,42,.92),rgba(46,19,25,.8));color:#ffd9d4;
+  box-shadow:0 16px 36px -18px rgba(40,10,16,.95),inset 0 0 0 1px rgba(240,160,170,.3);text-shadow:0 3px 20px rgba(40,8,12,.7)}
+@keyframes tbIn{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.86)}
+  55%{opacity:1;transform:translate(-50%,-50%) scale(1.035)}
+  100%{transform:translate(-50%,-50%) scale(1)}
+}
+
+#aim{position:fixed;inset:0;z-index:88;pointer-events:none;opacity:0;transition:opacity .12s}
+#aim.show{opacity:1}
+#aim path{fill:none;stroke:rgba(214,92,92,.82);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:8 8;
+  filter:drop-shadow(0 0 5px rgba(214,92,92,.45));animation:aimFlow .6s linear infinite}
+@keyframes aimFlow{to{stroke-dashoffset:-16}}
+
+.hand .minion:active{transform:translateY(3px) scale(.955)}
+.board .minion:active{transform:scale(.966)}
+.hand .minion.playable:hover{transform:translateY(-9px) scale(1.05)}
+
+.endturn.arm{letter-spacing:.02em;background:linear-gradient(180deg,#f0b34d,#d9902a 70%,#bd7c1c);
+  box-shadow:0 8px 20px -9px rgba(200,140,30,.95),inset 0 1px 0 rgba(255,242,206,.55);animation:armPulse 1.15s ease-in-out infinite}
+@keyframes armPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.13)}}
+
+#app.ai-turn .hand .minion{filter:saturate(.82) brightness(.97)}
+#app.ai-turn #mineBoard{opacity:.94}
+#btnSfx.off{color:#a8bccd;opacity:.68;text-decoration:line-through}
+
+@media (max-width:430px){
+  #turnBanner{top:26%}
+  #turnBanner b{font-size:22px;padding:7px 20px 8px;letter-spacing:.12em}
+  #turnBanner i{font-size:11px}
+}
+
+/* 横幅出现时收起重复的回合胶囊，避免同一句话出现两遍 */
+.turn-tip{transition:opacity .18s}
+body.tb-on .turn-tip{opacity:0}
