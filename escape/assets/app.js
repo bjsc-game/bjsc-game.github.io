@@ -568,7 +568,7 @@ function boot(){
   mainCtx = el.canvas.getContext('2d');
   glCanvas = $('gl');
   ['hud','touch','chipCard','chipKey','clock','barBat','barSta','chalkNum','hint','toast','flash',
-   'joy','joyKnob','bChalk','bLight','bAct','bRun','btnBack','btnHelp','btnStart','btnAgain',
+   'joy','joyKnob','bChalk','bLight','bAct','bRun','bCrouch','bCrawl','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
    'qOpts','qFeed','poolInfo','btnRules','btnMute','rotate'].forEach(function(k){ el[k] = $(k); });
@@ -1366,6 +1366,17 @@ function bindInput(){
     btn.addEventListener('touchcancel', function(){ on(false); btn.classList.remove('down'); });
   }
   hold(el.bRun, function(v){ input.run = v; });
+  /* 手机端也要能蹲能爬：蹲是切换，爬是按住，两个互斥 */
+  if(el.bCrouch) el.bCrouch.addEventListener('click', function(e){
+    e.preventDefault(); input.crouch = !input.crouch; if(input.crouch) input.crawl = false;
+    el.bCrouch.classList.toggle('on', input.crouch);
+    if(el.bCrawl) el.bCrawl.classList.remove('on');
+  });
+  if(el.bCrawl) el.bCrawl.addEventListener('click', function(e){
+    e.preventDefault(); input.crawl = !input.crawl; if(input.crawl) input.crouch = false;
+    el.bCrawl.classList.toggle('on', input.crawl);
+    if(el.bCrouch) el.bCrouch.classList.remove('on');
+  });
   el.bLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
   el.bAct.addEventListener('click', function(e){ e.preventDefault(); interact(); });
   el.bChalk.addEventListener('click', function(e){ e.preventDefault(); throwChalk(); });
