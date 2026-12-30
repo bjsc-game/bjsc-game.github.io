@@ -214,6 +214,30 @@ body{
 .hcard.locked .hface{filter:grayscale(.35)}
 .hcard .cost{color:#B87A00}
 
+/* ===================== 道具铺（背包 / 商店 / 装配） ===================== */
+.shopPanel{max-width:620px;width:100%;max-height:86vh;display:flex;flex-direction:column}
+#shopSheet{z-index:20}
+.shopHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.shopHead h2{font-size:20px}
+.shopHeadRight{display:flex;align-items:center;gap:10px}
+.shopHint{font-size:12px;color:var(--ink2);margin:8px 2px 0;line-height:1.5}
+.shopHint b{color:#2C6E8E}
+.shopGrid{display:flex;flex-direction:column;gap:10px;overflow:auto;margin-top:12px;padding:2px 2px 8px}
+.prow{display:flex;align-items:center;gap:11px;background:#FBF6EA;border:2px solid #E7E0D0;border-radius:16px;padding:10px 11px;transition:.12s}
+.prow.equipped{border-color:#6FCB4E;box-shadow:0 0 0 2px #6FCB4E}
+.prow .picon{flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}
+.prow .pinfo{flex:1;min-width:0}
+.prow .pname{font-size:14px;font-weight:900;color:#23404F}
+.prow .pname .pcnt{font-size:11px;color:#6C7C88;font-weight:800;margin-left:5px}
+.prow .pdesc{font-size:11px;color:var(--ink2);line-height:1.45;margin-top:2px}
+.prow .pacts{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+.pbtn{border:0;border-radius:10px;padding:7px 12px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap}
+.pbtn.main{background:linear-gradient(180deg,#6FCB4E,#4C9F36);color:#fff;box-shadow:0 2px 0 #3B7E29}
+.pbtn.ghost{background:#EFE7D5;color:#6C7C88}
+.pbtn.buy{background:linear-gradient(180deg,#FFD24A,#F0B52A);color:#6B4300;box-shadow:0 2px 0 #D99A1E}
+.pbtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.herobar{flex-wrap:wrap}
+
 /* ===================== 答题 ===================== */
 #quiz{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;padding:14px;
   background:rgba(18,44,60,.42);backdrop-filter:blur(3px)}
@@ -344,6 +368,7 @@ body{
       <div class="htitle">🎁 道具奖励</div>
       <div class="hitem"><span class="ic">🪙</span><div><b>金币 · 星星 · 磁铁 · 爱心</b><p>金币攒分、星星加分；磁铁吸附附近金币；爱心 +1 生命</p></div></div>
       <div class="hitem"><span class="ic">👊</span><div><b>巨人 · 火箭 · 双倍金币 · 复活</b><p>巨人撞碎障碍；火箭腾空飞行无敌；双倍金币期金币 ×2；复活心用完时自动救场再战</p></div></div>
+      <div class="hitem"><span class="ic">🎒</span><div><b>道具铺 · 背包装配</b><p>金币可在「道具铺」购入道具存入背包；点「带上」最多装配 3 件随身道具，开局自动生效并各消耗一件</p></div></div>
     </div>
     <div class="hgroup">
       <div class="htitle">⚡ 能量槽 · 超级奖励关</div>
@@ -383,6 +408,7 @@ body{
 
   <div class="herobar">
     <button class="heroEntry" id="heroBtn">🐣 选择英雄<span class="activeName" id="activeName"></span></button>
+    <button class="heroEntry" id="shopBtn">🎒 道具铺<span class="activeName" id="shopName">背包 · 装配随身道具</span></button>
     <span class="wallet">🪙 <b id="walletVal">0</b></span>
   </div>
 
@@ -403,6 +429,21 @@ body{
     </div>
     <div class="sub" id="heroSub">点选出战；未解锁英雄可用金币解锁</div>
     <div class="heroGrid" id="heroGrid"></div>
+  </div>
+</div>
+
+<!-- ===================== 道具铺（背包 / 商店 / 装配） ===================== -->
+<div class="sheet" id="shopSheet">
+  <div class="panel shopPanel">
+    <div class="shopHead">
+      <h2>🎒 道具铺</h2>
+      <div class="shopHeadRight">
+        <span class="wallet">🪙 <b id="walletVal3">0</b></span>
+        <button class="btn ghost hClose" id="shopClose">返回</button>
+      </div>
+    </div>
+    <div class="shopHint">用金币在下方购买存入背包；<b>点「带上」装配随身道具，开局自动生效</b>，最多同时带 <b>3 件</b>；携带道具开局即消耗一件。</div>
+    <div class="shopGrid" id="shopGrid"></div>
   </div>
 </div>
 
@@ -698,8 +739,11 @@ var HEROES = [
   {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒；机关滑翔翼，空中按住跳跃键可缓降', cost:1000, mult:1.25, coin:3, magnet:6, glide:true}
 ];
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
-var HERO_STATE = { wallet: 0, unlocked: ['detective'], active: 'detective' };
+var HERO_STATE = { wallet: 0, unlocked: ['detective'], active: 'detective', bag: {}, loadout: [] };
 try{ var _hs = JSON.parse(localStorage.getItem('xuepao_hero_v1') || 'null'); if (_hs && _hs.unlocked && _hs.unlocked.length) HERO_STATE = _hs; }catch(e){}
+// 兼容旧存档：补背包 / 随身装配
+HERO_STATE.bag = HERO_STATE.bag || {};
+HERO_STATE.loadout = HERO_STATE.loadout || [];
 // 初始英雄侦探默认免费出战；其余英雄均需钱包金币解锁
 ['detective'].forEach(function(id){ if (HERO_STATE.unlocked.indexOf(id) < 0) HERO_STATE.unlocked.push(id); });
 // 兼容旧存档：若出战位指向已下架的英雄，回退到侦探
@@ -708,6 +752,95 @@ function saveHero(){ try{ localStorage.setItem('xuepao_hero_v1', JSON.stringify(
 function heroById(id){ for (var i = 0; i < HEROES.length; i++) if (HEROES[i].id === id) return HEROES[i]; return HEROES[0]; }
 function activeHero(){ return heroById(HERO_STATE.active); }
 function isUnlocked(id){ return HERO_STATE.unlocked.indexOf(id) >= 0; }
+
+/* ===================== 道具目录 / 背包 / 商城 / 装配 ===================== */
+var MAX_LOADOUT = 3;
+var PROPS = [
+  {id:'star',    icon:'⭐', name:'星星',     desc:'开局立即 +5 分',              price:60},
+  {id:'heart',   icon:'❤️', name:'爱心',     desc:'开局生命 +1（上限 3 颗）',   price:120},
+  {id:'shield',  icon:'🛡️', name:'护盾',     desc:'开局带一层护盾，挡一次撞击', price:150},
+  {id:'magnet',  icon:'🧲', name:'磁铁',     desc:'开局 6 秒吸附附近金币',      price:180},
+  {id:'double',  icon:'✖️2', name:'双倍金币', desc:'开局 10 秒金币收益 ×2',      price:200},
+  {id:'giant',   icon:'👊', name:'巨人化',   desc:'开局 8 秒撞碎障碍',           price:220},
+  {id:'rocket',  icon:'🚀', name:'火箭',     desc:'开局 5 秒腾空无敌飞行',      price:260},
+  {id:'revive',  icon:'💚', name:'复活',     desc:'生命耗尽时自动救场一次',      price:300}
+];
+function propById(id){ for (var i = 0; i < PROPS.length; i++) if (PROPS[i].id === id) return PROPS[i]; return null; }
+function bagCount(id){ return HERO_STATE.bag[id] || 0; }
+function isEquipped(id){ return HERO_STATE.loadout.indexOf(id) >= 0; }
+// 规整装配列表：剔除非法/无库存项、去重、截断到上限
+function normalizeLoadout(){
+  var out = [];
+  (HERO_STATE.loadout || []).forEach(function(id){
+    if (propById(id) && out.indexOf(id) < 0 && out.length < MAX_LOADOUT) out.push(id);
+  });
+  HERO_STATE.loadout = out;
+}
+normalizeLoadout();
+
+// 开局装配：把随身道具带入本局并各消耗一件库存
+function applyCarriedProps(){
+  normalizeLoadout();
+  var kept = [];
+  HERO_STATE.loadout.slice().forEach(function(id){
+    var p = propById(id); if (!p) return;
+    if (bagCount(id) <= 0) return;   // 无库存则不带，自动清出装配栏
+    HERO_STATE.bag[id]--;
+    if (id === 'magnet') S.magnet = Math.max(S.magnet, 6);
+    else if (id === 'shield') S.shield = 1;
+    else if (id === 'heart') S.hearts = Math.min(3, S.hearts + 1);
+    else if (id === 'star') S.coins += 5;
+    else if (id === 'giant') S.giant = 8;
+    else if (id === 'rocket') S.rocket = 5;
+    else if (id === 'double') S.double = 10;
+    else if (id === 'revive') S.revive = Math.max(S.revive, 1);
+    kept.push(id);
+  });
+  HERO_STATE.loadout = kept;
+  saveHero();
+}
+
+function renderShop(){
+  var grid = $('shopGrid'); if (!grid) return;
+  grid.innerHTML = '';
+  if ($('walletVal3')) $('walletVal3').textContent = HERO_STATE.wallet;
+  PROPS.forEach(function(p){
+    var cnt = bagCount(p.id), eq = isEquipped(p.id);
+    var row = document.createElement('div');
+    row.className = 'prow' + (eq ? ' equipped' : '');
+    var afford = HERO_STATE.wallet >= p.price;
+    row.innerHTML =
+      '<div class="picon">' + p.icon + '</div>' +
+      '<div class="pinfo"><div class="pname">' + p.name + '<span class="pcnt">持有 ×' + cnt + '</span></div>' +
+      '<div class="pdesc">' + p.desc + '</div></div>' +
+      '<div class="pacts">' +
+        '<button class="pbtn ' + (eq ? 'ghost' : 'main') + '">' + (eq ? '取下' : '带上') + '</button>' +
+        '<button class="pbtn buy" ' + (afford ? '' : 'disabled') + '>🪙 ' + p.price + '</button>' +
+      '</div>';
+    var btns = row.querySelectorAll('.pbtn');
+    var eqBtn = btns[0], buyBtn = btns[1];
+    buyBtn.addEventListener('click', function(){
+      if (HERO_STATE.wallet < p.price){ toast('金币不足，再去跑几局吧', '#FF7A9A'); return; }
+      HERO_STATE.wallet -= p.price;
+      HERO_STATE.bag[p.id] = bagCount(p.id) + 1;
+      saveHero(); paintWallet(); renderShop();
+      toast('购入 ' + p.name + ' ×1', '#6FCB4E');
+    });
+    eqBtn.addEventListener('click', function(){
+      if (eq){
+        HERO_STATE.loadout.splice(HERO_STATE.loadout.indexOf(p.id), 1);
+      } else {
+        if (cnt <= 0){ toast('背包里没有 ' + p.name + '，先买一件吧', '#FF7A9A'); return; }
+        if (HERO_STATE.loadout.length >= MAX_LOADOUT){ toast('随身最多带 ' + MAX_LOADOUT + ' 件，先取下一件', '#FF7A9A'); return; }
+        HERO_STATE.loadout.push(p.id);
+      }
+      saveHero(); renderShop();
+    });
+    grid.appendChild(row);
+  });
+}
+$('shopBtn').addEventListener('click', function(){ renderShop(); $('shopSheet').classList.add('on'); });
+$('shopClose').addEventListener('click', function(){ $('shopSheet').classList.remove('on'); });
 
 // 计分：(奔跑距离 + 金币价值) × 出战英雄稀有度倍率
 /* 金币分层：1 铜 / 2 银 / 3 金 / 4 星币（高分），价值计入金币数与充能 */
@@ -726,6 +859,7 @@ function score(){
 function paintWallet(){
   if ($('walletVal')) $('walletVal').textContent = HERO_STATE.wallet;
   if ($('walletVal2')) $('walletVal2').textContent = HERO_STATE.wallet;
+  if ($('walletVal3')) $('walletVal3').textContent = HERO_STATE.wallet;
   var h = activeHero();
   if ($('activeName')) $('activeName').textContent = h.name + ' · ' + RARITY_META[h.rarity].label;
 }
@@ -798,6 +932,7 @@ function startGame(mode){
   S.dash = 0; S.hurt = 0; S.inv = 0;
   S.magnet = activeHero().magnet; S.shield = 0;
   S.giant = 0; S.rocket = 0; S.double = 0; S.revive = activeHero().revive ? 1 : 0;
+  applyCarriedProps();
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = [];
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
@@ -810,6 +945,8 @@ function startGame(mode){
   $('over').classList.remove('on');
   $('pause').classList.remove('on');
   $('quiz').classList.remove('on');
+  $('shopSheet').classList.remove('on');
+  $('heroSheet').classList.remove('on');
   $('hud').classList.add('on');
   updateHud();
   resumeLoop();
