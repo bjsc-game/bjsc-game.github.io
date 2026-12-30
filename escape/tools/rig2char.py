@@ -52,6 +52,29 @@ def bone_of(name):
         return 5 if ln.endswith('_l') else 8
     if ln.startswith('lowerarm'):
         return 6 if ln.endswith('_l') else 9
+    # Mixamo 命名（mixamorig:LeftArm / LeftForeArm / LeftUpLeg …）：冒号已在上面切掉
+    if ln.startswith('lefthand') or ln.startswith('righthand'):
+        return 7 if ln.startswith('lefthand') else 10
+    if ln.startswith('leftarm') or ln.startswith('rightarm'):
+        return 5 if ln.startswith('left') else 8
+    if ln.startswith('leftforearm') or ln.startswith('rightforearm'):
+        return 6 if ln.startswith('left') else 9
+    if ln.startswith('leftshoulder') or ln.startswith('rightshoulder'):
+        return 5 if ln.startswith('left') else 8
+    if ln.startswith('leftupleg') or ln.startswith('rightupleg'):
+        return 11 if ln.startswith('left') else 14
+    if ln.startswith('leftleg') or ln.startswith('rightleg'):
+        return 12 if ln.startswith('left') else 15
+    if ln.startswith('leftfoot') or ln.startswith('rightfoot'):
+        return 13 if ln.startswith('left') else 16
+    if ln.startswith('lefttoe') or ln.startswith('righttoe'):
+        return 13 if ln.startswith('left') else 16
+    if ln == 'hips':
+        return 0
+    if ln.startswith('spine1') or ln.startswith('spine2') or ln.startswith('spine3'):
+        return 2
+    if ln.startswith('spine'):
+        return 1
     if ln.startswith('hand'):
         return 7 if ln.endswith('_l') else 10
     if ln.startswith('thigh'):
@@ -428,17 +451,31 @@ def main():
     # 引擎侧只吃顶点色，所以这里把贴图按 UV 逐顶点采样烘进 C，不做运行时贴图。
     texname = ''
     imgs = js.get('images') or []
-    if imgs and 'bufferViews' in js and imgs[0].get('bufferView') is not None:
+    pick = 0
+    # 材质里 baseColorTexture 指向哪张图就用哪张：Michelle 那种包里前几张是法线/粗糙，
+    # 一律取 images[0] 会贴上错的图，人就成了全白。
+    try:
+        mi = js['meshes'][0]['primitives'][0].get('material', 0)
+        ti = js['materials'][mi]['pbrMetallicRoughness']['baseColorTexture']['index']
+        pick = js['textures'][ti].get('source', 0)
+    except Exception:
+        pick = 0
+    if imgs and pick < len(imgs) and imgs[pick].get('bufferView') is not None:
         import io, numpy as _np
         from PIL import Image as _Im
-        bv = js['bufferViews'][imgs[0]['bufferView']]
+        bv = js['bufferViews'][imgs[pick]['bufferView']]
         off = bv.get('byteOffset', 0)
         blob = _bin2[off:off + bv["byteLength"]]
         img = _Im.open(io.BytesIO(blob)).convert('RGB')
         tw, th = img.size
         a_img = _np.asarray(img, _np.float32) / 255.0
         u = _np.clip(UV[:, 0], 0, 0.9999); v = _np.clip(UV[:, 1], 0, 0.9999)
-        ix = (u * tw).astype(int); iy = ((1.0 - v) * th).astype(int)
+        # V 方向：glTF 的 UV 原点在左上，我们贴图的像素行从 0 开始也是上，
+        # 但不同导出器差一次翻转。Mixamo/VRM 这类是 1-v，UE 派生的通常是 v。
+        flip = os.environ.get('TEXFLIP', '0') == '1'
+        ix = (u * tw).astype(int)
+        iy = ((1.0 - v) * th).astype(int) if flip else (v * th).astype(int)
+        iy = _np.clip(iy, 0, th - 1); ix = _np.clip(ix, 0, tw - 1)
         C = a_img[iy, ix]
         print('   贴图烘进顶点色:', tw, 'x', th)
     size = emit(a.out, P, Nn, C, F, a.mode, 'rigged %s' % os.path.basename(a.glb),
