@@ -2367,36 +2367,36 @@ function drawObjSide(o){
       var dw = dh * (IMG.dog.naturalWidth / IMG.dog.naturalHeight);
       drawSprite(IMG.dog, x, gy + 2, dw, dh);
     } else if (v === 'turtle'){
-      drawTurtle(x, gy, ph, s, wid);
+      if (!drawHeroSprite('turtle', x, gy + 2, ph * 0.52 * s)) drawTurtle(x, gy, ph, s, wid);
     } else if (v === 'snail'){
-      drawSnail(x, gy, ph, s, wid);
+      if (!drawHeroSprite('snail', x, gy + 2, ph * 0.34 * s)) drawSnail(x, gy, ph, s, wid);
     } else if (v === 'book'){
-      drawBook(x, gy, ph, s, wid);
+      if (!drawHeroSprite('book', x, gy + 2, ph * 0.36 * s)) drawBook(x, gy, ph, s, wid);
     } else if (v === 'crate'){
-      drawCrate(x, gy, ph, s, wid);
+      if (!drawHeroSprite('crate', x, gy + 2, ph * 0.42 * s)) drawCrate(x, gy, ph, s, wid);
     } else if (v === 'banana'){
-      drawBanana(x, gy, ph, s, wid);
+      if (!drawHeroSprite('banana', x, gy + 2, ph * 0.30 * s)) drawBanana(x, gy, ph, s, wid);
     } else if (v === 'roadblock'){
-      drawRoadblock(x, gy, ph, s, wid);
+      if (!drawHeroSprite('roadblock', x, gy + 2, ph * 0.36 * s)) drawRoadblock(x, gy, ph, s, wid);
     } else if (v === 'stool'){
-      drawStool(x, gy, ph, s, wid);
+      if (!drawHeroSprite('stool', x, gy + 2, ph * 0.36 * s)) drawStool(x, gy, ph, s, wid);
     } else if (v === 'ball'){
-      drawBall(x, gy, ph, s, wid);
+      if (!drawHeroSprite('ball', x, gy + 2, ph * 0.44 * s)) drawBall(x, gy, ph, s, wid);
     } else if (v === 'can'){
-      drawCan(x, gy, ph, s, wid);
+      if (!drawHeroSprite('can', x, gy + 2, ph * 0.34 * s)) drawCan(x, gy, ph, s, wid);
     } else {
       drawBook(x, gy, ph, s, wid);
     }
   } else {
     var hv = o.vis;
     if (hv === 'sign'){
-      drawSign(x, gy, ph, s, wid);
+      if (!drawHeroSprite('sign', x, gy + 2, ph * 0.86 * s)) drawSign(x, gy, ph, s, wid);
     } else if (hv === 'rail'){
-      drawRail(x, gy, ph, s, wid);
+      if (!drawHeroSprite('rail', x, gy + 2, ph * 0.86 * s)) drawRail(x, gy, ph, s, wid);
     } else if (hv === 'table'){
-      drawTable(x, gy, ph, s, wid);
+      if (!drawHeroSprite('table', x, gy + 2, ph * 0.62 * s)) drawTable(x, gy, ph, s, wid);
     } else {
-      drawBanner(x, gy, ph, s, wid);
+      if (!drawHeroSprite('banner', x, gy + 2, ph * 0.80 * s)) drawBanner(x, gy, ph, s, wid);
     }
   }
 }
@@ -3638,6 +3638,21 @@ loadAsset('run3', 'art/player_run_3.webp');
 loadAsset('jump0', 'art/player_jump_0.webp');
 loadAsset('jump1', 'art/player_jump_1.webp');
 loadAsset('slide0', 'art/player_slide_0.webp');
+// 障碍精灵：低位
+loadAsset('turtle', 'art/turtle.webp');
+loadAsset('snail', 'art/snail.webp');
+loadAsset('book', 'art/book.webp');
+loadAsset('crate', 'art/crate.webp');
+loadAsset('banana', 'art/banana.webp');
+loadAsset('roadblock', 'art/roadblock.webp');
+loadAsset('stool', 'art/stool.webp');
+loadAsset('ball', 'art/ball.webp');
+loadAsset('can', 'art/can.webp');
+// 障碍精灵：高位
+loadAsset('sign', 'art/sign.webp');
+loadAsset('rail', 'art/rail.webp');
+loadAsset('table', 'art/table.webp');
+loadAsset('banner', 'art/banner.webp');
 
 function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 /* 以底部对齐绘制精灵；dw/dh 为显示宽高；返回是否成功 */
@@ -3645,6 +3660,13 @@ function drawSprite(im, cx, baseY, dw, dh){
   if (!spriteReady(im)) return false;
   ctx.drawImage(im, cx - dw / 2, baseY - dh, dw, dh);
   return true;
+}
+/* 按显示高度绘制精灵；未就绪返回 false，便于兜底代码绘制 */
+function drawHeroSprite(name, cx, baseY, hgt){
+  var im = IMG[name];
+  if (!spriteReady(im)) return false;
+  var dw = hgt * (im.naturalWidth / im.naturalHeight);
+  return drawSprite(im, cx, baseY, dw, hgt);
 }
 
 // 确定性伪随机（网格颗粒不随帧闪烁）
