@@ -1774,7 +1774,7 @@ var ENG3D = (function(){
     if(RAWON && window.GLBMESH[RAWKEY.player]){
       var pb = p.moving ? Math.abs(Math.sin(t * 10.5)) * 0.010 : Math.sin(t * 2.0) * 0.004;
       var pm = mesh.n;
-      mesh.model(window.GLBMESH[RAWKEY.player], cx, pb, cz, ang, 0.70, 0);
+      mesh.model(window.GLBMESH[RAWKEY.player], cx, pb, cz, ang, 0.52, 0);
       return { x: cx, y: 0.55, z: cz, meshFrom: pm, meshTo: mesh.n };
     }
     var w = p.moving ? Math.sin(t * 10.5) : 0;                 /* 摆腿相位 */
@@ -1929,7 +1929,7 @@ var ENG3D = (function(){
     var cx = g.x, cz = g.z, ang = g.ang, ca = Math.cos(ang), sa = Math.sin(ang);
     shadowQuad(mesh, cx, cz, 0.34);
     if(RAWON && window.GLBMESH[RAWKEY.ghost]){
-      mesh.model(window.GLBMESH[RAWKEY.ghost], cx, 0.01 + Math.sin(t * 1.7) * 0.012, cz, ang, 0.58, 0.05);
+      mesh.model(window.GLBMESH[RAWKEY.ghost], cx, 0.01 + Math.sin(t * 1.7) * 0.012, cz, ang, 0.78, 0.05);
       return;
     }
     var float = Math.sin(t * 1.7) * 0.014;

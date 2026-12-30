@@ -209,6 +209,8 @@ PALETTE = {
     'skin_k': (0.72, 0.58, 0.50),
     'wood':   (0.30, 0.13, 0.07),
     'navy':   (0.075, 0.085, 0.130),
+    'white':  (0.74, 0.74, 0.73),
+    'grey':   (0.26, 0.26, 0.28),
 }
 
 
@@ -337,8 +339,64 @@ def _box(cx, cy, cz, sx, sy, sz, rot=0.0, pivot=None):
     return np.array(vs, np.float32), [tuple(f) for f in F]
 
 
+def _blob(cx, cy, cz, sx, sy, sz, nu=12, nv=8, tilt=0.0):
+    """椭球小片（眼睛/嘴），比顶点着色干净，边缘不糊。"""
+    vs, fs = [], []
+    ca, sa = math.cos(tilt), math.sin(tilt)
+    vs.append((cx, cy, cz + sz))
+    for j in range(1, nv):
+        th = math.pi * j / nv
+        for i in range(nu):
+            ph = 2 * math.pi * i / nu
+            x = math.sin(th) * math.cos(ph) * sx
+            y = math.sin(th) * math.sin(ph) * sy
+            z = math.cos(th) * sz
+            xr = x * ca - y * sa
+            yr = x * sa + y * ca
+            vs.append((cx + xr, cy + yr, cz + z))
+    vs.append((cx, cy, cz - sz))
+    top = 0; bot = len(vs) - 1
+    for i in range(nu):
+        fs.append((top, 1 + i, 1 + (i + 1) % nu))
+    for j in range(nv - 2):
+        base = 1 + j * nu; nb = 1 + (j + 1) * nu
+        for i in range(nu):
+            a = base + i; b = base + (i + 1) % nu
+            c = nb + i; d = nb + (i + 1) % nu
+            fs.append((a, c, d)); fs.append((a, d, b))
+    base = 1 + (nv - 2) * nu
+    for i in range(nu):
+        fs.append((bot, base + (i + 1) % nu, base + i))
+    return np.array(vs, np.float32), fs
+
+
+def add_kidface(P):
+    """按颅骨比例给小孩贴五官：眼在 0.50 头高处，用椭球几何，避免顶点色糊成片。"""
+    top = float(P[:, 1].max())
+    head = P[P[:, 1] > top - 0.36]
+    neck_band = np.arange(top - 0.30, top - 0.10, 0.006)
+    nw = [(np.abs(head[np.abs(head[:, 1] - y) < 0.012, 0]).max(), y) for y in neck_band
+          if (np.abs(head[:, 1] - y) < 0.012).any()]
+    chin = min(nw)[1]
+    hh = top - chin
+    zf = lambda y: float(np.max(head[np.abs(head[:, 1] - y) < 0.015, 2]))
+    ey = chin + 0.48 * hh
+    mzy = chin + 0.20 * hh
+    parts = []
+    for sx_ in (-1, 1):
+        v, f = _blob(sx_ * 0.046, ey, zf(ey) - 0.006, 0.017, 0.011, 0.009, tilt=0.12 * sx_)
+        parts.append((v, np.tile(np.array([0.055, 0.045, 0.050], np.float32), (len(v), 1)), f))
+        v, f = _blob(sx_ * 0.049, ey + 0.022, zf(ey + 0.022) - 0.004, 0.020, 0.006, 0.005, tilt=0.10 * sx_)
+        parts.append((v, np.tile(np.array([0.048, 0.034, 0.030], np.float32), (len(v), 1)), f))
+    mz = float(np.max(head[(np.abs(head[:, 1] - mzy) < 0.012) & (np.abs(head[:, 0]) < 0.035), 2]))
+    v, f = _blob(0, mzy, mz - 0.002, 0.024, 0.0045, 0.004)
+    parts.append((v, np.tile(np.array([0.15, 0.065, 0.065], np.float32), (len(v), 1)), f))
+    print('   五官: 下巴 %.3f 头顶 %.3f 眼 %.3f 嘴 %.3f' % (chin, top, ey, mzy))
+    return parts
+
+
 def add_props(P, side_scale=1.0):
-    """左手一摞试卷、右手一把戒尺。位置从手部顶点算出来，不是写死的。"""
+    """左手一叠试卷、右手一把戒尺。位置从手部顶点量出来，道具穿过拳头才算"握住"。"""
     top = P[:, 1].max()
     hands = {}
     for sgn in (-1, 1):
@@ -353,49 +411,48 @@ def add_props(P, side_scale=1.0):
         base = len(vs)
         vs.extend([tuple(x) for x in v]); fs.extend([tuple(i + base for i in ff) for ff in f])
         cols.extend([c] * len(v))
-    # 戒尺：竖直握在右手，稍向外撇
+
+    TILT = -0.10
+    # ---- 右手戒尺：尺身从拳头里穿出来往下垂
     hx, hy, hz = hands[1]
     L = 0.34 * side_scale
-    w = 0.030
-    th = 0.009
-    col_body = (0.26, 0.10, 0.055)
-    col_edge = (0.46, 0.24, 0.12)
-    for k in range(3):
-        bv, bf = _box(hx + 0.006, hy - L * (0.18 + 0.36 * k), hz + 0.004, w, L * 0.33, th, rot=-0.16)
-        push(bv, bf, col_edge if k == 0 else col_body)
-    for k in range(6):                                   # 刻度
-        bv, bf = _box(hx + 0.006 - math.sin(-0.16) * (L * (0.30 + 0.05 * k)), hy - L * (0.30 + 0.05 * k),
-                      hz + 0.010, 0.016, 0.004, 0.004, rot=-0.16)
-        push(bv, bf, (0.70, 0.60, 0.42))
-    # 试卷：左手一叠，稍微卷边
+    bv, bf = _box(hx, hy - 0.02 - L * 0.5, hz, 0.030 * side_scale, L, 0.009, rot=TILT, pivot=(hx, hy, hz))
+    push(bv, bf, (0.30, 0.13, 0.07))
+    bv, bf = _box(hx, hy - 0.02 - L * 0.06, hz, 0.034 * side_scale, L * 0.10, 0.011, rot=TILT, pivot=(hx, hy, hz))
+    push(bv, bf, (0.44, 0.22, 0.11))                       # 尺头略宽略亮
+    for k in range(6):                                      # 刻度
+        t = 0.18 + 0.10 * k
+        bv, bf = _box(hx, hy - 0.02 - L * t, hz, 0.020 * side_scale, 0.004, 0.012, rot=TILT, pivot=(hx, hy, hz))
+        push(bv, bf, (0.62, 0.52, 0.34))
+
+    # ---- 左手试卷：上沿卡在指缝里，整张纸贴着手往下垂
     hx, hy, hz = hands[-1]
-    PW, PH = 0.20, 0.28
+    PW, PH = 0.195 * side_scale, 0.275 * side_scale
     rows, cols_n = 7, 5
     base = len(vs)
     for j in range(rows + 1):
         for i in range(cols_n + 1):
             u = (i / cols_n - 0.5) * PW
             v = (j / rows) * PH
-            bend = 0.045 * math.sin(math.pi * (j / rows)) * (1 - abs(i / cols_n - 0.5) * 1.2)
-            x = hx - 0.02 + u * 0.92
-            y = hy - 0.02 - v * 0.96
-            z = hz + 0.16 + bend + 0.02 * math.sin(i)
+            bend = 0.030 * math.sin(math.pi * (j / rows)) * (1 - abs(i / cols_n - 0.5) * 1.1)
+            x = hx - 0.012 + u
+            y = hy + 0.012 - v
+            z = hz + 0.012 + bend
             vs.append((x, y, z))
-            shade = 0.80 - 0.16 * (j / rows) + 0.04 * math.sin(i * 2.1)
+            shade = 0.80 - 0.18 * (j / rows)
             if j >= rows - 1:
-                shade *= 0.86                                # 纸边压暗
-            cols.append((0.86 * shade, 0.84 * shade, 0.78 * shade))
+                shade *= 0.84
+            cols.append((0.87 * shade, 0.85 * shade, 0.79 * shade))
     for j in range(rows):
         for i in range(cols_n):
             a = base + j * (cols_n + 1) + i
             b = a + 1; d = a + (cols_n + 1); c = d + 1
             fs.append((a, b, c)); fs.append((a, c, d))
-    # 卷子上的红叉：几块暗红小面贴在纸面上
-    for k in range(5):
-        cx = hx - 0.02 + (0.06 if k % 2 else -0.055) - 0.01 * k
-        cy = hy - 0.05 - 0.035 * k
-        bv, bf = _box(cx, cy, hz + 0.175 + 0.006 * k, 0.030, 0.012, 0.004, rot=0.5 if k % 2 else -0.5)
-        push(bv, bf, (0.44, 0.05, 0.06))
+    for k in range(5):                                      # 批改的红叉
+        cx = hx - 0.012 + (0.045 if k % 2 else -0.045) - 0.004 * k
+        cy = hy - 0.05 - 0.045 * k
+        bv, bf = _box(cx, cy, hz + 0.012 + 0.018, 0.032, 0.011, 0.003, rot=0.55 if k % 2 else -0.55)
+        push(bv, bf, (0.46, 0.05, 0.06))
     return np.array(vs, np.float32), np.array(cols, np.float32), np.array(fs, np.int64)
 
 
@@ -431,6 +488,11 @@ def main():
     ap.add_argument('--eyehollow', action='store_true')
     ap.add_argument('--headshape', action='store_true')
     ap.add_argument('--props', action='store_true')
+    ap.add_argument('--face', action='store_true')
+    ap.add_argument('--kidface', action='store_true')
+    ap.add_argument('--face-hh', type=float, default=0.225)
+    ap.add_argument('--face-shift', type=float, default=0.0)
+    ap.add_argument('--face-only-eyes', action='store_true')
     ap.add_argument('--report', action='store_true')
     ap.add_argument('--meta', default='')
     args = ap.parse_args()
@@ -494,6 +556,49 @@ def main():
         Cc[mouth] = np.array([0.14, 0.030, 0.040], np.float32)
         print('   眼窝 %d 红瞳 %d 嘴 %d（下巴 %.2f 眼 %.2f 嘴 %.2f）' % (
             int(band.sum()), int(pup.sum()), int(mouth.sum()), _chin, _ey, _my))
+
+    if args.face:
+        _top = float(P[:, 1].max())
+        # 自动找下巴：颈部是「头顶往下 0.20~0.40」区间里横向最窄的位置
+        ys = np.arange(_top - 0.40, _top - 0.18, 0.004)
+        prof = np.array([np.abs(P[np.abs(P[:, 1] - y) < 0.008, 0]).max() if (np.abs(P[:, 1] - y) < 0.008).any() else 9 for y in ys])
+        k = np.ones(5) / 5; prof = np.convolve(prof, k, 'same')
+        _chin = float(ys[int(prof.argmin())])
+        _hh = _top - _chin + float(args.face_shift)
+        _hx = float(np.abs(P[(P[:, 1] > _chin + 0.45 * _hh) & (P[:, 1] < _chin + 0.75 * _hh), 0]).max()) + 1e-6
+        _zf = P[:, 2] > (P[:, 2].max() * 0.25)
+        # 眉毛
+        _by = _chin + 0.63 * _hh
+        brow = (np.abs(P[:, 1] - _by) < _hh * 0.030) & (np.abs(P[:, 0]) > _hx * 0.22) & (np.abs(P[:, 0]) < _hx * 0.50) & _zf
+        if not args.face_only_eyes:
+            Cc[brow] = np.array([0.10, 0.075, 0.065], np.float32)
+        else:
+            brow[:] = False
+        # 眼白 + 深色瞳孔
+        _ey = _chin + 0.54 * _hh
+        eye = (np.abs(P[:, 1] - _ey) < _hh * 0.070) & (np.abs(P[:, 0]) > _hx * 0.18) & (np.abs(P[:, 0]) < _hx * 0.62) & _zf
+        Cc[eye] = np.array([0.26, 0.235, 0.235], np.float32)
+        pup = (np.abs(P[:, 1] - _ey) < _hh * 0.048) & (np.abs(P[:, 0]) > _hx * 0.30) & (np.abs(P[:, 0]) < _hx * 0.50) & _zf
+        Cc[pup] = np.array([0.028, 0.022, 0.028], np.float32)
+        # 眼窝阴影上缘（疲惫感）
+        _sy = _chin + 0.66 * _hh
+        sh = (np.abs(P[:, 1] - _sy) < _hh * 0.030) & (np.abs(P[:, 0]) > _hx * 0.16) & (np.abs(P[:, 0]) < _hx * 0.58) & _zf
+        Cc[sh] *= 0.80
+        # 鼻影
+        _ny = _chin + 0.40 * _hh
+        nose = (np.abs(P[:, 1] - _ny) < _hh * 0.060) & (np.abs(P[:, 0]) < _hx * 0.10) & _zf
+        Cc[nose] *= 0.86
+        # 嘴
+        _my = _chin + 0.24 * _hh
+        mouth = (np.abs(P[:, 1] - _my) < _hh * 0.030) & (np.abs(P[:, 0]) < _hx * 0.30) & _zf
+        Cc[mouth] = np.array([0.30, 0.16, 0.15], np.float32)
+        print('   脸: 眉 %d 眼 %d 瞳 %d 嘴 %d（下巴 %.2f 眼 %.2f 嘴 %.2f 头半宽 %.3f）' % (
+            int(brow.sum()), int(eye.sum()), int(pup.sum()), int(mouth.sum()), _chin, _ey, _my, _hx))
+
+    if args.kidface:
+        for kv, kc, kf in add_kidface(P):
+            off = len(P)
+            P = np.vstack([P, kv]); Cc = np.vstack([Cc, kc]); F2 = np.vstack([F2, np.array(kf) + off])
 
     if args.props:
         pv, pc, pf = add_props(P)
