@@ -330,7 +330,7 @@ var S = {
   t: 0, last: 0,
   dist: 0, speed: 15, speedTarget: 15,
   lane: 1, laneFx: 1,
-  jump: 0, jumpV: 0, sliding: 0,
+  jump: 0, jumpV: 0, sliding: 0, slideGrace: 0,
   jumps: 0, bounce: 0,
   hearts: 3, coins: 0, falls: 0,
   asked: 0, correct: 0,
@@ -400,7 +400,7 @@ function startGame(mode){
   S.t = 0; S.last = 0;
   S.dist = 0; S.speed = 15; S.speedTarget = S.speed;
   S.lane = 1; S.laneFx = 1;
-  S.jump = 0; S.jumpV = 0; S.sliding = 0;
+  S.jump = 0; S.jumpV = 0; S.sliding = 0; S.slideGrace = 0;
   S.jumps = 0; S.bounce = 0;
   S.hearts = 3; S.coins = 0; S.falls = 0;
   S.asked = 0; S.correct = 0;
@@ -468,9 +468,8 @@ function doJump(){
   }
 }
 function doSlide(){
-  if (S.sliding > 0) return;
-  if (S.jump > 0.05){ S.jumpV = -4.2; }         // 空中下压直接落地
-  S.sliding = 0.52;
+  if (S.jump > 0.05 && S.sliding <= 0){ S.jumpV = -4.2; }   // 空中下压直接落地
+  S.sliding = 0.52; S.slideGrace = 0.28;                    // 可刷新时长 + 短暂宽容窗
 }
 function releaseJump(){
   // 松开跳跃键截断上升速度 → 短按小跳、长按大跳
@@ -729,6 +728,7 @@ function step(dt){
     if (S.jump <= 0){ S.jump = 0; S.jumpV = 0; S.jumps = 0; }
   }
   if (S.sliding > 0) S.sliding = Math.max(0, S.sliding - real);
+  if (S.slideGrace > 0) S.slideGrace = Math.max(0, S.slideGrace - real);
   if (S.bounce > 0) S.bounce = Math.max(0, S.bounce - real);
 
   var groundedAfter = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0;
@@ -829,7 +829,7 @@ function step(dt){
           else if (S.mode === 'land' && S.jumpV < 0 && S.jump > 0.10 && S.jump < 0.30) stomp = true;
           else ok = false;
         } else {
-          ok = (S.sliding > 0 && S.jump < 0.2) || (S.dash > 0);
+          ok = ((S.sliding > 0 || S.slideGrace > 0) && S.jump < 0.2) || (S.dash > 0);
         }
         if (S.dash > 0 && !ok) ok = true;      // 冲刺撞碎
         if (stomp){
@@ -1303,22 +1303,28 @@ function drawCone(x, gy, ph, s, wid){
 /* 悬空横杆：高位滑铲钻过 */
 function drawRailBar(x, gy, ph, s, wid){
   var halfW = wid * 0.78;
+  var barH = Math.max(8, 14 * s);
   var barY = gy - ph * 0.80;
   ctx.save();
-  // 两短柱
+  // 两短柱（纯侧视：细立柱落地）
   ctx.fillStyle = '#D9D2C2';
   ctx.fillRect(x - halfW, barY, Math.max(4, 6 * s), gy - barY);
   ctx.fillRect(x + halfW - Math.max(4, 6 * s), barY, Math.max(4, 6 * s), gy - barY);
+  // 落地小脚
+  ctx.fillStyle = '#B9B2A1';
+  var ftW = Math.max(8, 13 * s);
+  ctx.fillRect(x - halfW - ftW * 0.3, gy - 3 * s, ftW, 3 * s);
+  ctx.fillRect(x + halfW - Math.max(4, 6 * s) - ftW * 0.7, gy - 3 * s, ftW, 3 * s);
   // 横杆（黄黑警示）
   ctx.fillStyle = '#F2C94C';
-  ctx.fillRect(x - halfW, barY, halfW * 2, Math.max(8, 14 * s));
+  ctx.fillRect(x - halfW, barY, halfW * 2, barH);
   ctx.strokeStyle = '#9C7A1E'; ctx.lineWidth = Math.max(1.2, 2 * s);
-  ctx.strokeRect(x - halfW, barY, halfW * 2, Math.max(8, 14 * s));
+  ctx.strokeRect(x - halfW, barY, halfW * 2, barH);
   // 黑斜纹
   ctx.strokeStyle = 'rgba(60,50,20,.55)'; ctx.lineWidth = Math.max(2, 3 * s);
   for (var si = -1; si < 4; si++){
     var sx0 = x - halfW + si * halfW * 0.5;
-    ctx.beginPath(); ctx.moveTo(sx0, barY + Math.max(8, 14 * s)); ctx.lineTo(sx0 + halfW * 0.24, barY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(sx0, barY + barH); ctx.lineTo(sx0 + halfW * 0.24, barY); ctx.stroke();
   }
   ctx.restore();
 }
