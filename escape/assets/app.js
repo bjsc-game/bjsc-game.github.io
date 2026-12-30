@@ -2239,8 +2239,12 @@ function buildLights(){
   /* 手电（或摸黑时的一点微光） */
   if(P.light && P.bat > 0.5 && !G.hiding){
     var b = 0.55 + 0.45 * Math.min(1, P.bat / 40);
+    /* 灯泡的呼吸 + 电量见底时的接触不良式抖动 */
+    var breathe = 0.94 + Math.sin(G.elapsed * 2.3) * 0.035 + Math.sin(G.elapsed * 11.7) * 0.02;
+    var brown = P.bat < 22 ? (0.45 + Math.random() * 0.55) : 1;
+    b *= breathe * brown;
     out.push({ x:px + Math.sin(-P.face) * 0.5, y:0.62, z:pz + Math.cos(-P.face) * 0.5,
-      r:1.55 * b, g:1.26 * b, b:0.94 * b, range:7.6 });
+      r:1.55 * b, g:1.26 * b, b:0.94 * b, range:7.6 * (0.92 + b * 0.08) });
   }else{
     out.push({ x:px, y:0.55, z:pz, r:0.16, g:0.20, b:0.28, range:1.7 });
   }
@@ -2270,6 +2274,65 @@ function buildAmbientLights(camObj){
   return { x:camObj.eye[0], y:camObj.eye[1], z:camObj.eye[2], r:0.17, g:0.20, b:0.30, range:3.6 };
 }
 
+/* ---------- 胶片颗粒：每帧换一张噪点、随机位移，画面就一直"在抖" ---------- */
+var grainTiles = [], grainPats = [];
+function buildGrainTiles(){
+  if(grainTiles.length) return;
+  for(var k = 0; k < 3; k++){
+    var cv = document.createElement('canvas');
+    cv.width = cv.height = 128;
+    var g = cv.getContext('2d');
+    var im = g.createImageData(128, 128);
+    for(var i = 0; i < im.data.length; i += 4){
+      var v = 96 + Math.random() * 128;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
+      im.data[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    grainTiles.push(cv);
+  }
+}
+function drawFilmGrain(ctx){
+  buildGrainTiles();
+  if(!grainPats.length){
+    for(var k = 0; k < grainTiles.length; k++) grainPats.push(ctx.createPattern(grainTiles[k], 'repeat'));
+  }
+  var idx = (G.elapsed * 11 | 0) % grainPats.length;
+  var ox = (Math.random() * 128) | 0, oy = (Math.random() * 128) | 0;
+  ctx.save();
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.globalAlpha = 0.10;
+  ctx.translate(-ox, -oy);
+  ctx.fillStyle = grainPats[idx];
+  ctx.fillRect(0, 0, vw + 128, vh + 128);
+  ctx.restore();
+}
+
+/* ---------- 浮尘：只有手电亮着才看得见的空气颗粒 ---------- */
+var dustPts = null;
+function drawDust(ctx){
+  if(!dustPts){
+    dustPts = [];
+    for(var i = 0; i < 36; i++){
+      dustPts.push({ x:Math.random(), y:Math.random(), z:0.3 + Math.random() * 0.7,
+                     sp:0.35 + Math.random() * 0.8, ph:Math.random() * 6.283 });
+    }
+  }
+  if(!(P.light && P.bat > 0.5) || G.hiding) return;
+  var t = G.elapsed;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(var d, i2 = 0; i2 < dustPts.length; i2++){
+    d = dustPts[i2];
+    var x = ((d.x + t * 0.012 * d.sp) % 1) * vw;
+    var y = ((d.y + Math.sin(t * d.sp * 0.7 + d.ph) * 0.03 + t * 0.005) % 1) * vh;
+    var a = 0.09 * d.z * (0.55 + 0.45 * Math.sin(t * 2.6 + d.ph));
+    ctx.fillStyle = 'rgba(226,220,204,' + a.toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(x, y, 0.7 + d.z * 1.5, 0, 6.283); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function render3D(){
   var ctx = mainCtx;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2280,9 +2343,10 @@ function render3D(){
     cam: camObj,
     lights: buildLights().concat([buildAmbientLights(camObj)]),
     time: G.elapsed,
-    amb: [0.048, 0.055, 0.072],
-    fogCol: [0.016, 0.022, 0.032],
-    fogNear: 3.2, fogFar: G.hiding ? 7.0 : 13.0,
+    amb: [0.052, 0.056, 0.052],
+    /* 雾色比环境亮一截：墙越远越发灰，走廊尽头就是一片雾 */
+    fogCol: [0.052, 0.057, 0.049],
+    fogNear: G.hiding ? 1.4 : 2.30, fogFar: G.hiding ? 5.0 : 10.0,
     player: G.hiding ? null : { x:P.x / TILE, z:P.y / TILE, ang:Math.PI / 2 - P.face, moving:P.moving },
     ghost: (AI.state === 'patrol' && Math.hypot(AI.x - P.x, AI.y - P.y) > 15 * TILE) ? null :
            { x:AI.x / TILE, z:AI.y / TILE, ang:Math.PI / 2 - AI.face, chase:AI.state === 'chase' },
@@ -2300,10 +2364,12 @@ function render3D(){
   /* 冷调：一层很轻的蓝，用来把 3D 的灰压到夜色里；暗角再收一次边 */
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = 'rgba(74,104,164,0.42)';
+  ctx.fillStyle = 'rgba(86,96,84,0.26)';
   ctx.fillRect(0, 0, vw, vh);
   ctx.restore();
   drawVignette(ctx);
+  drawFilmGrain(ctx);
+  drawDust(ctx);
   if(G.hiding){
     var g2 = ctx.createLinearGradient(0, 0, 0, vh);
     g2.addColorStop(0, 'rgba(0,0,0,.92)');
@@ -3333,10 +3399,16 @@ function drawFigure(ctx, cxx, cyy){
 }
 
 function drawVignette(ctx){
-  var g = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.28, vw / 2, vh / 2, Math.max(vw, vh) * 0.72);
+  var g = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.22, vw / 2, vh / 2, Math.max(vw, vh) * 0.70);
   g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(0,0,0,.62)');
+  g.addColorStop(1, 'rgba(0,0,0,.76)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+  /* 一层极淡的灰绿雾膜，把画面压成老录像带的颜色 */
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = 'rgba(96,105,86,.04)';
+  ctx.fillRect(0, 0, vw, vh);
+  ctx.restore();
   if(G.tension > 0.35){
     ctx.fillStyle = 'rgba(120,24,16,' + (G.tension - 0.35) * 0.22 + ')';
     ctx.fillRect(0, 0, vw, vh);

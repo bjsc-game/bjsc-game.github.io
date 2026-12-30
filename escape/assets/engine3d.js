@@ -21,6 +21,9 @@ var ENG3D = (function(){
   /* ---------------- 纹理图集：24 格，每格 128px ----------------
      0–16 是代码现画的程序纹理；17–20 是 AI 生成的贴图（皮肤 / 红布 / 白衬衫 / 头发），
      启动时异步载入并盖进对应格子里，所以 uv 不变，只换像素。 */
+  /* 曲面细分倍率：1.0 是 v9 的密度，调大变细腻、变慢 */
+  var TESS = 1.0;          /* 世界默认 1.0；建人物时临时拉到 CHAR_TESS */
+  var CHAR_TESS = 1.62;    /* 人物专用细分：用户要的多边形密度 */
   var CELL = 128, COLS = 4, ROWS = 6;
   var CELLS = {};                            /* 名称 → 索引 */
   var cnames = ['floor','wainscot','plaster','wood','metal','blackboard','cloth','paper',
@@ -64,21 +67,77 @@ var ENG3D = (function(){
       c.fillStyle = 'rgba(0,0,0,0.13)';
       for(var i = 0; i < 8; i++) c.fillRect(r.x + Math.random()*CELL, r.y + Math.random()*CELL, 4+Math.random()*22, 3+Math.random()*16);
     })();
-    /* 1 墙裙：墨绿油漆 + 竖缝 */
+    /* 1 墙裙：墨绿油漆，掉漆、水渍、霉斑 */
     (function(){
       var r = pad(1);
-      noiseFill(c, r.x, r.y, CELL, CELL, '#25383b', 0.09, 700);
+      noiseFill(c, r.x, r.y, CELL, CELL, '#22343a', 0.09, 700);
       c.fillStyle = 'rgba(255,255,255,0.05)';
       for(var i = 0; i < 26; i++) c.fillRect(r.x + Math.random()*CELL, r.y, 1, CELL);
-      c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(r.x, r.y + CELL - 8, CELL, 8);
+      /* 从上沿流下来的水痕 */
+      for(var w0 = 0; w0 < 9; w0++){
+        var sx = r.x + Math.random() * CELL, ww = 1 + Math.random() * 5;
+        var gr = c.createLinearGradient(0, r.y, 0, r.y + CELL);
+        gr.addColorStop(0, 'rgba(12,18,20,0.55)');
+        gr.addColorStop(0.55, 'rgba(12,18,20,0.22)');
+        gr.addColorStop(1, 'rgba(12,18,20,0)');
+        c.fillStyle = gr; c.fillRect(sx, r.y, ww, CELL);
+      }
+      /* 霉斑 */
+      for(var m0 = 0; m0 < 12; m0++){
+        c.fillStyle = 'rgba(40,54,34,' + (0.10 + Math.random() * 0.22).toFixed(2) + ')';
+        c.beginPath();
+        c.arc(r.x + Math.random()*CELL, r.y + CELL * 0.55 + Math.random()*CELL*0.4, 2 + Math.random()*9, 0, 6.28);
+        c.fill();
+      }
+      /* 掉漆：露出底下更黑的一层 */
+      for(var pz0 = 0; pz0 < 7; pz0++){
+        c.fillStyle = 'rgba(10,12,12,0.5)';
+        c.fillRect(r.x + Math.random()*CELL, r.y + Math.random()*CELL, 3 + Math.random()*14, 2 + Math.random()*7);
+      }
+      c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(r.x, r.y + CELL - 10, CELL, 10);
     })();
-    /* 2 上部墙面：发黄的白灰 */
+    /* 2 上部墙面：发黄的白灰，脏得发黑，有裂纹和成片的水渍 */
     (function(){
       var r = pad(2);
-      noiseFill(c, r.x, r.y, CELL, CELL, '#726d61', 0.09, 800);
-      c.fillStyle = 'rgba(60,50,40,0.25)';
-      for(var i = 0; i < 5; i++) c.fillRect(r.x + Math.random()*CELL, r.y + Math.random()*CELL, 2+Math.random()*40, 1+Math.random()*3);
-      c.fillStyle = 'rgba(40,32,26,0.30)'; c.fillRect(r.x, r.y + CELL - 10, CELL, 10);
+      noiseFill(c, r.x, r.y, CELL, CELL, '#6d685c', 0.10, 900);
+      /* 大片竖向水渍：越靠下越淡 */
+      for(var w1 = 0; w1 < 7; w1++){
+        var sx1 = r.x + Math.random() * CELL, ww1 = 4 + Math.random() * 16;
+        var gr1 = c.createLinearGradient(0, r.y, 0, r.y + CELL);
+        gr1.addColorStop(0, 'rgba(28,24,20,0.42)');
+        gr1.addColorStop(0.7, 'rgba(28,24,20,0.12)');
+        gr1.addColorStop(1, 'rgba(28,24,20,0)');
+        c.fillStyle = gr1; c.fillRect(sx1, r.y, ww1, CELL);
+      }
+      /* 发黑的霉边 */
+      for(var m1 = 0; m1 < 9; m1++){
+        c.fillStyle = 'rgba(34,40,30,' + (0.10 + Math.random() * 0.20).toFixed(2) + ')';
+        c.beginPath();
+        c.arc(r.x + Math.random()*CELL, r.y + Math.random()*CELL, 3 + Math.random()*12, 0, 6.28);
+        c.fill();
+      }
+      /* 裂纹 */
+      c.strokeStyle = 'rgba(26,22,18,0.55)'; c.lineWidth = 1;
+      for(var ck2 = 0; ck2 < 3; ck2++){
+        var cx2 = r.x + Math.random()*CELL, cy2 = r.y;
+        c.beginPath(); c.moveTo(cx2, cy2);
+        for(var st2 = 0; st2 < 5; st2++){
+          cx2 += (Math.random() - 0.5) * 10; cy2 += CELL / 5;
+          c.lineTo(cx2, cy2);
+        }
+        c.stroke();
+      }
+      /* 剥落的墙皮：露出底下的水泥 */
+      for(var pl = 0; pl < 5; pl++){
+        c.fillStyle = 'rgba(56,54,50,0.55)';
+        var px0 = r.x + Math.random()*CELL, py0 = r.y + Math.random()*CELL;
+        c.beginPath();
+        c.moveTo(px0, py0);
+        c.lineTo(px0 + 6 + Math.random()*16, py0 + 2 + Math.random()*8);
+        c.lineTo(px0 + 4 + Math.random()*12, py0 + 8 + Math.random()*14);
+        c.closePath(); c.fill();
+      }
+      c.fillStyle = 'rgba(40,32,26,0.35)'; c.fillRect(r.x, r.y + CELL - 12, CELL, 12);
     })();
     /* 3 木头 */
     (function(){
@@ -157,14 +216,28 @@ var ENG3D = (function(){
         c.beginPath(); c.moveTo(x, r.y); c.lineTo(x + (Math.random()*8-4), r.y + CELL); c.stroke();
       }
     })();
-    /* 10 深色木门 */
+    /* 10 深色木门：木纹 + 磕碰 + 手摸出来的油光 */
     (function(){
       var r = pad(10);
-      noiseFill(c, r.x, r.y, CELL, CELL, '#3f2a1c', 0.08, 500);
-      c.strokeStyle = 'rgba(20,12,8,0.7)'; c.lineWidth = 3;
-      c.strokeRect(r.x + 12, r.y + 10, CELL - 24, CELL - 20);
-      c.fillStyle = 'rgba(210,190,140,0.55)';
-      c.beginPath(); c.arc(r.x + CELL - 28, r.y + CELL / 2, 6, 0, 6.28); c.fill();
+      noiseFill(c, r.x, r.y, CELL, CELL, '#33221a', 0.09, 700);
+      /* 木纹：几道深浅不一的横线 */
+      for(var i = 0; i < 14; i++){
+        var yy = r.y + Math.random() * CELL;
+        c.strokeStyle = 'rgba(' + (Math.random() < 0.5 ? '16,10,6' : '96,70,48') + ',' + (0.10 + Math.random()*0.22).toFixed(2) + ')';
+        c.lineWidth = 1 + Math.random() * 2;
+        c.beginPath(); c.moveTo(r.x, yy);
+        c.bezierCurveTo(r.x + CELL*0.3, yy + 3, r.x + CELL*0.7, yy - 3, r.x + CELL, yy + 1);
+        c.stroke();
+      }
+      /* 门槛下沿的脏 */
+      var gd = c.createLinearGradient(0, r.y + CELL * 0.6, 0, r.y + CELL);
+      gd.addColorStop(0, 'rgba(10,8,6,0)'); gd.addColorStop(1, 'rgba(10,8,6,0.55)');
+      c.fillStyle = gd; c.fillRect(r.x, r.y + CELL * 0.6, CELL, CELL * 0.4);
+      /* 磕掉漆的地方 */
+      for(var k = 0; k < 6; k++){
+        c.fillStyle = 'rgba(120,104,86,0.35)';
+        c.fillRect(r.x + Math.random()*CELL, r.y + Math.random()*CELL, 2 + Math.random()*6, 1 + Math.random()*4);
+      }
     })();
     /* 11 铁（校门栅栏） */
     (function(){
@@ -310,7 +383,7 @@ var ENG3D = (function(){
 
   Mesh.prototype.cyl = function(cx, cz, y0, y1, r0, r1, seg, cell, col, glow, noCaps){
     var q = uv(cell);
-    seg = seg || 14;
+    seg = Math.max(6, Math.round((seg || 14) * TESS));
     var h = y1 - y0, dr = r1 - r0;
     var L = Math.sqrt(h * h + dr * dr) || 1;
     var ny = -dr / L;
@@ -345,7 +418,8 @@ var ENG3D = (function(){
   /* 椭球，cut<1 只留上半（做头发、帽子） */
   Mesh.prototype.sphere = function(cx, cy, cz, rx, ry, rz, seg, rings, cell, col, glow, cut){
     var q = uv(cell);
-    seg = seg || 12; rings = rings || 6;
+    seg = Math.max(8, Math.round((seg || 12) * TESS));
+    rings = Math.max(4, Math.round((rings || 6) * TESS));
     cut = (cut === undefined) ? 1 : cut;
     var vStart = Math.acos(1 - 2 * cut), vEnd = 0;   /* cut=1 整颗，cut=0.5 只留上半 */
 
@@ -375,7 +449,7 @@ var ENG3D = (function(){
      mod(a, t) 可选：按角度 a（弧度）和轮廓进度 t（0..1）给半径乘一个系数，用来做裙褶、发丝起伏 */
   Mesh.prototype.lathe = function(cx, cz, prof, seg, cell, col, glow, mod){
     var q = uv(cell), n = prof.length;
-    seg = seg || 16;
+    seg = Math.max(6, Math.round((seg || 16) * TESS));
     for(var p = 0; p < n - 1; p++){
       var p0 = prof[p], p1 = prof[p + 1];
       var dy = p1[0] - p0[0], dr = p1[1] - p0[1];
@@ -437,6 +511,7 @@ var ENG3D = (function(){
 
   /* 任意两点之间的锥形段：四肢带关节、手指、一缕头发都用它 */
   Mesh.prototype.seg = function(x0, y0, z0, x1, y1, z1, r0, r1, seg, cell, col, glow){
+    seg = Math.max(4, Math.round((seg || 6) * TESS));
     var q = uv(cell);
     var dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
     var len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.0001;
@@ -630,7 +705,7 @@ var ENG3D = (function(){
     /* 墙：不再是"一个格子一个方块"。
        只沿贴着可走空间的那条边，立一块 0.10 厚的板：墙裙 + 白灰 + 踢脚线 + 顶部压边。
        板背后（实心格内部）什么都不建，地板也跳过 —— 从上方看就是一条黑影，墙一下子就薄了。 */
-    var WT = 0.10;
+    var WT = 0.075;
     /* 每格只沿"贴着走廊"的那一面立一块 0.10 厚的板。
        端面(px/nx 或 pz/nz)一律不画，相邻两块正好对齐，不会有 z-fighting 的暗缝。 */
     for(var z2 = 0; z2 < H3; z2++){
@@ -648,6 +723,8 @@ var ENG3D = (function(){
     function wallPanel(x2, z2, ax, side, len){
       len = len || 1;
       var x, z, w, d, skip;
+      var gj = 0.86 + (((x2 * 37 + z2 * 61) % 13) / 13) * 0.26;   /* 每块墙板微微不同，免得看出重复 */
+      var cw = [gj, gj, gj * 0.99], cp = [gj * 1.02, gj * 1.0, gj * 0.96];
       if(ax === 1){
         w = len; d = WT;
         x = x2; z = side ? (z2 + 1 - WT) : z2;
@@ -658,13 +735,13 @@ var ENG3D = (function(){
         skip = { bottom: true, px: !!side, nx: !side, pz: true, nz: true };
       }
       /* 墙裙 */
-      mesh.box(x, 0, z, w, 0.52, d, CELLS.wainscot, [1, 1, 1], skip);
-      /* 上部：发黄的白灰 */
-      mesh.box(x, 0.52, z, w, 0.74, d, CELLS.plaster, [1, 1, 1], skip);
-      /* 踢脚线：略微凸出，给墙脚一条暗边 */
-      mesh.box(x - 0.006, 0, z - 0.006, w + 0.012, 0.07, d + 0.012, CELLS.concrete, [0.42, 0.44, 0.48], skip);
-      /* 顶部压边 */
-      mesh.box(x - 0.012, 1.245, z - 0.012, w + 0.024, 0.055, d + 0.024, CELLS.concrete, [0.30, 0.32, 0.35], skip);
+      mesh.box(x, 0, z, w, 0.62, d, CELLS.wainscot, cw, skip);
+      /* 上部：发黄的白灰，一直到接近天花板的高度 */
+      mesh.box(x, 0.62, z, w, 0.84, d, CELLS.plaster, cp, skip);
+      /* 踢脚线：只凸出 5mm，给墙脚一条暗边 */
+      mesh.box(x - 0.004, 0, z - 0.004, w + 0.008, 0.075, d + 0.008, CELLS.concrete, [0.42, 0.44, 0.48], skip);
+      /* 顶部压边：一条窄的暗边，不往外探 */
+      mesh.box(x - 0.003, 1.435, z - 0.003, w + 0.006, 0.045, d + 0.006, CELLS.concrete, [0.26, 0.28, 0.31], skip);
     }
 
     /* 门：门套（两侧门梃 + 门楣）+ 一块只有 0.045 厚的门扇 + 门把手 + 合页。
@@ -675,34 +752,39 @@ var ENG3D = (function(){
       var isL = dpos.t === 'L';
       var dx = dpos.x, dz = dpos.z;
       var alongX = !(isSolid(dx - 1, dz) && isSolid(dx + 1, dz));   /* 左右都是墙 → 门面朝 z */
-      var JT = 0.065, FT = 0.13;                                    /* 门梃宽 / 门套进深 */
-      var W0 = 0.07, W1 = 0.93;                                     /* 洞口在格内的范围 */
-      var leafCol = isL ? [0.80, 0.92, 1.0] : [1, 1, 1];
+      var JT = 0.06;                                  /* 门梃宽 */
+      var W0 = 0.07, W1 = 0.93;                       /* 洞口在格内的范围 */
+      var leafCol = isL ? [0.80, 0.92, 1.0] : [0.72, 0.66, 0.60];
       var leafCell = isL ? CELLS.metal : CELLS.door;
       function box2(a0, a1, y0, y1, c0, c1, cell, col, gl){
         if(alongX) mesh.box(dx + a0, y0, dz + c0, a1 - a0, y1 - y0, c1 - c0, cell, col, { bottom: y0 <= 0.001 }, gl);
         else       mesh.box(dx + c0, y0, dz + a0, c1 - c0, y1 - y0, a1 - a0, cell, col, { bottom: y0 <= 0.001 }, gl);
       }
-      /* 门套：两根竖梃 + 一道门楣（都立在格子中间那层） */
-      box2(0, JT, 0, 1.2, 0.44, 0.44 + FT, CELLS.wood, [0.62, 0.58, 0.54]);
-      box2(1 - JT, 1, 0, 1.2, 0.44, 0.44 + FT, CELLS.wood, [0.62, 0.58, 0.54]);
-      box2(W0, W1, 1.13, 1.2, 0.44, 0.44 + FT, CELLS.wood, [0.60, 0.56, 0.52]);
-      /* 门扇：0.045 厚，贴在门套里侧 */
-      box2(W0, W1, 0.02, 1.12, 0.44 + 0.045, 0.44 + 0.045 + 0.045, leafCell, leafCol);
-      /* 门扇上的两块凹板（用略微凸出的薄片做阴影线） */
-      box2(W0 + 0.08, W1 - 0.08, 0.12, 0.52, 0.44 + 0.041, 0.44 + 0.049, leafCell, isL ? [0.86, 0.94, 1.0] : [0.86, 0.84, 0.82]);
-      box2(W0 + 0.08, W1 - 0.08, 0.62, 1.02, 0.44 + 0.041, 0.44 + 0.049, leafCell, isL ? [0.86, 0.94, 1.0] : [0.86, 0.84, 0.82]);
-      /* 把手：一根横杆 + 一个圆头 */
-      box2(W1 - 0.15, W1 - 0.05, 0.575, 0.60, 0.44 - 0.02, 0.44 + 0.045, CELLS.iron, [0.9, 0.92, 0.95]);
-      box2(W1 - 0.18, W1 - 0.14, 0.56, 0.615, 0.44 - 0.045, 0.44 + 0.045, CELLS.iron, [0.95, 0.95, 1.0]);
+      /* 门套：两根立梃 + 门楣，厚度和墙板一样(0.075)，不再是一整个水泥墩子 */
+      box2(0, JT, 0, 1.46, 0.4625, 0.5375, CELLS.wood, [0.60, 0.56, 0.52]);
+      box2(1 - JT, 1, 0, 1.46, 0.4625, 0.5375, CELLS.wood, [0.60, 0.56, 0.52]);
+      box2(0, 1, 1.40, 1.46, 0.4625, 0.5375, CELLS.wood, [0.58, 0.54, 0.50]);
+      /* 洞口的内衬：把 0.85 深的门洞两侧和顶面用木料包起来，免得看见空腔 */
+      box2(W0, W0 + 0.03, 0, 1.40, 0.075, 0.925, CELLS.wood, [0.52, 0.48, 0.44]);
+      box2(W1 - 0.03, W1, 0, 1.40, 0.075, 0.925, CELLS.wood, [0.52, 0.48, 0.44]);
+      box2(W0, W1, 1.372, 1.40, 0.075, 0.925, CELLS.wood, [0.50, 0.46, 0.42]);
+      box2(W0, W1, 0, 0.012, 0.075, 0.925, CELLS.concrete, [0.34, 0.36, 0.38]);
+      /* 门扇：只有 0.028 厚，插在门套中间 */
+      box2(W0, W1, 0.02, 1.365, 0.4800, 0.5080, leafCell, leafCol);
+      /* 门扇上的两块凹板 */
+      box2(W0 + 0.075, W1 - 0.075, 0.10, 0.52, 0.4775, 0.4815, leafCell, isL ? [0.86, 0.94, 1.0] : [0.88, 0.86, 0.84]);
+      box2(W0 + 0.075, W1 - 0.075, 0.62, 1.08, 0.4775, 0.4815, leafCell, isL ? [0.86, 0.94, 1.0] : [0.88, 0.86, 0.84]);
+      /* 把手：横杆 + 圆头，贴近门面 */
+      box2(W1 - 0.15, W1 - 0.05, 0.575, 0.60, 0.472, 0.480, CELLS.iron, [0.9, 0.92, 0.95]);
+      box2(W1 - 0.175, W1 - 0.135, 0.555, 0.62, 0.456, 0.480, CELLS.iron, [0.95, 0.95, 1.0]);
       /* 三个合页 */
       for(var hg = 0; hg < 3; hg++){
-        box2(W0 - 0.008, W0 + 0.02, 0.16 + hg * 0.42, 0.20 + hg * 0.42, 0.44 + 0.03, 0.44 + 0.05, CELLS.iron, [0.7, 0.72, 0.76]);
+        box2(W0 - 0.006, W0 + 0.016, 0.16 + hg * 0.42, 0.195 + hg * 0.42, 0.504, 0.512, CELLS.iron, [0.7, 0.72, 0.76]);
       }
       if(isL){
         /* 门禁读卡器：小红灯 */
-        box2(W1 - 0.02, W1 + 0.06, 0.55, 0.67, 0.40, 0.56, CELLS.iron, [0.4, 0.4, 0.4]);
-        box2(W1 - 0.01, W1 + 0.035, 0.595, 0.625, 0.46, 0.50, CELLS.chalk, [6.0, 0.35, 0.3], 3.0);
+        box2(W1 - 0.03, W1 + 0.02, 0.55, 0.67, 0.556, 0.578, CELLS.iron, [0.4, 0.4, 0.4]);
+        box2(W1 - 0.02, W1 + 0.005, 0.595, 0.625, 0.578, 0.584, CELLS.chalk, [6.0, 0.35, 0.3], 3.0);
       }
     }
 
@@ -1217,6 +1299,7 @@ var ENG3D = (function(){
     /* 动态：人物 / 道具。鬼吃深度（会被墙挡住 → 你可以藏），
        玩家和道具不吃深度（镜头永远在自己身上，绝不会因为几何遮挡看不见自己）。 */
     var meshG = new Mesh();
+    TESS = CHAR_TESS;        /* 人物用更高的细分；建完立刻还原，地面墙体不受影响 */
     if(scene.ghost) buildGhost(meshG, scene.ghost, scene.time);
 
     var mesh = new Mesh();
@@ -1227,6 +1310,7 @@ var ENG3D = (function(){
     if(scene.items) for(var k = 0; k < scene.items.length; k++) anchors.items.push(buildItem(mesh, scene.items[k]));
 
     if(meshG.i.length) drawDyn(meshG, true);
+    TESS = 1.0;
     if(mesh.i.length) drawDyn(mesh, false);
 
     anchors.eye = cam.eye;
