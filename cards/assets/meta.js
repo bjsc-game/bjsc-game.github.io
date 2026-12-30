@@ -18,6 +18,7 @@ const PRICE = {normal:150, epic:450};       // 卡包价格（金币）
 const CRAFT = {3:100, 4:400, 5:1200};       // 星尘熔铸价
 const DUST  = {3:30, 4:80, 5:250};          // 重复卡自动转化
 const NEWGIFT = {gold:800, dust:200, packs:{normal:1, epic:0}};
+const QUIZ_KEY = "bc_quiz_scope_v1";       // 出题范围：{subs:[科目], grades:[年级]}
 const EL_ORDER = ["fire","water","nature","lightning","mech","heaven","dream"];
 const EL_CN = B.EL_CN;
 
@@ -32,6 +33,39 @@ function capOf(h){ return MAXCOPY[h.star] || 2; }
 function owned(id){ return S.coll[id]|0; }
 function deckCount(id){ let n=0; for(let i=0;i<S.deck.length;i++) if(S.deck[i]===id) n++; return n; }
 function ownedTotal(){ let n=0; for(const k in S.coll) if(S.coll[k]>0) n++; return n; }
+
+/* ---------- 出题范围（战前答题用，app.js 每回合按这个抽题） ---------- */
+function quizBank(){ return window.BC_QUIZ || null; }
+function quizScope(){
+  const B = quizBank();
+  let raw = null;
+  try{ raw = JSON.parse(localStorage.getItem(QUIZ_KEY) || "null"); }catch(e){}
+  if(!B) return { subs:[], grades:[] };
+  const subs = (raw && raw.subs && raw.subs.length) ? raw.subs.filter(function(x){ return B.subs.indexOf(x) >= 0; }) : B.subs.slice();
+  const grades = (raw && raw.grades && raw.grades.length) ? raw.grades.filter(function(x){ return B.grades.indexOf(x) >= 0; }) : B.grades.slice();
+  return { subs: subs.length ? subs : B.subs.slice(), grades: grades.length ? grades : B.grades.slice() };
+}
+function saveQuizScope(sc){
+  try{ localStorage.setItem(QUIZ_KEY, JSON.stringify(sc)); }catch(e){}
+}
+function quizCount(sc){
+  const B = quizBank();
+  if(!B) return 0;
+  return B.items.filter(function(x){
+    return sc.subs.indexOf(B.subs[x[0]]) >= 0 && sc.grades.indexOf(B.grades[x[1]]) >= 0;
+  }).length;
+}
+function scopeText(sc){
+  const B = quizBank();
+  if(!B) return "出题范围：题库未加载";
+  const s = sc.subs.length === B.subs.length ? "全部科目" : sc.subs.join(" · ");
+  const g = sc.grades.length === B.grades.length ? "全部年级" : sc.grades.map(function(x){ return x.replace("上册",""); }).join(" · ");
+  return "出题范围：" + s + "｜" + g;
+}
+function renderScope(){
+  const el = $("shScopeTxt");
+  if(el) el.textContent = scopeText(quizScope());
+}
 
 /* ---------- 存档 ---------- */
 let S = null;
@@ -164,6 +198,7 @@ function renderHome(){
     : "牌组 30 张 · 平均 " + avgCost().toFixed(1) + " 费";
   $("shPlay").classList.toggle("warn", !!bad);
   $("shProg").textContent = "胜 " + (S.wins|0) + " 场 · 对局 " + (S.games|0) + " 场 · 收藏 " + ownedTotal() + "/" + CARDS.length;
+  renderScope();
   renderFan();
 }
 
@@ -183,7 +218,7 @@ function renderFan(){
 }
 
 /* ---------- 面板 ---------- */
-const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法" };
+const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法", quiz:"出题范围" };
 let sheetKind = null;
 
 function openSheet(kind){
@@ -193,7 +228,7 @@ function openSheet(kind){
   $("shSheetFoot").innerHTML = "";
   $("shSheet").classList.remove("hide");
   $("shSheetBody").scrollTop = 0;
-  ({ pack:renderPack, shop:renderShop, coll:renderColl, deck:renderDeck, play:renderPlay })[kind]();
+  ({ pack:renderPack, shop:renderShop, coll:renderColl, deck:renderDeck, play:renderPlay, quiz:renderQuiz })[kind]();
 }
 function closeSheet(){ $("shSheet").classList.add("hide"); sheetKind = null; }
 
@@ -479,7 +514,9 @@ function dropFromDeck(id){
 /* --- 玩法 --- */
 function renderPlay(){
   $("shSheetBody").innerHTML =
-    '<p class="sh-lead">和炉石一样：双方 30 点生命，水晶每回合 +1（上限 10），随从入场当回合不能攻击（冲锋除外），下回合可以攻击敌方随从或直接打脸。对手有嘲讽随从时必须先解掉。</p>' +
+    '<p class="sh-lead">和炉石一样：双方 30 点生命，水晶每回合 +1（上限 10），只用来出牌。</p>' +
+    '<p class="sh-lead"><b>攻击靠「行动力」</b>：每回合开始先答 2 道题，答对 1 题 +1 点，最多攒 5 点；<b>每次攻击消耗 1 点</b>，出牌不花。答题范围在首页「出题范围」里自选。</p>' +
+    '<p class="sh-lead">随从入场当回合不能攻击（冲锋除外），下回合可以攻击敌方随从或直接打脸；对手有嘲讽随从时必须先解掉。</p>' +
     '<div class="sh-tb">' +
       EL_ORDER.map(function(el){
         const kw = B.KW[B.EL_KW[el]];
@@ -504,6 +541,43 @@ function renderPlay(){
 }
 
 /* ---------- 对局 ---------- */
+/* --- 出题范围 --- */
+function renderQuiz(){
+  const B = quizBank();
+  if(!B){ $("shSheetBody").innerHTML = '<p class="sh-lead">题库没加载出来，刷新一下试试。</p>'; return; }
+  const sc = quizScope();
+  const chip = function(on, txt, kind, val){
+    return '<button class="qz-chip' + (on ? ' on' : '') + '" data-k="' + kind + '" data-v="' + val + '">' + txt + '</button>';
+  };
+  $("shSheetBody").innerHTML =
+    '<p class="sh-lead">每回合开始按这个范围出 <b>' + (B.QUIZ_N || 2) + '</b> 道题：<b>答对 1 题 +1 行动力</b>，上限 5 点；每次攻击消耗 1 点。随时可以改，下一回合就生效。</p>' +
+    '<div class="sh-sub">科目</div>' +
+    '<div class="qz-chips" id="scSubs">' + B.subs.map(function(x){ return chip(sc.subs.indexOf(x) >= 0, x, "sub", x); }).join("") + '</div>' +
+    '<div class="sh-sub">年级</div>' +
+    '<div class="qz-chips" id="scGrades">' + B.grades.map(function(x){ return chip(sc.grades.indexOf(x) >= 0, x.replace("上册",""), "grade", x); }).join("") + '</div>' +
+    '<p class="sh-hint">范围内共 <b>' + quizCount(sc) + '</b> 道题（题库总计 ' + B.items.length + ' 道，来自《边境守城》）</p>';
+  $("shSheetFoot").innerHTML = '<button class="sh-btn" id="scDone">好了，回去开打</button>';
+  Array.prototype.forEach.call($("shSheetBody").querySelectorAll(".qz-chip"), function(el){
+    el.onclick = function(){
+      const now = quizScope();
+      const isSub = el.dataset.k === "sub";
+      const list = isSub ? now.subs.slice() : now.grades.slice();
+      const v = el.dataset.v;
+      const at = list.indexOf(v);
+      if(at >= 0){
+        if(list.length <= 1){ toast("至少留一个" + (isSub ? "科目" : "年级")); return; }
+        list.splice(at, 1);
+      }else{
+        list.push(v);
+      }
+      saveQuizScope(isSub ? { subs:list, grades:now.grades } : { subs:now.subs, grades:list });
+      renderQuiz();
+      renderScope();
+    };
+  });
+  $("scDone").onclick = function(){ closeSheet(); };
+}
+
 function startBattle(){
   const bad = deckValid();
   if(bad){ toast(bad); openSheet("deck"); return; }
@@ -556,6 +630,8 @@ function show(){
 /* ---------- 事件 ---------- */
 function wire(){
   $("shPlay").onclick = startBattle;
+  const scopeBtn = $("shScope");
+  if(scopeBtn) scopeBtn.onclick = function(){ openSheet("quiz"); };
   Array.prototype.forEach.call(document.querySelectorAll(".sh-entry"), function(el){
     el.onclick = function(){ openSheet(el.dataset.go); };
   });
@@ -586,6 +662,7 @@ window.__SHELL = {
   autoFill: autoFill,
   openPack: openPackFlow,
   startBattle: startBattle,
+  quizScope: quizScope, quizCount: quizCount, openScope: function(){ openSheet("quiz"); },
   grant: function(gold, dust, pack){
     S.gold += gold|0; S.dust += dust|0;
     if(pack) S.packs[pack] = (S.packs[pack]|0) + 1;

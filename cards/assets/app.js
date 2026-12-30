@@ -9,6 +9,8 @@ const ART_NUM = {"detective":29,"archer":25,"alchemist":688,"missionary":45,"kin
 
 const EL_CN = {fire:"火焰",water:"冰霜",mech:"机械",lightning:"雷电",nature:"自然",heaven:"神圣",dream:"暗影"};
 const MAX_BOARD = 7, HERO_HP = 30, HAND_MAX = 10;
+/* 行动力：每回合开始答题赚，每次攻击花 1 点，上限 5 点，可跨回合攒 */
+const AP_MAX = 5, QUIZ_N = 2, QUIZ_KEY = "bc_quiz_scope_v1";
 
 /* 七元素各一个关键词：全部用炉石术语，一卡一词，卡面 tag + 悬停说明即全部规则 */
 const KW = {
@@ -71,7 +73,7 @@ function mkPlayer(side){
   }else{
     pool = shuffle(HEROES.map(function(h){ return Object.assign({},h); })).slice(0, 30);
   }
-  return { side, name: side===0 ? "你" : "对手", hp:HERO_HP, mana:0, maxMana:0,
+  return { side, name: side===0 ? "你" : "对手", hp:HERO_HP, mana:0, maxMana:0, ap:0,
            fatigue:0, deck: shuffle(pool), hand:[], board:[] };
 }
 
@@ -82,6 +84,9 @@ function startBattle(list, tut){
 }
 
 function newGame(tut){
+  QUIZ.on = false; QUIZ.lock = false; QUIZ.seen = {};
+  const qm = document.getElementById("quiz");
+  if(qm) qm.classList.remove("show");
   G = { p:[mkPlayer(0), mkPlayer(1)], turn:0, turnCount:0, over:false,
         phase:"mulligan", selected:null, log:[], mgSel:{}, tut:!!tut };
   if(tut){ setupTutorial(); return; }
@@ -121,6 +126,14 @@ function startTurn(side){
     else { m.canAttack = true; }
   });
   drawCard(side, false);
+  /* 行动力：我方靠答题赚（弹答题面板，答完才进 play 相位）；对手固定每回合 +2 */
+  if(side === 0){
+    if(TUT && TUT.on){ p.ap = AP_MAX; }
+    else { quizBegin(); }
+  }else{
+    p.ap = Math.min(AP_MAX, (p.ap|0) + 2);
+    log("对手行动力 +2（现 " + p.ap + "/" + AP_MAX + "）");
+  }
   /* 第一次轮到自己、场上有随从时，教一次“行动力”怎么读（每局仅一次，教学局不打扰） */
   if(side === 0 && !G.actTip && !(TUT && TUT.on) && p.board.length){
     G.actTip = true;
@@ -199,6 +212,12 @@ function attack(att, targetSide, target){
   if(G.over || !att || !att.canAttack || att.frozen) return false;
   const foe = G.p[targetSide];
   if(!target && !tauntGate(targetSide)){ toast("必须先攻击嘲讽随从"); return false; }
+  const owner = G.p[att.side];
+  if(!owner || owner.ap <= 0){
+    if(att.side === 0){ toast("行动力用完了：每次攻击消耗 1 点，下回合答对题还能赚"); flashChip("warn"); }
+    return false;
+  }
+  owner.ap -= 1;
   att.canAttack = false;
   att.acted = true;
   /* 演出取样：必须在状态变更前记下坐标 */
@@ -397,6 +416,7 @@ function aiChooseAttack(){
 
 function aiAttack(){
   if(G.over || G.turn !== 1) return;
+  if((G.p[1].ap|0) <= 0){ setTimeout(passTurn, 320); return; }
   const pick = aiChooseAttack();
   if(!pick){ setTimeout(passTurn, 380); return; }
   attack(pick.a, 0, pick.t);
@@ -864,25 +884,44 @@ function render(){
   });
   $("myHand").innerHTML = me.hand.map(function(c){ return cardHtml(c, 0); }).join("") || '<div class="empty">手牌已空</div>';
   const tip = $("turnTip");
-  tip.textContent = G.over ? "对局结束" : (G.phase === "mulligan" ? "起手换牌" : (G.turn === 0 ? "你的回合" : "对手回合"));
+  tip.textContent = G.over ? "对局结束" : (G.phase === "mulligan" ? "起手换牌" : (G.phase === "quiz" ? "战前答题" : (G.turn === 0 ? "你的回合" : "对手回合")));
   tip.className = "turn-tip" + (G.over ? " over" : (G.phase === "mulligan" ? "" : (G.turn === 0 ? " mine" : " foe")));
   $("btnEnd").disabled = G.over || G.phase !== "play" || G.turn !== 0;
   /* 行动力：本回合场上还能出手的随从数，出手一次就减一 */
+  const foeChip = $("foeChip");
+  if(foeChip){
+    const fap = ai.ap|0;
+    $("foeActNum").textContent = fap;
+    foeChip.classList.toggle("off", !(G.turn === 1 && G.phase === "play" && !G.over));
+    const fp = $("foePips");
+    if(fp){
+      let h = "";
+      for(let i=0;i<AP_MAX;i++) h += '<i class="' + (i < fap ? "on" : "") + '"></i>';
+      fp.innerHTML = h;
+    }
+  }
   const chip = $("actChip");
   if(chip){
-    const readyN = me.board.filter(function(m){ return m.canAttack && !m.frozen; }).length;
     const myTurnNow = G.phase === "play" && G.turn === 0 && !G.over;
-    $("actNum").textContent = myTurnNow ? readyN : 0;
+    const ap = me.ap|0;
+    $("actNum").textContent = ap;
     chip.classList.toggle("off", !myTurnNow);
-    chip.classList.toggle("zero", myTurnNow && readyN === 0);
-    const lbl = $("actLbl"); if(lbl) lbl.textContent = myTurnNow ? "可出手" : "对手回合";
-    if(lastAct !== null && readyN < lastAct && myTurnNow){
-      chip.classList.remove("bump");
-      void chip.offsetWidth;
-      chip.classList.add("bump");
-      setTimeout(function(){ chip.classList.remove("bump"); }, 400);
+    chip.classList.toggle("zero", myTurnNow && ap === 0);
+    const lbl = $("actLbl"); if(lbl) lbl.textContent = myTurnNow ? "行动力" : "对手回合";
+    const pips = $("actPips");
+    if(pips){
+      let h = "";
+      for(let i=0;i<AP_MAX;i++) h += '<i class="' + (i < ap ? "on" : "") + '"></i>';
+      pips.innerHTML = h;
     }
-    lastAct = readyN;
+    if(lastAct !== null && ap !== lastAct && !G.over){
+      chip.classList.remove("bump");
+      chip.classList.remove("gain");
+      void chip.offsetWidth;
+      chip.classList.add(ap > lastAct ? "gain" : "bump");
+      setTimeout(function(){ chip.classList.remove("bump"); chip.classList.remove("gain"); }, 520);
+    }
+    lastAct = ap;
   }
   const heroOpen = G.selected && tauntGate(1);
   $("enemyBar").classList.toggle("attackable", !!heroOpen);
@@ -952,6 +991,7 @@ function onMinionClick(side, uid){
     const m = G.p[side].board.filter(function(x){ return x.uid === uid; })[0];
     if(!m) return;
     if(m.frozen){ toast(m.name + " 被冰封，本回合无法攻击"); return; }
+    if((G.p[0].ap|0) <= 0){ toast("行动力是 0：每次攻击消耗 1 点，回合开始答对题就能攒（上限 5 点）"); flashChip("warn"); return; }
     if(!m.canAttack){
       toast(m.acted ? (m.name + " 这回合已经出过手了｜每个随从每回合只能攻击一次，下回合恢复") : (m.name + " 刚入场，下回合才能攻击"));
       if(m.acted && $("actChip")){ $("actChip").classList.remove("warn"); void $("actChip").offsetWidth; $("actChip").classList.add("warn"); setTimeout(function(){ $("actChip").classList.remove("warn") }, 520); }
@@ -1008,7 +1048,9 @@ function showHelp(){
   }).join("");
   $("modalBody").innerHTML =
     '<h2>玩法与关键词</h2>' +
-    '<p>和炉石一样：双方 30 生命；水晶每回合 +1（上限 10），只用来出牌。<b>攻击不花水晶</b>——每个随从每回合只能出手一次，出手后卡面会变暗并标「已行动」；水晶旁边的「可攻击 N」就是这回合还剩几次出手。刚入场的随从（冲锋除外）当回合不能动，标「召唤中」，下回合才亮起绿边可以打。对手有嘲讽随从时必须先解掉。牌库抽空后疲劳逐渐加重。</p>' +
+    '<p>和炉石一样：双方 30 生命；水晶每回合 +1（上限 10），只用来出牌。</p>' +
+    '<p><b>攻击看「行动力」</b>：每回合开始先答 2 道题，答对 1 题 +1 点，最多攒 5 点；<b>每次攻击消耗 1 点行动力</b>，出牌不花行动力。行动力可跨回合留存，所以答得好就能多打几下。没行动力时随从动不了，水晶再多也没用。</p>' +
+    '<p>另外每个随从每回合只能出手一次，出手后卡面变灰并标「已行动」；刚入场的随从（冲锋除外）当回合不能动，标「召唤中」，下回合才亮绿边。对手有嘲讽随从时必须先解掉。牌库抽空后疲劳逐渐加重。</p>' +
     '<p>每张牌只有一个关键词，按元素固定：</p>' +
     '<table class="kwtable"><thead><tr><th>元素</th><th>关键词</th><th>效果</th></tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="help-actions"><button class="btn" id="helpOk">知道了</button>' +
@@ -1151,11 +1193,168 @@ function setupTutorial(){
   ai.hand = [tutCard("bopu", 1, 2, 2, null), tutCard("bopu", 1, 2, 2, null)];
   ai.deck = tutDeck("bopu", 6);
   me.maxMana = 1; me.mana = 1;
+  me.ap = AP_MAX; ai.ap = AP_MAX;      // 教学局不答题，直接给满行动力，免得卡住引导步骤
   ai.maxMana = 0; ai.mana = 0;
   G.phase = "play";
   G.turn = 0;
   G.turnCount = 0;
   log("教学局开始：跟着提示点就行，也可以随时点「跳过教学」。");
+  render();
+}
+
+/* ---------- 战前答题：每回合开始赚行动力 ----------
+   题库来自《边境守城》（assets/quiz-bank.js → window.BC_QUIZ），出题范围在首页自选，
+   存 localStorage["bc_quiz_scope_v1"] = {subs:[...], grades:[...]}。
+   每回合 2 题，答对 1 题 +1 行动力（上限 5 点），答完才进 play 相位。 */
+const QUIZ = { on:false, qs:[], i:0, ok:0, lock:false, seen:{} };
+
+function flashChip(cls){
+  const chip = $("actChip");
+  if(!chip) return;
+  chip.classList.remove(cls);
+  void chip.offsetWidth;
+  chip.classList.add(cls);
+  setTimeout(function(){ chip.classList.remove(cls); }, 600);
+}
+
+function quizScope(){
+  const B = window.BC_QUIZ;
+  let raw = null;
+  try{ raw = JSON.parse(localStorage.getItem(QUIZ_KEY) || "null"); }catch(e){}
+  const subs = (raw && raw.subs && raw.subs.length) ? raw.subs : (B ? B.subs.slice() : []);
+  const grades = (raw && raw.grades && raw.grades.length) ? raw.grades : (B ? B.grades.slice() : []);
+  return { subs:subs, grades:grades };
+}
+
+function quizPool(){
+  const B = window.BC_QUIZ;
+  if(!B || !B.items || !B.items.length) return [];
+  const sc = quizScope();
+  return B.items.filter(function(x){
+    return sc.subs.indexOf(B.subs[x[0]]) >= 0 && sc.grades.indexOf(B.grades[x[1]]) >= 0;
+  });
+}
+
+/* 抽 n 道没出过的；池子不够就清空记忆重来 */
+function quizPick(pool, n){
+  if(!pool.length) return [];
+  if(pool.length <= n) return pool.slice(0, n);
+  let src = pool.filter(function(q){ return !QUIZ.seen[q[3]]; });
+  if(src.length < n){ QUIZ.seen = {}; src = pool; }
+  const rest = src.slice(), out = [];
+  for(let i=0;i<n && rest.length;i++) out.push(rest.splice(Math.floor(Math.random()*rest.length), 1)[0]);
+  out.forEach(function(q){ QUIZ.seen[q[3]] = 1; });
+  return out;
+}
+
+function quizHost(){
+  let m = document.getElementById("quiz");
+  if(!m){
+    m = document.createElement("div");
+    m.id = "quiz";
+    m.className = "quiz-mask";
+    document.body.appendChild(m);
+  }
+  return m;
+}
+
+/* 返回 true = 已弹出答题（相位已锁成 quiz）；false = 没有可用题库，按 2 点保底 */
+function quizBegin(){
+  const pool = quizPool();
+  if(!pool.length){
+    G.p[0].ap = Math.min(AP_MAX, (G.p[0].ap|0) + 2);
+    return false;
+  }
+  QUIZ.on = true; QUIZ.i = 0; QUIZ.ok = 0; QUIZ.lock = false;
+  QUIZ.qs = quizPick(pool, QUIZ_N);
+  G.phase = "quiz";
+  G.selected = null;
+  renderQuiz();
+  return true;
+}
+
+function renderQuiz(){
+  const B = window.BC_QUIZ, m = quizHost();
+  m.classList.add("show");
+  if(QUIZ.i >= QUIZ.qs.length) return renderQuizSettle();
+  const q = QUIZ.qs[QUIZ.i];
+  const ap = G.p[0].ap|0;
+  m.innerHTML =
+    '<div class="qz-panel">' +
+      '<div class="qz-head">' +
+        '<span class="qz-step">回合 ' + (G.turnCount + 1) + ' · 第 ' + (QUIZ.i + 1) + '/' + QUIZ.qs.length + ' 题</span>' +
+        '<span class="qz-ap">⚡ 行动力 <b>' + ap + '</b><i>/' + AP_MAX + '</i></span>' +
+      '</div>' +
+      '<div class="qz-tag">' + esc(B.subs[q[0]]) + ' · ' + esc(B.grades[q[1]]) + '<em>' + esc(q[2]) + '</em></div>' +
+      '<div class="qz-q">' + esc(q[3]) + '</div>' +
+      '<div class="qz-opts">' + q[4].map(function(o, k){
+        return '<button class="qz-opt" data-k="' + k + '"><i>' + "ABCD".charAt(k) + '</i><span>' + esc(o) + '</span></button>';
+      }).join("") + '</div>' +
+      '<div class="qz-verdict" id="qzVerdict"></div>' +
+      '<div class="qz-foot"><button class="qz-skip" id="qzSkip">这回合不答了</button><span>答对 1 题 +1 行动力 · 每次攻击花 1 点</span></div>' +
+    '</div>';
+  Array.prototype.forEach.call(m.querySelectorAll(".qz-opt"), function(el){
+    el.onclick = function(){ quizAnswer(+el.dataset.k); };
+  });
+  const skip = $("qzSkip");
+  if(skip) skip.onclick = quizFinish;
+}
+
+function quizAnswer(k){
+  if(QUIZ.lock) return;
+  const q = QUIZ.qs[QUIZ.i];
+  QUIZ.lock = true;
+  const right = q[5], ok = k === right;
+  if(ok) QUIZ.ok++;
+  Array.prototype.forEach.call(document.querySelectorAll(".qz-opt"), function(el){
+    const kk = +el.dataset.k;
+    el.disabled = true;
+    if(kk === right) el.classList.add("right");
+    else if(kk === k) el.classList.add("wrong");
+  });
+  const v = $("qzVerdict");
+  if(v){
+    v.className = "qz-verdict show " + (ok ? "ok" : "no");
+    v.innerHTML = '<b>' + (ok ? "答对 · 行动力 +1" : "答错 · 正确答案 " + "ABCD".charAt(right)) + '</b>' +
+      (q[6] ? '<em>' + esc(q[6]) + '</em>' : "");
+  }
+  setTimeout(function(){
+    QUIZ.i++; QUIZ.lock = false;
+    if(QUIZ.i >= QUIZ.qs.length) renderQuizSettle(); else renderQuiz();
+  }, ok ? 820 : 1600);
+}
+
+function renderQuizSettle(){
+  const m = quizHost();
+  m.classList.add("show");
+  const p = G.p[0];
+  const before = p.ap|0;
+  p.ap = Math.min(AP_MAX, before + QUIZ.ok);
+  const gain = p.ap - before;
+  render();
+  const full = p.ap >= AP_MAX;
+  m.innerHTML =
+    '<div class="qz-panel qz-sum">' +
+      '<div class="qz-head">' +
+        '<span class="qz-step">战前答题完成</span>' +
+        '<span class="qz-ap">⚡ 行动力 <b>' + p.ap + '</b><i>/' + AP_MAX + '</i></span>' +
+      '</div>' +
+      '<div class="qz-score"><b>' + QUIZ.ok + '</b><i>/ ' + QUIZ.qs.length + '</i><span>题答对</span></div>' +
+      '<div class="qz-gain">行动力 +' + gain + '<em>现 ' + p.ap + ' / ' + AP_MAX + (full ? " · 已攒满" : "") + '</em></div>' +
+      '<p class="qz-note">每次攻击消耗 1 点行动力，出牌不消耗；用不完可以留到下回合，上限 ' + AP_MAX + ' 点。</p>' +
+      '<button class="qz-btn" id="qzGo">进入回合</button>' +
+    '</div>';
+  const go = $("qzGo");
+  if(go) go.onclick = quizFinish;
+}
+
+function quizFinish(){
+  QUIZ.on = false; QUIZ.lock = false;
+  const m = document.getElementById("quiz");
+  if(m) m.classList.remove("show");
+  if(!G || G.over) return;
+  G.phase = "play";
+  G.selected = null;
   render();
 }
 
@@ -1210,6 +1409,9 @@ window.__BC = {
   setPhase: function(p){ G.phase = p; },
   render: render,
   tutStart: function(){ newGame(true); },
+  get QUIZ(){ return QUIZ; },
+  quizBegin: quizBegin, quizAnswer: quizAnswer, quizFinish: quizFinish,
+  quizPool: quizPool, quizScope: quizScope, AP_MAX: AP_MAX, QUIZ_N: QUIZ_N,
   tutFire: tutFire, tutStep: tutStep, TUT_STEPS: TUT_STEPS,
   get TUT(){ return TUT; },
   startBattle: startBattle, tutWanted: tutWanted,

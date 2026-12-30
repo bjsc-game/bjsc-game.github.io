@@ -8,7 +8,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <title>百卡乱斗 · 回合卡牌</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=12">
+<link rel="stylesheet" href="assets/style.css?v=13">
 </head>
 <body>
 <div id="app">
@@ -35,6 +35,11 @@
         <div class="mana" title="水晶">
           <div class="pips" id="enemyMana"></div>
         </div>
+      </div>
+      <div class="act-chip foe" id="foeChip" title="对手的行动力：每回合固定 +2，上限 5 点，每次攻击消耗 1 点">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 1.6 3.4 13.9h5.9L7.9 22.4 19.9 9.2h-6.2z"/></svg>
+        <b id="foeActNum">0</b>
+        <div class="ap-pips" id="foePips"></div>
       </div>
     </div>
     <div class="board" id="enemyBoard"></div>
@@ -63,9 +68,10 @@
           <div class="pips" id="myMana"></div>
         </div>
       </div>
-      <div class="act-chip" id="actChip" title="每个随从每回合只能攻击一次，攻击不花水晶。数字＝本回合还能出手几次。">
-        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 2.3l6.9 6.9-2.1 2.1-1.4-1.4-6.2 6.2.9 2.6-1.6 1.6-2.9-2.9-3.5 3.5-1.5-1.5 3.5-3.5L2 14.4l1.6-1.6 2.6.9L12.4 7.5 11 6.1z"/></svg>
-        <b id="actNum">0</b><span id="actLbl">可出手</span>
+      <div class="act-chip" id="actChip" title="行动力：每回合开始答题获得，答对 1 题 +1 点；每次攻击消耗 1 点，最多 5 点，用不完可以留到下回合。">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 1.6 3.4 13.9h5.9L7.9 22.4 19.9 9.2h-6.2z"/></svg>
+        <b id="actNum">0</b><span id="actLbl">行动力</span>
+        <div class="ap-pips" id="actPips"></div>
       </div>
       <button class="endturn" id="btnEnd">结束回合</button>
     </div>
@@ -108,6 +114,9 @@
     <button class="sh-play" id="shPlay">
       <b>开始对战</b><i id="shDeckInfo">牌组 30/30</i>
     </button>
+    <button class="sh-scope" id="shScope" title="每回合开始按这个范围答题赚行动力">
+      <span class="sc-i">题</span><b id="shScopeTxt">出题范围</b><em>改</em>
+    </button>
     <div class="sh-entries">
       <button class="sh-entry" data-go="pack"><span class="ei">包</span><b>卡包</b><i id="shPackN">0 包</i><em id="shPackDot"></em></button>
       <button class="sh-entry" data-go="shop"><span class="ei">店</span><b>商城</b><i>买卡包</i></button>
@@ -129,7 +138,8 @@
   <div class="sh-detail hide" id="shDetail"></div>
 </div>
 
-<script src="assets/app.js?v=12"></script>
-<script src="assets/meta.js?v=12"></script>
+<script src="assets/quiz-bank.js?v=13"></script>
+<script src="assets/app.js?v=13"></script>
+<script src="assets/meta.js?v=13"></script>
 </body>
 </html>
