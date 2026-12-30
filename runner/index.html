@@ -1231,8 +1231,16 @@ function drawPlayerSide(){
   // 受击无敌帧：闪烁隐身
   if (S.inv > 0 && Math.floor(performance.now() / 90) % 2 === 0) return;
 
-  // AI 角色精灵：奔跑 / 腾空两套；未加载完成时回退下方程序化小人
-  var spr = (airborne && spriteReady(IMG.player_jump)) ? IMG.player_jump : IMG.player_run;
+  // AI 角色精灵：奔跑 4 帧循环 / 腾空收腿或下落 / 滑铲；未加载完成时回退旧图或程序化小人
+  var RUN_ARR = [IMG.run0, IMG.run1, IMG.run2, IMG.run3].filter(spriteReady);
+  var spr;
+  if (airborne){
+    var up = rising ? IMG.jump0 : IMG.jump1;
+    spr = spriteReady(up) ? up : IMG.player_jump;
+  } else {
+    var fi = Math.floor(S.dist * 0.8) % 4;
+    spr = RUN_ARR.length ? RUN_ARR[fi % RUN_ARR.length] : IMG.player_run;
+  }
   if (spriteReady(spr)){
     ctx.save();
     ctx.translate(GEO.sideX, y - runBob);
@@ -1438,13 +1446,16 @@ function legSide(swing, dark, airborne, rising){
 /* 滑铲姿态：身体压低、腿往前伸 */
 function drawSideSlide(y){
   var ph = GEO.playerH, gy = GEO.sideGround;
-  if (spriteReady(IMG.player_run)){
+  var slideSpr = spriteReady(IMG.slide0) ? IMG.slide0 : IMG.player_run;
+  if (spriteReady(slideSpr)){
     ctx.save();
     ctx.translate(GEO.sideX, y);
     ctx.rotate(-0.12);
-    ctx.scale(1.18, 0.60);
-    var pnh = ph, pnw = pnh * (IMG.player_run.naturalWidth / IMG.player_run.naturalHeight);
-    ctx.drawImage(IMG.player_run, -pnw / 2, -pnh, pnw, pnh);
+    var useSlide = slideSpr === IMG.slide0;
+    var pnh = useSlide ? ph * 0.88 : ph;
+    ctx.scale(1.18, useSlide ? 1 : 0.60);
+    var pnw = pnh * (slideSpr.naturalWidth / slideSpr.naturalHeight);
+    ctx.drawImage(slideSpr, -pnw / 2, -pnh, pnw, pnh);
     ctx.restore();
     ctx.save();
     ctx.globalAlpha = 0.55; ctx.fillStyle = 'rgba(255,255,255,.9)';
@@ -1719,6 +1730,14 @@ loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
 loadAsset('player_run', 'art/player_run.webp');
 loadAsset('player_jump', 'art/player_jump.webp');
+// 多帧动作序列：奔跑 4 帧循环 / 起跳收腿 / 空中下落 / 滑铲
+loadAsset('run0', 'art/player_run_0.webp');
+loadAsset('run1', 'art/player_run_1.webp');
+loadAsset('run2', 'art/player_run_2.webp');
+loadAsset('run3', 'art/player_run_3.webp');
+loadAsset('jump0', 'art/player_jump_0.webp');
+loadAsset('jump1', 'art/player_jump_1.webp');
+loadAsset('slide0', 'art/player_slide_0.webp');
 
 function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 /* 以底部对齐绘制精灵；dw/dh 为显示宽高；返回是否成功 */

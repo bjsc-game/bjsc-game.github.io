@@ -48,11 +48,14 @@ runner/
   art/hurdle.webp       AI 高位障碍：跨栏（透明底，640）
   art/bg.webp           AI 背景全景：天空 + 远山 + 教学楼 + 草地（1600×900）
   art/track.webp        AI 红色塑胶跑道纹理（1600×260，横向平铺滚动）
-  art/player_run.webp   AI 主角奔跑精灵（透明底，512）
-  art/player_jump.webp  AI 主角腾空精灵（透明底，512）
+  art/player_run.webp   AI 主角奔跑备用精灵（透明底，512）
+  art/player_jump.webp  AI 主角腾空备用精灵（透明底，512）
+  art/player_run_0..3.webp  奔跑循环 4 帧序列（透明底，512）
+  art/player_jump_0/1.webp   腾空：起跳收腿 / 空中下落（透明底，512）
+  art/player_slide_0.webp    滑铲压低姿态（透明底，512）
 ```
 
-精灵由 `IMG` 预加载，`drawSprite()` 绘制；主角奔跑/腾空为 AI 精灵，未加载完成时回退到程序化小人，不会白屏。障碍语义：低位小狗需跳过，高位跨栏需滑铲钻过。
+精灵由 `IMG` 预加载；主角奔跑按距离循环切 4 帧，腾空按上升/下落选帧，滑铲用专用滑铲帧；未加载完成时回退到备用精灵或程序化小人，不会白屏。障碍语义：低位小狗需跳过，高位跨栏需滑铲钻过。
 
 仓库约定：图片放 `art/`、封面 1280×720 RGB webp、标题 ~1400×605 RGBA webp。
 
