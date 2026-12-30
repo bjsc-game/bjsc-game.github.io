@@ -196,3 +196,37 @@
 .dl-hint{font-size:10.5px;color:#8fa9c6;text-align:right;flex:1 1 auto;line-height:1.3;padding-right:2px}
 .dl-reward{color:#ffd166!important;font-weight:700}
 .dl-over-card span{color:#9fb8d4}
+
+/* ---------- v41：回合答题换万能骰 ---------- */
+.dl-mini.quiz{ background:linear-gradient(180deg,#5a4a86,#3b3160); color:#e8ddff; border:1px solid rgba(190,170,255,.5); }
+.dl-mini.quiz:disabled{ opacity:.45; }
+.dl-over-card.qz{ width:min(400px,92vw); text-align:left; }
+.qz-step{ display:block; font-size:12px; color:#9fb4cc; letter-spacing:.5px; margin-bottom:8px; }
+.dl-over-card.qz b.qz-topic{ display:inline-block; font-size:12px; color:#8fd0ff; background:rgba(60,140,220,.16);
+  border:1px solid rgba(90,170,240,.35); border-radius:20px; padding:2px 10px; margin-bottom:10px; font-weight:500; }
+.qz-txt{ font-size:16px; line-height:1.6; color:#eaf3ff; margin:0 0 14px; text-align:left; }
+.qz-opts{ display:grid; gap:8px; }
+.qz-opt{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; cursor:pointer;
+  background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14); border-radius:12px;
+  padding:10px 12px; color:#dfeaf6; font-size:15px; line-height:1.4; transition:.15s; }
+.qz-opt i{ flex:0 0 22px; height:22px; border-radius:50%; background:rgba(255,255,255,.12);
+  display:grid; place-items:center; font-style:normal; font-size:12px; color:#bfd6ef; }
+.qz-opt:hover:not(:disabled){ background:rgba(120,190,255,.14); border-color:rgba(120,190,255,.45); }
+.qz-opt.right{ background:rgba(60,200,130,.2); border-color:rgba(70,220,140,.6); color:#c6ffe4; }
+.qz-opt.right i{ background:#2fbf7c; color:#04220f; }
+.qz-opt.wrong{ background:rgba(230,80,80,.18); border-color:rgba(240,90,90,.5); color:#ffd6d6; }
+.qz-opt.wrong i{ background:#d94a4a; color:#2b0505; }
+.qz-tip{ margin-top:12px; font-size:13px; line-height:1.5; color:#b9cbdd; border-left:3px solid rgba(255,255,255,.2); padding-left:10px; }
+.qz-tip.ok{ border-color:#3ecf8a; } .qz-tip.no{ border-color:#e2603f; }
+.qz-tip i{ display:block; font-style:normal; color:#93a8bd; font-size:12px; margin-top:4px; }
+.qz-tail{ margin-top:14px; display:flex; justify-content:flex-end; gap:8px; }
+.qz-next, .qz-skip{ cursor:pointer; border-radius:10px; padding:9px 16px; font-size:14px; }
+.qz-next{ background:linear-gradient(180deg,#4f9fe0,#2f6fa8); color:#fff; border:0; }
+.qz-skip{ background:transparent; color:#8fa4ba; border:1px solid rgba(255,255,255,.18); }
+
+/* v41：6 枚骰子时不再挤按钮，按钮独占一行右对齐 */
+.dl-dicewrap{flex-wrap:wrap; row-gap:6px}
+.dl-dice{flex:1 1 100%; min-width:0}
+.dl-rollbtns{flex:0 0 auto; margin-left:auto; flex-wrap:nowrap}
+.dl-mini{white-space:nowrap}
+.dd{width:28px;height:28px;font-size:11px;border-radius:8px}

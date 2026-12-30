@@ -12,6 +12,7 @@
   const ART = '../bjsc/art/';
   const ATTACH = { fire:1, water:1, mech:1, lightning:1, nature:1 };  // 五元素可附着；神圣与暗影不附着
   const EL_DOT = { fire:'#e2603f', water:'#3f8fd2', mech:'#8a8f98', lightning:'#a06ad6', nature:'#43a06a', heaven:'#d8a63c', dream:'#7b5c8e' };
+  const ROLL_N = 3, QUIZ_MAX = 3;	// 每回合基础骰 3 枚；答题最多再拿 3 枚万能骰
 
   function snd(k){ try{ if(SFX) SFX.play(k); }catch(e){} }
 
@@ -192,7 +193,7 @@
   /* ---------------- 骰子 ---------------- */
   function rollDice(side){
     const s = S.sides[side];
-    const n = 8 - (s.less || 0);
+    const n = ROLL_N - (s.less || 0);
     s.less = 0;
     s.dice = [];
     for(let i = 0; i < n; i++) s.dice.push({ el: ELS[Math.floor(Math.random() * ELS.length)] });
@@ -201,11 +202,13 @@
     if(a){
       let have = s.dice.filter(function(d){ return d.el === a.el; }).length;
       let guard = 0;
-      while(have < 2 && guard++ < 40){
-        const i = Math.floor(Math.random() * n);
+      while(have < 1 && guard++ < 40){
+        const i = Math.floor(Math.random() * s.dice.length);
         if(s.dice[i] && s.dice[i].el !== a.el && s.dice[i].el !== 'omni'){ s.dice[i] = { el: a.el }; have++; }
       }
     }
+    // AI 不答题：每回合补 1 枚万能骰，作为「平均答对 1 题」的平衡
+    if(side === 1) s.dice.push({ el: 'omni' });
   }
   function countDie(side, el){ return S.sides[side].dice.filter(function(d){ return d.el === el; }).length; }
   function omnies(side){ return countDie(side, 'omni'); }
@@ -486,6 +489,7 @@
     S.phase = 'roll';
     S.rerolled = false;
     S.selDice = [];
+    QI.asked = 0; QI.right = 0; QI.qs = [];
     [0, 1].forEach(function(side){
       const s = S.sides[side];
       s.support.forEach(function(c){
@@ -716,6 +720,12 @@
     $('dlEnd').disabled = !(S.phase === 'act' && S.turn === 0 && !S.over);
     $('dlRoll').style.display = (S.phase === 'roll' && !S.rerolled) ? '' : 'none';
     $('dlGo').style.display = (S.phase === 'roll') ? '' : 'none';
+    const qbtn = $('dlQuiz');
+    if(qbtn){
+      qbtn.style.display = (S.phase === 'roll') ? '' : 'none';
+      qbtn.disabled = QI.asked >= QUIZ_MAX;
+      qbtn.textContent = '答题 ' + QI.asked + '/' + QUIZ_MAX + (QI.asked >= QUIZ_MAX ? ' 已答完' : ' +万能骰');
+    }
     $('dlMeld').className = 'dl-tool' + (S.meld ? ' on' : '');
     $('dlMask').className = 'dl-mask' + (S.phase === 'act' && S.turn === 1 ? ' show' : '');
     const hint = (function(){
@@ -816,7 +826,7 @@
           '<div class="dl-chars" id="dlMyChars"></div>',
           '<div class="dl-band"><span class="dl-sups" id="dlMySup"></span><span class="dl-meta" id="dlMyMeta">手牌 5 · 牌库 25</span></div>',
           '<div class="dl-dicewrap"><div class="dl-dice" id="dlDice"></div>',
-            '<div class="dl-rollbtns"><button id="dlRoll" class="dl-mini">重投</button><button id="dlGo" class="dl-mini go">开始行动</button></div>',
+            '<div class="dl-rollbtns"><button id="dlQuiz" class="dl-mini quiz">答题 0/3</button><button id="dlRoll" class="dl-mini">重投</button><button id="dlGo" class="dl-mini go">开始行动</button></div>',
           '</div>',
           '<div class="dl-hand" id="dlHand"></div>',
           '<div class="dl-foot"><div class="dl-skills" id="dlSkills"></div></div>',
@@ -848,13 +858,14 @@
       if(S.phase !== 'roll' || S.rerolled) return;
       const s = S.sides[0];
       if(!S.selDice.length){ toast('先点要重投的骰子'); return; }
-      S.selDice.sort(function(a, b){ return b - a; }).forEach(function(i){ s.dice[i] = { el: ELS[Math.floor(Math.random() * ELS.length)] }; });
+      S.selDice.sort(function(a, b){ return b - a; }).forEach(function(i){ if(s.dice[i] && s.dice[i].el !== 'omni') s.dice[i] = { el: ELS[Math.floor(Math.random() * ELS.length)] }; });
       S.selDice = [];
       S.rerolled = true;
       snd('draw');
       renderAll();
     };
     $('dlGo').onclick = function(){ if(S.phase === 'roll') beginAct(); };
+    $('dlQuiz').onclick = function(){ quizOpen(); };
     $('dlMeld').onclick = function(){ S.meld = !S.meld; renderAll(); if(S.meld) toast('点一张手牌弃掉，换成 1 枚出战元素的骰子'); };
     $('dlDice').onclick = function(e){
       const t = e.target.closest('.dd'); if(!t) return;
@@ -893,6 +904,77 @@
     };
   }
 
+  /* ---------- 回合答题：答对 1 题换 1 枚万能骰（上限 3 枚） ---------- */
+  const QI = { asked:0, right:0, qs:[] };
+  const QUIZ_KEY = 'bc_quiz_scope_v1';
+  function quizScope(){
+    const B = window.BC_QUIZ;
+    let raw = null;
+    try{ raw = JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null'); }catch(e){}
+    const subs = (raw && raw.subs && raw.subs.length) ? raw.subs : (B ? B.subs.slice() : []);
+    const grades = (raw && raw.grades && raw.grades.length) ? raw.grades : (B ? B.grades.slice() : []);
+    return { subs:subs, grades:grades };
+  }
+  function quizPool(){
+    const B = window.BC_QUIZ;
+    if(!B || !B.items || !B.items.length) return [];
+    const sc = quizScope();
+    return B.items.filter(function(x){
+      return sc.subs.indexOf(B.subs[x[0]]) >= 0 && sc.grades.indexOf(B.grades[x[1]]) >= 0;
+    });
+  }
+  function quizOpen(){
+    if(S.over || S.phase !== 'roll') return;
+    if(QI.asked >= QUIZ_MAX) return toast('这一回合最多答 ' + QUIZ_MAX + ' 题');
+    const pool = quizPool();
+    if(!pool.length) return toast('题库没加载出来，先直接开打');
+    renderQuiz(pool[Math.floor(Math.random() * pool.length)]);
+  }
+  function renderQuiz(q){
+    const B = window.BC_QUIZ, m = $('dlOver');
+    const opts = q[4].map(function(t, k){
+      return '<button class="qz-opt" data-k="' + k + '">' + '<i>' + 'ABCD'[k] + '</i>' + '<span>' + t + '</span></button>';
+    }).join('');
+    m.className = 'dl-over show';
+    m.innerHTML = '<div class="dl-over-card qz"><span class="qz-step">第 ' + (QI.asked + 1) + '/' + QUIZ_MAX + ' 题 · 答对得 1 枚万能骰</span>' +
+      '<b class="qz-topic">' + B.subs[q[0]] + ' · ' + B.grades[q[1]] + '</b>' +
+      '<p class="qz-txt">' + q[3] + '</p>' +
+      '<div class="qz-opts">' + opts + '</div>' +
+      '<div class="qz-tail"><button class="qz-skip" id="dlQuizClose">不答了，直接开打</button></div></div>';
+    $('dlQuizClose').onclick = function(){ m.className = 'dl-over'; m.innerHTML = ''; renderAll(); };
+    m.querySelectorAll('.qz-opt').forEach(function(btn){
+      btn.onclick = function(){
+        const pick = +btn.dataset.k, ok = pick === q[5];
+        if(ok){
+          QI.right++; QI.asked++;
+          S.sides[0].dice.push({ el: 'omni' });
+          snd('chime');
+        } else { QI.asked++; snd('warn'); }
+        m.querySelectorAll('.qz-opt').forEach(function(b){
+          const k = +b.dataset.k;
+          if(k === q[5]) b.classList.add('right');
+          else if(k === pick) b.classList.add('wrong');
+          b.disabled = true;
+        });
+        const tip = document.createElement('div');
+        tip.className = 'qz-tip ' + (ok ? 'ok' : 'no');
+        tip.innerHTML = (ok ? '答对，+1 枚万能骰' : '答错，本题不给骰子') + '<i>' + (q[6] || '') + '</i>';
+        m.querySelector('.dl-over-card').appendChild(tip);
+        renderAll();
+        const nextLab = (ok ? '答对 +1 万能骰' : '答错') + ' · ' + (QI.asked < QUIZ_MAX ? '继续' : '答完了');
+        const tail = m.querySelector('.qz-tail');
+        tail.innerHTML = '<button class="qz-next" id="dlQuizNext">' + (QI.asked < QUIZ_MAX ? '下一题' : '收下，开打') + '</button>';
+        $('dlQuizNext').onclick = function(){
+          if(QI.asked >= QUIZ_MAX){ m.className = 'dl-over'; m.innerHTML = ''; renderAll(); return; }
+          const pool = quizPool();
+          if(!pool.length){ m.className = 'dl-over'; m.innerHTML = ''; renderAll(); return; }
+          renderQuiz(pool[Math.floor(Math.random() * pool.length)]);
+        };
+        log(nextLab);
+      };
+    });
+  }
+
   function showHelp(){
     const rows = REACT.map(function(r){ return '<tr><td>' + r.id + '</td><td>' + (r.b === 'any' ? EL[r.a] + ' + 任意附着' : EL[r.a] + ' + ' + EL[r.b]) + '</td><td>' + r.tip + '</td></tr>'; }).join('');
     const m = document.getElementById('dlOver');
@@ -900,7 +982,8 @@
     m.innerHTML = '<div class="dl-over-card help"><b>怎么玩</b>' +
       '<ol>' +
       '<li>双方各 3 张角色牌，只有「出战」的那张能出手，也只能被打。</li>' +
-      '<li>每回合投 8 枚元素骰，可重投一次；骰子按元素付费用，回合结束不保留。</li>' +
+      '<li>每回合只投 <b>3 枚</b>元素骰（至少 1 枚与出战同色），可重投一次；骰子回合结束不保留。</li>' +
+      '<li>开局在骰子栏点「答题」：每答对 1 题多拿 <b>1 枚万能骰</b>，一回合最多 3 枚。万能骰能当任何元素用，凑「3 同色」就靠它。</li>' + +
       '<li>普通攻击 1 同色 + 2 任意，战技 3 同色，爆发 3 同色 + 充能满；切换出战 1 枚任意骰。</li>' +
       '<li>打完技能或换人算战斗行动，轮到对手；打事件牌、支援牌、元素调和是快速行动，还能继续动。</li>' +
       '<li>先宣布结束的一方，下回合先手；每回合结束双方各抽 2 张。</li>' +
