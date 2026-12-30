@@ -230,3 +230,7 @@
 .dl-rollbtns{flex:0 0 auto; margin-left:auto; flex-wrap:nowrap}
 .dl-mini{white-space:nowrap}
 .dd{width:28px;height:28px;font-size:11px;border-radius:8px}
+
+/* v43：21 条反应表，帮助弹窗内部滚动 */
+.dl-over-card.help{max-height:84vh;overflow:auto;-webkit-overflow-scrolling:touch}
+.dl-react-tb td{vertical-align:middle}

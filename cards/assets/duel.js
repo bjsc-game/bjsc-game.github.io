@@ -17,24 +17,39 @@
   function snd(k){ try{ if(SFX) SFX.play(k); }catch(e){} }
 
   /* ---------------- 元素反应 ---------------- */
+  // 七元素任意两两组合共 21 对，每对都有独立反应
   const REACT = [
-    { id:'汽化', a:'fire',      b:'water',     dmg:2, tip:'伤害 +2' },
-    { id:'燎原', a:'fire',      b:'nature',    dmg:1, tip:'伤害 +1，附上燃烧烈焰' },
-    { id:'过载', a:'fire',      b:'lightning', dmg:2, tip:'伤害 +2，强制对方换人' },
-    { id:'导电', a:'water',     b:'lightning', dmg:1, tip:'伤害 +1，对方后台各 1 点穿透' },
-    { id:'霜封', a:'water',     b:'mech',      dmg:1, tip:'伤害 +1，目标被冻结' },
-    { id:'生根', a:'nature',    b:'mech',      dmg:1, tip:'伤害 +1，我方出战回复 2 点' },
-    { id:'圣辉', a:'heaven',    b:'any',       dmg:1, tip:'伤害 +1，我方获得 1 点护盾' },
-    { id:'蚀影', a:'dream',     b:'any',       dmg:1, tip:'伤害 +1，无视护盾' }
+    { id:'汽化', a:'fire',      b:'water',     dmg:2, tag:'',            tip:'伤害 +2' },
+    { id:'熔铸', a:'fire',      b:'mech',      dmg:1, tag:'breakshield', tip:'伤害 +1，摧毁目标护盾' },
+    { id:'过载', a:'fire',      b:'lightning', dmg:2, tag:'switch',      tip:'伤害 +2，强制对方换人' },
+    { id:'燎原', a:'fire',      b:'nature',    dmg:1, tag:'burn',        tip:'伤害 +1，附上燃烧烈焰' },
+    { id:'炽判', a:'fire',      b:'heaven',    dmg:1, tag:'dmgdown',     tip:'伤害 +1，目标下回合伤害 −1' },
+    { id:'焚影', a:'fire',      b:'dream',     dmg:1, tag:'ignore',      tip:'伤害 +1，无视护盾' },
+
+    { id:'霜封', a:'water',     b:'mech',      dmg:1, tag:'freeze',      tip:'伤害 +1，目标被冻结' },
+    { id:'导电', a:'water',     b:'lightning', dmg:1, tag:'back1',       tip:'伤害 +1，对方后台各 1 点穿透' },
+    { id:'潮生', a:'water',     b:'nature',    dmg:1, tag:'heal2',       tip:'伤害 +1，我方出战回复 2 点' },
+    { id:'冰镜', a:'water',     b:'heaven',    dmg:1, tag:'shield1',     tip:'伤害 +1，我方获得 1 点护盾' },
+    { id:'幽溺', a:'water',     b:'dream',     dmg:1, tag:'charge0',     tip:'伤害 +1，清空目标充能' },
+
+    { id:'电枢', a:'mech',      b:'lightning', dmg:1, tag:'shield1',     tip:'伤害 +1，我方获得 1 点护盾' },
+    { id:'生根', a:'mech',      b:'nature',    dmg:1, tag:'heal2',       tip:'伤害 +1，我方出战回复 2 点' },
+    { id:'圣铠', a:'mech',      b:'heaven',    dmg:1, tag:'shield2',     tip:'伤害 +1，我方获得 2 点护盾' },
+    { id:'锈蚀', a:'mech',      b:'dream',     dmg:1, tag:'ignore',      tip:'伤害 +1，无视护盾' },
+
+    { id:'蔓雷', a:'lightning', b:'nature',    dmg:1, tag:'dmgdown',     tip:'伤害 +1，目标下回合伤害 −1' },
+    { id:'裁决', a:'lightning', b:'heaven',    dmg:1, tag:'charge0',     tip:'伤害 +1，清空目标充能' },
+    { id:'惊雷', a:'lightning', b:'dream',     dmg:1, tag:'ignore',      tip:'伤害 +1，无视护盾' },
+
+    { id:'庇护', a:'nature',    b:'heaven',    dmg:1, tag:'heal1shield1',tip:'伤害 +1，我方出战回复 1 点并得 1 点护盾' },
+    { id:'蚀影', a:'nature',    b:'dream',     dmg:1, tag:'ignore',      tip:'伤害 +1，无视护盾' },
+    { id:'明蚀', a:'heaven',    b:'dream',     dmg:2, tag:'ignore',      tip:'伤害 +2，无视护盾' }
   ];
   const RMAP = {};
-  REACT.forEach(function(r){ if(r.b !== 'any'){ RMAP[[r.a, r.b].sort().join('|')] = r; } });
-  const R_HEAVEN = REACT[6], R_DREAM = REACT[7];
+  REACT.forEach(function(r){ r.ignore = (r.tag === 'ignore'); RMAP[[r.a, r.b].sort().join('|')] = r; });
+
   function reactOf(el, attached){
-    if(!attached) return null;
-    if(el === 'heaven') return R_HEAVEN;
-    if(el === 'dream') return R_DREAM;
-    if(!ATTACH[el]) return null;
+    if(!attached || !el) return null;
     return RMAP[[el, attached].sort().join('|')] || null;
   }
 
@@ -258,7 +273,7 @@
     if(react) dmg += react.dmg;
     if(!react && el && ch.dmgDown && !opt.plain) dmg -= ch.dmgDown;
     if(dmg < 0) dmg = 0;
-    if(!opt.pierce && !(react && react.id === '蚀影')){
+    if(!opt.pierce && !(react && react.ignore)){
       const absorbed = Math.min(ch.shield, dmg);
       if(absorbed > 0){ ch.shield -= absorbed; dmg -= absorbed; }
     }
@@ -281,7 +296,7 @@
     lunge(fromSide);
     shake(toSide, idx);
     if(ch.hp <= 0) kill(toSide, idx);
-    else if(react && react.id === '过载') forceSwitch(toSide);
+
     renderAll();
     checkOver();
     return dmg;
@@ -289,16 +304,23 @@
 
   function applyReact(r, fromSide, toSide, idx){
     const t = S.sides[toSide].chars[idx];
-    const me = S.sides[fromSide];
-    if(r.id === '燎原' && t) t.burn = true;
-    if(r.id === '导电'){
-      S.sides[toSide].chars.forEach(function(c, i){
-        if(i !== idx && !c.down) hit(fromSide, toSide, i, 1, 'lightning', { pierce:true });
-      });
+    const me = S.sides[fromSide], mine = me.chars[me.active];
+    const tag = r.tag || '';
+    if(!tag) return;
+    if(tag === 'burn' && t && !t.down){ t.burn = true; return; }
+    if(tag === 'switch' && t && !t.down){ forceSwitch(toSide); return; }
+    if(tag === 'back1'){
+      S.sides[toSide].chars.forEach(function(c, i){ if(i !== idx && !c.down) hit(fromSide, toSide, i, 1, 'lightning', { pierce:true }); });
+      return;
     }
-    if(r.id === '霜封' && t) t.frozen = true;
-    if(r.id === '生根') me.chars[me.active].hp = Math.min(me.chars[me.active].maxHp, me.chars[me.active].hp + 2);
-    if(r.id === '圣辉') shieldUp(fromSide, me.active, 1);
+    if(tag === 'freeze' && t && !t.down){ t.frozen = true; return; }
+    if(tag === 'heal2' && mine) mine.hp = Math.min(mine.maxHp, mine.hp + 2);
+    if(tag === 'heal1shield1' && mine){ mine.hp = Math.min(mine.maxHp, mine.hp + 1); shieldUp(fromSide, me.active, 1); }
+    if(tag === 'shield1') shieldUp(fromSide, me.active, 1);
+    if(tag === 'shield2') shieldUp(fromSide, me.active, 2);
+    if(tag === 'breakshield' && t) t.shield = 0;
+    if(tag === 'dmgdown' && t && !t.down) t.dmgDown = Math.max(t.dmgDown, 1);
+    if(tag === 'charge0' && t && !t.down) t.charge = 0;
   }
 
   function kill(side, idx){
@@ -1042,6 +1064,7 @@
       get state(){ return S; },
       startDuel: startDuel,
       react: REACT,
+      reactOf: reactOf,
       cards: DECK_CARDS
     };
   }
