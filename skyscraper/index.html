@@ -2883,9 +2883,10 @@ function drawGuest(g, x, y, sc, opts){
   if (g.loyal && !opts.ghost){
     emoji('💗', x - hr * 1.55, hy - hr * 1.02, Math.round(14 * k));
   }
-  /* 从邻居家拉来的客人：棒棒糖标记，一眼知道"这是社交来的" */
+  /* 从邻居家拉来的客人：棒棒糖标记，一眼知道"这是社交来的"。
+     等位区比工位小一圈，标记得比爱心/皇冠再大一点才认得出 */
   if (g.nbr && !opts.ghost){
-    emoji('🍭', x - hr * 1.55, hy - hr * 1.02, Math.round(13 * k));
+    emoji('🍭', x - hr * 1.5, hy - hr * 1.16, Math.round(15 * k));
   }
   /* 心情条 */
   if (!opts.ghost && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
