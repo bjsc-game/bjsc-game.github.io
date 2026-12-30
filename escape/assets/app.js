@@ -125,6 +125,27 @@ var solidGrid = new Uint8Array(W * H);
   }
 })();
 
+/* 女鬼是飘的：课桌、长椅这类矮家具她从上面过去，不再被挡住穿模；
+   书架、立柜、黑板这些比她高的还是实心。 */
+var tallGrid = new Uint8Array(W * H);
+(function buildTall(){
+  var LOW = { desk:1, bench:1, plant:1 };
+  for(var i = 0; i < FURN.length; i++){
+    var f = FURN[i];
+    if(!f.s) continue;
+    if(LOW[f.t]) continue;
+    for(var y = f.y; y < f.y + f.h; y++){
+      for(var x = f.x; x < f.x + f.w; x++){ tallGrid[y * W + x] = 1; }
+    }
+  }
+})();
+function ghostBlocked(tx, ty){
+  var ch = charAt(tx, ty);
+  if(ch === '#') return true;
+  if(ch === 'L' && !G.doorOpen) return true;
+  return !!tallGrid[ty * W + tx];
+}
+
 function charAt(tx, ty){
   if(tx < 0 || ty < 0 || tx >= W || ty >= H) return '#';
   return MAP[ty].charAt(tx);
@@ -1954,7 +1975,7 @@ function tileOf(e){ return {tx:Math.floor(e.x / TILE), ty:Math.floor(e.y / TILE)
 function findPath(from, to){
   if(!from || !to) return [];
   var start = from.ty * W + from.tx, goal = to.ty * W + to.tx;
-  if(blocked(to.tx, to.ty)) return [];
+  if(ghostBlocked(to.tx, to.ty)) return [];
   if(start === goal) return [];
   var prev = new Int32Array(W * H).fill(-1);
   var seen = new Uint8Array(W * H);
@@ -1969,7 +1990,7 @@ function findPath(from, to){
       var ny = cy + (d === 2 ? 1 : d === 3 ? -1 : 0);
       if(nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       var ni = ny * W + nx;
-      if(seen[ni] || blocked(nx, ny)) continue;
+      if(seen[ni] || ghostBlocked(nx, ny)) continue;
       seen[ni] = 1; prev[ni] = cur; q[qt++] = ni;
     }
   }
