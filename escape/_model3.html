@@ -1,9 +1,10 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
 <style>html,body{margin:0;background:#05080c}canvas{display:block}</style></head>
 <body><canvas id="c"></canvas>
-<script src="assets/engine3d.js?v=24"></script>
-<script src="assets/models/m_student.js?v=10"></script>
-<script src="assets/models/m_ghost.js?v=10"></script>
+<script>window.CHARTEX_V='4';</script>
+<script src="assets/engine3d.js?v=28"></script>
+<script src="assets/models/m_student.js?v=12"></script>
+<script src="assets/models/m_ghost.js?v=12"></script>
 <script>
 var cv=document.getElementById('c');
 var ok=ENG3D.init(cv); ENG3D.resize(560,760,1);
@@ -22,7 +23,8 @@ window.drawIt=function(o){
             {x:cx-1.5,y:0.8,z:cz+0.8,r:0.5,g:0.7,b:1.1,range:5.0},
             {x:cx,y:1.6,z:cz,r:0.9,g:0.9,b:1.0,range:5.0}],
     time:o.t||1.2, ghost:null, player:null, items:[],
-    raw:{m:m, x:cx, y:0.02, z:cz, ang:(o.face||0), sc:(o.sc||0.59)}
+    raw:{m:m, x:cx, y:0.02, z:cz, ang:(o.face||0), sc:(o.sc||0.59),
+         pose:(o.mode? ENG3D.pose(o.mode, o.t2===undefined?0.9:o.t2, m) : null)}
   });
 };
 drawIt({which:'student'});

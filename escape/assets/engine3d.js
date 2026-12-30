@@ -41,6 +41,7 @@ var ENG3D = (function(){
   }
   var dynBuffers = null;
   var atlasTex = null;
+  var CHARTEX = {}, CHARFILE = {}, CHARNOW = null;   /* 角色自己的 512 贴图，按 id 缓存 */
   var camMat = new Float32Array(16), projMat = new Float32Array(16);
   var camPos = [0, 0, 0];
   var dpr = 1;
@@ -415,6 +416,40 @@ var ENG3D = (function(){
   }
 
   /* AI 贴图：一张 256 的正方形平铺图，缩到 128 盖进对应格子 */
+  /* 角色贴图：glb2char 从模型自带的 baseColor 压出来的 512×512 webp。
+     顶点色只当色调（vT），纹理细节全靠它——这是"糊"和"不糊"的分界线。 */
+  function charTex(m){
+    var id = m.id || 'm';
+    CHARFILE[id] = m.tex || CHARFILE[id] || '';
+    if(CHARTEX[id]) return CHARTEX[id];
+    var t = gl.createTexture();
+    CHARTEX[id] = t;
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if(m.tex){
+      var img = new Image();
+      img.onload = function(){
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        try{ gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); }catch(e){ }
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      };
+      /* 页面上是 escape/，模型和贴图都在 assets/ 下 */
+      /* 贴图文件名固定，浏览器会一直用旧图，必须带版本号冲缓存 */
+      img.src = (m.tex.indexOf('/') >= 0 ? '' : 'assets/models/tex/') + m.tex +
+                '?v=' + (window.CHARTEX_V || 1);
+    }
+    return t;
+  }
+
   function paintCell(i, img, tile){
     var r = cellOrigin(i), c = atlasCtx, n = tile || 1, s = (CELL * CELLPX) / n;
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -473,7 +508,7 @@ var ENG3D = (function(){
   }
 
   /* ---------------- 网格构造器 ---------------- */
-  function Mesh(){ this.v = []; this.i = []; this.n = 0; }
+  function Mesh(){ this.v = []; this.i = []; this.n = 0; this.texId = null; }
   Mesh.prototype.vert = function(x, y, z, nx, ny, nz, u, v, r, g, b, glow){
     /* 头部的平面投影：面前这一片顶点按角色朝向投到脸的平面上，一堆球就能拼出
        一张完整的脸（球面 UV 每段都把整格走一遍，脸会被复制二十份，没法用）。
@@ -636,21 +671,82 @@ var ENG3D = (function(){
       return new Uint32Array(u.buffer);
     }
     var d = { pos: f32(m.pos), nrm: f32(m.nrm), col: u8(m.col), idx: u32(m.idx) };
+    if(m.uv) d.uv = f32(m.uv);
+    if(m.sk) d.sk = u8(m.sk);
+    d.bones = m.bones || null;
     RAWCACHE[k] = d;
     return d;
   }
-  /* 外来网格：顶点色 + 白底格，所以不需要给它单独一套贴图 */
-  Mesh.prototype.model = function(m, ox, oy, oz, ry, sc, glow){
+  /* 骨骼矩阵：17 根绝对旋转（每根绕自己的枢轴转），
+     顶点 = Σ w·(R·(p-P)+P)。CPU 上做，人物才几千顶点，比往 shader 里塞骨骼纹理省事。 */
+  function skinMats(bones, pose){
+    if(!bones || !pose || !pose.ang) return null;
+    var n = bones.length, M = new Float32Array(n * 12);
+    for(var b = 0; b < n; b++){
+      var a = pose.ang[b] || [0, 0, 0];
+      var rx = a[0] || 0, ry = a[1] || 0, rz = a[2] || 0;
+      var cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
+      var m0 = cy * cz + sy * sx * sz, m1 = -cy * sz + sy * sx * cz, m2 = sy * cx;
+      var m3 = cx * sz, m4 = cx * cz, m5 = -sx;
+      var m6 = -sy * cz + cy * sx * sz, m7 = sy * sz + cy * sx * cz, m8 = cy * cx;
+      var P = bones[b], px = P[0], py = P[1], pz = P[2];
+      var o = b * 12;
+      M[o] = m0; M[o + 1] = m1; M[o + 2] = m2;
+      M[o + 3] = m3; M[o + 4] = m4; M[o + 5] = m5;
+      M[o + 6] = m6; M[o + 7] = m7; M[o + 8] = m8;
+      M[o + 9] = px - (m0 * px + m1 * py + m2 * pz);
+      M[o + 10] = py - (m3 * px + m4 * py + m5 * pz);
+      M[o + 11] = pz - (m6 * px + m7 * py + m8 * pz);
+    }
+    return M;
+  }
+
+  /* 外来网格：贴图走角色自己的 512 图，顶点色当色调；有骨架就现场蒙皮 */
+  Mesh.prototype.model = function(m, ox, oy, oz, ry, sc, glow, pose){
     if(!m) return this;
     var d = rawData(m), q = uv(CELLS.white);
     var ca = Math.cos(ry || 0), sa = Math.sin(ry || 0), base = this.n;
-    var nv = m.verts;
+    var nv = m.verts, uvOn = !!d.uv, sk = d.sk, M = skinMats(d.bones, pose);
+    var gx = pose && pose.gx ? pose.gx : 0, gy = pose && pose.gy ? pose.gy : 0;
+    var gca = Math.cos(gx), gsa = Math.sin(gx), dy = (pose && pose.dy) || 0;
+    var mid = d.uv ? (q.u0 + q.u1) / 2 : (q.u0 + q.u1) / 2;
+    if(m.tex){ this.texId = m.id; charTex(m); }   /* 光记 texId 不注册纹理会退回图集 */
     for(var i = 0; i < nv; i++){
-      var x = d.pos[i * 3] * sc, y = d.pos[i * 3 + 1] * sc, z = d.pos[i * 3 + 2] * sc;
+      var x = d.pos[i * 3], y = d.pos[i * 3 + 1], z = d.pos[i * 3 + 2];
       var nx = d.nrm[i * 3], ny = d.nrm[i * 3 + 1], nz = d.nrm[i * 3 + 2];
-      this.vert(ox + x * ca + z * sa, oy + y, oz - x * sa + z * ca,
+      if(M){
+        var o8 = i * 8, sX = 0, sY = 0, sZ = 0, wsum = 0, best = -1, bestW = -1;
+        for(var k = 0; k < 4; k++){
+          var w = sk[o8 + 4 + k];
+          if(!w) continue;
+          var b = sk[o8 + k], o = b * 12, f = w / 255;
+          sX += f * (M[o] * x + M[o + 1] * y + M[o + 2] * z + M[o + 9]);
+          sY += f * (M[o + 3] * x + M[o + 4] * y + M[o + 5] * z + M[o + 10]);
+          sZ += f * (M[o + 6] * x + M[o + 7] * y + M[o + 8] * z + M[o + 11]);
+          wsum += f;
+          if(w > bestW){ bestW = w; best = b; }
+        }
+        if(wsum > 0.001 && Math.abs(wsum - 1) > 0.01){ sX /= wsum; sY /= wsum; sZ /= wsum; }
+        x = sX; y = sY; z = sZ;
+        if(best >= 0){
+          var ob = best * 12;
+          var nnx = M[ob] * nx + M[ob + 1] * ny + M[ob + 2] * nz;
+          var nny = M[ob + 3] * nx + M[ob + 4] * ny + M[ob + 5] * nz;
+          var nnz = M[ob + 6] * nx + M[ob + 7] * ny + M[ob + 8] * nz;
+          nx = nnx; ny = nny; nz = nnz;
+        }
+      }
+      if(gx){
+        var ry0 = y - gy, rz0 = z;
+        y = gy + ry0 * gca - rz0 * gsa;
+        z = ry0 * gsa + rz0 * gca;
+        var tny = ny * gca - nz * gsa, tnz = ny * gsa + nz * gca;
+        ny = tny; nz = tnz;
+      }
+      var X = x * sc, Y = (y + dy) * sc, Z = z * sc;
+      this.vert(ox + X * ca + Z * sa, oy + Y, oz - X * sa + Z * ca,
                 nx * ca + nz * sa, ny, -nx * sa + nz * ca,
-                (q.u0 + q.u1) / 2, (q.v0 + q.v1) / 2,
+                uvOn ? d.uv[i * 2] : mid, uvOn ? d.uv[i * 2 + 1] : mid,
                 d.col[i * 3] / 255, d.col[i * 3 + 1] / 255, d.col[i * 3 + 2] / 255,
                 glow || 0);
     }
@@ -983,7 +1079,8 @@ var ENG3D = (function(){
     'precision mediump float;',
     '#endif',
     'varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec3 vT; varying float vG;',
-    'uniform sampler2D uTex; uniform vec3 uCam; uniform vec3 uAmb;',
+    'uniform sampler2D uTex; uniform sampler2D uCharTex; uniform float uCharOn;',
+    'uniform vec3 uCam; uniform vec3 uAmb;',
     'uniform vec3 uLPos[4]; uniform vec3 uLCol[4]; uniform float uLRange[4];',
     'uniform vec3 uFogCol; uniform float uFogNear; uniform float uFogFar;',
     'uniform sampler2D uShTex; uniform mat4 uLVP; uniform float uShOn; uniform float uShIdx;',
@@ -1025,7 +1122,7 @@ var ENG3D = (function(){
     '  return min(c, vec3(0.55)) + h / (1.0 + h * 1.9);',
     '}',
     'void main(){',
-    '  vec4 tex = texture2D(uTex, vUv);',
+    '  vec4 tex = uCharOn > 0.5 ? texture2D(uCharTex, vUv) * 2.0 : texture2D(uTex, vUv);',
     '  vec3 base = tex.rgb * vT;',
     '  vec3 n = normalize(vN);',
     deriv ? '  if(uNrmOn > 0.5) n = nrmBump(n, vUv);' : '',
@@ -1142,7 +1239,7 @@ var ENG3D = (function(){
       prog.aTint= gl.getAttribLocation(prog, 'aTint');
       prog.aGlow= gl.getAttribLocation(prog, 'aGlow');
       prog.u = {};
-      ['uProj','uView','uTex','uCam','uAmb','uFogCol','uFogNear','uFogFar','uShTex','uLVP','uShOn','uShIdx','uNrm','uNrmOn','uNrmStr','uNrmChar'].forEach(function(n){
+      ['uProj','uView','uTex','uCam','uAmb','uFogCol','uFogNear','uFogFar','uShTex','uLVP','uShOn','uShIdx','uNrm','uNrmOn','uNrmStr','uNrmChar','uCharTex','uCharOn'].forEach(function(n){
         prog.u[n] = gl.getUniformLocation(prog, n);
       });
       /* 阴影用的深度程序 */
@@ -1768,13 +1865,97 @@ var ENG3D = (function(){
     mesh.sphere(T1[0], y - 0.006, T1[1], 0.0085, 0.0085, 0.0085, 7, 4, CELLS.tskin, col, glow);
   }
 
+  /* ---------------- 人物姿态：走 / 跑 / 蹲伏 / 爬行 ----------------
+     每根骨给一个绝对旋转（绕自己的枢轴），骨架不是层级式的：这样写步态时
+     不用做父子矩阵乘法，几十行就能把四种动作调准。腿摆向 +z（模型正面）是负角。 */
+  var BONE = { HIPS:0, SPINE:1, CHEST:2, NECK:3, HEAD:4,
+               SHL:5, ELL:6, WRL:7, SHR:8, ELR:9, WRR:10,
+               HIPL:11, KNL:12, ANL:13, HIPR:14, KNR:15, ANR:16 };
+
+  function charPose(mode, t, bones){
+    var A = [];
+    for(var i = 0; i < 17; i++) A.push([0, 0, 0]);
+    var hips = bones && bones[0] ? bones[0][1] : 0.5;
+    var dy = 0, gx = 0, gy = hips;
+    var ph, amp;
+
+    if(mode === 'run'){
+      ph = t * 8.6; amp = 0.92;
+      A[BONE.HIPL][0] = -amp * Math.sin(ph);
+      A[BONE.HIPR][0] = amp * Math.sin(ph);
+      A[BONE.KNL][0] = 1.25 * Math.max(0, Math.sin(ph - 0.9));
+      A[BONE.KNR][0] = 1.25 * Math.max(0, Math.sin(ph + Math.PI - 0.9));
+      A[BONE.ANL][0] = -0.25; A[BONE.ANR][0] = -0.25;
+      A[BONE.SHL][0] = 0.75 * Math.sin(ph);
+      A[BONE.SHR][0] = -0.75 * Math.sin(ph);
+      A[BONE.ELL][0] = 1.05; A[BONE.ELR][0] = 1.05;
+      A[BONE.SPINE][0] = 0.16; A[BONE.CHEST][0] = 0.10;
+      A[BONE.HEAD][0] = -0.20;
+      A[BONE.CHEST][1] = 0.10 * Math.sin(ph);
+      dy = -hips * 0.045 * (0.5 - 0.5 * Math.cos(2 * ph)) - 0.004;
+    }else if(mode === 'walk'){
+      ph = t * 5.6; amp = 0.46;
+      A[BONE.HIPL][0] = -amp * Math.sin(ph);
+      A[BONE.HIPR][0] = amp * Math.sin(ph);
+      A[BONE.KNL][0] = 0.72 * Math.max(0, Math.sin(ph - 0.8));
+      A[BONE.KNR][0] = 0.72 * Math.max(0, Math.sin(ph + Math.PI - 0.8));
+      A[BONE.ANL][0] = -0.10; A[BONE.ANR][0] = -0.10;
+      A[BONE.SHL][0] = 0.34 * Math.sin(ph);
+      A[BONE.SHR][0] = -0.34 * Math.sin(ph);
+      A[BONE.ELL][0] = 0.42; A[BONE.ELR][0] = 0.42;
+      A[BONE.CHEST][1] = 0.07 * Math.sin(ph);
+      A[BONE.SPINE][0] = 0.05;
+      dy = -hips * 0.018 * (0.5 - 0.5 * Math.cos(2 * ph));
+    }else if(mode === 'crouch'){
+      /* 半蹲潜行：这套骨头的髋/膝同向转，大角度会变成"跪着飞"，所以只屈一点点，
+         靠压重心 + 前倾把身位降下来，第三人称看着就是蹲着走。 */
+      ph = t * 3.6;
+      A[BONE.HIPL][0] = -0.15 + 0.18 * Math.sin(ph);
+      A[BONE.HIPR][0] = -0.15 - 0.18 * Math.sin(ph);
+      A[BONE.KNL][0] = 0.30 + 0.14 * Math.max(0, Math.sin(ph));
+      A[BONE.KNR][0] = 0.30 + 0.14 * Math.max(0, -Math.sin(ph));
+      A[BONE.ANL][0] = -0.12; A[BONE.ANR][0] = -0.12;
+      A[BONE.SHL][0] = 0.30 - 0.12 * Math.sin(ph);
+      A[BONE.SHR][0] = 0.30 + 0.12 * Math.sin(ph);
+      A[BONE.ELL][0] = 0.80; A[BONE.ELR][0] = 0.80;
+      A[BONE.SPINE][0] = 0.34; A[BONE.CHEST][0] = 0.16;
+      A[BONE.HEAD][0] = -0.34;
+      dy = -hips * 0.26;
+    }else if(mode === 'crawl'){
+      /* 匍匐：整体前倾 81°、重心压到臀高的 0.8 倍，胳膊前伸划、膝盖往后折，
+         头和胸口都贴地——低姿从桌子底下钻过去就靠它。 */
+      ph = t * 3.2;
+      gx = 1.42; gy = hips;
+      dy = -hips * 0.80;
+      A[BONE.SPINE][0] = -0.10; A[BONE.CHEST][0] = -0.12; A[BONE.HEAD][0] = -0.95;
+      A[BONE.SHL][0] = 1.15 + 0.42 * Math.sin(ph);
+      A[BONE.SHR][0] = 1.15 - 0.42 * Math.sin(ph);
+      A[BONE.ELL][0] = 0.90; A[BONE.ELR][0] = 0.90;
+      A[BONE.HIPL][0] = 1.05 + 0.26 * Math.sin(ph + Math.PI);
+      A[BONE.HIPR][0] = 1.05 - 0.26 * Math.sin(ph + Math.PI);
+      A[BONE.KNL][0] = 1.30 + 0.30 * Math.max(0, Math.sin(ph));
+      A[BONE.KNR][0] = 1.30 + 0.30 * Math.max(0, -Math.sin(ph));
+      A[BONE.ANL][0] = -0.35; A[BONE.ANR][0] = -0.35;
+    }else{
+      /* idle：呼吸 + 极慢的重心漂移，站着也"活着" */
+      ph = t * 1.6;
+      A[BONE.CHEST][0] = 0.018 * Math.sin(ph);
+      A[BONE.SHL][0] = 0.05 + 0.02 * Math.sin(ph);
+      A[BONE.SHR][0] = 0.05 - 0.02 * Math.sin(ph);
+      A[BONE.ELL][0] = 0.16; A[BONE.ELR][0] = 0.16;
+      dy = hips * 0.006 * Math.sin(ph);
+    }
+    return { ang: A, dy: dy, gx: gx, gy: gy };
+  }
+
   function buildPlayer(mesh, p, t){
     var cx = p.x, cz = p.z, ang = p.ang, ca = Math.cos(ang), sa = Math.sin(ang);
     shadowQuad(mesh, cx, cz, 0.245);
     if(RAWON && window.GLBMESH[RAWKEY.player]){
-      var pb = p.moving ? Math.abs(Math.sin(t * 10.5)) * 0.010 : Math.sin(t * 2.0) * 0.004;
-      var pm = mesh.n;
-      mesh.model(window.GLBMESH[RAWKEY.player], cx, pb, cz, ang, 0.52, 0);
+      var pm = mesh.n, gm = window.GLBMESH[RAWKEY.player];
+      var mode = p.mode || (p.moving ? (p.run ? 'run' : 'walk') : 'idle');
+      var ps = charPose(mode, t + (p.ph || 0), gm.bones);
+      mesh.model(gm, cx, 0.014, cz, ang, 0.52, 0, ps);
       return { x: cx, y: 0.55, z: cz, meshFrom: pm, meshTo: mesh.n };
     }
     var w = p.moving ? Math.sin(t * 10.5) : 0;                 /* 摆腿相位 */
@@ -1929,7 +2110,11 @@ var ENG3D = (function(){
     var cx = g.x, cz = g.z, ang = g.ang, ca = Math.cos(ang), sa = Math.sin(ang);
     shadowQuad(mesh, cx, cz, 0.34);
     if(RAWON && window.GLBMESH[RAWKEY.ghost]){
-      mesh.model(window.GLBMESH[RAWKEY.ghost], cx, 0.01 + Math.sin(t * 1.7) * 0.012, cz, ang, 0.78, 0.05);
+      /* 她走路不太像人：步幅小、频率偏慢，加一点上下浮，看着是"飘着过来"的 */
+      var gm2 = window.GLBMESH[RAWKEY.ghost];
+      var ps2 = charPose(g.chase ? 'run' : 'walk', t * 0.86, gm2.bones);
+      ps2.dy += Math.sin(t * 1.7) * 0.012;
+      mesh.model(gm2, cx, 0.010, cz, ang, 0.78, 0.05, ps2);
       return;
     }
     var float = Math.sin(t * 1.7) * 0.014;
@@ -2148,11 +2333,12 @@ var ENG3D = (function(){
     TESS = CHAR_TESS;
     if(scene.ghost) buildGhost(meshG, scene.ghost, scene.time);
     if(scene.raw) meshG.model(scene.raw.m, scene.raw.x || 0, scene.raw.y || 0, scene.raw.z || 0,
-                              scene.raw.ang || 0, scene.raw.sc || 1, scene.raw.glow || 0);
+                              scene.raw.ang || 0, scene.raw.sc || 1, scene.raw.glow || 0, scene.raw.pose || null);
+    var meshP = new Mesh();
     var mesh = new Mesh();
     var anchors = { player: null, ghost: null, items: [] };
     var t = scene.time;
-    if(scene.player) anchors.player = buildPlayer(mesh, scene.player, t);
+    if(scene.player) anchors.player = buildPlayer(meshP, scene.player, t);
     if(scene.ghost) anchors.ghost = { x: scene.ghost.x, y: 0.9, z: scene.ghost.z };
     if(scene.items) for(k = 0; k < scene.items.length; k++) anchors.items.push(buildItem(mesh, scene.items[k]));
     TESS = 1.0;
@@ -2258,6 +2444,7 @@ var ENG3D = (function(){
 
     /* 动态：人物 / 道具 */
     if(meshG.i.length) drawDyn(meshG, true);
+    if(meshP.i.length) drawDyn(meshP, true);
     if(mesh.i.length) drawDyn(mesh, true);
 
     if(usePost){
@@ -2314,13 +2501,26 @@ var ENG3D = (function(){
       var vp = mul(camMat, P4), cp = mul(projMat, vp);
       anchors.ndc = { x: cp[0]/cp[3], y: cp[1]/cp[3], z: cp[2]/cp[3], w: cp[3] };
     }
-    anchors.stats = { verts: worldMesh.v.length / 12, dynVerts: mesh.v.length / 12, ghostVerts: meshG.v.length / 12, shadow: !!lvp };
+    anchors.stats = { verts: worldMesh.v.length / 12, dynVerts: mesh.v.length / 12 + meshP.v.length / 12,
+                      ghostVerts: meshG.v.length / 12, playerVerts: meshP.v.length / 12, shadow: !!lvp };
     return anchors;
   }
 
   function drawDyn(mesh, withDepth){
     /* 人物的椭球/车削体绕序各不相同，这里关掉背面剔除，靠深度缓冲解决遮挡 */
     if(NRM_ON) gl.uniform1f(prog.u.uNrmStr, NRM_STR * 0.30);   /* 脸和衣服的凹凸压低，别成麻子 */
+    /* 有自己贴图的网格（外部 glb 转的人物）走 uCharTex，法线图对它们无意义 */
+    if(mesh.texId && CHARTEX[mesh.texId]){
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, CHARTEX[mesh.texId]);
+      gl.uniform1i(prog.u.uCharTex, 4);
+      gl.uniform1f(prog.u.uCharOn, 1.0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1f(prog.u.uNrmOn, 0.0);
+    }else{
+      gl.uniform1f(prog.u.uCharOn, 0.0);
+      if(NRM_TEX && EXT_DERIV && NRM_ON) gl.uniform1f(prog.u.uNrmOn, 1.0);
+    }
     gl.disable(gl.CULL_FACE);
     gl.bindBuffer(gl.ARRAY_BUFFER, dynBuffers.vb);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.DYNAMIC_DRAW);
@@ -2364,6 +2564,8 @@ var ENG3D = (function(){
     hasNrm: function(){ return !!NRM_TEX; },
     shadowOK: function(){ return shOK; },
     get tex(){ return texReady + '/' + texTotal; },
+    pose: function(mode, t, m){ return charPose(mode || 'idle', t || 0, m && m.bones); },
+    modes: function(){ return ['idle', 'walk', 'run', 'crouch', 'crawl']; },
     cellPx: function(i){ try{ var r = cellOrigin(i); var d = atlasCtx.getImageData(r.x + CELL, r.y + CELL, 1, 1).data; return [d[0], d[1], d[2], d[3]].join(','); }catch(e){ return 'ERR ' + e; } }
   };
 })();

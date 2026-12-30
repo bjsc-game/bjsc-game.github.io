@@ -1290,7 +1290,7 @@ function resetGame(){
 }
 
 /* ================= 输入 ================= */
-var input = {up:0, down:0, left:0, right:0, run:false, jx:0, jy:0, joyActive:false};
+var input = {up:0, down:0, left:0, right:0, run:false, crouch:false, crawl:false, jx:0, jy:0, joyActive:false};
 
 function bindInput(){
   window.addEventListener('keydown', function(e){
@@ -1301,6 +1301,8 @@ function bindInput(){
     if(k === 'a' || k === 'A' || k === 'ArrowLeft') input.left = 1;
     if(k === 'd' || k === 'D' || k === 'ArrowRight') input.right = 1;
     if(k === 'Shift') input.run = true;
+    if(k === 'c' || k === 'C' || k === 'Control') input.crouch = true;
+    if(k === 'x' || k === 'X') input.crawl = true;
     if(k === 'f' || k === 'F') toggleLight();
     if(k === 'e' || k === 'E' || k === ' ') interact();
     if(k === 'q' || k === 'Q') throwChalk();
@@ -1319,6 +1321,8 @@ function bindInput(){
     if(k === 'a' || k === 'A' || k === 'ArrowLeft') input.left = 0;
     if(k === 'd' || k === 'D' || k === 'ArrowRight') input.right = 0;
     if(k === 'Shift') input.run = false;
+    if(k === 'c' || k === 'C' || k === 'Control') input.crouch = false;
+    if(k === 'x' || k === 'X') input.crawl = false;
   });
 
   /* 虚拟摇杆：按下即以按下点为中心 */
@@ -1896,8 +1900,9 @@ function updatePlayer(dt){
   P.moving = len > 0.14 && !G.hiding;
   if(P.moving) P.face = Math.atan2(ay, ax);
 
-  P.run = input.run && P.sta > 2 && P.moving;
-  var speed = G.hiding ? 0 : (P.run ? 176 : 100);
+  P.stance = input.crawl ? 'crawl' : (input.crouch ? 'crouch' : 'stand');
+  P.run = input.run && P.sta > 2 && P.moving && P.stance === 'stand';
+  var speed = G.hiding ? 0 : (P.run ? 176 : (P.stance === 'crawl' ? 46 : (P.stance === 'crouch' ? 62 : 100)));
   if(P.moving && speed > 0){
     slide(P, ax * speed * dt, ay * speed * dt);
     P.stepAcc += speed * dt;
@@ -1910,7 +1915,7 @@ function updatePlayer(dt){
   if(P.run) P.sta = Math.max(0, P.sta - 27 * dt);
   else P.sta = Math.min(100, P.sta + (P.moving ? 9 : 20) * dt);
 
-  P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : 120) : 0);
+  P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : (P.stance === 'crawl' ? 26 : (P.stance === 'crouch' ? 58 : 120))) : 0);
 
   if(P.light && P.bat > 0) P.bat = Math.max(0, P.bat - 1.05 * dt);
   if(P.bat <= 0 && P.light){ P.light = false; toast('手电灭了。', 1.8); }
@@ -2373,7 +2378,8 @@ function render3D(){
     /* 雾色比环境亮一截：墙越远越发灰，走廊尽头就是一片雾 */
     fogCol: [0.052, 0.057, 0.049],
     fogNear: G.hiding ? 1.4 : 2.30, fogFar: G.hiding ? 5.6 : 12.0,
-    player: G.hiding ? null : { x:P.x / TILE, z:P.y / TILE, ang:Math.PI / 2 - P.face, moving:P.moving },
+    player: G.hiding ? null : { x:P.x / TILE, z:P.y / TILE, ang:Math.PI / 2 - P.face, moving:P.moving,
+                                run:P.run, mode:(P.moving ? (P.run ? 'run' : (P.stance === 'crawl' ? 'crawl' : (P.stance === 'crouch' ? 'crouch' : 'walk'))) : 'idle') },
     ghost: (AI.state === 'patrol' && Math.hypot(AI.x - P.x, AI.y - P.y) > 15 * TILE) ? null :
            { x:AI.x / TILE, z:AI.y / TILE, ang:Math.PI / 2 - AI.face, chase:AI.state === 'chase' },
     items: []

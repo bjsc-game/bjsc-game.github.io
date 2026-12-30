@@ -9,7 +9,9 @@
        --map "0:black,1:crimson,2:skin,3:black,4:bone,5:crimson" --skirt --longhair \
        --out ../assets/models/m_ghost.js
 """
-import argparse, base64, io, json, math, struct
+import argparse
+import os
+import json, base64, io, json, math, struct
 import numpy as np
 from PIL import Image
 
@@ -148,7 +150,9 @@ def headshape(V, narrow=0.085, stretch=1.045, cheek=0.055):
 
 
 # ------------------------------------------------------------------ 减面
-def decimate(V, C, F, cell):
+def decimate(V, C, F, cell, UV=None):
+    """体素合并减面。注意不要把 UV 编进合并键：那会把相邻面拆成互不相连的碎片，
+    表面上就是一条条裂纹。贴图 uv 由带 --tex 时的柱面映射统一重算，这里算的 uv 只做兜底。"""
     key = np.floor(V / cell).astype(np.int64)
     key -= key.min(0)
     dim = key.max(0) + 1
@@ -162,12 +166,17 @@ def decimate(V, C, F, cell):
         P[:, k] = np.bincount(inv, weights=V[:, k], minlength=n) / cnt
     for k in range(3):
         Cc[:, k] = np.bincount(inv, weights=C[:, k], minlength=n) / cnt
+    UVc = None
+    if UV is not None:
+        UVc = np.zeros((n, 2), np.float32)
+        for k in range(2):
+            UVc[:, k] = np.bincount(inv, weights=UV[:, k], minlength=n) / cnt
     F2 = inv[F]
     ok = (F2[:, 0] != F2[:, 1]) & (F2[:, 1] != F2[:, 2]) & (F2[:, 0] != F2[:, 2])
     F2 = F2[ok]
     srt = np.sort(F2, 1)
     _, keep = np.unique(srt, axis=0, return_index=True)
-    return P, Cc, F2[np.sort(keep)]
+    return P, Cc, F2[np.sort(keep)], UVc
 
 
 # ------------------------------------------------------------------ 聚类指派
@@ -384,13 +393,16 @@ def add_kidface(P):
     mzy = chin + 0.20 * hh
     parts = []
     for sx_ in (-1, 1):
-        v, f = _blob(sx_ * 0.046, ey, zf(ey) - 0.006, 0.017, 0.011, 0.009, tilt=0.12 * sx_)
-        parts.append((v, np.tile(np.array([0.055, 0.045, 0.050], np.float32), (len(v), 1)), f))
-        v, f = _blob(sx_ * 0.049, ey + 0.022, zf(ey + 0.022) - 0.004, 0.020, 0.006, 0.005, tilt=0.10 * sx_)
-        parts.append((v, np.tile(np.array([0.048, 0.034, 0.030], np.float32), (len(v), 1)), f))
+        # 眼白：亮一点，才不像两个窟窿
+        v, f = _blob(sx_ * 0.045, ey, zf(ey) - 0.0035, 0.0185, 0.0125, 0.0075, tilt=0.10 * sx_)
+        parts.append((v, np.tile(np.array([0.62, 0.60, 0.58], np.float32), (len(v), 1)), f))
+        v, f = _blob(sx_ * 0.045, ey - 0.0015, zf(ey) + 0.001, 0.0085, 0.0092, 0.0042)
+        parts.append((v, np.tile(np.array([0.045, 0.040, 0.048], np.float32), (len(v), 1)), f))
+        v, f = _blob(sx_ * 0.047, ey + 0.0215, zf(ey + 0.0215) - 0.004, 0.0165, 0.0038, 0.0035, tilt=0.08 * sx_)
+        parts.append((v, np.tile(np.array([0.085, 0.065, 0.055], np.float32), (len(v), 1)), f))
     mz = float(np.max(head[(np.abs(head[:, 1] - mzy) < 0.012) & (np.abs(head[:, 0]) < 0.035), 2]))
-    v, f = _blob(0, mzy, mz - 0.002, 0.024, 0.0045, 0.004)
-    parts.append((v, np.tile(np.array([0.15, 0.065, 0.065], np.float32), (len(v), 1)), f))
+    v, f = _blob(0, mzy, mz - 0.0015, 0.0195, 0.0032, 0.003)
+    parts.append((v, np.tile(np.array([0.24, 0.105, 0.105], np.float32), (len(v), 1)), f))
     print('   五官: 下巴 %.3f 头顶 %.3f 眼 %.3f 嘴 %.3f' % (chin, top, ey, mzy))
     return parts
 
@@ -457,17 +469,254 @@ def add_props(P, side_scale=1.0):
 
 
 # ------------------------------------------------------------------ 导出
-def emit(path, P, N, C, F, mode, meta):
+# ------------------------------------------------------------------ 骨架 + 蒙皮权重
+def _segdist(p, a, b):
+    a = a.reshape(3); b = b.reshape(3)
+    ab = b - a
+    L2 = float(ab @ ab) + 1e-9
+    t = np.clip(((p - a) @ ab) / L2, 0.0, 1.0)
+    return np.linalg.norm(p - (a + ab * t[:, None]), axis=1)
+
+
+def make_bones(P):
+    """按人体比例从网格量出 17 个骨骼枢轴：颈最窄处当头，脚最宽处定腿距。"""
+    y0 = float(P[:, 1].min()); y1 = float(P[:, 1].max()); H = y1 - y0
+    feet = P[P[:, 1] < y0 + 0.075 * H]
+    fx = float(np.abs(feet[:, 0]).mean()) if len(feet) else 0.075 * H
+    # 手：肩高附近横向量最远的点
+    arm = P[(P[:, 1] > y0 + 0.45 * H) & (P[:, 1] < y0 + 0.95 * H)]
+    wx = float(np.abs(arm[:, 0]).max())
+    m = arm[np.abs(np.abs(arm[:, 0]) - wx) < 0.02 * H]
+    wy = float(m[:, 1].mean()) if len(m) else y0 + 0.55 * H
+    xs = float(np.abs(m[:, 0]).mean()) if len(m) else wx
+    sh_y = y0 + 0.815 * H
+    sh_x = max(0.09 * H, min(0.20 * H, xs * 0.42))
+    hip_y = y0 + 0.505 * H
+    B = np.zeros((17, 3), np.float32)
+    B[0] = (0, hip_y, 0)
+    B[1] = (0, y0 + 0.615 * H, 0)
+    B[2] = (0, y0 + 0.735 * H, 0)
+    B[3] = (0, y0 + 0.845 * H, 0)
+    B[4] = (0, y0 + 0.915 * H, 0)
+    for s, base in ((1, 5), (-1, 8)):
+        S = np.array([s * sh_x, sh_y, 0], np.float32)
+        W = np.array([s * xs, wy, 0], np.float32)
+        E = (S + W) * 0.5 + np.array([s * 0.010 * H, -0.012 * H, 0.010 * H], np.float32)
+        B[base] = S; B[base + 1] = E; B[base + 2] = W
+    for s, base in ((1, 11), (-1, 14)):
+        B[base] = (s * fx * 0.86, hip_y, 0)
+        B[base + 1] = (s * fx * 1.0, y0 + 0.275 * H, 0)
+        B[base + 2] = (s * fx * 1.0, y0 + 0.045 * H, 0)
+    return B, H, y0
+
+
+def segs_for(B, H):
+    """每根骨一段线段（也就是它真正拽动的肉体范围）。"""
+    S = [None] * 17
+    S[0] = (B[0], B[1]); S[1] = (B[1], B[2]); S[2] = (B[2], B[3])
+    S[3] = (B[3], B[4]); S[4] = (B[4], B[4] + np.array([0, 0.09 * H, 0], np.float32))
+    for base in (5, 8):
+        S[base] = (B[base], B[base + 1]); S[base + 1] = (B[base + 1], B[base + 2])
+        S[base + 2] = (B[base + 2], B[base + 2] + np.array([0, -0.03 * H, 0], np.float32))
+    for base in (11, 14):
+        S[base] = (B[base], B[base + 1]); S[base + 1] = (B[base + 1], B[base + 2])
+        S[base + 2] = (B[base + 2], B[base + 2] + np.array([0, 0.02 * H, 0.05 * H], np.float32))
+    return S
+
+
+LEFT = {5, 6, 7, 11, 12, 13}
+RIGHT = {8, 9, 10, 14, 15, 16}
+
+
+def skin_weights(P, B, H):
+    S = segs_for(B, H)
+    nb = len(B)
+    D = np.zeros((len(P), nb), np.float32)
+    for b in range(nb):
+        a, c = S[b]
+        D[:, b] = _segdist(P, np.asarray(a).reshape(3), np.asarray(c).reshape(3))
+    # 左右肢体不要互相拽：越过中线的权重压掉
+    side = np.sign(P[:, 0])
+    body = np.abs(P[:, 0]) < 0.06 * H
+    for b in LEFT:
+        D[side < 0, b] += 0.35 * H
+    for b in RIGHT:
+        D[side > 0, b] += 0.35 * H
+    # 腿骨不抓腰以上，臂骨不抓胯以下
+    for b in (11, 12, 13, 14, 15, 16):
+        D[P[:, 1] > B[0][1] + 0.10 * H, b] += 0.5 * H
+    for b in (5, 6, 7, 8, 9, 10):
+        D[P[:, 1] < B[0][1], b] += 0.5 * H
+    W = 1.0 / (D ** 2 + (0.045 * H) ** 2)
+    idx = np.argsort(-W, 1)[:, :4]
+    w = np.take_along_axis(W, idx, 1)
+    w /= w.sum(1, keepdims=True)
+    return idx.astype(np.uint8), (w * 255).astype(np.uint8)
+
+
+# ------------------------------------------------------------------ 自带贴图：柱面 UV + 平面烘焙
+def cyl_uv(P, bbox):
+    """纯按位置算的柱面 UV：正前半球占左半张图，后半占右半张。
+    不用法线判断朝向，保证同一位置在任何网格密度下都拿到同一 uv（否则减面后 uv 会跳）。"""
+    x0, y0, z0, x1, y1, z1 = bbox
+    cx = (x0 + x1) * 0.5
+    cz = (z0 + z1) * 0.5
+    ang = np.arctan2(P[:, 0] - cx, P[:, 2] - cz)          # 0 = 正前，±pi/2 = 侧面
+    a = (ang + np.pi) / (2 * np.pi)                       # 0..1，0.25 正前 0.75 正后
+    front = (a >= 0.25) & (a <= 0.75)
+    tf = np.clip((a - 0.25) / 0.5, 0, 1)
+    tb = (a + 0.25) % 1.0                                  # 0.75->0, 1.0/0->0.25, 0.25->0.5
+    tb = np.clip(tb / 0.5, 0, 1)
+    u = np.where(front, 0.015 + tf * 0.46, 0.525 + (1.0 - tb) * 0.46)
+    ny = np.clip((P[:, 1] - y0) / max(y1 - y0, 1e-6), 0, 1)
+    v = 0.012 + (1.0 - ny) * 0.976
+    return np.stack([u, v], 1).astype(np.float32)
+
+
+def fill_holes(P, C, F, maxloop=96):
+    """体素减面会把退化面的位置留成一个个洞（洞里能看见背景，就是那些"裂纹"）。
+    这里把只被一个面用到的开口边串成环，每个环补一顶由环均位置/颜色生成的伞面。"""
+    n = len(P)
+    e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
+    k = np.sort(e, 1)
+    key = k[:, 0].astype(np.int64) * n + k[:, 1]
+    uk, inv, cnt = np.unique(key, return_inverse=True, return_counts=True)
+    bmask = cnt[inv.ravel()] == 1
+    be = e[bmask]
+    if not len(be):
+        return P, C, F, 0
+    nxt = {}
+    for a, b in be:
+        nxt[int(b)] = int(a)          # 洞的走向和面的绕序相反
+    seen = set(); loops = []
+    for start in list(nxt.keys()):
+        if start in seen:
+            continue
+        loop = []; cur = start
+        while cur not in seen and cur in nxt:
+            seen.add(cur); loop.append(cur); cur = nxt[cur]
+        if len(loop) >= 3:
+            loops.append(loop)
+    addP, addC, addF = [], [], []
+    for loop in loops:
+        if len(loop) > maxloop:
+            continue
+        idx = np.array(loop)
+        ci = n + len(addP)
+        addP.append(P[idx].mean(0)); addC.append(C[idx].mean(0))
+        for i in range(len(loop)):
+            addF.append([ci, loop[i], loop[(i + 1) % len(loop)]])
+    if not addF:
+        return P, C, F, 0
+    addP = np.array(addP, np.float32); addC = np.array(addC, np.float32); addF = np.array(addF, np.int64)
+    P2 = np.vstack([P, addP]); F2 = np.vstack([F, addF])
+    vn = np.zeros_like(P)
+    fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
+    for j in range(3):
+        np.add.at(vn, F[:, j], fn)
+    cn = np.cross(P2[addF[:, 1]] - P2[addF[:, 0]], P2[addF[:, 2]] - P2[addF[:, 0]])
+    refv = vn[addF[:, 1]] + vn[addF[:, 2]]      # 只看环上两个真实顶点，伞心没有法线
+    flip = (cn * refv).sum(1) < 0
+    addF[flip] = addF[flip][:, [0, 2, 1]]
+    return P2, np.vstack([C, addC]), np.vstack([F, addF]), len(addF)
+
+
+def _fill_holes(img, cnt, rounds=7):
+    """把烘焙出来的空洞按邻域均值扩边填掉，避免采样到黑边。"""
+    for _ in range(rounds):
+        hole = cnt < 1e-6
+        if not hole.any():
+            break
+        acc = np.zeros_like(img); w = np.zeros_like(cnt)
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            sa = np.roll(np.roll(img, dx, 0), dy, 1)
+            sc = np.roll(np.roll(cnt, dx, 0), dy, 1)
+            ok = sc > 1e-6
+            acc += np.where(ok[..., None], sa, 0)
+            w += ok
+        fill = hole & (w > 0)
+        img = np.where(fill[..., None], acc / np.maximum(w, 1)[..., None], img)
+        cnt = np.where(fill, 1.0, cnt)
+    return img
+
+
+def bake_detail(Vs, Cs, lab, bbox, size=512, patch=0.5, lo=0.42, hi=1.55, tint=None):
+    """把扫描件自带的明暗（褶皱、发丝、鞋面脏污）烘成一张「明度系数」贴图：
+    均值 0.5，shader 里 tex*2 就回到 1.0，乘上顶点色（调色板）后细节全在。"""
+    L = Cs @ np.array([0.299, 0.587, 0.114], np.float32)
+    keep = (L > 0.0015)
+    nlab = int(lab.max()) + 1 if tint is None else 0
+    if tint is None:
+        num = np.bincount(lab, weights=L, minlength=nlab)
+        den = np.bincount(lab, minlength=nlab).astype(np.float32)
+        mean = num / np.maximum(den, 1)
+        ref = mean[lab]
+        ref[ref < 0.01] = 0.35
+    else:
+        ref = np.full(len(L), tint, np.float32)
+    f = L / ref
+    f[~keep] = 1.0
+    f = np.clip(f, lo, hi)
+    uv = cyl_uv(Vs, bbox)
+    gy = np.clip((uv[:, 1] * (size - 1)).astype(np.int32), 0, size - 1)
+    gx = np.clip((uv[:, 0] * (size - 1)).astype(np.int32), 0, size - 1)
+    idx = (gy * size + gx).ravel()
+    val = (0.5 * f).astype(np.float32)
+    tot = np.bincount(idx, weights=val, minlength=size * size)
+    cnt = np.bincount(idx, minlength=size * size).astype(np.float32)
+    img = (tot / np.maximum(cnt, 1)).reshape(size, size, 1)
+    img = np.repeat(img, 3, 2)
+    cnt = cnt.reshape(size, size)
+    img = _fill_holes(img, cnt, 8)
+    img[cnt < 1e-6] = 0.5
+    from PIL import ImageFilter
+    im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), 'RGB')
+    im = im.filter(ImageFilter.BoxBlur(1))
+    return uv, im
+
+
+def dump_tex(glb, out, size=512):
+    """把模型自带的 baseColor 贴图压成一张 webp：顶点色只当色调，细节全靠它。"""
+    js, bin_ = load_glb(glb)
+    for pr in js['meshes'][0]['primitives']:
+        mat = js['materials'][pr.get('material', 0)] if 'materials' in js else {}
+        ti = ((mat.get('pbrMetallicRoughness') or {}).get('baseColorTexture') or {}).get('index')
+        if ti is None:
+            continue
+        src = js['textures'][ti].get('source')
+        if src is None:
+            continue
+        bv = js['bufferViews'][js['images'][src]['bufferView']]
+        o = bv.get('byteOffset', 0)
+        im = Image.open(io.BytesIO(bin_[o:o + bv['byteLength']])).convert('RGB')
+        im = im.resize((size, size), Image.LANCZOS)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        im.save(out, 'WEBP', quality=88, method=6)
+        print('   贴图 %s (%dx%d -> %d) %d KB' % (out, im.width, im.height, size, os.path.getsize(out) // 1024))
+        return os.path.basename(out)
+    return None
+
+
+def emit(path, P, N, C, F, mode, meta, UV=None, SK=None, BONES=None, TEX=''):
     pos = np.ascontiguousarray(P.astype(np.float32)).tobytes()
     nrm = np.ascontiguousarray(N.astype(np.float32)).tobytes()
     col = np.ascontiguousarray((np.clip(C, 0, 1) * 255).astype(np.uint8)).tobytes()
     idx = np.ascontiguousarray(F.astype(np.uint32)).tobytes()
     b64 = lambda x: base64.b64encode(x).decode('ascii')
+    extra = ''
+    if UV is not None:
+        extra += "uv:'%s'," % b64(np.ascontiguousarray(UV.astype(np.float32)).tobytes())
+    if SK is not None:
+        extra += "sk:'%s'," % b64(np.ascontiguousarray(SK).tobytes())
+    if BONES is not None:
+        extra += "bones:%s," % json.dumps(np.round(BONES, 4).tolist())
+    if TEX:
+        extra += "tex:'%s'," % TEX
     js = ("/* 由 escape/tools/glb2char.py 生成，勿手改。%s */\n"
           "window.GLBMESH = window.GLBMESH || {};\n"
           "window.GLBMESH['%s']={id:'%s',verts:%d,tris:%d,"
-          "pos:'%s',nrm:'%s',col:'%s',idx:'%s'};\n") % (
-        meta, mode, mode, len(P), len(F), b64(pos), b64(nrm), b64(col), b64(idx))
+          "pos:'%s',nrm:'%s',col:'%s',idx:'%s',%s};\n") % (
+        meta, mode, mode, len(P), len(F), b64(pos), b64(nrm), b64(col), b64(idx), extra)
     open(path, 'w').write(js)
     return len(js)
 
@@ -490,15 +739,21 @@ def main():
     ap.add_argument('--props', action='store_true')
     ap.add_argument('--face', action='store_true')
     ap.add_argument('--kidface', action='store_true')
+    ap.add_argument('--face-skin', action='store_true')
     ap.add_argument('--face-hh', type=float, default=0.225)
     ap.add_argument('--face-shift', type=float, default=0.0)
     ap.add_argument('--face-only-eyes', action='store_true')
     ap.add_argument('--report', action='store_true')
     ap.add_argument('--meta', default='')
+    ap.add_argument('--tex', default='')
+    ap.add_argument('--tex-size', type=int, default=512)
+    ap.add_argument('--no-skin', action='store_true')
     args = ap.parse_args()
 
     js, bin_ = load_glb(args.glb)
     V, UV, C, F = gather(js, bin_)
+    C0 = C.copy()
+    lab = None
     print('源: verts %d  tris %d  bbox %s' % (len(V), len(F), np.round(V.max(0) - V.min(0), 3)))
 
     if args.headshape:
@@ -532,13 +787,31 @@ def main():
     lo, hi, best = 0.002, 0.10, None
     for _ in range(13):
         mid = (lo + hi) / 2
-        P, Cc, F2 = decimate(V, C, F, mid)
+        P, Cc, F2, UVc = decimate(V, C, F, mid, UV)
         if len(F2) > args.tris:
             lo = mid
         else:
             hi = mid
-            best = (P, Cc, F2)
-    P, Cc, F2 = best
+            best = (P, Cc, F2, UVc)
+    P, Cc, F2, UVc = best
+    P, Cc, F2, ncap = fill_holes(P, Cc, F2)
+    if ncap:
+        print('   补洞 %d 面（减面留下的裂纹）' % ncap)
+
+    if args.tex:
+        # 网格自带的扫描图集有几百个碎岛，减面后每个顶点落进不同岛，贴图会被撕成彩虹补丁。
+        # 所以丢掉原 UV，改成按位置算的柱面 UV，贴图另外现场烘焙。
+        UVc = cyl_uv(P, tuple(np.r_[V.min(0), V.max(0)]))
+
+    if args.face_skin:
+        _top = float(P[:, 1].max())
+        _band = P[:, 1] > _top - 0.30
+        _v = Cc @ np.array([0.299, 0.587, 0.114], np.float32)
+        pale = np.array([0.55, 0.52, 0.56], np.float32)
+        ink = np.array([0.055, 0.050, 0.062], np.float32)
+        Cc[_band & (_v > 0.20)] = pale      # 扫描件上的腮红、口红、高光全归成苍白皮
+        Cc[_band & (_v <= 0.20)] = ink      # 剩下的都是头发
+        print('   脸部去妆：%d 顶点' % int(_band.sum()))
 
     if args.eyehollow:
         # 先量头：下巴到头顶 0.24 左右，眼睛在 0.55 高度、嘴在 0.22
@@ -595,32 +868,49 @@ def main():
         print('   脸: 眉 %d 眼 %d 瞳 %d 嘴 %d（下巴 %.2f 眼 %.2f 嘴 %.2f 头半宽 %.3f）' % (
             int(brow.sum()), int(eye.sum()), int(pup.sum()), int(mouth.sum()), _chin, _ey, _my, _hx))
 
+    marks = {}
+    patches = []          # 附件（五官/道具/头发）的 uv 统一钉到贴图角落那块灰
     if args.kidface:
         for kv, kc, kf in add_kidface(P):
             off = len(P)
             P = np.vstack([P, kv]); Cc = np.vstack([Cc, kc]); F2 = np.vstack([F2, np.array(kf) + off])
+            UVc = np.vstack([UVc, np.zeros((len(kv), 2), np.float32)])
+            patches.append((len(P) - len(kv), len(P)))
 
     if args.props:
         pv, pc, pf = add_props(P)
         off = len(P)
         P = np.vstack([P, pv]); Cc = np.vstack([Cc, pc]); F2 = np.vstack([F2, pf + off])
+        UVc = np.vstack([UVc, np.zeros((len(pv), 2), np.float32)])
+        patches.append((len(P) - len(pv), len(P)))
     if args.skirt or args.longhair or args.haircap:
         parts = [(P, Cc, F2)]
         if args.skirt:
             sv, sc_, sf = add_skirt(V[:, 1].max())
             parts.append((sv, sc_, sf + len(P)))
+            marks['skirt'] = (len(P), len(P) + len(sv))
             P = np.vstack([P, sv]); Cc = np.vstack([Cc, sc_]); F2 = np.vstack([F2, sf + len(P) - len(sv)])
+            UVc = np.vstack([UVc, np.zeros((len(sv), 2), np.float32)])
         if args.haircap:
             _top = V[:, 1].max()
             _m = (V[:, 1] > _top - 0.18) & (V[:, 1] < _top - 0.03)
             _r = float(np.abs(V[_m, 0]).max()) * 1.03
             cv, cc_, cf = add_haircap(_top, _r)
             off = len(P)
+            marks['hair'] = (off, off + len(cv))
             P = np.vstack([P, cv]); Cc = np.vstack([Cc, cc_]); F2 = np.vstack([F2, cf + off])
+            UVc = np.vstack([UVc, np.zeros((len(cv), 2), np.float32)])
+            patches.append((len(P) - len(cv), len(P)))
         if args.longhair:
             hv, hc, hf = add_longhair(V[:, 1].max() * 0.955)
             off = len(P)
+            if 'hair' in marks:
+                marks['hair'] = (marks['hair'][0], off + len(hv))
+            else:
+                marks['hair'] = (off, off + len(hv))
             P = np.vstack([P, hv]); Cc = np.vstack([Cc, hc]); F2 = np.vstack([F2, hf + off])
+            UVc = np.vstack([UVc, np.zeros((len(hv), 2), np.float32)])
+            patches.append((len(P) - len(hv), len(P)))
 
     # 面法线重算顶点法线
     fn = np.cross(P[F2[:, 1]] - P[F2[:, 0]], P[F2[:, 2]] - P[F2[:, 0]])
@@ -630,7 +920,45 @@ def main():
         np.add.at(N, F2[:, k], fn)
     N /= (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9)
 
-    size = emit(args.out, P, N, Cc, F2, args.mode, args.meta or args.mode)
+    # 附件（裙子/头发/道具）不挂在骨上跟着腿抖：归到固定的骨头
+    SK = None; BONES = None
+    if UVc is None:
+        UVc = np.zeros((len(P), 2), np.float32)
+    if len(UVc) != len(P):
+        UVc = np.vstack([UVc, np.zeros((len(P) - len(UVc), 2), np.float32)])
+    UVc += 0.0
+    if not args.no_skin:
+        B, BH, by0 = make_bones(P)
+        bi, bw = skin_weights(P, B, BH)
+        for tag, bone in (('skirt', 0), ('hair', 4)):
+            if tag in marks:
+                a, b = marks[tag]
+                bi[a:b, 0] = bone; bw[a:b, 0] = 255
+                bi[a:b, 1:] = 0; bw[a:b, 1:] = 0
+        SK = np.hstack([bi, bw]).astype(np.uint8)
+        BONES = B
+        print('   骨架 17 根，权重覆盖 %d 顶点%s' % (len(P), ('，附件归骨 ' + ','.join(marks)) if marks else ''))
+    # 附件与没有贴图的顶点：UV 钉在贴图角落的灰块上（乘 2 之后正好回到中性）
+    tex = ''
+    if args.tex:
+        
+        UVc = cyl_uv(P, tuple(np.r_[V.min(0), V.max(0)]))   # 裙摆等贴到身上的附件也走柱面，能蹭到布料褶皱
+        for a, b in patches:
+            UVc[a:b] = np.array([0.0058, 0.0058], np.float32)
+        use_lab = lab if (lab is not None and spec) else None
+        _, im = bake_detail(V, C0, use_lab if use_lab is not None else np.zeros(len(C0), np.int64),
+                            tuple(np.r_[V.min(0), V.max(0)]), args.tex_size)
+        arr = np.asarray(im, np.float32) / 255.0
+        arr[0:3, 0:3] = 0.5                       # 角落留一块中性灰给附件用
+        im = Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8), 'RGB')
+        os.makedirs(os.path.dirname(args.tex), exist_ok=True)
+        im.save(args.tex, 'WEBP', quality=90, method=6)
+        print('   贴图 %s (%dx%d) %d KB' % (args.tex, im.width, im.height, os.path.getsize(args.tex) // 1024))
+        tex = os.path.basename(args.tex)
+        patch = np.array([0.0058, 0.0058], np.float32)
+        zero = (np.abs(UVc).sum(1) < 1e-6)
+        UVc[zero] = patch
+    size = emit(args.out, P, N, Cc, F2, args.mode, args.meta or args.mode, UVc, SK, BONES, tex)
     print('%s: verts %d  tris %d  js %d KB' % (args.out, len(P), len(F2), size // 1024))
 
 
