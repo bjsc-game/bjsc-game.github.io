@@ -195,7 +195,7 @@ function renderHome(){
   const bad = deckValid();
   $("shDeckInfo").textContent = bad
     ? "牌组还没配好，点「组卡」"
-    : "牌组 30 张 · 平均 " + avgCost().toFixed(1) + " 费";
+    : "牌组 30 张 · 平均 " + avgCost().toFixed(1) + " 点";
   $("shPlay").classList.toggle("warn", !!bad);
   $("shProg").textContent = "胜 " + (S.wins|0) + " 场 · 对局 " + (S.games|0) + " 场 · 收藏 " + ownedTotal() + "/" + CARDS.length;
   renderScope();
@@ -419,7 +419,7 @@ function renderDetail(){
       '<div class="dt-card">' + face(h, { cw:172 }) + '</div>' +
       '<div class="dt-info">' +
         '<h3>' + h.name + '</h3>' +
-        '<p class="dt-meta">' + EL_CN[h.el] + ' · ' + h.star + ' 星 · ' + d.cost + ' 费 · ' + d.atk + '/' + d.hp + '</p>' +
+        '<p class="dt-meta">' + EL_CN[h.el] + ' · ' + h.star + ' 星 · ' + d.cost + ' 点行动力 · ' + d.atk + '/' + d.hp + '</p>' +
         (kw ? '<p class="dt-kw"><b>' + kw.name + '</b>：' + kw.text + '</p>' : '') +
         '<p class="dt-own">已拥有 <b>' + own + '</b> / ' + cap + ' 张</p>' +
         '<button class="sh-btn' + (full || poor ? " off" : "") + '" id="dtCraft">' +
@@ -462,7 +462,7 @@ function renderDeck(){
     '<div class="dk-head">' +
       '<div class="dk-num"><b>' + S.deck.length + '</b><span>/ ' + SIZE + ' 张</span></div>' +
       '<div class="dk-curve">' + bars + '</div>' +
-      '<div class="dk-avg">平均<br><b>' + (avgCost() || 0).toFixed(1) + '</b> 费</div>' +
+      '<div class="dk-avg">平均<br><b>' + (avgCost() || 0).toFixed(1) + '</b> 点</div>' +
     '</div>' +
     (bad ? '<p class="sh-warn">' + bad + '</p>' : '<p class="sh-note">牌组能用，点「开始对战」就能打。</p>') +
     '<div class="dk-deck">' + (S.deck.length
@@ -493,7 +493,7 @@ function renderDeck(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-drop]"), function(el){
     el.onclick = function(){ dropFromDeck(el.dataset.drop); };
   });
-  $("dkAuto").onclick = function(){ S.deck = autoFill(); save(); renderDeck(); renderHome(); toast("已按 1~5 费曲线铺满"); };
+  $("dkAuto").onclick = function(){ S.deck = autoFill(); save(); renderDeck(); renderHome(); toast("已按 1~5 点曲线铺满"); };
   $("dkClear").onclick = function(){ S.deck = []; save(); renderDeck(); renderHome(); };
   $("dkGo").onclick = function(){ startBattle(); };
 }
@@ -514,8 +514,8 @@ function dropFromDeck(id){
 /* --- 玩法 --- */
 function renderPlay(){
   $("shSheetBody").innerHTML =
-    '<p class="sh-lead">和炉石一样：双方 30 点生命，水晶每回合 +1（上限 10），只用来出牌。</p>' +
-    '<p class="sh-lead"><b>攻击靠「行动力」</b>：每回合开始先答 2 道题，答对 1 题 +1 点，最多攒 5 点；<b>每次攻击消耗 1 点</b>，出牌不花。答题范围在首页「出题范围」里自选。</p>' +
+    '<p class="sh-lead"><b>只有一条资源：行动力（闪电）</b>。双方 40 点生命，把对手打完就赢。</p>' +
+    '<p class="sh-lead">每回合开始先答 2 道题：<b>基础 3 点 + 答对每题 1 点，本回合最多 5 点</b>。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新给。答题范围在首页「出题范围」里自选。</p>' +
     '<p class="sh-lead">随从入场当回合不能攻击（冲锋除外），下回合可以攻击敌方随从或直接打脸；对手有嘲讽随从时必须先解掉。</p>' +
     '<div class="sh-tb">' +
       EL_ORDER.map(function(el){

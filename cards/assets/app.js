@@ -8,9 +8,12 @@ const HEROES = [{"id":"detective","name":"侦探","star":3,"el":"mech","atk":80,
 const ART_NUM = {"detective":29,"archer":25,"alchemist":688,"missionary":45,"king":40,"mermaid":43,"unicorn":57,"dragon":32,"bomber":27,"magician":41,"poseidon":48,"mecha":42,"dracula":31,"fairy":33,"windwhisperer":59,"cowboy":28,"meteor":44,"navigator":47,"scorching":51,"inquisitor":39,"raphael":50,"wan":58,"genie":36,"zhezhi":61,"heiran":38,"mystic":46,"suiren":55,"katherine":60,"diangong":30,"zhupaoshi":62,"guanxing":37,"shenghen":52,"swordsman":56,"shopkeeper":54,"falconer":34,"gauss":26,"fengine":35,"qin":49,"shiyiren":53,"bell":63,"ecko":64,"bamboo":72,"ash":67,"pile":68,"ranger":66,"bellona":69,"bulwark":65,"liangtian":71,"relic":70,"luban":763,"lumiere":367,"palasha":368,"michael":369,"hypatia":370,"nightwake":371,"hengji":372,"dagululu":373,"xingdou":374,"qingdeng":375,"feixian":376,"baihe":377,"zuchongzhi":378,"shuangsheng":379,"jiepai":380,"layi":381,"tiexiu":382,"caomengshi":383,"icarus":384,"pascal":385,"turing":386,"tuoyinjia":387,"yaolishi":388,"galileo":389,"zhushike":390,"mo":391,"muheng":392,"bopu":393,"jianyingren":394,"kezishi":395,"moyaoshi":396,"penjingshi":397,"tingzhuzhe":398,"xiaocaifeng":399,"xiubujiang":400,"huoqishi":401,"zhongbiaojiang":402,"lingpaoyuan":403,"zhushenjiang":404,"dengyuzhe":405,"biluzhe":406,"medusa":768,"libai":770,"huayin":772,"starknight":774,"magicalgirl":775,"satan":776,"qinglong":778,"cybergirl":779,"haiwang":780,"chixiao":781,"alice":782,"kyogenshi":783,"binder":784,"ruibao":785,"longjun":798,"jiutail":799,"leiming":800,"canglong":804,"weixiu":806,"cuifeng":807,"zhiyu":808};
 
 const EL_CN = {fire:"火焰",water:"冰霜",mech:"机械",lightning:"雷电",nature:"自然",heaven:"神圣",dream:"暗影"};
-const MAX_BOARD = 7, HERO_HP = 30, HAND_MAX = 10;
-/* 行动力：每回合开始答题赚，每次攻击花 1 点，上限 5 点，可跨回合攒 */
-const AP_MAX = 5, QUIZ_N = 2, QUIZ_KEY = "bc_quiz_scope_v1";
+const MAX_BOARD = 7, HERO_HP = 40, HAND_MAX = 10;
+/* v11「行动力」是唯一资源，水晶（mana）已下线：
+   每回合给基础 3 点，答题答对每题 +1（本回合上限 5）；
+   出牌花卡面点数、攻击花 1 点，共用这一个池子；用不完不累积，下回合重新给。 */
+const AP_BASE = 3, AP_CAP = 5, AP_ATTACK = 1, AP_MAX = AP_CAP;
+const QUIZ_N = 2, DRAW_PER_TURN = 2, QUIZ_KEY = "bc_quiz_scope_v1";
 
 /* 七元素各一个关键词：全部用炉石术语，一卡一词，卡面 tag + 悬停说明即全部规则 */
 const KW = {
@@ -73,7 +76,7 @@ function mkPlayer(side){
   }else{
     pool = shuffle(HEROES.map(function(h){ return Object.assign({},h); })).slice(0, 30);
   }
-  return { side, name: side===0 ? "你" : "对手", hp:HERO_HP, mana:0, maxMana:0, ap:0,
+  return { side, name: side===0 ? "你" : "对手", hp:HERO_HP, ap:0,
            fatigue:0, deck: shuffle(pool), hand:[], board:[] };
 }
 
@@ -118,28 +121,27 @@ function drawCard(side, silent){
 
 function startTurn(side){
   const p = G.p[side];
-  p.maxMana = Math.min(G.turnCount + 1, 10);
-  p.mana = p.maxMana;
   p.board.forEach(function(m){
     m.acted = false;                                        // 新回合：行动力恢复
     if(m.frozen){ m.frozen = false; m.canAttack = false; }   // 冰封：这一回合不能动，下回合解冻
     else { m.canAttack = true; }
   });
-  drawCard(side, false);
-  /* 行动力：我方靠答题赚（弹答题面板，答完才进 play 相位）；对手固定每回合 +2 */
+  for(let d = 0; d < DRAW_PER_TURN; d++) drawCard(side, false);
+  /* 行动力：基础 3 点；我方答题再加（答完才进 play 相位），对手固定按答对 1 题算（4 点） */
   if(side === 0){
-    if(TUT && TUT.on){ p.ap = AP_MAX; }
+    p.ap = AP_BASE;
+    if(TUT && TUT.on){ p.ap = AP_CAP; }
     else { quizBegin(); }
   }else{
-    p.ap = Math.min(AP_MAX, (p.ap|0) + 2);
-    log("对手行动力 +2（现 " + p.ap + "/" + AP_MAX + "）");
+    p.ap = AP_CAP;                       // 对手按"每回合答对 2 题"拿满 5 点，和答题全对的玩家对称
+    log("对手行动力 " + p.ap + "/" + AP_CAP);
   }
   /* 第一次轮到自己、场上有随从时，教一次“行动力”怎么读（每局仅一次，教学局不打扰） */
   if(side === 0 && !G.actTip && !(TUT && TUT.on) && p.board.length){
     G.actTip = true;
     setTimeout(function(){
       if(G.over || G.turn !== 0) return;
-      toast("每个随从每回合只能出手一次｜水晶旁「可出手 " + p.board.filter(function(m){ return m.canAttack; }).length + "」＝这回合还能打几次");
+      toast("行动力 " + p.ap + "/" + AP_CAP + "：出牌花卡面点数、攻击花 1 点｜场上亮绿边的随从这回合还能打 " + p.board.filter(function(m){ return m.canAttack; }).length + " 次");
     }, 1000);
   }
 }
@@ -149,9 +151,9 @@ function playCard(side, idx){
   const p = G.p[side];
   const c = p.hand[idx];
   if(!c || G.over || G.phase !== "play") return false;
-  if(c.cost > p.mana) return false;
+  if(c.cost > p.ap) return false;
   if(p.board.length >= MAX_BOARD){ toast("场上最多 " + MAX_BOARD + " 个随从"); return false; }
-  p.mana -= c.cost;
+  p.ap -= c.cost;
   p.hand.splice(idx,1);
   summon(side, c);
   return true;
@@ -214,7 +216,7 @@ function attack(att, targetSide, target){
   if(!target && !tauntGate(targetSide)){ toast("必须先攻击嘲讽随从"); return false; }
   const owner = G.p[att.side];
   if(!owner || owner.ap <= 0){
-    if(att.side === 0){ toast("行动力用完了：每次攻击消耗 1 点，下回合答对题还能赚"); flashChip("warn"); }
+    if(att.side === 0){ toast("行动力用完了：出手要 1 点，下回合答题还能拿 3~5 点"); flashChip("warn"); }
     return false;
   }
   owner.ap -= 1;
@@ -332,7 +334,7 @@ function aiPlay(){
 /* 教学局的对手：只出牌、不攻击，出完就把回合交回玩家 */
 function tutAi(){
   const ai = G.p[1];
-  const idx = ai.hand.findIndex(function(c){ return c.cost <= ai.mana; });
+  const idx = ai.hand.findIndex(function(c){ return c.cost <= ai.ap; });
   if(idx >= 0) playCard(1, idx);
   render();
   setTimeout(function(){
@@ -344,8 +346,12 @@ function tutAi(){
 
 function pickAICard(p){
   const cands = [];
+  /* 留 1 点给攻击：场上有能动的随从时，出牌预算 = 行动力 - 1 */
+  const reserve = p.board.filter(function(m){ return m.canAttack && !m.frozen; }).length
+    ? Math.min(2, AP_ATTACK * 2) : 0;
+  const budget = Math.max(0, (p.ap|0) - reserve);
   p.hand.forEach(function(c,i){
-    if(c.cost <= p.mana) cands.push({ c:c, i:i });
+    if(c.cost <= budget) cands.push({ c:c, i:i });
   });
   if(!cands.length) return -1;
   const foeBoard = G.p[0].board;
@@ -403,7 +409,7 @@ function aiChooseAttack(){
         const s = tradeScore(a, t);
         if(s > 0) cands.push({ a:a, t:t, score:s });
       });
-      const faceVal = (foe.hp <= 10 ? 2.4 : 1.0) + (a.atk >= 4 ? 0.5 : 0);
+      const faceVal = (foe.hp <= 15 ? 2.8 : 1.8) + (a.atk >= 4 ? 0.5 : 0) + (ai.hp >= 20 ? 0.3 : 0);
       cands.push({ a:a, t:null, score:faceVal });
     });
   }
@@ -827,8 +833,8 @@ function cardHtml(c, side, inModal, where){
   if(!inModal && G.selected && G.selected.uid === c.uid) cls.push("selected");
   if(!inModal && G.selected && side !== G.turn && canTargetMinion(side, c)) cls.push("targetable");
   if(c.frozen) cls.push("frozen");
-  if(!inModal && side === 0 && G.phase === "play" && c.cost > G.p[0].mana) cls.push("dim");
-  if(!inModal && side === 0 && G.phase === "play" && c.cost <= G.p[0].mana) cls.push("playable");
+  if(!inModal && side === 0 && G.phase === "play" && c.cost > (G.p[0].ap|0)) cls.push("dim");
+  if(!inModal && side === 0 && G.phase === "play" && c.cost <= (G.p[0].ap|0)) cls.push("playable");
   const kw = c.kw ? KW[c.kw] : null;
   const tag = kw ? (kw.tag ? kw.tag(buzzNum(c)) : kw.name) : "";
   const meta = EL_CN[c.el] + (c.token ? " · 衍生物" : (c.star ? " · " + c.star + " 星" : ""));
@@ -853,11 +859,6 @@ function esc(s){
   return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g," ");
 }
 
-function pipsHtml(p){
-  let out = "";
-  for(let i = 0; i < p.maxMana; i++) out += '<span class="pip' + (i < p.mana ? ' on' : '') + '"></span>';
-  return out;
-}
 
 function paintHp(numId, barId, hp){
   const v = Math.max(0, hp);
@@ -870,8 +871,6 @@ function render(){
   const me = G.p[0], ai = G.p[1];
   paintHp("myHp", "myHpBar", me.hp);
   paintHp("enemyHp", "enemyHpBar", ai.hp);
-  $("enemyMana").innerHTML = pipsHtml(ai);
-  $("myMana").innerHTML = pipsHtml(me);
   $("enemyDeck").textContent = ai.deck.length;
   $("myDeck").textContent = me.deck.length;
   $("enemyBoard").innerHTML = ai.board.map(function(m){ return cardHtml(m, 1, false, "board"); }).join("") || '<div class="empty">空场 · 等待随从上场</div>';
@@ -981,7 +980,7 @@ function onHandClick(idx){
   if(G.over || G.phase !== "play" || G.turn !== 0) return;
   const c = G.p[0].hand[idx];
   if(!c) return;
-  if(c.cost > G.p[0].mana){ toast("费用不足"); return; }
+  if(c.cost > (G.p[0].ap|0)){ toast("行动力不够：这张要 " + c.cost + " 点，现在只剩 " + (G.p[0].ap|0) + " 点（下回合答题能多拿）"); flashChip("warn"); return; }
   if(playCard(0, idx)){ G.selected = null; render(); tutFire("play"); }
 }
 
@@ -991,7 +990,7 @@ function onMinionClick(side, uid){
     const m = G.p[side].board.filter(function(x){ return x.uid === uid; })[0];
     if(!m) return;
     if(m.frozen){ toast(m.name + " 被冰封，本回合无法攻击"); return; }
-    if((G.p[0].ap|0) <= 0){ toast("行动力是 0：每次攻击消耗 1 点，回合开始答对题就能攒（上限 5 点）"); flashChip("warn"); return; }
+    if((G.p[0].ap|0) <= 0){ toast("行动力用光了：出牌和攻击都花同一条点数，攻击要 1 点（下回合答题能拿 3~5 点）"); flashChip("warn"); return; }
     if(!m.canAttack){
       toast(m.acted ? (m.name + " 这回合已经出过手了｜每个随从每回合只能攻击一次，下回合恢复") : (m.name + " 刚入场，下回合才能攻击"));
       if(m.acted && $("actChip")){ $("actChip").classList.remove("warn"); void $("actChip").offsetWidth; $("actChip").classList.add("warn"); setTimeout(function(){ $("actChip").classList.remove("warn") }, 520); }
@@ -1048,8 +1047,9 @@ function showHelp(){
   }).join("");
   $("modalBody").innerHTML =
     '<h2>玩法与关键词</h2>' +
-    '<p>和炉石一样：双方 30 生命；水晶每回合 +1（上限 10），只用来出牌。</p>' +
-    '<p><b>攻击看「行动力」</b>：每回合开始先答 2 道题，答对 1 题 +1 点，最多攒 5 点；<b>每次攻击消耗 1 点行动力</b>，出牌不花行动力。行动力可跨回合留存，所以答得好就能多打几下。没行动力时随从动不了，水晶再多也没用。</p>' +
+    '<p><b>只有一条资源：行动力</b>（英雄条上的闪电）。双方 40 点生命，把对手打完就赢。</p>' +
+    '<p>每回合开始先答 2 道题：<b>基础 3 点 + 答对每题 1 点</b>，本回合最多 5 点；答错不扣血，只是少点。用不完不累积，下回合重新给。</p>' +
+    '<p><b>出牌花卡面点数，攻击花 1 点</b>，两者共用这一个池子——所以答得好 = 这回合能做更多事。点数不够时手牌会变暗、随从动不了，画面会直接告诉你差多少。</p>' +
     '<p>另外每个随从每回合只能出手一次，出手后卡面变灰并标「已行动」；刚入场的随从（冲锋除外）当回合不能动，标「召唤中」，下回合才亮绿边。对手有嘲讽随从时必须先解掉。牌库抽空后疲劳逐渐加重。</p>' +
     '<p>每张牌只有一个关键词，按元素固定：</p>' +
     '<table class="kwtable"><thead><tr><th>元素</th><th>关键词</th><th>效果</th></tr></thead><tbody>' + rows + '</tbody></table>' +
@@ -1077,19 +1077,19 @@ const TUT_KEY = "bc_tut_v1";
 
 const TUT_STEPS = [
   {wait:"start", btn:"开始教学",
-   tip:"规则和炉石一样：水晶每回合 +1、随从当回合不能攻击、把对手 30 点血打完就赢。这三回合我带你走一遍。"},
+   tip:"规则只有一条资源：行动力（闪电）。每回合答题拿点，出牌和攻击都花它；40 点血打完就赢。这三回合我带你走一遍。"},
   {wait:"play", focus:"#myHand .minion:nth-child(1)",
-   tip:"点这张 1 费的「维修学徒」，把它召唤到场上。手牌亮起来的就是现在出得起的牌。"},
+   tip:"点这张 1 点的「维修学徒」——出牌花卡面点数，1 点就是 1 点行动力。手牌亮着的就是现在出得起的。"},
   {wait:"end", focus:"#btnEnd",
    tip:"它刚上场，这一回合还不能攻击（召唤晕）。点右下「结束回合」，把回合交给对手。"},
   {wait:"aiturn",
    tip:"对手也放了一个 2/2 上场，但它这回合不会打你。"},
   {wait:"mark", focus:"#mineBoard .minion:nth-child(1)",
-   tip:"现在你的随从可以动了。点它选中（出现蓝色描边就是选中）。"},
+   tip:"现在你的随从可以动了，但出手还要再花 1 点行动力。点它选中（蓝色描边就是选中）。"},
   {wait:"trade", focus:"#enemyBoard .minion:nth-child(1)",
    tip:"再点对手的随从：两边按攻击力互相扣血，这叫「交换」。"},
   {wait:"play", focus:"#myHand .minion:nth-child(1)",
-   tip:"水晶涨到 2 了。出这张「坚垒」——它带「嘲讽」，对手必须先打它，才能打你的英雄。"},
+   tip:"这回合还剩 3 点。出这张 2 点的「坚垒」——它带「嘲讽」，对手必须先打它，才能打你的英雄。"},
   {wait:"end", focus:"#btnEnd",
    tip:"嘲讽挡在前面，你的英雄就安全。再结束一次回合。"},
   {wait:"aiturn",
@@ -1099,9 +1099,9 @@ const TUT_STEPS = [
   {wait:"mark", focus:"#mineBoard .minion:last-child",
    tip:"选中刚上场的「炽热」。"},
   {wait:"face", focus:"#enemyBar",
-   tip:"这次别点随从，直接点对手头像——这叫「打脸」，一下 3 点，30 点打完就赢。"},
+   tip:"这次别点随从，直接点对手头像——这叫「打脸」，一下 3 点，40 点打完就赢。"},
   {wait:"done", btn:"开始正式对局",
-   tip:"规则就这些：出牌 → 交换 / 打脸 → 结束回合。其他牌只是身材加一个关键词，悬停卡片就能看到它的意思。"}
+   tip:"规则就这些：答题拿点 → 出牌 / 交换 / 打脸 → 结束回合。其他牌只是身材加一个关键词，悬停卡片就能看到它的意思。"}
 ];
 
 function tutStep(){ return (TUT && TUT.on) ? TUT_STEPS[TUT.step] : null; }
@@ -1192,9 +1192,7 @@ function setupTutorial(){
   me.deck = tutDeck("weixiu", 6);
   ai.hand = [tutCard("bopu", 1, 2, 2, null), tutCard("bopu", 1, 2, 2, null)];
   ai.deck = tutDeck("bopu", 6);
-  me.maxMana = 1; me.mana = 1;
-  me.ap = AP_MAX; ai.ap = AP_MAX;      // 教学局不答题，直接给满行动力，免得卡住引导步骤
-  ai.maxMana = 0; ai.mana = 0;
+  me.ap = AP_CAP; ai.ap = AP_CAP;      // 教学局不答题，直接给满行动力，免得卡住引导步骤
   G.phase = "play";
   G.turn = 0;
   G.turnCount = 0;
@@ -1258,11 +1256,11 @@ function quizHost(){
   return m;
 }
 
-/* 返回 true = 已弹出答题（相位已锁成 quiz）；false = 没有可用题库，按 2 点保底 */
+/* 返回 true = 已弹出答题（相位已锁成 quiz）；false = 没有可用题库，按「答对 1 题」保底 4 点 */
 function quizBegin(){
   const pool = quizPool();
   if(!pool.length){
-    G.p[0].ap = Math.min(AP_MAX, (G.p[0].ap|0) + 2);
+    G.p[0].ap = Math.min(AP_CAP, AP_BASE + 1);
     return false;
   }
   QUIZ.on = true; QUIZ.i = 0; QUIZ.ok = 0; QUIZ.lock = false;
@@ -1278,12 +1276,12 @@ function renderQuiz(){
   m.classList.add("show");
   if(QUIZ.i >= QUIZ.qs.length) return renderQuizSettle();
   const q = QUIZ.qs[QUIZ.i];
-  const ap = G.p[0].ap|0;
+  const ap = Math.min(AP_CAP, AP_BASE + QUIZ.ok);
   m.innerHTML =
     '<div class="qz-panel">' +
       '<div class="qz-head">' +
         '<span class="qz-step">回合 ' + (G.turnCount + 1) + ' · 第 ' + (QUIZ.i + 1) + '/' + QUIZ.qs.length + ' 题</span>' +
-        '<span class="qz-ap">⚡ 行动力 <b>' + ap + '</b><i>/' + AP_MAX + '</i></span>' +
+        '<span class="qz-ap">⚡ 本回合行动力 <b>' + ap + '</b><i>/' + AP_CAP + '</i></span>' +
       '</div>' +
       '<div class="qz-tag">' + esc(B.subs[q[0]]) + ' · ' + esc(B.grades[q[1]]) + '<em>' + esc(q[2]) + '</em></div>' +
       '<div class="qz-q">' + esc(q[3]) + '</div>' +
@@ -1291,7 +1289,7 @@ function renderQuiz(){
         return '<button class="qz-opt" data-k="' + k + '"><i>' + "ABCD".charAt(k) + '</i><span>' + esc(o) + '</span></button>';
       }).join("") + '</div>' +
       '<div class="qz-verdict" id="qzVerdict"></div>' +
-      '<div class="qz-foot"><button class="qz-skip" id="qzSkip">这回合不答了</button><span>答对 1 题 +1 行动力 · 每次攻击花 1 点</span></div>' +
+      '<div class="qz-foot"><button class="qz-skip" id="qzSkip">这回合不答了</button><span>基础 3 点，答对 1 题 +1（上限 5）· 出牌和攻击都花它</span></div>' +
     '</div>';
   Array.prototype.forEach.call(m.querySelectorAll(".qz-opt"), function(el){
     el.onclick = function(){ quizAnswer(+el.dataset.k); };
@@ -1328,9 +1326,8 @@ function renderQuizSettle(){
   const m = quizHost();
   m.classList.add("show");
   const p = G.p[0];
-  const before = p.ap|0;
-  p.ap = Math.min(AP_MAX, before + QUIZ.ok);
-  const gain = p.ap - before;
+  p.ap = Math.min(AP_CAP, AP_BASE + QUIZ.ok);
+  const gain = QUIZ.ok;
   render();
   const full = p.ap >= AP_MAX;
   m.innerHTML =
@@ -1340,8 +1337,8 @@ function renderQuizSettle(){
         '<span class="qz-ap">⚡ 行动力 <b>' + p.ap + '</b><i>/' + AP_MAX + '</i></span>' +
       '</div>' +
       '<div class="qz-score"><b>' + QUIZ.ok + '</b><i>/ ' + QUIZ.qs.length + '</i><span>题答对</span></div>' +
-      '<div class="qz-gain">行动力 +' + gain + '<em>现 ' + p.ap + ' / ' + AP_MAX + (full ? " · 已攒满" : "") + '</em></div>' +
-      '<p class="qz-note">每次攻击消耗 1 点行动力，出牌不消耗；用不完可以留到下回合，上限 ' + AP_MAX + ' 点。</p>' +
+      '<div class="qz-gain">行动力 +' + gain + '<em>本回合 <b>' + p.ap + '</b> / ' + AP_CAP + (full ? " · 已经满格" : "") + '</em></div>' +
+      '<p class="qz-note">本回合行动力 = 基础 3 点 + 答对数，上限 5。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新给。</p>' +
       '<button class="qz-btn" id="qzGo">进入回合</button>' +
     '</div>';
   const go = $("qzGo");
@@ -1411,7 +1408,8 @@ window.__BC = {
   tutStart: function(){ newGame(true); },
   get QUIZ(){ return QUIZ; },
   quizBegin: quizBegin, quizAnswer: quizAnswer, quizFinish: quizFinish,
-  quizPool: quizPool, quizScope: quizScope, AP_MAX: AP_MAX, QUIZ_N: QUIZ_N,
+  quizPool: quizPool, quizScope: quizScope, AP_BASE: AP_BASE, AP_CAP: AP_CAP,
+  AP_ATTACK: AP_ATTACK, AP_MAX: AP_MAX, QUIZ_N: QUIZ_N,
   tutFire: tutFire, tutStep: tutStep, TUT_STEPS: TUT_STEPS,
   get TUT(){ return TUT; },
   startBattle: startBattle, tutWanted: tutWanted,
