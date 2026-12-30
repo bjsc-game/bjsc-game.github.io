@@ -1300,33 +1300,42 @@ function drawCone(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 悬空横杆：高位滑铲钻过（侧视立体横梁） */
+/* 悬空横杆：高位滑铲钻过（伪 3D 挤出块，带透视厚度） */
 function drawRailBar(x, gy, ph, s, wid){
   var halfW = wid * 0.78;
   var postW = Math.max(6, 9 * s);
   var barH = Math.max(16, 20 * s);
+  var d = Math.max(4, 6 * s);                          // 挤出厚度（右上透视方向）
   var barY = gy - ph * 0.80;
   var beamL = x - halfW - postW * 0.3, beamR = x + halfW + postW * 0.3, beamW = beamR - beamL;
   ctx.save();
-  // 立柱：带左右明暗的圆柱感 + 落地基座
+  function poly(pts, fill){
+    ctx.fillStyle = fill; ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+    ctx.closePath(); ctx.fill();
+  }
+  // 立柱：正面 + 右侧挤出面 + 基座
   function post(px){
+    var top = barY, bot = gy;
+    poly([[px + postW, top], [px + postW + d, top - d], [px + postW + d, bot - d], [px + postW, bot]], '#8A8375');
     var g = ctx.createLinearGradient(px, 0, px + postW, 0);
-    g.addColorStop(0, '#B7B0A1');
-    g.addColorStop(0.35, '#EDE8DB');
-    g.addColorStop(1, '#948D7E');
-    ctx.fillStyle = g;
-    ctx.fillRect(px, barY, postW, gy - barY);
-    ctx.fillStyle = '#8F8878';
+    g.addColorStop(0, '#C6BFB0'); g.addColorStop(0.35, '#EDE8DB'); g.addColorStop(1, '#A39C8D');
+    ctx.fillStyle = g; ctx.fillRect(px, top, postW, bot - top);
     var ftW = Math.max(12, 18 * s);
-    roundRect(px - (ftW - postW) / 2, gy - 4 * s, ftW, 4 * s, 1.5 * s); ctx.fill();
+    poly([[px - (ftW - postW) / 2, bot], [px - (ftW - postW) / 2 + d, bot - d], [px - (ftW - postW) / 2 + ftW + d, bot - d], [px - (ftW - postW) / 2 + ftW, bot]], '#7E7768');
+    ctx.fillStyle = '#8F8878';
+    roundRect(px - (ftW - postW) / 2, bot - 4 * s, ftW, 4 * s, 1.5 * s); ctx.fill();
   }
   post(x - halfW);
   post(x + halfW - postW);
-  // 横梁本体（竖向渐变出厚度）
+  // 横梁右侧厚度面（先画，被正面压住）
+  poly([[beamR, barY], [beamR + d, barY - d], [beamR + d, barY + barH - d], [beamR, barY + barH]], '#B98A2E');
+  // 横梁顶面（亮面）
+  poly([[beamL, barY], [beamL + d, barY - d], [beamR + d, barY - d], [beamR, barY]], '#FBE493');
+  // 横梁正面
   var bg = ctx.createLinearGradient(0, barY, 0, barY + barH);
-  bg.addColorStop(0, '#F6D76B');
-  bg.addColorStop(0.5, '#F2C94C');
-  bg.addColorStop(1, '#D9A93A');
+  bg.addColorStop(0, '#F6D76B'); bg.addColorStop(0.5, '#F2C94C'); bg.addColorStop(1, '#D9A93A');
   ctx.fillStyle = bg;
   roundRect(beamL, barY, beamW, barH, 3 * s); ctx.fill();
   // 斜纹裁剪进梁内
@@ -1338,10 +1347,9 @@ function drawRailBar(x, gy, ph, s, wid){
     var sx0 = x - halfW + si * halfW * 0.45;
     ctx.beginPath(); ctx.moveTo(sx0, barY + barH + 2 * s); ctx.lineTo(sx0 + halfW * 0.22, barY - 2 * s); ctx.stroke();
   }
-  // 顶部高光 / 底部暗边，强化厚度
-  ctx.fillStyle = 'rgba(255,255,255,.45)';
-  ctx.fillRect(beamL, barY, beamW, barH * 0.28);
-  ctx.fillStyle = 'rgba(120,80,20,.35)';
+  ctx.fillStyle = 'rgba(255,255,255,.4)';
+  ctx.fillRect(beamL, barY, beamW, barH * 0.26);
+  ctx.fillStyle = 'rgba(120,80,20,.32)';
   ctx.fillRect(beamL, barY + barH - barH * 0.22, beamW, barH * 0.22);
   ctx.restore();
   ctx.strokeStyle = '#8A6B1C'; ctx.lineWidth = Math.max(1.4, 2.2 * s);
