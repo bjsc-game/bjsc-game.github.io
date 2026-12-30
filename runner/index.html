@@ -812,7 +812,7 @@ function spawnRow(){
     if (r < 0.20){
       addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: ['dog', 'crate', 'cone', 'barrel'][ri(4)] });
     } else if (r < 0.36){
-      addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: ['hurdle', 'bar', 'banner'][ri(3)] });
+      addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: ['hurdle', 'bar'][ri(2)] });
     } else if (r < 0.46){
       addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: 'turtle' });
     } else if (r < 0.56){
@@ -825,7 +825,7 @@ function spawnRow(){
       addObj({ type: 'pit', lane: 1 });
     } else {
       var mk = Math.random() < 0.5 ? 'low' : 'high';
-      addObj({ type: 'obstacle', lane: 1, kind: mk, vis: mk === 'low' ? ['dog', 'crate', 'cone', 'barrel'][ri(4)] : ['hurdle', 'bar', 'banner'][ri(3)] });
+      addObj({ type: 'obstacle', lane: 1, kind: mk, vis: mk === 'low' ? ['dog', 'crate', 'cone', 'barrel'][ri(4)] : ['hurdle', 'bar'][ri(2)] });
       for (var ca = 0; ca < 5; ca++) addObj({ type: 'coin', lane: 1, zOff: ca * 0.05 });
     }
     return;
@@ -1446,8 +1446,6 @@ function drawObjSide(o){
       } else {
         drawRailBar(x, gy, ph, s, wid);
       }
-    } else if (o.vis === 'banner'){
-      drawBanner(x, gy, ph, s, wid);
     } else if (spriteReady(IMG.hurdle)){
       var hh = ph * 1.02 * s;
       var hw = hh * (IMG.hurdle.naturalWidth / IMG.hurdle.naturalHeight);
@@ -1541,30 +1539,6 @@ function drawBarrel(x, gy, ph, s, wid){
   }
   ctx.fillStyle = 'rgba(255,220,180,.25)';
   roundRect(bx + bw * 0.12, by + bh * 0.12, bw * 0.22, bh * 0.76, 3 * s); ctx.fill();
-  ctx.restore();
-}
-
-/* 警示横幅：高位滑铲钻过 */
-function drawBanner(x, gy, ph, s, wid){
-  var half = wid * 0.80, topY = gy - ph * 0.82 * s, bh = ph * 0.20 * s;
-  ctx.save();
-  ctx.fillStyle = '#C9C2B4';
-  ctx.fillRect(x - half - Math.max(3, 5 * s), topY, Math.max(4, 6 * s), gy - topY);
-  ctx.fillRect(x + half - Math.max(3, 5 * s), topY, Math.max(4, 6 * s), gy - topY);
-  var bg = ctx.createLinearGradient(0, topY, 0, topY + bh);
-  bg.addColorStop(0, '#FFD24A'); bg.addColorStop(1, '#F2B63A');
-  ctx.fillStyle = bg;
-  ctx.fillRect(x - half, topY, half * 2, bh);
-  ctx.strokeStyle = '#8A6A1A'; ctx.lineWidth = Math.max(1.5, 2 * s);
-  ctx.strokeRect(x - half, topY, half * 2, bh);
-  ctx.beginPath(); ctx.rect(x - half, topY, half * 2, bh); ctx.clip();
-  ctx.strokeStyle = 'rgba(60,40,10,.35)'; ctx.lineWidth = Math.max(3, 5 * s);
-  for (var si = -2; si < 6; si++){
-    ctx.beginPath();
-    ctx.moveTo(x - half + si * bh, topY + bh);
-    ctx.lineTo(x - half + si * bh + bh, topY);
-    ctx.stroke();
-  }
   ctx.restore();
 }
 
@@ -2027,8 +2001,8 @@ function drawSideSlide(y){
     ctx.translate(GEO.sideX, y);
     ctx.rotate(-0.12);
     var useSlide = slideSpr === IMG.slide0;
-    var pnh = useSlide ? ph * 0.88 : ph;
-    ctx.scale(1.18, useSlide ? 1 : 0.60);
+    var pnh = useSlide ? ph * 0.78 : ph;
+    ctx.scale(useSlide ? 1.0 : 1.18, useSlide ? 1 : 0.60);
     var pnw = pnh * (slideSpr.naturalWidth / slideSpr.naturalHeight);
     ctx.drawImage(slideSpr, -pnw / 2, -pnh, pnw, pnh);
     ctx.restore();
