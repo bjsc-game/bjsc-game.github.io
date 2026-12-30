@@ -349,7 +349,8 @@ var S = {
 /* ===================== 音效 / BGM（Web Audio 合成，无外部文件） ===================== */
 var AU = {
   ctx: null, master: null, bgmBus: null, sfxBus: null,
-  muted: false, bgmOn: false, bgmTimer: null, step: 0, nextTime: 0, BPM: 126
+  muted: false, bgmOn: false, bgmTimer: null, step: 0, nextTime: 0, BPM: 130,
+  track: null, trackFail: false
 };
 try{ AU.muted = localStorage.getItem('runner_muted') === '1'; }catch(e){}
 
@@ -361,6 +362,15 @@ function ensureAudio(){
   AU.master = AU.ctx.createGain(); AU.master.gain.value = AU.muted ? 0 : 1; AU.master.connect(AU.ctx.destination);
   AU.bgmBus = AU.ctx.createGain(); AU.bgmBus.gain.value = 0.32; AU.bgmBus.connect(AU.master);
   AU.sfxBus = AU.ctx.createGain(); AU.sfxBus.gain.value = 0.6; AU.sfxBus.connect(AU.master);
+}
+// 真实录制的 CC0 音乐盒 BGM（本地 ogg 循环）；加载失败时回退到合成 BGM
+function ensureTrack(){
+  if (AU.track || AU.trackFail) return;
+  try{
+    AU.track = new Audio('audio/bgm.ogg');
+    AU.track.loop = true; AU.track.preload = 'auto'; AU.track.volume = 0.9;
+    AU.track.addEventListener('error', function(){ AU.trackFail = true; AU.track = null; });
+  }catch(e){ AU.trackFail = true; AU.track = null; }
 }
 function mtof(m){ return 440 * Math.pow(2, (m - 69) / 12); }
 
@@ -448,11 +458,30 @@ function bgmStep(){
     AU.nextTime += spb; AU.step++;
   }
 }
-function startBGM(){ ensureAudio(); if (!AU.ctx) return; AU.bgmOn = true; AU.step = 0; AU.nextTime = AU.ctx.currentTime + 0.06; if (!AU.bgmTimer) AU.bgmTimer = setInterval(bgmStep, 120); }
-function stopBGM(){ AU.bgmOn = false; }
+function startSynthBGM(){
+  if (!AU.ctx) return;
+  AU.step = 0; AU.nextTime = AU.ctx.currentTime + 0.06;
+  if (!AU.bgmTimer) AU.bgmTimer = setInterval(bgmStep, 120);
+}
+function startBGM(){
+  ensureAudio(); ensureTrack();
+  AU.bgmOn = true;
+  if (AU.track){
+    AU.track.volume = AU.muted ? 0 : 0.9;
+    var p = AU.track.play();
+    if (p && p.catch) p.catch(function(){ startSynthBGM(); });
+  } else {
+    startSynthBGM();
+  }
+}
+function stopBGM(){
+  AU.bgmOn = false;
+  if (AU.track) AU.track.pause();
+}
 function setMuted(m){
   AU.muted = m; try{ localStorage.setItem('runner_muted', m ? '1' : '0'); }catch(e){}
   if (AU.master) AU.master.gain.value = m ? 0 : 1;
+  if (AU.track) AU.track.volume = m ? 0 : 0.9;
   var b = $('muteBtn'); if (b) b.textContent = m ? '🔇' : '🔊';
 }
 $('muteBtn').addEventListener('click', function(){ ensureAudio(); setMuted(!AU.muted); if (!AU.muted) sfxClick(); });
