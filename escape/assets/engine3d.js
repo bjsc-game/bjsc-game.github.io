@@ -1774,7 +1774,7 @@ var ENG3D = (function(){
     if(RAWON && window.GLBMESH[RAWKEY.player]){
       var pb = p.moving ? Math.abs(Math.sin(t * 10.5)) * 0.010 : Math.sin(t * 2.0) * 0.004;
       var pm = mesh.n;
-      mesh.model(window.GLBMESH[RAWKEY.player], cx, pb, cz, ang, 0.55, 0);
+      mesh.model(window.GLBMESH[RAWKEY.player], cx, pb, cz, ang, 0.70, 0);
       return { x: cx, y: 0.55, z: cz, meshFrom: pm, meshTo: mesh.n };
     }
     var w = p.moving ? Math.sin(t * 10.5) : 0;                 /* 摆腿相位 */

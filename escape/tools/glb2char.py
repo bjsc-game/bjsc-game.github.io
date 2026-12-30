@@ -126,6 +126,27 @@ def gather(js, bin_):
     return V, UV, C, F
 
 
+# ------------------------------------------------------------------ 头型
+def headshape(V, narrow=0.085, stretch=1.045, cheek=0.055):
+    """把头顶收窄拉长、下颌带尖、颧骨往里收一点——从圆脸往削瘦的女教师脸型靠。"""
+    top = V[:, 1].max()
+    P = V.copy()
+    neck = top - 0.255
+    t = np.clip((V[:, 1] - neck) / 0.075, 0, 1)          # 0 脖子 1 头
+    t = t * t * (3 - 2 * t)
+    cx = 0.0
+    cy = top - 0.135
+    P[:, 0] = V[:, 0] * (1 - narrow * t)
+    P[:, 2] = V[:, 2] * (1 - 0.35 * narrow * t)
+    P[:, 1] = cy + (V[:, 1] - cy) * (1 + (stretch - 1) * t)
+    cheekband = (V[:, 1] > top - 0.175) & (V[:, 1] < top - 0.085) & (np.abs(V[:, 0]) > 0.02) & (V[:, 2] > 0.0)
+    P[cheekband, 0] *= (1 - cheek)
+    chin = (V[:, 1] < top - 0.205) & (np.abs(V[:, 0]) < 0.05)
+    P[chin, 0] *= (1 - 0.10)
+    P[chin, 1] -= 0.012 * np.clip((top - 0.205 - V[chin, 1]) / 0.05, 0, 1)
+    return P
+
+
 # ------------------------------------------------------------------ 减面
 def decimate(V, C, F, cell):
     key = np.floor(V / cell).astype(np.int64)
@@ -184,6 +205,10 @@ PALETTE = {
     'black':  (0.055, 0.05, 0.062),
     'bone':   (0.80, 0.78, 0.74),
     'keep':   None,
+    'cream':  (0.62, 0.60, 0.55),
+    'skin_k': (0.72, 0.58, 0.50),
+    'wood':   (0.30, 0.13, 0.07),
+    'navy':   (0.075, 0.085, 0.130),
 }
 
 
@@ -256,7 +281,7 @@ def add_haircap(head_top=1.70, head_r=0.125, nphi=28, nelev=10):
             e0 = math.radians(88 - 132 * j / nelev)
             e1 = math.radians(88 - 132 * (j + 1) / nelev)
             em = (e0 + e1) / 2
-            if front and em < math.radians(14):
+            if front and em < math.radians(25):
                 continue
             a = vid(i, j, p0, e0); b = vid(i + 1, j, p1, e0)
             c = vid(i + 1, j + 1, p1, e1); d = vid(i, j + 1, p0, e1)
@@ -295,6 +320,85 @@ def add_longhair(head_y=1.66, head_z=-0.055, n=18, drop=0.62):
     return np.array(vs, np.float32), np.array(cols, np.float32), np.array(fs, np.int64)
 
 
+def _box(cx, cy, cz, sx, sy, sz, rot=0.0, pivot=None):
+    """轴对齐小方块，rot 绕 z 轴转，pivot 是旋转中心（默认盒子中心）。"""
+    vs, fs = [], []
+    px, py, pz = pivot or (cx, cy, cz)
+    ca, sa = math.cos(rot), math.sin(rot)
+    for dx in (-0.5, 0.5):
+        for dy in (-0.5, 0.5):
+            for dz in (-0.5, 0.5):
+                x = cx + dx * sx - px; y = cy + dy * sy - py; z = cz + dz * sz - pz
+                xr = x * ca - y * sa; yr = x * sa + y * ca
+                vs.append((px + xr, py + yr, pz + z))
+    # 顶点顺序：dx,dy,dz 的 8 个组合
+    F = [(0, 1, 3), (0, 3, 2), (4, 6, 7), (4, 7, 5), (0, 4, 5), (0, 5, 1),
+         (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 5, 7), (1, 7, 3)]
+    return np.array(vs, np.float32), [tuple(f) for f in F]
+
+
+def add_props(P, side_scale=1.0):
+    """左手一摞试卷、右手一把戒尺。位置从手部顶点算出来，不是写死的。"""
+    top = P[:, 1].max()
+    hands = {}
+    for sgn in (-1, 1):
+        m = (P[:, 0] * sgn > 0.55 * np.abs(P[:, 0]).max()) & (P[:, 1] > top * 0.34) & (P[:, 1] < top * 0.62)
+        if m.sum() < 3:
+            m = (P[:, 0] * sgn > 0.5 * np.abs(P[:, 0]).max())
+        hs = P[m]
+        idx = np.argsort(hs[:, 1])[:max(4, int(len(hs) * 0.25))]
+        hands[sgn] = hs[idx].mean(0)
+    vs, fs, cols = [], [], []
+    def push(v, f, c):
+        base = len(vs)
+        vs.extend([tuple(x) for x in v]); fs.extend([tuple(i + base for i in ff) for ff in f])
+        cols.extend([c] * len(v))
+    # 戒尺：竖直握在右手，稍向外撇
+    hx, hy, hz = hands[1]
+    L = 0.34 * side_scale
+    w = 0.030
+    th = 0.009
+    col_body = (0.26, 0.10, 0.055)
+    col_edge = (0.46, 0.24, 0.12)
+    for k in range(3):
+        bv, bf = _box(hx + 0.006, hy - L * (0.18 + 0.36 * k), hz + 0.004, w, L * 0.33, th, rot=-0.16)
+        push(bv, bf, col_edge if k == 0 else col_body)
+    for k in range(6):                                   # 刻度
+        bv, bf = _box(hx + 0.006 - math.sin(-0.16) * (L * (0.30 + 0.05 * k)), hy - L * (0.30 + 0.05 * k),
+                      hz + 0.010, 0.016, 0.004, 0.004, rot=-0.16)
+        push(bv, bf, (0.70, 0.60, 0.42))
+    # 试卷：左手一叠，稍微卷边
+    hx, hy, hz = hands[-1]
+    PW, PH = 0.20, 0.28
+    rows, cols_n = 7, 5
+    base = len(vs)
+    for j in range(rows + 1):
+        for i in range(cols_n + 1):
+            u = (i / cols_n - 0.5) * PW
+            v = (j / rows) * PH
+            bend = 0.045 * math.sin(math.pi * (j / rows)) * (1 - abs(i / cols_n - 0.5) * 1.2)
+            x = hx - 0.02 + u * 0.92
+            y = hy - 0.02 - v * 0.96
+            z = hz + 0.16 + bend + 0.02 * math.sin(i)
+            vs.append((x, y, z))
+            shade = 0.80 - 0.16 * (j / rows) + 0.04 * math.sin(i * 2.1)
+            if j >= rows - 1:
+                shade *= 0.86                                # 纸边压暗
+            cols.append((0.86 * shade, 0.84 * shade, 0.78 * shade))
+    for j in range(rows):
+        for i in range(cols_n):
+            a = base + j * (cols_n + 1) + i
+            b = a + 1; d = a + (cols_n + 1); c = d + 1
+            fs.append((a, b, c)); fs.append((a, c, d))
+    # 卷子上的红叉：几块暗红小面贴在纸面上
+    for k in range(5):
+        cx = hx - 0.02 + (0.06 if k % 2 else -0.055) - 0.01 * k
+        cy = hy - 0.05 - 0.035 * k
+        bv, bf = _box(cx, cy, hz + 0.175 + 0.006 * k, 0.030, 0.012, 0.004, rot=0.5 if k % 2 else -0.5)
+        push(bv, bf, (0.44, 0.05, 0.06))
+    return np.array(vs, np.float32), np.array(cols, np.float32), np.array(fs, np.int64)
+
+
 # ------------------------------------------------------------------ 导出
 def emit(path, P, N, C, F, mode, meta):
     pos = np.ascontiguousarray(P.astype(np.float32)).tobytes()
@@ -325,6 +429,8 @@ def main():
     ap.add_argument('--longhair', action='store_true')
     ap.add_argument('--haircap', action='store_true')
     ap.add_argument('--eyehollow', action='store_true')
+    ap.add_argument('--headshape', action='store_true')
+    ap.add_argument('--props', action='store_true')
     ap.add_argument('--report', action='store_true')
     ap.add_argument('--meta', default='')
     args = ap.parse_args()
@@ -333,6 +439,8 @@ def main():
     V, UV, C, F = gather(js, bin_)
     print('源: verts %d  tris %d  bbox %s' % (len(V), len(F), np.round(V.max(0) - V.min(0), 3)))
 
+    if args.headshape:
+        V = headshape(V)
     if args.clusters:
         sub = C[np.random.default_rng(1).choice(len(C), min(30000, len(C)), replace=False)]
         lab_all, cent = kmeans(sub, args.clusters)
@@ -370,6 +478,27 @@ def main():
             best = (P, Cc, F2)
     P, Cc, F2 = best
 
+    if args.eyehollow:
+        # 先量头：下巴到头顶 0.24 左右，眼睛在 0.55 高度、嘴在 0.22
+        _top = float(P[:, 1].max())
+        _chin = _top - 0.245
+        _hh = _top - _chin
+        _zf = P[:, 2] > 0.055
+        _ey = _chin + 0.55 * _hh
+        _my = _chin + 0.22 * _hh
+        band = (np.abs(P[:, 1] - _ey) < _hh * 0.10) & (np.abs(P[:, 0]) > 0.018) & (np.abs(P[:, 0]) < 0.070) & _zf
+        Cc[band] = np.array([0.026, 0.018, 0.020], np.float32)
+        pup = band & (np.abs(P[:, 0]) > 0.038) & (np.abs(P[:, 0]) < 0.056) & (np.abs(P[:, 1] - _ey) < _hh * 0.055)
+        Cc[pup] = np.array([0.42, 0.03, 0.04], np.float32)
+        mouth = (np.abs(P[:, 1] - _my) < _hh * 0.05) & (np.abs(P[:, 0]) < 0.032) & _zf
+        Cc[mouth] = np.array([0.14, 0.030, 0.040], np.float32)
+        print('   眼窝 %d 红瞳 %d 嘴 %d（下巴 %.2f 眼 %.2f 嘴 %.2f）' % (
+            int(band.sum()), int(pup.sum()), int(mouth.sum()), _chin, _ey, _my))
+
+    if args.props:
+        pv, pc, pf = add_props(P)
+        off = len(P)
+        P = np.vstack([P, pv]); Cc = np.vstack([Cc, pc]); F2 = np.vstack([F2, pf + off])
     if args.skirt or args.longhair or args.haircap:
         parts = [(P, Cc, F2)]
         if args.skirt:
@@ -388,15 +517,6 @@ def main():
             off = len(P)
             P = np.vstack([P, hv]); Cc = np.vstack([Cc, hc]); F2 = np.vstack([F2, hf + off])
 
-    if args.eyehollow:
-        _top = P[:, 1].max()
-        _ey = _top * 0.948
-        _zf = P[:, 2] > (P[P[:, 1] > _top - 0.2][:, 2].max() * 0.35)
-        band = (np.abs(P[:, 1] - _ey) < _top * 0.022) & (np.abs(P[:, 0]) > 0.012) & (np.abs(P[:, 0]) < 0.062) & _zf
-        Cc[band] = np.array([0.030, 0.020, 0.022], np.float32)
-        pup = band & (np.abs(P[:, 0]) > 0.026) & (np.abs(P[:, 0]) < 0.046)
-        Cc[pup] = np.array([0.34, 0.02, 0.03], np.float32)
-        print('   眼窝定点 %d / 红瞳 %d' % (int(band.sum()), int(pup.sum())))
     # 面法线重算顶点法线
     fn = np.cross(P[F2[:, 1]] - P[F2[:, 0]], P[F2[:, 2]] - P[F2[:, 0]])
     fn /= (np.linalg.norm(fn, axis=1, keepdims=True) + 1e-9)
