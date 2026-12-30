@@ -129,6 +129,10 @@ body{
 .opts .lab{font-size:12.5px;font-weight:800;color:#EAF7FF;align-self:center;text-shadow:0 1px 2px rgba(20,70,100,.3)}
 .opts.card{display:block;max-width:560px;background:rgba(255,255,255,.92);border-radius:16px;padding:12px 14px;margin:12px 0 0;box-shadow:0 8px 20px rgba(16,70,100,.18)}
 .optstitle{font-size:13px;font-weight:900;color:#2C6E8E;margin-bottom:9px;text-align:center}
+.optrow{display:flex;align-items:center;gap:8px;margin-top:8px}
+.optrow:first-of-type{margin-top:0}
+.optlab{font-size:12px;font-weight:800;color:#2C6E8E;flex:0 0 34px}
+.optrow .chips{flex:1;justify-content:flex-start;gap:8px}
 .opts .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .chip{
   border:0;font-family:inherit;cursor:pointer;font-size:14px;font-weight:800;color:#4A5C6A;
@@ -288,11 +292,23 @@ body{
 
   <div class="opts card">
     <div class="optstitle">📚 出题范围（开局前先选）</div>
-    <div class="chips">
-      <button class="chip on" data-sub="all">混合</button>
-      <button class="chip" data-sub="数学">数学</button>
-      <button class="chip" data-sub="语文">语文</button>
-      <button class="chip" data-sub="英语">英语</button>
+    <div class="optrow">
+      <span class="optlab">科目</span>
+      <div class="chips">
+        <button class="chip on" data-sub="all">混合</button>
+        <button class="chip" data-sub="数学">数学</button>
+        <button class="chip" data-sub="语文">语文</button>
+        <button class="chip" data-sub="英语">英语</button>
+      </div>
+    </div>
+    <div class="optrow">
+      <span class="optlab">年级</span>
+      <div class="chips">
+        <button class="chip on" data-grade="all">全部</button>
+        <button class="chip" data-grade="四年级上册">四年级</button>
+        <button class="chip" data-grade="五年级上册">五年级</button>
+        <button class="chip" data-grade="六年级上册">六年级</button>
+      </div>
     </div>
   </div>
 
@@ -359,6 +375,7 @@ var S = {
   screen: 'home',          // home | game
   mode: 'land',            // land | port
   subject: 'all',
+  grade: 'all',
   running: false,
   paused: false,
   t: 0, last: 0,
@@ -551,14 +568,18 @@ function depth(z){
 function laneX(lane, k){ return GEO.cx + (lane - 1) * GEO.half * 0.46 * k; }
 
 /* ===================== 首页交互 ===================== */
-var chips = document.querySelectorAll('.chip');
-for (var i = 0; i < chips.length; i++){
-  chips[i].addEventListener('click', function(e){
-    for (var j = 0; j < chips.length; j++) chips[j].classList.remove('on');
-    this.classList.add('on');
-    S.subject = this.dataset.sub;
-  });
+function bindChips(attr, key){
+  var els = document.querySelectorAll('.chip[data-' + attr + ']');
+  for (var i = 0; i < els.length; i++){
+    els[i].addEventListener('click', function(){
+      for (var j = 0; j < els.length; j++) els[j].classList.remove('on');
+      this.classList.add('on');
+      S[key] = this.dataset[attr];
+    });
+  }
 }
+bindChips('sub', 'subject');
+bindChips('grade', 'grade');
 $('startBtn').addEventListener('click', function(){ startGame('land'); });
 
 function bestKey(mode){ return 'xuepao_best_' + mode; }
@@ -573,7 +594,8 @@ paintBest();
 /* ===================== 开局 ===================== */
 function buildPool(){
   var list = QB;
-  if (S.subject !== 'all') list = QB.filter(function(q){ return q['科目'] === S.subject; });
+  if (S.subject !== 'all') list = list.filter(function(q){ return q['科目'] === S.subject; });
+  if (S.grade !== 'all') list = list.filter(function(q){ return q['年级'] === S.grade; });
   S.pool = list.length ? list : QB;
 }
 
@@ -613,7 +635,9 @@ function endGame(){
   var best = getBest(S.mode), rec = false;
   if (score() > best){ try{ localStorage.setItem(bestKey(S.mode), String(score())); }catch(e){} rec = true; }
   $('newRec').style.display = rec ? 'inline-block' : 'none';
-  $('overSub').textContent = '横屏 · ' + (S.subject === 'all' ? '混合题库' : S.subject + '题库');
+  var subTxt = S.subject === 'all' ? '混合' : S.subject;
+  var gradeTxt = S.grade === 'all' ? '全部年级' : S.grade.replace('上册', '');
+  $('overSub').textContent = '横屏 · ' + subTxt + ' · ' + gradeTxt;
   $('sDist').textContent = score();
   $('sCoin').textContent = S.coins;
   $('sQ').textContent = S.correct + '/' + S.asked;
