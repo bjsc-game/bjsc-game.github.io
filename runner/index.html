@@ -214,6 +214,9 @@ body{
 .hcard .hface img{width:100%;height:100%;object-fit:cover}
 .hcard .rtag{position:absolute;top:6px;left:6px;font-size:10.5px;font-weight:900;color:#fff;border-radius:999px;padding:2px 8px}
 .hcard .hname{font-size:13px;font-weight:900;color:#23404F;margin-top:7px}
+.hcard .hlevel{display:inline-block;font-size:10.5px;font-weight:900;color:#5A3D99;background:#EFE3FF;border-radius:999px;padding:1px 8px;margin-top:3px}
+.hcard .hexp{height:5px;border-radius:999px;background:#EFE7D5;overflow:hidden;margin:4px 6px 0}
+.hcard .hexp i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#B98CFF,#7CC7FF)}
 .hcard .hskill{font-size:11px;color:#2C6E8E;font-weight:800;margin-top:1px}
 .hcard .hdesc{font-size:10.5px;color:var(--ink2);line-height:1.45;margin-top:3px;min-height:30px}
 .hcard .hbtn{margin-top:6px;border:0;border-radius:10px;padding:7px 10px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer}
@@ -488,6 +491,7 @@ body{
       <div class="stat"><b id="sFall">0</b><span>摔跤</span></div>
     </div>
     <div class="sub" id="sTicket" style="margin:4px 0 0"></div>
+    <div class="sub" id="sExp" style="margin:4px 0 0"></div>
     <div class="btns">
       <button class="btn ghost" id="backHome">换模式</button>
       <button class="btn main" id="again">再来一局</button>
@@ -774,10 +778,26 @@ var HEROES = [
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
 var HERO_STATE = { wallet: 0, ticket: 0, unlocked: ['detective'], active: 'detective', bag: {}, loadout: [] };
 try{ var _hs = JSON.parse(localStorage.getItem('xuepao_hero_v1') || 'null'); if (_hs && _hs.unlocked && _hs.unlocked.length) HERO_STATE = _hs; }catch(e){}
-// 兼容旧存档：补背包 / 随身装配 / 点券
+// 兼容旧存档：补背包 / 随身装配 / 点券 / 英雄等级经验
 HERO_STATE.bag = HERO_STATE.bag || {};
 HERO_STATE.loadout = HERO_STATE.loadout || [];
 HERO_STATE.ticket = HERO_STATE.ticket || 0;
+HERO_STATE.levels = HERO_STATE.levels || {};
+// 等级成长：每级得分倍率 +0.008、每枚金币 +0.03；上限 20 级
+var LEVEL_MAX = 20;
+function heroProgress(id){ var p = (HERO_STATE.levels || {})[id]; return p || { lv: 1, exp: 0 }; }
+function expNeed(lv){ return 100 * lv; }
+function addExp(id, exp){
+  var p = heroProgress(id);
+  if (p.lv >= LEVEL_MAX){ p.exp = 0; }
+  else {
+    p.exp += exp;
+    while (p.lv < LEVEL_MAX && p.exp >= expNeed(p.lv)){ p.exp -= expNeed(p.lv); p.lv++; }
+    if (p.lv >= LEVEL_MAX) p.exp = 0;
+  }
+  HERO_STATE.levels[id] = p;
+  return p;
+}
 // 对局得分兑换点券比例：每 TICKET_RATIO 分兑换 1 张点券（向下取整）
 var TICKET_RATIO = 50;
 // 初始英雄侦探默认免费出战；其余英雄均需点券解锁
@@ -794,7 +814,15 @@ function withDefaults(h){
   h.starMult = h.starMult || 1; h.soulMult = h.soulMult || 1; h.specialMult = h.specialMult || 1;
   return h;
 }
-function activeHero(){ return withDefaults(heroById(HERO_STATE.active)); }
+function activeHero(){
+  var h = Object.assign({}, heroById(HERO_STATE.active) || DEFAULT_HERO);
+  withDefaults(h);
+  var p = heroProgress(h.id);
+  h.level = p.lv;
+  h.mult = +(h.mult + (p.lv - 1) * 0.008).toFixed(3);
+  h.coin = +(h.coin + (p.lv - 1) * 0.03).toFixed(2);
+  return h;
+}
 function hJumps(){ return activeHero().jumps || 2; }
 function syncSkillBtn(){
   var sk = $('btnSkill'), skt = $('skillCdt'); if (!sk) return;
@@ -992,6 +1020,12 @@ function renderHeroGrid(){
   HEROES.forEach(function(h){
     var un = isUnlocked(h.id), active = HERO_STATE.active === h.id;
     var meta = RARITY_META[h.rarity];
+    var p = heroProgress(h.id);
+    var expPct = p.lv >= LEVEL_MAX ? 100 : Math.min(100, Math.round(p.exp / expNeed(p.lv) * 100));
+    var lvlHtml = un
+      ? '<div class="hlevel">Lv.' + p.lv + (p.lv >= LEVEL_MAX ? ' MAX' : '') + '</div>' +
+        '<div class="hexp"><i style="width:' + expPct + '%"></i></div>'
+      : '';
     var card = document.createElement('div');
     card.className = 'hcard' + (active ? ' active' : '') + (un ? '' : ' locked');
     var btnLabel, btnCls;
@@ -1001,7 +1035,7 @@ function renderHeroGrid(){
     card.innerHTML =
       '<div class="hface"><img src="' + h.art + '" alt="' + h.name + '">' +
       '<span class="rtag" style="background:' + meta.c + '">' + meta.label + '</span></div>' +
-      '<div class="hname">' + h.name + '</div>' +
+      '<div class="hname">' + h.name + '</div>' + lvlHtml +
       '<div class="hskill">' + h.skill + '</div>' +
       '<div class="hdesc">' + h.desc + '</div>' +
       '<button class="' + btnCls + '">' + btnLabel + '</button>';
@@ -1093,7 +1127,16 @@ function endGame(){
   $('sCoin').textContent = S.coins;
   // 对局得分按比例兑换点券（局内金币不再汇入钱包）
   var gainTicket = Math.floor(score() / TICKET_RATIO);
-  HERO_STATE.ticket += gainTicket; saveHero(); paintWallet();
+  HERO_STATE.ticket += gainTicket;
+  // 出战英雄产出经验，升级提升成长属性
+  var beforeLv = heroProgress(HERO_STATE.active).lv;
+  var gainExp = Math.floor(score() / 25);
+  var prog = addExp(HERO_STATE.active, gainExp);
+  var leveledUp = prog.lv > beforeLv;
+  saveHero(); paintWallet();
+  if ($('sExp')){
+    $('sExp').textContent = leveledUp ? ('🎉 升到 Lv.' + prog.lv + '！（+' + gainExp + ' 经验）') : ('⭐ Lv.' + prog.lv + '（+' + gainExp + ' 经验）');
+  }
   if ($('sTicket')) $('sTicket').textContent = '🎫 +' + gainTicket + '（得分 ÷ ' + TICKET_RATIO + '）';
   // 累计成就统计
   STATS.runs++; STATS.dist += Math.floor(S.dist); STATS.coins += S.coins;
@@ -1952,6 +1995,16 @@ function drawParts(){
   ctx.globalAlpha = 1;
 }
 
+/* 场景轮换：按里程分段切换主题（天空 / 远山 / 草地 / 氛围色） */
+var THEMES = [
+  { name:'春日白昼', skyTop:'#7FC9F0', skyBot:'#E7F7FF', hillFar:'#C4E6B8', hillNear:'#A9D99A', grassFar:'#97D67F', grassNear:'#79BE63', glow:null },
+  { name:'黄昏暖橙', skyTop:'#FFB27A', skyBot:'#FFE3C2', hillFar:'#E8A98A', hillNear:'#D98E72', grassFar:'#B7C96A', grassNear:'#93AC55', glow:'rgba(255,150,80,.13)' },
+  { name:'星夜蓝紫', skyTop:'#2B3A67', skyBot:'#5A6E9E', hillFar:'#3E4E7E', hillNear:'#4A5C8E', grassFar:'#4E7A5A', grassNear:'#3E6349', glow:'rgba(40,50,110,.22)' },
+  { name:'清晨粉霞', skyTop:'#FFC7D9', skyBot:'#E9F3FF', hillFar:'#EBC4D6', hillNear:'#D9B3CC', grassFar:'#A9D98F', grassNear:'#86BE72', glow:'rgba(255,180,210,.12)' }
+];
+var THEME_LEN = 600;   // 每 600 米切换一套
+function curTheme(){ return THEMES[Math.floor(S.dist / THEME_LEN) % THEMES.length]; }
+
 function drawWorldSide(){
   var ph = GEO.playerH, gy = GEO.sideGround, trackTop = GEO.trackTop;
   var sc2 = Math.min(1.15, Math.max(0.52, H / 760));   // 场景随屏高缩放
@@ -1959,13 +2012,15 @@ function drawWorldSide(){
   var skyBot = grassY + 4;
 
   var bgReady = spriteReady(IMG.bg);
+  var theme = curTheme();
   if (bgReady){
     // AI 背景全景：天空 + 远山 + 教学楼 + 草地，铺到跑道上沿
     ctx.drawImage(IMG.bg, 0, 0, W, trackTop);
+    if (theme.glow){ ctx.fillStyle = theme.glow; ctx.fillRect(0, 0, W, trackTop); }
   } else {
   // 天空
   var sky = ctx.createLinearGradient(0, 0, 0, skyBot);
-  sky.addColorStop(0, '#7FC9F0'); sky.addColorStop(0.7, '#AEE2F8'); sky.addColorStop(1, '#E7F7FF');
+  sky.addColorStop(0, theme.skyTop); sky.addColorStop(0.7, theme.skyBot); sky.addColorStop(1, theme.skyBot);
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, skyBot);
 
   // 太阳 + 云
@@ -1982,7 +2037,7 @@ function drawWorldSide(){
   }
 
   // 更远一层山（更浅、移动更慢）
-  ctx.fillStyle = '#C4E6B8';
+  ctx.fillStyle = theme.hillFar;
   var hillOff2 = (S.dist * 1.1) % (W * 0.8);
   for (var hm2 = -1; hm2 < 4; hm2++){
     var hx2 = hm2 * W * 0.8 - hillOff2;
@@ -1993,7 +2048,7 @@ function drawWorldSide(){
   }
 
   // 远处小山
-  ctx.fillStyle = '#A9D99A';
+  ctx.fillStyle = theme.hillNear;
   var hillOff = (S.dist * 2.2) % (W * 0.6);
   for (var hm = -1; hm < 4; hm++){
     var hx = hm * W * 0.6 - hillOff;
@@ -2027,7 +2082,7 @@ function drawWorldSide(){
   // 草皮（兜底程序化；bg 就绪时背景已含草地）
   if (!bgReady){
   var gr = ctx.createLinearGradient(0, grassY, 0, trackTop);
-  gr.addColorStop(0, '#97D67F'); gr.addColorStop(1, '#79BE63');
+  gr.addColorStop(0, theme.grassFar); gr.addColorStop(1, theme.grassNear);
   ctx.fillStyle = gr; ctx.fillRect(0, grassY, W, trackTop - grassY + 2);
   // 修剪条纹（横带）
   var bandH = (trackTop - grassY) / 4;
