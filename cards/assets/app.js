@@ -1625,7 +1625,7 @@ function renderQuiz(){
   m.classList.add("show");
   if(QUIZ.i >= QUIZ.qs.length) return renderQuizSettle();
   const q = QUIZ.qs[QUIZ.i];
-  const ap = apOfQuiz(QUIZ.ok);
+  const ap = Math.min(AP_CAP, QUIZ.ok);   // 作答过程中显示"已答对几点"，保底 1 点留到结算
   let dots = "";
   for(let k = 0; k < QUIZ.qs.length; k++){
     const st = QUIZ.res[k] === true ? "ok" : (QUIZ.res[k] === false ? "no" : (k === QUIZ.i ? "now" : ""));
