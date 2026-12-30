@@ -115,3 +115,22 @@ python3 glb2char.py /home/user/shots/cand/teen-character-light.glb --tris 18000 
 - `clipbake.py`：把 GLB 动画烘成 17 骨逐帧欧拉角。关键公式是 **C_b = A_anim·A_restᵀ**（相对 rest 的增量），
   再 L_b = C_parent⁻¹·C_b；直接拿 A_parentᵀ·A_b 会把人卷成球。
 - 引擎 `clipSample()` 在 `charPose` 末尾接管：(mode) 有片段就采样覆盖程序角度，dy/gx 仍用程序值。
+
+## v35 白模占位 + 套骨管线（2026-12）
+
+用户放弃下载现成模型，改为自建模型后套骨。因此线上人物改为**白模占位**：
+
+- `dummy.py` 在引擎 17 骨上现造白色人形（锥形柱段 + 关节球 + 球头 + 方块手鞋），
+  逐顶点直接写蒙皮权重（两端归父/子骨，中段 smoothstep），无骨架、无贴图，
+  走路/跑步仍是 `child-rigged.glb` 烘出来的原生关键帧（`clips.json`）。
+- `m_student.js` / `m_ghost.js` 现在是同一套白模，只为 0.88 / 0.66 的灰度区分大小与明暗。
+
+### 用户自己的模型到位后怎么套（两条路）
+
+1. 模型**带骨架**：`python3 escape/tools/rig2char.py 模型.glb --out escape/assets/models/m_student.js --mode student --face 180 --anims walk,run`
+   （骨骼名要能对上 hips/spine/chest/neck/head/shL…；对不上先用 `--rig` 打表）
+2. 模型**不带骨架**（静态扫描件/T-pose 素模）：`python3 escape/tools/autoskin.py 模型.glb --out ... --mode student --face 180 --arm-drop 58`
+   自动按到 17 段骨的最近两根算权重；`--arm-drop` 把 T-pose 手臂烘成下垂，A-pose 给 0；`--tris 14000` 控制减面。
+
+两个脚本都输出 `arms:1`，引擎会跳过 0.56 rad 的手臂内收补偿。
+白模与套骨后的模型共用同一套动作，所以换模型不用改引擎。

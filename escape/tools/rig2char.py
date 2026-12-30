@@ -30,16 +30,26 @@ HAIR = np.array([0.052, 0.045, 0.058], np.float32)
 
 
 def bone_of(name):
+    """骨名比较统一转小写：不同导出器有 'Neck' 也有 'neck'，差一个大小写就会漏骨。"""
     n = name.split(':')[-1]
+    ln = n.lower()
     for key, b in BONE_MAP:
-        if n == key:
+        if ln == key.lower():
             return b
-    for pre, b in (('LeftHand', 7), ('RightHand', 10), ('LeftToe', 13), ('RightToe', 16),
-                   ('LeftFoot', 13), ('RightFoot', 16), ('LeftEye', 4), ('RightEye', 4)):
-        if n.startswith(pre):
+    for pre, b in (('lefthand', 7), ('righthand', 10), ('lefttoe', 13), ('righttoe', 16),
+                   ('leftfoot', 13), ('rightfoot', 16), ('lefteye', 4), ('righteye', 4)):
+        if ln.startswith(pre):
             return b
-    if n.startswith('Head'):
+    if ln.startswith('head'):
         return 4
+    if ln.startswith('chest'):
+        return 2
+    if ln.startswith('spine'):
+        # Spine / Spine1 / Spine01 / Spine02 一律折到 17 骨的 1(腰) 2(胸)
+        digits = ''.join(ch for ch in ln if ch.isdigit())
+        return 1 if not digits or int(digits) == 0 else 2
+    if ln.startswith('hip') or ln == 'pelvis' or ln == 'root':
+        return 0
     return None
 
 
@@ -132,13 +142,38 @@ def load(glb):
 
 
 def pivot_table(jpos, js):
+    """取 17 骨的枢轴。先按骨名精确匹配；名字对不上（Spine02/neck 之类）就退到
+    「同名骨里层级最深的那根关节」，否则枢轴会落在原点，躯干会被拉成一整块板。"""
     nodes = js['nodes']
+    joints = js['skins'][0]['joints']
+    par = {}
+    for i, nd in enumerate(nodes):
+        for c in nd.get('children', []):
+            par[c] = i
+    depth = {}
+    def dep(i, d=0):
+        if i in depth:
+            return depth[i]
+        depth[i] = d if i not in par else dep(par[i], d + 1)
+        return depth[i]
     byname = {}
-    for ji, ni in enumerate(js['skins'][0]['joints']):
+    for ji, ni in enumerate(joints):
         byname[nodes[ni].get('name', '').split(':')[-1]] = jpos[ji]
     B = np.zeros((17, 3), np.float32)
     for b, nm in PIVOT.items():
-        B[b] = byname.get(nm, [0, 0, 0])
+        if nm in byname:
+            B[b] = byname[nm]
+            continue
+        cand = [(dep(ni), jpos[ji]) for ji, ni in enumerate(joints) if bone_of(nodes[ni].get('name', '')) == b]
+        B[b] = max(cand, key=lambda z: z[0])[1] if cand else [0, 0, 0]
+    # 脊柱：不同导出器把 Spine/Spine01/Spine02 的上下关系写得相反，直接按高度定——
+    # 腰取最低那根脊椎骨，胸取最高那根，不猜名字。
+    sp = [jpos[ji] for ji, ni in enumerate(joints)
+          if bone_of(nodes[ni].get('name', '')) in (1, 2)]
+    if len(sp) >= 2:
+        sp = sorted(sp, key=lambda v: v[1])
+        B[1] = sp[0]
+        B[2] = sp[-1]
     return B
 
 
