@@ -26,6 +26,8 @@ def main():
     ap.add_argument('--take', action='append', default=[], help='片段名=源动画名')
     ap.add_argument('--fps', type=int, default=24)
     ap.add_argument('--maxf', type=int, default=64)
+    ap.add_argument('--local', action='store_true',
+                    help='直接搬源骨局部旋转的绝对值（源与模型同一骨架家族时最准，手臂/肘角不会翻）')
     ap.add_argument('--rest', default='anim0', choices=['anim0', 'bind'],
                     help='anim0=用动画第0帧静止；bind=用骨架bind姿态（网格T-pose动画A-pose时必须bind，否则下垂被抵掉手臂永远横')
     ap.add_argument('--map', default='topo', choices=['topo', 'name'],
@@ -127,11 +129,33 @@ def main():
 
         Wr = W_bind() if a.rest == 'bind' else W_at(0.0)
         res = []
+        def q_at(i, t):
+            tt, vv = tracks[i]
+            idx = np.clip(np.searchsorted(tt, t) - 1, 0, len(tt) - 2)
+            s0 = (t - tt[idx]) / max(tt[idx + 1] - tt[idx], 1e-9)
+            if vv.shape[0] != tt.shape[0] * 4:
+                vv = vv.reshape(-1, 4)
+                idx = min(idx, len(vv) - 2)
+                q0, q1 = vv[idx], vv[idx + 1]
+            else:
+                q0 = vv[idx * 4:idx * 4 + 4]
+                q1 = vv[idx * 4 + 4:idx * 4 + 8]
+            if float(q0 @ q1) < 0:
+                q1 = -q1
+            qq = q0 * (1 - s0) + q1 * s0
+            return Q(*(qq / (np.linalg.norm(qq) + 1e-9)))
+
         for fi in range(frames):
-            W = W_at(dur * fi / float(frames))
+            tcur = dur * fi / float(frames)
+            W = W_at(tcur)
             A = [np.eye(3) for _ in range(17)]
-            for b in range(17):
-                A[b] = W[rep[b]] @ Wr[rep[b]].T
+            if a.local:
+                for b in range(17):
+                    j = rep[b]
+                    A[b] = q_at(j, tcur) if j in tracks else static.get(j, np.eye(3))
+            else:
+                for b in range(17):
+                    A[b] = W[rep[b]] @ Wr[rep[b]].T
             A[0] = np.eye(3)
             # 缺手/脚的骨跟上一节同向，免得它们自转把手臂拧成麻花
             # 手掌/脚掌骨没有对应关节时（或者映射到的关节转了手性），跟着上一节同向，

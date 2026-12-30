@@ -38,7 +38,7 @@ HAIR = np.array([0.052, 0.045, 0.058], np.float32)
 def bone_of(name):
     """骨名比较统一转小写：不同导出器有 'Neck' 也有 'neck'，差一个大小写就会漏骨。"""
     n = name.split(':')[-1]
-    ln = n.lower()
+    ln = n.lower().replace('.', '_')   # 3ds Max / Blender 风格是 UpperArm.L，UE 是 upperarm_l
     for key, b in BONE_MAP:
         if ln == key.lower():
             return b
