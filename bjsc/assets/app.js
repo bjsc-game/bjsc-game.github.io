@@ -9200,7 +9200,7 @@ function renderBattleShell(){
 }
 
 function deployStatText(){
-  return `🗺 ${B.map.name} ${B.map.buffName||''} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.slots.filter(s=>s.tower).length}/${B.slots.length}`;
+  return `🗺 ${B.map.name} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.slots.filter(s=>s.tower).length}/${B.slots.length}`;
 }
 function renderBuildbar(){
   const el = document.getElementById('bDeployStat'); if(el && B) el.innerHTML = deployStatText();
@@ -13086,7 +13086,7 @@ window.closeModal = closeModal;
 (function(){
   function applyLayout(){
     var w = window.innerWidth, h = window.innerHeight;
-    var wide = w >= 830 && (w / h) >= 1.10;
+    var wide = w >= 560 && (w / h) >= 1.10;
     document.body.classList.toggle('land', wide);
     document.documentElement.classList.toggle('land', wide);
     if(window.petApplyPos) { try{ petApplyPos(); }catch(e){} }
@@ -14552,7 +14552,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '122';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '123';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
