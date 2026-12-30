@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=22 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=23 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -112,7 +112,7 @@ body{
 
 #toast{
   position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);
-  padding:9px 18px;border-radius:14px;background:rgba(255,255,255,.96);border:1px solid var(--line);
+  padding:9px 18px;border-radius:14px;background:rgba(255,255,255,.99);border:1.5px solid rgba(43,46,78,.16);
   font-size:15px;font-weight:900;color:var(--ink);text-align:center;max-width:78vw;
   opacity:0;transition:opacity .16s,transform .16s;pointer-events:none;z-index:7;
   box-shadow:0 10px 26px rgba(43,46,78,.18)
@@ -905,6 +905,62 @@ function drawTower(){
     var top = floorTop(i);
     if (top > GEO.viewTop + GEO.viewH || top + GEO.rowH < GEO.viewTop) continue;
     drawFloorRow(i, top, mx, bw);
+  }
+
+  /* 底座大堂：楼层没开满时，1F 下面会剩一截空白，看着像楼没画完。
+     与其留白，不如画个门厅 —— 电梯门 + 绿植 + 服务台，楼才"站得住" */
+  var ly0 = floorTop(0) + GEO.rowH - 4, ly1 = GEO.viewTop + GEO.viewH;
+  if (ly1 - ly0 > 30){
+    var lh = ly1 - ly0, lcx = W / 2;
+    fillRR(mx + 4, ly0, bw - 8, lh, 14, 'rgba(255,255,255,.55)');
+    /* 大堂地面：两排浅色地砖 + 一道高光，门厅才有"进了楼"的感觉 */
+    ctx.save();
+    ctx.globalAlpha = 0.22; ctx.fillStyle = PAL.bub3;
+    for (var lr = 0; lr * 16 < lh - 30; lr++){
+      for (var lc = 0; lc * 26 < bw; lc++){
+        if ((lr + lc) % 2) continue;
+        ctx.fillRect(mx + 8 + lc * 26, ly0 + lh - 26 + lr * 16, 26, 16);
+      }
+    }
+    ctx.restore();
+    /* 两扇电梯门：金属门 + 门缝 + 上行小灯 */
+    /* 门往上提、不再压在地面上：原来门贴地 + 服务台挤在一处，整块门厅糊成一团 */
+    var dh = Math.min(lh - 36, 54), dw = 42, dy = ly0 + 20;
+    fillRR(lcx - dw - 3, dy - 3, dw * 2 + 6, dh + 6, 6, 'rgba(255,255,255,.9)');
+    strokeRR(lcx - dw - 3, dy - 3, dw * 2 + 6, dh + 6, 6, 'rgba(74,61,99,.22)', 1.5);
+    for (var dv = 0; dv < 2; dv++){
+      var dx2 = lcx - dw + dv * dw;
+      fillRR(dx2 + 2, dy + 2, dw - 4, dh - 2, 3, '#DFE7F2');
+      ctx.save();
+      ctx.globalAlpha = 0.55; ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(dx2 + 6, dy + 5, 3, dh - 8);
+      ctx.restore();
+    }
+    /* 门缝 + 楼层指示灯 */
+    ctx.fillStyle = 'rgba(74,61,99,.30)';
+    ctx.fillRect(lcx - 1, dy + 4, 2, dh - 6);
+    fillRR(lcx - 12, dy - 12, 24, 13, 4, '#FFE9A8');
+    txt('1', lcx, dy - 3, 9, PAL.deep, 900, 'center');
+    /* 左右各一盆绿植 */
+    for (var ps = 0; ps < 2; ps++){
+      var pxx = ps ? W - 54 : 78;
+      ctx.fillStyle = '#D98F62';
+      ctx.beginPath();
+      ctx.moveTo(pxx - 9, ly0 + lh - 30); ctx.lineTo(pxx + 9, ly0 + lh - 30);
+      ctx.lineTo(pxx + 7, ly0 + lh - 16); ctx.lineTo(pxx - 7, ly0 + lh - 16);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#6FBB78';
+      for (var pl = 0; pl < 5; pl++){
+        var pa = -Math.PI / 2 + (pl - 2) * 0.52;
+        ctx.save();
+        ctx.translate(pxx, ly0 + lh - 32); ctx.rotate(pa);
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.quadraticCurveTo(7, -12, 0, -22);
+        ctx.quadraticCurveTo(-7, -12, 0, 0);
+        ctx.fill(); ctx.restore();
+      }
+    }
+    txt('大堂', mx + 16, ly0 + 14, 10, 'rgba(43,46,78,.5)', 900, 'left');
   }
   ctx.restore();
 
@@ -1813,9 +1869,32 @@ function drawShopBg(){
 
   /* 护墙板：下三分之一，给墙面一个"糖果屋"的收口 */
   var wainY = GEO.floorY - hh * 0.30;
-  ctx.fillStyle = PAL.cream2; ctx.fillRect(0, wainY, W, GEO.floorY - wainY);
+  var wainH = GEO.floorY - wainY;
+  ctx.fillStyle = PAL.cream2; ctx.fillRect(0, wainY, W, wainH);
+  /* 板面分格：这一条横带原来是一整片空色，全店最空的一块。
+     竖着切几刀 + 每格嵌一圈浅框，立刻像"装修过"而不是一面白墙 */
+  var panelW = 54, panelIn = 9;
+  for (var wx3 = 0; wx3 < W; wx3 += panelW){
+    var pw3 = Math.min(panelW - panelIn * 2, W - wx3 - panelIn);
+    var ph3 = Math.max(6, wainH - 24);
+    if (pw3 < 4) continue;
+    fillRR(wx3 + panelIn, wainY + 12, pw3, ph3, 4, 'rgba(255,255,255,.26)');
+    /* 嵌板要一圈细描边：只填白底的话，浅色墙上看不出"这里有一块板" */
+    strokeRR(wx3 + panelIn, wainY + 12, pw3, ph3, 4, 'rgba(74,61,99,.13)', 1.2);
+  }
+  ctx.save();
+  ctx.globalAlpha = 0.45; ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (var wx2 = panelW; wx2 < W; wx2 += panelW){
+    ctx.moveTo(wx2, wainY + 8); ctx.lineTo(wx2, GEO.floorY - 4);
+  }
+  ctx.stroke();
+  ctx.restore();
+  /* 上沿线脚：一道厚边 + 一道白高光 */
   ctx.fillStyle = PAL.brd; ctx.globalAlpha = 0.30;
-  ctx.fillRect(0, wainY, W, 2); ctx.globalAlpha = 1;
+  ctx.fillRect(0, wainY - 6, W, 2); ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  ctx.fillRect(0, wainY - 4, W, 1.6);
 
   /* 墙顶一排小彩旗 + 几颗淡色气泡：泡泡风的统一语言，所有店共用 */
   var flagCols = [PAL.pink, PAL.warm, PAL.jade, PAL.bub5, PAL.bub2];
@@ -1867,21 +1946,111 @@ function drawShopBg(){
   /* 地面：奶油地砖 + 业态色隔格，钱和垃圾掉在上面看得清 */
   ctx.fillStyle = PAL.cream; ctx.fillRect(0, GEO.floorY, W, GEO.barY - GEO.floorY);
   var th = 30;
+  var rows = Math.ceil((GEO.barY - GEO.floorY) / th), cols = Math.ceil((W + th) / th);
   ctx.save();
-  ctx.globalAlpha = 0.15;
+  ctx.globalAlpha = 0.09;
   ctx.fillStyle = SHOP.biz.sw;
-  for (var r = 0; r * th < GEO.barY - GEO.floorY; r++){
-    for (var c = 0; c * th < W + th; c++){
+  for (var r = 0; r < rows; r++){
+    for (var c = 0; c < cols; c++){
       if ((r + c) % 2) continue;
       ctx.fillRect(c * th, GEO.floorY + r * th, th, th);
     }
   }
   ctx.restore();
 
+  /* 砖缝：一格一条细线。没有缝的地板是一片糊在一起的色块 */
+  ctx.save();
+  ctx.globalAlpha = 0.07;
+  ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (var gr = 1; gr <= rows; gr++){
+    var gy2 = GEO.floorY + gr * th;
+    if (gy2 > GEO.barY) break;
+    ctx.moveTo(0, gy2 + 0.5); ctx.lineTo(W, gy2 + 0.5);
+  }
+  for (var gc = 0; gc <= cols; gc++){
+    var gx2 = gc * th + (gc % 2) * 0;   /* 竖缝对齐横缝，格子才是方的 */
+    ctx.moveTo(gx2 + 0.5, GEO.floorY); ctx.lineTo(gx2 + 0.5, GEO.barY);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  /* 砖面高光：亮格左上两道白边，地面立刻有"打蜡"的反光 */
+  ctx.save();
+  ctx.globalAlpha = 0.20;
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  for (var hr2 = 0; hr2 < rows; hr2++){
+    for (var hc = 0; hc < cols; hc++){
+      if ((hr2 + hc) % 2) continue;
+      var hx2 = hc * th + 2, hy2 = GEO.floorY + hr2 * th + 2;
+      if (hy2 > GEO.barY - 4) continue;
+      ctx.moveTo(hx2, hy2 + th - 6); ctx.lineTo(hx2, hy2);
+      ctx.lineTo(hx2 + th - 6, hy2);
+    }
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  /* 墙脚投影：墙和地之间没有这道暗，地面会"浮"在墙上 */
+  var fg = ctx.createLinearGradient(0, GEO.floorY, 0, GEO.floorY + 16);
+  fg.addColorStop(0, 'rgba(43,46,78,.20)');
+  fg.addColorStop(1, 'rgba(43,46,78,0)');
+  ctx.fillStyle = fg;
+  ctx.fillRect(0, GEO.floorY, W, 16);
+
+  /* 顶部洒下的天光：地面最上面一层白，越往下越淡，像有灯在照 */
+  var tg = ctx.createLinearGradient(0, GEO.floorY, 0, GEO.floorY + 90);
+  tg.addColorStop(0, 'rgba(255,255,255,.20)');
+  tg.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = tg;
+  ctx.fillRect(0, GEO.floorY, W, 90);
+
   /* 墙脚线 */
   ctx.fillStyle = PAL.brd; ctx.globalAlpha = 0.45;
   ctx.fillRect(0, GEO.floorY - 3, W, 3);
   ctx.globalAlpha = 1;
+}
+
+/* 一只柜台里的小奶油蛋糕：托盘 + 梯形糕体 + 奶油顶 + 樱桃。
+   柜里那一格原来是个圆角色块，远看像垃圾袋，得真有"蛋糕"的形状 */
+function drawCake(x, baseY, col){
+  var w = 24, h = 17;
+  /* 托盘 */
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  rr(x - w / 2 - 2, baseY - 1, w + 4, 3.5, 1.6); ctx.fill();
+  /* 糕体：上窄下宽的梯形 */
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2, baseY);
+  ctx.lineTo(x + w / 2, baseY);
+  ctx.lineTo(x + w / 2 - 2.5, baseY - h);
+  ctx.lineTo(x - w / 2 + 2.5, baseY - h);
+  ctx.closePath(); ctx.fill();
+  /* 右侧暗面：平涂的梯形没有体积感 */
+  ctx.save();
+  ctx.globalAlpha = 0.16; ctx.fillStyle = '#2B2E4E';
+  ctx.beginPath();
+  ctx.moveTo(x + w / 2 - 2, baseY);
+  ctx.lineTo(x + w / 2, baseY);
+  ctx.lineTo(x + w / 2 - 4, baseY - h);
+  ctx.lineTo(x + w / 2 - 6, baseY - h);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  /* 奶油顶：两个小波峰 */
+  ctx.fillStyle = '#FFF6EA';
+  ctx.beginPath();
+  ctx.moveTo(x - w / 2 + 3, baseY - h + 1);
+  ctx.quadraticCurveTo(x - 6, baseY - h - 8, x, baseY - h - 1);
+  ctx.quadraticCurveTo(x + 6, baseY - h - 8, x + w / 2 - 3, baseY - h + 1);
+  ctx.lineTo(x + w / 2 - 2.5, baseY - h + 5);
+  ctx.lineTo(x - w / 2 + 2.5, baseY - h + 5);
+  ctx.closePath(); ctx.fill();
+  /* 樱桃 */
+  ctx.fillStyle = '#E8556D';
+  ctx.beginPath(); ctx.arc(x, baseY - h - 6, 2.8, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.beginPath(); ctx.arc(x - 1, baseY - h - 7, 1, 0, 6.283); ctx.fill();
 }
 
 /* 墙上的东西：四个业态各画几样，都是色块，不吃图 */
@@ -1900,36 +2069,132 @@ function drawWallProps(top, wainY){
       ctx.lineTo(mx + mw / 2 - 4, midY - mh / 2 + 4); ctx.lineTo(mx - mw / 2 + 16, midY + mh / 2 - 2);
       ctx.closePath(); ctx.fill();
       ctx.globalAlpha = 1;
+      /* 镜前台面 + 三只瓶罐：只有两面镜子像"贴在墙上的玻璃"，
+         台面一加才有理发店的味儿（原版这块就是台子加瓶瓶罐罐） */
+      var by2 = midY + mh / 2 + 3;
+      fillRR(mx - mw / 2 - 5, by2, mw + 10, 6, 3, '#C08A57');
+      ctx.save();
+      ctx.globalAlpha = 0.45; ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(mx - mw / 2 - 2, by2 + 1, mw + 4, 1.6);
+      ctx.restore();
+      var botCols = ['#9AD6C8', '#FFC0D3', '#FFD58A'];
+      for (var bt = 0; bt < 3; bt++){
+        var btx = mx - mw / 2 + 6 + bt * (mw - 14) / 2.4;
+        ctx.fillStyle = botCols[bt];
+        rr(btx, by2 - 15, 9, 15, 2.5); ctx.fill();
+        /* 瓶盖 + 竖向高光：没有盖的方块和"彩色积木"没区别 */
+        ctx.fillStyle = 'rgba(74,61,99,.55)';
+        ctx.fillRect(btx + 1, by2 - 18, 7, 3.5);
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.fillRect(btx + 1.6, by2 - 13, 1.8, 9);
+      }
     }
     drawPendant(W * 0.5, top + 10, 26);
   } else if (k === 'cake'){
-    /* 玻璃展示柜，三层小蛋糕 */
-    var cw2 = W * 0.56, chh = Math.min(h * 0.72, 130), cx = W * 0.5;
-    fillRR(cx - cw2 / 2, midY - chh / 2, cw2, chh, 8, '#FDEFE2');
-    strokeRR(cx - cw2 / 2, midY - chh / 2, cw2, chh, 8, PAL.brd, 2);
+    /* 玻璃展示柜：三层蛋糕。原来每格是一个圆角色块，远看像三排垃圾袋，
+       换成"托盘 + 梯形奶油蛋糕 + 樱桃"，柜面再加两道斜反光才有玻璃感 */
+    var cw2 = Math.min(W * 0.56, 222), chh = Math.min(h * 0.74, 134);
+    var cxl = Math.max(W * 0.52 - cw2 / 2, 74);      /* 左边界让开物品栏 */
+    fillRR(cxl, midY - chh / 2, cw2, chh, 8, '#FDEFE2');
+    strokeRR(cxl, midY - chh / 2, cw2, chh, 8, PAL.brd, 2);
+    var cakeCols = ['#FFC0D3', '#FFD9A0', '#B7E4C7'];
     for (var rr2 = 0; rr2 < 3; rr2++){
-      var sy2 = midY - chh / 2 + 16 + rr2 * (chh / 3.6);
+      var sy2 = midY - chh / 2 + 10 + rr2 * ((chh - 16) / 3);
+      /* 玻璃层板：一道亮白 + 底下一道薄暗，柜子才有"层" */
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.fillRect(cxl + 8, sy2 + 22, cw2 - 16, 2.5);
+      ctx.fillStyle = 'rgba(74,61,99,.12)';
+      ctx.fillRect(cxl + 8, sy2 + 24.5, cw2 - 16, 2);
       for (var cc = 0; cc < 3; cc++){
-        var ccx = cx - cw2 / 2 + 24 + cc * ((cw2 - 48) / 2);
-        ctx.fillStyle = [SHOP.biz.sw, '#FFD58A', '#FFC0D3'][cc % 3];
-        rr(ccx - 11, sy2, 22, 16, 4); ctx.fill();
-        ctx.fillStyle = '#FFF6EA';
-        ctx.beginPath(); ctx.arc(ccx, sy2 - 1, 4.5, 0, 6.283); ctx.fill();
+        drawCake(cxl + cw2 * (0.21 + cc * 0.29), sy2 + 22, cakeCols[(cc + rr2) % 3]);
       }
-      ctx.fillStyle = 'rgba(74,61,99,.16)'; ctx.fillRect(cx - cw2 / 2 + 8, sy2 + 17, cw2 - 16, 2);
     }
-    drawPendant(W * 0.5, top + 8, 22);
+    /* 柜面反光：斜白条，玻璃柜的灵魂 */
+    ctx.save();
+    ctx.beginPath(); rr(cxl + 4, midY - chh / 2 + 4, cw2 - 8, chh - 8, 6); ctx.clip();
+    ctx.globalAlpha = 0.20; ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(cxl + 26, midY + chh / 2); ctx.lineTo(cxl + 92, midY - chh / 2);
+    ctx.lineTo(cxl + 108, midY - chh / 2); ctx.lineTo(cxl + 42, midY + chh / 2);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.10;
+    ctx.beginPath();
+    ctx.moveTo(cxl + cw2 - 34, midY + chh / 2); ctx.lineTo(cxl + cw2 + 6, midY - chh / 2);
+    ctx.lineTo(cxl + cw2 + 16, midY - chh / 2); ctx.lineTo(cxl + cw2 - 24, midY + chh / 2);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    /* 柜顶暖灯带：原来那盏吊灯正好压在柜子中间，把中间那只蛋糕挡了一半，
+       改成柜顶一条灯带 + 一层暖光，灯还在、但不挡货 */
+    /* 灯带放在柜子里面顶上：放到柜顶外面会跟墙上那排彩旗撞在一起，像贴了条黄胶带 */
+    var lg2 = ctx.createLinearGradient(0, midY - chh / 2 + 4, 0, midY - chh / 2 + 20);
+    lg2.addColorStop(0, 'rgba(255,214,120,.34)');
+    lg2.addColorStop(1, 'rgba(255,214,120,0)');
+    ctx.fillStyle = lg2;
+    ctx.fillRect(cxl + 6, midY - chh / 2 + 4, cw2 - 12, 16);
+    fillRR(cxl + 14, midY - chh / 2 + 5, cw2 - 28, 4, 2, '#FFE9A8');
+    ctx.save();
+    ctx.globalAlpha = 0.6; ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(cxl + 18, midY - chh / 2 + 6.2, cw2 - 36, 1.4);
+    ctx.restore();
   } else if (k === 'spa'){
-    /* 木格栅 + 两条热毛巾 + 一支蜡烛 */
-    ctx.fillStyle = '#E8C9A0';
-    for (var b2 = 0; b2 < 7; b2++) ctx.fillRect(W * 0.10 + b2 * 13, midY - h * 0.30, 7, h * 0.60);
-    fillRR(W * 0.64, midY - 38, 52, 19, 6, '#FFFFFF');
-    strokeRR(W * 0.64, midY - 38, 52, 19, 6, PAL.brd, 1.5);
-    fillRR(W * 0.68, midY - 16, 52, 17, 6, '#DFF3EC');
-    strokeRR(W * 0.68, midY - 16, 52, 17, 6, PAL.brd, 1.5);
-    ctx.fillStyle = PAL.cream2; ctx.fillRect(W * 0.86, midY + 8, 14, 26);
-    ctx.fillStyle = PAL.warm2;
-    ctx.beginPath(); ctx.ellipse(W * 0.86 + 7, midY + 4, 5, 9, 0, 0, 6.283); ctx.fill();
+    /* 木格栅屏风 + 毛巾架 + 烛台。
+       格栅原来从 W*0.10 起，左边大半截压在物品栏底下，看着只剩三根棍子 */
+    var px5 = 82, pw5 = Math.min(118, W * 0.32);
+    var py5 = midY - Math.min(h * 0.28, 54), ph5 = Math.min(h * 0.56, 108);
+    fillRR(px5, py5, pw5, ph5, 6, '#F5E3C8');
+    for (var b2 = 0; b2 < 6; b2++){
+      ctx.fillStyle = b2 % 2 ? 'rgba(192,138,87,.30)' : 'rgba(192,138,87,.52)';
+      ctx.fillRect(px5 + 9 + b2 * ((pw5 - 18) / 5.6), py5 + 7, 5.5, ph5 - 14);
+    }
+    fillRR(px5 - 4, py5 - 5, pw5 + 8, 8, 4, '#C08A57');
+    fillRR(px5 - 4, py5 + ph5 - 3, pw5 + 8, 8, 4, '#C08A57');
+    strokeRR(px5, py5, pw5, ph5, 6, 'rgba(192,138,87,.9)', 1.5);
+
+    /* 毛巾架：一根横杆挂两条卷毛巾，卷边画成两道弧才像"卷起来" */
+    var twx = px5 + pw5 + 16, twy = py5 + 14;
+    ctx.strokeStyle = '#C08A57'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(twx + 4, twy); ctx.lineTo(twx + 52, twy); ctx.stroke();
+    var tcols = ['#FFFFFF', '#DFF3EC'];
+    for (var tz = 0; tz < 2; tz++){
+      var tzx = twx + 8 + tz * 26, tzy = twy + 4;
+      fillRR(tzx, tzy, 22, 34, 7, tcols[tz]);
+      strokeRR(tzx, tzy, 22, 34, 7, 'rgba(74,61,99,.32)', 1.2);
+      /* 卷边：两道横向弧 */
+      ctx.save();
+      ctx.globalAlpha = 0.7; ctx.strokeStyle = 'rgba(74,61,99,.45)'; ctx.lineWidth = 1.4;
+      for (var cr = 0; cr < 3; cr++){
+        ctx.beginPath();
+        ctx.moveTo(tzx + 3, tzy + 10 + cr * 9);
+        ctx.quadraticCurveTo(tzx + 11, tzy + 5.5 + cr * 9, tzx + 19, tzy + 10 + cr * 9);
+        ctx.stroke();
+      }
+      /* 卷口阴影：卷起来的毛巾每一层下面都要有一点暗 */
+      ctx.globalAlpha = 0.10; ctx.fillStyle = '#2B2E4E';
+      for (var cs = 0; cs < 3; cs++) ctx.fillRect(tzx + 3, tzy + 11.5 + cs * 9, 16, 1.6);
+      ctx.restore();
+    }
+    /* 烛台：细柱 + 火苗 + 一圈光，原来是橙色椭圆加木棍像根热气球 */
+    var cdx = Math.min(W - 46, twx + 78), cdy = midY + 26;
+    ctx.save();
+    ctx.globalAlpha = 0.30;
+    var cg = ctx.createRadialGradient(cdx, cdy - 30, 1, cdx, cdy - 30, 26);
+    cg.addColorStop(0, 'rgba(255,214,120,.95)');
+    cg.addColorStop(1, 'rgba(255,214,120,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(cdx, cdy - 30, 26, 0, 6.283); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#FFF6EA'; ctx.fillRect(cdx - 5, cdy - 22, 10, 22);
+    ctx.fillStyle = '#E9C98F'; ctx.fillRect(cdx - 5, cdy - 22, 3, 22);
+    ctx.fillStyle = '#C08A57';
+    fillRR(cdx - 11, cdy, 22, 5, 2.5, '#C08A57');
+    ctx.fillStyle = '#FFB74D';
+    ctx.beginPath();
+    ctx.moveTo(cdx, cdy - 38);
+    ctx.quadraticCurveTo(cdx + 5, cdy - 28, cdx, cdy - 24);
+    ctx.quadraticCurveTo(cdx - 5, cdy - 28, cdx, cdy - 38);
+    ctx.fill();
+    ctx.fillStyle = '#FFE9A8';
+    ctx.beginPath(); ctx.ellipse(cdx, cdy - 29, 1.8, 3, 0, 0, 6.283); ctx.fill();
   } else if (k === 'study'){
     /* 自习室：两层书架 + 一面挂钟，安静感靠"书脊整齐" */
     var sbx = W * 0.49, sbw = Math.min(W * 0.52, 210), sbh = Math.min(h * 0.68, 128);
@@ -1940,9 +2205,18 @@ function drawWallProps(top, wainY){
       ctx.fillStyle = 'rgba(74,61,99,.22)';
       ctx.fillRect(sbx - sbw / 2 + 6, shy + sbh / 3, sbw - 12, 3);
       for (var bk = 0; bk < 7; bk++){
+        var bkw = sbw / 11, bh3 = 12 + (bk % 3) * 5;
+        var bkx3 = sbx - sbw / 2 + 10 + bk * bkw, bky3 = shy + sbh / 3 - bh3;
         ctx.fillStyle = ['#7FB5D9','#E48A8A','#8FD19E','#F2C14E','#B39DDB'][bk % 5];
-        var bkw = sbw / 11;
-        ctx.fillRect(sbx - sbw / 2 + 10 + bk * bkw, shy + sbh / 3 - (12 + (bk % 3) * 5), bkw - 3, 12 + (bk % 3) * 5);
+        ctx.fillRect(bkx3, bky3, bkw - 3, bh3);
+        /* 书脊两条白条 + 底部暗边：一排纯色竖条远看就是柱状图 */
+        ctx.save();
+        ctx.globalAlpha = 0.65; ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(bkx3 + 1.2, bky3 + 2.5, bkw - 5.4, 1.6);
+        ctx.fillRect(bkx3 + 1.2, bky3 + bh3 - 4, bkw - 5.4, 1.4);
+        ctx.globalAlpha = 0.14; ctx.fillStyle = '#2B2E4E';
+        ctx.fillRect(bkx3 + bkw - 4.6, bky3, 1.6, bh3);
+        ctx.restore();
       }
     }
     ctx.fillStyle = PAL.card;
@@ -2091,40 +2365,90 @@ function drawWallProps(top, wainY){
     }
   } else {
     /* 大窗（外面是夜色）+ 绿植：瑜伽馆靠这扇窗点到"夜里亮着灯" */
-    var wx = W * 0.14, ww = W * 0.34, wy = midY - h * 0.34, wh2 = Math.min(h * 0.66, 126);
-    fillRR(wx, wy, ww, wh2, 6, PAL.night2);
-    strokeRR(wx, wy, ww, wh2, 6, PAL.brd, 2.5);
-    ctx.fillStyle = '#F5D26B';
-    ctx.beginPath(); ctx.arc(wx + ww * 0.70, wy + wh2 * 0.24, 8, 0, 6.283); ctx.fill();
-    ctx.fillStyle = SHOP.biz.sw; ctx.globalAlpha = 0.35;
-    for (var t2 = 0; t2 < 4; t2++) ctx.fillRect(wx + 8 + t2 * (ww / 4.4), wy + wh2 - 36 - (t2 % 2) * 12, ww / 7, 42);
-    ctx.globalAlpha = 1;
-    /* 绿植：花盆做成上宽下窄，叶子五片围一圈，比一团绿球更像棵植物 */
-    var px = W * 0.70, py = midY + 30;
-    ctx.fillStyle = '#C98E5A';
+    /* 窗：原来从 W*0.14 起，左边压在物品栏底下；窗内只有一块浅蓝和几根蓝棍，看着像白板 */
+    var wx = Math.max(72, W * 0.16), ww = Math.min(W * 0.36, 148);
+    var wy = midY - h * 0.34, wh2 = Math.min(h * 0.66, 126);
+    fillRR(wx - 4, wy - 4, ww + 8, wh2 + 8, 8, '#FFFFFF');
+    fillRR(wx, wy, ww, wh2, 5, '#CBE9F8');
+    /* 窗外的城市：一排高低楼剪影 + 小窗点，比四根蓝棍像"外面的街" */
+    ctx.save();
+    ctx.beginPath(); rr(wx, wy, ww, wh2, 5); ctx.clip();
+    var skyB = [0.42, 0.62, 0.30, 0.52, 0.36];
+    for (var t2 = 0; t2 < 5; t2++){
+      var bw2 = ww / 6.2, bh2 = wh2 * skyB[t2];
+      var bxx = wx - 4 + t2 * (ww / 4.6);
+      ctx.fillStyle = 'rgba(123,106,153,.30)';
+      ctx.fillRect(bxx, wy + wh2 - bh2, bw2, bh2);
+      /* 亮着灯的窗：三颗小黄点 */
+      ctx.fillStyle = 'rgba(255,214,120,.75)';
+      for (var wq = 0; wq < 3; wq++){
+        if ((t2 + wq) % 2) continue;
+        ctx.fillRect(bxx + 3, wy + wh2 - bh2 + 6 + wq * 9, 3, 3);
+      }
+    }
+    /* 月牙：白圆挖一口，比一颗黄圆更像"夜里的窗" */
+    ctx.fillStyle = '#FFF4C9';
+    ctx.beginPath(); ctx.arc(wx + ww * 0.72, wy + wh2 * 0.24, 9, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#CBE9F8';
+    ctx.beginPath(); ctx.arc(wx + ww * 0.76, wy + wh2 * 0.21, 8, 0, 6.283); ctx.fill();
+    ctx.restore();
+    /* 窗格：一竖一横 + 窗台 */
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(px, py - 13); ctx.lineTo(px + 26, py - 13);
-    ctx.lineTo(px + 21, py + 9); ctx.lineTo(px + 5, py + 9);
+    ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh2);
+    ctx.moveTo(wx, wy + wh2 * 0.44); ctx.lineTo(wx + ww, wy + wh2 * 0.44);
+    ctx.stroke();
+    strokeRR(wx - 4, wy - 4, ww + 8, wh2 + 8, 8, PAL.brd, 2.5);
+    fillRR(wx - 8, wy + wh2 + 2, ww + 16, 6, 3, '#E8C9A0');
+    /* 绿植：盆 + 五片带中脉的叶子。原来五片叶从一点放射，像炸开的绿星星 */
+    var px = W * 0.70, py = midY + 32;
+    /* 陶盆：上宽下窄 + 盆口一圈厚边 */
+    ctx.fillStyle = '#D98F62';
+    ctx.beginPath();
+    ctx.moveTo(px - 17, py - 20); ctx.lineTo(px + 17, py - 20);
+    ctx.lineTo(px + 12, py + 10); ctx.lineTo(px - 12, py + 10);
     ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = '#5FA86B';
+    ctx.save();
+    ctx.globalAlpha = 0.18; ctx.fillStyle = '#2B2E4E';
+    ctx.beginPath();
+    ctx.moveTo(px + 6, py - 20); ctx.lineTo(px + 17, py - 20);
+    ctx.lineTo(px + 12, py + 10); ctx.lineTo(px + 7, py + 10);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    fillRR(px - 20, py - 25, 40, 8, 3.5, '#E8B08A');
+    strokeRR(px - 20, py - 25, 40, 8, 3.5, PAL.brd, 1.2);
+    /* 叶子 */
     for (var pn = 0; pn < 5; pn++){
-      var ang = -Math.PI / 2 + (pn - 2) * 0.5;
+      var ang = -Math.PI / 2 + (pn - 2) * 0.46;
+      var ll = 30 + (pn % 2 ? 8 : 0);
       ctx.save();
-      ctx.translate(px + 13, py - 13);
+      ctx.translate(px, py - 22);
       ctx.rotate(ang);
+      ctx.fillStyle = pn % 2 ? '#5FA86B' : '#6FBB78';
       ctx.beginPath();
-      ctx.moveTo(0, 0); ctx.quadraticCurveTo(9, -16, 0, -32);
-      ctx.quadraticCurveTo(-9, -16, 0, 0);
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(10, -ll * 0.55, 0, -ll);
+      ctx.quadraticCurveTo(-10, -ll * 0.55, 0, 0);
       ctx.fill();
+      /* 中脉：一条亮线，叶子才不是一片色块 */
+      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(0, -ll * 0.82); ctx.stroke();
       ctx.restore();
     }
-    ctx.fillStyle = '#4C8F58';
-    ctx.beginPath(); ctx.ellipse(px + 13, py - 12, 5, 4, 0, 0, 6.283); ctx.fill();
   }
 }
 
 function drawPendant(x, y, w){
+  /* 光斑先画在最底下：三角渐变是一整片黄雾，会把墙饰糊掉，
+     改成一层软椭圆光，只提亮灯下一小块 */
+  var cone = ctx.createRadialGradient(x, y + 34, 2, x, y + 34, 78);
+  cone.addColorStop(0, 'rgba(255,232,170,.52)');
+  cone.addColorStop(0.5, 'rgba(255,232,170,.13)');
+  cone.addColorStop(1, 'rgba(255,232,170,0)');
+  ctx.fillStyle = cone;
+  ctx.beginPath(); ctx.ellipse(x, y + 34, 64, 76, 0, 0, 6.283); ctx.fill();
+
+  /* 吊线 + 灯罩 */
   ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 16); ctx.stroke();
   ctx.fillStyle = PAL.warm2;
@@ -2133,15 +2457,61 @@ function drawPendant(x, y, w){
   ctx.lineTo(x + w / 4, y + 34); ctx.lineTo(x - w / 4, y + 34);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.5; ctx.stroke();
+  /* 灯罩高光 + 里面那颗灯泡 */
+  ctx.save();
+  ctx.globalAlpha = 0.45; ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.moveTo(x - w * 0.34, y + 19); ctx.lineTo(x - w * 0.10, y + 19);
+  ctx.lineTo(x - w * 0.06, y + 30); ctx.lineTo(x - w * 0.24, y + 30);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = '#FFF4C9';
+  ctx.beginPath(); ctx.ellipse(x, y + 33, w * 0.16, w * 0.10, 0, 0, 6.283); ctx.fill();
 }
 
 /* 门口：亮色门框，客人顺着它进来 */
 function drawDoor(){
-  var w = 28, h = Math.min(74, GEO.wallH * 0.46), x = W - w - 8, y = GEO.floorY - h;
-  fillRR(x, y, w, h, 6, PAL.card);
-  strokeRR(x, y, w, h, 6, PAL.brd, 2.5);
-  ctx.fillStyle = SHOP.biz.sign;
-  ctx.fillRect(x + 4, y + 4, w - 8, h * 0.42);
+  var w = 42, h = Math.min(76, GEO.wallH * 0.46), x = W - w - 6, y = GEO.floorY - h;
+
+  /* 门口地垫：一小块椭圆，门才"落在"地上而不是贴墙 */
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  ctx.fillStyle = SHOP.biz.sw;
+  ctx.beginPath(); ctx.ellipse(x + w / 2, GEO.floorY + 8, w * 0.62, 6, 0, 0, 6.283); ctx.fill();
+  ctx.restore();
+
+  /* 门框：外框厚一点，里面一扇玻璃门 */
+  fillRR(x - 3, y - 4, w + 6, h + 4, 8, PAL.cream2);
+  strokeRR(x - 3, y - 4, w + 6, h + 4, 8, PAL.brd, 2);
+  var gx = x + 3, gw = w - 6, gh = h * 0.50;
+  fillRR(gx, y + 3, gw, gh, 5, '#D6ECF7');
+  strokeRR(gx, y + 3, gw, gh, 5, PAL.brd, 1.4);
+  /* 玻璃反光：两道斜白条，一眼是"玻璃"不是塑料板 */
+  ctx.save();
+  ctx.beginPath(); rr(gx + 1, y + 4, gw - 2, gh - 2, 4); ctx.clip();
+  ctx.globalAlpha = 0.55; ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.moveTo(gx + 3, y + gh); ctx.lineTo(gx + 13, y + 4);
+  ctx.lineTo(gx + 18, y + 4); ctx.lineTo(gx + 8, y + gh);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.3;
+  ctx.beginPath();
+  ctx.moveTo(gx + gw - 9, y + gh); ctx.lineTo(gx + 1 + gw - 9 + 5, y + 4);
+  ctx.lineTo(gx + 24 + gw - 24 + 4, y + 4); ctx.lineTo(gx + gw - 4, y + gh);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  /* 门下半身：业态色实板 + 一道横档 */
+  fillRR(gx, y + 3 + gh, gw, h - gh - 4, 5, SHOP.biz.sign);
+  ctx.save();
+  ctx.globalAlpha = 0.22; ctx.fillStyle = '#FFFFFF';
+  rr(gx + 3, y + 6 + gh, gw - 6, 3, 1.5); ctx.fill();
+  ctx.restore();
+  /* 门把手：金球，位置在门缝一侧 */
+  ctx.fillStyle = PAL.gold;
+  ctx.beginPath(); ctx.arc(gx + 6, y + 3 + gh + 12, 2.6, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.beginPath(); ctx.arc(gx + 5, y + 2 + gh + 12, 1, 0, 6.283); ctx.fill();
+
   txt('入口', x + w / 2, y - 9, 9, PAL.deep, 800, 'center');
 }
 
@@ -3479,15 +3849,38 @@ function drawWaitStrip(){
     var busy = SHOP.guests.some(function(g){ return (g.st === 'wait' || g.st === 'enter' || g.st === 'drag') && g.slot === i; });
     /* 等位格画成矮胖小墩子：业态色淡垫 + 两条小短腿 + 一颗小圆点，比空方块可爱 */
     var cw2 = w, cx2 = x - cw2 / 2, cy2 = y + h * 0.28, chh = h * 0.64;
-    ctx.fillStyle = 'rgba(43,46,78,.10)';
-    rr(cx2 + cw2 * 0.26, y + h - 6, cw2 * 0.14, 6, 3); ctx.fill();
-    rr(cx2 + cw2 * 0.60, y + h - 6, cw2 * 0.14, 6, 3); ctx.fill();
+    /* 两条木腿：原来是两块灰影，墩子看着悬在半空；木色 + 竖向高光才落地 */
+    var lw2 = cw2 * 0.13, lh2 = Math.max(5, y + h - 2 - (cy2 + chh));
+    var lx1 = cx2 + cw2 * 0.18, lx2 = cx2 + cw2 * 0.69;
+    ctx.fillStyle = '#C08A57';
+    rr(lx1, y + h - lh2, lw2, lh2, 2); ctx.fill();
+    rr(lx2, y + h - lh2, lw2, lh2, 2); ctx.fill();
+    ctx.save();
+    ctx.globalAlpha = 0.40; ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(lx1 + 1.2, y + h - lh2 + 1, 1.4, lh2 - 3);
+    ctx.fillRect(lx2 + 1.2, y + h - lh2 + 1, 1.4, lh2 - 3);
+    ctx.restore();
     fillRR(cx2, cy2, cw2, chh, 12, busy ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.9)');
     ctx.save();
     ctx.globalAlpha = busy ? 0.14 : 0.38;
     fillRR(cx2 + 4, cy2 + 4, cw2 - 8, chh * 0.52, 9, SHOP.biz.sw);
     ctx.restore();
     strokeRR(cx2, cy2, cw2, chh, 12, busy ? 'rgba(74,61,99,.18)' : SHOP.biz.sw, busy ? 1 : 1.8);
+    /* 坐垫：上亮弧 + 下暗弧，一块平色圆角看着像纸片，有了这两弧才有厚度 */
+    ctx.save();
+    ctx.globalAlpha = busy ? 0.16 : 0.50;
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx2 + 7, cy2 + chh * 0.26);
+    ctx.quadraticCurveTo(x, cy2 + chh * 0.10, cx2 + cw2 - 7, cy2 + chh * 0.26);
+    ctx.stroke();
+    ctx.globalAlpha = busy ? 0.08 : 0.20;
+    ctx.strokeStyle = PAL.brd; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx2 + 7, cy2 + chh * 0.80);
+    ctx.quadraticCurveTo(x, cy2 + chh * 0.94, cx2 + cw2 - 7, cy2 + chh * 0.80);
+    ctx.stroke();
+    ctx.restore();
     if (!busy){
       ctx.fillStyle = 'rgba(43,46,78,.16)';
       ctx.beginPath(); ctx.arc(x, cy2 + chh * 0.5, 2.6, 0, 6.283); ctx.fill();
