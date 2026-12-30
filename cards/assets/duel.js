@@ -622,7 +622,8 @@
     for(let i = 0; i < c.max; i++) pips.push('<i class="' + (i < c.charge ? 'on' : '') + '"></i>');
     return '<div class="' + cls + '" data-side="' + side + '" data-i="' + idx + '">' +
       '<div class="dlc-inner">' +
-        '<img class="dlc-art" src="' + ART + c.art + '.webp" alt="" onerror="this.style.opacity=0">' +
+        '<b class="dlc-face">' + esc(String(c.name || '?').charAt(0)) + '</b>' +
+        '<img class="dlc-art" src="' + ART + c.art + '.webp" alt="" onerror="(__BC&&__BC.artRetry)?__BC.artRetry(this):this.remove()">' +
         (FRAME[c.el] ? '<img class="dlc-frame" src="assets/art/frame-' + FRAME[c.el] + '.webp" alt="">' : '') +
         '<span class="dlc-el" style="--c:' + EL_DOT[c.el] + '">' + EL[c.el] + '</span>' +
         '<span class="dlc-hp">' + c.hp + '</span>' +
