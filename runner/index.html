@@ -338,6 +338,7 @@ var S = {
   dash: 0, hurt: 0, inv: 0,
   magnet: 0, shield: 0,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
+  onPlatform: null,
   parts: [],
   objs: [], nextGap: 0, sinceSpawn: 0, nextRing: 0,
   timeScale: 1,
@@ -556,7 +557,7 @@ function startGame(mode){
   S.asked = 0; S.correct = 0;
   S.dash = 0; S.hurt = 0; S.inv = 0;
   S.magnet = 0; S.shield = 0;
-  S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.parts = [];
+  S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = [];
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
   buildPool();
@@ -611,8 +612,9 @@ function toHome(){
 
 /* ===================== 输入 ===================== */
 function doJump(){
-  var grounded = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0;
+  var grounded = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0 || S.onPlatform;
   if (grounded || S.coyote > 0){
+    S.onPlatform = null;
     S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; sfxJump();
   } else if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < 2){
     S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18; S.jumpBuf = 0; sfxJump();
@@ -808,24 +810,27 @@ function spawnRow(){
       }
       return;
     }
-    // 中后期：加入乌龟踩怪、跳板、施工坑、木桶、警示横幅
-    if (r < 0.20){
-      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: ['dog', 'crate', 'cone', 'barrel'][ri(4)] });
-    } else if (r < 0.36){
+    // 中后期：踩怪（狗/乌龟/蜗牛/小猫）、低位陷阱（木桶/锥桶/香蕉皮/泥坑）、平台、跳板、施工坑
+    if (r < 0.16){
+      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: ['dog', 'turtle', 'snail', 'cat'][ri(4)] });
+    } else if (r < 0.32){
+      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: ['crate', 'cone', 'barrel', 'banana', 'mud'][ri(5)] });
+    } else if (r < 0.44){
       addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: ['hurdle', 'bar'][ri(2)] });
-    } else if (r < 0.46){
-      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: 'turtle' });
-    } else if (r < 0.56){
+    } else if (r < 0.54){
+      addObj({ type: 'platform', lane: 1, py: 0.30 });
+      for (var cp = 0; cp < 3; cp++) addObj({ type: 'coin', lane: 1, zOff: cp * 0.05, py: GEO.playerH * 0.70 });
+    } else if (r < 0.62){
       addObj({ type: 'spring', lane: 1 });
-    } else if (r < 0.74){
+    } else if (r < 0.76){
       for (var c3 = 0; c3 < 5; c3++) addObj({ type: 'coin', lane: 1, zOff: c3 * 0.05 });
-    } else if (r < 0.84){
+    } else if (r < 0.85){
       addObj({ type: 'power', lane: 1, pkind: ['magnet', 'shield', 'heart', 'star'][ri(4)] });
     } else if (r < 0.93){
       addObj({ type: 'pit', lane: 1 });
     } else {
       var mk = Math.random() < 0.5 ? 'low' : 'high';
-      addObj({ type: 'obstacle', lane: 1, kind: mk, vis: mk === 'low' ? ['dog', 'crate', 'cone', 'barrel'][ri(4)] : ['hurdle', 'bar'][ri(2)] });
+      addObj({ type: 'obstacle', lane: 1, kind: mk, vis: mk === 'low' ? ['dog', 'crate', 'cone', 'barrel', 'banana', 'mud'][ri(6)] : ['hurdle', 'bar'][ri(2)] });
       for (var ca = 0; ca < 5; ca++) addObj({ type: 'coin', lane: 1, zOff: ca * 0.05 });
     }
     return;
@@ -901,7 +906,7 @@ function step(dt){
   if (S.shake > 0) S.shake = Math.max(0, S.shake - real);
   if (S.jumpBuf > 0) S.jumpBuf = Math.max(0, S.jumpBuf - d);
 
-  var groundedBefore = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0;
+  var groundedBefore = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0 || S.onPlatform;
 
   // 跳跃 / 滑铲
   if (S.jump > 0 || S.jumpV !== 0){
@@ -913,7 +918,29 @@ function step(dt){
   if (S.slideGrace > 0) S.slideGrace = Math.max(0, S.slideGrace - real);
   if (S.bounce > 0) S.bounce = Math.max(0, S.bounce - real);
 
-  var groundedAfter = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0;
+  // 半空平台：可站立的浮动平台
+  var plat = null;
+  for (var pi = 0; pi < S.objs.length; pi++){
+    var po = S.objs[pi];
+    if (po.type !== 'platform' || po.hit) continue;
+    if (po.z < 0.86 || po.z > 1.08) continue;
+    plat = po; break;
+  }
+  if (S.onPlatform){
+    var op = S.onPlatform;
+    if (op.z > 0.86 && op.z < 1.08 && S.jump >= op.py - 0.06){
+      S.jump = op.py; S.jumpV = 0; plat = op;
+    } else { S.onPlatform = null; }
+  }
+  if (plat && !S.onPlatform){
+    if (S.jumpV <= 0 && S.jump <= plat.py + 0.06 && S.jump >= plat.py - 0.22){
+      S.jump = plat.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = plat;
+      S.landSq = 0.18;
+      spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * plat.py * 1.85, 5);
+    }
+  }
+
+  var groundedAfter = (S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0) || S.onPlatform;
   S.coyote = groundedAfter ? 0.10 : Math.max(0, S.coyote - d);
 
   // 缓冲跳跃执行（土狼时间内允许起跳）
@@ -1023,13 +1050,12 @@ function step(dt){
         if (S.inv > 0) continue;
         if (!sameLane) continue;
         var ok, stomp = false;
+        var STOMP = { dog: 1, turtle: 1, snail: 1, cat: 1 };
         if (o.kind === 'low'){
-          // 乌龟踩怪：下落踩到即弹；其余低位障碍需在头顶上方踩
-          var canStomp = o.vis === 'turtle'
-            ? (S.jumpV < 0 && S.jump > 0.10)
-            : (S.mode === 'land' && S.jumpV < 0 && S.jump > 0.10 && S.jump < 0.30);
+          // 可踩敌人（狗/乌龟/蜗牛/小猫）：下落踩到反弹；其余低位障碍（木桶/锥桶/香蕉皮/泥坑）需跳过
+          var stompable = !!STOMP[o.vis];
           if (S.jump > 0.34) ok = true;
-          else if (canStomp) stomp = true;
+          else if (stompable && S.jumpV < 0 && S.jump > 0.10) stomp = true;
           else ok = false;
         } else {
           ok = ((S.sliding > 0 || S.slideGrace > 0) && S.jump < 0.2) || (S.dash > 0);
@@ -1037,7 +1063,7 @@ function step(dt){
         if (S.dash > 0 && !ok) ok = true;      // 冲刺撞碎
         if (stomp){
           o.hit = true;
-          S.jumpV = o.vis === 'turtle' ? 2.9 : 2.7; S.jumps = 2; S.bounce = 0.2; sfxBounce();
+          S.jumpV = 2.9; S.jumps = 2; S.bounce = 0.2; sfxBounce();
           S.objs.splice(i, 1);
           continue;
         }
@@ -1397,6 +1423,10 @@ function drawObjSide(o){
     drawPit(x, gy, ph, s);
     return;
   }
+  if (o.type === 'platform'){
+    drawPlatform(x, gy, ph, s, o.py);
+    return;
+  }
 
   // 地面影子
   var wid = ph * (o.kind === 'low' ? 0.5 : 0.55) * s;
@@ -1412,6 +1442,16 @@ function drawObjSide(o){
       drawCone(x, gy, ph, s, wid);
     } else if (o.vis === 'barrel'){
       drawBarrel(x, gy, ph, s, wid);
+    } else if (o.vis === 'banana'){
+      drawBanana(x, gy, ph, s, wid);
+    } else if (o.vis === 'mud'){
+      drawMud(x, gy, ph, s, wid);
+    } else if (o.vis === 'snail'){
+      drawSnail(x, gy, ph, s, wid);
+    } else if (o.vis === 'cat' && spriteReady(IMG.cat)){
+      var cth = ph * 0.52 * s;
+      var ctw = cth * (IMG.cat.naturalWidth / IMG.cat.naturalHeight);
+      drawSprite(IMG.cat, x, gy + 2, ctw, cth);
     } else if (o.vis === 'turtle' && spriteReady(IMG.turtle)){
       var th = ph * 0.52 * s;
       var tw = th * (IMG.turtle.naturalWidth / IMG.turtle.naturalHeight);
@@ -1539,6 +1579,97 @@ function drawBarrel(x, gy, ph, s, wid){
   }
   ctx.fillStyle = 'rgba(255,220,180,.25)';
   roundRect(bx + bw * 0.12, by + bh * 0.12, bw * 0.22, bh * 0.76, 3 * s); ctx.fill();
+  ctx.restore();
+}
+
+/* 半空平台：可站立的浮动木板 */
+function drawPlatform(x, gy, ph, s, py){
+  var pw = ph * 0.82 * s, phh = ph * 0.10 * s;
+  var top = gy - ph * py * 1.85;
+  ctx.save();
+  ctx.globalAlpha = 0.15; ctx.fillStyle = '#3A2A20';
+  ctx.beginPath(); ctx.ellipse(x, gy + 4, pw * 0.5, 5 * s, 0, 0, 6.2832); ctx.fill();
+  ctx.globalAlpha = 1;
+  var g = ctx.createLinearGradient(0, top - phh, 0, top);
+  g.addColorStop(0, '#C98A4B'); g.addColorStop(1, '#A86A34');
+  ctx.fillStyle = g;
+  roundRect(x - pw / 2, top - phh, pw, phh, 4 * s); ctx.fill();
+  ctx.strokeStyle = '#7A4E24'; ctx.lineWidth = Math.max(1.5, 2 * s);
+  roundRect(x - pw / 2, top - phh, pw, phh, 4 * s); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,235,200,.30)';
+  ctx.fillRect(x - pw / 2, top - phh, pw, phh * 0.35);
+  // 底部三角支架
+  ctx.fillStyle = '#8A5A2E';
+  ctx.beginPath();
+  ctx.moveTo(x - pw * 0.30, top - phh); ctx.lineTo(x - pw * 0.12, top); ctx.lineTo(x - pw * 0.30, top);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x + pw * 0.30, top - phh); ctx.lineTo(x + pw * 0.12, top); ctx.lineTo(x + pw * 0.30, top);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/* 香蕉皮：踩到滑倒，需跳过 */
+function drawBanana(x, gy, ph, s, wid){
+  var r = wid * 0.42 * s;
+  ctx.save();
+  ctx.translate(x, gy - 2);
+  ctx.rotate(-0.15);
+  // 三瓣果皮扇形
+  ctx.fillStyle = '#F2D24A';
+  for (var bi = -1; bi <= 1; bi++){
+    ctx.save();
+    ctx.rotate(bi * 0.5);
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.18, r * 0.34, r * 0.5, 0, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  ctx.strokeStyle = '#C9A52E'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  ctx.beginPath(); ctx.ellipse(0, -r * 0.18, r * 0.34, r * 0.5, 0, 0, 6.2832); ctx.stroke();
+  // 两端褐色蒂头
+  ctx.fillStyle = '#8A6A2E';
+  ctx.beginPath(); ctx.arc(-r * 0.30, -r * 0.30, r * 0.08, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(r * 0.30, -r * 0.30, r * 0.08, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+/* 泥坑：踩到滑倒，需跳过 */
+function drawMud(x, gy, ph, s, wid){
+  var mw = wid * 0.92 * s, mh = ph * 0.10 * s;
+  ctx.save();
+  ctx.fillStyle = '#7A4E2E';
+  ctx.beginPath(); ctx.ellipse(x, gy - 2, mw / 2, mh / 2, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(60,35,18,.55)';
+  ctx.beginPath(); ctx.ellipse(x - mw * 0.12, gy - 3, mw * 0.30, mh * 0.32, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(255,220,170,.18)';
+  ctx.beginPath(); ctx.ellipse(x + mw * 0.18, gy - 4, mw * 0.18, mh * 0.22, -0.2, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+/* 蜗牛：可踩敌人 */
+function drawSnail(x, gy, ph, s, wid){
+  var bw = wid * 0.70 * s, bh = ph * 0.34 * s;
+  ctx.save();
+  // 身体
+  ctx.fillStyle = '#9CCB7A';
+  roundRect(x - bw / 2, gy - bh * 0.45, bw, bh * 0.45, bh * 0.2); ctx.fill();
+  ctx.strokeStyle = '#6B8A4A'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  roundRect(x - bw / 2, gy - bh * 0.45, bw, bh * 0.45, bh * 0.2); ctx.stroke();
+  // 壳
+  ctx.fillStyle = '#B5763A';
+  ctx.beginPath(); ctx.arc(x - bw * 0.08, gy - bh * 0.62, bh * 0.40, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#7A4A1E'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  ctx.beginPath(); ctx.arc(x - bw * 0.08, gy - bh * 0.62, bh * 0.40, 0, 6.2832); ctx.stroke();
+  // 螺旋
+  ctx.beginPath();
+  ctx.arc(x - bw * 0.08, gy - bh * 0.62, bh * 0.20, 0.4, 5.2); ctx.stroke();
+  // 眼柄 + 眼睛
+  ctx.strokeStyle = '#6B8A4A'; ctx.lineWidth = Math.max(1, 1.6 * s);
+  ctx.beginPath(); ctx.moveTo(x + bw * 0.26, gy - bh * 0.45); ctx.lineTo(x + bw * 0.34, gy - bh * 0.78); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + bw * 0.14, gy - bh * 0.45); ctx.lineTo(x + bw * 0.18, gy - bh * 0.80); ctx.stroke();
+  ctx.fillStyle = '#3A2A20';
+  ctx.beginPath(); ctx.arc(x + bw * 0.35, gy - bh * 0.80, bh * 0.06, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + bw * 0.18, gy - bh * 0.82, bh * 0.06, 0, 6.2832); ctx.fill();
   ctx.restore();
 }
 
@@ -1715,12 +1846,13 @@ function drawPower(kind, x, y, r, spin){
   ctx.restore();
 }
 
-/* 护盾气泡：环绕角色的蓝色护罩 */
+/* 护盾气泡：环绕角色的蓝色护罩（跟随人物腾空高度） */
 function drawShieldBubble(){
   var ph = GEO.playerH, gy = GEO.sideGround;
+  var lift = S.jump * ph * 1.85;
   var pulse = 1 + Math.sin(performance.now() / 180) * 0.05;
   ctx.save();
-  ctx.translate(GEO.sideX, gy - ph * 0.55);
+  ctx.translate(GEO.sideX, gy - lift - ph * 0.55);
   ctx.scale(pulse, pulse);
   var g = ctx.createRadialGradient(0, 0, ph * 0.2, 0, 0, ph * 0.62);
   g.addColorStop(0, 'rgba(120,190,255,.12)');
@@ -2275,6 +2407,7 @@ function loadAsset(name, src){ var im = new Image(); im.src = src; IMG[name] = i
 loadAsset('coin', 'art/coin.webp');
 loadAsset('dog', 'art/dog.webp');
 loadAsset('turtle', 'art/turtle.webp');
+loadAsset('cat', 'art/cat.webp');
 loadAsset('hurdle', 'art/hurdle.webp');
 loadAsset('bar', 'art/bar.webp');
 loadAsset('bg', 'art/bg.webp');
