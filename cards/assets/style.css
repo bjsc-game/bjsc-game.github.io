@@ -943,6 +943,10 @@ body::after{
   text-shadow:0 2px 8px rgba(0,0,0,.9),0 0 16px rgba(255,190,90,.45)}
 .pk-face span{margin-top:3px;font-size:9px;font-weight:800;letter-spacing:1px;color:rgba(255,255,255,.78);
   border:1px solid rgba(255,232,186,.42);border-radius:999px;padding:1px 9px}
+/* 稀有度配色调校：金/紫偏淡，压一点对比与饱和把光“实”起来 */
+.pk-stage[data-tier="SSR"] .pk-burst{filter:saturate(1.4) contrast(1.1) brightness(1.02)}
+.pk-stage[data-tier="SR"] .pk-burst{filter:saturate(1.25) contrast(1.05)}
+.pk-stage[data-tier="UR"] .pk-burst{filter:saturate(1.28) contrast(1.06)}
 /* 稀有度大字 */
 .pk-tier{position:absolute;left:50%;top:50%;z-index:6;pointer-events:none;opacity:0;
   font-size:40px;font-weight:900;font-style:italic;letter-spacing:9px;text-indent:9px;
