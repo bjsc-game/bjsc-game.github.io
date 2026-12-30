@@ -675,6 +675,7 @@ var ENG3D = (function(){
     if(m.uv) d.uv = f32(m.uv);
     if(m.sk) d.sk = u8(m.sk);
     d.bones = m.bones || null;
+    if(d.bones && m.anim) d.bones.anim = m.anim;   /* 自带动画片段挂在骨架上 */
     if(m.bdir){                                  /* JSON 里是 17×3 数组，摊平给引擎用 */
       var bf = new Float32Array(m.bdir.length * 3);
       for(var bi = 0; bi < m.bdir.length; bi++){
@@ -1904,7 +1905,20 @@ var ENG3D = (function(){
                SHL:5, ELL:6, WRL:7, SHR:8, ELR:9, WRR:10,
                HIPL:11, KNL:12, ANL:13, HIPR:14, KNR:15, ANR:16 };
 
-  function charPose(mode, t, bones){
+  /* 片段采样：cl = [[[rx,ry,rz]×17] × 帧]，循环播放并线性插值 */
+  function clipSample(cl, t, rate){
+    var n = cl.length, x = (((t * rate) % 1) + 1) % 1 * n;
+    var i = Math.floor(x), u = x - i;
+    var f0 = cl[i % n], f1 = cl[(i + 1) % n], out = [];
+    for(var b = 0; b < f0.length; b++){
+      out.push([f0[b][0] + (f1[b][0] - f0[b][0]) * u,
+                f0[b][1] + (f1[b][1] - f0[b][1]) * u,
+                f0[b][2] + (f1[b][2] - f0[b][2]) * u]);
+    }
+    return out;
+  }
+
+  function charPose(mode, t, bones, noIn){
     if(window.POSE_TEST){            /* 调参：直接给 17 根骨的角度，量关节折叠用 */
       var PT = window.POSE_TEST, A0 = [];
       for(var q = 0; q < 17; q++) A0.push([0, 0, 0]);
@@ -1961,19 +1975,19 @@ var ENG3D = (function(){
       A[BONE.HEAD][0] = -0.34;
       dy = -hips * 0.26;
     }else if(mode === 'crawl'){
-      /* 匍匐：下身压到地上，背脊前倾，手往前撑。整体倾斜(gx)只给一点点——
-         给多了层级会把人卷成一团，翻过来脚朝上。 */
-      ph = t * 3.2;
-      gx = 0.55; gy = hips;
-      dy = -hips * 0.56;
-      A[BONE.HIPL][0] = 1.15; A[BONE.HIPR][0] = 1.15;
-      A[BONE.KNL][0] = 1.55 + 0.20 * Math.max(0, Math.sin(ph));
-      A[BONE.KNR][0] = 1.55 + 0.20 * Math.max(0, -Math.sin(ph));
-      A[BONE.ANL][0] = -0.30; A[BONE.ANR][0] = -0.30;
-      A[BONE.SPINE][0] = 0.34; A[BONE.CHEST][0] = 0.20; A[BONE.HEAD][0] = -0.62;
-      A[BONE.SHL][0] = 1.30 + 0.30 * Math.sin(ph);
-      A[BONE.SHR][0] = 1.30 - 0.30 * Math.sin(ph);
-      A[BONE.ELL][0] = 0.24; A[BONE.ELR][0] = 0.24;
+      /* 匍匐：整具身体绕髋前倾到接近水平（gx），再用肩/膝把四肢撑到地上。
+         有了真骨架，gx 给大角也不会卷成一团，反倒是原来只给 0.55 才像跪着飞。 */
+      ph = t * 3.0;
+      gx = -1.12; gy = hips;
+      dy = -hips * 0.34;
+      A[BONE.SPINE][0] = -0.18; A[BONE.CHEST][0] = -0.12; A[BONE.HEAD][0] = -0.42;
+      A[BONE.SHL][0] = 1.45 + 0.22 * Math.sin(ph);
+      A[BONE.SHR][0] = 1.45 - 0.22 * Math.sin(ph);
+      A[BONE.ELL][0] = 0.55; A[BONE.ELR][0] = 0.55;
+      A[BONE.HIPL][0] = 0.16; A[BONE.HIPR][0] = -0.16;
+      A[BONE.KNL][0] = 0.62 + 0.18 * Math.max(0, Math.sin(ph));
+      A[BONE.KNR][0] = 0.62 + 0.18 * Math.max(0, -Math.sin(ph));
+      A[BONE.ANL][0] = -0.22; A[BONE.ANR][0] = -0.22;
     }else{
       /* idle：呼吸 + 极慢的重心漂移，站着也"活着" */
       ph = t * 1.6;
@@ -1985,9 +1999,16 @@ var ENG3D = (function(){
     }
     /* 基础内收：扫描件是 A-pose，手臂斜张 45°，不收回来的话站着像展翅。
        ry 是绕骨的前后轴 = 内外展，左右反号。 */
-    var IN = (mode === 'crawl') ? 0.26 : (mode === 'crouch' ? 0.46 : 0.56);
-    A[BONE.SHL][2] -= IN;      /* 绕世界 z = 竖直平面里收臂，A-pose 才不像展翅 */
-    A[BONE.SHR][2] += IN;
+    /* 带来骨架的外来模型：手臂已经在几何里烘焙成下垂，再收就抱胸或者翻成翅膀 */
+    if(!noIn){
+      var IN = (mode === 'crawl') ? 0.26 : (mode === 'crouch' ? 0.46 : 0.56);
+      A[BONE.SHL][2] -= IN;    /* 绕世界 z = 竖直平面里收臂，A-pose 才不像展翅 */
+      A[BONE.SHR][2] += IN;
+    }
+    /* 模型自带走路/跑步片段：直接播关键帧，比程序步态准，抬脚落脚是原动画的 */
+    if(bones && bones.anim && bones.anim[mode]){
+      A = clipSample(bones.anim[mode], t, mode === 'run' ? 1.0 : 1.0);
+    }
     return { ang: A, dy: dy, gx: gx, gy: gy };
   }
 
@@ -1997,7 +2018,7 @@ var ENG3D = (function(){
     if(RAWON && window.GLBMESH[RAWKEY.player]){
       var pm = mesh.n, gm = window.GLBMESH[RAWKEY.player];
       var mode = p.mode || (p.moving ? (p.run ? 'run' : 'walk') : 'idle');
-      var ps = charPose(mode, t + (p.ph || 0), gm.bones);
+      var ps = charPose(mode, t + (p.ph || 0), gm.bones, !!gm.arms);
       mesh.model(gm, cx, 0.014, cz, ang, 0.52, 0, ps);
       return { x: cx, y: 0.55, z: cz, meshFrom: pm, meshTo: mesh.n };
     }
@@ -2155,7 +2176,7 @@ var ENG3D = (function(){
     if(RAWON && window.GLBMESH[RAWKEY.ghost]){
       /* 她走路不太像人：步幅小、频率偏慢，加一点上下浮，看着是"飘着过来"的 */
       var gm2 = window.GLBMESH[RAWKEY.ghost];
-      var ps2 = charPose(g.chase ? 'run' : 'walk', t * 0.86, gm2.bones);
+      var ps2 = charPose(g.chase ? 'run' : 'walk', t * 0.86, gm2.bones, !!gm2.arms);
       ps2.dy += Math.sin(t * 1.7) * 0.012;
       mesh.model(gm2, cx, 0.010, cz, ang, 0.78, 0.05, ps2);
       return;
@@ -2609,7 +2630,7 @@ var ENG3D = (function(){
     hasNrm: function(){ return !!NRM_TEX; },
     shadowOK: function(){ return shOK; },
     get tex(){ return texReady + '/' + texTotal; },
-    pose: function(mode, t, m){ return charPose(mode || 'idle', t || 0, m && m.bones); },
+    pose: function(mode, t, m){ return charPose(mode || 'idle', t || 0, m && m.bones, !!(m && m.arms)); },
     modes: function(){ return ['idle', 'walk', 'run', 'crouch', 'crawl']; },
     cellPx: function(i){ try{ var r = cellOrigin(i); var d = atlasCtx.getImageData(r.x + CELL, r.y + CELL, 1, 1).data; return [d[0], d[1], d[2], d[3]].join(','); }catch(e){ return 'ERR ' + e; } }
   };

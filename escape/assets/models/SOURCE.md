@@ -97,3 +97,21 @@ python3 glb2char.py /home/user/shots/cand/teen-character-light.glb --tris 18000 
 - 四根程序手指在 1m 处看就是"五根尖锥/叉子"，弃用；改成扁椭圆掌（末两圈半径 0.019H、palm 1.55 / flat 0.62）+ 单根圆头拇指（0.012H，nseg 3）。
 - strip_arm 起点 t0 0.22 -> 0.10、rad 0.050 -> 0.062，把袖口碎面清得更干净。
 - 手部口径：不追求五指，用"手套轮廓 + 拇指"表达；要分指得靠贴图凹槽，别再堆几何。
+
+## v34 口径（人物换自带骨架的现成模型 + 关键帧动画）
+
+- 学生：Grab3D **Child**（CC0，`https://grab3d.com/dl/child-rigged/child-rigged.glb`，14.0MB）
+  24 骨（Hips/Spine01-02/Neck/Head/双臂/双腿/脚趾），自带 walk / run 片段，原始 246162 面、1.30m。
+  转换：`rig2char.py --mode student --tris 17000 --flip 180 --arm-drop 40 --anims walk,run`
+  产出 14772 面 / 490KB，走与跑是**原动画烘焙的关键帧**，不是程序步态。
+- 女鬼：three.js `Michelle.glb`（`https://raw.githubusercontent.com/mrdoob/three.js/dev/examples/models/gltf/Michelle.glb`，3.28MB）
+  Mixamo 65 骨，1.66m，rest 为 T-pose。转换：`--mode ghost --tris 18000 --flip 180 --arm-drop 88`
+  产出 17596 面 / 663KB，走路仍走程序步态（该模型无 walk 片段）。
+- `rig2char.py` 三个必须遵守的点：① 蒙皮网格顶点直接取绑定空间坐标，**不能再乘节点变换**（Michelle 根节点带 +90°X，乘了会躺倒）；
+  ② 网格与骨架按**同一系数**归一；③ 朝向用 `--flip 180` 整体绕 Y 转，必须在 `apose` 之后做，否则抬臂方向反。
+- 手臂：模型几何里烘焙的下垂角要和引擎 `charPose` 的内收量（0.56rad）配平，配错就抱胸或展翅。
+  现改为模型带 `arms:1` 标记，引擎跳过内收。学生 40°、女鬼 88°（量手枢轴低于肩枢轴为准）。
+- 减面 `cluster()` 必须把**主骨**并入聚类 key，否则衣摆与大腿顶点并成一片，抬腿时拉出白布。
+- `clipbake.py`：把 GLB 动画烘成 17 骨逐帧欧拉角。关键公式是 **C_b = A_anim·A_restᵀ**（相对 rest 的增量），
+  再 L_b = C_parent⁻¹·C_b；直接拿 A_parentᵀ·A_b 会把人卷成球。
+- 引擎 `clipSample()` 在 `charPose` 末尾接管：(mode) 有片段就采样覆盖程序角度，dy/gx 仍用程序值。

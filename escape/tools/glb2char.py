@@ -1164,6 +1164,10 @@ def emit(path, P, N, C, F, mode, meta, UV=None, SK=None, BONES=None, TEX='', BDI
         extra += "bdir:%s," % json.dumps(np.round(BDIR, 4).tolist())
     if TEX:
         extra += "tex:'%s'," % TEX
+    if 'ANIM' in globals() and ANIM:
+        extra += "anim:%s," % json.dumps(ANIM, separators=(',', ':'))
+    if 'ARMS_BAKED' in globals() and ARMS_BAKED:
+        extra += "arms:1,"   # 手臂已在几何里烘焙成下垂，引擎别再叠加内收
     js = ("/* 由 escape/tools/glb2char.py 生成，勿手改。%s */\n"
           "window.GLBMESH = window.GLBMESH || {};\n"
           "window.GLBMESH['%s']={id:'%s',verts:%d,tris:%d,"
