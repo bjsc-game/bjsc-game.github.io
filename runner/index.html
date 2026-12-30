@@ -329,7 +329,7 @@ var S = {
   running: false,
   paused: false,
   t: 0, last: 0,
-  dist: 0, speed: 15, speedTarget: 15,
+  dist: 0, speed: 13, speedTarget: 13,
   lane: 1, laneFx: 1,
   jump: 0, jumpV: 0, sliding: 0, slideGrace: 0,
   jumps: 0, bounce: 0,
@@ -550,7 +550,7 @@ function startGame(mode){
   S.screen = 'game';
   S.running = true; S.paused = false;
   S.t = 0; S.last = 0;
-  S.dist = 0; S.speed = 15; S.speedTarget = S.speed;
+  S.dist = 0; S.speed = 13; S.speedTarget = S.speed;
   S.lane = 1; S.laneFx = 1;
   S.jump = 0; S.jumpV = 0; S.sliding = 0; S.slideGrace = 0;
   S.jumps = 0; S.bounce = 0;
@@ -878,9 +878,12 @@ function step(dt){
   }
   var d = real * (S.quiz ? S.timeScale : 1);
 
-  // 速度：随时间与进度提升
-  var base = S.mode === 'port' ? 14 : 15;
-  S.speedTarget = Math.min(base + 11, base + S.dist * 0.045);
+  // 速度：起步偏慢；前期平缓爬坡，之后每跑 500 距离小幅提速一档
+  var base = S.mode === 'port' ? 12 : 13;
+  var tier = Math.floor(S.dist / 500);
+  var tierBonus = tier * 1.2;
+  var cap = 21 + tierBonus;
+  S.speedTarget = Math.min(cap, base + S.dist * 0.02 + tierBonus);
   var mul = 1;
   if (S.dash > 0) mul = 1.75;
   else if (S.hurt > 0) mul = 0.62;
