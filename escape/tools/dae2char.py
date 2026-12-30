@@ -239,6 +239,7 @@ def main():
     ap.add_argument('--flip', type=float, default=0.0)
     ap.add_argument('--anims', default='')
     ap.add_argument('--red-skirt', action='store_true', help='把下半身布料染成暗红（长发红裙女鬼）')
+    ap.add_argument('--no-in', action='store_true', help='关掉引擎的基础内收（arms:1）')
     ap.add_argument('--black-hair', action='store_true', help='头发整片染黑')
     a = ap.parse_args()
 
@@ -467,7 +468,7 @@ def main():
         np.add.at(N, F[:, i], fn)
     N /= (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9)
 
-    glb2char.ARMS_BAKED = False
+    glb2char.ARMS_BAKED = bool(a.no_in)
     glb2char.ANIM = None
     if a.anims:
         cf = os.path.join(os.path.dirname(os.path.abspath(a.out)), 'clips.json')

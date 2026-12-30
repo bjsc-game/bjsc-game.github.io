@@ -2225,7 +2225,7 @@ var ENG3D = (function(){
       /* 飘：整副骨架离地 16cm，脚不打弯，靠 1.7Hz 的正弦上下浮替代走路的颠簸。
          追人时只把步频调快，姿势不变——她不该有"跑"的重量感。 */
       var gm2 = window.GLBMESH[RAWKEY.ghost];
-      var ps2 = charPose('walk', t * (g.chase ? 1.35 : 0.86), gm2.bones, !!gm2.arms);
+      var ps2 = charPose('float', t * (g.chase ? 1.15 : 0.85), gm2.bones, !!gm2.arms);
       var fl = 0.165 + Math.sin(t * 1.7) * 0.028;
       ps2.dy += fl;
       mesh.model(gm2, cx, 0.010 + fl * 0.42, cz, ang, 0.78, 0.05, ps2);
