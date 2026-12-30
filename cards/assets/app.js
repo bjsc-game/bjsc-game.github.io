@@ -193,6 +193,13 @@ function attack(att, targetSide, target){
   /* 演出取样：必须在状态变更前记下坐标 */
   const srcRect = FX.rectOf(att.side, att.uid);
   const tgtRect = target ? FX.rectOf(targetSide, target.uid) : null;
+  /* 记下被打者的卡面快照：它随即会被 cleanup 从 DOM 里删掉，阵亡撕裂要用 */
+  const tgtEl = (target && FX.node) ? FX.node(targetSide, target.uid) : null;
+  let tgtHtml = null, tgtCw = "";
+  if(tgtEl && tgtEl.outerHTML){
+    tgtHtml = tgtEl.outerHTML;
+    try{ tgtCw = getComputedStyle(tgtEl).getPropertyValue("--cw").trim(); }catch(e){}
+  }
   const heroBarId = targetSide === 0 ? "myBar" : "enemyBar";
   const heroBarEl = target ? null : $(heroBarId);
   const heroRect = (heroBarEl && typeof heroBarEl.getBoundingClientRect === "function") ? heroBarEl.getBoundingClientRect() : null;
@@ -217,6 +224,7 @@ function attack(att, targetSide, target){
     srcSide: att.side, srcUid: att.uid, srcRect: srcRect,
     tgtSide: targetSide, tgtUid: target ? target.uid : null, tgtRect: tgtRect,
     heroBar: target ? null : heroBarId, heroRect: heroRect,
+    tgtHtml: tgtHtml, tgtCw: tgtCw,
     dmgT: dmgToTarget, dmgS: dmgToAtt,
     /* 特效配色跟着“出手者的元素”走：火焰砍出来就是红的，冰霜砍出来是蓝的 */
     color: EL_RGB[att.el] || (target ? (EL_RGB[target.el] || "210,210,210") : (targetSide === 1 ? "208,80,80" : "47,127,209"))
@@ -513,6 +521,127 @@ const FX = (function(){
     const d = add("fx-dmg" + (small ? " sm" : "") + (big ? " big" : ""), "--c:" + (rgb || "208,80,80"), cx, cy, small ? 820 : 1020);
     d.textContent = text;
   }
+  /* ---- 卡片替身：脱离 render 的克隆，动画不会被重绘打断 ---- */
+  function styleDoll(d, rect){
+    d.removeAttribute("data-uid");
+    d.removeAttribute("data-side");
+    d.style.position = "fixed";
+    d.style.left = rect.left + "px";
+    d.style.top = rect.top + "px";
+    d.style.width = rect.width + "px";
+    d.style.height = rect.height + "px";
+    d.style.margin = "0";
+    d.style.zIndex = "96";
+    d.style.pointerEvents = "none";
+    d.style.transformOrigin = "50% 72%";
+    d.style.willChange = "transform,filter,opacity";
+    d.style.boxShadow = "0 24px 42px -20px rgba(8,24,44,.8)";
+    d.style.borderRadius = "14px";
+    Array.prototype.forEach.call(d.querySelectorAll("img"), function(im){ im.loading = "eager"; });
+    return d;
+  }
+  function dollFromEl(el, rect){
+    const cs = getComputedStyle(el), d = el.cloneNode(true);
+    ["va-lunge","va-hit","selected","targetable","ready","playable","dim","va-enter","frozen","dead"].forEach(function(c){ d.classList.remove(c); });
+    ["--cw","--nm","--ft"].forEach(function(k){ const v = cs.getPropertyValue(k); if(v) d.style.setProperty(k, v.trim()); });
+    return styleDoll(d, rect);
+  }
+  function dollFromHtml(html, rect, cw){
+    if(!html || !rect) return null;
+    const box = document.createElement("div");
+    box.innerHTML = html;
+    const d = box.firstElementChild;
+    if(!d) return null;
+    if(cw) d.style.setProperty("--cw", cw);
+    return styleDoll(d, rect);
+  }
+  /* 用属性选择器藏原件：重绘出来的新节点一样被藏住 */
+  function hideCard(side, uid, ms){
+    const st = document.createElement("style");
+    st.textContent = '.minion[data-side="' + side + '"][data-uid="' + uid + '"]{visibility:hidden !important;pointer-events:none !important}';
+    document.head.appendChild(st);
+    setTimeout(function(){ if(st.parentNode) st.parentNode.removeChild(st); }, ms || 900);
+  }
+  /* 飞起 → 拍到脸上 → 收回原位 */
+  function leap(d, tx, ty){
+    d.animate([
+      { transform: "translate(0px,0px) scale(1) rotate(0deg)", offset: 0 },
+      { transform: "translate(" + (-tx * .16).toFixed(1) + "px," + (-ty * .16).toFixed(1) + "px) scale(.93) rotate(-4deg)", offset: .15 },
+      { transform: "translate(" + (tx * .42).toFixed(1) + "px," + (ty * .42 - 38).toFixed(1) + "px) scale(1.17) rotate(9deg)", offset: .44 },
+      { transform: "translate(" + (tx * .86).toFixed(1) + "px," + (ty * .86 - 18).toFixed(1) + "px) scale(1.1) rotate(3deg)", offset: .7 },
+      { transform: "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(.9) rotate(-8deg)", offset: .82 },
+      { transform: "translate(" + (tx * .92).toFixed(1) + "px," + (ty * .92 + 6).toFixed(1) + "px) scale(.96) rotate(-5deg)", offset: .89 },
+      { transform: "translate(0px,0px) scale(1) rotate(0deg)", offset: 1 }
+    ], { duration: 560, easing: "cubic-bezier(.3,.7,.35,1)", fill: "forwards" });
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 600);
+  }
+  /* 屏幕震动 */
+  function shake(power){
+    const app = document.getElementById("app");
+    if(!app || !app.classList) return;
+    const big = power >= 5, cls = big ? "va-shake-big" : "va-shake";
+    app.classList.remove("va-shake","va-shake-big");
+    void app.offsetWidth;
+    app.classList.add(cls);
+    setTimeout(function(){ app.classList.remove(cls); }, big ? 470 : 330);
+  }
+  /* 挨打：顺着攻击方向被撞退，亮一下再回来 */
+  function knock(el, hx, hy){
+    const rect = el.getBoundingClientRect();
+    if(!rect.width) return;
+    const d = dollFromEl(el, rect);
+    if(!d) return;
+    d.style.zIndex = "97";
+    lay().appendChild(d);
+    hideCard(el.dataset.side, el.dataset.uid, 470);
+    d.animate([
+      { transform: "translate(0px,0px) rotate(0deg) scale(1)", filter: "brightness(1) saturate(1)", offset: 0 },
+      { transform: "translate(" + (hx * 17).toFixed(1) + "px," + (hy * 17 - 5).toFixed(1) + "px) rotate(" + (hx >= 0 ? 5 : -5) + "deg) scale(1.03)", filter: "brightness(2.5) saturate(.4)", offset: .2 },
+      { transform: "translate(" + (hx * 7).toFixed(1) + "px," + (hy * 7).toFixed(1) + "px) rotate(" + (hx >= 0 ? 1.6 : -1.6) + "deg) scale(1)", filter: "brightness(1.18)", offset: .55 },
+      { transform: "translate(0px,0px) rotate(0deg) scale(1)", filter: "brightness(1)", offset: 1 }
+    ], { duration: 400, easing: "cubic-bezier(.2,.8,.3,1)" });
+    setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 430);
+  }
+  /* 阵亡：先翻面变灰，再从中间撕成两半掉下去 */
+  function tear(html, rect, cw, rgb){
+    const base = dollFromHtml(html, rect, cw);
+    if(base){
+      base.style.zIndex = "97";
+      lay().appendChild(base);
+      base.animate([
+        { transform: "perspective(700px) rotateY(0deg) scale(1)", filter: "grayscale(0) brightness(1)", offset: 0 },
+        { transform: "perspective(700px) rotateY(-82deg) scale(.97)", filter: "grayscale(1) brightness(.78)", offset: .7 },
+        { transform: "perspective(700px) rotateY(-90deg) scale(.95)", filter: "grayscale(1) brightness(.62)", offset: 1 }
+      ], { duration: 230, easing: "ease-in", fill: "forwards" });
+      setTimeout(function(){ if(base.parentNode) base.parentNode.removeChild(base); }, 275);
+    }
+    /* 锯齿状断口，比垂直切断更像被撕开 */
+    const zig = [[51,0],[47,9],[53,18],[48,28],[54,37],[46,47],[52,57],[47,67],[53,77],[48,87],[52,95],[49,100]];
+    const jag = function(mirror){
+      return zig.map(function(pt){ return (mirror ? 100 - pt[0] : pt[0]) + "% " + pt[1] + "%"; }).join(",");
+    };
+    const cutL = "polygon(0% 0%," + jag(false) + ",0% 100%)";
+    const cutR = "polygon(100% 0%," + jag(true) + ",100% 100%)";
+    for(let i = 0; i < 2; i++){
+      const half = dollFromHtml(html, rect, cw);
+      if(!half) break;
+      half.style.clipPath = i ? cutR : cutL;
+      half.style.filter = "grayscale(.92) brightness(.86) drop-shadow(0 0 3px rgba(255,255,255,.8))";
+      half.style.zIndex = "98";
+      lay().appendChild(half);
+      const sg = i ? 1 : -1;
+      half.animate([
+        { transform: "translate(0px,0px) rotate(0deg)", opacity: 1, offset: 0 },
+        { transform: "translate(" + (sg * 12) + "px,-8px) rotate(" + (sg * 5) + "deg)", opacity: 1, offset: .25 },
+        { transform: "translate(" + (sg * 34) + "px,54px) rotate(" + (sg * 16) + "deg)", opacity: .88, offset: .68 },
+        { transform: "translate(" + (sg * 48) + "px,90px) rotate(" + (sg * 26) + "deg)", opacity: 0, offset: 1 }
+      ], { duration: 720, delay: 170, easing: "cubic-bezier(.3,.1,.5,1)", fill: "forwards" });
+      setTimeout(function(){ if(half.parentNode) half.parentNode.removeChild(half); }, 990);
+    }
+    const seam = add("fx-seam", "--c:" + rgb, rect.left + rect.width / 2, rect.top + rect.height / 2, 640);
+    if(seam){ seam.style.height = rect.height + "px"; seam.style.marginTop = (-rect.height / 2) + "px"; }
+    crumble(rect, rgb);
+  }
   function play(ev){
     try{ play$(ev); }catch(err){ if(window.__BC_DEBUG) console.error('[FX]',err); }
   }
@@ -527,36 +656,37 @@ const FX = (function(){
         if(fr.width) tc = { x: fr.left + fr.width / 2, y: fr.top + fr.height / 2 };
       }
     }
-    // 出手：先回拉蓄力再冲刺，沿路径拖尾，命中处爆开
     const srcEl = ev.srcUid ? find(ev.srcSide, ev.srcUid) : null;
-    let hx = 0, hy = 0;
-    if(srcEl && srcEl.style && ev.srcRect && tc){
+    let hx = 0, hy = 0, delay = 0;
+    if(srcEl && ev.srcRect && tc){
       const sc = { x: ev.srcRect.left + ev.srcRect.width / 2, y: ev.srcRect.top + ev.srcRect.height / 2 };
-      let dx = tc.x - sc.x, dy = tc.y - sc.y;
-      const len = Math.hypot(dx, dy) || 1, cap = Math.min(46, len * .55);
+      const dx = tc.x - sc.x, dy = tc.y - sc.y;
+      const len = Math.hypot(dx, dy) || 1;
       hx = dx / len; hy = dy / len;
-      srcEl.style.setProperty("--tx", (hx * cap).toFixed(1) + "px");
-      srcEl.style.setProperty("--ty", (hy * cap).toFixed(1) + "px");
-      srcEl.classList.add("va-lunge");
-      setTimeout(function(){ srcEl.classList.remove("va-lunge"); }, 520);
-      trail(sc.x, sc.y, Math.atan2(dy, dx), Math.min(len, 190) * .9, ev.color);
+      /* 一路顶到目标卡的下缘：距离减去半张卡高，别在中间就停 */
+      const tgtH = ev.tgtRect ? ev.tgtRect.height : (ev.heroRect ? ev.heroRect.height : 0);
+      const travel = Math.max(len * .5, Math.min(len - tgtH * .5, 172));
+      const d = dollFromEl(srcEl, ev.srcRect);
+      if(d){
+        lay().appendChild(d);
+        hideCard(ev.srcSide, ev.srcUid, 720);
+        leap(d, hx * travel, hy * travel);
+        delay = 430;
+      }
+      trail(sc.x, sc.y, Math.atan2(dy, dx), Math.min(len * .55, 118), ev.color);
     }
-    // 被打的随从：顺着攻击方向被撞退 + 白光，血球弹一下；如果它已经阵亡（DOM 已被移除）就碎成渣
+    if(delay) setTimeout(function(){ impact(ev, tc, hx, hy); }, delay);
+    else impact(ev, tc, hx, hy);
+  }
+  function impact(ev, tc, hx, hy){
+    /* 被撞的随从：还活着就后退晃动，已经死了就翻面撕开 */
     if(ev.tgtUid){
       const t = find(ev.tgtSide, ev.tgtUid);
-      if(t && t.classList){
-        t.style.setProperty("--hdx", (hx * 8).toFixed(1) + "px");
-        t.style.setProperty("--hdy", (hy * 8).toFixed(1) + "px");
-        t.style.setProperty("--hrot", (hx >= 0 ? 1.8 : -1.8).toFixed(1) + "deg");
-        t.classList.add("va-hit");
-        setTimeout(function(){
-          t.classList.remove("va-hit");
-          t.style.removeProperty("--hdx"); t.style.removeProperty("--hdy"); t.style.removeProperty("--hrot");
-        }, 480);
-      } else if(ev.tgtRect){
-        crumble(ev.tgtRect, ev.color);
-      }
+      if(t && t.classList) knock(t, hx, hy);
+      else if(ev.tgtHtml && ev.tgtRect) tear(ev.tgtHtml, ev.tgtRect, ev.tgtCw, ev.color);
+      else if(ev.tgtRect) crumble(ev.tgtRect, ev.color);
     }
+    /* 打脸 */
     if(ev.heroBar && ev.heroRect){
       const hr = ev.heroRect, col = ev.color;
       const flash = add("fx-herohit", "--c:" + col, hr.left + hr.width / 2, hr.top + hr.height / 2, 620);
@@ -567,7 +697,7 @@ const FX = (function(){
       const bar = $(ev.heroBar);
       if(bar && bar.classList){
         bar.classList.add("va-hit");
-        setTimeout(function(){ bar.classList.remove("va-hit"); }, 500);
+        setTimeout(function(){ bar.classList.remove("va-hit"); }, 520);
         if(ev.dmgT){
           const mine = ev.heroBar === "myBar";
           const br = bar.getBoundingClientRect();
@@ -577,24 +707,23 @@ const FX = (function(){
           banner.textContent = (mine ? "你" : "对手") + " -" + ev.dmgT.toFixed(0);
         }
       }
-      if(ev.dmgT >= 4){ const app = $("app"); if(app && app.classList){ app.classList.add("va-shake"); setTimeout(function(){ app.classList.remove("va-shake"); }, 380); } }
     }
     if(tc){
+      if(ev.dmgT >= 5){ const fl = add("fx-flash", "", 0, 0, 200); if(fl){ fl.style.left = "0"; fl.style.top = "0"; } }
       burst(tc.x, tc.y, ev.color);
-      if(ev.heroBar){
-        /* 英雄伤害用条内浮字，避免固定定位被遮挡 */
-      }else if(ev.dmgT){
-        /* 随从掉血：数字从血球边上弹出来，不再糊在卡面中央 */
+      if(!ev.heroBar && ev.dmgT){
+        /* 随从掉血：数字从血球边上弹出来 */
         let nx = tc.x, ny = tc.y - 6;
         if(ev.tgtRect){ nx = ev.tgtRect.right - ev.tgtRect.width * .2; ny = ev.tgtRect.bottom - ev.tgtRect.height * .1; }
         dmg("-" + ev.dmgT.toFixed(0), nx, ny, false, ev.color, ev.dmgT >= 5);
-        if(ev.dmgT >= 5){ const app = $("app"); if(app && app.classList){ app.classList.add("va-shake"); setTimeout(function(){ app.classList.remove("va-shake"); }, 340); } }
       }
       if(ev.dmgS > 0 && ev.srcRect) dmg("-" + ev.dmgS.toFixed(0), ev.srcRect.left + ev.srcRect.width / 2, ev.srcRect.top + 10, true, ev.color);
     }
+    shake(ev.dmgT || ev.dmgS || 0);
   }
   return {
     rectOf: rectOf,
+    node: find,
     push: function(ev){ queue.push(ev); },
     flush: function(){
       if(!queue.length) return;
