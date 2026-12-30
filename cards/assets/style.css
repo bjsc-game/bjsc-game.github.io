@@ -211,7 +211,8 @@ body::after{
 .minion.targetable{outline:2px dashed rgba(208,80,80,.85);outline-offset:2px;cursor:crosshair;animation:targetBlink 1.6s ease-in-out infinite}
 @keyframes targetBlink{0%,100%{outline-color:rgba(208,80,80,.85)}50%{outline-color:rgba(208,80,80,.35)}}
 .minion.playable{box-shadow:0 0 0 1.5px rgba(47,127,209,.4),0 12px 24px -14px rgba(20,50,90,.5)}
-.minion.dim{opacity:.74;filter:saturate(.85)}
+.minion.dim{opacity:.66;filter:saturate(.62) brightness(.97)}
+.minion.dim .cost{filter:saturate(.7)}
 .minion.frozen{filter:saturate(.72)}
 .minion.dead{opacity:.35}
 .hand .minion{--cw:112px}
