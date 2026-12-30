@@ -241,3 +241,58 @@
 
 /* v45：克制与反应说明 */
 .dl-note{margin:8px 0 0;font-size:11px;line-height:1.6;color:#9fb4c8;text-align:left}
+
+/* ===== v49 · 整体提亮：背景透出来、面板提一档、文字对比保住 ===== */
+.dl-bg img{filter:saturate(1.18) brightness(1.08) contrast(1.02)}
+.dl-veil{background:
+  radial-gradient(128% 84% at 50% 4%, rgba(26,64,110,.05), rgba(16,44,80,.22) 58%, rgba(10,26,50,.44) 100%),
+  linear-gradient(180deg, rgba(12,34,62,.10), rgba(8,22,44,.30))}
+
+.dlc-inner{background:linear-gradient(180deg,#2d4f78,#152a45);border:1px solid rgba(175,214,255,.4);
+  box-shadow:0 16px 30px -16px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.06),inset 0 0 0 1px rgba(255,255,255,.05)}
+.dlc.on .dlc-inner{border-color:rgba(150,235,255,.92);box-shadow:0 0 0 1px rgba(150,235,255,.6),0 0 22px -4px rgba(110,220,255,.45),0 18px 32px -18px rgba(0,0,0,.8)}
+.dlc.actable .dlc-inner{border-color:rgba(150,255,205,.85);box-shadow:0 0 18px rgba(120,240,190,.4)}
+.dlc-name{background:linear-gradient(0deg,rgba(8,18,32,.92),rgba(8,18,32,.55) 70%,rgba(8,18,32,0));font-weight:600}
+
+.dl-core{background:linear-gradient(180deg,rgba(32,64,102,.78),rgba(14,32,56,.82));
+  border:1px solid rgba(160,205,250,.35);box-shadow:0 18px 40px -26px rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,255,255,.05)}
+.dl-core b{text-shadow:0 2px 10px rgba(0,0,0,.55)}
+
+.dl-log{color:#c3d8ef;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+.dl-log p:last-child{color:#f2f8ff;text-shadow:0 1px 5px rgba(0,0,0,.6)}
+.dl-band{color:#c0d6ee;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.dl-sups .sup{background:rgba(52,100,158,.55);border-color:rgba(140,190,240,.45)}
+
+.dcard{background:linear-gradient(165deg,#305578,#182c46);border-color:rgba(165,205,250,.38);
+  box-shadow:0 10px 20px -14px rgba(0,0,0,.8)}
+.dcard.t-support{background:linear-gradient(165deg,#35566f,#1b3040);border-color:rgba(165,215,195,.42)}
+.dcard .dc-name{color:#f0f7ff}
+.dcard .dc-type{color:#a4bfdc}
+
+.sk{background:rgba(30,60,96,.78);border-color:rgba(155,200,250,.42)}
+.sk i{color:#a8c4e0}
+.dl-tool,.dl-mini{background:rgba(28,56,90,.76);border-color:rgba(155,200,250,.42);color:#e4f1ff}
+.dl-icon{background:rgba(18,38,64,.74);border-color:rgba(165,205,250,.4)}
+.dl-phase{background:rgba(80,155,235,.3);border-color:rgba(140,200,255,.5)}
+.dl-phase.foe{background:rgba(225,130,98,.28);border-color:rgba(245,160,130,.5)}
+.dl-end{box-shadow:0 10px 24px -12px rgba(90,180,255,.7)}
+
+/* ===== v50 · 提亮回调：背景够亮，但文字区压深保证可读 ===== */
+.dl-bg img{filter:saturate(1.2) brightness(.94) contrast(1.03)}
+.dl-veil{background:
+  radial-gradient(130% 88% at 50% 2%, rgba(32,78,130,.10), rgba(14,42,76,.32) 58%, rgba(8,22,46,.58) 100%),
+  linear-gradient(180deg, rgba(10,28,54,.24), rgba(8,22,44,.40))}
+.dl-top::before{content:'';position:absolute;left:-10px;right:-10px;top:-10px;bottom:-14px;z-index:-1;
+  background:linear-gradient(180deg,rgba(5,14,28,.82),rgba(5,14,28,.42) 70%,rgba(5,14,28,0))}
+.dl-title b{text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.dl-title i{color:#b7cfe8;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.dl-phase{background:rgba(56,120,190,.42);border-color:rgba(150,205,255,.55);color:#eaf6ff;
+  box-shadow:0 4px 14px -8px rgba(0,0,0,.8)}
+.dl-phase.foe{background:rgba(200,110,80,.4);border-color:rgba(245,165,135,.6);color:#fff0e8}
+.dl-band{color:#cfe2f6}
+.dl-log p:last-child{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 18px rgba(0,0,0,.55)}
+.dl-log{text-shadow:0 1px 5px rgba(0,0,0,.7)}
+.dl-foot{position:relative;z-index:3}
+.dl-foot::before{content:'';position:absolute;left:-10px;right:-10px;top:-12px;bottom:-10px;z-index:-1;
+  background:linear-gradient(180deg,rgba(5,14,28,.06),rgba(5,14,28,.62) 60%,rgba(5,14,28,.82))}
+.dlc-inner{box-shadow:0 16px 30px -16px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.05)}
