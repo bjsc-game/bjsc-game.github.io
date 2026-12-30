@@ -432,7 +432,13 @@
   function switchTurn(side){
     if(S.over) return;
     const other = 1 - side;
-    if(S.sides[other].ended){ /* 对方已宣布结束，我方继续行动 */ S.turn = side; renderAll(); return; }
+    if(S.sides[other].ended){
+      // 对方已宣布结束，这一侧继续行动
+      S.turn = side;
+      renderAll();
+      if(side === 1) aiPoke();
+      return;
+    }
     S.turn = other;
     S.aiTries = 0;
     renderAll();
@@ -903,6 +909,12 @@
     S = { round:0, phase:'roll', turn:0, over:false, firstSide:0, firstToEnd:null,
           sides:[mkSide(0, mine), mkSide(1, pickFoeHeroes())], selDice:[], meld:false, logs:[] };
     document.getElementById('dlOver').className = 'dl-over';
+    if(!window.__dlDog){
+      window.__dlDog = setInterval(function(){
+        if(!S || S.over) return;
+        if(S.phase === 'act' && S.turn === 1 && !aiTimer) aiPoke();
+      }, 1200);
+    }
     [0, 1].forEach(function(side){ drawN(side, 5); });
     log('对局开始：你有 3 张角色牌，先把对面三张全部击倒就赢');
     S.round = 0;
