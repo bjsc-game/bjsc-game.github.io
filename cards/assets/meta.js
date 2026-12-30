@@ -107,7 +107,7 @@ function renderHeroPicker(){
     '<div class="hero-filter">' + elChip("all", "全部") + EL_ORDER.map(function(e){ return elChip(e, EL_CN[e]); }).join("") + '</div>' +
     '<div class="hero-grid">' + list.map(function(h){
       return '<div class="hero-card el-' + h.el + (cur && cur.id === h.id ? ' on' : '') + '" data-hero="' + h.id + '">' +
-          '<div class="hc-face"><img src="' + heroSrc(h) + '" alt="" loading="lazy" onerror="this.remove()"><span class="hc-el">' + EL_CN[h.el] + '</span><span class="hc-star">' + (h.star || 3) + '★</span></div>' +
+          '<div class="hc-face"><img src="' + heroSrc(h) + '" alt="" loading="lazy" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())"><span class="hc-el">' + EL_CN[h.el] + '</span><span class="hc-star">' + (h.star || 3) + '★</span></div>' +
           '<div class="hc-body">' +
             '<div class="hc-name">' + h.name + '</div>' +
             '<div class="hc-skill"><b>' + h.skill.name + '</b><i>' + h.skill.cost + ' 点</i></div>' +
@@ -229,15 +229,15 @@ function face(h, opt){
   const frame = B.FRAME_EL[h.el];
   const n = B.ART_NUM[h.id];
   const src = n ? "../bjsc/art/" + n + ".webp" : "";
-  const pic = src ? '<img class="pic" src="' + src + '" alt="" loading="lazy" onerror="this.remove()">' : "";
-  const bgi = src ? '<img class="pic-bg" src="' + src + '" alt="" aria-hidden="true" onerror="this.remove()">' : "";
+  const pic = src ? '<img class="pic" src="' + src + '" alt="" loading="lazy" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())">' : "";
+  const bgi = src ? '<img class="pic-bg" src="' + src + '" alt="" aria-hidden="true" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())">' : "";
   return '<div class="minion el-' + h.el + (opt.locked ? ' sh-locked' : '') + '" style="--cw:' + (opt.cw || 96) + 'px" data-hid="' + h.id + '" title="' + B.esc((kw ? kw.name + "：" + kw.text + "｜" : "") + EL_CN[h.el] + " · " + h.star + " 星") + '">' +
       '<div class="art"><b>' + (h.name || "?").charAt(0) + '</b>' + bgi + pic + '<span class="shade"></span></div>' +
       '<div class="m-name">' + h.name + '</div>' +
       '<div class="cost">' + d.cost + '</div>' +
       '<div class="tags">' + (tag ? '<span class="kw">' + tag + '</span>' : '') + '</div>' +
       '<div class="m-foot"><span>' + EL_CN[h.el] + '</span>' + (opt.stars ? '<i class="m-stars">' + '★'.repeat(h.star) + '</i>' : '') + '</div>' +
-      (frame ? '<img class="frame" src="assets/art/frame-' + frame + '.webp" alt="" aria-hidden="true" onerror="this.remove()">' : '') +
+      (frame ? '<img class="frame" src="assets/art/frame-' + frame + '.webp" alt="" aria-hidden="true" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())">' : '') +
       '<div class="atk">' + d.atk + '</div>' +
       '<div class="hp">' + d.hp + '</div>' +
       (opt.badge ? '<span class="sh-badge">' + opt.badge + '</span>' : '') +

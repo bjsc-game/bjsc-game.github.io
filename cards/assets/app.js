@@ -1211,6 +1211,15 @@ function gearPath(cx, cy, ro, ri, teeth){
   return "M" + pts.map(function(p){ return p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" L") + " Z";
 }
 
+/* 立绘 503 重试一次：GitHub Pages 偶发 503，直接 remove 会变成字母占位 */
+function artRetry(img){
+  if(!img) return;
+  if(img.dataset && img.dataset.r){ img.remove(); return; }
+  try{ img.dataset.r = "1"; }catch(e){}
+  const base = String(img.src || "").split("?")[0];
+  setTimeout(function(){ try{ img.src = base + "?r=" + Date.now(); }catch(e){} }, 280);
+}
+
 function artHtml(c){
   const n = ART_NUM[c.hid];
   const face = (c.name || "?").charAt(0);
@@ -1219,8 +1228,8 @@ function artHtml(c){
       const tsrc = '../bjsc/art/' + c.artNum + '.webp';
       return '<div class="art">' +
           '<b>' + face + '</b>' +
-          '<img class="pic-bg" src="' + tsrc + '" alt="" aria-hidden="true" onerror="this.remove()">' +
-          '<img class="pic" src="' + tsrc + '" alt="" loading="lazy" onerror="this.remove()">' +
+          '<img class="pic-bg" src="' + tsrc + '" alt="" aria-hidden="true" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())">' +
+          '<img class="pic" src="' + tsrc + '" alt="" loading="lazy" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())">' +
           '<span class="shade"></span>' +
           (c.frozen ? '<div class="frozen-tag">❄</div>' : '') +
         '</div>';
@@ -1248,7 +1257,7 @@ function artHtml(c){
       '</div>';
   }
   const src = n ? '../bjsc/art/' + n + '.webp' : '';
-  const pic = src ? '<img class="pic" src="' + src + '" alt="" loading="lazy" onerror="this.remove()">' : '';
+  const pic = src ? '<img class="pic" src="' + src + '" alt="" loading="lazy" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())">' : '';
   const bg  = src ? '<img class="pic-bg" src="' + src + '" alt="" aria-hidden="true">' : '';
   return '<div class="art">' +
       '<b>' + face + '</b>' + bg + pic +
@@ -1290,7 +1299,7 @@ function cardHtml(c, side, inModal, where){
       (c.shield ? '<span class="shield">✦</span>' : '') +
     '</div>' +
     '<div class="m-foot"><span>' + EL_CN[c.el] + '</span></div>' +
-    (FRAME_EL[c.el] ? '<img class="frame" src="assets/art/frame-' + FRAME_EL[c.el] + '.webp" alt="" aria-hidden="true" onerror="this.remove()">' : '') +
+    (FRAME_EL[c.el] ? '<img class="frame" src="assets/art/frame-' + FRAME_EL[c.el] + '.webp" alt="" aria-hidden="true" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())">' : '') +
     '<div class="atk">' + c.atk + '</div>' +
     '<div class="hp' + (c.hp < c.maxHp ? ' hurt' : '') + '">' + Math.max(0, c.hp) + '</div>' +
   '</div>';
@@ -2258,7 +2267,7 @@ window.__BC = {
   get TUT(){ return TUT; },
   startBattle: startBattle, tutWanted: tutWanted,
   KW: KW, EL_KW: EL_KW, HEROES: HEROES, ART_NUM: ART_NUM, FRAME_EL: FRAME_EL, EL_CN: EL_CN,
-  HERO_LIST: HERO_LIST, SKILL_FX: SKILL_FX, fxText: fxText, fxShort: fxShort, skillText: skillText, heroById: heroById,
+  HERO_LIST: HERO_LIST, SKILL_FX: SKILL_FX, artRetry: artRetry, fxText: fxText, fxShort: fxShort, skillText: skillText, heroById: heroById,
   useSkill: useSkill,
   derive: derive, buzzNum: buzzNum, esc: esc, artHtml: artHtml, findHero: findHero,
   toast: toast, cardHtml: cardHtml, SFX: SFX,
