@@ -179,7 +179,7 @@ const cellKey = (r, c)=> `${r},${c}`;
 /* 在 (r,c) 就近找一个非路径、未占用的部署格；找不到返回 null */
 function freeCellNear(r, c, grid, used){
   if(r>=0 && r<GRID_ROWS && c>=0 && c<GRID_COLS && !grid.set.has(cellKey(r,c)) && !used.has(cellKey(r,c))) return {r,c};
-  for(let d=1; d<=2; d++){
+  for(let d=1; d<=3; d++){
     for(let dr=-d; dr<=d; dr++) for(let dc=-d; dc<=d; dc++){
       if(!dr && !dc) continue;
       const rr=r+dr, cc=c+dc;
@@ -404,7 +404,8 @@ function makeSlots(grid, obs){
   const inside = (x,y)=> x>=0.072 && x<=0.938 && y>=0.072 && y<=0.95;
   const tooClose = (x,y,thr)=> out.some(s=>Math.hypot(s.x-x,(s.y-y)/0.86)<thr);
   grid = grid || (B && B.grid) || rasterizeRoutes();
-  const add = (kind,l,p,off,side)=>{
+  const usedKeys = ()=> new Set(out.map(s=>cellKey(s.r,s.c)));
+  const add = (kind,l,p,off,side,thr=0.05)=>{
     const a = lanePos(l, Math.max(0.012,p-0.012)), b = lanePos(l, Math.min(0.988,p+0.012));
     let x=a.x, y=a.y;
     if(off){
@@ -413,7 +414,7 @@ function makeSlots(grid, obs){
       x=a.x+nx*sc*side; y=a.y+ny*sc*side;
     }
     if(!inside(x,y)) return false;
-    const used = new Set(out.map(s=>cellKey(s.r,s.c)));
+    const used = usedKeys();
     const cc0 = cellOf(x,y);
     const fr = freeCellNear(cc0.r, cc0.c, grid, used);
     if(!fr) return false;
@@ -421,7 +422,7 @@ function makeSlots(grid, obs){
     if(obs && obs.block.has(frk)) return false;            // 不可部署格：任何单位禁站
     if(obs && obs.cave.has(frk) && kind==='melee') return false;  // 深坑：近战地面会掉坑，高台远程可驻守坑沿
     const cc = cellCenter(fr.r, fr.c);
-    if(tooClose(cc.x, cc.y, 0.05)) return false;
+    if(tooClose(cc.x, cc.y, thr)) return false;
     out.push({key:`s${seq++}`, lane:l, x:cc.x, y:cc.y, r:fr.r, c:fr.c, p, kind, tower:null, rubble:false, hitAt:0});
     return true;
   };
@@ -439,6 +440,15 @@ function makeSlots(grid, obs){
       if(cnt<=0) return;
       [1,-1].forEach(side=>{ if(cnt>0 && add('ranged',l,p,0.075,side)) cnt--; });
     });
+  });
+  // 3) 保底：每条路至少 1 个地面近战位（放宽邻近档/偏移/间距，避免地面位被坑位或障碍挤光）
+  routes.forEach((g,l)=>{
+    if(out.some(s=>s.kind==='melee' && s.lane===l)) return;
+    for(const p of [0.30,0.50,0.70,0.15,0.85]){
+      for(const side of [1,-1]){
+        if(add('melee',l,p,0.06,side,0.03)) return;
+      }
+    }
   });
   return out;
 }
@@ -1364,7 +1374,7 @@ const HERO_ROLE = {
   },
   gauss: {
     role: "warrior",
-    slot: "ground",
+    slot: "high",
     deploy: "ranged",
     range: "mid"
   },
@@ -9339,6 +9349,7 @@ function slotHeroMatch(h, sl){ return heroSlot(h) === slotGround(sl); }
 function deployHeroToSlot(h, slot){
   if(!B || !h) return false;
   if((B.deployedIds||[]).includes(h.id)){ toast('该英雄已部署'); return false; }
+  if(!slotHeroMatch(h, slot)){ toast(`职业不符：${h.name} 需放在${heroSlot(h)==='ground'?'⚔ 地面位':'🏹 高台位'}`); return false; }
   const ob = slotObstacle(slot);
   if(ob === 'block'){ toast('不可部署地块，无法驻守'); return false; }
   if(ob === 'cave' && slot.kind==='melee'){ toast('地穴深坑，地面单位无法驻守'); return false; }
@@ -14552,7 +14563,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '125';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '126';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
