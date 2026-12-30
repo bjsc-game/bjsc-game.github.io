@@ -506,15 +506,42 @@ def make_bones(P):
     B[2] = (0, y0 + 0.735 * H, 0)
     B[3] = (0, y0 + 0.845 * H, 0)
     B[4] = (0, y0 + 0.915 * H, 0)
-    for s, base in ((1, 5), (-1, 8)):
-        S = np.array([s * sh_x, sh_y, 0], np.float32)
-        W = np.array([s * xs, wy, 0], np.float32)
-        E = (S + W) * 0.5 + np.array([s * 0.010 * H, -0.012 * H, 0.010 * H], np.float32)
-        B[base] = S; B[base + 1] = E; B[base + 2] = W
-    for s, base in ((1, 11), (-1, 14)):
-        B[base] = (s * fx * 0.86, hip_y, 0)
-        B[base + 1] = (s * fx * 1.0, y0 + 0.275 * H, 0)
-        B[base + 2] = (s * fx * 1.0, y0 + 0.045 * H, 0)
+    def fit_near(target, sel, frac=0.05):
+        """在 sel 顶点里找最靠近 target 的一小撮，取质心——比按比例算准得多。"""
+        q = P[sel] - target
+        d = np.linalg.norm(q, axis=1)
+        k = max(8, int(len(d) * frac))
+        return P[sel][np.argsort(d)[:k]].mean(0)
+
+    # 手臂：A-pose 下 x 从肩到腕单调增大，用 x 分位定肩/腕，再用就近质心定肘
+    for s_, base in ((1, 5), (-1, 8)):
+        sel = (P[:, 0] * s_ > 0.13 * H) & (P[:, 1] > y0 + 0.30 * H) & (P[:, 1] < y0 + 0.97 * H)
+        if int(sel.sum()) > 40:
+            xs_ = P[sel, 0] * s_
+            lo = float(np.percentile(xs_, 5)); hi = float(np.percentile(xs_, 97))
+            S = P[sel][xs_ < lo + 0.015 * H].mean(0)
+            W = P[sel][xs_ > hi - 0.015 * H].mean(0)
+            E = fit_near((S + W) * 0.5, sel, 0.04)
+            B[base] = S.astype(np.float32); B[base + 1] = E.astype(np.float32); B[base + 2] = W.astype(np.float32)
+        else:
+            S = np.array([s_ * sh_x, sh_y, 0], np.float32)
+            W = np.array([s_ * xs, wy, 0], np.float32)
+            E = (S + W) * 0.5 + np.array([s_ * 0.010 * H, -0.012 * H, 0.010 * H], np.float32)
+            B[base] = S; B[base + 1] = E; B[base + 2] = W
+    # 腿：髋取胯高那层的本侧质心，踝取脚踝，膝就近
+    for s_, base in ((1, 11), (-1, 14)):
+        sel = (P[:, 0] * s_ > 0.015 * H) & (np.abs(P[:, 0]) < 0.34 * H) & (P[:, 1] < y0 + 0.55 * H)
+        if int(sel.sum()) > 40:
+            band = sel & (P[:, 1] > y0 + 0.44 * H) & (P[:, 1] < y0 + 0.53 * H)
+            Hh = P[band].mean(0) if band.sum() > 8 else np.array([s_ * fx * 0.86, hip_y, 0], np.float32)
+            ank = sel & (P[:, 1] < y0 + 0.075 * H)
+            A = P[ank].mean(0) if ank.sum() > 8 else np.array([s_ * fx, y0 + 0.045 * H, 0], np.float32)
+            K = fit_near((Hh + A) * 0.5, sel, 0.05)
+            B[base] = Hh.astype(np.float32); B[base + 1] = K.astype(np.float32); B[base + 2] = A.astype(np.float32)
+        else:
+            B[base] = (s_ * fx * 0.86, hip_y, 0)
+            B[base + 1] = (s_ * fx * 1.0, y0 + 0.275 * H, 0)
+            B[base + 2] = (s_ * fx * 1.0, y0 + 0.045 * H, 0)
     return B, H, y0
 
 
@@ -671,6 +698,102 @@ def skin_weights(P, B, H):
     w = np.take_along_axis(W, idx, 1)
     w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
     return idx.astype(np.uint8), (w * 255).astype(np.uint8), RAD
+
+
+
+def strip_shell(P, C, F, B, H, S, D, chains=((5, 6, 7), (8, 9, 10)), thr=0.011, lum=0.48, t0=0.50):
+    """剔掉袖口以下那层"离手臂老远、又是白布料"的单层壳——它跟着臂骨转就成了垂在臂外的纸片。"""
+    kill = np.zeros(len(P), bool)
+    for chain in chains:
+        pts = np.array([B[chain[0]], B[chain[1]], B[chain[2]]], np.float32)
+        segl = [float(np.linalg.norm(pts[1] - pts[0])), float(np.linalg.norm(pts[2] - pts[1]))]
+        best = np.full(len(P), 1e9); along = np.zeros(len(P))
+        acc = 0.0
+        for a in range(2):
+            p0, p1 = pts[a], pts[a + 1]
+            dv = p1 - p0; L = max(float(np.linalg.norm(dv)), 1e-6); u = dv / L
+            t = np.clip(((P - p0) @ u) / L, 0.0, 1.0)
+            d = np.linalg.norm(P - (p0[None, :] + u[None, :] * (t * L)[:, None]), axis=1)
+            along = np.where(d < best, acc + t * L, along)
+            best = np.minimum(best, d)
+            acc += L
+        lumv = C @ np.array([0.299, 0.587, 0.114], np.float32)
+        m = (best > thr * H) & (best < 0.10 * H) & (along > t0 * segl[0]) & (lumv > lum)
+        kill |= m
+    n = int(kill.sum())
+    if n == 0:
+        return P, C, F
+    keep = ~kill
+    remap = -np.ones(len(P), np.int32); remap[keep] = np.arange(int(keep.sum()))
+    F2 = F[np.all(keep[F], axis=1)]
+    print('   剔除袖筒纸片 %d 顶点 / 剩 %d 面' % (n, len(F2)))
+    return P[keep], C[keep], remap[F2]
+
+def add_sleeve(P, C, B, H, S, D, T, RAD, nu=12, chains=((5, 6, 7), (8, 9, 10))):
+    """手臂在扫描件里是单层壳，体素减面后内外两层各成一张纸片（看着就是"两块板"）。
+    沿臂骨轴补一段圆柱套管把它撑出体积：截面半径取该处手臂顶点到轴距的中位数，
+    起点让开短袖袖口，末端一直包到手腕。套管顶点整颗绑给对应的骨，弯肘时不会脱开。"""
+    main = D.argmin(1)
+    out = []
+    for chain in chains:
+        m = np.isin(main, list(chain))
+        if m.sum() < 60:
+            continue
+        pts = [np.asarray(B[chain[0]], np.float64), np.asarray(B[chain[1]], np.float64),
+               np.asarray(B[chain[2]], np.float64)]
+        d_end = pts[2] - pts[1]
+        L = float(np.linalg.norm(d_end)) + 1e-9
+        pts.append(pts[2] + d_end / L * (0.085 * H))
+        seg = [float(np.linalg.norm(pts[i + 1] - pts[i])) for i in range(3)]
+        cum = np.cumsum([0.0] + seg)
+        Vc = P[m]
+        s0 = 0.58 * seg[0]                      # 让开袖口（太靠上会从腋下罩住躯干）
+        nv = 14
+        verts, cols, faces, bones = [], [], [], []
+        prev = None
+        for k in range(nv):
+            sv = s0 + (cum[3] - s0) * (k / (nv - 1.0))
+            i = 0
+            while i < 2 and sv > cum[i + 1]:
+                i += 1
+            f = (sv - cum[i]) / max(seg[i], 1e-9)
+            c0 = pts[i] + (pts[i + 1] - pts[i]) * f
+            dirv = (pts[i + 1] - pts[i]) / max(seg[i], 1e-9)
+            rel = Vc - c0
+            along = rel @ dirv
+            perp = np.linalg.norm(rel - np.outer(along, dirv), axis=1)
+            band = np.abs(along) < 0.03 * H
+            r = float(np.percentile(perp[band], 35)) if band.sum() > 8 else float(np.percentile(perp[perp > 1e-4], 35))
+            r = min(max(r, 0.015 * H), 0.026 * H)
+            # 与 dir 正交的一组基
+            up = np.array([0.0, 1.0, 0.0])
+            if abs(float(dirv @ up)) > 0.94:
+                up = np.array([0.0, 0.0, 1.0])
+            e1 = np.cross(dirv, up); e1 /= np.linalg.norm(e1) + 1e-9
+            e2 = np.cross(dirv, e1)
+            ring = []
+            for u in range(nu):
+                a = 2 * np.pi * u / nu
+                v = c0 + (e1 * np.cos(a) + e2 * np.sin(a)) * r
+                verts.append(v)
+                # 颜色：取该截面附近顶点均值，肉色不发白
+                nb = np.linalg.norm(Vc - v, axis=1) < 0.09 * H
+                cc = C[m][nb] if nb.sum() > 4 else C[m]
+                lum = cc @ np.array([0.299, 0.587, 0.114], np.float32)
+                cols.append(cc[int(np.argsort(lum)[len(lum) // 3])])   # 取偏暗那一档 = 皮肤，不是白袖子
+                bone = chain[0] if i == 0 else chain[1]
+                bones.append(bone)
+            ring = list(range(len(verts) - nu, len(verts)))
+            if prev is not None:
+                for u in range(nu):
+                    a0, a1 = prev[u], prev[(u + 1) % nu]
+                    b0, b1 = ring[u], ring[(u + 1) % nu]
+                    faces.append((a0, b0, b1))
+                    faces.append((a0, b1, a1))
+            prev = ring
+        out.append((np.array(verts, np.float32), np.array(cols, np.float32),
+                    np.array(faces, np.int64), np.array(bones, np.int64)))
+    return out
 
 
 def add_joints(P, C, B, H, RAD):
@@ -933,6 +1056,8 @@ def main():
     ap.add_argument('--tex-size', type=int, default=512)
     ap.add_argument('--no-skin', action='store_true')
     ap.add_argument('--no-joint', action='store_true')
+    ap.add_argument('--strip-shell', action='store_true')
+    ap.add_argument('--no-sleeve', action='store_true')
     args = ap.parse_args()
 
     js, bin_ = load_glb(args.glb)
@@ -981,6 +1106,10 @@ def main():
             best = (P, Cc, F2, UVc)
     P, Cc, F2, UVc = best
     P, Cc, F2, ncap = fill_holes(P, Cc, F2)
+    if getattr(args, 'strip_shell', False):        # 实验：会把袖子连同手一起削掉，默认关
+        _BS, _HS, _ = make_bones(P)
+        _SS, _DS, _TS = bone_frames(P, _BS, _HS)
+        P, Cc, F2 = strip_shell(P, Cc, F2, _BS, _HS, _SS, _DS)
     if ncap:
         print('   补洞 %d 面（减面留下的裂纹）' % ncap)
 
@@ -1099,6 +1228,21 @@ def main():
             UVc = np.vstack([UVc, np.zeros((len(hv), 2), np.float32)])
             patches.append((len(P) - len(hv), len(P)))
 
+    # 手臂补套管：单层壳补出体积
+    sleeve_ranges = []
+    if not args.no_skin and not args.no_sleeve:
+        _B0, _H0, _ = make_bones(P)
+        _S0, _D0, _T0 = bone_frames(P, _B0, _H0)
+        _R0 = limb_radius(P, _S0, _D0, _H0)
+        _bb0 = (V[:, 0].min(), V[:, 1].min(), V[:, 2].min(), V[:, 0].max(), V[:, 1].max(), V[:, 2].max())
+        for sv_, sc_, sf_, sb_ in add_sleeve(P, Cc, _B0, _H0, _S0, _D0, _T0, _R0):
+            off = len(P)
+            P = np.vstack([P, sv_]); Cc = np.vstack([Cc, sc_])
+            F2 = np.vstack([F2, sf_ + off])
+            UVc = np.vstack([UVc, cyl_uv(np.asarray(sv_, np.float32), _bb0)])
+            sleeve_ranges.append((off, off + len(sv_), sb_))
+        print('   手臂套管 %d 段 %d 顶点' % (len(sleeve_ranges), sum(len(b) for _, _, b in sleeve_ranges)))
+
     # 关节球：肩/肘/腕/髋/膝/踝各一颗，绑给子骨，弯曲时撑住关节体积
     joint_ranges = []
     if not args.no_skin and not args.no_joint:
@@ -1138,6 +1282,9 @@ def main():
         for a, b, child in joint_ranges:       # 关节球整颗钉在子骨上，不参与混合
             bi[a:b, 0] = child; bw[a:b, 0] = 255
             bi[a:b, 1:] = 0; bw[a:b, 1:] = 0
+        for a0, b0, sb in sleeve_ranges:       # 套管逐顶点绑到臂骨（肩段/肘段）
+            bi[a0:b0, 0] = sb; bw[a0:b0, 0] = 255
+            bi[a0:b0, 1:] = 0; bw[a0:b0, 1:] = 0
         for tag, bone in (('skirt', 0), ('hair', 4)):
             if tag in marks:
                 a, b = marks[tag]
