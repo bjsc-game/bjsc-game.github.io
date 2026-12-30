@@ -32,46 +32,185 @@ const EL_ORDER = ["fire","water","nature","lightning","mech","heaven","dream"];
 /* ---------- 七位英雄 ----------
    一人一个元素亲和 + 一个独有技能。技能与出牌抢同一条行动力（每回合限一次，费用 1~3 点），
    所以「答对得多」不只是能出更贵的牌，还能多放一次技能——行动力终于有了第二个出口。 */
-/* ---------- v16：英雄池就是《边境守城》你自己的英雄 ----------
-   111 位全部可当队长，名字、立绘、元素、星级都用原来那套；
-   技能名沿用每位英雄在《边境守城》里的技能名，机制按元素固定成 7 种（火=灼击/水=霜缚/
-   自然=育苗/雷=连锁/神圣=圣佑/暗影=窥影/机械=超频），费用按星级 1~3 点，
-   所以不用另做英雄也能一人一个技能。 */
-const EL_SKILL = { fire: "burn", water: "freeze", nature: "summon", lightning: "chain", heaven: "heal", dream: "peek", mech: "buff" };
+/* ---------- v17：111 位英雄，一人一个独有技能 ----------
+   技能名就是这位英雄在《边境守城》里的原技能名；效果照它原技能描述改写成回合制的「原子」：
+   打随从（最高攻/最低攻/随机几个/全场）、打脸、冻结、削攻、圣盾、召唤、加身板、抽牌、回行动力。
+   111 位英雄的原子组合互不相同；面板/英雄条/帮助里显示的文案由 fxText() 用同一份原子数据生成，
+   所以界面上写的和代码里做的永远一致。费用按星级 1~3 点，每回合限用一次，和出牌共用行动力。 */
 const HERO_COST = { 3: 1, 4: 2, 5: 3 };
+const SKILL_FX = {
+  detective:[{"k":"draw","n":1}],
+  archer:[{"k":"dmg","t":"rand","n":1,"c":2}],
+  alchemist:[{"k":"dmg","t":"all","n":1},{"k":"ap","n":1}],
+  missionary:[{"k":"heal","n":4}],
+  navigator:[{"k":"dmg","t":"all","n":1},{"k":"dmg","t":"top","n":1}],
+  scorching:[{"k":"buff","t":"all","a":1,"h":1}],
+  diangong:[{"k":"dmg","t":"rand","n":1,"c":2},{"k":"dmg","t":"rand","n":1,"c":1}],
+  guanxing:[{"k":"draw","n":1},{"k":"ap","n":1}],
+  shiyiren:[{"k":"dmg","t":"rand","n":1,"c":2},{"k":"draw","n":1}],
+  ash:[{"k":"dmg","t":"all","n":1}],
+  pile:[{"k":"shield"},{"k":"buff","t":"all","a":0,"h":1}],
+  bopu:[{"k":"freeze","c":2},{"k":"dmg","t":"rand","n":1,"c":1}],
+  jianyingren:[{"k":"summon","a":1,"h":1,"c":2}],
+  kezishi:[{"k":"shield"},{"k":"shield"}],
+  moyaoshi:[{"k":"dmg","t":"all","n":1},{"k":"wane","t":"top","n":1}],
+  penjingshi:[{"k":"summon","a":2,"h":2,"taunt":true},{"k":"dmg","t":"all","n":1}],
+  tingzhuzhe:[{"k":"freeze","c":1},{"k":"draw","n":1}],
+  xiaocaifeng:[{"k":"wane","t":"top","n":2}],
+  xiubujiang:[{"k":"heal","n":3},{"k":"buff","t":"left","a":1,"h":1}],
+  huoqishi:[{"k":"freeze","c":1},{"k":"wane","t":"top","n":1}],
+  zhongbiaojiang:[{"k":"draw","n":1},{"k":"buff","t":"all","a":0,"h":1}],
+  lingpaoyuan:[{"k":"buff","t":"all","a":1,"h":0}],
+  zhushenjiang:[{"k":"dmg","t":"all","n":1},{"k":"heal","n":2}],
+  dengyuzhe:[{"k":"dmg","t":"all","n":1},{"k":"wane","t":"all","n":1}],
+  biluzhe:[{"k":"draw","n":2}],
+  starknight:[{"k":"dmg","t":"top","n":2},{"k":"shield"}],
+  magicalgirl:[{"k":"dmg","t":"all","n":1},{"k":"buff","t":"all","a":1,"h":1}],
+  cybergirl:[{"k":"dmg","t":"rand","n":1,"c":3},{"k":"wane","t":"rand","n":1}],
+  haiwang:[{"k":"buff","t":"all","a":1,"h":1},{"k":"heal","n":2}],
+  kyogenshi:[{"k":"dmg","t":"all","n":1},{"k":"wane","t":"rand","n":1}],
+  binder:[{"k":"dmg","t":"top","n":1},{"k":"freeze","c":1}],
+  ruibao:[{"k":"buff","t":"all","a":1,"h":1},{"k":"heal","n":1}],
+  weixiu:[{"k":"heal","n":3},{"k":"buff","t":"all","a":0,"h":1}],
+  cuifeng:[{"k":"dmg","t":"rand","n":1,"c":3}],
+  zhiyu:[{"k":"buff","t":"all","a":1,"h":0},{"k":"heal","n":2}],
+  king:[{"k":"heal","n":2},{"k":"shield"},{"k":"face","n":1}],
+  unicorn:[{"k":"buff","t":"all","a":1,"h":1},{"k":"draw","n":1}],
+  bomber:[{"k":"dmg","t":"rand","n":1,"c":3},{"k":"face","n":1}],
+  magician:[{"k":"dmg","t":"rand","n":1,"c":2},{"k":"freeze","c":1}],
+  mecha:[{"k":"dmg","t":"rand","n":2,"c":2},{"k":"buff","t":"all","a":1,"h":0}],
+  fairy:[{"k":"dmg","t":"rand","n":1,"c":2},{"k":"buff","t":"all","a":1,"h":0}],
+  inquisitor:[{"k":"dmg","t":"top","n":1},{"k":"freeze","c":1},{"k":"wane","t":"top","n":1}],
+  genie:[{"k":"ap","n":1},{"k":"freeze","c":1},{"k":"buff","t":"all","a":1,"h":0}],
+  heiran:[{"k":"draw","n":1},{"k":"buff","t":"all","a":1,"h":1}],
+  mystic:[{"k":"dmg","t":"rand","n":1,"c":3},{"k":"draw","n":1}],
+  zhupaoshi:[{"k":"dmg","t":"all","n":1},{"k":"buff","t":"all","a":1,"h":0},{"k":"wane","t":"rand","n":1}],
+  shopkeeper:[{"k":"dmg","t":"rand","n":1,"c":3},{"k":"ap","n":1}],
+  falconer:[{"k":"dmg","t":"top","n":3},{"k":"dmg","t":"low","n":1}],
+  fengine:[{"k":"dmg","t":"rand","n":2,"c":1},{"k":"buff","t":"all","a":1,"h":0}],
+  ranger:[{"k":"dmg","t":"top","n":1},{"k":"wane","t":"top","n":2}],
+  bellona:[{"k":"buff","t":"all","a":2,"h":1}],
+  bulwark:[{"k":"dmg","t":"all","n":2}],
+  liangtian:[{"k":"dmg","t":"top","n":1},{"k":"freeze","c":1},{"k":"wane","t":"all","n":1}],
+  relic:[{"k":"dmg","t":"rand","n":1,"c":2},{"k":"wane","t":"all","n":1}],
+  zuchongzhi:[{"k":"dmg","t":"all","n":1},{"k":"wane","t":"all","n":2}],
+  shuangsheng:[{"k":"dmg","t":"rand","n":2,"c":2}],
+  jiepai:[{"k":"dmg","t":"rand","n":1,"c":3},{"k":"dmg","t":"rand","n":1,"c":1}],
+  layi:[{"k":"buff","t":"left","a":2,"h":2},{"k":"dmg","t":"all","n":1}],
+  tiexiu:[{"k":"dmg","t":"all","n":2},{"k":"wane","t":"all","n":1}],
+  caomengshi:[{"k":"freeze","c":1},{"k":"dmg","t":"rand","n":2,"c":2}],
+  icarus:[{"k":"dmg","t":"rand","n":1,"c":3},{"k":"shield"}],
+  pascal:[{"k":"dmg","t":"all","n":2},{"k":"wane","t":"rand","n":1}],
+  turing:[{"k":"dmg","t":"top","n":2},{"k":"freeze","c":1}],
+  tuoyinjia:[{"k":"wane","t":"all","n":1},{"k":"dmg","t":"all","n":1},{"k":"freeze","c":1}],
+  yaolishi:[{"k":"buff","t":"all","a":2,"h":1},{"k":"heal","n":1}],
+  galileo:[{"k":"dmg","t":"rand","n":2,"c":2},{"k":"dmg","t":"low","n":1}],
+  zhushike:[{"k":"draw","n":1},{"k":"ap","n":1},{"k":"buff","t":"all","a":1,"h":0}],
+  mo:[{"k":"freeze","c":2},{"k":"dmg","t":"all","n":1}],
+  muheng:[{"k":"heal","n":2},{"k":"buff","t":"left","a":1,"h":2}],
+  medusa:[{"k":"freeze","c":2},{"k":"dmg","t":"all","n":2}],
+  huayin:[{"k":"dmg","t":"rand","n":2,"c":2},{"k":"wane","t":"all","n":1},{"k":"buff","t":"all","a":1,"h":0}],
+  chixiao:[{"k":"dmg","t":"top","n":2},{"k":"wane","t":"top","n":1}],
+  alice:[{"k":"dmg","t":"all","n":1},{"k":"freeze","c":1},{"k":"wane","t":"all","n":1}],
+  satan:[{"k":"dmg","t":"all","n":2},{"k":"wane","t":"all","n":1},{"k":"face","n":1}],
+  qinglong:[{"k":"dmg","t":"rand","n":2,"c":2},{"k":"wane","t":"all","n":1},{"k":"dmg","t":"face","n":1}],
+  jiutail:[{"k":"dmg","t":"top","n":1},{"k":"freeze","c":1},{"k":"wane","t":"top","n":2}],
+  leiming:[{"k":"dmg","t":"top","n":2},{"k":"freeze","c":1},{"k":"dmg","t":"rand","n":1,"c":1}],
+  mermaid:[{"k":"dmg","t":"top","n":2},{"k":"freeze","c":2}],
+  dragon:[{"k":"dmg","t":"all","n":3},{"k":"dmg","t":"top","n":1}],
+  poseidon:[{"k":"dmg","t":"all","n":2},{"k":"freeze","c":1},{"k":"face","n":1}],
+  dracula:[{"k":"dmg","t":"top","n":3},{"k":"heal","n":3}],
+  windwhisperer:[{"k":"dmg","t":"all","n":3},{"k":"wane","t":"all","n":1}],
+  cowboy:[{"k":"dmg","t":"top","n":4}],
+  meteor:[{"k":"dmg","t":"all","n":3},{"k":"dmg","t":"rand","n":1,"c":2}],
+  raphael:[{"k":"heal","n":3},{"k":"shield"},{"k":"dmg","t":"all","n":1},{"k":"freeze","c":1}],
+  wan:[{"k":"dmg","t":"all","n":2},{"k":"face","n":2}],
+  zhezhi:[{"k":"dmg","t":"rand","n":2,"c":2},{"k":"dmg","t":"face","n":1},{"k":"wane","t":"all","n":1}],
+  suiren:[{"k":"dmg","t":"rand","n":1,"c":3},{"k":"wane","t":"all","n":2}],
+  katherine:[{"k":"dmg","t":"all","n":2},{"k":"freeze","c":2}],
+  shenghen:[{"k":"dmg","t":"all","n":2},{"k":"freeze","c":1},{"k":"shield"}],
+  swordsman:[{"k":"dmg","t":"all","n":3},{"k":"dmg","t":"top","n":1},{"k":"heal","n":1}],
+  gauss:[{"k":"dmg","t":"all","n":3},{"k":"freeze","c":1},{"k":"shield"}],
+  qin:[{"k":"dmg","t":"all","n":2},{"k":"face","n":1},{"k":"wane","t":"all","n":1}],
+  bell:[{"k":"dmg","t":"all","n":1},{"k":"freeze","c":2},{"k":"wane","t":"all","n":1}],
+  ecko:[{"k":"heal","n":3},{"k":"buff","t":"all","a":2,"h":1}],
+  bamboo:[{"k":"wane","t":"all","n":2},{"k":"buff","t":"all","a":1,"h":1}],
+  luban:[{"k":"buff","t":"left","a":2,"h":2},{"k":"summon","a":2,"h":2}],
+  lumiere:[{"k":"dmg","t":"all","n":2},{"k":"draw","n":1},{"k":"freeze","c":1}],
+  palasha:[{"k":"buff","t":"all","a":2,"h":2},{"k":"face","n":1}],
+  michael:[{"k":"shield"},{"k":"heal","n":3},{"k":"dmg","t":"all","n":1},{"k":"face","n":1}],
+  hypatia:[{"k":"dmg","t":"all","n":2},{"k":"wane","t":"all","n":2},{"k":"dmg","t":"face","n":1}],
+  nightwake:[{"k":"freeze","c":2},{"k":"dmg","t":"all","n":2},{"k":"face","n":1}],
+  hengji:[{"k":"draw","n":1},{"k":"ap","n":1},{"k":"wane","t":"all","n":1}],
+  dagululu:[{"k":"dmg","t":"top","n":3},{"k":"freeze","c":1},{"k":"face","n":1}],
+  xingdou:[{"k":"dmg","t":"rand","n":1,"c":3},{"k":"wane","t":"all","n":1},{"k":"dmg","t":"face","n":1}],
+  qingdeng:[{"k":"dmg","t":"all","n":2},{"k":"face","n":1},{"k":"freeze","c":1}],
+  feixian:[{"k":"dmg","t":"all","n":2},{"k":"wane","t":"all","n":2}],
+  baihe:[{"k":"heal","n":3},{"k":"shield"},{"k":"draw","n":1},{"k":"wane","t":"all","n":1}],
+  libai:[{"k":"dmg","t":"all","n":3},{"k":"wane","t":"all","n":1},{"k":"face","n":1}],
+  longjun:[{"k":"dmg","t":"all","n":2},{"k":"shield"},{"k":"buff","t":"all","a":1,"h":1}],
+  canglong:[{"k":"dmg","t":"all","n":2},{"k":"buff","t":"all","a":2,"h":1}]
+}
+
+
+/* 把原子翻译成中文，一句话说清这个技能到底做什么（空场会改打脸，单独补一句） */
+function fxText(fx){
+  const parts = [];
+  let hitMinion = false;
+  fx.forEach(function(a){
+    if(a.k === "dmg"){
+      hitMinion = true;
+      if(a.t === "all") parts.push("打全体敌方随从各 " + a.n + " 点");
+      else if(a.t === "rand") parts.push("随机打 " + (a.c || 1) + " 个敌方随从各 " + a.n + " 点");
+      else if(a.t === "low") parts.push("打攻击最低的敌方随从 " + a.n + " 点");
+      else parts.push("打攻击最高的敌方随从 " + a.n + " 点");
+    }else if(a.k === "face") parts.push("打脸 " + a.n + " 点");
+    else if(a.k === "heal") parts.push("自己回 " + a.n + " 点生命");
+    else if(a.k === "shield") parts.push("给最左的随从一层圣盾");
+    else if(a.k === "summon") parts.push("召唤 " + a.a + "/" + a.h + (a.taunt ? " 嘲讽" : "") + ((a.c || 1) > 1 ? " × " + a.c : "") + " 随从");
+    else if(a.k === "buff") parts.push((a.t === "all" ? "全体友方随从" : "最左的友方随从") + " +" + a.a + "/+" + a.h);
+    else if(a.k === "wane") parts.push((a.t === "all" ? "全体敌方随从" : a.t === "rand" ? "随机一个敌方随从" : "攻击最高的敌方随从") + " -" + a.n + " 攻");
+    else if(a.k === "freeze") parts.push("冻结 " + (a.c || 1) + " 个敌方随从");
+    else if(a.k === "draw") parts.push("抽 " + a.n + " 张");
+    else if(a.k === "ap") parts.push("立刻回 " + a.n + " 点行动力");
+  });
+  let out = parts.join("，") || "没有目标，只是亮个相";
+  if(hitMinion) out += "（对手场上没人时改打脸）";
+  return out;
+}
+
+/* 面板/英雄条上的短标签（一句话塞得下） */
+function fxShort(fx){
+  return fx.map(function(a){
+    if(a.k === "dmg") return a.t === "all" ? "全场 -" + a.n : (a.t === "rand" ? "随机 " + (a.c||1) + " 个各 -" + a.n : (a.t === "low" ? "最弱 -" + a.n : "最高攻 -" + a.n));
+    if(a.k === "face") return "打脸 " + a.n;
+    if(a.k === "heal") return "回 " + a.n + " 血";
+    if(a.k === "shield") return "圣盾";
+    if(a.k === "summon") return "召 " + a.a + "/" + a.h + (a.taunt ? " 嘲讽" : "");
+    if(a.k === "buff") return (a.t === "all" ? "全体 " : "最左 ") + "+" + a.a + "/+" + a.h;
+    if(a.k === "wane") return (a.t === "all" ? "全体削 " + a.n + " 攻" : "削 " + a.n + " 攻");
+    if(a.k === "freeze") return "冻结 " + (a.c || 1);
+    if(a.k === "draw") return "抽 " + a.n;
+    if(a.k === "ap") return "回 " + a.n + " 点";
+    return "";
+  }).filter(Boolean).join(" · ");
+}
 
 const HERO_LIST = HEROES.map(function(h){
   const star = h.star | 0;
+  const fx = SKILL_FX[h.id] || [{ k:"dmg", t:"top", n:1 }];
   return {
     id: h.id, name: h.name, el: h.el, art: ART_NUM[h.id] || 0,
     star: star, atk: h.atk | 0, lim: !!h.lim,
-    skill: { name: h.skill || "天赋", cost: HERO_COST[star] || 2, type: EL_SKILL[h.el] || "burn" }
+    skill: { name: h.skill || "天赋", cost: HERO_COST[star] || 2, fx: fx, txt: fxText(fx), short: fxShort(fx) }
   };
 });
-const SKILL_SHORT = {
-  burn:  "单体灼击 · 打攻击最高的随从 2 点",
-  freeze:"控场霜缚 · 冰封最高攻 + 抽 1 张",
-  summon:"站场育苗 · 召唤 2/2 嘲讽",
-  chain: "连击连锁 · 打两个随从各 2 点",
-  heal:  "守护圣佑 · 回 4 血 + 圣盾",
-  peek:  "手牌窥影 · 抽 1 张 + 削攻 2",
-  buff:  "强化超频 · 最左随从 +1/+1"
-};
-const SKILL_TXT = {
-  burn:  "对敌方攻击力最高的随从造成 2 点伤害；敌方场上没有随从时改打英雄 2 点",
-  freeze:"冻结敌方攻击力最高的随从（它下回合不能攻击），并抽 1 张牌",
-  summon:"召唤一个 2/2 的树苗（嘲讽）",
-  chain: "对敌方攻击力最高的两个随从各造成 2 点伤害；只找到一个时另外 2 点打脸，空场打脸 3 点",
-  heal:  "自己回复 4 点生命，并给最左边的友方随从一层圣盾",
-  peek:  "抽 1 张牌，并让敌方攻击力最高的随从攻击 -2",
-  buff:  "最左边的友方随从 +1/+1；场上没有随从时改召唤一个 1/1 齿轮"
-};
 let PLAYER_HERO = null;
 function heroById(id){
   for(let i=0;i<HERO_LIST.length;i++) if(HERO_LIST[i].id === id) return HERO_LIST[i];
   return HERO_LIST[0];
 }
-function skillText(hero){ return hero && hero.skill ? (SKILL_TXT[hero.skill.type] || "") : ""; }
+function skillText(hero){ return hero && hero.skill ? (hero.skill.txt || "") : ""; }
 function pickFoeHero(){
   const mine = PLAYER_HERO ? PLAYER_HERO.id : null;
   const pool = HERO_LIST.filter(function(h){ return h.id !== mine; });
@@ -309,87 +448,107 @@ function useSkill(side){
   p.ap -= cost;
   p.skillUsed = true;
   SFX.play("skill");
+
   const foeSide = 1 - side, foe = G.p[foeSide];
   const rgb = EL_RGB[h.el] || "210,210,210";
   const who = side === 0 ? "我方" : "对手";
-  let fxT = null, fxHero = false, fxNum = 0, fxMore = [];
+  const tag = "「" + sk.name + "」";
+  const hits = [];          // 对随从的伤害，最后一起结算
+  let face = 0;
+  const lines = [];
 
-  if(sk.type === "burn"){
-    const t = topAtkMinion(foeSide);
-    if(t){
-      const r = damageMinion(t, 2); fxT = t; fxNum = r.dealt;
-      log(who + "「" + sk.name + "」：" + t.name + (r.broke ? " 的圣盾碎了" : " -2"));
-    }else{
-      foe.hp -= 2; fxHero = true; fxNum = 2;
-      log(who + "「" + sk.name + "」打脸：" + foe.name + " -2 生命");
+  const alive = function(){ return foe.board.filter(function(m){ return m.hp > 0; }); };
+  const pick = function(how, cnt){
+    const arr = alive();
+    if(!arr.length) return [];
+    if(how === "top") return arr.slice().sort(function(x,y){ return (y.atk - x.atk) || (y.hp - x.hp); }).slice(0, cnt || 1);
+    if(how === "low") return arr.slice().sort(function(x,y){ return (x.atk - y.atk) || (x.hp - y.hp); }).slice(0, cnt || 1);
+    const s2 = arr.slice();
+    for(let i=s2.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); const t = s2[i]; s2[i] = s2[j]; s2[j] = t; }
+    return s2.slice(0, Math.min(cnt || 1, s2.length));
+  };
+
+  (sk.fx || []).forEach(function(a){
+    if(a.k === "dmg"){
+      if(a.t === "all"){
+        const arr = alive();
+        if(!arr.length){ face += a.n; return; }
+        arr.forEach(function(m){ hits.push({ m:m, n:a.n }); });
+        lines.push("全场随从各 -" + a.n);
+      }else{
+        const arr = pick(a.t, a.t === "rand" ? (a.c || 1) : 1);
+        if(!arr.length){ face += a.n; return; }
+        arr.forEach(function(m){ hits.push({ m:m, n:a.n }); });
+        lines.push(arr.map(function(m){ return m.name; }).join("、") + " -" + a.n);
+      }
+    }else if(a.k === "face"){
+      face += a.n;
+    }else if(a.k === "heal"){
+      const before = p.hp;
+      p.hp = Math.min(HERO_HP, p.hp + a.n);
+      if(p.hp > before){ SFX.play("heal"); lines.push("回复 " + (p.hp - before) + " 点生命"); }
+      else lines.push("生命已满，这口治疗没吃上");
+    }else if(a.k === "shield"){
+      const m = p.board[0];
+      if(m && !m.shield){ m.shield = true; lines.push(m.name + " 获得圣盾"); }
+      else if(!m) lines.push("场上没随从，圣盾没目标");
+    }else if(a.k === "summon"){
+      let made = 0;
+      for(let i=0;i<(a.c || 1);i++){
+        if(p.board.length >= MAX_BOARD) break;
+        p.board.push({ uid: ++uidSeq, hid:"token_call", name:"召物", el:h.el, star:0,
+                       skill:"", desc:"", kw:null, token:true, artNum:0, side:side,
+                       cost:0, atk:a.a, hp:a.h, maxHp:a.h, canAttack:false, frozen:false,
+                       shield:false, taunt:!!a.taunt });
+        made++;
+      }
+      if(made) lines.push("召唤 " + made + " 个 " + a.a + "/" + a.h + (a.taunt ? " 嘲讽" : ""));
+      else lines.push("场上满了，召唤没地方落");
+    }else if(a.k === "buff"){
+      const arr = a.t === "all" ? p.board.slice() : p.board.slice(0, 1);
+      if(!arr.length) lines.push("场上没随从，加成没目标");
+      arr.forEach(function(m){ m.atk += a.a; m.hp += a.h; m.maxHp += a.h; });
+      if(arr.length) lines.push((a.t === "all" ? "全体随从" : "最左随从") + " +" + a.a + "/+" + a.h);
+    }else if(a.k === "wane"){
+      const arr = a.t === "all" ? alive() : pick(a.t === "rand" ? "rand" : "top", 1);
+      arr.forEach(function(m){ m.atk = Math.max(0, m.atk - a.n); });
+      if(arr.length) lines.push(arr.map(function(m){ return m.name; }).join("、") + " 攻击 -" + a.n);
+    }else if(a.k === "freeze"){
+      const arr = pick("top", a.c || 1);
+      arr.forEach(function(m){ m.frozen = true; m.canAttack = false; });
+      if(arr.length) lines.push("冻结 " + arr.map(function(m){ return m.name; }).join("、"));
+    }else if(a.k === "draw"){
+      for(let i=0;i<a.n;i++) drawCard(side, false);
+      lines.push("抽 " + a.n + " 张");
+    }else if(a.k === "ap"){
+      p.ap = Math.min(AP_MAX + 2, (p.ap|0) + a.n);
+      lines.push("回 " + a.n + " 点行动力");
     }
-  }else if(sk.type === "freeze"){
-    const t = topAtkMinion(foeSide);
-    if(t){ t.frozen = true; t.canAttack = false; fxT = t; log(who + "「" + sk.name + "」：冰封 " + t.name); }
-    else log(who + "「" + sk.name + "」：对手场上没人，只是抽了张牌");
-    drawCard(side, false);
-  }else if(sk.type === "summon"){
-    if(p.board.length < MAX_BOARD){
-      const t = makeSapling();
-      t.side = side;
-      p.board.push(t);
-      log(who + "「" + sk.name + "」：召唤 树苗 2/2（嘲讽）");
-    }else{
-      log(who + "「" + sk.name + "」：场上满了，树苗没地方落");
-    }
-  }else if(sk.type === "chain"){
-    const arr = G.p[foeSide].board.filter(function(m){ return m.hp > 0; })
-      .sort(function(a,b){ return (b.atk - a.atk) || (b.hp - a.hp); }).slice(0, 2);
-    if(!arr.length){
-      foe.hp -= 3; fxHero = true; fxNum = 3;
-      log(who + "「" + sk.name + "」打脸：" + foe.name + " -3 生命");
-    }else{
-      arr.forEach(function(m){ damageMinion(m, 2); });
-      fxT = arr[0]; fxNum = 2; fxMore = arr.slice(1);
-      log(who + "「" + sk.name + "」：" + arr.map(function(m){ return m.name; }).join("、") + " 各 -2");
-      if(arr.length === 1){ foe.hp -= 2; fxHero = true; log("只找到一个目标，另外 2 点打脸"); }
-    }
-  }else if(sk.type === "heal"){
-    const before = p.hp;
-    p.hp = Math.min(HERO_HP, p.hp + 4);
-    const healed = p.hp - before;
-    if(healed > 0){ log(who + "「" + sk.name + "」：回复 " + healed + " 点生命"); SFX.play("heal"); }
-    else log(who + "「" + sk.name + "」：生命已满，这 3 点只换到圣盾");
-    const m = p.board[0];
-    if(m && !m.shield){ m.shield = true; log("并给 " + m.name + " 一层圣盾"); }
-    else if(!m) log("场上没有随从，圣盾没有目标");
-  }else if(sk.type === "peek"){
-    drawCard(side, false);
-    const t = topAtkMinion(foeSide);
-    if(t){ t.atk = Math.max(0, t.atk - 2); fxT = t; log(who + "「" + sk.name + "」：抽 1 张，" + t.name + " 攻击 -2"); }
-    else log(who + "「" + sk.name + "」：抽 1 张牌");
-  }else if(sk.type === "buff"){
-    const m = p.board[0];
-    if(m){
-      m.atk += 1; m.hp += 1; m.maxHp += 1;
-      log(who + "「" + sk.name + "」：" + m.name + " +1/+1");
-    }else if(p.board.length < MAX_BOARD){
-      const g = makeGear(); g.side = side; p.board.push(g);
-      log(who + "「" + sk.name + "」：场上没人，召唤一个 1/1 齿轮");
-    }
-  }
+  });
+
+  const broke = [];
+  hits.forEach(function(x){ const r = damageMinion(x.m, x.n); if(r.broke) broke.push(x.m.name); });
+  if(face > 0) foe.hp -= face;
+  log(who + tag + "：" + (lines.length ? lines.join("，") : "没有目标"));
+  if(broke.length) log(broke.join("、") + " 的圣盾碎了");
+  if(face > 0) log(who + tag + " 打脸：" + foe.name + " -" + face + " 生命");
 
   cleanup(foeSide);
   checkWin();
   if(!G.over){
-    fxMore.forEach(function(m){
-      FX.push({ srcSide:side, srcUid:null, tgtSide:foeSide, tgtUid:m.uid,
-                tgtRect:FX.rectOf(foeSide, m.uid), dmgT:2, dmgS:0, color:rgb });
+    const seen = {};
+    hits.forEach(function(x){
+      if(seen[x.m.uid]) return;
+      seen[x.m.uid] = 1;
+      FX.push({ srcSide:side, srcUid:null, tgtSide:foeSide, tgtUid:x.m.uid,
+                tgtRect:FX.rectOf(foeSide, x.m.uid), dmgT:x.n, dmgS:0, color:rgb });
     });
-    if(fxT && fxNum > 0){
-      FX.push({ srcSide:side, srcUid:null, tgtSide:foeSide, tgtUid:fxT.uid,
-                tgtRect:FX.rectOf(foeSide, fxT.uid), dmgT:fxNum, dmgS:0, color:rgb });
-    }else if(fxHero && fxNum > 0){
+    if(face > 0){
       const barId = foeSide === 0 ? "myBar" : "enemyBar";
       const barEl = $(barId);
       FX.push({ srcSide:side, srcUid:null, tgtSide:foeSide, tgtUid:null, tgtRect:null,
                 heroBar:barId, heroRect:barEl ? barEl.getBoundingClientRect() : null,
-                dmgT:fxNum, dmgS:0, color:rgb });
+                dmgT:face, dmgS:0, color:rgb });
     }
     flashBar(side, "va-skill");
   }
@@ -1447,7 +1606,7 @@ const TUT_STEPS = [
   {wait:"start", btn:"开始教学",
    tip:"规则只有一条资源：行动力（闪电）。每回合答题拿点，出牌和攻击都花它；40 点血打完就赢。这三回合我带你走一遍。"},
   {wait:"skill", focus:"#mySkill",
-   tip:"先认识英雄技能：你操控的是「赤霄」，技能「焰刃重斩」花 2 点行动力，打对手攻击最高的随从；他场上没人，就直接打脸 2 点。点一下英雄条上的方形按钮试试。"},
+   tip:"先认识英雄技能：你操控的是「赤霄」，技能「焰刃重斩」花 2 点行动力——打攻击最高的随从 2 点并削它 1 攻；他场上没人，就直接打脸 2 点。点一下英雄条上的方形按钮试试。"},
   {wait:"play", focus:"#myHand .minion:nth-child(1)",
    tip:"技能和出牌抢同一条行动力。现在点这张 1 点的「维修学徒」——出牌花卡面点数，1 点就是 1 点行动力。"},
   {wait:"end", focus:"#btnEnd",
@@ -2099,7 +2258,7 @@ window.__BC = {
   get TUT(){ return TUT; },
   startBattle: startBattle, tutWanted: tutWanted,
   KW: KW, EL_KW: EL_KW, HEROES: HEROES, ART_NUM: ART_NUM, FRAME_EL: FRAME_EL, EL_CN: EL_CN,
-  HERO_LIST: HERO_LIST, SKILL_TXT: SKILL_TXT, SKILL_SHORT: SKILL_SHORT, skillText: skillText, heroById: heroById,
+  HERO_LIST: HERO_LIST, SKILL_FX: SKILL_FX, fxText: fxText, fxShort: fxShort, skillText: skillText, heroById: heroById,
   useSkill: useSkill,
   derive: derive, buzzNum: buzzNum, esc: esc, artHtml: artHtml, findHero: findHero,
   toast: toast, cardHtml: cardHtml, SFX: SFX,

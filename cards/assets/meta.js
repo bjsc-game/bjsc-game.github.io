@@ -103,7 +103,7 @@ function renderHeroPicker(){
     return '<button class="hf-chip' + (heroFilter === k ? ' on' : '') + '" data-elf="' + k + '">' + txt + '</button>';
   };
   $("shSheetBody").innerHTML =
-    '<p class="sh-note">队长用的就是你《边境守城》里的英雄，<b>' + HEROES_UI.length + ' 位全都能上</b>，名字、立绘、元素照旧，技能名也沿用它自己的。技能花行动力、每回合限用一次，目标自动挑，手机上不用点第二次。</p>' +
+    '<p class="sh-note">队长用的就是你《边境守城》里的英雄，<b>' + HEROES_UI.length + ' 位全都能上</b>，名字、立绘、元素、技能名全照原样；<b>每一位的技能都不一样</b>，按它自己原本的技能描述改成回合制打法。技能花行动力、每回合限用一次，目标自动挑，手机上不用点第二次。</p>' +
     '<div class="hero-filter">' + elChip("all", "全部") + EL_ORDER.map(function(e){ return elChip(e, EL_CN[e]); }).join("") + '</div>' +
     '<div class="hero-grid">' + list.map(function(h){
       return '<div class="hero-card el-' + h.el + (cur && cur.id === h.id ? ' on' : '') + '" data-hero="' + h.id + '">' +
@@ -111,7 +111,7 @@ function renderHeroPicker(){
           '<div class="hc-body">' +
             '<div class="hc-name">' + h.name + '</div>' +
             '<div class="hc-skill"><b>' + h.skill.name + '</b><i>' + h.skill.cost + ' 点</i></div>' +
-            '<div class="hc-tx">' + ((B.SKILL_SHORT && B.SKILL_SHORT[h.skill.type]) || (B.SKILL_TXT ? B.SKILL_TXT[h.skill.type] : "")) + '</div>' +
+            '<div class="hc-tx" title="' + h.skill.txt + '">' + (h.skill.short || h.skill.txt) + '</div>' +
           '</div>' +
           (cur && cur.id === h.id ? '<span class="hc-badge">使用中</span>' : '') +
         '</div>';
@@ -579,7 +579,7 @@ function renderPlay(){
   $("shSheetBody").innerHTML =
     '<p class="sh-lead"><b>只有一条资源：行动力（闪电）</b>。双方 40 点生命，把对手打完就赢。</p>' +
     '<p class="sh-lead">每回合开始先答 <b>5 道题</b>：<b>答对几题就是几点行动力</b>（全对 5 点，0 对保底 1 点）。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新答。答题范围在首页「出题范围」里自选。</p>' +
-    '<p class="sh-lead"><b>英雄技能</b>：每位英雄有一个独有技能，<b>花 1~3 点行动力、每回合限用一次</b>，和出牌抢同一个池子。技能目标自动挑（打攻击最高的、给最左边的随从加等），不用二次点选。首页可以换英雄，对局里点英雄条上的方形按钮就能放。</p>' +
+    '<p class="sh-lead"><b>英雄技能</b>：111 位英雄一人一个技能，名字是它们自己的原技能名，效果照原技能描述改成本作的回合制打法——打随从、打脸、冻结、削攻、圣盾、召唤、加身板、抽牌、回行动力，组合各不相同。<b>花 1~3 点行动力、每回合限用一次</b>，和出牌抢同一个池子；目标自动挑，不用二次点选。首页可以换英雄，对局里点英雄条上的方形按钮就能放，长按/悬停能看到这条技能到底怎么结算。</p>' +
     '<p class="sh-lead">随从入场当回合不能攻击（冲锋除外），下回合可以攻击敌方随从或直接打脸；对手有嘲讽随从时必须先解掉。</p>' +
     '<div class="sh-tb">' +
       EL_ORDER.map(function(el){
