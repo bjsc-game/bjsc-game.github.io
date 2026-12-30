@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=18 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=19 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -500,13 +500,14 @@ function addRep(n){
 function newSave(){
   var now = Date.now();
   return {
-    v: 4,
+    v: 5,
     g: 0,
     lv: 1,
     exp: 0,
     cur: 0,                 /* 当前站在哪一层（0 = 1F） */
     tut: 0,                 /* 新手引导进度：0 未开始 1 拖客 2 给物品 3 收钱 4 完成 */
-    floors: [{ biz:'hair', lv:1, svc:0, seatLv:1, banner:1, clean:1, sub: SUBJECTS[0], grade: GRADES[0], bought: now - 120000 }],
+    /* reg = 攒下的"回头客券"，lastItem = 上个客人最后点的那件（回头客会点名它） */
+    floors: [{ biz:'hair', lv:1, svc:0, seatLv:1, banner:1, clean:1, reg:0, lastItem:null, sub: SUBJECTS[0], grade: GRADES[0], bought: now - 120000 }],
     items: {},              /* 背包：物品 key -> 数量 */
     /* 一天 = 一段营业时段：有营业额目标，达标给奖励，不达标客档下滑。
        为什么要"天"：没有结算点，玩法就是无限刷，永远没有"这局打得好不好" */
@@ -552,6 +553,9 @@ function migrate(raw){
         /* 店面两项升级：旧档没有就都从 1 级起 */
         banner: Math.max(1, Math.min(3, Math.floor(num(f.banner, 1)))),
         clean: Math.max(1, Math.min(3, Math.floor(num(f.clean, 1)))),
+        /* 老档没有回头客：券清零，点名物品留空（下次自然长出来） */
+        reg: Math.max(0, Math.min(3, Math.floor(num(f.reg, 0)))),
+        lastItem: (typeof f.lastItem === 'number' && f.lastItem >= 0 && f.lastItem <= 3) ? f.lastItem : null,
         /* 旧档没有出题范围：按楼层顺序轮着分年级+科目，保证每间店都有得考 */
         sub: (typeof f.sub === 'string' && SUBJECTS.indexOf(f.sub) >= 0)
               ? f.sub : SUBJECTS[i % SUBJECTS.length],
@@ -598,7 +602,7 @@ function migrate(raw){
   /* 目标不在这里算：旧档楼层/等级都在，但要等 boot 里 SAVE 就位后统一重算 */
   if (!s.day.target || s.day.target < 5) s.day.target = 0;
   s.rep = clampNum(num(raw.rep, 50), 0, 100);
-  s.v = 4;
+  s.v = 5;
   s.buff = num(raw.buff, 0) ? 1 : 0;
   s.debuff = num(raw.debuff, 0) ? 1 : 0;
   return s;
@@ -1169,6 +1173,8 @@ function enterShop(i){
   UI.view = 'shop';
   relayoutShop();
   if (n > 4) toast('这层已经扩建过，六个工位一起转');
+  /* 攒着的老客券得说一声，否则玩家不知道"为什么今天来的都是熟脸" */
+  if ((f.reg || 0) > 0) toast('这层攒了 ' + f.reg + ' 位回头客，今天会点名来（爱心标记）', 'gold');
   markDirty();
   hint('把等位格里的客人按住拖到工位上');
 }
@@ -1228,15 +1234,33 @@ function newGuest(){
   }
   /* 大客户：整体约 9%（tier1 占三成多且不会是大客户，所以条件内取 16%）"点三件、给得多、等不起"的客人。
      为什么要有：只有普通客时最优解永远是"慢慢来"，加了大客户才有"先招呼谁"的取舍 */
-  var vip = tier >= 2 && Math.random() < 0.16;
   var ord = order;
+
+  /* 回头客：连对 3 件攒下的"老客券"。来的时候先把上次那件放第一位 ——
+     这就是"点名找你"，玩家一眼能看出他在复购，而不是随机新客。
+     为什么要有：答对题必须有跨单的回报，否则每单都从零开始 */
+  var loyal = 0;
+  var ff = SHOP.f;
+  if (ff && (ff.reg || 0) > 0 && Math.random() < 0.65){
+    loyal = 1;
+    ff.reg = Math.max(0, (ff.reg || 0) - 1);
+    var want = ff.lastItem;
+    if (typeof want === 'number' && want >= 0 && want <= 3){
+      ord = ord.filter(function(x){ return x !== want; });
+      ord.unshift(want);
+      if (ord.length > 3) ord = ord.slice(0, 3);
+    }
+  }
+
+  var vip = !loyal && tier >= 2 && Math.random() < 0.16;
   if (vip) ord = [0,1,2,3].sort(function(){ return Math.random() - 0.5; }).slice(0, 3);
   g.vip = vip ? 1 : 0;
+  g.loyal = loyal;
   g.order = ord;
   g.step = 0;
   g.need = g.order[0];
-  g.pay = Math.round(guestPay(g) * (1 + 0.32 * (g.order.length - 1)) * (vip ? 2.4 : 1));
-  g.exp = 4 + tier * 3 + (g.order.length - 1) * 2 + (vip ? 6 : 0);
+  g.pay = Math.round(guestPay(g) * (1 + 0.32 * (g.order.length - 1)) * (vip ? 2.4 : 1) * (loyal ? 1.2 : 1));
+  g.exp = 4 + tier * 3 + (g.order.length - 1) * 2 + (vip ? 6 : 0) + (loyal ? 3 : 0);
   return g;
 }
 var GID = 0;
@@ -1321,10 +1345,10 @@ function shopStep(dt){
 
     if (g.st === 'wait' || g.st === 'enter'){
       if (g.st === 'enter' && Math.abs(g.x - g.hx) < 6) g.st = 'wait';
-      g.mood -= dt * 1.55 * trashMul * (g.vip ? 1.6 : 1);
+      g.mood -= dt * 1.55 * trashMul * (g.vip ? 1.6 : 1) * (g.loyal ? 0.8 : 1);
       if (g.mood <= 0) leaveAngry(g);
     } else if (g.st === 'sit'){
-      g.mood -= dt * 1.15 * trashMul * (g.vip ? 1.5 : 1);
+      g.mood -= dt * 1.15 * trashMul * (g.vip ? 1.5 : 1) * (g.loyal ? 0.8 : 1);
       if (g.mood <= 0){ leaveAngry(g); continue; }
     } else if (g.st === 'serve'){
       g.prog += dt / (3.4 / SEAT_SPEED[f.seatLv] * (g.auto ? 1.3 : 1));
@@ -1437,8 +1461,16 @@ function finishService(g){
   if (g.sat) SAVE.stat.sat++;
   addExp(g.exp);
   /* 好评：心情还高就给口碑；大客户满意一次抵好几次普通单 */
-  var repUp = (g.mood >= 70 ? 0.6 : 0) + (g.sat ? 0.6 : 0) + (g.vip ? 6 : 0);
+  var repUp = (g.mood >= 70 ? 0.6 : 0) + (g.sat ? 0.6 : 0) + (g.vip ? 6 : 0) + (g.loyal ? 1.2 : 0);
   if (repUp) addRep(repUp);
+
+  /* 记住他花了钱的那件：回头客下次点名要的就是它 */
+  if (g.order && g.order.length) f.lastItem = g.order[g.order.length - 1];
+  /* 连对满 3 件：这人变成老客，下次还会来（攒到 3 张为止） */
+  if (g.sat && (SHOP.combo || 0) >= 3 && (f.reg || 0) < 3 && Math.random() < 0.6){
+    f.reg = (f.reg || 0) + 1;
+    toast('连对 ' + SHOP.combo + ' 件 · 这位成了回头客，下次点名来（' + f.reg + '/3）', 'gold');
+  }
 
   /* 起身走人，钱拍在地上 —— 必须点一下才进账（原版手感） */
   if (g.seat >= 0 && SHOP.seats[g.seat]) SHOP.seats[g.seat].g = null;
@@ -2698,6 +2730,10 @@ function drawGuest(g, x, y, sc, opts){
     ctx.beginPath(); ctx.ellipse(x, bodyBottom + 5 * k, bw * 0.74, 7.5 * k, 0, 0, 6.283); ctx.fill();
     ctx.restore();
     emoji('👑', x - hr * 1.55, hy - hr * 1.02, Math.round(15 * k));
+  }
+  /* 回头客：一颗小爱心，和皇冠同一位置（两者互斥，不会叠） */
+  if (g.loyal && !opts.ghost){
+    emoji('💗', x - hr * 1.55, hy - hr * 1.02, Math.round(14 * k));
   }
   /* 心情条 */
   if (!opts.ghost && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
