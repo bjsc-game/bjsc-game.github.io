@@ -746,7 +746,7 @@ def _arm_poly(P, chain, B, H):
     return pts, best, along, np.linalg.norm(pts[1] - pts[0])
 
 
-def strip_arm(P, C, F, B, H, chains=((5, 6, 7), (8, 9, 10)), t0=0.22, rad=0.050):
+def strip_arm(P, C, F, B, H, chains=((5, 6, 7), (8, 9, 10)), t0=0.10, rad=0.062):
     """扔掉臂上那层单层布壳（含它的"手"），后面用实心臂顶上去——薄壳弯一次就是一叠纸。"""
     kill = np.zeros(len(P), bool)
     for chain in chains:
@@ -777,7 +777,7 @@ def add_arm_solid(P, C, B, H, nu=14, nv=22, chains=((5, 6, 7), (8, 9, 10))):
         total = cum[-1]
         # 半径曲线：肩 0.032H → 肘 0.023H → 腕 0.017H → 掌 0.021H
         knots = np.array([0.0, d0 * 0.55, d0, d0 + d1 * 0.5, d0 + d1, total])
-        rads = np.array([0.033, 0.029, 0.024, 0.021, 0.017, 0.013]) * H
+        rads = np.array([0.033, 0.029, 0.024, 0.021, 0.019, 0.019]) * H
         verts, cols, faces, bones = [], [], [], []
         rows = []
         for k in range(nv):
@@ -794,8 +794,8 @@ def add_arm_solid(P, C, B, H, nu=14, nv=22, chains=((5, 6, 7), (8, 9, 10))):
                 up = np.array([0.0, 0.0, 1.0])
             e1 = np.cross(dirv, up); e1 /= (np.linalg.norm(e1) + 1e-9)
             e2 = np.cross(dirv, e1)
-            palm = 1.0 if s < d0 + d1 else 1.18            # 掌部略横向摊开
-            flat = 1.0 if s < d0 + d1 else 0.78            # 掌部略压扁，末端收成圆头不是板
+            palm = 1.0 if s < d0 + d1 else 1.55            # 掌部横向摊开成掌面
+            flat = 1.0 if s < d0 + d1 else 0.62            # 掌部前后压扁，手指才有落脚的面
             bone = chain[0] if s <= d0 else (chain[1] if s <= d0 + d1 else chain[2])
             row = []
             for u in range(nu):
@@ -826,7 +826,7 @@ def add_arm_solid(P, C, B, H, nu=14, nv=22, chains=((5, 6, 7), (8, 9, 10))):
             f2 = np.cross(dirv, f1)
             base = len(verts); prevF = None
             for k in range(nseg):
-                cc0 = origin + dirv * (k * 0.013 * H)
+                cc0 = origin + dirv * (k * 0.0120 * H)
                 rr = rads[k] * H
                 rg = []
                 for u in range(nuF):
@@ -840,14 +840,11 @@ def add_arm_solid(P, C, B, H, nu=14, nv=22, chains=((5, 6, 7), (8, 9, 10))):
                         b0, b1 = rg[u], rg[(u + 1) % nuF]
                         faces.append((a0, b1, b0)); faces.append((a0, a1, b1))
                 prevF = rg
-            tip = len(verts); verts.append(origin + dirv * (nseg * 0.013 * H)); cols.append(base_col); bones.append(chain[2])
+            tip = len(verts); verts.append(origin + dirv * (nseg * 0.0120 * H)); cols.append(base_col); bones.append(chain[2])
             for u in range(nuF):
                 faces.append((tip, prevF[(u + 1) % nuF], prevF[u]))
-        for _k, _ln in enumerate((0.85, 1.0, 0.95, 0.78)):
-            _o = _palm_c + _e1 * ((_k - 1.5) * 0.0125 * H) - _d3 * 0.004 * H
-            finger(_o, _d3 + _e2 * -0.16 + _e1 * ((_k - 1.5) * 0.05), (0.0072, 0.0064, 0.0050)) 
-        finger(_palm_c + _e1 * (-0.016 * H) + _d3 * 0.006 * H,
-               _d3 * 0.55 - _e1 * 0.80 + _e2 * 0.10, (0.0080, 0.0068, 0.0052))
+        finger(_palm_c + _e1 * (-0.022 * H) - _d3 * 0.004 * H,
+               _d3 * 0.55 - _e1 * 0.82 + _e2 * 0.10, (0.0120, 0.0112, 0.0104, 0.0080), nseg=3)
 
         # 两端封口
         for row, cc in ((rows[0], pts[0]), (rows[-1], pts[-1])):
