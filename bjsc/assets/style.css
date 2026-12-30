@@ -1611,7 +1611,7 @@ img.frframe{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
 .hpk small{font-size:8px;color:#8B7A66;display:block}
 
 /* ================= 横版（电脑 / 横屏平板）适配 ================= */
-body.land{background:#e6efdc url(art/bg_land.webp) center center/cover no-repeat fixed;}
+body.land{background:#e6efdc url('../art/bg_land.webp') center center/cover no-repeat fixed;}
 body.land #app{background:transparent}
 body.land #page_home{background:transparent!important}
 body.land .topbar{background:rgba(253,251,245,.88);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
