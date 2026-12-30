@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=6 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=7 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -667,9 +667,16 @@ var TOWER = { scroll:0, vel:0, drag:false, lastY:0, lastT:0, moved:0, pulse:0, p
 var pulse = 0;
 
 function towerRange(){
-  return Math.min(0, GEO.viewH - GEO.contentH);
+  var lo = Math.min(0, GEO.viewH - GEO.contentH + 26);
+  /* 停靠位置对齐整层：先扣掉内容底边那 26px 内边距再 floor，
+     否则会多滚进一整层——最上面那层被裁掉、1F 下面还留一大片空白 */
+  return Math.floor(lo / GEO.rowH) * GEO.rowH;
 }
-function floorTop(i){ return GEO.viewTop + (MAXF - 1 - i) * GEO.rowH + TOWER.scroll; }
+/* 楼层位置吸到整层：滚到哪儿都按整层对齐，最上面那层不会被视口顶边裁掉半张卡 */
+function floorTop(i){
+  var sc = Math.round(TOWER.scroll / GEO.rowH) * GEO.rowH;
+  return GEO.viewTop + (MAXF - 1 - i) * GEO.rowH + sc;
+}
 
 function initTower(){
   TOWER.scroll = towerRange();
@@ -684,6 +691,11 @@ function towerUpdate(dt){
     if (TOWER.scroll > 0){ TOWER.scroll *= 0.35; TOWER.vel *= 0.7; }
     if (Math.abs(TOWER.scroll - lo) < 2) TOWER.scroll = lo;
     if (Math.abs(TOWER.scroll) < 2) TOWER.scroll = 0;
+    /* 停手后吸附到整层：不然最上面那层老是被裁掉半张店招，看着像画错 */
+    if (!TOWER.vel){
+      var snap = Math.round(TOWER.scroll / GEO.rowH) * GEO.rowH;
+      TOWER.scroll = clamp(snap, lo, 0);
+    }
   }
   if (pulse > 0) pulse = Math.max(0, pulse - dt * 1.6);
 }
@@ -703,6 +715,8 @@ function floorState(i){
 }
 
 function drawTower(){
+  /* 每帧开头强制把透明度归 1：上一帧谁把 globalAlpha 留在中间值，会把这一帧最上面那层画淡 */
+  ctx.globalAlpha = 1;
   drawSky();
 
   var mx = 10, bw = W - 20;
@@ -726,14 +740,8 @@ function drawTower(){
   ctx.restore();
 
   /* 上下渐隐，暗示楼还有 */
-  /* 上下渐隐改成天空色（#CFEBFF），跟背景同一个蓝，不然会露出两道深色边 */
-  var gtop = ctx.createLinearGradient(0, GEO.viewTop, 0, GEO.viewTop + 44);
-  gtop.addColorStop(0, 'rgba(207,235,255,.92)'); gtop.addColorStop(0.55, 'rgba(207,235,255,.42)'); gtop.addColorStop(1, 'rgba(207,235,255,0)');
-  ctx.fillStyle = gtop; ctx.fillRect(0, GEO.viewTop, W, 44);
-  var gbot = ctx.createLinearGradient(0, GEO.viewTop + GEO.viewH - 30, 0, GEO.viewTop + GEO.viewH);
-  gbot.addColorStop(0, 'rgba(244,251,255,0)'); gbot.addColorStop(1, 'rgba(244,251,255,.96)');
-  ctx.fillStyle = gbot; ctx.fillRect(0, GEO.viewTop + GEO.viewH - 30, W, 30);
-
+  /* 不再画上下渐隐：楼层现在已经按整层吸附，最上面那层就贴在视口顶边，
+     再叠一层白渐变会把它的状态和店招糊成半透明，看着像没画完。 */
   /* 标题（大厅里不放说明文字，说明放游戏里） */
   txt('摩天大楼', 14, GEO.viewTop - 32, 18, PAL.ink, 900, 'left');
   var st2 = autoGainPerSec() > 0
@@ -856,7 +864,8 @@ function drawBottomBar(light){
   fillRR(BTN_MAIN.x, y, BTN_MAIN.w, h, 13, face);
   strokeRR(BTN_MAIN.x, y, BTN_MAIN.w, h, 13, edge, lw);
   var inTower = UI.view === 'tower';
-  ctx.globalAlpha = inTower ? 0.5 : 1;
+  /* 亮底上 0.5 透明会像坏掉，0.78 才是「你已经在这」的弱化 */
+  ctx.globalAlpha = inTower ? 0.78 : 1;
   txt('🏢 大楼', BTN_MAIN.x + BTN_MAIN.w / 2, y + h / 2 + 1, 14, inkc, 900, 'center');
   ctx.globalAlpha = 1;
 
