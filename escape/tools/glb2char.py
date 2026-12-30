@@ -729,6 +729,95 @@ def strip_shell(P, C, F, B, H, S, D, chains=((5, 6, 7), (8, 9, 10)), thr=0.011, 
     print('   剔除袖筒纸片 %d 顶点 / 剩 %d 面' % (n, len(F2)))
     return P[keep], C[keep], remap[F2]
 
+
+def _arm_poly(P, chain, B, H):
+    """臂轴折线（肩-肘-腕-腕外延），返回 along 起点累积与每点最近距离。"""
+    pts = np.array([B[chain[0]], B[chain[1]], B[chain[2]]], np.float64)
+    u = (pts[2] - pts[1]); u /= (np.linalg.norm(u) + 1e-9)
+    pts = np.vstack([pts, pts[2] + u * 0.085 * H])
+    best = np.full(len(P), 1e9); along = np.zeros(len(P)); acc = 0.0
+    for a in range(3):
+        p0, p1 = pts[a], pts[a + 1]
+        dv = p1 - p0; L = max(float(np.linalg.norm(dv)), 1e-6); uu = dv / L
+        t = np.clip(((P - p0) @ uu) / L, 0.0, 1.0)
+        d = np.linalg.norm(P - (p0[None, :] + uu[None, :] * (t * L)[:, None]), axis=1)
+        along = np.where(d < best, acc + t * L, along)
+        best = np.minimum(best, d); acc += L
+    return pts, best, along, np.linalg.norm(pts[1] - pts[0])
+
+
+def strip_arm(P, C, F, B, H, chains=((5, 6, 7), (8, 9, 10)), t0=0.22, rad=0.050):
+    """扔掉臂上那层单层布壳（含它的"手"），后面用实心臂顶上去——薄壳弯一次就是一叠纸。"""
+    kill = np.zeros(len(P), bool)
+    for chain in chains:
+        pts, best, along, seg0 = _arm_poly(P, chain, B, H)
+        kill |= (best < rad * H) & (along > t0 * seg0)
+    n = int(kill.sum())
+    if n == 0:
+        return P, C, F
+    keep = ~kill
+    remap = -np.ones(len(P), np.int32); remap[keep] = np.arange(int(keep.sum()))
+    F2 = F[np.all(keep[F], axis=1)]
+    print('   剔臂壳 %d 顶点 -> 剩 %d 面' % (n, len(F2)))
+    return P[keep], C[keep], remap[F2]
+
+
+def add_arm_solid(P, C, B, H, nu=14, nv=22, chains=((5, 6, 7), (8, 9, 10))):
+    """自造闭合手臂：肩-肘-腕-掌一条平滑管 + 两端封口，半径按"肩粗腕细"的曲线走。
+    逐圈绑骨（上臂→5/8、前臂→6/9、掌→7/10），弯肘时是折管不是折纸。"""
+    lum_w = np.array([0.299, 0.587, 0.114], np.float32)
+    skin = C[(C @ lum_w) < 0.62]
+    base_col = skin.mean(0) if len(skin) else np.array([0.62, 0.50, 0.46], np.float32)
+    out = []
+    for chain in chains:
+        pts, _, _, seg0 = _arm_poly(P, chain, B, H)
+        d0 = np.linalg.norm(pts[1] - pts[0]); d1 = np.linalg.norm(pts[2] - pts[1])
+        d2 = np.linalg.norm(pts[3] - pts[2])
+        cum = np.array([0.0, d0, d0 + d1, d0 + d1 + d2])
+        total = cum[-1]
+        # 半径曲线：肩 0.032H → 肘 0.023H → 腕 0.017H → 掌 0.021H
+        knots = np.array([0.0, d0 * 0.55, d0, d0 + d1 * 0.5, d0 + d1, total])
+        rads = np.array([0.033, 0.029, 0.024, 0.021, 0.018, 0.022]) * H
+        verts, cols, faces, bones = [], [], [], []
+        rows = []
+        for k in range(nv):
+            s = total * k / (nv - 1.0)
+            i = 0
+            while i < 2 and s > cum[i + 1]:
+                i += 1
+            f = (s - cum[i]) / max(cum[i + 1] - cum[i], 1e-9)
+            c0 = pts[i] + (pts[i + 1] - pts[i]) * f
+            dirv = (pts[i + 1] - pts[i]) / max(cum[i + 1] - cum[i], 1e-9)
+            r = float(np.interp(s, knots, rads))
+            up = np.array([0.0, 1.0, 0.0])
+            if abs(float(dirv @ up)) > 0.94:
+                up = np.array([0.0, 0.0, 1.0])
+            e1 = np.cross(dirv, up); e1 /= (np.linalg.norm(e1) + 1e-9)
+            e2 = np.cross(dirv, e1)
+            palm = 1.0 if s < d0 + d1 else 1.55            # 掌部横向摊开
+            flat = 1.0 if s < d0 + d1 else 0.62            # 掌部前后压扁
+            bone = chain[0] if s <= d0 else (chain[1] if s <= d0 + d1 else chain[2])
+            row = []
+            for u in range(nu):
+                a = 2 * np.pi * u / nu
+                v = c0 + (e1 * np.cos(a) * palm + e2 * np.sin(a) * flat) * r
+                row.append(len(verts)); verts.append(v); cols.append(base_col); bones.append(bone)
+            rows.append(row)
+        for k in range(nv - 1):
+            a, b = rows[k], rows[k + 1]
+            for u in range(nu):
+                a0, a1 = a[u], a[(u + 1) % nu]
+                b0, b1 = b[u], b[(u + 1) % nu]
+                faces.append((a0, b1, b0)); faces.append((a0, a1, b1))
+        # 两端封口
+        for row, cc in ((rows[0], pts[0]), (rows[-1], pts[-1])):
+            cidx = len(verts); verts.append(cc); cols.append(base_col); bones.append(chain[0] if row is rows[0] else chain[2])
+            for u in range(nu):
+                faces.append((cidx, row[(u + 1) % nu], row[u]))
+        out.append((np.array(verts, np.float32), np.array(cols, np.float32),
+                    np.array(faces, np.int64), np.array(bones, np.int64)))
+    return out
+
 def add_sleeve(P, C, B, H, S, D, T, RAD, nu=12, chains=((5, 6, 7), (8, 9, 10))):
     """手臂在扫描件里是单层壳，体素减面后内外两层各成一张纸片（看着就是"两块板"）。
     沿臂骨轴补一段圆柱套管把它撑出体积：截面半径取该处手臂顶点到轴距的中位数，
@@ -1057,6 +1146,7 @@ def main():
     ap.add_argument('--no-skin', action='store_true')
     ap.add_argument('--no-joint', action='store_true')
     ap.add_argument('--strip-shell', action='store_true')
+    ap.add_argument('--arm-solid', action='store_true')
     ap.add_argument('--no-sleeve', action='store_true')
     args = ap.parse_args()
 
@@ -1105,6 +1195,14 @@ def main():
             hi = mid
             best = (P, Cc, F2, UVc)
     P, Cc, F2, UVc = best
+    _BFA = None
+    if getattr(args, 'arm_solid', False):
+        _BA, _HA, _Y0A = make_bones(P)          # 剔之前先量骨架：剔完臂顶点就没了，量出来是零点
+        for _ch in ((5, 6, 7), (8, 9, 10)):
+            _Lb = float(np.linalg.norm(_BA[_ch[1]] - _BA[_ch[0]])) + float(np.linalg.norm(_BA[_ch[2]] - _BA[_ch[1]]))
+            print('   臂骨长 %.3fH  链%s' % (_Lb / _HA, _ch))
+        _BFA = (_BA, _HA, _Y0A)
+        P, Cc, F2 = strip_arm(P, Cc, F2, _BA, _HA)
     P, Cc, F2, ncap = fill_holes(P, Cc, F2)
     if getattr(args, 'strip_shell', False):        # 实验：会把袖子连同手一起削掉，默认关
         _BS, _HS, _ = make_bones(P)
@@ -1230,7 +1328,17 @@ def main():
 
     # 手臂补套管：单层壳补出体积
     sleeve_ranges = []
-    if not args.no_skin and not args.no_sleeve:
+    if getattr(args, 'arm_solid', False):
+        _BA2, _HA2, _ = _BFA if _BFA is not None else make_bones(P)
+        _bbA = tuple(np.r_[V.min(0), V.max(0)])
+        for sv_, sc_, sf_, sb_ in add_arm_solid(P, Cc, _BA2, _HA2):
+            off = len(P)
+            P = np.vstack([P, sv_]); Cc = np.vstack([Cc, sc_])
+            F2 = np.vstack([F2, sf_ + off])
+            UVc = np.vstack([UVc, cyl_uv(np.asarray(sv_, np.float32), _bbA)])
+            sleeve_ranges.append((off, off + len(sv_), sb_))
+        print('   实心臂 %d 段 %d 顶点' % (len(sleeve_ranges), sum(len(b) for _, _, b in sleeve_ranges)))
+    elif not args.no_skin and not args.no_sleeve:
         _B0, _H0, _ = make_bones(P)
         _S0, _D0, _T0 = bone_frames(P, _B0, _H0)
         _R0 = limb_radius(P, _S0, _D0, _H0)
@@ -1273,7 +1381,7 @@ def main():
         UVc = np.vstack([UVc, np.zeros((len(P) - len(UVc), 2), np.float32)])
     UVc += 0.0
     if not args.no_skin:
-        B, BH, by0 = make_bones(P)
+        B, BH, by0 = _BFA if _BFA is not None else make_bones(P)
         B, nmoved = refine_bones(P, B, BH)
         if nmoved:
             print('   枢轴吸附 %d 根（挪到肢体中轴）' % nmoved)
