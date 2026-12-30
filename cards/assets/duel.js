@@ -10,46 +10,32 @@
   const ELS = ['fire','water','mech','lightning','nature','heaven','dream'];
   const FRAME = B.FRAME_EL || {};
   const ART = '../bjsc/art/';
-  const ATTACH = { fire:1, water:1, mech:1, lightning:1, nature:1 };  // 五元素可附着；神圣与暗影不附着
+  const ATTACH = { fire:1, water:1, lightning:1, nature:1 };  // 四元素可附着；机械不附着也不反应；神圣与暗影不附着
   const EL_DOT = { fire:'#e2603f', water:'#3f8fd2', mech:'#8a8f98', lightning:'#a06ad6', nature:'#43a06a', heaven:'#d8a63c', dream:'#7b5c8e' };
   const ROLL_N = 3, QUIZ_MAX = 3;	// 每回合基础骰 3 枚；答题最多再拿 3 枚万能骰
 
   function snd(k){ try{ if(SFX) SFX.play(k); }catch(e){} }
 
   /* ---------------- 元素反应 ---------------- */
-  // 七元素任意两两组合共 21 对，每对都有独立反应
+  // 只有四条「可附着元素」之间两两反应（6 条），加神圣⇄暗影一条；机械不参与任何反应
   const REACT = [
-    { id:'汽化', a:'fire',      b:'water',     dmg:2, tag:'',            tip:'伤害 +2' },
-    { id:'熔铸', a:'fire',      b:'mech',      dmg:1, tag:'breakshield', tip:'伤害 +1，摧毁目标护盾' },
-    { id:'过载', a:'fire',      b:'lightning', dmg:2, tag:'switch',      tip:'伤害 +2，强制对方换人' },
-    { id:'燎原', a:'fire',      b:'nature',    dmg:1, tag:'burn',        tip:'伤害 +1，附上燃烧烈焰' },
-    { id:'炽判', a:'fire',      b:'heaven',    dmg:1, tag:'dmgdown',     tip:'伤害 +1，目标下回合伤害 −1' },
-    { id:'焚影', a:'fire',      b:'dream',     dmg:1, tag:'ignore',      tip:'伤害 +1，无视护盾' },
-
-    { id:'霜封', a:'water',     b:'mech',      dmg:1, tag:'freeze',      tip:'伤害 +1，目标被冻结' },
-    { id:'导电', a:'water',     b:'lightning', dmg:1, tag:'back1',       tip:'伤害 +1，对方后台各 1 点穿透' },
-    { id:'潮生', a:'water',     b:'nature',    dmg:1, tag:'heal2',       tip:'伤害 +1，我方出战回复 2 点' },
-    { id:'冰镜', a:'water',     b:'heaven',    dmg:1, tag:'shield1',     tip:'伤害 +1，我方获得 1 点护盾' },
-    { id:'幽溺', a:'water',     b:'dream',     dmg:1, tag:'charge0',     tip:'伤害 +1，清空目标充能' },
-
-    { id:'电枢', a:'mech',      b:'lightning', dmg:1, tag:'shield1',     tip:'伤害 +1，我方获得 1 点护盾' },
-    { id:'生根', a:'mech',      b:'nature',    dmg:1, tag:'heal2',       tip:'伤害 +1，我方出战回复 2 点' },
-    { id:'圣铠', a:'mech',      b:'heaven',    dmg:1, tag:'shield2',     tip:'伤害 +1，我方获得 2 点护盾' },
-    { id:'锈蚀', a:'mech',      b:'dream',     dmg:1, tag:'ignore',      tip:'伤害 +1，无视护盾' },
-
-    { id:'蔓雷', a:'lightning', b:'nature',    dmg:1, tag:'dmgdown',     tip:'伤害 +1，目标下回合伤害 −1' },
-    { id:'裁决', a:'lightning', b:'heaven',    dmg:1, tag:'charge0',     tip:'伤害 +1，清空目标充能' },
-    { id:'惊雷', a:'lightning', b:'dream',     dmg:1, tag:'ignore',      tip:'伤害 +1，无视护盾' },
-
-    { id:'庇护', a:'nature',    b:'heaven',    dmg:1, tag:'heal1shield1',tip:'伤害 +1，我方出战回复 1 点并得 1 点护盾' },
-    { id:'蚀影', a:'nature',    b:'dream',     dmg:1, tag:'ignore',      tip:'伤害 +1，无视护盾' },
-    { id:'明蚀', a:'heaven',    b:'dream',     dmg:2, tag:'ignore',      tip:'伤害 +2，无视护盾' }
+    { id:'汽化', a:'fire',      b:'water',     dmg:2, tag:'',             tip:'伤害 +2' },
+    { id:'过载', a:'fire',      b:'lightning', dmg:2, tag:'switch',       tip:'伤害 +2，强制对方换人' },
+    { id:'燎原', a:'fire',      b:'nature',    dmg:1, tag:'burn',         tip:'伤害 +1，附上燃烧烈焰' },
+    { id:'导电', a:'water',     b:'lightning', dmg:1, tag:'back1',        tip:'伤害 +1，对方后台各 1 点穿透' },
+    { id:'潮生', a:'water',     b:'nature',    dmg:1, tag:'heal2',        tip:'伤害 +1，我方出战回复 2 点' },
+    { id:'蔓雷', a:'lightning', b:'nature',    dmg:1, tag:'dmgdown',      tip:'伤害 +1，目标下回合伤害 −1' },
+    { id:'明蚀', a:'heaven',    b:'dream',     dmg:2, tag:'ignore',       tip:'伤害 +2，无视护盾' }
   ];
   const RMAP = {};
   REACT.forEach(function(r){ r.ignore = (r.tag === 'ignore'); RMAP[[r.a, r.b].sort().join('|')] = r; });
 
+  // 元素克制：单向环 火焰→自然→冰霜→雷电→机械→火焰，神圣与暗影互克
+  const COUNTER = { fire:'nature', nature:'water', water:'lightning', lightning:'mech', mech:'fire', heaven:'dream', dream:'heaven' };
+  const COUNTER_DMG = 2, COUNTERED_DMG = -1;
+
   function reactOf(el, attached){
-    if(!attached || !el) return null;
+    if(!attached || !el || el === 'mech' || attached === 'mech') return null;
     return RMAP[[el, attached].sort().join('|')] || null;
   }
 
@@ -268,28 +254,40 @@
     if(!opt.pierce && !opt.plain) dmg += damageBuff(fromSide) + (S.sides[fromSide].aura || 0);
     const attacker = active(fromSide);
     if(attacker && !opt.plain) dmg += (attacker.buff || 0);
-    let react = null;
-    if(el && !opt.pierce && !opt.plain) react = reactOf(el, ch.attached);
+    let react = null, counter = 0;
+    if(el && !opt.pierce && !opt.plain){
+      react = reactOf(el, ch.attached);          // 机械参与不了反应，reactOf 内部已挡掉
+      if(ch.el){
+        if(COUNTER[el] === ch.el) counter = COUNTER_DMG;
+        else if(COUNTER[ch.el] === el) counter = COUNTERED_DMG;
+      }
+    }
     if(react) dmg += react.dmg;
+    if(counter) dmg += counter;
     if(!react && el && ch.dmgDown && !opt.plain) dmg -= ch.dmgDown;
-    if(dmg < 0) dmg = 0;
+    if(dmg < 1) dmg = 1;
     if(!opt.pierce && !(react && react.ignore)){
       const absorbed = Math.min(ch.shield, dmg);
       if(absorbed > 0){ ch.shield -= absorbed; dmg -= absorbed; }
     }
     if(!opt.pierce) dmg = Math.max(0, dmg - guardOf(toSide));
     // 附着 / 解除
-    if(el && !opt.plain){
+    if(el && !opt.plain && ch.el !== 'mech'){
       if(react) ch.attached = null;
       else if(ATTACH[el] && !ch.attached) ch.attached = el;
     }
     ch.hp -= dmg;
     num(toSide, idx, '-' + dmg, dmg >= 4 ? 'big' : '');
+    if(counter > 0) log('元素克制 · ' + EL[el] + ' 克 ' + EL[ch.el] + '（伤害 +' + COUNTER_DMG + '）');
+    else if(counter < 0) log('被克制 · ' + EL[ch.el] + ' 克 ' + EL[el] + '（伤害 ' + COUNTERED_DMG + '）');
     if(react){
       log('元素反应 · ' + react.id + '（' + react.tip + '）');
       bump('反应 ' + react.id);
       snd('boom');
       applyReact(react, fromSide, toSide, idx);
+    } else if(counter > 0){
+      bump('克制 ' + EL[ch.el]);
+      snd('hit');
     } else {
       snd('hit');
     }
@@ -1007,11 +1005,14 @@
       '<li>每回合只投 <b>3 枚</b>元素骰（至少 1 枚与出战同色），可重投一次；骰子回合结束不保留。</li>' +
       '<li>开局在骰子栏点「答题」：每答对 1 题多拿 <b>1 枚万能骰</b>，一回合最多 3 枚。万能骰能当任何元素用，凑「3 同色」就靠它。</li>' +
       '<li>普通攻击 1 同色 + 2 任意，战技 3 同色，爆发 3 同色 + 充能满；切换出战 1 枚任意骰。</li>' +
+      '<li>元素克制：火焰克自然、自然克冰霜、冰霜克雷电、雷电克机械、机械克火焰，神圣与暗影互克；克制伤害 +2，被克伤害 −1。</li>' +
+      '<li>机械牌不参与元素反应，也不会被挂附着，任何元素打它都是平伤，只算克制与护盾。</li>' +
       '<li>打完技能或换人算战斗行动，轮到对手；打事件牌、支援牌、元素调和是快速行动，还能继续动。</li>' +
       '<li>先宣布结束的一方，下回合先手；每回合结束双方各抽 2 张。</li>' +
       '<li>对方 3 张角色牌全被击倒即获胜。</li>' +
       '</ol>' +
       '<table class="dl-react-tb"><tr><th>反应</th><th>元素组合</th><th>效果</th></tr>' + rows + '</table>' +
+      '<p class="dl-note">只有火焰、冰霜、雷电、自然之间两两反应，另加神圣 + 暗影；机械不参与。</p>' +
       '<div class="dl-over-btns"><button id="dlHelpClose">知道了</button></div></div>';
     document.getElementById('dlHelpClose').onclick = function(){ m.className = 'dl-over'; };
   }
