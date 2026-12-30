@@ -549,6 +549,7 @@ var S = {
   magnet: 0, shield: 0,
   giant: 0, rocket: 0, double: 0, revive: 0,
   buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null,
+  peach: 0, peachT: 0,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
   onPlatform: null,
   parts: [],
@@ -1055,6 +1056,7 @@ function startGame(mode){
   S.magnet = activeHero().magnet; S.shield = 0;
   S.giant = 0; S.rocket = 0; S.double = 0; S.revive = activeHero().revive ? 1 : 0;
   S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null;
+  S.peach = 0; S.peachT = 0;
   applyCarriedProps();
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = [];
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
@@ -1159,6 +1161,21 @@ function obstaclesToCoins(tier){
     if (o.type !== 'obstacle') continue;
     o.type = 'coin'; o.tier = sp ? 5 : tier; o.special = sp || null;
     o.chain = null; o.py = o.py || 0; o.lane = 1;
+  }
+}
+/* 每帧被动：分场景霸体 / 残血冲刺 / 桃花生成 */
+function passivePass(real){
+  var h = activeHero();
+  // 分场景霸体（持续刷新一个短无敌帧）
+  if (h.act === 'dash' && S.glide) S.buff = Math.max(S.buff, 0.1);              // 鲁班：滑翔霸体
+  else if (h.act === 'screen' && S.sliding > 0) S.buff = Math.max(S.buff, 0.1); // 卢米埃尔：滑铲霸体
+  else if (h.act === 'shard' && S.jump > 0.05) S.buff = Math.max(S.buff, 0.1);  // 帕拉莎：跳跃霸体
+  // 鲁班：残血（≤1 心）维持全速冲刺
+  if (h.act === 'dash' && S.hearts <= 1 && !S.inBonus && S.dash <= 0) S.dash = 2;
+  // 折枝：每 10 秒生成一枚桃花
+  if (h.act === 'giant'){
+    S.peachT += real;
+    if (S.peachT >= 10){ S.peachT = 0; addObj({ type:'coin', lane:1, zOff:0, tier:5, special:'peach', py:0 }); }
   }
 }
 /* 主动技能：按出战英雄 act 触发，带冷却 */
@@ -1343,6 +1360,10 @@ function stumble(msg){
   haptic(30);
   toast(msg || '摔了一跤', '#FF8A72');
   updateHud();
+  // 帕拉莎·碎心：损心后获 12 秒冲刺 + 1 层护盾
+  if (activeHero().act === 'shard' && S.hearts > 0){
+    S.dash = 12; S.shield = 1; toast('碎心反击 · 冲刺 + 护盾！', '#9ADBFF');
+  }
   if (S.hearts <= 0 && S.revive > 0){
     S.revive = 0; S.hearts = 2; S.hurt = 0; S.inv = 1.2;
     toast('复活！再战一轮', '#6FCB4E'); updateHud();
@@ -1660,9 +1681,11 @@ function step(dt){
   if (!groundedBefore && groundedAfter){
     S.landSq = 0.22;
     S.glide = false; S.glideT = 1.8;
+    if (activeHero().act === 'coinstorm') S.buff = Math.max(S.buff, 2);   // 妄：落地 2 秒霸体
     spawnDust(GEO.sideX, GEO.sideGround, 6);
     haptic(8);
   }
+  passivePass(real);
 
   // 粒子更新
   updateParts(d);
@@ -1720,6 +1743,11 @@ function step(dt){
           if (S.inBonus) val = Math.round(val * hc.bonusMult);    // 奖励关累积倍率
           var gain = S.double > 0 ? val * 2 : val;
           o.hit = true; S.coins += gain;
+          // 折枝：攒够 6 枚桃花得 6 秒巨大化
+          if (o.special === 'peach'){
+            S.peach = (S.peach || 0) + 1;
+            if (S.peach >= 6){ S.peach = 0; S.giant = 6; toast('桃花满枝 · 巨大化 6 秒！', '#FF9ECF'); sfxPower(); }
+          }
           if (!S.inBonus) S.energy = Math.min(100, S.energy + energyGain(val));
           if (o.chain != null && S.chainMap[o.chain]){
             var cm = S.chainMap[o.chain]; cm.got++;
@@ -1789,6 +1817,12 @@ function step(dt){
           continue;
         }
         if (S.inv > 0) continue;
+        // 李白·将进酒：撞障自动击破不碎心，变高分酒壶
+        if (activeHero().act === 'sword'){
+          o.type = 'coin'; o.tier = 5; o.special = 'goblet'; o.chain = null; o.py = o.py || 0; o.lane = 1;
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.5, 10);
+          continue;
+        }
         if (!sameLane) continue;
         var ok, stomp = false;
         var STOMP = { cat: 1, dog: 1, turtle: 1, snail: 1, book: 1, crate: 1 };
