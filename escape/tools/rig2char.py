@@ -151,7 +151,20 @@ def load(glb):
     # 归并到 17 骨
     W17 = np.zeros((len(P), 17), np.float64)
     nj = len(js['skins'][0]['joints'])
-    jointBone = np.array([(-1 if jmap.get(i) is None else jmap[i]) for i in range(nj)], np.int64)
+    # 手指、脚趾、下颌这类没进 17 骨的关节，沿父链找最近的已映射祖先，
+    # 否则它们拿到的权重会被整段丢掉，顶点塌到髋骨上拉成一米长的白布条。
+    _par = {}
+    for _i, _nd in enumerate(js['nodes']):
+        for _c in _nd.get('children', []):
+            _par[_c] = _i
+    def _up(j):
+        k = j
+        while k >= 0:
+            if jmap.get(k) is not None:
+                return jmap[k]
+            k = _par.get(k, -1)
+        return -1
+    jointBone = np.array([_up(i) for i in range(nj)], np.int64)
     rows = np.arange(len(P))
     for c in range(J.shape[1]):
         b = jointBone[J[:, c]]                     # 按关节号查骨，不是按列号
@@ -342,6 +355,15 @@ def main():
     glb2char.ARMS_BAKED = not a.no_apose
     glb2char.ANIM = None
     if a.anims:
+        # 优先用 assets/models/clips.json（统一动作库）；没有才从模型自带动画烘
+        cf = os.path.join(os.path.dirname(os.path.abspath(a.out)), 'clips.json')
+        if os.path.exists(cf):
+            allc = json.load(open(cf))
+            want = [x for x in a.anims.split(',') if x]
+            tr0 = {k: allc[k] for k in want if k in allc}
+            if tr0:
+                glb2char.ANIM = tr0
+                print('   片段(clips.json):', {k: len(v) for k, v in tr0.items()})
         names = [n.get('name', '') for n in js['nodes']]
         depth = {}
         def _walk(i, d):
@@ -351,7 +373,7 @@ def main():
         for r in js['scenes'][0]['nodes']:
             _walk(r, 0)
         _js2, _bin2 = read_glb(a.glb)
-        tracks = clipbake.bake(js, _bin2, _js2['skins'][0]['joints'],
+        tracks = {} if glb2char.ANIM else clipbake.bake(js, _bin2, _js2['skins'][0]['joints'],
                                depth, bone_of, PARENT_OF, PIVOT, names,
                                [x for x in a.anims.split(',') if x])
         glb2char.ANIM = {k: v for k, v in tracks.items()} if tracks else None

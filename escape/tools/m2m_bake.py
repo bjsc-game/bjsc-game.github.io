@@ -97,6 +97,10 @@ def main():
                 else:
                     ry = np.arctan2(L[0, 2], L[2, 2])
                     rz = np.arctan2(L[1, 0], L[1, 1])
+                # 源骨架的脊椎链沿 -Z 长（Unreal 命名的那套），局部坐标里的 X 轴和
+                # 引擎的 Y-up 骨链镜像，所以腰/胸的俯仰要取反；髋是根骨吃世界增量，不动。
+                if b in (1, 2):
+                    rx = -rx
                 row.append([rx, ry, rz])
             res.append(row)
         # 欧拉分解会随机挑 ±π 那一侧的等价解，逐帧线性插值就会甩腿。

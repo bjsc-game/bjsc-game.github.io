@@ -2014,6 +2014,9 @@ var ENG3D = (function(){
     /* 模型自带走路/跑步片段：直接播关键帧，比程序步态准，抬脚落脚是原动画的 */
     if(bones && bones.anim && bones.anim[mode]){
       A = clipSample(bones.anim[mode], t, 1.0);
+      /* 片段里的手臂角度是相对源模型的 A-pose 记的，采样会盖掉上面的内收，
+         这里补一次，否则人物一直张着手臂。 */
+      if(!noIn){ A[BONE.SHL][1] -= 0.55; A[BONE.SHR][1] += 0.55; }
     }
     return { ang: A, dy: dy, gx: gx, gy: gy };
   }
