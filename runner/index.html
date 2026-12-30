@@ -665,9 +665,9 @@ $('startBtn').addEventListener('click', function(){ startGame('land'); });
 
 /* ===================== 英雄名册（源自《边境守城》，UR/SSR/SR/R 各取若干） ===================== */
 var HEROES = [
-  {id:'detective',  name:'侦探',     rarity:'R',   art:'art/hero/detective.webp',  skill:'洞察全局', desc:'基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0},
-  {id:'archer',     name:'神射手',   rarity:'R',   art:'art/hero/archer.webp',     skill:'一箭穿云', desc:'基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0},
-  {id:'missionary', name:'牧师',     rarity:'R',   art:'art/hero/missionary.webp', skill:'圣光愈疗', desc:'基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0},
+  {id:'detective',  name:'侦探',     rarity:'R',   art:'art/hero/detective.webp',  skill:'洞察全局', desc:'初始英雄，基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0},
+  {id:'alchemist',  name:'炼金师',   rarity:'R',   art:'art/hero/alchemist.webp',  skill:'淘金热浪', desc:'得分 ×1.00，每枚金币额外 +1', cost:22000, mult:1.00, coin:1, magnet:0},
+  {id:'missionary', name:'牧师',     rarity:'R',   art:'art/hero/missionary.webp', skill:'起死回生', desc:'开局自带 1 次免费复活', cost:22000, mult:1.00, coin:0, magnet:0, revive:1},
   {id:'king',       name:'国王',     rarity:'SR',   art:'art/hero/king.webp',       skill:'挥金如土', desc:'得分 ×1.08，每枚金币 +1', cost:300,  mult:1.08, coin:1, magnet:0},
   {id:'unicorn',    name:'独角兽',   rarity:'SR',   art:'art/hero/unicorn.webp',    skill:'虹彩祝福', desc:'得分 ×1.08，每枚金币 +1', cost:300,  mult:1.08, coin:1, magnet:0},
   {id:'mecha',      name:'合金机甲', rarity:'SR',   art:'art/hero/mecha.webp',     skill:'全弹发射', desc:'得分 ×1.08，每枚金币 +1', cost:300,  mult:1.08, coin:1, magnet:0},
@@ -681,10 +681,12 @@ var HEROES = [
   {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒；机关滑翔翼，空中按住跳跃键可缓降', cost:1000, mult:1.25, coin:3, magnet:6, glide:true}
 ];
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
-var HERO_STATE = { wallet: 0, unlocked: ['detective', 'archer', 'missionary'], active: 'detective' };
+var HERO_STATE = { wallet: 0, unlocked: ['detective'], active: 'detective' };
 try{ var _hs = JSON.parse(localStorage.getItem('xuepao_hero_v1') || 'null'); if (_hs && _hs.unlocked && _hs.unlocked.length) HERO_STATE = _hs; }catch(e){}
-// R 档默认免费开放
-['detective', 'archer', 'missionary'].forEach(function(id){ if (HERO_STATE.unlocked.indexOf(id) < 0) HERO_STATE.unlocked.push(id); });
+// 初始英雄侦探默认免费出战；其余英雄均需钱包金币解锁
+['detective'].forEach(function(id){ if (HERO_STATE.unlocked.indexOf(id) < 0) HERO_STATE.unlocked.push(id); });
+// 兼容旧存档：若出战位指向已下架的英雄，回退到侦探
+if (!heroById(HERO_STATE.active) || HERO_STATE.active === 'archer'){ HERO_STATE.active = 'detective'; }
 function saveHero(){ try{ localStorage.setItem('xuepao_hero_v1', JSON.stringify(HERO_STATE)); }catch(e){} }
 function heroById(id){ for (var i = 0; i < HEROES.length; i++) if (HEROES[i].id === id) return HEROES[i]; return HEROES[0]; }
 function activeHero(){ return heroById(HERO_STATE.active); }
@@ -772,7 +774,7 @@ function startGame(mode){
   S.asked = 0; S.correct = 0;
   S.dash = 0; S.hurt = 0; S.inv = 0;
   S.magnet = activeHero().magnet; S.shield = 0;
-  S.giant = 0; S.rocket = 0; S.double = 0; S.revive = 0;
+  S.giant = 0; S.rocket = 0; S.double = 0; S.revive = activeHero().revive ? 1 : 0;
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = [];
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
