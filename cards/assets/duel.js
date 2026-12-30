@@ -23,8 +23,6 @@
     { id:'过载', a:'fire',      b:'lightning', dmg:2, tag:'switch',       tip:'伤害 +2，强制对方换人' },
     { id:'燎原', a:'fire',      b:'nature',    dmg:1, tag:'burn',         tip:'伤害 +1，附上燃烧烈焰' },
     { id:'导电', a:'water',     b:'lightning', dmg:1, tag:'back1',        tip:'伤害 +1，对方后台各 1 点穿透' },
-    { id:'潮生', a:'water',     b:'nature',    dmg:1, tag:'heal2',        tip:'伤害 +1，我方出战回复 2 点' },
-    { id:'蔓雷', a:'lightning', b:'nature',    dmg:1, tag:'dmgdown',      tip:'伤害 +1，目标下回合受到的伤害 −1' },
     { id:'明蚀', a:'heaven',    b:'dream',     dmg:2, tag:'ignore',       tip:'伤害 +2，无视护盾' }
   ];
   const RMAP = {};
@@ -1012,7 +1010,7 @@
       '<li>对方 3 张角色牌全被击倒即获胜。</li>' +
       '</ol>' +
       '<table class="dl-react-tb"><tr><th>反应</th><th>元素组合</th><th>效果</th></tr>' + rows + '</table>' +
-      '<p class="dl-note">只有火焰、冰霜、雷电、自然之间两两反应，另加神圣 + 暗影；机械不参与。</p>' +
+      '<p class="dl-note">雷电 + 自然、冰霜 + 自然 不反应；机械不参与任何反应。</p>' +
       '<div class="dl-over-btns"><button id="dlHelpClose">知道了</button></div></div>';
     document.getElementById('dlHelpClose').onclick = function(){ m.className = 'dl-over'; };
   }
