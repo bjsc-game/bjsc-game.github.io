@@ -393,29 +393,96 @@ function giveCard(h){
   return { h:h, dup:true, dust:d };
 }
 
+/* 开包演出：一袋密封的塑料卡包 → 点一下撕开顶封 → 袋子从撕口裂成两半 → 卡片从里面飘出来站到各自位置。
+   动作用 Web Animations（卡片从袋心飞向各自的格子，位移按实际布局算，手机 3 列换行也不会飞歪）。
+   任何时刻再点一下就跳到结局，不让人等。 */
+let revealAnim = [];
 function showReveal(results, kind){
   revealTimer.forEach(clearTimeout); revealTimer = [];
+  revealAnim.forEach(function(a){ try{ a.cancel(); }catch(e){} }); revealAnim = [];
   const box = $("rvInner");
+  const top = results.reduce(function(m, r){ return Math.max(m, r.h.star || 3); }, 3);
+  box.className = "rv-inner pk-" + (kind === "epic" ? "epic" : "base") + (top >= 5 ? " legendary" : "");
   box.innerHTML =
-    '<div class="rv-head">' + (kind === "epic" ? "精英卡包" : "基础卡包") + '</div>' +
-    '<div class="rv-cards">' + results.map(function(r, i){
-      return '<div class="rv-slot" data-i="' + i + '">' +
-          '<div class="rv-flip">' +
-            '<div class="rv-back"><b>百</b><i>百卡乱斗</i></div>' +
-            '<div class="rv-front">' + face(r.h, { cw:108, stars:true }) + '</div>' +
-          '</div>' +
+    '<div class="pk-stage" id="pkStage">' +
+      '<div class="pk-wrap" id="pkWrap">' +
+        '<div class="pk-half l"></div><div class="pk-half r"></div>' +
+        '<div class="pk-seal"></div>' +
+        '<div class="pk-bottom"></div>' +
+        '<div class="pk-rip"></div>' +
+        '<div class="pk-bloom"></div>' +
+        '<div class="pk-shine"></div>' +
+        '<div class="pk-face"><b>百</b><i>百卡乱斗</i><em>' + (kind === "epic" ? "精英卡包" : "基础卡包") + '</em><span>5 张</span></div>' +
+      '</div>' +
+      '<div class="pk-hint" id="pkHint">点一下 · 撕开包装</div>' +
+    '</div>' +
+    '<div class="rv-cards" id="rvCards">' + results.map(function(r, i){
+      const st = r.h.star || 3;
+      return '<div class="rv-slot st-' + st + '" data-i="' + i + '">' +
+          '<div class="rv-card">' + face(r.h, { cw:118, stars:true }) + '</div>' +
+          '<span class="pk-spark"></span>' + (st >= 5 ? '<span class="pk-burst"></span>' : '') +
           (r.dup ? '<span class="rv-tag dup">重复 +' + r.dust + ' 星尘</span>' : '<span class="rv-tag new">NEW</span>') +
         '</div>';
     }).join("") + '</div>' +
-    '<div class="rv-foot">' +
+    '<div class="rv-foot wait" id="rvFoot">' +
       '<button class="sh-btn" id="rvAgain">再开一包</button>' +
       '<button class="sh-btn ghost" id="rvClose">收下</button>' +
     '</div>';
   $("shReveal").classList.remove("hide");
-  const slots = box.querySelectorAll(".rv-slot");
-  Array.prototype.forEach.call(slots, function(el, i){
-    revealTimer.push(setTimeout(function(){ el.classList.add("on"); }, 220 + i * 240));
+
+  const stage = $("pkStage"), cards = $("rvCards"), foot = $("rvFoot"), hint = $("pkHint");
+  const slots = [].slice.call(cards.querySelectorAll(".rv-slot"));
+  const els = slots.map(function(sl){ return sl.querySelector(".rv-card"); });
+  /* 量一次几何：卡片最终位置相对袋心（=卡片行中心）的位移 */
+  const cr = cards.getBoundingClientRect();
+  const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
+  const geo = els.map(function(el){
+    const r = el.getBoundingClientRect();
+    return { dx: cx - (r.left + r.width / 2), dy: cy - (r.top + r.height / 2) };
   });
+  els.forEach(function(el){ el.style.opacity = "0"; });
+
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let started = false, landed = 0;
+  function land(i){
+    slots[i].classList.add("on");
+    try{ B.SFX.play(i === 0 ? "pop" : "draw"); }catch(e){}
+    if(++landed === slots.length){ setTimeout(function(){ stage.classList.add("done"); foot.classList.remove("wait"); }, 170); }
+  }
+  function settle(){
+    revealAnim.forEach(function(a){ try{ a.cancel(); }catch(e){} }); revealAnim = [];
+    els.forEach(function(el){ el.style.opacity = "1"; el.style.transform = "none"; el.style.filter = "none"; });
+    slots.forEach(function(sl){ sl.classList.add("on"); });
+    stage.classList.add("go", "done");
+    foot.classList.remove("wait");
+    started = true;
+  }
+  function start(){
+    if(started){ settle(); return; }
+    started = true;
+    stage.classList.add("go");
+    hint.classList.add("off");
+    try{ B.SFX.play("tear"); }catch(e){}
+    if(calm){ setTimeout(settle, 60); return; }
+    els.forEach(function(el, i){
+      el.style.opacity = "1";
+      const g = geo[i];
+      const rot = (i % 2 ? 1 : -1) * (5 + i * 2);
+      const a = el.animate([
+        { transform:"translate(" + (g.dx * .18) + "px," + (g.dy * .18) + "px) scale(.24) rotate(" + rot + "deg)", opacity:0, filter:"blur(4px) brightness(1.8)" },
+        { transform:"translate(" + (g.dx * .44) + "px," + (g.dy * .44) + "px) scale(.5) rotate(" + (rot * .62) + "deg)", opacity:1, offset:.34 },
+        { transform:"translate(" + (g.dx * .8) + "px," + (g.dy * .8 - 34) + "px) scale(.86) rotate(" + (rot * .24) + "deg)", offset:.66 },
+        { transform:"translate(" + (g.dx * -.03) + "px," + (g.dy * -.03 - 7) + "px) scale(1.05) rotate(0deg)", opacity:1, offset:.86 },
+        { transform:"translate(0,0) scale(1) rotate(0deg)", opacity:1, filter:"none" }
+      ], { duration:780, delay:300 + i * 95, easing:"cubic-bezier(.2,.86,.24,1)", fill:"backwards" });
+      revealAnim.push(a);
+      revealTimer.push(setTimeout(function(){ land(i); }, 300 + i * 95 + 770));
+    });
+    if(top >= 5) revealTimer.push(setTimeout(function(){ try{ B.SFX.play("sparkle"); }catch(e){} }, 300 + 4 * 95 + 340));
+  }
+  stage.onclick = start;
+  $("shReveal").onclick = function(e){ if(e.target === $("shReveal")) start(); };
+
   $("rvAgain").onclick = function(){
     closeReveal();
     const left = (S.packs.normal|0) + (S.packs.epic|0);
