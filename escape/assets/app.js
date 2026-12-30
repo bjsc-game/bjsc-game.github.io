@@ -592,7 +592,7 @@ function boot(){
 
 function resize(){
   vw = window.innerWidth; vh = window.innerHeight;
-  dpr = Math.min(2, window.devicePixelRatio || 1);
+  dpr = Math.min(1.5, window.devicePixelRatio || 1);   /* 上限压到 1.5：暗场遮罩是逐像素的重活，2 倍画布在手机上白烧一半像素 */
   el.canvas.width = Math.floor(vw * dpr);
   el.canvas.height = Math.floor(vh * dpr);
   mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
