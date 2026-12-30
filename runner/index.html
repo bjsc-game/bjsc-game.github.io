@@ -254,6 +254,10 @@ body{
     <div class="pill"><span class="hearts" id="hudHeart">❤❤❤</span></div>
     <div class="pill" id="hudShield" style="display:none">🛡<small>护盾</small></div>
     <div class="pill" id="hudMagnet" style="display:none">🧲<small id="hudMagnetT">6</small></div>
+    <div class="pill" id="hudGiant" style="display:none">👊<small id="hudGiantT"></small></div>
+    <div class="pill" id="hudRocket" style="display:none">🚀<small id="hudRocketT"></small></div>
+    <div class="pill" id="hudDouble" style="display:none">x2<small id="hudDoubleT"></small></div>
+    <div class="pill" id="hudRevive" style="display:none">💚<small>复活</small></div>
     <div class="spacer"></div>
     <button id="muteBtn" aria-label="声音开关">🔊</button>
     <button id="pauseBtn" aria-label="暂停">❚❚</button>
@@ -307,6 +311,7 @@ body{
     <div class="hgroup">
       <div class="htitle">🎁 道具奖励</div>
       <div class="hitem"><span class="ic">🪙</span><div><b>金币 · 星星 · 磁铁 · 爱心</b><p>金币攒分、星星加分；磁铁吸附附近金币；爱心 +1 生命</p></div></div>
+      <div class="hitem"><span class="ic">👊</span><div><b>巨人 · 火箭 · 双倍金币 · 复活</b><p>巨人撞碎障碍；火箭腾空飞行无敌；双倍金币期金币 ×2；复活心用完时自动救场再战</p></div></div>
     </div>
     <div class="hgroup">
       <div class="htitle">⭕ 金色圆环答题</div>
@@ -434,6 +439,7 @@ var S = {
   asked: 0, correct: 0,
   dash: 0, hurt: 0, inv: 0,
   magnet: 0, shield: 0,
+  giant: 0, rocket: 0, double: 0, revive: 0,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
   onPlatform: null,
   parts: [],
@@ -735,6 +741,7 @@ function startGame(mode){
   S.asked = 0; S.correct = 0;
   S.dash = 0; S.hurt = 0; S.inv = 0;
   S.magnet = activeHero().magnet; S.shield = 0;
+  S.giant = 0; S.rocket = 0; S.double = 0; S.revive = 0;
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = [];
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
@@ -941,6 +948,11 @@ function stumble(msg){
   S.inv = 1.2; S.shake = 0.35;
   toast(msg || '摔了一跤', '#FF8A72');
   updateHud();
+  if (S.hearts <= 0 && S.revive > 0){
+    S.revive = 0; S.hearts = 2; S.hurt = 0; S.inv = 1.2;
+    toast('复活！再战一轮', '#6FCB4E'); updateHud();
+    return;
+  }
   if (S.hearts <= 0){ setTimeout(endGame, 620); }
 }
 
@@ -951,6 +963,11 @@ function pitFall(){
   toast('掉进施工坑 · 直接出局！', '#FF8A72');
   sfxHit();
   updateHud();
+  if (S.revive > 0){
+    S.revive = 0; S.hearts = 2; S.inv = 1.2; S.hurt = 0;
+    toast('复活！跳出坑来', '#6FCB4E'); updateHud();
+    return;
+  }
   if (S.hearts <= 0){ setTimeout(endGame, 620); }
 }
 
@@ -973,6 +990,13 @@ function updateHud(){
   $('hudShield').style.display = S.shield > 0 ? 'flex' : 'none';
   $('hudMagnet').style.display = S.magnet > 0 ? 'flex' : 'none';
   if (S.magnet > 0) $('hudMagnetT').textContent = Math.ceil(S.magnet);
+  $('hudGiant').style.display = S.giant > 0 ? 'flex' : 'none';
+  if (S.giant > 0) $('hudGiantT').textContent = Math.ceil(S.giant);
+  $('hudRocket').style.display = S.rocket > 0 ? 'flex' : 'none';
+  if (S.rocket > 0) $('hudRocketT').textContent = Math.ceil(S.rocket);
+  $('hudDouble').style.display = S.double > 0 ? 'flex' : 'none';
+  if (S.double > 0) $('hudDoubleT').textContent = Math.ceil(S.double);
+  $('hudRevive').style.display = S.revive > 0 ? 'flex' : 'none';
 }
 
 /* ===================== 生成物 ===================== */
@@ -991,7 +1015,7 @@ function spawnRow(){
       } else if (r < 0.72){
         for (var c2 = 0; c2 < 5; c2++) addObj({ type: 'coin', lane: 1, zOff: c2 * 0.05 });
       } else {
-        addObj({ type: 'power', lane: 1, pkind: ['magnet', 'shield', 'heart', 'star'][ri(4)] });
+        addObj({ type: 'power', lane: 1, pkind: ['magnet','shield','heart','star','magnet','shield','heart','star','giant','rocket','double','revive'][ri(12)] });
       }
       return;
     }
@@ -1009,7 +1033,7 @@ function spawnRow(){
     } else if (r < 0.86){
       for (var c3 = 0; c3 < 5; c3++) addObj({ type: 'coin', lane: 1, zOff: c3 * 0.05 });
     } else {
-      addObj({ type: 'power', lane: 1, pkind: ['magnet', 'shield', 'heart', 'star'][ri(4)] });
+      addObj({ type: 'power', lane: 1, pkind: ['magnet','shield','heart','star','magnet','shield','heart','star','giant','rocket','double','revive'][ri(12)] });
     }
     return;
   }
@@ -1082,6 +1106,9 @@ function step(dt){
   // 冲刺 / 受伤计时
   if (S.dash > 0) S.dash = Math.max(0, S.dash - real);
   if (S.magnet > 0) S.magnet = Math.max(0, S.magnet - real);
+  if (S.giant > 0) S.giant = Math.max(0, S.giant - real);
+  if (S.rocket > 0) S.rocket = Math.max(0, S.rocket - real);
+  if (S.double > 0) S.double = Math.max(0, S.double - real);
   if (S.hurt > 0) S.hurt = Math.max(0, S.hurt - real);
   if (S.flash > 0) S.flash = Math.max(0, S.flash - real);
   if (S.speedLines > 0 && S.dash <= 0) S.speedLines = 0;
@@ -1103,6 +1130,12 @@ function step(dt){
   if (S.sliding > 0) S.sliding = Math.max(0, S.sliding - real);
   if (S.slideGrace > 0) S.slideGrace = Math.max(0, S.slideGrace - real);
   if (S.bounce > 0) S.bounce = Math.max(0, S.bounce - real);
+
+  // 火箭飞行：悬停在高空，期间无敌
+  if (S.rocket > 0){
+    S.jump = Math.max(S.jump, 0.60);
+    S.jumpV = 0;
+  }
 
   // 半空平台：可站立的浮动平台
   var plat = null;
@@ -1191,7 +1224,7 @@ function step(dt){
       var sameLane = S.mode === 'land' ? true : Math.abs(o.lane - S.laneFx) < 0.50;
       if (o.type === 'coin'){
         if (sameLane){
-          o.hit = true; S.coins++; sfxCoin();
+          o.hit = true; S.coins += (S.double > 0 ? 2 : 1); sfxCoin();
           spawnSparkle(sideX(o.z) + o.px, GEO.sideGround - GEO.playerH * 1.02 + o.py, 5);
           updateHud();
           S.objs.splice(i, 1);
@@ -1204,6 +1237,10 @@ function step(dt){
           else if (o.pkind === 'shield'){ S.shield = 1; toast('护盾就绪！', '#7CC7FF'); sfxShield(); }
           else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A'); updateHud(); sfxHeart(); }
           else if (o.pkind === 'star'){ S.coins += 5; toast('+5 分', '#FFD24A'); updateHud(); sfxCoin(); }
+          else if (o.pkind === 'giant'){ S.giant = 8; toast('巨人化 · 撞碎障碍！', '#FFB14A'); sfxPower(); }
+          else if (o.pkind === 'rocket'){ S.rocket = 5; toast('火箭升空 · 无敌飞行！', '#7CC7FF'); sfxDash(); }
+          else if (o.pkind === 'double'){ S.double = 10; toast('双倍金币 · 10 秒！', '#FFD24A'); sfxPower(); }
+          else if (o.pkind === 'revive'){ S.revive = 1; toast('复活机会已储备！', '#6FCB4E'); sfxHeart(); }
           spawnSparkle(pxp, pyp, 8);
           S.objs.splice(i, 1);
         }
@@ -1233,6 +1270,7 @@ function step(dt){
           return;
         }
       } else if (o.type === 'obstacle'){
+        if (S.rocket > 0) continue;
         if (S.inv > 0) continue;
         if (!sameLane) continue;
         var ok, stomp = false;
@@ -1244,9 +1282,9 @@ function step(dt){
           else if (stompable && S.jumpV < 0 && S.jump > 0.10) stomp = true;
           else ok = false;
         } else {
-          ok = ((S.sliding > 0 || S.slideGrace > 0) && S.jump < 0.2) || (S.dash > 0);
+          ok = ((S.sliding > 0 || S.slideGrace > 0) && S.jump < 0.2) || (S.dash > 0) || (S.giant > 0);
         }
-        if (S.dash > 0 && !ok) ok = true;      // 冲刺撞碎
+        if ((S.dash > 0 || S.giant > 0) && !ok) ok = true;      // 冲刺 / 巨人撞碎
         if (stomp){
           o.hit = true;
           S.jumpV = 2.9; S.jumps = 2; S.bounce = 0.2; sfxBounce();
@@ -1267,8 +1305,10 @@ function step(dt){
           o.hit = true;
           stumble(o.kind === 'low' ? '撞上障碍 · 摔一跤' : '撞上横杆 · 摔一跤'); sfxHit();
           if (S.hearts <= 0) return;
-        } else if (S.dash > 0){
-          o.hit = true;                       // 冲刺撞碎障碍
+        } else if (S.dash > 0 || S.giant > 0){
+          o.hit = true;                       // 冲刺 / 巨人撞碎障碍
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.5, 12);
+          S.objs.splice(i, 1);
         }
       }
     }
@@ -2241,6 +2281,64 @@ function drawPower(kind, x, y, r, spin){
     ctx.strokeStyle = '#C73A58'; ctx.lineWidth = r * 0.12; ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.5)';
     ctx.beginPath(); ctx.ellipse(-r * 0.25, -r * 0.2, r * 0.16, r * 0.1, -0.4, 0, 6.2832); ctx.fill();
+  } else if (kind === 'giant'){
+    var gg = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.7);
+    gg.addColorStop(0, 'rgba(255,177,74,.45)'); gg.addColorStop(1, 'rgba(255,177,74,0)');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 6.2832); ctx.fill();
+    // 巨人拳头
+    ctx.fillStyle = '#F28C38';
+    roundRect(-r * 0.5, -r * 0.55, r, r * 1.05, r * 0.22); ctx.fill();
+    ctx.strokeStyle = '#C96A1E'; ctx.lineWidth = r * 0.1; ctx.stroke();
+    ctx.fillStyle = '#F7A95E';
+    for (var kf = 0; kf < 4; kf++){
+      ctx.beginPath(); ctx.arc(-r * 0.32 + kf * r * 0.21, -r * 0.55, r * 0.09, 0, 6.2832); ctx.fill();
+    }
+  } else if (kind === 'rocket'){
+    var rg = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.7);
+    rg.addColorStop(0, 'rgba(124,199,255,.45)'); rg.addColorStop(1, 'rgba(124,199,255,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 6.2832); ctx.fill();
+    ctx.rotate(Math.sin(spin) * 0.1);
+    // 火焰
+    ctx.fillStyle = '#FFB14A';
+    ctx.beginPath(); ctx.moveTo(-r * 0.16, r * 0.55); ctx.lineTo(0, r * 1.0); ctx.lineTo(r * 0.16, r * 0.55); ctx.closePath(); ctx.fill();
+    // 箭身
+    ctx.fillStyle = '#F4F7FA';
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.9);
+    ctx.quadraticCurveTo(r * 0.42, -r * 0.3, r * 0.3, r * 0.45);
+    ctx.lineTo(-r * 0.3, r * 0.45);
+    ctx.quadraticCurveTo(-r * 0.42, -r * 0.3, 0, -r * 0.9);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#9FB6C8'; ctx.lineWidth = r * 0.08; ctx.stroke();
+    // 红色头锥
+    ctx.fillStyle = '#EF5B4C';
+    ctx.beginPath(); ctx.moveTo(0, -r * 0.9); ctx.quadraticCurveTo(r * 0.3, -r * 0.5, r * 0.26, -r * 0.15); ctx.lineTo(-r * 0.26, -r * 0.15); ctx.quadraticCurveTo(-r * 0.3, -r * 0.5, 0, -r * 0.9); ctx.closePath(); ctx.fill();
+    // 尾翼
+    ctx.fillStyle = '#EF5B4C';
+    ctx.beginPath(); ctx.moveTo(-r * 0.3, r * 0.2); ctx.lineTo(-r * 0.55, r * 0.55); ctx.lineTo(-r * 0.3, r * 0.45); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(r * 0.3, r * 0.2); ctx.lineTo(r * 0.55, r * 0.55); ctx.lineTo(r * 0.3, r * 0.45); ctx.closePath(); ctx.fill();
+  } else if (kind === 'double'){
+    var dg = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.7);
+    dg.addColorStop(0, 'rgba(255,210,74,.5)'); dg.addColorStop(1, 'rgba(255,210,74,0)');
+    ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#FFD24A'; ctx.beginPath(); ctx.arc(0, 0, r * 0.78, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#D9A521'; ctx.lineWidth = r * 0.1; ctx.stroke();
+    ctx.fillStyle = '#6B4300'; ctx.font = '900 ' + Math.round(r * 0.7) + 'px system-ui';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('x2', 0, r * 0.04);
+  } else if (kind === 'revive'){
+    var vg = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.7);
+    vg.addColorStop(0, 'rgba(111,203,78,.45)'); vg.addColorStop(1, 'rgba(111,203,78,0)');
+    ctx.fillStyle = vg; ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#58C24A';
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.7);
+    ctx.bezierCurveTo(-r * 1.1, -r * 0.1, -r * 0.55, -r * 0.85, 0, -r * 0.3);
+    ctx.bezierCurveTo(r * 0.55, -r * 0.85, r * 1.1, -r * 0.1, 0, r * 0.7);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#3E9432'; ctx.lineWidth = r * 0.12; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.beginPath(); ctx.ellipse(-r * 0.25, -r * 0.2, r * 0.16, r * 0.1, -0.4, 0, 6.2832); ctx.fill();
   } else {
     star(0, 0, r, spin);
   }
@@ -2293,6 +2391,19 @@ function drawPlayerSide(){
   var ph = GEO.playerH, gy = GEO.sideGround;
   var lift = S.jump * ph * 1.85;
   var y = gy - lift;
+  var gscale = S.giant > 0 ? 1.45 : 1;
+
+  // 火箭飞行：脚下喷射焰
+  if (S.rocket > 0){
+    ctx.save();
+    ctx.translate(GEO.sideX, y);
+    var fl = ph * (0.22 + Math.sin(performance.now() / 70) * 0.06);
+    ctx.fillStyle = 'rgba(255,177,74,.9)';
+    ctx.beginPath(); ctx.moveTo(-ph * 0.12, ph * 0.05); ctx.lineTo(0, ph * 0.05 + fl); ctx.lineTo(ph * 0.12, ph * 0.05); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath(); ctx.moveTo(-ph * 0.06, ph * 0.05); ctx.lineTo(0, ph * 0.05 + fl * 0.55); ctx.lineTo(ph * 0.06, ph * 0.05); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
 
   // 影子
   var sk = 1 - Math.min(0.5, S.jump * 0.85);
@@ -2327,8 +2438,8 @@ function drawPlayerSide(){
     ctx.save();
     ctx.translate(GEO.sideX, y - runBob);
     var sq0 = S.landSq;
-    var sx0 = 1 - sq0 * 0.28, sy0 = 1 + sq0 * 0.34;
-    if (S.jumpV > 2.4){ sy0 = 1.06; sx0 = 0.96; }
+    var sx0 = (1 - sq0 * 0.28) * gscale, sy0 = (1 + sq0 * 0.34) * gscale;
+    if (S.jumpV > 2.4){ sy0 = 1.06 * gscale; sx0 = 0.96 * gscale; }
     ctx.scale(sx0, sy0);
     ctx.rotate(S.dash > 0 ? -0.18 : (airborne ? -0.08 : -0.05));
     if (S.hurt > 0) ctx.rotate(0.09);
@@ -2351,8 +2462,8 @@ function drawPlayerSide(){
   ctx.translate(GEO.sideX, y - runBob);
   // 挤压拉伸：落地压扁、起跳拉长
   var sq = S.landSq;
-  var sx = 1 - sq * 0.28, sy = 1 + sq * 0.34;
-  if (S.jumpV > 2.4){ sy = 1.06; sx = 0.96; }
+  var sx = (1 - sq * 0.28) * gscale, sy = (1 + sq * 0.34) * gscale;
+  if (S.jumpV > 2.4){ sy = 1.06 * gscale; sx = 0.96 * gscale; }
   ctx.scale(sx, sy);
   ctx.rotate(S.dash > 0 ? -0.18 : (airborne ? -0.08 : -0.05));
   if (S.hurt > 0) ctx.rotate(0.09);
