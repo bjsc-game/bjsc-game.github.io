@@ -1164,6 +1164,7 @@ body.land #page_bag .matgrid{grid-template-columns:repeat(5,1fr);gap:10px}
 .skingrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
 .skcard{background:#FFFDF6;border:1.6px solid #E4D6B8;border-radius:14px;padding:8px;text-align:center}
 .skcard img{width:100%;aspect-ratio:3/4;height:auto;object-fit:cover;object-position:center top;border-radius:10px;background:#F7EEDC}
+.skcard img.skin-pad{object-fit:contain;box-sizing:border-box;padding:10px}
 .cone-art{width:64px;height:88px;object-fit:cover;border-radius:10px;background:#F7EEDC}
 .modal h2 .cone-art{width:52px;height:70px;vertical-align:middle;margin-right:8px}
 .skcard b{display:block;font-size:12.5px;margin-top:6px;color:#4A3A22;line-height:1.3}
