@@ -228,6 +228,41 @@ def flipY(P, N, B, deg):
     return P, N, B
 
 
+def softskin(P, F, SKin, rounds=3, keep=4):
+    """保留模型自带的骨归属（硬边只在关节处），沿拓扑把权重抹开几轮。
+    直接按骨距重算会把膝盖/肘部煮成面条；平滑原始权重才是 Blender 自动权重那种过渡。"""
+    import numpy as _np
+    n = len(P)
+    full = _np.zeros((n, 17), _np.float32)
+    for k in range(4):
+        bi = SKin[:, k].astype(_np.int64)
+        bw = SKin[:, k + 4].astype(_np.float32) / 255.0
+        ok = bi < 17
+        full[_np.arange(n)[ok], bi[ok]] += bw[ok]
+    sm = full.sum(1, keepdims=True)
+    full[_np.arange(n)[sm[:, 0] < 1e-6], 0] = 1.0
+    full /= full.sum(1, keepdims=True) + 1e-9
+    nb_list = [[] for _ in range(n)]
+    for a, b, c in F:
+        nb_list[a].append(b); nb_list[a].append(c)
+        nb_list[b].append(a); nb_list[b].append(c)
+        nb_list[c].append(a); nb_list[c].append(b)
+    for _ in range(rounds):
+        acc = full.copy(); cnt = _np.ones(n, _np.float32)
+        for v in range(n):
+            li = nb_list[v]
+            if li:
+                acc[v] += full[li].sum(0); cnt[v] += len(li)
+        full = acc / cnt[:, None]
+        full /= full.sum(1, keepdims=True) + 1e-9
+    idx = _np.argsort(-full, axis=1)[:, :keep]
+    W4 = _np.take_along_axis(full, idx, axis=1)
+    W4 /= W4.sum(1, keepdims=True) + 1e-9
+    SKout = _np.zeros((n, 8), _np.uint8)
+    SKout[:, :keep] = idx
+    SKout[:, 4:4 + keep] = _np.clip(W4 * 255, 0, 255).astype(_np.uint8)
+    return SKout
+
 def apose(P, N, SK, B, deg=68.0):
     """T-pose 的胳膊 bake 成自然下垂，肩部按权重渐变，不会在腋下折断。"""
     th = np.deg2rad(deg)
@@ -319,6 +354,9 @@ def main():
     ap.add_argument('--mode', default='student')
     ap.add_argument('--tris', type=int, default=30000)
     ap.add_argument('--arm-drop', type=float, default=68.0)
+    ap.add_argument('--softskin', action='store_true', default=True,
+                    help='按骨距重算蒙皮权重并拓扑平滑（修掉模型自带的肩部硬边，手臂才能压下来不撕）')
+    ap.add_argument('--no-softskin', dest='softskin', action='store_false')
     ap.add_argument('--no-apose', action='store_true')
     ap.add_argument('--flip', type=float, default=0.0)
     ap.add_argument('--anims', default='')   # 逗号分隔的片段名，如 walk,run
@@ -346,6 +384,9 @@ def main():
                 break
             cell *= 1.22
         P, N, C, UV, SK, F = best
+    if getattr(a, 'softskin', False):
+        SK = softskin(P, F.astype(np.int64), SK)
+        print('   软权重: 已按骨距重算并平滑')
     fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
     fn /= (np.linalg.norm(fn, axis=1, keepdims=True) + 1e-9)
     Nn = np.zeros_like(P)
@@ -383,7 +424,25 @@ def main():
                                    [x for x in a.anims.split(',') if x])
             glb2char.ANIM = tracks or None
         print('   烘焙片段:', list(tracks.keys()), ['%d帧' % len(v) for v in tracks.values()])
-    size = emit(a.out, P, Nn, C, F, a.mode, 'rigged %s' % os.path.basename(a.glb), UV=None, SK=SK, BONES=B)
+    # 模型自带的 UV 和贴图原来被丢掉了（只写纯色），所以人物永远是色块。
+    # 引擎侧只吃顶点色，所以这里把贴图按 UV 逐顶点采样烘进 C，不做运行时贴图。
+    texname = ''
+    imgs = js.get('images') or []
+    if imgs and 'bufferViews' in js and imgs[0].get('bufferView') is not None:
+        import io, numpy as _np
+        from PIL import Image as _Im
+        bv = js['bufferViews'][imgs[0]['bufferView']]
+        off = bv.get('byteOffset', 0)
+        blob = _bin2[off:off + bv["byteLength"]]
+        img = _Im.open(io.BytesIO(blob)).convert('RGB')
+        tw, th = img.size
+        a_img = _np.asarray(img, _np.float32) / 255.0
+        u = _np.clip(UV[:, 0], 0, 0.9999); v = _np.clip(UV[:, 1], 0, 0.9999)
+        ix = (u * tw).astype(int); iy = ((1.0 - v) * th).astype(int)
+        C = a_img[iy, ix]
+        print('   贴图烘进顶点色:', tw, 'x', th)
+    size = emit(a.out, P, Nn, C, F, a.mode, 'rigged %s' % os.path.basename(a.glb),
+                UV=None, SK=SK, BONES=B, TEX='')
     print('%s: verts %d tris %d js %d KB' % (a.out, len(P), len(F), size // 1024))
 
 
