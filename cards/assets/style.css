@@ -939,7 +939,7 @@ body::after{
   background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(196,232,255,.75) 46%,rgba(255,255,255,.15));
   box-shadow:0 0 14px 4px rgba(180,225,255,.6);opacity:0;z-index:3}
 .pk-bloom{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,246,214,.9),rgba(255,215,150,.35) 42%,rgba(255,215,150,0) 70%);
+  background:radial-gradient(circle,rgba(255,244,206,.68),rgba(255,206,140,.28) 40%,rgba(255,206,140,0) 68%);
   opacity:0;pointer-events:none;z-index:1}
 .pk-shine{position:absolute;inset:0;border-radius:13px;overflow:hidden;z-index:2;pointer-events:none}
 .pk-shine::after{content:"";position:absolute;top:-30%;bottom:-30%;width:44px;left:0;
@@ -960,8 +960,8 @@ body::after{
 /* 撕开：顶封飞走 + 两半分开 + 撕口闪一下 */
 .pk-stage.go .pk-seal{animation:pkSeal .7s cubic-bezier(.3,.8,.2,1) forwards}
 .pk-stage.go .pk-rip{animation:pkRip .55s ease-out forwards}
-.pk-stage.go .pk-half.l{animation:pkHalfL 1.5s cubic-bezier(.3,.72,.28,1) .04s forwards}
-.pk-stage.go .pk-half.r{animation:pkHalfR 1.5s cubic-bezier(.3,.72,.28,1) .04s forwards}
+.pk-stage.go .pk-half.l{animation:pkHalfL 1.35s cubic-bezier(.3,.72,.28,1) .04s forwards}
+.pk-stage.go .pk-half.r{animation:pkHalfR 1.35s cubic-bezier(.3,.72,.28,1) .04s forwards}
 .pk-stage.go .pk-bloom{animation:pkBloom .9s ease-out .05s forwards}
 .pk-stage.go .pk-face{animation:pkFade .4s ease-in .05s forwards}
 .pk-stage.go .pk-bottom{animation:pkBottomOut .5s ease-in .12s forwards}
@@ -992,15 +992,17 @@ body::after{
   55%{opacity:.9;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
 @keyframes pkHalfL{0%{transform:none;opacity:1}
   20%{transform:translate(-6px,2px) rotate(-1.5deg);opacity:1}
-  55%{transform:translate(-62px,34px) rotate(-9deg) scale(.97);opacity:.92}
-  100%{transform:translate(-152px,86px) rotate(-21deg) scale(.9);opacity:0}}
+  50%{transform:translate(-56px,30px) rotate(-8deg) scale(.97);opacity:.85}
+  78%{opacity:.28}
+  100%{transform:translate(-140px,80px) rotate(-20deg) scale(.88);opacity:0}}
 @keyframes pkHalfR{0%{transform:none;opacity:1}
   20%{transform:translate(7px,1px) rotate(1.4deg);opacity:1}
-  55%{transform:translate(66px,38px) rotate(8deg) scale(.97);opacity:.92}
-  100%{transform:translate(156px,94px) rotate(19deg) scale(.9);opacity:0}}
+  50%{transform:translate(60px,34px) rotate(7deg) scale(.97);opacity:.85}
+  78%{opacity:.28}
+  100%{transform:translate(144px,90px) rotate(18deg) scale(.88);opacity:0}}
 @keyframes pkFade{0%{opacity:1;transform:none}35%{opacity:.55;transform:scale(.96)}100%{opacity:0;transform:scale(.9)}}
 @keyframes pkBottomOut{0%{opacity:.85;transform:none}100%{opacity:0;transform:translateY(18px) scaleX(.9)}}
-@keyframes pkBloom{0%{opacity:0;transform:scale(.45)}22%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:scale(1.7)}}
+@keyframes pkBloom{0%{opacity:0;transform:scale(.45)}22%{opacity:.8;transform:scale(1.05)}100%{opacity:0;transform:scale(1.6)}}
 @keyframes pkSpark{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}60%{opacity:.85;transform:translate(-50%,-50%) scale(3.4)}
   100%{opacity:0;transform:translate(-50%,-50%) scale(4.6)}}
 @keyframes pkBurst{0%{opacity:.95;transform:translate(-50%,-50%) scale(.5) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.35) rotate(24deg)}}
