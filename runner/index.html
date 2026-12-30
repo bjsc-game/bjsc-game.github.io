@@ -1373,10 +1373,13 @@ function drawWorldSide(){
   ctx.save();
   ctx.translate(shx, shy);
   var list = S.objs.slice().sort(function(p, q){ return p.z - q.z; });
-  for (var i2 = 0; i2 < list.length; i2++) drawObjSide(list[i2]);
+  var behind = [], front = [];
+  for (var i2 = 0; i2 < list.length; i2++) (list[i2].z >= 1 ? front : behind).push(list[i2]);
+  for (var i2 = 0; i2 < behind.length; i2++) drawObjSide(behind[i2]);
 
   drawPlayerSide();
   if (S.shield > 0) drawShieldBubble();
+  for (var i2 = 0; i2 < front.length; i2++) drawObjSide(front[i2]);
   drawParts();
   ctx.restore();
 
@@ -1839,9 +1842,9 @@ function drawRail(x, gy, ph, s, wid){
   ctx.strokeStyle = '#33506E'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
   roundRect(x - halfW - postW / 2, topL, postW, hL, 2 * s); ctx.stroke();
   roundRect(x + halfW - postW / 2, topR, postW, hR, 2 * s); ctx.stroke();
-  // 两道横杆：左高右低的斜平行四边形
+  // 两道横杆：上移到门架上部，下半留空给滑铲钻过；左高右低的斜平行四边形
   var barH = Math.max(6, 9 * s);
-  [0.18, 0.62].forEach(function(f){
+  [0.68, 0.90].forEach(function(f){
     var yL = gy - hL * f, yR = gy - hR * f;
     ctx.fillStyle = '#5B8FD6';
     ctx.beginPath();
@@ -1858,7 +1861,7 @@ function drawRail(x, gy, ph, s, wid){
 
 /* 桌子（高位，滑铲钻过）：透视侧视，桌腿竖直，桌面斜平行四边形 */
 function drawTable(x, gy, ph, s, wid){
-  var tw = wid * 1.1, th = ph * 0.12 * s, legH = ph * 0.56 * s;
+  var tw = wid * 1.1, th = ph * 0.12 * s, legH = ph * 0.62 * s;
   var topL = gy - legH - th, topR = gy - legH - th * 0.62;   // 左高右低
   ctx.save();
   ctx.strokeStyle = '#B5763A'; ctx.lineWidth = Math.max(5, 7 * s);
