@@ -1,0 +1,90 @@
+# 学跑校园（runner）
+
+跑酷 + 限时答题。大厅入口：`https://bjsc-game.github.io/` → 学跑校园；直链 `https://bjsc-game.github.io/runner/`。
+
+## 两种跑法
+
+| 模式 | 视角 | 操作 | 判定 |
+| --- | --- | --- | --- |
+| 横屏（land） | **左侧视，左→右**：小人固定在屏幕 30% 处朝右，障碍从右侧迎面来 | ↑/空格 跳、↓ 滑铲 | 书堆跳过去、横杆滑过去，没有左右道 |
+| 竖屏（port） | **朝前纵深（从前到后）**：伪 3D 三条道 | 再加 ←→ 换道、手机四向滑 | 跳书堆、滑栏杆、换道躲 |
+
+两种模式共用同一套状态机（`S`）和答题逻辑，只是渲染与碰撞窗口不同：
+
+- `render()` → `land` 走 `drawWorldSide()`，`port` 走 `drawWorld()`。
+- `drawObj()` 首行分派到 `drawObjSide()`。
+- `step()` 里横向判定窗口：land 用 `0.90–1.06` 且 `sameLane` 恒为 true；port 用 `0.82–1.02` 并比车道。
+- 侧视坐标：`sideX(z) = GEO.sideX + (1 - z) * W * 0.80`。
+
+## 玩法
+
+- 三颗心。撞障碍 / 答错 / 超时都摔一跤，掉一颗心，速度砍到 0.62 倍；心用完结算。
+- **金色圆环**：同车道（横屏就是同一条跑道）跳进去才触发，画面进入 0.16 倍慢动作，10 秒限时四选一。
+  - 答对：2.8 秒冲刺，速度 ×1.75、无敌、速度线。
+  - 答错 / 超时：摔一跤减速。
+- 起跳初速 `S.jumpV = 3.05`，最高点约 0.54；圆环门槛 0.42、书堆 0.34——之前 2.55 的初速最高只到 0.378，圆环永远进不去，已修。
+
+## 题库
+
+从「边境守城」`bjsc/assets/app.js` 的 `var QUESTIONS = [...]` 整段搬来，**478 题**（数学 268 / 语文 120 / 英语 90），字段原样保留：`科目 / 版本 / 年级 / 单元 / 题干 / 选项A-D / 答案 / 解析 / 难度`。
+
+内联在 `index.html` 的 `var QB = [...]`（约 158 KB 紧凑 JSON，`</` 已转义为 `<\/`）。首页「题库」四个 chip 按科目过滤，实测题池 268 / 120 / 90。
+
+> 改题库：不要整文件重写 `index.html`，用脚本只替换 `var QB = [...]` 那一段，避免丢代码。
+
+## 文件
+
+```
+runner/
+  index.html            单文件游戏（HTML + CSS + JS + 内联题库），约 215 KB
+  art/cover.webp        大厅卡片背景 1280×720
+  art/title.webp        大厅卡片标题 1398×605 RGBA（透明）
+  art/land_preview.webp 首页横屏卡预览（实机截屏 760×292）
+  art/port_preview.webp 首页竖屏卡预览（实机截屏 430×860，contain 显示）
+```
+
+仓库约定：图片放 `art/`、封面 1280×720 RGB webp、标题 ~1400×605 RGBA webp。
+
+## 大厅接入
+
+`GAMES` 数组条目在 **`site/lobby.html`**（大厅正本），根目录 `index.html` 由它同步：
+
+```js
+{
+  key:'runner', href:'../runner/', name:'学跑校园',
+  desc:'横屏左→右侧视、竖屏朝前纵深，两种跑法自己挑……',
+  tags:['跑酷','限时答题','横竖双模式'],
+  cover:'../runner/art/cover.webp', title:'../runner/art/title.webp'
+}
+```
+
+改完必须：
+
+```bash
+cp site/lobby.html index.html
+python3 .github/scripts/site_guard.py
+```
+
+## 本地怎么跑
+
+```bash
+cd bjsc-game.github.io
+python3 -m http.server 8899      # 仓库根起服务
+# 打开 http://127.0.0.1:8899/runner/
+```
+
+无头验证（playwright 自带 chromium 没装，必须指定路径）：
+
+```python
+launch(executable_path='/usr/local/bin/chromium', args=['--no-sandbox'])
+```
+
+常用断言：点 `.mode[data-mode="land"]` 后 1.5 秒 `Math.floor(S.dist)` 应该在 10 上下、`S.speed` 15 左右、无 console error；强制 `S.objs=[{type:'ring',lane:1,z:0.9,hit:false}]; S.jump=0.45;` 后 `!!S.quiz` 应为 true。
+
+## 待办（按性价比排）
+
+1. 横屏加长按二段跳 + 踩障碍反弹，起跳手感立刻上一档。
+2. 连击：连续答对累积倍率、答错清零，答题从打断变成主动追。
+3. 道具：磁铁吸星星、护盾抵一次撞、时停延长答题。
+4. 场景美术：跑道换红色塑胶质感（现在已是红跑道，可加纹理与起跑线）、加广告牌/看台。
+5. 结算分享图（米数 + 答对率出图）。
