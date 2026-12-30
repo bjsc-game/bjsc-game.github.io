@@ -127,9 +127,12 @@ body{
 }
 .opts{position:relative;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 6px}
 .opts .lab{font-size:12.5px;font-weight:800;color:#EAF7FF;align-self:center;text-shadow:0 1px 2px rgba(20,70,100,.3)}
+.opts.card{display:block;max-width:560px;background:rgba(255,255,255,.92);border-radius:16px;padding:12px 14px;margin:12px 0 0;box-shadow:0 8px 20px rgba(16,70,100,.18)}
+.optstitle{font-size:13px;font-weight:900;color:#2C6E8E;margin-bottom:9px;text-align:center}
+.opts .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .chip{
-  border:0;font-family:inherit;cursor:pointer;font-size:13px;font-weight:800;color:#4A5C6A;
-  background:rgba(255,255,255,.8);border-radius:999px;padding:6px 14px;transition:.12s
+  border:0;font-family:inherit;cursor:pointer;font-size:14px;font-weight:800;color:#4A5C6A;
+  background:rgba(255,255,255,.8);border-radius:999px;padding:8px 16px;transition:.12s
 }
 .chip.on{background:#FFD24A;color:#6B4300;box-shadow:0 2px 0 #D9A521}
 .meta{position:relative;text-align:center;font-size:12.5px;color:#EAF7FF;margin-top:10px;text-shadow:0 1px 2px rgba(20,70,100,.3)}
@@ -283,12 +286,14 @@ body{
     </div>
   </div>
 
-  <div class="opts">
-    <span class="lab">题库</span>
-    <button class="chip on" data-sub="all">混合</button>
-    <button class="chip" data-sub="数学">数学</button>
-    <button class="chip" data-sub="语文">语文</button>
-    <button class="chip" data-sub="英语">英语</button>
+  <div class="opts card">
+    <div class="optstitle">📚 出题范围（开局前先选）</div>
+    <div class="chips">
+      <button class="chip on" data-sub="all">混合</button>
+      <button class="chip" data-sub="数学">数学</button>
+      <button class="chip" data-sub="语文">语文</button>
+      <button class="chip" data-sub="英语">英语</button>
+    </div>
   </div>
 
   <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 分</div>
