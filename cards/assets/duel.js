@@ -616,7 +616,7 @@
     for(let i = 0; i < c.max; i++) pips.push('<i class="' + (i < c.charge ? 'on' : '') + '"></i>');
     return '<div class="' + cls + '" data-side="' + side + '" data-i="' + idx + '">' +
       '<div class="dlc-inner">' +
-        '<img class="dlc-art" src="' + ART + c.art + '.webp" alt="" loading="lazy" onerror="this.style.opacity=0">' +
+        '<img class="dlc-art" src="' + ART + c.art + '.webp" alt="" onerror="this.style.opacity=0">' +
         (FRAME[c.el] ? '<img class="dlc-frame" src="assets/art/frame-' + FRAME[c.el] + '.webp" alt="">' : '') +
         '<span class="dlc-el" style="--c:' + EL_DOT[c.el] + '">' + EL[c.el] + '</span>' +
         '<span class="dlc-hp">' + c.hp + '</span>' +
@@ -700,6 +700,17 @@
     $('dlGo').style.display = (S.phase === 'roll') ? '' : 'none';
     $('dlMeld').className = 'dl-tool' + (S.meld ? ' on' : '');
     $('dlMask').className = 'dl-mask' + (S.phase === 'act' && S.turn === 1 ? ' show' : '');
+    const hint = (function(){
+      if(S.over) return '';
+      if(S.phase === 'roll') return S.firstSide === 0 ? '可以点骰子重投一次，再点「开始行动」' : '对手先手；你可以重投一次再开始';
+      if(S.turn === 1) return '对手在想…';
+      const c = S.sides[0].chars[S.sides[0].active];
+      if(c && c.frozen) return '出战被冻结，换人才能继续';
+      const any = ['burst','skill','atk'].some(function(k){ return canUse(0, S.sides[0].active, k); });
+      if(!any) return '骰子不够，可以调和换骰或结束回合';
+      return '打技能会交给对手，打牌/调和还能继续动';
+    })();
+    $('dlHint').textContent = hint;
   }
 
   /* 动画与数字 */
@@ -784,9 +795,10 @@
             '<div class="dl-rollbtns"><button id="dlRoll" class="dl-mini">重投</button><button id="dlGo" class="dl-mini go">开始行动</button></div>',
           '</div>',
           '<div class="dl-hand" id="dlHand"></div>',
-          '<div class="dl-foot"><div class="dl-skills" id="dlSkills"></div>',
-            '<div class="dl-tools"><button class="dl-tool" id="dlMeld">调和</button>',
-            '<button class="dl-end" id="dlEnd">结束回合</button></div></div>',
+          '<div class="dl-foot"><div class="dl-skills" id="dlSkills"></div></div>',
+          '<div class="dl-tools"><span class="dl-hint" id="dlHint"></span>',
+            '<button class="dl-tool" id="dlMeld">调和</button>',
+            '<button class="dl-end" id="dlEnd">结束回合</button></div>',
         '</section>',
         '<div class="dl-mask" id="dlMask"><span>对手行动中…</span></div>',
       '</div>',
