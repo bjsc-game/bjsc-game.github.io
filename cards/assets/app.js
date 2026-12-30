@@ -2135,6 +2135,8 @@ const SFX = (function(){
     tear:  function(){ noise(.26, .10, 3400, .7); tone(880, .10, "sawtooth", .03, 260); vib(12); },
     rip:   function(){ noise(.18, .13, 2400, .8); },
     pop:   function(){ tone(720, .07, "triangle", .07, 1180); },
+    boom:  function(){ tone(96, .46, "sine", .20, 42); noise(.34, .10, 420, 1.1); vib(26); },
+    chime: function(){ [784, 988, 1175, 1568].forEach(function(f, i){ setTimeout(function(){ tone(f, .24, "sine", .06); }, i * 62); }); },
     sparkle:function(){ [1046, 1318, 1568].forEach(function(f, i){ setTimeout(function(){ tone(f, .18, "sine", .05); }, i * 70); }); },
     turn:  function(){ tone(392, .12, "sine", .06); setTimeout(function(){ tone(587, .18, "sine", .06); }, 110); },
     warn:  function(){ tone(226, .09, "square", .05, 176); },

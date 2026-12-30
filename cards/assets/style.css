@@ -855,9 +855,14 @@ body::after{
 .pack-tile.epic .pt-stack i:nth-child(3){background:linear-gradient(150deg,#e8bf68,#9b6a17)}
 .pt-name,.st-name{font-size:14px;font-weight:900;letter-spacing:.8px;color:#1b3350;text-align:center}
 .pt-sub,.st-sub{font-size:10.5px;color:#7d94a9;text-align:center;margin-top:3px;line-height:1.55}
+.pt-img{position:absolute;inset:-6px -8px;width:calc(100% + 16px);height:calc(100% + 12px);object-fit:contain;
+  filter:drop-shadow(0 10px 14px rgba(20,40,70,.45));transition:transform .25s}
+.pack-tile:hover .pt-img{transform:translateY(-3px) rotate(-1.5deg)}
+.st-img{position:absolute;inset:-4px -6px;width:calc(100% + 12px);height:calc(100% + 8px);object-fit:contain;
+  filter:drop-shadow(0 8px 12px rgba(20,40,70,.42))}
 .pt-n{margin-top:9px;text-align:center;font-size:11.5px;font-weight:800;color:#e0871f}
 .shop-tile{display:flex;align-items:center;gap:10px;cursor:default;padding:13px}
-.st-art{position:relative;width:46px;height:62px;flex:none}
+.st-art{position:relative;width:52px;height:70px;flex:none}
 .st-art i{position:absolute;inset:0;border-radius:7px;background:linear-gradient(150deg,#4f80ab,#2b5478);border:1px solid rgba(255,255,255,.3)}
 .st-art i:nth-child(1){transform:rotate(-7deg) translateX(-4px);opacity:.7}
 .st-art i:nth-child(3){background:linear-gradient(150deg,#6ea5d8,#35618f)}
@@ -890,84 +895,79 @@ body::after{
 .rv-back i{font-size:8.5px;font-style:normal;letter-spacing:2px;color:rgba(255,255,255,.5)}
 .rv-front{transform:rotateY(180deg);align-items:flex-start}
 .rv-front .minion{--cw:118px !important;box-shadow:0 16px 30px -14px rgba(0,0,0,.9)}
-.rv-tag{position:absolute;left:50%;bottom:3px;z-index:4;transform:translateX(-50%);padding:2px 8px;border-radius:999px;
+.rv-tag{position:absolute;left:50%;bottom:3px;z-index:9;transform:translateX(-50%);padding:2px 8px;border-radius:999px;
   font-size:9.5px;font-weight:900;letter-spacing:.5px;white-space:nowrap;opacity:0;transition:opacity .3s .45s}
 .rv-slot.on .rv-tag{opacity:1}
 .rv-tag.new{color:#22384c;background:linear-gradient(180deg,#ffe9a8,#e8a13c);box-shadow:0 4px 12px -6px rgba(232,161,60,.9)}
 .rv-tag.dup{color:#d9d2ff;background:rgba(90,74,160,.85);box-shadow:0 4px 12px -6px rgba(90,74,160,.9)}
 .rv-foot{display:flex;gap:10px;width:min(420px,100%);margin-top:22px}
 
-/* ---------- v19 开包：撕塑料袋 + 卡片飘出 ---------- */
+/* ---------- v20 开包：AI 绘制的星空卡包 → 真实撕开 → 稀有度爆光 ---------- */
 .rv-inner{position:relative}
 .pk-stage{position:absolute;inset:-8px;z-index:6;display:flex;flex-direction:column;align-items:center;
   justify-content:center;gap:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pk-stage.done{pointer-events:none}
-.pk-bottom{position:absolute;left:0;right:0;bottom:-6px;height:14px;border-radius:4px;
-  background:repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1.5px,rgba(160,190,214,.45) 1.5px 3px,rgba(255,255,255,.4) 3px 4.5px),
-  linear-gradient(180deg,#bcd2e4,#8fb0c9);opacity:.85;box-shadow:0 -3px 8px -4px rgba(0,0,0,.5);z-index:3}
-.rv-inner.pk-epic .pk-bottom{background:repeating-linear-gradient(90deg,rgba(255,246,214,.55) 0 1.5px,rgba(196,178,132,.45) 1.5px 3px,rgba(255,246,214,.45) 3px 4.5px),linear-gradient(180deg,#d9cba4,#b7a374)}
-.pk-wrap{position:relative;width:238px;height:322px;animation:pkFloat 3.4s ease-in-out infinite;
-  filter:drop-shadow(0 24px 30px rgba(0,0,0,.55))}
+.pk-wrap{position:relative;width:238px;height:322px;animation:pkFloat 4.4s ease-in-out infinite;
+  filter:drop-shadow(0 26px 32px rgba(0,0,0,.62))}
 .pk-stage.done .pk-wrap{display:none}
-.pk-half{position:absolute;inset:0;border-radius:13px;
-  background:
-    radial-gradient(60% 34% at 22% 8%,rgba(255,255,255,.5),rgba(255,255,255,0) 62%),
-    radial-gradient(38% 60% at 84% 82%,rgba(120,196,255,.28),rgba(255,255,255,0) 60%),
-    repeating-linear-gradient(102deg,rgba(255,255,255,.055) 0 1px,rgba(255,255,255,0) 1px 7px),
-    repeating-linear-gradient(-14deg,rgba(255,255,255,.045) 0 1px,rgba(255,255,255,0) 1px 11px),
-    linear-gradient(158deg,#4d8dc8 0%,#2b679b 44%,#12344f 100%);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.26),inset 0 -34px 46px -22px rgba(0,0,0,.55)}
-.rv-inner.pk-epic .pk-half{background:
-    radial-gradient(60% 34% at 22% 8%,rgba(255,250,226,.5),rgba(255,255,255,0) 62%),
-    radial-gradient(38% 60% at 84% 82%,rgba(255,220,150,.26),rgba(255,255,255,0) 60%),
-    repeating-linear-gradient(102deg,rgba(255,255,255,.06) 0 1px,rgba(255,255,255,0) 1px 7px),
-    repeating-linear-gradient(-14deg,rgba(255,255,255,.05) 0 1px,rgba(255,255,255,0) 1px 11px),
-    linear-gradient(158deg,#7560c4 0%,#46357f 44%,#251b44 100%)}
-.pk-half.l{clip-path:polygon(0 0,54% 0,50% 13%,53% 27%,49% 42%,52% 58%,48% 74%,51% 88%,47% 100%,0 100%)}
-.pk-half.r{clip-path:polygon(54% 0,100% 0,100% 100%,47% 100%,51% 88%,48% 74%,52% 58%,49% 42%,53% 27%,50% 13%)}
-/* 顶封：压纹 + 虚线撕口 */
-.pk-seal{position:absolute;left:-2px;right:-2px;top:-9px;height:20px;border-radius:5px;
-  background:
-    repeating-linear-gradient(90deg,rgba(255,255,255,.86) 0 1.5px,rgba(178,203,224,.7) 1.5px 3px,rgba(240,248,255,.78) 3px 4.5px),
-    linear-gradient(180deg,#e6f1fb,#c3d7e8);
-  box-shadow:0 7px 14px -9px rgba(0,0,0,.72),inset 0 2px 3px rgba(255,255,255,.9),inset 0 -2px 3px rgba(90,120,150,.28);z-index:3}
-.pk-seal::after{content:"";position:absolute;left:2px;right:2px;bottom:5px;border-top:1.5px dashed rgba(46,84,122,.5)}
-.pk-seal::before{content:"";position:absolute;left:-4px;top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:50%;
-  background:radial-gradient(circle at 38% 34%,#fff,#c7d8e6 70%,#9db3c6);box-shadow:0 1px 2px rgba(0,0,0,.35)}
-.rv-inner.pk-epic .pk-seal{background:repeating-linear-gradient(90deg,#f3ecd4 0 3px,#d8c79c 3px 6px,#f3ecd4 6px 9px)}
-.pk-rip{position:absolute;left:50%;top:-4px;bottom:4px;width:7px;margin-left:-3.5px;border-radius:4px;transform-origin:50% 0;
-  background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(196,232,255,.75) 46%,rgba(255,255,255,.15));
-  box-shadow:0 0 14px 4px rgba(180,225,255,.6);opacity:0;z-index:3}
-.pk-bloom{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;
-  background:radial-gradient(circle,rgba(255,244,206,.68),rgba(255,206,140,.28) 40%,rgba(255,206,140,0) 68%);
-  opacity:0;pointer-events:none;z-index:1}
-.pk-shine{position:absolute;inset:0;border-radius:13px;overflow:hidden;z-index:2;pointer-events:none}
-.pk-shine::after{content:"";position:absolute;top:-30%;bottom:-30%;width:44px;left:0;
-  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.42),rgba(255,255,255,0));
-  transform:skewX(-16deg);animation:pkShine 2.6s ease-in-out infinite}
-.pk-face{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;
-  justify-content:center;gap:5px;pointer-events:none}
-.pk-face b{display:grid;place-items:center;width:62px;height:62px;border-radius:50%;font-size:30px;font-weight:900;
-  color:#12304b;background:linear-gradient(180deg,#fff6d8,#e8b95e);
-  box-shadow:0 8px 18px -8px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,255,255,.7)}
-.pk-face i{font-size:9px;font-style:normal;letter-spacing:3px;color:rgba(255,255,255,.72)}
-.pk-face em{font-size:14px;font-style:normal;font-weight:900;letter-spacing:2px;color:#fff;
-  text-shadow:0 2px 8px rgba(0,0,0,.5)}
-.pk-face span{margin-top:4px;font-size:9.5px;font-weight:800;letter-spacing:1px;color:rgba(255,255,255,.7);
-  border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:1px 8px}
+/* 稀有度爆光：垫在袋子后面，从撕口中间炸开 */
+.pk-burst{position:absolute;left:50%;top:50%;width:436px;height:436px;margin:-218px 0 0 -218px;
+  background-size:100% 100%;background-repeat:no-repeat;background-position:center;opacity:0;
+  transform:scale(.26);z-index:0;pointer-events:none;mix-blend-mode:screen;will-change:transform,opacity}
+/* 袋子本体：同一张 AI 图被锯齿撕边切成左右两半，合起来是一整袋 */
+.pk-bag{position:absolute;inset:0;z-index:1}
+.pk-half{position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat;
+  will-change:transform,opacity}
+.rv-inner.pk-base .pk-half{background-image:url(pack/pack-base.webp)}
+.rv-inner.pk-epic .pk-half{background-image:url(pack/pack-epic.webp)}
+.pk-half.l{clip-path:polygon(0 0,53.4% 0,50.2% 13%,52.6% 27%,49.2% 42%,51.8% 58%,48.4% 74%,50.9% 88%,47.6% 100%,0 100%)}
+.pk-half.r{clip-path:polygon(52.4% 0,100% 0,100% 100%,46.6% 100%,49.9% 88%,47.4% 74%,50.8% 58%,48.2% 42%,51.6% 27%,49.2% 13%)}
+/* 撕裂裂光：AI 画的塑料裂口，用 clip 从上往下“撕”出来 */
+.pk-tear{position:absolute;left:50%;top:0;width:74px;height:100%;margin-left:-37px;mix-blend-mode:screen;
+  background-image:url(pack/tear.webp);background-size:100% 100%;background-repeat:no-repeat;
+  opacity:0;z-index:3;pointer-events:none;clip-path:inset(0 0 100% 0);
+  filter:drop-shadow(0 0 14px rgba(200,236,255,.9))}
+.pk-flash{position:absolute;left:50%;top:50%;width:270px;height:270px;margin:-135px 0 0 -135px;
+  border-radius:50%;opacity:0;z-index:4;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,255,255,.95),rgba(196,232,255,.5) 38%,rgba(196,232,255,0) 70%)}
+.pk-shine{position:absolute;inset:0;overflow:hidden;z-index:4;pointer-events:none;border-radius:10px}
+.pk-shine::after{content:"";position:absolute;top:-30%;bottom:-30%;width:46px;left:0;
+  background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.34),rgba(255,255,255,0));
+  transform:skewX(-16deg);animation:pkShine 3s ease-in-out infinite}
+.pk-face{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-end;gap:4px;padding-bottom:36px;pointer-events:none}
+.pk-face::before{content:"";position:absolute;left:2px;right:2px;bottom:2px;height:104px;z-index:-1;
+  background:linear-gradient(180deg,rgba(6,14,26,0),rgba(6,14,26,.62));border-radius:0 0 10px 10px}
+.pk-face i{font-size:7.5px;font-style:normal;letter-spacing:4px;color:rgba(255,232,186,.62)}
+.pk-face em{font-size:13px;font-style:normal;font-weight:900;letter-spacing:4px;color:#ffe9b8;
+  text-shadow:0 2px 8px rgba(0,0,0,.9),0 0 16px rgba(255,190,90,.45)}
+.pk-face span{margin-top:3px;font-size:9px;font-weight:800;letter-spacing:1px;color:rgba(255,255,255,.78);
+  border:1px solid rgba(255,232,186,.42);border-radius:999px;padding:1px 9px}
+/* 稀有度大字 */
+.pk-tier{position:absolute;left:50%;top:50%;z-index:6;pointer-events:none;opacity:0;
+  font-size:40px;font-weight:900;font-style:italic;letter-spacing:9px;text-indent:9px;
+  transform:translate(-50%,-50%);color:#fff;-webkit-text-stroke:1.6px rgba(8,14,26,.55);
+  paint-order:stroke fill}
+.pk-stage[data-tier="R"] .pk-tier{color:#c8ecff;text-shadow:0 0 10px #fff,0 0 30px rgba(90,180,255,.95),0 0 60px rgba(60,150,255,.7)}
+.pk-stage[data-tier="SR"] .pk-tier{color:#f0d8ff;text-shadow:0 0 10px #fff,0 0 30px rgba(180,110,255,.95),0 0 62px rgba(140,80,240,.7)}
+.pk-stage[data-tier="SSR"] .pk-tier{color:#ffeece;text-shadow:0 0 10px #fff,0 0 30px rgba(255,196,90,.95),0 0 66px rgba(255,150,40,.72)}
+.pk-stage[data-tier="UR"] .pk-tier{background:linear-gradient(96deg,#7ff0ff,#b79aff 26%,#ff9ee6 50%,#ffe9a3 74%,#9dffc4);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 10px rgba(255,255,255,.95)) drop-shadow(0 0 26px rgba(190,140,255,.9))}
 .pk-hint{font-size:12px;font-weight:800;letter-spacing:1px;color:#cfe4f7;animation:pkHint 1.5s ease-in-out infinite}
-.pk-hint.off{animation:none;opacity:0;transition:opacity .25s}
-/* 撕开：顶封飞走 + 两半分开 + 撕口闪一下 */
-.pk-stage.go .pk-seal{animation:pkSeal .7s cubic-bezier(.3,.8,.2,1) forwards}
-.pk-stage.go .pk-rip{animation:pkRip .55s ease-out forwards}
-.pk-stage.go .pk-half.l{animation:pkHalfL 1.35s cubic-bezier(.3,.72,.28,1) .04s forwards}
-.pk-stage.go .pk-half.r{animation:pkHalfR 1.35s cubic-bezier(.3,.72,.28,1) .04s forwards}
-.pk-stage.go .pk-bloom{animation:pkBloom .9s ease-out .05s forwards}
-.pk-stage.go .pk-face{animation:pkFade .4s ease-in .05s forwards}
-.pk-stage.go .pk-bottom{animation:pkBottomOut .5s ease-in .12s forwards}
-.pk-stage.go .pk-shine{opacity:0}
+.pk-hint.off{animation:none;opacity:0;transition:opacity .2s}
+/* 撕开时序：抖 → 裂光自上而下 → 光爆 + 两半飞开 → 卡片飘出 */
+.pk-stage.go .pk-bag{animation:pkShake .52s cubic-bezier(.36,.07,.19,.97) both}
+.pk-stage.go .pk-tear{animation:pkTear .34s cubic-bezier(.3,.7,.3,1) .04s forwards,pkTearFade .22s ease-in .5s forwards}
+.pk-stage.go .pk-flash{animation:pkFlash .5s ease-out .12s forwards}
+.pk-stage.go .pk-face{animation:pkFade .34s ease-in .12s forwards}
+.pk-stage.go .pk-shine{opacity:0;transition:opacity .2s}
+.pk-stage.go .pk-half.l{animation:pkHalfL .98s cubic-bezier(.24,.76,.26,1) .44s forwards}
+.pk-stage.go .pk-half.r{animation:pkHalfR .98s cubic-bezier(.24,.76,.26,1) .44s forwards}
+.pk-stage.go .pk-burst{animation:pkBurstOpen 1.05s cubic-bezier(.2,.8,.3,1) .44s forwards}
+.pk-stage.go .pk-tier{animation:pkTier 1.2s ease-out .54s forwards}
 /* 卡片：默认藏在袋心，等开采动画把它们带到位 */
-.rv-card{position:relative;width:100%;height:208px;display:flex;justify-content:center;align-items:flex-start;
+.rv-card{position:relative;z-index:8;width:100%;height:208px;display:flex;justify-content:center;align-items:flex-start;
   will-change:transform,opacity}
 .rv-card .minion{--cw:118px !important;box-shadow:0 18px 30px -16px rgba(0,0,0,.92)}
 .pk-spark{position:absolute;left:50%;top:42%;width:12px;height:12px;border-radius:50%;pointer-events:none;
@@ -975,34 +975,46 @@ body::after{
   background:radial-gradient(circle,#fff,rgba(255,222,150,.7) 38%,rgba(255,222,150,0) 70%)}
 .rv-slot.on .pk-spark{animation:pkSpark .8s ease-out}
 .rv-slot.st-5.on .pk-spark{box-shadow:0 0 26px 12px rgba(255,205,120,.45)}
-.pk-burst{position:absolute;left:50%;top:42%;width:250px;height:250px;pointer-events:none;opacity:0;
+.pk-burst-card{position:absolute;left:50%;top:42%;width:250px;height:250px;pointer-events:none;opacity:0;
   transform:translate(-50%,-50%) scale(.5);
   background:repeating-conic-gradient(from 0deg,rgba(255,214,140,.5) 0 3deg,rgba(255,214,140,0) 3deg 15deg);
   -webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
-.rv-slot.st-5.on .pk-burst{animation:pkBurst 1s ease-out}
+.rv-slot.st-5.on .pk-burst-card{animation:pkBurst 1s ease-out}
 .rv-foot.wait{opacity:0;transform:translateY(8px);pointer-events:none}
 .rv-foot{transition:opacity .3s,transform .3s}
-@keyframes pkFloat{0%,100%{transform:translateY(4px) rotate(-.5deg)}50%{transform:translateY(-6px) rotate(.6deg)}}
+@keyframes pkFloat{0%,100%{transform:translateY(4px) rotate(-.5deg)}50%{transform:translateY(-7px) rotate(.6deg)}}
 @keyframes pkShine{0%{left:-60%}55%{left:120%}100%{left:120%}}
 @keyframes pkHint{0%,100%{opacity:.55}50%{opacity:1}}
-@keyframes pkSeal{0%{transform:none;opacity:1}
-  30%{transform:translate(-10px,-26px) rotate(-9deg);opacity:1}
-  100%{transform:translate(-46px,-116px) rotate(-30deg);opacity:0}}
-@keyframes pkRip{0%{opacity:0;transform:scaleY(.2)}18%{opacity:1;transform:scaleY(1)}
-  55%{opacity:.9;transform:scaleY(1)}100%{opacity:0;transform:scaleY(1)}}
+@keyframes pkShake{0%{transform:none}
+  10%{transform:translate(-4px,3px) rotate(-1.1deg) scale(1.015,.985)}
+  22%{transform:translate(4px,-2px) rotate(.9deg) scale(.995,1.005)}
+  34%{transform:translate(-4px,1px) rotate(-.7deg)}
+  46%{transform:translate(3px,2px) rotate(.6deg) scale(1.01,.99)}
+  60%{transform:translate(-2px,-1px) rotate(-.35deg)}
+  76%{transform:translate(2px,1px)}
+  100%{transform:none}}
+@keyframes pkTear{0%{opacity:0;clip-path:inset(0 0 100% 0)}12%{opacity:1}
+  100%{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes pkTearFade{0%{opacity:1}100%{opacity:0}}
+@keyframes pkFlash{0%{opacity:0}12%{opacity:.9}100%{opacity:0}}
+@keyframes pkFade{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(.96)}}
 @keyframes pkHalfL{0%{transform:none;opacity:1}
-  20%{transform:translate(-6px,2px) rotate(-1.5deg);opacity:1}
-  50%{transform:translate(-56px,30px) rotate(-8deg) scale(.97);opacity:.85}
-  78%{opacity:.28}
-  100%{transform:translate(-140px,80px) rotate(-20deg) scale(.88);opacity:0}}
+  16%{transform:translate(-6px,3px) rotate(-1.1deg) scale(1.01,.99);opacity:1}
+  48%{transform:translate(-116px,62px) rotate(-14deg) scale(.94);opacity:.92}
+  100%{transform:translate(-188px,124px) rotate(-24deg) scale(.86);opacity:0}}
 @keyframes pkHalfR{0%{transform:none;opacity:1}
-  20%{transform:translate(7px,1px) rotate(1.4deg);opacity:1}
-  50%{transform:translate(60px,34px) rotate(7deg) scale(.97);opacity:.85}
-  78%{opacity:.28}
-  100%{transform:translate(144px,90px) rotate(18deg) scale(.88);opacity:0}}
-@keyframes pkFade{0%{opacity:1;transform:none}35%{opacity:.55;transform:scale(.96)}100%{opacity:0;transform:scale(.9)}}
-@keyframes pkBottomOut{0%{opacity:.85;transform:none}100%{opacity:0;transform:translateY(18px) scaleX(.9)}}
-@keyframes pkBloom{0%{opacity:0;transform:scale(.45)}22%{opacity:.8;transform:scale(1.05)}100%{opacity:0;transform:scale(1.6)}}
+  16%{transform:translate(6px,3px) rotate(1.1deg) scale(1.01,.99);opacity:1}
+  48%{transform:translate(120px,58px) rotate(13deg) scale(.94);opacity:.92}
+  100%{transform:translate(192px,132px) rotate(22deg) scale(.86);opacity:0}}
+@keyframes pkBurstOpen{0%{opacity:0;transform:scale(.26) rotate(0)}
+  13%{opacity:1}
+  34%{opacity:.94;transform:scale(.8) rotate(6deg)}
+  62%{opacity:.3;transform:scale(1.02) rotate(12deg)}
+  100%{opacity:0;transform:scale(1.16) rotate(16deg)}}
+@keyframes pkTier{0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}
+  16%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}
+  30%{transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-64%) scale(1.02)}}
 @keyframes pkSpark{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}60%{opacity:.85;transform:translate(-50%,-50%) scale(3.4)}
   100%{opacity:0;transform:translate(-50%,-50%) scale(4.6)}}
 @keyframes pkBurst{0%{opacity:.95;transform:translate(-50%,-50%) scale(.5) rotate(0)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.35) rotate(24deg)}}
@@ -1122,8 +1134,13 @@ body::after{
   .rv-card{height:172px}
   .rv-card .minion{--cw:96px !important}
   .pk-wrap{width:186px;height:252px}
-  .pk-face b{width:52px;height:52px;font-size:26px}
-  .pk-seal{height:16px;top:-7px}
+  .pk-burst{width:372px;height:372px;margin:-186px 0 0 -186px}
+  .pk-tear{width:76px;margin-left:-38px}
+  .pk-flash{width:210px;height:210px;margin:-105px 0 0 -105px}
+  .pk-face{padding-bottom:24px}
+  .pk-face b{width:38px;height:38px;font-size:18px}
+  .pk-face em{font-size:12px}
+  .pk-tier{font-size:33px;letter-spacing:6px;text-indent:6px}
   .pk-hint{font-size:11px}
   .rv-foot{margin-top:12px;width:100%}
   .coll-grid{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}

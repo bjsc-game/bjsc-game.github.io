@@ -310,7 +310,7 @@ function renderPack(){
 function packTile(kind, n){
   const epic = kind === "epic";
   return '<div class="pack-tile' + (epic ? ' epic' : '') + (n ? '' : ' out') + '" data-pack="' + kind + '">' +
-      '<div class="pt-stack"><i></i><i></i><i></i><b>' + (epic ? "E" : "B") + '</b></div>' +
+      '<div class="pt-stack"><img class="pt-img" src="' + (epic ? "assets/pack/pack-epic.webp" : "assets/pack/pack-base.webp") + '" alt=""></div>' +
       '<div class="pt-name">' + (epic ? "精英卡包" : "基础卡包") + '</div>' +
       '<div class="pt-sub">' + (epic ? "保底 1 张 4 星以上" : "3 / 4 / 5 星随机") + '</div>' +
       '<div class="pt-n">' + n + " 包</div>" +
@@ -347,7 +347,7 @@ function shopTile(kind){
   const epic = kind === "epic", p = PRICE[kind];
   const lack = S.gold < p;
   return '<div class="shop-tile' + (epic ? ' epic' : '') + '">' +
-      '<div class="st-art"><i></i><i></i><i></i><b>' + (epic ? "E" : "B") + '</b></div>' +
+      '<div class="st-art"><img class="st-img" src="' + (epic ? "assets/pack/pack-epic.webp" : "assets/pack/pack-base.webp") + '" alt=""></div>' +
       '<div class="st-body">' +
         '<div class="st-name">' + (epic ? "精英卡包" : "基础卡包") + '</div>' +
         '<div class="st-sub">5 张 · ' + (epic ? "保底 1 张 4 星以上" : "3 星居多，偶尔金光") + '</div>' +
@@ -364,8 +364,10 @@ function openPackFlow(kind){
   S.packs[kind]--;
   const rolls = rollPack(kind);
   const results = rolls.map(giveCard);
+  const tier = tierOf(results);
+  S.urPity = tier === "UR" ? 0 : ((S.urPity|0) + 1);
   save(); renderHome();
-  showReveal(results, kind);
+  showReveal(results, kind, tier);
   if(sheetKind === "pack") renderPack();
 }
 function rollPack(kind){
@@ -393,34 +395,43 @@ function giveCard(h){
   return { h:h, dup:true, dust:d };
 }
 
-/* 开包演出：一袋密封的塑料卡包 → 点一下撕开顶封 → 袋子从撕口裂成两半 → 卡片从里面飘出来站到各自位置。
-   动作用 Web Animations（卡片从袋心飞向各自的格子，位移按实际布局算，手机 3 列换行也不会飞歪）。
-   任何时刻再点一下就跳到结局，不让人等。 */
+/* 开包演出 v20：AI 绘制的星空卡包 → 点一下从撕口真正撕开（袋子抖、裂光从上往下走、两半飞开）
+   → 按本包最高稀有度炸开 R 蓝 / SR 紫 / SSR 金 / UR 炫彩光环 → 5 张卡从袋口逐张飘到各自格子。
+   动作用 Web Animations 算实际布局位移，手机 3+2 换行也不会飞歪；任何时刻再点一下直接到结局。 */
+const BAG_ART = { normal:"assets/pack/pack-base.webp", epic:"assets/pack/pack-epic.webp" };
+const TIER_ART = { R:"assets/pack/burst-r.webp", SR:"assets/pack/burst-sr.webp", SSR:"assets/pack/burst-ssr.webp", UR:"assets/pack/burst-ur.webp" };
 let revealAnim = [];
-function showReveal(results, kind){
+/* 稀有度：3 星 R、4 星 SR、5 星 SSR；出五星时 22% 升格 UR，连续 8 包内必保底一次 UR */
+function tierOf(results){
+  const top = results.reduce(function(m, r){ return Math.max(m, r.h.star || 3); }, 3);
+  if(top >= 5 && (Math.random() < 0.22 || (S.urPity|0) >= 8)) return "UR";
+  return top >= 5 ? "SSR" : (top >= 4 ? "SR" : "R");
+}
+function showReveal(results, kind, tier){
   revealTimer.forEach(clearTimeout); revealTimer = [];
   revealAnim.forEach(function(a){ try{ a.cancel(); }catch(e){} }); revealAnim = [];
   const box = $("rvInner");
   const top = results.reduce(function(m, r){ return Math.max(m, r.h.star || 3); }, 3);
-  box.className = "rv-inner pk-" + (kind === "epic" ? "epic" : "base") + (top >= 5 ? " legendary" : "");
+  const t = tier || (top >= 5 ? "SSR" : (top >= 4 ? "SR" : "R"));
+  box.className = "rv-inner pk-" + (kind === "epic" ? "epic" : "base");
   box.innerHTML =
-    '<div class="pk-stage" id="pkStage">' +
+    '<div class="pk-stage" id="pkStage" data-tier="' + t + '">' +
       '<div class="pk-wrap" id="pkWrap">' +
-        '<div class="pk-half l"></div><div class="pk-half r"></div>' +
-        '<div class="pk-seal"></div>' +
-        '<div class="pk-bottom"></div>' +
-        '<div class="pk-rip"></div>' +
-        '<div class="pk-bloom"></div>' +
-        '<div class="pk-shine"></div>' +
-        '<div class="pk-face"><b>百</b><i>百卡乱斗</i><em>' + (kind === "epic" ? "精英卡包" : "基础卡包") + '</em><span>5 张</span></div>' +
+        '<div class="pk-burst" id="pkBurst" style="background-image:url(' + TIER_ART[t] + ')"></div>' +
+        '<div class="pk-bag" id="pkBag">' +
+          '<div class="pk-half l"></div><div class="pk-half r"></div>' +
+          '<div class="pk-tear"></div><div class="pk-flash"></div><div class="pk-shine"></div>' +
+          '<div class="pk-face"><em>' + (kind === "epic" ? "精英卡包" : "基础卡包") + '</em><span>5 张</span></div>' +
+        '</div>' +
       '</div>' +
+      '<div class="pk-tier">' + t + '</div>' +
       '<div class="pk-hint" id="pkHint">点一下 · 撕开包装</div>' +
     '</div>' +
     '<div class="rv-cards" id="rvCards">' + results.map(function(r, i){
       const st = r.h.star || 3;
       return '<div class="rv-slot st-' + st + '" data-i="' + i + '">' +
           '<div class="rv-card">' + face(r.h, { cw:118, stars:true }) + '</div>' +
-          '<span class="pk-spark"></span>' + (st >= 5 ? '<span class="pk-burst"></span>' : '') +
+          '<span class="pk-spark"></span>' + (st >= 5 ? '<span class="pk-burst-card"></span>' : '') +
           (r.dup ? '<span class="rv-tag dup">重复 +' + r.dust + ' 星尘</span>' : '<span class="rv-tag new">NEW</span>') +
         '</div>';
     }).join("") + '</div>' +
@@ -433,7 +444,6 @@ function showReveal(results, kind){
   const stage = $("pkStage"), cards = $("rvCards"), foot = $("rvFoot"), hint = $("pkHint");
   const slots = [].slice.call(cards.querySelectorAll(".rv-slot"));
   const els = slots.map(function(sl){ return sl.querySelector(".rv-card"); });
-  /* 量一次几何：卡片最终位置相对袋心（=卡片行中心）的位移 */
   const cr = cards.getBoundingClientRect();
   const cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
   const geo = els.map(function(el){
@@ -443,6 +453,7 @@ function showReveal(results, kind){
   els.forEach(function(el){ el.style.opacity = "0"; });
 
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const T0 = 620;                      /* 撕开 + 光爆之后卡片才开始飘 */
   let started = false, landed = 0;
   function land(i){
     slots[i].classList.add("on");
@@ -463,22 +474,25 @@ function showReveal(results, kind){
     stage.classList.add("go");
     hint.classList.add("off");
     try{ B.SFX.play("tear"); }catch(e){}
-    if(calm){ setTimeout(settle, 60); return; }
+    if(calm){ setTimeout(settle, 80); return; }
+    revealTimer.push(setTimeout(function(){
+      try{ B.SFX.play("boom"); }catch(e){}
+      if(t === "SSR" || t === "UR") setTimeout(function(){ try{ B.SFX.play("chime"); }catch(e){} }, 120);
+    }, 470));
     els.forEach(function(el, i){
       el.style.opacity = "1";
       const g = geo[i];
       const rot = (i % 2 ? 1 : -1) * (5 + i * 2);
       const a = el.animate([
-        { transform:"translate(" + (g.dx * .18) + "px," + (g.dy * .18) + "px) scale(.24) rotate(" + rot + "deg)", opacity:0, filter:"blur(4px) brightness(1.8)" },
-        { transform:"translate(" + (g.dx * .44) + "px," + (g.dy * .44) + "px) scale(.5) rotate(" + (rot * .62) + "deg)", opacity:1, offset:.34 },
-        { transform:"translate(" + (g.dx * .8) + "px," + (g.dy * .8 - 34) + "px) scale(.86) rotate(" + (rot * .24) + "deg)", offset:.66 },
+        { transform:"translate(" + (g.dx * .93) + "px," + (g.dy * .93) + "px) scale(.22) rotate(" + rot + "deg)", opacity:0, filter:"blur(4px) brightness(1.9)" },
+        { transform:"translate(" + (g.dx * .64) + "px," + (g.dy * .64) + "px) scale(.5) rotate(" + (rot * .62) + "deg)", opacity:1, offset:.34 },
+        { transform:"translate(" + (g.dx * .22) + "px," + (g.dy * .22 - 34) + "px) scale(.9) rotate(" + (rot * .24) + "deg)", offset:.68 },
         { transform:"translate(" + (g.dx * -.03) + "px," + (g.dy * -.03 - 7) + "px) scale(1.05) rotate(0deg)", opacity:1, offset:.86 },
         { transform:"translate(0,0) scale(1) rotate(0deg)", opacity:1, filter:"none" }
-      ], { duration:780, delay:300 + i * 95, easing:"cubic-bezier(.2,.86,.24,1)", fill:"backwards" });
+      ], { duration:780, delay:T0 + i * 95, easing:"cubic-bezier(.2,.86,.24,1)", fill:"backwards" });
       revealAnim.push(a);
-      revealTimer.push(setTimeout(function(){ land(i); }, 300 + i * 95 + 770));
+      revealTimer.push(setTimeout(function(){ land(i); }, T0 + i * 95 + 770));
     });
-    if(top >= 5) revealTimer.push(setTimeout(function(){ try{ B.SFX.play("sparkle"); }catch(e){} }, 300 + 4 * 95 + 340));
   }
   stage.onclick = start;
   $("shReveal").onclick = function(e){ if(e.target === $("shReveal")) start(); };
