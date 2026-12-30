@@ -326,9 +326,12 @@ function useSkill(side){
   }else if(sk.type === "heal"){
     const before = p.hp;
     p.hp = Math.min(HERO_HP, p.hp + 4);
-    log(who + "「" + sk.name + "」：回复 " + (p.hp - before) + " 点生命");
+    const healed = p.hp - before;
+    if(healed > 0) log(who + "「" + sk.name + "」：回复 " + healed + " 点生命");
+    else log(who + "「" + sk.name + "」：生命已满，这 3 点只换到圣盾");
     const m = p.board[0];
     if(m && !m.shield){ m.shield = true; log("并给 " + m.name + " 一层圣盾"); }
+    else if(!m) log("场上没有随从，圣盾没有目标");
   }else if(sk.type === "peek"){
     drawCard(side, false);
     const t = topAtkMinion(foeSide);
