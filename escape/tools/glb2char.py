@@ -35,8 +35,8 @@ def load_glb(path):
 def accessor(js, bin_, i):
     a = js['accessors'][i]
     bv = js['bufferViews'][a['bufferView']]
-    n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
-    dt = {5126: '<f4', 5123: '<u2', 5125: '<u4', 5121: '<u1', 5120: '<i1'}[a['componentType']]
+    n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}[a['type']]
+    dt = {5126: '<f4', 5123: '<u2', 5125: '<u4', 5121: '<u1', 5120: '<i1', 5122: '<i2'}[a['componentType']]
     sz = n * np.dtype(dt).itemsize
     start = bv.get('byteOffset', 0) + a.get('byteOffset', 0)
     stride = bv.get('byteStride') or sz

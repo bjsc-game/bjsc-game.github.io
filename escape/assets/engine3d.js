@@ -1907,7 +1907,8 @@ var ENG3D = (function(){
 
   /* 片段采样：cl = [[[rx,ry,rz]×17] × 帧]，循环播放并线性插值 */
   function clipSample(cl, t, rate){
-    var n = cl.length, x = (((t * rate) % 1) + 1) % 1 * n;
+    /* 片段帧数按 24fps 烘的，所以一段 = n/24 秒。原来每秒循环一次会让 20 帧的跑步片段慢成 1 秒。 */
+    var n = cl.length, sec = n / 24, x = (((t * (rate || 1) / sec) % 1) + 1) % 1 * n;
     var i = Math.floor(x), u = x - i;
     var f0 = cl[i % n], f1 = cl[(i + 1) % n], out = [];
     for(var b = 0; b < f0.length; b++){
@@ -1931,6 +1932,7 @@ var ENG3D = (function(){
     var hips = bones && bones[0] ? bones[0][1] : 0.5;
     var dy = 0, gx = 0, gy = hips;
     var ph, amp;
+    var hasClip = !!(bones && bones.anim && bones.anim[mode]);
 
     if(mode === 'run'){
       ph = t * 8.6; amp = 0.92;
@@ -1973,13 +1975,15 @@ var ENG3D = (function(){
       A[BONE.ELL][0] = 1.10; A[BONE.ELR][0] = 1.10;
       A[BONE.SPINE][0] = 0.46; A[BONE.CHEST][0] = 0.20;
       A[BONE.HEAD][0] = -0.46;
-      dy = -hips * 0.44;
+      /* 蹲走片段里髋高只有站立的 57%（0.88→0.50），压 0.45 才踩得到地 */
+      dy = -hips * (hasClip ? 0.455 : 0.44);
     }else if(mode === 'crawl'){
       /* 匍匐：整具身体绕髋前倾到接近水平（gx），再用肩/膝把四肢撑到地上。
          有了真骨架，gx 给大角也不会卷成一团，反倒是原来只给 0.55 才像跪着飞。 */
       ph = t * 3.0;
-      gx = -1.42; gy = hips;
-      dy = -hips * 0.62;
+      gx = hasClip ? 0 : -1.42; gy = hips;
+      /* 爬行片段髋高 0.15（站立 0.88），要压 0.84 才贴地 */
+      dy = -hips * (hasClip ? 0.845 : 0.62);
       A[BONE.SPINE][0] = -0.10; A[BONE.CHEST][0] = -0.06; A[BONE.HEAD][0] = -0.60;
       A[BONE.SHL][0] = 1.52 + 0.20 * Math.sin(ph);
       A[BONE.SHR][0] = 1.52 - 0.20 * Math.sin(ph);
@@ -2009,7 +2013,7 @@ var ENG3D = (function(){
     }
     /* 模型自带走路/跑步片段：直接播关键帧，比程序步态准，抬脚落脚是原动画的 */
     if(bones && bones.anim && bones.anim[mode]){
-      A = clipSample(bones.anim[mode], t, mode === 'run' ? 1.0 : 1.0);
+      A = clipSample(bones.anim[mode], t, 1.0);
     }
     return { ang: A, dy: dy, gx: gx, gy: gy };
   }

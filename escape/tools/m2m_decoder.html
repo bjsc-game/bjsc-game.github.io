@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js",
+"three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const MOD='https://unpkg.com/three@0.160.0/examples/jsm/libs/meshopt_decoder.module.js';
+const {MeshoptDecoder}=await import(MOD);
+window.__ready=true;
+window.dumpClip=async(url)=>{
+  const loader=new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+  const g=await loader.loadAsync(url);
+  const an=g.animations[0];
+  const out={dur:an.duration,name:an.name,tracks:{},rest:{}};
+  /* 记下动画文件自己的初始（未播放）节点 TRS：这才是这套动画的 rest，
+     skeleton.glb 的节点摆法跟它差 180°，之前拿错源导致姿态整体扭曲。 */
+  g.scene.updateMatrixWorld(true);
+  g.scene.traverse(o=>{ if(o.name) out.rest[o.name]={q:[o.quaternion.x,o.quaternion.y,o.quaternion.z,o.quaternion.w]}; });
+  for(const t of an.tracks){
+    if(!/\.(quaternion|position)$/.test(t.name)) continue;
+    const node=t.name.replace(/\.(quaternion|position)$/,''); const kind=t.name.endsWith('position')?'p':'q';
+    out.tracks[node]=out.tracks[node]||{}; out.tracks[node][kind]={times:Array.from(t.times),values:Array.from(t.values)};
+  }
+  out.nodes=g.parser.associations? null:null;
+  return out;
+};
+</script></body></html>

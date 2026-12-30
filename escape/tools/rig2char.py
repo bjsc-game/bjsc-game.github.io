@@ -16,6 +16,12 @@ BONE_MAP = [
     ('RightShoulder', 8), ('RightArm', 8), ('RightForeArm', 9), ('RightHand', 10),
     ('LeftUpLeg', 11), ('LeftLeg', 12), ('LeftFoot', 13), ('LeftToeBase', 13), ('LeftToe_End', 13),
     ('RightUpLeg', 14), ('RightLeg', 15), ('RightFoot', 16), ('RightToeBase', 16), ('RightToe_End', 16),
+    # Unreal / Quaternius / Mesh2Motion 命名（clavicle_l、upperarm_l、thigh_l…）
+    ('Pelvis', 0), ('Spine01', 1), ('Spine02', 2), ('Spine03', 2), ('Neck01', 3), ('Head1', 4),
+    ('clavicle_l', 5), ('upperarm_l', 5), ('lowerarm_l', 6), ('hand_l', 7),
+    ('clavicle_r', 8), ('upperarm_r', 8), ('lowerarm_r', 9), ('hand_r', 10),
+    ('thigh_l', 11), ('calf_l', 12), ('foot_l', 13), ('ball_l', 13),
+    ('thigh_r', 14), ('calf_r', 15), ('foot_r', 16), ('ball_r', 16),
 ]
 PARENT_OF = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15]
 PIVOT = {0: 'Hips', 1: 'Spine', 2: 'Spine1', 3: 'Neck', 4: 'Head',
@@ -40,14 +46,33 @@ def bone_of(name):
                    ('leftfoot', 13), ('rightfoot', 16), ('lefteye', 4), ('righteye', 4)):
         if ln.startswith(pre):
             return b
+    if ln.startswith('neck'):
+        return 3
+    if ln.startswith('clavicle') or ln.startswith('upperarm'):
+        return 5 if ln.endswith('_l') else 8
+    if ln.startswith('lowerarm'):
+        return 6 if ln.endswith('_l') else 9
+    if ln.startswith('hand'):
+        return 7 if ln.endswith('_l') else 10
+    if ln.startswith('thigh'):
+        return 11 if ln.endswith('_l') else 14
+    if ln.startswith('calf'):
+        return 12 if ln.endswith('_l') else 15
+    if ln.startswith('foot') or ln.startswith('ball'):
+        return 13 if ln.endswith('_l') else 16
     if ln.startswith('head'):
         return 4
     if ln.startswith('chest'):
         return 2
     if ln.startswith('spine'):
-        # Spine / Spine1 / Spine01 / Spine02 一律折到 17 骨的 1(腰) 2(胸)
+        # 两种命名：Mixamo 的 Spine/Spine1/Spine2（第一根是腰），
+        # Unreal 的 spine_01/spine_02/spine_03（01 是腰）。带下划线数字按 Unreal 读。
         digits = ''.join(ch for ch in ln if ch.isdigit())
-        return 1 if not digits or int(digits) == 0 else 2
+        if not digits:
+            return 1
+        if '_' in ln:                      # spine_01 -> 腰，spine_02/03 -> 胸
+            return 1 if int(digits) <= 1 else 2
+        return 1 if int(digits) == 0 else 2
     if ln.startswith('hip') or ln == 'pelvis' or ln == 'root':
         return 0
     return None

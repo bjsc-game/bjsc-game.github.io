@@ -6,6 +6,7 @@
 直接替换 m_student.js / m_ghost.js 即可，引擎和动画一行都不用改。
 """
 import os
+import json
 import sys
 import numpy as np
 
@@ -195,6 +196,20 @@ def main():
     glb2char.ARMS_BAKED = True
     glb2char.ANIM = None
     if a.anims:
+        # 优先读 assets/models/clips.json（Mesh2Motion/Quaternius 烘好的标准动作），
+        # 没有再退回用 --rig 自带的动画
+        cf = os.path.join(os.path.dirname(os.path.abspath(a.out)), 'clips.json')
+        if os.path.exists(cf):
+            allc = json.load(open(cf))
+            want = [x for x in a.anims.split(',') if x]
+            tracks = {k: allc[k] for k in want if k in allc}
+            if tracks:
+                glb2char.ANIM = tracks
+                print('   片段(clips.json):', {k: len(v) for k, v in tracks.items()})
+        src = a.anim_glb or a.rig
+        if glb2char.ANIM:
+            src = None
+    if a.anims and src:
         src = a.anim_glb or a.rig
         js2, bin2 = rig2char.read_glb(src)
         names = [n.get('name', '') for n in js2['nodes']]
