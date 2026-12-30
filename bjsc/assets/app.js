@@ -9160,15 +9160,14 @@ function renderBattleShell(){
           <span class="hearts">${'❤️'.repeat(B.hearts)}${'🖤'.repeat(Math.max(0,B.heartsCap-B.hearts))}</span>
           <span><img class="ico" src="${ART_UI.gold}"> <b id="bGold">${Math.floor(B.gold)}</b></span>
           <span class="combochip" id="bCombo">🔥 连对 0</span>
-          <span class="firechip" id="bFire">🔥 火力全开</span>
         </div>
         <div class="pinfo-row2">
           <button class="rushbtn" id="rushBtn">⏩ 催战</button>
           <button class="rushbtn" id="svToggle">🎬 演出 ${D.opts&&D.opts.svBattle===0?'关':'开'}</button>
-          <span id="waveLine"></span>
-          <span class="bs-map">${B.map?.name||''} ${B.map?.buffName||''}</span>
-          <span class="bs-deploy" id="bDeployStat"></span>
+          <span class="firechip" id="bFire">🔥 火力全开</span>
         </div>
+        <div class="pinfo-row3"><span class="bs-deploy" id="bDeployStat"></span></div>
+        <div class="pinfo-row4"><span id="waveLine"></span></div>
       </div>
       <div id="questionWrap">
         <div class="qtip" id="qTip">⏳ 读题保护 · 敌人减速 50%，答完题才恢复</div>
@@ -9201,7 +9200,7 @@ function renderBattleShell(){
 }
 
 function deployStatText(){
-  return `🗺 ${B.map.name} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.slots.filter(s=>s.tower).length}/${B.slots.length}`;
+  return `🗺 ${B.map.name} ${B.map.buffName||''} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.slots.filter(s=>s.tower).length}/${B.slots.length}`;
 }
 function renderBuildbar(){
   const el = document.getElementById('bDeployStat'); if(el && B) el.innerHTML = deployStatText();
@@ -14553,7 +14552,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '121';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '122';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
