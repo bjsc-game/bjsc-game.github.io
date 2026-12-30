@@ -203,6 +203,8 @@ body{
     <div class="pill"><span class="ic">📏</span><span id="hudDist">0</span><small>米</small></div>
     <div class="pill"><span class="ic">☆</span><span id="hudCoin">0</span></div>
     <div class="pill"><span class="hearts" id="hudHeart">❤❤❤</span></div>
+    <div class="pill" id="hudShield" style="display:none">🛡<small>护盾</small></div>
+    <div class="pill" id="hudMagnet" style="display:none">🧲<small id="hudMagnetT">6</small></div>
     <div class="spacer"></div>
     <button id="pauseBtn" aria-label="暂停">❚❚</button>
   </div>
@@ -333,6 +335,7 @@ var S = {
   hearts: 3, coins: 0, falls: 0,
   asked: 0, correct: 0,
   dash: 0, hurt: 0, inv: 0,
+  magnet: 0, shield: 0,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
   parts: [],
   objs: [], nextGap: 0, sinceSpawn: 0, nextRing: 0,
@@ -402,6 +405,7 @@ function startGame(mode){
   S.hearts = 3; S.coins = 0; S.falls = 0;
   S.asked = 0; S.correct = 0;
   S.dash = 0; S.hurt = 0; S.inv = 0;
+  S.magnet = 0; S.shield = 0;
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.parts = [];
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 9;
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
@@ -561,8 +565,10 @@ function answer(k){
   if (right){
     S.correct++;
     S.dash = 2.8;
+    S.magnet = Math.max(S.magnet, 2.8);   // 冲刺期间磁铁吸附金币
+    S.shield = 1;                        // 冲刺期间护盾挡一次撞击
     S.speedLines = 1;
-    toast('答对了 · 冲刺！', '#FFD24A');
+    toast('答对冲刺 · 磁铁护盾加持！', '#FFD24A');
     S.flash = 0.5;
   } else {
     stumble('答错了 · 摔一跤');
@@ -616,15 +622,30 @@ function updateHud(){
   var h = '';
   for (var i = 0; i < 3; i++) h += i < S.hearts ? '❤' : '🤍';
   $('hudHeart').textContent = h;
+  $('hudShield').style.display = S.shield > 0 ? 'flex' : 'none';
+  $('hudMagnet').style.display = S.magnet > 0 ? 'flex' : 'none';
+  if (S.magnet > 0) $('hudMagnetT').textContent = Math.ceil(S.magnet);
 }
 
 /* ===================== 生成物 ===================== */
 function spawnRow(){
   if (S.mode === 'land'){
-    if (Math.random() < 0.62){
-      addObj({ type: 'obstacle', lane: 1, kind: Math.random() < 0.5 ? 'low' : 'high' });
-    } else {
+    var r = Math.random();
+    if (r < 0.30){
+      var lowVis = ['dog', 'crate', 'cone'][ri(3)];
+      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: lowVis });
+    } else if (r < 0.52){
+      var highVis = ['hurdle', 'bar'][ri(2)];
+      addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: highVis });
+    } else if (r < 0.70){
       for (var c2 = 0; c2 < 3; c2++) addObj({ type: 'coin', lane: 1, zOff: c2 * 0.05 });
+    } else if (r < 0.84){
+      var pk = ['magnet', 'shield', 'heart', 'star'][ri(4)];
+      addObj({ type: 'power', pkind: pk, lane: 1 });
+    } else {
+      var mk = Math.random() < 0.5 ? 'low' : 'high';
+      addObj({ type: 'obstacle', lane: 1, kind: mk, vis: mk === 'low' ? ['dog','crate','cone'][ri(3)] : ['hurdle','bar'][ri(2)] });
+      for (var ca = 0; ca < 3; ca++) addObj({ type: 'coin', lane: 1, zOff: ca * 0.05 });
     }
     return;
   }
@@ -646,6 +667,7 @@ function ri(n){ return Math.floor(Math.random() * n); }
 
 function addObj(o){
   o.z = -(o.zOff || 0); o.hit = false; o.spin = Math.random() * 6.28;
+  o.px = 0; o.py = 0;
   S.objs.push(o);
 }
 
@@ -687,6 +709,7 @@ function step(dt){
 
   // 冲刺 / 受伤计时
   if (S.dash > 0) S.dash = Math.max(0, S.dash - real);
+  if (S.magnet > 0) S.magnet = Math.max(0, S.magnet - real);
   if (S.hurt > 0) S.hurt = Math.max(0, S.hurt - real);
   if (S.flash > 0) S.flash = Math.max(0, S.flash - real);
   if (S.speedLines > 0 && S.dash <= 0) S.speedLines = 0;
@@ -751,21 +774,42 @@ function step(dt){
     o.z += raw_speed * d * 1.5;
     if (o.z > 1.12){ S.objs.splice(i, 1); continue; }
 
-    // 拾取物（金币/圆环）判定窗口更宽，障碍窗口更贴合脚下
-    var isPickup = o.type === 'coin' || o.type === 'ring';
+    // 拾取物（金币/圆环/道具）判定窗口更宽，障碍窗口更贴合脚下
+    var isPickup = o.type === 'coin' || o.type === 'ring' || o.type === 'power';
     var lo, hi;
     if (isPickup){
       lo = S.mode === 'land' ? 0.80 : 0.76; hi = 1.10;
     } else {
       lo = S.mode === 'land' ? 0.90 : 0.82; hi = S.mode === 'land' ? 1.06 : 1.02;
     }
+
+    // 磁铁吸附：附近金币向玩家靠拢
+    if (o.type === 'coin' && S.magnet > 0 && o.z > 0.30){
+      var mpx = GEO.sideX, mpy = GEO.sideGround - GEO.playerH * 0.90;
+      var mcx = sideX(o.z), mcy = GEO.sideGround - GEO.playerH * 1.02;
+      var mk = Math.min(1, d * 7);
+      o.px += (mpx - mcx - o.px) * mk;
+      o.py += (mpy - mcy - o.py) * mk;
+    }
+
     if (!o.hit && o.z > lo && o.z < hi){
       var sameLane = S.mode === 'land' ? true : Math.abs(o.lane - S.laneFx) < 0.50;
       if (o.type === 'coin'){
         if (sameLane){
           o.hit = true; S.coins++;
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 1.02, 5);
+          spawnSparkle(sideX(o.z) + o.px, GEO.sideGround - GEO.playerH * 1.02 + o.py, 5);
           updateHud();
+          S.objs.splice(i, 1);
+        }
+      } else if (o.type === 'power'){
+        if (sameLane){
+          o.hit = true;
+          var pxp = sideX(o.z), pyp = GEO.sideGround - GEO.playerH * 0.95;
+          if (o.pkind === 'magnet'){ S.magnet = 6; toast('磁铁生效 · 吸附金币！', '#FF8A5C'); }
+          else if (o.pkind === 'shield'){ S.shield = 1; toast('护盾就绪！', '#7CC7FF'); }
+          else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A'); updateHud(); }
+          else if (o.pkind === 'star'){ S.coins += 5; toast('+5 分', '#FFD24A'); updateHud(); }
+          spawnSparkle(pxp, pyp, 8);
           S.objs.splice(i, 1);
         }
       } else if (o.type === 'ring'){
@@ -781,7 +825,7 @@ function step(dt){
         var ok, stomp = false;
         if (o.kind === 'low'){
           if (S.jump > 0.34) ok = true;
-          // 横屏：下落阶段从上方踩到书堆 → 反弹，不摔跤
+          // 横屏：下落阶段从上方踩到障碍 → 反弹，不摔跤
           else if (S.mode === 'land' && S.jumpV < 0 && S.jump > 0.10 && S.jump < 0.30) stomp = true;
           else ok = false;
         } else {
@@ -795,8 +839,16 @@ function step(dt){
           continue;
         }
         if (!ok){
+          // 护盾优先挡下一次撞击，不扣血
+          if (S.shield > 0){
+            S.shield = 0; o.hit = true; S.inv = 0.8;
+            spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * 0.7, 14);
+            toast('护盾挡下一击！', '#7CC7FF');
+            S.objs.splice(i, 1);
+            continue;
+          }
           o.hit = true;
-          stumble(o.kind === 'low' ? '撞上小狗 · 摔一跤' : '撞上跨栏 · 摔一跤');
+          stumble(o.kind === 'low' ? '撞上障碍 · 摔一跤' : '撞上横杆 · 摔一跤');
           if (S.hearts <= 0) return;
         } else if (S.dash > 0){
           o.hit = true;                       // 冲刺撞碎障碍
@@ -1056,6 +1108,7 @@ function drawWorldSide(){
   for (var i2 = 0; i2 < list.length; i2++) drawObjSide(list[i2]);
 
   drawPlayerSide();
+  if (S.shield > 0) drawShieldBubble();
   drawParts();
   ctx.restore();
 
@@ -1086,18 +1139,24 @@ function drawObjSide(o){
   var s = 0.80 + 0.20 * Math.min(1, o.z);
 
   if (o.type === 'coin'){
-    var cy = gy - ph * 1.02, cr = Math.max(7, 13 * s);
+    var cy = gy - ph * 1.02 + (o.py || 0), cr = Math.max(7, 13 * s);
     if (spriteReady(IMG.coin)){
       var ang = o.spin + performance.now() / 380;
       var cd = cr * 2;
       var cw = Math.max(cr * 0.55, cd * Math.abs(Math.cos(ang)));
       ctx.save();
-      ctx.translate(x, cy);
+      ctx.translate(x + (o.px || 0), cy);
       ctx.drawImage(IMG.coin, -cw / 2, -cr, cw, cd);
       ctx.restore();
     } else {
-      star(x, cy, cr, ang);
+      star(x + (o.px || 0), cy, cr, ang);
     }
+    return;
+  }
+
+  if (o.type === 'power'){
+    var pBob = Math.sin(performance.now() / 300 + o.spin) * ph * 0.05;
+    drawPower(o.pkind, x, gy - ph * 0.95 + pBob, ph * 0.30 * s, o.spin);
     return;
   }
 
@@ -1135,55 +1194,210 @@ function drawObjSide(o){
   ctx.restore();
 
   if (o.kind === 'low'){
-    // 小狗（AI 精灵）；未加载完成时兜底画书堆
-    if (spriteReady(IMG.dog)){
+    if (o.vis === 'crate'){
+      drawCrate(x, gy, ph, s, wid);
+    } else if (o.vis === 'cone'){
+      drawCone(x, gy, ph, s, wid);
+    } else if (spriteReady(IMG.dog)){
       var dh = ph * 0.56 * s;
       var dw = dh * (IMG.dog.naturalWidth / IMG.dog.naturalHeight);
       drawSprite(IMG.dog, x, gy + 2, dw, dh);
-      return;
-    }
-    // 书堆
-    var books = ['#E4574C', '#4C8FE0', '#5FBF6A', '#F2C14E'];
-    var bwid = wid, bh = ph * 0.118 * s;
-    for (var bi = 0; bi < 4; bi++){
-      var jitter = (bi % 2 ? -1 : 1) * ph * 0.02 * s;
-      var bx0 = x - bwid / 2 + jitter, by0 = gy - (bi + 1) * bh;
-      ctx.fillStyle = books[bi];
-      roundRect(bx0, by0, bwid, bh * 0.92, 2 * s); ctx.fill();
-      ctx.strokeStyle = 'rgba(43,58,70,.4)'; ctx.lineWidth = Math.max(1, 1.4 * s);
-      roundRect(bx0, by0, bwid, bh * 0.92, 2 * s); ctx.stroke();
-      // 书脊
-      ctx.fillStyle = 'rgba(60,40,30,.18)';
-      ctx.fillRect(bx0 + bwid * 0.08, by0, 2.2 * s, bh * 0.92);
-      ctx.fillStyle = 'rgba(255,255,255,.75)';
-      ctx.fillRect(bx0 + bwid * 0.18, by0 + bh * 0.22, bwid * 0.7, bh * 0.16);
+    } else {
+      // 书堆兜底
+      var books = ['#E4574C', '#4C8FE0', '#5FBF6A', '#F2C14E'];
+      var bwid = wid, bh = ph * 0.118 * s;
+      for (var bi = 0; bi < 4; bi++){
+        var jitter = (bi % 2 ? -1 : 1) * ph * 0.02 * s;
+        var bx0 = x - bwid / 2 + jitter, by0 = gy - (bi + 1) * bh;
+        ctx.fillStyle = books[bi];
+        roundRect(bx0, by0, bwid, bh * 0.92, 2 * s); ctx.fill();
+        ctx.strokeStyle = 'rgba(43,58,70,.4)'; ctx.lineWidth = Math.max(1, 1.4 * s);
+        roundRect(bx0, by0, bwid, bh * 0.92, 2 * s); ctx.stroke();
+        ctx.fillStyle = 'rgba(60,40,30,.18)';
+        ctx.fillRect(bx0 + bwid * 0.08, by0, 2.2 * s, bh * 0.92);
+        ctx.fillStyle = 'rgba(255,255,255,.75)';
+        ctx.fillRect(bx0 + bwid * 0.18, by0 + bh * 0.22, bwid * 0.7, bh * 0.16);
+      }
     }
   } else {
-    // 跨栏（AI 精灵）；未加载完成时兜底画栏杆
-    if (spriteReady(IMG.hurdle)){
+    if (o.vis === 'bar'){
+      drawRailBar(x, gy, ph, s, wid);
+    } else if (spriteReady(IMG.hurdle)){
       var hh = ph * 0.74 * s;
       var hw = hh * (IMG.hurdle.naturalWidth / IMG.hurdle.naturalHeight);
       drawSprite(IMG.hurdle, x, gy + 2, hw, hh);
-      return;
+    } else {
+      // 栏杆兜底：要滑铲钻过去
+      var barY = gy - ph * 0.68 * s;
+      var halfW = wid * 0.72;
+      ctx.fillStyle = '#F2C94C';
+      ctx.fillRect(x - halfW, barY, halfW * 2, Math.max(7, 13 * s));
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      ctx.fillRect(x - halfW, barY, halfW * 2, Math.max(2, 3 * s));
+      ctx.fillStyle = '#D8A530';
+      ctx.fillRect(x - halfW, barY + Math.max(7, 13 * s), halfW * 2, Math.max(2, 4 * s));
+      ctx.fillStyle = '#EDEDE6';
+      ctx.fillRect(x - halfW, barY, Math.max(4, 6 * s), gy - barY);
+      ctx.fillRect(x + halfW - Math.max(4, 6 * s), barY, Math.max(4, 6 * s), gy - barY);
+      ctx.fillStyle = '#C9C2B4';
+      ctx.fillRect(x - halfW - 2 * s, barY - 2 * s, Math.max(6, 9 * s), 4 * s);
+      ctx.fillRect(x + halfW - Math.max(4, 6 * s) - 2 * s, barY - 2 * s, Math.max(6, 9 * s), 4 * s);
+      ctx.fillStyle = '#CFCFC6';
+      ctx.fillRect(x - halfW - 4 * s, gy - 4 * s, halfW * 2 + 8 * s, 4 * s);
     }
-    // 栏杆：要滑铲钻过去
-    var barY = gy - ph * 0.68 * s;
-    var halfW = wid * 0.72;
-    ctx.fillStyle = '#F2C94C';
-    ctx.fillRect(x - halfW, barY, halfW * 2, Math.max(7, 13 * s));
-    ctx.fillStyle = 'rgba(255,255,255,.35)';
-    ctx.fillRect(x - halfW, barY, halfW * 2, Math.max(2, 3 * s));
-    ctx.fillStyle = '#D8A530';
-    ctx.fillRect(x - halfW, barY + Math.max(7, 13 * s), halfW * 2, Math.max(2, 4 * s));
-    ctx.fillStyle = '#EDEDE6';
-    ctx.fillRect(x - halfW, barY, Math.max(4, 6 * s), gy - barY);
-    ctx.fillRect(x + halfW - Math.max(4, 6 * s), barY, Math.max(4, 6 * s), gy - barY);
-    ctx.fillStyle = '#C9C2B4';
-    ctx.fillRect(x - halfW - 2 * s, barY - 2 * s, Math.max(6, 9 * s), 4 * s);
-    ctx.fillRect(x + halfW - Math.max(4, 6 * s) - 2 * s, barY - 2 * s, Math.max(6, 9 * s), 4 * s);
-    ctx.fillStyle = '#CFCFC6';
-    ctx.fillRect(x - halfW - 4 * s, gy - 4 * s, halfW * 2 + 8 * s, 4 * s);
   }
+}
+
+/* 木箱：低位跳过 */
+function drawCrate(x, gy, ph, s, wid){
+  var bw = wid * 1.05, bh = ph * 0.42;
+  var bx = x - bw / 2, by = gy - bh;
+  ctx.save();
+  ctx.fillStyle = '#C98A4B';
+  roundRect(bx, by, bw, bh, 4 * s); ctx.fill();
+  ctx.strokeStyle = '#7A4E24'; ctx.lineWidth = Math.max(1.5, 2.4 * s);
+  roundRect(bx, by, bw, bh, 4 * s); ctx.stroke();
+  // 木板横缝
+  ctx.strokeStyle = 'rgba(90,55,25,.5)'; ctx.lineWidth = Math.max(1, 1.6 * s);
+  ctx.beginPath(); ctx.moveTo(bx, by + bh * 0.34); ctx.lineTo(bx + bw, by + bh * 0.34); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx, by + bh * 0.68); ctx.lineTo(bx + bw, by + bh * 0.68); ctx.stroke();
+  // 交叉撑
+  ctx.beginPath(); ctx.moveTo(bx + bw * 0.12, by + bh * 0.12); ctx.lineTo(bx + bw * 0.88, by + bh * 0.88); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx + bw * 0.88, by + bh * 0.12); ctx.lineTo(bx + bw * 0.12, by + bh * 0.88); ctx.stroke();
+  // 高光
+  ctx.fillStyle = 'rgba(255,235,200,.28)';
+  roundRect(bx + bw * 0.08, by + bh * 0.08, bw * 0.3, bh * 0.18, 3 * s); ctx.fill();
+  ctx.restore();
+}
+
+/* 锥桶：低位跳过 */
+function drawCone(x, gy, ph, s, wid){
+  var baseW = wid * 0.86, topW = baseW * 0.34, h = ph * 0.40;
+  var by = gy;
+  ctx.save();
+  // 底座
+  ctx.fillStyle = '#E8623A';
+  roundRect(x - baseW * 0.62, by - ph * 0.055, baseW * 1.24, ph * 0.055, 3 * s); ctx.fill();
+  ctx.strokeStyle = '#9C3A1E'; ctx.lineWidth = Math.max(1.2, 2 * s);
+  roundRect(x - baseW * 0.62, by - ph * 0.055, baseW * 1.24, ph * 0.055, 3 * s); ctx.stroke();
+  // 锥身（梯形）
+  ctx.beginPath();
+  ctx.moveTo(x - baseW / 2, by - ph * 0.05);
+  ctx.lineTo(x - topW / 2, by - h);
+  ctx.lineTo(x + topW / 2, by - h);
+  ctx.lineTo(x + baseW / 2, by - ph * 0.05);
+  ctx.closePath();
+  ctx.fillStyle = '#F2703E'; ctx.fill();
+  ctx.strokeStyle = '#9C3A1E'; ctx.lineWidth = Math.max(1.5, 2.2 * s); ctx.stroke();
+  // 白色反光条
+  ctx.fillStyle = '#F7F2E8';
+  ctx.beginPath();
+  ctx.moveTo(x - baseW * 0.30, by - h * 0.42);
+  ctx.lineTo(x - topW * 0.62, by - h * 0.62);
+  ctx.lineTo(x + topW * 0.62, by - h * 0.62);
+  ctx.lineTo(x + baseW * 0.30, by - h * 0.42);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/* 悬空横杆：高位滑铲钻过 */
+function drawRailBar(x, gy, ph, s, wid){
+  var halfW = wid * 0.78;
+  var barY = gy - ph * 0.66;
+  ctx.save();
+  // 两短柱
+  ctx.fillStyle = '#D9D2C2';
+  ctx.fillRect(x - halfW, barY, Math.max(4, 6 * s), gy - barY);
+  ctx.fillRect(x + halfW - Math.max(4, 6 * s), barY, Math.max(4, 6 * s), gy - barY);
+  // 横杆（黄黑警示）
+  ctx.fillStyle = '#F2C94C';
+  ctx.fillRect(x - halfW, barY, halfW * 2, Math.max(8, 14 * s));
+  ctx.strokeStyle = '#9C7A1E'; ctx.lineWidth = Math.max(1.2, 2 * s);
+  ctx.strokeRect(x - halfW, barY, halfW * 2, Math.max(8, 14 * s));
+  // 黑斜纹
+  ctx.strokeStyle = 'rgba(60,50,20,.55)'; ctx.lineWidth = Math.max(2, 3 * s);
+  for (var si = -1; si < 4; si++){
+    var sx0 = x - halfW + si * halfW * 0.5;
+    ctx.beginPath(); ctx.moveTo(sx0, barY + Math.max(8, 14 * s)); ctx.lineTo(sx0 + halfW * 0.24, barY); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* 道具：磁铁 / 护盾 / 爱心 / 星星 */
+function drawPower(kind, x, y, r, spin){
+  ctx.save();
+  ctx.translate(x, y);
+  if (kind === 'magnet'){
+    // 柔光
+    var g1 = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.7);
+    g1.addColorStop(0, 'rgba(255,120,90,.4)'); g1.addColorStop(1, 'rgba(255,120,90,0)');
+    ctx.fillStyle = g1; ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 6.2832); ctx.fill();
+    ctx.rotate(Math.sin(spin) * 0.15);
+    ctx.lineCap = 'round';
+    // 马蹄形磁铁：左右两臂 + 底弧
+    ctx.strokeStyle = '#E8564A'; ctx.lineWidth = r * 0.34;
+    ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 0.5, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.1); ctx.lineTo(-r * 0.5, r * 0.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(r * 0.5, -r * 0.1); ctx.lineTo(r * 0.5, r * 0.5); ctx.stroke();
+    // 银色磁头
+    ctx.strokeStyle = '#EDEDED'; ctx.lineWidth = r * 0.34;
+    ctx.beginPath(); ctx.moveTo(-r * 0.5, r * 0.34); ctx.lineTo(-r * 0.5, r * 0.55); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(r * 0.5, r * 0.34); ctx.lineTo(r * 0.5, r * 0.55); ctx.stroke();
+  } else if (kind === 'shield'){
+    var g2 = ctx.createRadialGradient(0, -r * 0.2, r * 0.2, 0, 0, r * 1.7);
+    g2.addColorStop(0, 'rgba(110,190,255,.45)'); g2.addColorStop(1, 'rgba(110,190,255,0)');
+    ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 6.2832); ctx.fill();
+    var pulse = 1 + Math.sin(performance.now() / 200) * 0.06;
+    ctx.scale(pulse, pulse);
+    // 护盾轮廓
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.85);
+    ctx.quadraticCurveTo(r * 0.7, -r * 0.7, r * 0.62, -r * 0.1);
+    ctx.quadraticCurveTo(r * 0.55, r * 0.5, 0, r * 0.85);
+    ctx.quadraticCurveTo(-r * 0.55, r * 0.5, -r * 0.62, -r * 0.1);
+    ctx.quadraticCurveTo(-r * 0.7, -r * 0.7, 0, -r * 0.85);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(90,170,255,.9)'; ctx.fill();
+    ctx.strokeStyle = '#2E6FB8'; ctx.lineWidth = r * 0.14; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    ctx.beginPath(); ctx.ellipse(-r * 0.2, -r * 0.25, r * 0.18, r * 0.3, -0.3, 0, 6.2832); ctx.fill();
+  } else if (kind === 'heart'){
+    var g3 = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.7);
+    g3.addColorStop(0, 'rgba(255,110,140,.4)'); g3.addColorStop(1, 'rgba(255,110,140,0)');
+    ctx.fillStyle = g3; ctx.beginPath(); ctx.arc(0, 0, r * 1.7, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#FF5C7A';
+    ctx.beginPath();
+    ctx.moveTo(0, r * 0.7);
+    ctx.bezierCurveTo(-r * 1.1, -r * 0.1, -r * 0.55, -r * 0.85, 0, -r * 0.3);
+    ctx.bezierCurveTo(r * 0.55, -r * 0.85, r * 1.1, -r * 0.1, 0, r * 0.7);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#C73A58'; ctx.lineWidth = r * 0.12; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    ctx.beginPath(); ctx.ellipse(-r * 0.25, -r * 0.2, r * 0.16, r * 0.1, -0.4, 0, 6.2832); ctx.fill();
+  } else {
+    star(0, 0, r, spin);
+  }
+  ctx.restore();
+}
+
+/* 护盾气泡：环绕角色的蓝色护罩 */
+function drawShieldBubble(){
+  var ph = GEO.playerH, gy = GEO.sideGround;
+  var pulse = 1 + Math.sin(performance.now() / 180) * 0.05;
+  ctx.save();
+  ctx.translate(GEO.sideX, gy - ph * 0.55);
+  ctx.scale(pulse, pulse);
+  var g = ctx.createRadialGradient(0, 0, ph * 0.2, 0, 0, ph * 0.62);
+  g.addColorStop(0, 'rgba(120,190,255,.12)');
+  g.addColorStop(0.8, 'rgba(120,190,255,.22)');
+  g.addColorStop(1, 'rgba(120,190,255,.05)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(0, 0, ph * 0.52, ph * 0.60, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = 'rgba(140,205,255,.85)'; ctx.lineWidth = Math.max(2, ph * 0.025);
+  ctx.beginPath(); ctx.ellipse(0, 0, ph * 0.52, ph * 0.60, 0, 0, 6.2832); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = Math.max(1, ph * 0.012);
+  ctx.beginPath(); ctx.ellipse(-ph * 0.1, -ph * 0.12, ph * 0.34, ph * 0.40, -0.2, Math.PI * 1.1, Math.PI * 1.7); ctx.stroke();
+  ctx.restore();
 }
 
 /* 横屏小人 */
