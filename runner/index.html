@@ -237,7 +237,7 @@ body{
     <div class="qhead">
       <span class="tag" id="qTag">语文</span>
       <span class="unit" id="qUnit"></span>
-      <span class="clock" id="qClock">10.0</span>
+      <span class="clock" id="qClock">15.0</span>
     </div>
     <div class="qbar"><i id="qBar"></i></div>
     <div class="qbody" id="qStem"></div>
@@ -279,7 +279,7 @@ body{
     </div>
     <div class="hgroup">
       <div class="htitle">⭕ 金色圆环答题</div>
-      <div class="hitem"><span class="ic">💡</span><div><b>跳进圆环再答题</b><p>慢动作四选一、限时 10 秒：答对冲刺加速 + 磁铁 + 护盾；答错摔一跤减速</p></div></div>
+      <div class="hitem"><span class="ic">💡</span><div><b>跳进圆环再答题</b><p>慢动作四选一、限时 15 秒：答对冲刺加速 + 磁铁 + 护盾；答错摔一跤减速</p></div></div>
     </div>
     <div class="hgroup">
       <div class="hitem"><span class="ic">❤️</span><div><b>三颗心 · 无尽跑</b><p>撞障碍、答错、超时都会掉一颗心，用完结束；没有终点，跑得越远分越高</p></div></div>
@@ -705,16 +705,16 @@ var qTimer = 0;
 function openQuiz(){
   if (S.quiz) return;
   var q = S.pool[Math.floor(Math.random() * S.pool.length)];
-  S.quiz = { q: q, t: 10, locked: false };
+  S.quiz = { q: q, t: 15, locked: false };
   S.asked++;
-  S.timeScale = 0.16;
+  S.timeScale = 0.08;
 
   $('qTag').textContent = q['科目'] || '题';
   $('qUnit').textContent = (q['年级'] || '') + ' · ' + (q['单元'] || '');
   $('qStem').textContent = q['题干'];
   $('qExp').classList.remove('on');
   $('qExp').textContent = q['解析'] ? '解析：' + q['解析'] : '';
-  $('qClock').textContent = '10.0';
+  $('qClock').textContent = '15.0';
 
   var box = $('qOpts'); box.innerHTML = '';
   ['A','B','C','D'].forEach(function(k){
@@ -903,7 +903,7 @@ function step(dt){
     // 慢动作：题目计时走真实时间
     S.quiz.t -= real;
     $('qClock').textContent = Math.max(0, S.quiz.t).toFixed(1);
-    $('qBar').style.transform = 'scaleX(' + Math.max(0, S.quiz.t / 10) + ')';
+    $('qBar').style.transform = 'scaleX(' + Math.max(0, S.quiz.t / 15) + ')';
     if (S.quiz.t <= 0) timeoutQuiz();
   }
   var d = real * (S.quiz ? S.timeScale : 1);
