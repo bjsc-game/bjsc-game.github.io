@@ -1247,3 +1247,13 @@ body.tb-on .turn-tip{opacity:0}
 .help-scope b{color:#2f6fab;letter-spacing:.5px}
 .help-scope button{border:none;background:#e2effb;color:#2f6fab;font:800 11.5px/1 inherit;padding:6px 11px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .help-scope button:hover{background:#d2e6f8}
+
+/* ---------- v16 英雄筛选 ---------- */
+.hero-filter{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 2px;position:sticky;top:0;z-index:2;
+  padding:6px 0 8px;background:linear-gradient(180deg,#fff 70%,rgba(255,255,255,.86))}
+.hf-chip{padding:6px 12px;border-radius:999px;border:1.5px solid #dbe7f3;background:#fff;cursor:pointer;
+  font:800 12px/1 inherit;color:#5d7f9d;letter-spacing:.4px;transition:transform .12s,background .14s,border-color .14s}
+.hf-chip:hover{transform:translateY(-1px);border-color:#b9d6ef}
+.hf-chip.on{background:linear-gradient(180deg,#eaf5ff,#d9eaff);border-color:#8fc0e8;color:#2f6fab}
+.hc-star{position:absolute;right:4px;bottom:3px;z-index:2;font:900 9.5px/1 system-ui;color:#fff;
+  background:rgba(12,28,48,.55);padding:3px 5px;border-radius:6px;letter-spacing:.2px}

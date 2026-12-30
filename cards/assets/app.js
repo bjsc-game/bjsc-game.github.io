@@ -32,20 +32,36 @@ const EL_ORDER = ["fire","water","nature","lightning","mech","heaven","dream"];
 /* ---------- 七位英雄 ----------
    一人一个元素亲和 + 一个独有技能。技能与出牌抢同一条行动力（每回合限一次，费用 1~3 点），
    所以「答对得多」不只是能出更贵的牌，还能多放一次技能——行动力终于有了第二个出口。 */
-const HERO_LIST = [
-  {id:"yanxin",   name:"焰心", el:"fire",      art:781, skill:{name:"灼击", cost:1, type:"burn"}},
-  {id:"shuangyu", name:"霜语", el:"water",     art:60,  skill:{name:"霜缚", cost:2, type:"freeze"}},
-  {id:"panlin",   name:"磐林", el:"nature",    art:72,  skill:{name:"育苗", cost:2, type:"summon"}},
-  {id:"leishu",   name:"雷枢", el:"lightning", art:800, skill:{name:"连锁", cost:2, type:"chain"}},
-  {id:"shenghui", name:"圣辉", el:"heaven",    art:798, skill:{name:"圣佑", cost:3, type:"heal"}},
-  {id:"yingzhi",  name:"影织", el:"dream",     art:776, skill:{name:"窥影", cost:2, type:"peek"}},
-  {id:"jishu",    name:"机枢", el:"mech",      art:763, skill:{name:"超频", cost:1, type:"buff"}}
-];
+/* ---------- v16：英雄池就是《边境守城》你自己的英雄 ----------
+   111 位全部可当队长，名字、立绘、元素、星级都用原来那套；
+   技能名沿用每位英雄在《边境守城》里的技能名，机制按元素固定成 7 种（火=灼击/水=霜缚/
+   自然=育苗/雷=连锁/神圣=圣佑/暗影=窥影/机械=超频），费用按星级 1~3 点，
+   所以不用另做英雄也能一人一个技能。 */
+const EL_SKILL = { fire: "burn", water: "freeze", nature: "summon", lightning: "chain", heaven: "heal", dream: "peek", mech: "buff" };
+const HERO_COST = { 3: 1, 4: 2, 5: 3 };
+
+const HERO_LIST = HEROES.map(function(h){
+  const star = h.star | 0;
+  return {
+    id: h.id, name: h.name, el: h.el, art: ART_NUM[h.id] || 0,
+    star: star, atk: h.atk | 0, lim: !!h.lim,
+    skill: { name: h.skill || "天赋", cost: HERO_COST[star] || 2, type: EL_SKILL[h.el] || "burn" }
+  };
+});
+const SKILL_SHORT = {
+  burn:  "单体灼击 · 打攻击最高的随从 2 点",
+  freeze:"控场霜缚 · 冰封最高攻 + 抽 1 张",
+  summon:"站场育苗 · 召唤 2/2 嘲讽",
+  chain: "连击连锁 · 打两个随从各 2 点",
+  heal:  "守护圣佑 · 回 4 血 + 圣盾",
+  peek:  "手牌窥影 · 抽 1 张 + 削攻 2",
+  buff:  "强化超频 · 最左随从 +1/+1"
+};
 const SKILL_TXT = {
   burn:  "对敌方攻击力最高的随从造成 2 点伤害；敌方场上没有随从时改打英雄 2 点",
   freeze:"冻结敌方攻击力最高的随从（它下回合不能攻击），并抽 1 张牌",
   summon:"召唤一个 2/2 的树苗（嘲讽）",
-  chain: "对敌方攻击力最高的两个随从各造成 2 点伤害；不足两个时，剩下的点数打英雄 2 点",
+  chain: "对敌方攻击力最高的两个随从各造成 2 点伤害；只找到一个时另外 2 点打脸，空场打脸 3 点",
   heal:  "自己回复 4 点生命，并给最左边的友方随从一层圣盾",
   peek:  "抽 1 张牌，并让敌方攻击力最高的随从攻击 -2",
   buff:  "最左边的友方随从 +1/+1；场上没有随从时改召唤一个 1/1 齿轮"
@@ -1391,7 +1407,8 @@ function showHelp(){
     '<p><b>只有一条资源：行动力</b>（英雄条上的闪电）。双方 40 点生命，把对手打完就赢。</p>' +
     '<p>每回合开始先答 <b>5 道题</b>：<b>答对几题就是几点行动力</b>（5 题全对 = 5 点，一题没对也保底 1 点，不至于整回合空过）。答错不扣血，只是这回合少点。用不完不累积，下回合重新答 5 题。</p>' +
     '<p><b>出牌花卡面点数，攻击花 1 点</b>，两者共用这一个池子——所以答得好 = 这回合能做更多事。点数不够时手牌会变暗、随从动不了，画面会直接告诉你差多少。</p>' +
-    '<p><b>英雄技能</b>：英雄条上的方形按钮就是你的英雄技能，名字和花费写在英雄名旁边。每回合限一次，花 1~3 点行动力，和出牌抢同一个池子——所以多答对一题，往往等于多放一次技能。七位英雄各不相同：焰心·灼击（打攻击最高的随从）、霜语·霜缚（冰封 + 抽牌）、磐林·育苗（召唤 2/2 嘲讽）、雷枢·连锁（打两个随从）、圣辉·圣佑（回 4 血 + 圣盾）、影织·窥影（抽牌 + 削攻）、机枢·超频（随从 +1/+1）。</p>' +
+    '<p><b>英雄技能</b>：英雄条上的方形按钮就是你的英雄技能，名字和花费写在英雄名旁边。每回合限一次，花 1~3 点行动力，和出牌抢同一个池子——所以多答对一题，往往等于多放一次技能。</p>' +
+    '<p><b>队长就是你《边境守城》里的英雄</b>：111 位全部可选，名字、立绘、元素、星级照旧，技能名也沿用各自的技能名，机制按元素分 7 种——火＝灼击（打攻击最高的随从 2 点）、水＝霜缚（冰封 + 抽牌）、自然＝育苗（召 2/2 嘲讽）、雷＝连锁（打两个随从）、神圣＝圣佑（回 4 血 + 圣盾）、暗影＝窥影（抽牌 + 削攻）、机械＝超频（随从 +1/+1）。星级越高花费越高：3 星 1 点、4 星 2 点、5 星 3 点。首页「选择英雄」里按元素筛，挑谁上场就用谁的技能名。</p>' +
     '<p><b>操作手感</b>：点手牌，卡会飞进战场再落地；选中自己的随从后，鼠标会牵出一条红色虚线帮你瞄准，点对面的随从或英雄就出招。右上角的「♪」可以关掉音效（默认开，手机命中会轻震）。结束回合时如果还剩 2 点以上行动力没花，按钮会先变成「确认结束」，再点一次才真的交回回合。</p>' +
     '<p>另外每个随从每回合只能出手一次，出手后卡面变灰并标「已行动」；刚入场的随从（冲锋除外）当回合不能动，标「召唤中」，下回合才亮绿边。对手有嘲讽随从时必须先解掉。牌库抽空后疲劳逐渐加重。</p>' +
     '<p>每张牌只有一个关键词，按元素固定：</p>' +
@@ -1430,7 +1447,7 @@ const TUT_STEPS = [
   {wait:"start", btn:"开始教学",
    tip:"规则只有一条资源：行动力（闪电）。每回合答题拿点，出牌和攻击都花它；40 点血打完就赢。这三回合我带你走一遍。"},
   {wait:"skill", focus:"#mySkill",
-   tip:"先认识英雄技能：你操控的是「焰心」，技能「灼击」花 1 点行动力，打对手攻击最高的随从；他场上没人，就直接打脸 2 点。点一下英雄条上的方形按钮试试。"},
+   tip:"先认识英雄技能：你操控的是「赤霄」，技能「焰刃重斩」花 2 点行动力，打对手攻击最高的随从；他场上没人，就直接打脸 2 点。点一下英雄条上的方形按钮试试。"},
   {wait:"play", focus:"#myHand .minion:nth-child(1)",
    tip:"技能和出牌抢同一条行动力。现在点这张 1 点的「维修学徒」——出牌花卡面点数，1 点就是 1 点行动力。"},
   {wait:"end", focus:"#btnEnd",
@@ -1442,7 +1459,7 @@ const TUT_STEPS = [
   {wait:"trade", focus:"#enemyBoard .minion:nth-child(1)",
    tip:"再点对手的随从：两边按攻击力互相扣血，这叫「交换」。"},
   {wait:"play", focus:"#myHand .minion:nth-child(1)",
-   tip:"这回合还剩 4 点。出这张 2 点的「坚垒」——它带「嘲讽」，对手必须先打它，才能打你的英雄。"},
+   tip:"这回合还剩 3 点。出这张 2 点的「坚垒」——它带「嘲讽」，对手必须先打它，才能打你的英雄。"},
   {wait:"end", focus:"#btnEnd",
    tip:"嘲讽挡在前面，你的英雄就安全。再结束一次回合。"},
   {wait:"aiturn",
@@ -1545,8 +1562,8 @@ function setupTutorial(){
   me.deck = tutDeck("weixiu", 6);
   ai.hand = [tutCard("bopu", 1, 2, 2, null), tutCard("bopu", 1, 2, 2, null)];
   ai.deck = tutDeck("bopu", 6);
-  me.hero = heroById("yanxin");        // 教学固定「焰心」，演示技能打脸
-  ai.hero = heroById("shuangyu");
+  me.hero = heroById("chixiao");       // 教学固定「赤霄」（火·1 点），演示技能空场打脸
+  ai.hero = heroById("katherine");     // 对手「凯瑟琳」（水·2 点）
   me.ap = AP_CAP; ai.ap = AP_CAP;      // 教学局不答题，直接给满行动力，免得卡住引导步骤
   G.phase = "play";
   G.turn = 0;
@@ -2082,7 +2099,7 @@ window.__BC = {
   get TUT(){ return TUT; },
   startBattle: startBattle, tutWanted: tutWanted,
   KW: KW, EL_KW: EL_KW, HEROES: HEROES, ART_NUM: ART_NUM, FRAME_EL: FRAME_EL, EL_CN: EL_CN,
-  HERO_LIST: HERO_LIST, SKILL_TXT: SKILL_TXT, skillText: skillText, heroById: heroById,
+  HERO_LIST: HERO_LIST, SKILL_TXT: SKILL_TXT, SKILL_SHORT: SKILL_SHORT, skillText: skillText, heroById: heroById,
   useSkill: useSkill,
   derive: derive, buzzNum: buzzNum, esc: esc, artHtml: artHtml, findHero: findHero,
   toast: toast, cardHtml: cardHtml, SFX: SFX,

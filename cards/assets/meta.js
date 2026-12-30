@@ -75,7 +75,12 @@ function heroInfo(id){
   for(let i=0;i<HEROES_UI.length;i++) if(HEROES_UI[i].id === id) return HEROES_UI[i];
   return HEROES_UI[0] || null;
 }
-function myHero(){ return heroInfo(S && S.hero ? S.hero : DEFAULT_HERO); }
+function myHero(){
+  const id = S && S.hero ? S.hero : DEFAULT_HERO;
+  const h = heroInfo(id);
+  if(h && S && S.hero !== h.id){ S.hero = h.id; save(); }   // 老存档里的英雄 id 已下线就回落到池子里第一位
+  return h;
+}
 function heroSrc(h){ return h ? "../bjsc/art/" + h.art + ".webp" : ""; }
 
 function renderHeroChip(){
@@ -90,22 +95,31 @@ function renderHeroChip(){
   if($("shHeroSkill")) $("shHeroSkill").textContent = h.skill.name + " " + h.skill.cost + " 点";
 }
 
+let heroFilter = "all";
 function renderHeroPicker(){
   const cur = myHero();
+  const list = HEROES_UI.filter(function(h){ return heroFilter === "all" || h.el === heroFilter; });
+  const elChip = function(k, txt){
+    return '<button class="hf-chip' + (heroFilter === k ? ' on' : '') + '" data-elf="' + k + '">' + txt + '</button>';
+  };
   $("shSheetBody").innerHTML =
-    '<p class="sh-note">每位英雄绑定一个元素亲和，并有一个独有技能。<b>技能花行动力、每回合限用一次</b>，所以答对得多就等于多放一次技能。技能目标自动挑，手机上不用再点第二次。</p>' +
-    '<div class="hero-grid">' + HEROES_UI.map(function(h){
+    '<p class="sh-note">队长用的就是你《边境守城》里的英雄，<b>' + HEROES_UI.length + ' 位全都能上</b>，名字、立绘、元素照旧，技能名也沿用它自己的。技能花行动力、每回合限用一次，目标自动挑，手机上不用点第二次。</p>' +
+    '<div class="hero-filter">' + elChip("all", "全部") + EL_ORDER.map(function(e){ return elChip(e, EL_CN[e]); }).join("") + '</div>' +
+    '<div class="hero-grid">' + list.map(function(h){
       return '<div class="hero-card el-' + h.el + (cur && cur.id === h.id ? ' on' : '') + '" data-hero="' + h.id + '">' +
-          '<div class="hc-face"><img src="' + heroSrc(h) + '" alt="" loading="lazy" onerror="this.remove()"><span class="hc-el">' + EL_CN[h.el] + '</span></div>' +
+          '<div class="hc-face"><img src="' + heroSrc(h) + '" alt="" loading="lazy" onerror="this.remove()"><span class="hc-el">' + EL_CN[h.el] + '</span><span class="hc-star">' + (h.star || 3) + '★</span></div>' +
           '<div class="hc-body">' +
             '<div class="hc-name">' + h.name + '</div>' +
             '<div class="hc-skill"><b>' + h.skill.name + '</b><i>' + h.skill.cost + ' 点</i></div>' +
-            '<div class="hc-tx">' + (B.SKILL_TXT ? B.SKILL_TXT[h.skill.type] : "") + '</div>' +
+            '<div class="hc-tx">' + ((B.SKILL_SHORT && B.SKILL_SHORT[h.skill.type]) || (B.SKILL_TXT ? B.SKILL_TXT[h.skill.type] : "")) + '</div>' +
           '</div>' +
           (cur && cur.id === h.id ? '<span class="hc-badge">使用中</span>' : '') +
         '</div>';
     }).join("") + '</div>' +
     '<p class="sh-note">选好就开始对战：首页的英雄条上能看到自己的技能，对局里点那个方形按钮就能放。</p>';
+  Array.prototype.forEach.call(document.querySelectorAll("[data-elf]"), function(el){
+    el.onclick = function(){ heroFilter = el.dataset.elf; renderHeroPicker(); };
+  });
   Array.prototype.forEach.call(document.querySelectorAll("[data-hero]"), function(el){
     el.onclick = function(){
       S.hero = el.dataset.hero; save();
