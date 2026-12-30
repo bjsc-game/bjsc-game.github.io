@@ -193,8 +193,8 @@ body{
 .heroEntry .activeName{display:block;font-size:12px;color:var(--ink2);font-weight:800;margin-top:2px}
 /* 英雄系统暂未完成，入口按钮先隐藏（面板与名册代码休眠保留） */
 #heroBtn{display:none}
-.wallet{font-size:13px;font-weight:900;color:#6B4300;background:#FFE9A8;border-radius:999px;padding:6px 12px;white-space:nowrap}
-.wallet b{color:#B87A00}
+.wallet{font-size:13px;font-weight:900;color:#5A3D99;background:#EFE3FF;border-radius:999px;padding:6px 12px;white-space:nowrap}
+.wallet b{color:#7A4FD1}
 .heroPanel{max-width:620px;width:100%;max-height:86vh;display:flex;flex-direction:column}
 #heroSheet{z-index:20}
 .heroHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -415,7 +415,7 @@ body{
     <button class="heroEntry" id="heroBtn">🐣 选择英雄<span class="activeName" id="activeName"></span></button>
     <button class="heroEntry" id="shopBtn">🎒 道具铺<span class="activeName" id="shopName">背包 · 装配随身道具</span></button>
     <button class="heroEntry" id="achBtn">🏅 成就<span class="activeName" id="achName">里程碑奖励</span></button>
-    <span class="wallet">🪙 <b id="walletVal">0</b></span>
+    <span class="wallet">🎫 <b id="walletVal">0</b></span>
   </div>
 
   <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 分</div>
@@ -429,11 +429,11 @@ body{
     <div class="heroHead">
       <h2>英雄名册</h2>
       <div class="heroHeadRight">
-        <span class="wallet">🪙 <b id="walletVal2">0</b></span>
+        <span class="wallet">🎫 <b id="walletVal2">0</b></span>
         <button class="btn ghost hClose" id="heroClose">返回</button>
       </div>
     </div>
-    <div class="sub" id="heroSub">点选出战；未解锁英雄可用金币解锁</div>
+    <div class="sub" id="heroSub">点选出战；未解锁英雄可用点券解锁</div>
     <div class="heroGrid" id="heroGrid"></div>
   </div>
 </div>
@@ -444,11 +444,11 @@ body{
     <div class="shopHead">
       <h2>🎒 道具铺</h2>
       <div class="shopHeadRight">
-        <span class="wallet">🪙 <b id="walletVal3">0</b></span>
+        <span class="wallet">🎫 <b id="walletVal3">0</b></span>
         <button class="btn ghost hClose" id="shopClose">返回</button>
       </div>
     </div>
-    <div class="shopHint">用金币在下方购买存入背包；<b>点「带上」装配随身道具，开局自动生效</b>，最多同时带 <b>3 件</b>；携带道具开局即消耗一件。</div>
+    <div class="shopHint">用点券在下方购买存入背包；<b>点「带上」装配随身道具，开局自动生效</b>，最多同时带 <b>3 件</b>；携带道具开局即消耗一件。</div>
     <div class="shopGrid" id="shopGrid"></div>
   </div>
 </div>
@@ -459,7 +459,7 @@ body{
     <div class="shopHead">
       <h2>🏅 成就</h2>
       <div class="shopHeadRight">
-        <span class="wallet">🪙 <b id="walletVal4">0</b></span>
+        <span class="wallet">🎫 <b id="walletVal4">0</b></span>
         <button class="btn ghost hClose" id="achClose">返回</button>
       </div>
     </div>
@@ -476,10 +476,11 @@ body{
     <div class="sub" id="overSub">横屏 · 混合题库</div>
     <div class="stats">
       <div class="stat"><b id="sDist">0</b><span>得分</span></div>
-      <div class="stat"><b id="sCoin">0</b><span>星星</span></div>
+      <div class="stat"><b id="sCoin">0</b><span>金币</span></div>
       <div class="stat"><b id="sQ">0/0</b><span>答对 / 答题</span></div>
       <div class="stat"><b id="sFall">0</b><span>摔跤</span></div>
     </div>
+    <div class="sub" id="sTicket" style="margin:4px 0 0"></div>
     <div class="btns">
       <button class="btn ghost" id="backHome">换模式</button>
       <button class="btn main" id="again">再来一局</button>
@@ -760,12 +761,15 @@ var HEROES = [
   {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'得分 ×1.25，每枚金币 +3，开局磁铁 6 秒；机关滑翔翼，空中按住跳跃键可缓降', cost:188888, mult:1.25, coin:3, magnet:6, glide:true}
 ];
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
-var HERO_STATE = { wallet: 0, unlocked: ['detective'], active: 'detective', bag: {}, loadout: [] };
+var HERO_STATE = { wallet: 0, ticket: 0, unlocked: ['detective'], active: 'detective', bag: {}, loadout: [] };
 try{ var _hs = JSON.parse(localStorage.getItem('xuepao_hero_v1') || 'null'); if (_hs && _hs.unlocked && _hs.unlocked.length) HERO_STATE = _hs; }catch(e){}
-// 兼容旧存档：补背包 / 随身装配
+// 兼容旧存档：补背包 / 随身装配 / 点券
 HERO_STATE.bag = HERO_STATE.bag || {};
 HERO_STATE.loadout = HERO_STATE.loadout || [];
-// 初始英雄侦探默认免费出战；其余英雄均需钱包金币解锁
+HERO_STATE.ticket = HERO_STATE.ticket || 0;
+// 对局得分兑换点券比例：每 TICKET_RATIO 分兑换 1 张点券（向下取整）
+var TICKET_RATIO = 50;
+// 初始英雄侦探默认免费出战；其余英雄均需点券解锁
 ['detective'].forEach(function(id){ if (HERO_STATE.unlocked.indexOf(id) < 0) HERO_STATE.unlocked.push(id); });
 // 兼容旧存档：若出战位指向已下架的英雄，回退到侦探
 if (!heroById(HERO_STATE.active) || HERO_STATE.active === 'archer'){ HERO_STATE.active = 'detective'; }
@@ -826,25 +830,25 @@ function applyCarriedProps(){
 function renderShop(){
   var grid = $('shopGrid'); if (!grid) return;
   grid.innerHTML = '';
-  if ($('walletVal3')) $('walletVal3').textContent = HERO_STATE.wallet;
+  if ($('walletVal3')) $('walletVal3').textContent = HERO_STATE.ticket;
   PROPS.forEach(function(p){
     var cnt = bagCount(p.id), eq = isEquipped(p.id);
     var row = document.createElement('div');
     row.className = 'prow' + (eq ? ' equipped' : '');
-    var afford = HERO_STATE.wallet >= p.price;
+    var afford = HERO_STATE.ticket >= p.price;
     row.innerHTML =
       '<div class="picon">' + p.icon + '</div>' +
       '<div class="pinfo"><div class="pname">' + p.name + '<span class="pcnt">持有 ×' + cnt + '</span></div>' +
       '<div class="pdesc">' + p.desc + '</div></div>' +
       '<div class="pacts">' +
         '<button class="pbtn ' + (eq ? 'ghost' : 'main') + '">' + (eq ? '取下' : '带上') + '</button>' +
-        '<button class="pbtn buy" ' + (afford ? '' : 'disabled') + '>🪙 ' + p.price + '</button>' +
+        '<button class="pbtn buy" ' + (afford ? '' : 'disabled') + '>🎫 ' + p.price + '</button>' +
       '</div>';
     var btns = row.querySelectorAll('.pbtn');
     var eqBtn = btns[0], buyBtn = btns[1];
     buyBtn.addEventListener('click', function(){
-      if (HERO_STATE.wallet < p.price){ toast('金币不足，再去跑几局吧', '#FF7A9A'); return; }
-      HERO_STATE.wallet -= p.price;
+      if (HERO_STATE.ticket < p.price){ toast('点券不足，再去跑几局吧', '#FF7A9A'); return; }
+      HERO_STATE.ticket -= p.price;
       HERO_STATE.bag[p.id] = bagCount(p.id) + 1;
       saveHero(); paintWallet(); renderShop();
       toast('购入 ' + p.name + ' ×1', '#6FCB4E');
@@ -894,7 +898,7 @@ function achProgress(a){
 }
 function achClaimed(id){ return STATS.claimed.indexOf(id) >= 0; }
 function rewardText(a){
-  if (a.reward.coin) return '🪙 ' + a.reward.coin;
+  if (a.reward.coin) return '🎫 ' + a.reward.coin;
   var pp = propById(a.reward.prop);
   return (pp ? pp.icon : '🎁') + ' ×' + (a.reward.qty || 1);
 }
@@ -922,7 +926,7 @@ function renderAch(){
 }
 function claimAch(a){
   if (achClaimed(a.id)) return;
-  if (a.reward.coin) HERO_STATE.wallet += a.reward.coin;
+  if (a.reward.coin) HERO_STATE.ticket += a.reward.coin;
   if (a.reward.prop) HERO_STATE.bag[a.reward.prop] = bagCount(a.reward.prop) + (a.reward.qty || 1);
   STATS.claimed.push(a.id);
   saveHero(); saveStats(); paintWallet(); renderAch();
@@ -946,10 +950,10 @@ function score(){
 
 /* ===================== 英雄面板渲染 ===================== */
 function paintWallet(){
-  if ($('walletVal')) $('walletVal').textContent = HERO_STATE.wallet;
-  if ($('walletVal2')) $('walletVal2').textContent = HERO_STATE.wallet;
-  if ($('walletVal3')) $('walletVal3').textContent = HERO_STATE.wallet;
-  if ($('walletVal4')) $('walletVal4').textContent = HERO_STATE.wallet;
+  if ($('walletVal')) $('walletVal').textContent = HERO_STATE.ticket;
+  if ($('walletVal2')) $('walletVal2').textContent = HERO_STATE.ticket;
+  if ($('walletVal3')) $('walletVal3').textContent = HERO_STATE.ticket;
+  if ($('walletVal4')) $('walletVal4').textContent = HERO_STATE.ticket;
   var h = activeHero();
   if ($('activeName')) $('activeName').textContent = h.name + ' · ' + RARITY_META[h.rarity].label;
 }
@@ -964,7 +968,7 @@ function renderHeroGrid(){
     var btnLabel, btnCls;
     if (active){ btnLabel = '出战中'; btnCls = 'hbtn main'; }
     else if (un){ btnLabel = '出战'; btnCls = 'hbtn main'; }
-    else { btnLabel = '🪙 ' + h.cost + ' 解锁'; btnCls = 'hbtn ghost'; }
+    else { btnLabel = '🎫 ' + h.cost + ' 解锁'; btnCls = 'hbtn ghost'; }
     card.innerHTML =
       '<div class="hface"><img src="' + h.art + '" alt="' + h.name + '">' +
       '<span class="rtag" style="background:' + meta.c + '">' + meta.label + '</span></div>' +
@@ -975,13 +979,13 @@ function renderHeroGrid(){
     card.addEventListener('click', function(){
       if (un){
         HERO_STATE.active = h.id; saveHero(); renderHeroGrid(); paintWallet();
-      } else if (HERO_STATE.wallet >= h.cost){
-        HERO_STATE.wallet -= h.cost;
+      } else if (HERO_STATE.ticket >= h.cost){
+        HERO_STATE.ticket -= h.cost;
         HERO_STATE.unlocked.push(h.id);
         HERO_STATE.active = h.id; saveHero(); renderHeroGrid(); paintWallet();
         toast('已解锁 ' + h.name, '#6FCB4E');
       } else {
-        toast('金币不足，再去跑几局吧', '#FF7A9A');
+        toast('点券不足，再去跑几局吧', '#FF7A9A');
       }
     });
     grid.appendChild(card);
@@ -1056,8 +1060,10 @@ function endGame(){
   $('overSub').textContent = '横屏 · ' + subTxt + ' · ' + gradeTxt;
   $('sDist').textContent = score();
   $('sCoin').textContent = S.coins;
-  // 本局金币汇入持久钱包
-  HERO_STATE.wallet += S.coins; saveHero(); paintWallet();
+  // 对局得分按比例兑换点券（局内金币不再汇入钱包）
+  var gainTicket = Math.floor(score() / TICKET_RATIO);
+  HERO_STATE.ticket += gainTicket; saveHero(); paintWallet();
+  if ($('sTicket')) $('sTicket').textContent = '🎫 +' + gainTicket + '（得分 ÷ ' + TICKET_RATIO + '）';
   // 累计成就统计
   STATS.runs++; STATS.dist += Math.floor(S.dist); STATS.coins += S.coins;
   STATS.correct += S.correct; STATS.props += S.props || 0; saveStats();
