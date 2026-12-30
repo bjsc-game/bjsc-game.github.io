@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=12 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=13 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -1686,14 +1686,18 @@ function drawWallProps(top, wainY){
     icon('cup', W * 0.68 + 30, midY + 10, 28, '#A8E6DC');
   } else if (k === 'milktea'){
     /* 奶茶店：奶油菜单板 + 吧台两杯奶茶，颜色最跳的一家 */
-    var mbw = Math.min(W * 0.52, 190), mbh = Math.min(h * 0.66, 116);
-    fillRR(W * 0.33 - mbw / 2, midY - mbh / 2, mbw, mbh, 12, '#FFFDF4');
-    strokeRR(W * 0.33 - mbw / 2, midY - mbh / 2, mbw, mbh, 12, PAL.brd, 2);
+    /* 菜单板右移让开左边物品栏：x 从 86 起，宽度不超过 150，不然会压到卡片 */
+    var mbw = Math.min(W * 0.40, 152), mbh = Math.min(h * 0.60, 108);
+    var mbx = Math.max(86, W * 0.30 - mbw / 2 + 26), mby = midY - mbh / 2;
+    fillRR(mbx, mby, mbw, mbh, 12, '#FFFDF4');
+    strokeRR(mbx, mby, mbw, mbh, 12, PAL.brd, 2);
+    txt('菜单', mbx + 12, mby + 11, 10, PAL.amber, 900, 'left');
+    var MENU = ['奶茶 12', '珍珠 24', '布丁 36'];
     for (var ml = 0; ml < 3; ml++){
-      ctx.fillStyle = 'rgba(43,46,78,.40)';
-      ctx.fillRect(W * 0.33 - mbw / 2 + 12, midY - mbh / 2 + 16 + ml * 24, mbw * (0.58 - ml * 0.10), 4);
+      /* 三行写成"名字+价"的文字，比三条灰棍子像菜单 */
+      txt(MENU[ml], mbx + 12, mby + 30 + ml * 24, 9.5, 'rgba(43,46,78,.62)', 800, 'left');
       ctx.fillStyle = PAL.BUBS[ml % PAL.BUBS.length];
-      ctx.beginPath(); ctx.arc(W * 0.33 + mbw / 2 - 18, midY - mbh / 2 + 18 + ml * 24, 6, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(mbx + mbw - 16, mby + 30 + ml * 24, 5, 0, 6.283); ctx.fill();
     }
     /* 吧台 + 两杯奶茶（复用物品图标，省得再画一遍杯子） */
     fillRR(W * 0.60, midY + 26, W * 0.32, 9, 4.5, '#E8C9A0');
@@ -2475,7 +2479,8 @@ function drawGuest(g, x, y, sc, opts){
 
 /* 头顶需求气泡 */
 function drawNeedBubble(g){
-  if (g.st !== 'sit') return;
+  /* 服务中也画需求：不然玩家看不到这单还差一件 */
+  if (g.st !== 'sit' && g.st !== 'serve') return;
   /* 正在往他身上拖东西时，气泡让位给高亮圈 */
   if (SHOP.drag && SHOP.drag.kind === 'item' && SHOP.drag.g === g) return;
   /* 气泡随呼吸轻浮，缩小到 13 是为了不压住客人的脸；描边用业态色，一眼知道是哪家店的需求 */
@@ -2486,6 +2491,15 @@ function drawNeedBubble(g){
   ctx.beginPath(); ctx.moveTo(bx - s + 4, by + s - 1); ctx.lineTo(bx - s + 11, by + s - 1); ctx.lineTo(bx - s + 4, by + s + 6); ctx.closePath(); ctx.fill();
   var it = SHOP.biz.items[g.need];
   icon(it.ic, bx, by - 1, s * 0.62, mixDark(BIZ[SHOP.f.biz].sw, 0.52));
+  /* 一单好几件时，气泡下面点小圆点：绿的是已做完，黄的是现在这件 ——
+     不给这个提示，玩家看不出"这单还没完" */
+  if (g.order && g.order.length > 1){
+    /* 右上角小徽章写第几件/共几件：比小圆点好读，也不会被椅子挡住 */
+    var lab = (g.step + 1) + '/' + g.order.length;
+    var pw = 22, ph = 11;
+    fillRR(bx + s - 4, by - s - 8, pw, ph, 5.5, SHOP.biz.sw);
+    txt(lab, bx + s - 4 + pw / 2, by - s - 8 + ph / 2, 8, '#FFFFFF', 900, 'center');
+  }
 }
 
 /* ---------- 店面 ---------- */
@@ -2746,7 +2760,7 @@ function drawShop(){
       sit: g.st !== 'leave', stand: g.st === 'leave', outline: true,
       alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
     });
-    if (g.st === 'sit') drawNeedBubble(g);
+    if (g.st === 'sit' || g.st === 'serve') drawNeedBubble(g);
   });
 
   /* 手里拖着的客人画在最上层 + 落点高亮 */
