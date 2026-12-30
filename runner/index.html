@@ -332,7 +332,9 @@ var S = {
   jumps: 0, bounce: 0,
   hearts: 3, coins: 0, falls: 0,
   asked: 0, correct: 0,
-  dash: 0, hurt: 0,
+  dash: 0, hurt: 0, inv: 0,
+  coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
+  parts: [],
   objs: [], nextGap: 0, sinceSpawn: 0, nextRing: 0,
   timeScale: 1,
   quiz: null,              // {q,t,locked,shown}
@@ -399,7 +401,8 @@ function startGame(mode){
   S.jumps = 0; S.bounce = 0;
   S.hearts = 3; S.coins = 0; S.falls = 0;
   S.asked = 0; S.correct = 0;
-  S.dash = 0; S.hurt = 0;
+  S.dash = 0; S.hurt = 0; S.inv = 0;
+  S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.parts = [];
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 9;
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
   buildPool();
@@ -452,19 +455,22 @@ function toHome(){
 /* ===================== 输入 ===================== */
 function doJump(){
   var grounded = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0;
-  if (grounded){
-    S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1;
-    return;
-  }
-  // 横屏二段跳：离地后再按一次（竖屏维持单跳）
-  if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < 2){
-    S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18;
+  if (grounded || S.coyote > 0){
+    S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
+  } else if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < 2){
+    S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18; S.jumpBuf = 0;
+  } else {
+    S.jumpBuf = 0.12;                 // 未落地：记录预输入，落地后自动起跳
   }
 }
 function doSlide(){
   if (S.sliding > 0) return;
   if (S.jump > 0.05){ S.jumpV = -4.2; }         // 空中下压直接落地
   S.sliding = 0.52;
+}
+function releaseJump(){
+  // 松开跳跃键截断上升速度 → 短按小跳、长按大跳
+  if (S.jumpV > 1.4) S.jumpV = 1.4;
 }
 function doLane(d){
   if (S.mode === 'land') return;            // 横屏侧视，没有左右道
@@ -482,6 +488,9 @@ document.addEventListener('keydown', function(e){
   else if (k === 'ArrowRight' || k === 'd' || k === 'D'){ doLane(1); }
   else if (k === 'p' || k === 'P' || k === 'Escape'){ S.paused = true; $('pause').classList.add('on'); }
 }, { passive: false });
+document.addEventListener('keyup', function(e){
+  if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w' || e.key === 'W'){ releaseJump(); }
+});
 
 var touchStart = null;
 CV.addEventListener('touchstart', function(e){
@@ -585,6 +594,7 @@ function stumble(msg){
   S.falls++;
   S.hearts = Math.max(0, S.hearts - 1);
   S.hurt = 1.1;
+  S.inv = 1.2; S.shake = 0.35;
   toast(msg || '摔了一跤', '#FF8A72');
   updateHud();
   if (S.hearts <= 0){ setTimeout(endGame, 620); }
@@ -681,6 +691,14 @@ function step(dt){
   if (S.flash > 0) S.flash = Math.max(0, S.flash - real);
   if (S.speedLines > 0 && S.dash <= 0) S.speedLines = 0;
 
+  // 计时器：无敌 / 落地挤压 / 屏震 / 缓冲 / 土狼
+  if (S.inv > 0) S.inv = Math.max(0, S.inv - real);
+  if (S.landSq > 0) S.landSq = Math.max(0, S.landSq - real);
+  if (S.shake > 0) S.shake = Math.max(0, S.shake - real);
+  if (S.jumpBuf > 0) S.jumpBuf = Math.max(0, S.jumpBuf - d);
+
+  var groundedBefore = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0;
+
   // 跳跃 / 滑铲
   if (S.jump > 0 || S.jumpV !== 0){
     S.jump += S.jumpV * d;
@@ -689,6 +707,27 @@ function step(dt){
   }
   if (S.sliding > 0) S.sliding = Math.max(0, S.sliding - real);
   if (S.bounce > 0) S.bounce = Math.max(0, S.bounce - real);
+
+  var groundedAfter = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0;
+  S.coyote = groundedAfter ? 0.10 : Math.max(0, S.coyote - d);
+
+  // 缓冲跳跃执行（土狼时间内允许起跳）
+  if (S.jumpBuf > 0){
+    if (groundedAfter || S.coyote > 0){
+      S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
+    } else if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < 2){
+      S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18; S.jumpBuf = 0;
+    }
+  }
+
+  // 落地事件：挤压回弹 + 尘土
+  if (!groundedBefore && groundedAfter){
+    S.landSq = 0.22;
+    spawnDust(GEO.sideX, GEO.sideGround, 6);
+  }
+
+  // 粒子更新
+  updateParts(d);
 
   // 换道插值
   S.laneFx += (S.lane - S.laneFx) * Math.min(1, d * 12);
@@ -725,6 +764,7 @@ function step(dt){
       if (o.type === 'coin'){
         if (sameLane){
           o.hit = true; S.coins++;
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 1.02, 5);
           updateHud();
           S.objs.splice(i, 1);
         }
@@ -736,6 +776,7 @@ function step(dt){
           openQuiz();
         }
       } else if (o.type === 'obstacle'){
+        if (S.inv > 0) continue;
         if (!sameLane) continue;
         var ok, stomp = false;
         if (o.kind === 'low'){
@@ -813,6 +854,40 @@ function hills(){
 
 /* ===================== 横屏：侧视（左→右） ===================== */
 function sideX(z){ return GEO.sideX + (1 - z) * (W * 0.80); }
+
+/* ---------- 粒子 ---------- */
+function spawnDust(x, y, n){
+  for (var i = 0; i < n; i++){
+    S.parts.push({ x: x + (Math.random() - 0.5) * 10, y: y - 2,
+      vx: -30 - Math.random() * 40, vy: -10 - Math.random() * 30,
+      life: 0.5 + Math.random() * 0.2, max: 0.7, size: 3 + Math.random() * 3, kind: 'dust' });
+  }
+}
+function spawnSparkle(x, y, n){
+  for (var i = 0; i < n; i++){
+    var a = Math.random() * 6.28;
+    S.parts.push({ x: x, y: y, vx: Math.cos(a) * 46, vy: Math.sin(a) * 46 - 20,
+      life: 0.4, max: 0.4, size: 2.5 + Math.random() * 2, kind: 'spark' });
+  }
+}
+function updateParts(d){
+  for (var i = S.parts.length - 1; i >= 0; i--){
+    var p = S.parts[i];
+    p.life -= d;
+    if (p.life <= 0){ S.parts.splice(i, 1); continue; }
+    p.x += p.vx * d; p.y += p.vy * d;
+    if (p.kind === 'dust'){ p.vy += 60 * d; p.vx *= 0.96; } else { p.vy += 30 * d; }
+  }
+}
+function drawParts(){
+  for (var i = 0; i < S.parts.length; i++){
+    var p = S.parts[i], t = Math.max(0, p.life / p.max);
+    ctx.globalAlpha = t * (p.kind === 'dust' ? 0.4 : 0.9);
+    ctx.fillStyle = p.kind === 'dust' ? 'rgba(255,255,255,.9)' : '#FFE17A';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size * t, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 
 function drawWorldSide(){
   var ph = GEO.playerH, gy = GEO.sideGround;
@@ -955,11 +1030,17 @@ function drawWorldSide(){
     }
   }
 
-  // 物件（远的先画）
+  // 物件（远的先画）+ 角色，受击屏震整体偏移
+  var shx = 0, shy = 0;
+  if (S.shake > 0){ var sh = S.shake * 16; shx = (Math.random() - 0.5) * sh; shy = (Math.random() - 0.5) * sh; }
+  ctx.save();
+  ctx.translate(shx, shy);
   var list = S.objs.slice().sort(function(p, q){ return p.z - q.z; });
   for (var i2 = 0; i2 < list.length; i2++) drawObjSide(list[i2]);
 
   drawPlayerSide();
+  drawParts();
+  ctx.restore();
 
   // 冲刺速度线
   if (S.speedLines > 0){
@@ -1097,17 +1178,26 @@ function drawPlayerSide(){
 
   var phase = S.dist * 0.46;
   var airborne = S.jump > 0.06;
-  var swingA = airborne ? 0.62 : Math.sin(phase);
-  var swingB = airborne ? -0.45 : Math.sin(phase + Math.PI);
+  var rising = airborne && S.jumpV > 0;
+  var runBob = airborne ? 0 : Math.abs(Math.sin(phase)) * ph * 0.03;
+  var swingA = airborne ? (rising ? 0.5 : 0.18) : Math.sin(phase);
+  var swingB = airborne ? (rising ? -0.3 : -0.1) : Math.sin(phase + Math.PI);
+
+  // 受击无敌帧：闪烁隐身
+  if (S.inv > 0 && Math.floor(performance.now() / 90) % 2 === 0) return;
 
   ctx.save();
-  ctx.translate(GEO.sideX, y);
-  if (S.bounce > 0) ctx.scale(1, 1 - S.bounce * 0.9);
-  if (S.dash > 0) ctx.rotate(-0.15);
+  ctx.translate(GEO.sideX, y - runBob);
+  // 挤压拉伸：落地压扁、起跳拉长
+  var sq = S.landSq;
+  var sx = 1 - sq * 0.28, sy = 1 + sq * 0.34;
+  if (S.jumpV > 2.4){ sy = 1.06; sx = 0.96; }
+  ctx.scale(sx, sy);
+  ctx.rotate(S.dash > 0 ? -0.18 : (airborne ? -0.08 : -0.05));
   if (S.hurt > 0) ctx.rotate(0.09);
 
   // 后腿
-  legSide(swingB, true, airborne);
+  legSide(swingB, true, airborne, rising);
   // 书包（背后）
   ctx.fillStyle = '#F2C14E';
   roundRect(-ph * 0.27, -ph * 0.75, ph * 0.14, ph * 0.29, ph * 0.05); ctx.fill();
@@ -1181,7 +1271,7 @@ function drawPlayerSide(){
   ctx.beginPath(); ctx.moveTo(ph * 0.10, -ph * 0.72);
   ctx.quadraticCurveTo(ph * 0.24, -ph * 0.64, ph * 0.16 + swingA * ph * 0.15, -ph * 0.50); ctx.stroke();
   // 前腿
-  legSide(swingA, false, airborne);
+  legSide(swingA, false, airborne, rising);
 
   ctx.restore();
 
@@ -1197,19 +1287,29 @@ function drawPlayerSide(){
   }
 }
 
-function legSide(swing, dark, airborne){
+function legSide(swing, dark, airborne, rising){
   var ph = GEO.playerH;
   var footX, footY, kneeX, kneeY;
   if (airborne){
-    footX = swing > 0 ? ph * 0.13 : -ph * 0.10;
-    footY = swing > 0 ? -ph * 0.24 : -ph * 0.10;
-    kneeX = swing > 0 ? ph * 0.21 : ph * 0.02;
-    kneeY = swing > 0 ? -ph * 0.34 : -ph * 0.26;
+    if (rising){
+      // 上升：双膝收腿前抬
+      footX = swing > 0 ? ph * 0.16 : -ph * 0.06;
+      footY = swing > 0 ? -ph * 0.30 : -ph * 0.20;
+      kneeX = swing > 0 ? ph * 0.20 : ph * 0.04;
+      kneeY = -ph * 0.34;
+    } else {
+      // 下落：双腿后展微屈
+      footX = swing > 0 ? ph * 0.10 : -ph * 0.14;
+      footY = -ph * 0.10;
+      kneeX = swing > 0 ? ph * 0.16 : -ph * 0.02;
+      kneeY = -ph * 0.24;
+    }
   } else {
+    // 跑步循环：屈膝，双脚前后交替抬起
     footX = swing * ph * 0.34;
-    footY = -ph * 0.02;
+    footY = -ph * 0.02 - Math.max(0, Math.cos(swing)) * ph * 0.05;
     kneeX = swing * ph * 0.24;
-    kneeY = -ph * 0.22;
+    kneeY = -ph * 0.22 - Math.max(0, swing) * ph * 0.06;
   }
   var legPath = function(){
     ctx.beginPath();
