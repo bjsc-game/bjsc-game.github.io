@@ -1174,7 +1174,11 @@ function enterShop(i){
   relayoutShop();
   if (n > 4) toast('这层已经扩建过，六个工位一起转');
   /* 攒着的老客券得说一声，否则玩家不知道"为什么今天来的都是熟脸" */
-  if ((f.reg || 0) > 0) toast('这层攒了 ' + f.reg + ' 位回头客，今天会点名来（爱心标记）', 'gold');
+  /* 晚 1 秒弹：进店时上面还有一条"扩建过"的 toast，同时弹会被吞掉 */
+  if ((f.reg || 0) > 0){
+    var regN = f.reg;
+    setTimeout(function(){ toast('这层攒了 ' + regN + ' 位回头客，今天会点名来（爱心标记）', 'gold'); }, 1100);
+  }
   markDirty();
   hint('把等位格里的客人按住拖到工位上');
 }
