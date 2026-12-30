@@ -2346,7 +2346,7 @@ function render3D(){
     amb: [0.052, 0.056, 0.052],
     /* 雾色比环境亮一截：墙越远越发灰，走廊尽头就是一片雾 */
     fogCol: [0.052, 0.057, 0.049],
-    fogNear: G.hiding ? 1.4 : 2.30, fogFar: G.hiding ? 5.0 : 10.0,
+    fogNear: G.hiding ? 1.4 : 2.30, fogFar: G.hiding ? 5.6 : 12.0,
     player: G.hiding ? null : { x:P.x / TILE, z:P.y / TILE, ang:Math.PI / 2 - P.face, moving:P.moving },
     ghost: (AI.state === 'patrol' && Math.hypot(AI.x - P.x, AI.y - P.y) > 15 * TILE) ? null :
            { x:AI.x / TILE, z:AI.y / TILE, ang:Math.PI / 2 - AI.face, chase:AI.state === 'chase' },

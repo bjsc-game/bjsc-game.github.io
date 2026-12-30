@@ -1118,7 +1118,7 @@ var ENG3D = (function(){
     var dprof = [[y0 + 0.000, 0.132], [y0 + 0.030, 0.135], [y0 + 0.090, 0.128], [y0 + 0.160, 0.120],
                  [y0 + 0.240, 0.113], [y0 + 0.330, 0.107], [y0 + 0.420, 0.101], [y0 + 0.510, 0.096],
                  [y0 + 0.580, 0.092], [y0 + 0.625, 0.088]];
-    mesh.lathe(cx + sx, cz, dprof, 28, CELLS.tdress, DRESS, 0.09,
+    mesh.lathe(cx + sx, cz, dprof, 28, CELLS.tdress, DRESS, 0.21,
       function(a, tt){ return 1 + 0.028 * Math.pow(Math.sin(a * 11 + tt * 3.0), 2) * (1 - tt * 0.3); });
     /* 裙摆底面：一圈封口，仰视不会看穿 */
     mesh.lathe(cx + sx, cz, [[y0 + 0.001, 0.001], [y0 + 0.004, 0.130]], 24, CELLS.tdress, TRIM, 0.02);
@@ -1155,7 +1155,7 @@ var ENG3D = (function(){
     /* ---------- 脖子 / 头：惨白，下颌尖，脸往前探 ---------- */
     mesh.cyl(cx + sx * 1.2, cz, y0 + 0.828, y0 + 0.890, 0.028, 0.032, 10, CELLS.tskin, PALE, 0.26, true);
     var hx = cx + sx * 1.3, hz = cz + 0.008, hy = y0 + 0.958;
-    mesh.sphere(hx, hy, hz, 0.090, 0.114, 0.088, 18, 10, CELLS.tskin, PALE, 0.05);
+    mesh.sphere(hx, hy, hz, 0.090, 0.114, 0.088, 18, 10, CELLS.tskin, PALE, 0.13);
     mesh.sphere(hx, hy - 0.056, hz + 0.012, 0.072, 0.050, 0.070, 14, 7, CELLS.tskin, [1.14, 1.11, 1.10], 0.28);
     /* 颧骨 / 眉骨 / 眼窝 / 红瞳 */
     [-1, 1].forEach(function(sd){
