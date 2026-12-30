@@ -49,10 +49,12 @@ var ENG3D = (function(){
      0–16 是代码现画的程序纹理；17–20 是 AI 生成的贴图（皮肤 / 红布 / 白衬衫 / 头发），
      启动时异步载入并盖进对应格子里，所以 uv 不变，只换像素。 */
   /* 曲面细分倍率：1.0 是 v9 的密度，调大变细腻、变慢 */
-  /* ?raw=1 时用外部 glb 转出来的网格替换手捏人物（见 tools/glb2mesh.py） */
+  /* v22：外部 glb 转出来的网格默认接管人物（tools/glb2char.py）
+     ?raw=0 退回手捏人物；模型脚本没加载成功时也自动退回 */
   var RAWON = (function(){
     if(typeof location === 'undefined') return false;
-    return /(?:^|[?&])raw=1/.test(location.search) && typeof window.GLBMESH === 'object';
+    if(typeof window.GLBMESH !== 'object') return false;
+    return !/(?:^|[?&])raw=0(?:&|$)/.test(location.search);
   })();
   var RAWKEY = { ghost: 'ghost', player: 'student' };
   var TESS = 1.0;          /* 世界默认 1.0；建人物时临时拉到 CHAR_TESS */
