@@ -11,6 +11,73 @@ const CARDS = B.HEROES;
 const HERO = {};
 CARDS.forEach(function(h){ HERO[h.id] = h; });
 
+/* v21 开包音效：六段成品素材（塑料撕裂 / 两半飞开气流 / R·SR·SSR·UR 四档爆光）
+   走 WebAudio 解码播放，和画面同一条时间线；素材在 assets/pack/snd/。 */
+const PK_SND = (function(){
+  const FILE = { rip:"rip", swoosh:"swoosh", R:"burst-r", SR:"burst-sr", SSR:"burst-ssr", UR:"burst-ur" };
+  let ctx = null, out = null, buf = {}, loading = false, rec = null, chunks = [];
+  function ac(){
+    if(ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    try{ ctx = new AC(); }catch(e){ ctx = null; return null; }
+    out = ctx.createGain();
+    out.gain.value = .85;
+    out.connect(ctx.destination);
+    return ctx;
+  }
+  function load(){
+    const c = ac(); if(!c || loading) return;
+    loading = true;
+    Object.keys(FILE).forEach(function(k){
+      fetch("assets/pack/snd/" + FILE[k] + ".mp3").then(function(r){
+        if(!r.ok) throw new Error("404 " + FILE[k]);
+        return r.arrayBuffer();
+      }).then(function(ab){
+        return new Promise(function(res, rej){ c.decodeAudioData(ab, res, rej); });
+      }).then(function(b){ buf[k] = b; }).catch(function(){});
+    });
+  }
+  function play(k, opt){
+    try{ if(!B.SFX.isOn()) return; }catch(e){ return; }
+    const c = ac(); if(!c || !buf[k]) return;
+    if(c.state === "suspended"){ try{ c.resume(); }catch(e){} }
+    const s = c.createBufferSource();
+    s.buffer = buf[k];
+    s.playbackRate.value = 1 + (Math.random() * .03 - .015);
+    const g = c.createGain();
+    g.gain.value = (opt && opt.gain != null) ? opt.gain : 1;
+    s.connect(g); g.connect(out);
+    s.start((opt && opt.at) ? c.currentTime + opt.at : 0);
+  }
+  /* 供线上录屏把页面真实音轨抓下来（MediaRecorder 接在同一个总线出口上） */
+  function recStart(){
+    const c = ac(); if(!c || rec) return false;
+    const dest = c.createMediaStreamDestination();
+    out.connect(dest);
+    chunks = [];
+    rec = new MediaRecorder(dest.stream, { mimeType:"audio/webm" });
+    rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+    rec._dest = dest;
+    rec.start(200);
+    return true;
+  }
+  function recStop(){
+    return new Promise(function(res){
+      if(!rec){ res(""); return; }
+      const r = rec; rec = null;
+      r.onstop = function(){
+        try{ out.disconnect(r._dest); }catch(e){}
+        const fr = new FileReader();
+        fr.onload = function(){ res(String(fr.result).split(",")[1] || ""); };
+        fr.readAsDataURL(new Blob(chunks, { type:"audio/webm" }));
+      };
+      try{ r.stop(); }catch(e){ res(""); }
+    });
+  }
+  return { load:load, play:play, recStart:recStart, recStop:recStop, ready:function(){ return Object.keys(buf).length; } };
+})();
+
 const KEY = "bc_meta_v1";
 const SIZE = 30;                            // 牌组张数
 const MAXCOPY = {3:2, 4:2, 5:1};            // 五星是"传说"，只能带 1 张
@@ -473,12 +540,10 @@ function showReveal(results, kind, tier){
     started = true;
     stage.classList.add("go");
     hint.classList.add("off");
-    try{ B.SFX.play("tear"); }catch(e){}
+    try{ PK_SND.play("rip"); }catch(e){}
     if(calm){ setTimeout(settle, 80); return; }
-    revealTimer.push(setTimeout(function(){
-      try{ B.SFX.play("boom"); }catch(e){}
-      if(t === "SSR" || t === "UR") setTimeout(function(){ try{ B.SFX.play("chime"); }catch(e){} }, 120);
-    }, 470));
+    revealTimer.push(setTimeout(function(){ try{ PK_SND.play("swoosh", { gain:.8 }); }catch(e){} }, 405));
+    revealTimer.push(setTimeout(function(){ try{ PK_SND.play(t); }catch(e){} }, 470));
     els.forEach(function(el, i){
       el.style.opacity = "1";
       const g = geo[i];
@@ -834,6 +899,7 @@ function boot(skipTut){
   S = load(); save();
   wire();
   show();
+  try{ PK_SND.load(); }catch(e){}
   if(/[?&]battle=1/.test(location.search) && !skipTut) startBattle();
 }
 
@@ -854,6 +920,25 @@ window.__SHELL = {
     save(); renderHome();
   },
   reset: function(){ try{ localStorage.removeItem(KEY); }catch(e){} S = starter(); save(); show(); },
-  hero: myHero, setHero: function(id){ S.hero = id; save(); renderHome(); }
+  hero: myHero, setHero: function(id){ S.hero = id; save(); renderHome(); },
+  /* 音效/演出自测：不消耗卡包、不改存档 */
+  demoReveal: function(kind, tier){
+    const pool = [3,4,5].map(function(st){
+      const arr = CARDS.filter(function(h){ return (h.star||3) === st; });
+      return arr[Math.floor(Math.random()*arr.length)];
+    }).concat([5,4].map(function(st){
+      const arr = CARDS.filter(function(h){ return (h.star||3) === st; });
+      return arr[Math.floor(Math.random()*arr.length)];
+    }));
+    const res = pool.map(function(h){ return { h:h, dup:false }; });
+    const pick = function(st){ const a = CARDS.filter(function(x){ return (x.star||3) === st; }); return a[Math.floor(Math.random()*a.length)]; };
+    if(tier === "R"){ res.forEach(function(r){ if((r.h.star||3) !== 3) r.h = pick(3); }); }
+    if(tier === "SR"){ res.forEach(function(r){ if((r.h.star||3) > 4) r.h = pick(4); }); }
+    showReveal(res, kind || "normal", tier);
+    return true;
+  },
+  sndLoad: function(){ try{ PK_SND.load(); }catch(e){} return PK_SND.ready(); },
+  sndRecStart: function(){ return PK_SND.recStart(); },
+  sndRecStop: function(){ return PK_SND.recStop(); }
 };
 })();
