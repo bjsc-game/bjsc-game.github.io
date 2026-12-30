@@ -1,5 +1,5 @@
 /* 百卡乱斗 · 炉石式轻量回合随从对战（单机 AI）
-   v2：七元素关键词实战化 · 真实立绘 · 起手换牌 · AI 解场/换血 · 疲劳递增 · 平局判定
+   v2：七元素关键词实战化 · 真实立绘 · 起手换牌 · AI 解场/换血 · 力竭递增 · 平局判定
    卡牌数据来自《边境守城》英雄池派生（111 名），立绘复用 bjsc/art 同一编号。 */
 (function(){
 "use strict";
@@ -16,15 +16,15 @@ const AP_BASE = 3, AP_CAP = 5, AP_ATTACK = 1, AP_MAX = AP_CAP;
 const QUIZ_N = 5, DRAW_PER_TURN = 2, QUIZ_KEY = "bc_quiz_scope_v1";
 const AI_AP = 4;                 // 对手固定 4 点：相当于 5 题答对 4 题
 
-/* 七元素各一个关键词：全部用炉石术语，一卡一词，卡面 tag + 悬停说明即全部规则 */
+/* 七元素各一个关键词：本作自造的一套名号，一卡一词，卡面 tag + 悬停说明即全部规则 */
 const KW = {
-  charge:{name:"冲锋",text:"入场当回合就能攻击"},
-  taunt:{name:"嘲讽",text:"对手必须先打它，才能打你的英雄"},
-  shield:{name:"圣盾",text:"抵挡一次伤害，然后碎裂"},
-  freeze:{name:"冻结",text:"冻结一个敌方随从，它下回合不能攻击"},
-  zap:{name:"战吼",text:"对随机一个敌方随从造成伤害",tag:function(n){ return "战吼 " + n; }},
-  fear:{name:"战吼",text:"随机一个敌方随从攻击力降低",tag:function(n){ return "战吼 -" + n; }},
-  bones:{name:"亡语",text:"死亡时召唤一个 1/1 齿轮"}
+  charge:{name:"疾袭",text:"入场当回合就能出手"},
+  taunt:{name:"护阵",text:"对手必须先解掉它，才能打到你的英雄"},
+  shield:{name:"圣佑",text:"替你挡下一次伤害，然后碎掉"},
+  freeze:{name:"霜缚",text:"锁住一个敌方随从，它下回合不能出手"},
+  zap:{name:"雷动",text:"出场时对随机一个敌方随从造成伤害",tag:function(n){ return "雷动 " + n; }},
+  fear:{name:"丧胆",text:"出场时随机一个敌方随从攻击力降低",tag:function(n){ return "丧胆 -" + n; }},
+  bones:{name:"遗响",text:"阵亡时召唤一个 1/1 齿轮"}
 };
 const EL_KW = {fire:"charge",water:"freeze",nature:"taunt",lightning:"zap",mech:"bones",heaven:"shield",dream:"fear"};
 const EL_ORDER = ["fire","water","nature","lightning","mech","heaven","dream"];
@@ -34,7 +34,7 @@ const EL_ORDER = ["fire","water","nature","lightning","mech","heaven","dream"];
    所以「答对得多」不只是能出更贵的牌，还能多放一次技能——行动力终于有了第二个出口。 */
 /* ---------- v17：111 位英雄，一人一个独有技能 ----------
    技能名就是这位英雄在《边境守城》里的原技能名；效果照它原技能描述改写成回合制的「原子」：
-   打随从（最高攻/最低攻/随机几个/全场）、打脸、冻结、削攻、圣盾、召唤、加身板、抽牌、回行动力。
+   打随从（最高攻/最低攻/随机几个/全场）、直击、霜缚、削攻、圣佑、召唤、加身板、抽牌、回行动力。
    111 位英雄的原子组合互不相同；面板/英雄条/帮助里显示的文案由 fxText() 用同一份原子数据生成，
    所以界面上写的和代码里做的永远一致。费用按星级 1~3 点，每回合限用一次，和出牌共用行动力。 */
 const HERO_COST = { 3: 1, 4: 2, 5: 3 };
@@ -153,7 +153,7 @@ const SKILL_FX = {
 }
 
 
-/* 把原子翻译成中文，一句话说清这个技能到底做什么（空场会改打脸，单独补一句） */
+/* 把原子翻译成中文，一句话说清这个技能到底做什么（空场会改直击，单独补一句） */
 function fxText(fx){
   const parts = [];
   let hitMinion = false;
@@ -164,18 +164,18 @@ function fxText(fx){
       else if(a.t === "rand") parts.push("随机打 " + (a.c || 1) + " 个敌方随从各 " + a.n + " 点");
       else if(a.t === "low") parts.push("打攻击最低的敌方随从 " + a.n + " 点");
       else parts.push("打攻击最高的敌方随从 " + a.n + " 点");
-    }else if(a.k === "face") parts.push("打脸 " + a.n + " 点");
+    }else if(a.k === "face") parts.push("直击 " + a.n + " 点");
     else if(a.k === "heal") parts.push("自己回 " + a.n + " 点生命");
-    else if(a.k === "shield") parts.push("给最左的随从一层圣盾");
-    else if(a.k === "summon") parts.push("召唤 " + a.a + "/" + a.h + (a.taunt ? " 嘲讽" : "") + ((a.c || 1) > 1 ? " × " + a.c : "") + " 随从");
+    else if(a.k === "shield") parts.push("给最左的随从一层圣佑");
+    else if(a.k === "summon") parts.push("召唤 " + a.a + "/" + a.h + (a.taunt ? " 护阵" : "") + ((a.c || 1) > 1 ? " × " + a.c : "") + " 随从");
     else if(a.k === "buff") parts.push((a.t === "all" ? "全体友方随从" : "最左的友方随从") + " +" + a.a + "/+" + a.h);
     else if(a.k === "wane") parts.push((a.t === "all" ? "全体敌方随从" : a.t === "rand" ? "随机一个敌方随从" : "攻击最高的敌方随从") + " -" + a.n + " 攻");
-    else if(a.k === "freeze") parts.push("冻结 " + (a.c || 1) + " 个敌方随从");
+    else if(a.k === "freeze") parts.push("霜缚 " + (a.c || 1) + " 个敌方随从");
     else if(a.k === "draw") parts.push("抽 " + a.n + " 张");
     else if(a.k === "ap") parts.push("立刻回 " + a.n + " 点行动力");
   });
   let out = parts.join("，") || "没有目标，只是亮个相";
-  if(hitMinion) out += "（对手场上没人时改打脸）";
+  if(hitMinion) out += "（对手场上没人时改直击）";
   return out;
 }
 
@@ -183,13 +183,13 @@ function fxText(fx){
 function fxShort(fx){
   return fx.map(function(a){
     if(a.k === "dmg") return a.t === "all" ? "全场 -" + a.n : (a.t === "rand" ? "随机 " + (a.c||1) + " 个各 -" + a.n : (a.t === "low" ? "最弱 -" + a.n : "最高攻 -" + a.n));
-    if(a.k === "face") return "打脸 " + a.n;
+    if(a.k === "face") return "直击 " + a.n;
     if(a.k === "heal") return "回 " + a.n + " 血";
-    if(a.k === "shield") return "圣盾";
-    if(a.k === "summon") return "召 " + a.a + "/" + a.h + (a.taunt ? " 嘲讽" : "");
+    if(a.k === "shield") return "圣佑";
+    if(a.k === "summon") return "召 " + a.a + "/" + a.h + (a.taunt ? " 护阵" : "");
     if(a.k === "buff") return (a.t === "all" ? "全体 " : "最左 ") + "+" + a.a + "/+" + a.h;
     if(a.k === "wane") return (a.t === "all" ? "全体削 " + a.n + " 攻" : "削 " + a.n + " 攻");
-    if(a.k === "freeze") return "冻结 " + (a.c || 1);
+    if(a.k === "freeze") return "霜缚 " + (a.c || 1);
     if(a.k === "draw") return "抽 " + a.n;
     if(a.k === "ap") return "回 " + a.n + " 点";
     return "";
@@ -254,7 +254,7 @@ function makeGear(){
            canAttack:false, frozen:false, shield:false, taunt:false };
 }
 
-/* 战吼 / 亡语数值：五星牌的效果更重 */
+/* 雷动 / 遗响数值：五星牌的效果更重 */
 function buzzNum(c){ return c.star >= 5 ? 2 : 1; }
 
 /* ---------- 开局 ---------- */
@@ -303,7 +303,7 @@ function drawCard(side, silent){
   if(p.deck.length === 0){
     p.fatigue += 1;
     p.hp -= p.fatigue;
-    if(!silent){ log((side===0 ? "我方" : "对手") + " 牌库抽空，疲劳 -" + p.fatigue + " 生命"); toast("疲劳 -" + p.fatigue); }
+    if(!silent){ log((side===0 ? "我方" : "对手") + " 牌库抽空，力竭 -" + p.fatigue + " 生命"); toast("力竭 -" + p.fatigue); }
     checkWin();
     return false;
   }
@@ -322,7 +322,7 @@ function startTurn(side){
   p.skillUsed = false;                                       // 英雄技能每回合恢复一次
   p.board.forEach(function(m){
     m.acted = false;                                        // 新回合：行动力恢复
-    if(m.frozen){ m.frozen = false; m.canAttack = false; }   // 冰封：这一回合不能动，下回合解冻
+    if(m.frozen){ m.frozen = false; m.canAttack = false; }   // 霜缚：这一回合不能动，下回合解冻
     else { m.canAttack = true; }
   });
   for(let d = 0; d < DRAW_PER_TURN; d++) drawCard(side, false);
@@ -380,13 +380,13 @@ function battlecry(c, side){
     if(!alive.length) return;
     const t = alive[Math.floor(Math.random()*alive.length)];
     t.frozen = true;
-    log("冰封：" + t.name + " 下回合无法攻击");
+    log("霜缚：" + t.name + " 下回合无法出手");
   }else if(c.kw === "zap"){
     const alive = foe.board.filter(function(m){ return m.hp > 0; });
     if(!alive.length) return;
     const t = alive[Math.floor(Math.random()*alive.length)];
     const n = buzzNum(c);
-    if(t.shield){ t.shield = false; log("电击击碎 " + t.name + " 的圣盾"); }
+    if(t.shield){ t.shield = false; log("电击击碎 " + t.name + " 的圣佑"); }
     else { t.hp -= n; log("电击：" + t.name + " -" + n); }
     cleanup(foeSide);
   }else if(c.kw === "fear"){
@@ -490,8 +490,8 @@ function useSkill(side){
       else lines.push("生命已满，这口治疗没吃上");
     }else if(a.k === "shield"){
       const m = p.board[0];
-      if(m && !m.shield){ m.shield = true; lines.push(m.name + " 获得圣盾"); }
-      else if(!m) lines.push("场上没随从，圣盾没目标");
+      if(m && !m.shield){ m.shield = true; lines.push(m.name + " 获得圣佑"); }
+      else if(!m) lines.push("场上没随从，圣佑没目标");
     }else if(a.k === "summon"){
       let made = 0;
       for(let i=0;i<(a.c || 1);i++){
@@ -502,7 +502,7 @@ function useSkill(side){
                        shield:false, taunt:!!a.taunt });
         made++;
       }
-      if(made) lines.push("召唤 " + made + " 个 " + a.a + "/" + a.h + (a.taunt ? " 嘲讽" : ""));
+      if(made) lines.push("召唤 " + made + " 个 " + a.a + "/" + a.h + (a.taunt ? " 护阵" : ""));
       else lines.push("场上满了，召唤没地方落");
     }else if(a.k === "buff"){
       const arr = a.t === "all" ? p.board.slice() : p.board.slice(0, 1);
@@ -516,7 +516,7 @@ function useSkill(side){
     }else if(a.k === "freeze"){
       const arr = pick("top", a.c || 1);
       arr.forEach(function(m){ m.frozen = true; m.canAttack = false; });
-      if(arr.length) lines.push("冻结 " + arr.map(function(m){ return m.name; }).join("、"));
+      if(arr.length) lines.push("霜缚 " + arr.map(function(m){ return m.name; }).join("、"));
     }else if(a.k === "draw"){
       for(let i=0;i<a.n;i++) drawCard(side, false);
       lines.push("抽 " + a.n + " 张");
@@ -530,8 +530,8 @@ function useSkill(side){
   hits.forEach(function(x){ const r = damageMinion(x.m, x.n); if(r.broke) broke.push(x.m.name); });
   if(face > 0) foe.hp -= face;
   log(who + tag + "：" + (lines.length ? lines.join("，") : "没有目标"));
-  if(broke.length) log(broke.join("、") + " 的圣盾碎了");
-  if(face > 0) log(who + tag + " 打脸：" + foe.name + " -" + face + " 生命");
+  if(broke.length) log(broke.join("、") + " 的圣佑碎了");
+  if(face > 0) log(who + tag + " 直击：" + foe.name + " -" + face + " 生命");
 
   cleanup(foeSide);
   checkWin();
@@ -571,7 +571,7 @@ function canTargetMinion(targetSide, c){
 function attack(att, targetSide, target){
   if(G.over || !att || !att.canAttack || att.frozen) return false;
   const foe = G.p[targetSide];
-  if(!target && !tauntGate(targetSide)){ toast("必须先攻击嘲讽随从"); return false; }
+  if(!target && !tauntGate(targetSide)){ toast("必须先攻击护阵随从"); return false; }
   const owner = G.p[att.side];
   if(!owner || owner.ap <= 0){
     if(att.side === 0){ toast("行动力用完了：出手要 1 点，下回合答题还能拿 3~5 点"); flashChip("warn"); }
@@ -597,7 +597,7 @@ function attack(att, targetSide, target){
   const dmgToTarget = target ? (target.shield ? 0 : att.atk) : att.atk;
   const dmgToAtt = target ? (att.shield ? 0 : target.atk) : 0;
   if(target){
-    if(target.shield){ target.shield = false; log(att.name + " 击碎 " + target.name + " 的圣盾"); }
+    if(target.shield){ target.shield = false; log(att.name + " 击碎 " + target.name + " 的圣佑"); }
     else { target.hp -= att.atk; }
     if(att.shield){ att.shield = false; }
     else { att.hp -= target.atk; }
@@ -608,7 +608,7 @@ function attack(att, targetSide, target){
     checkWin();
   }else{
     foe.hp -= att.atk;
-    log(att.name + " 打脸：" + foe.name + " -" + att.atk + " 生命");
+    log(att.name + " 直击：" + foe.name + " -" + att.atk + " 生命");
     checkWin();
   }
   FX.push({
@@ -781,7 +781,7 @@ function pickAICard(p){
 }
 
 function tradeScore(a, t){
-  if(t.shield) return 0;                                    // 先破圣盾不划算，交给打脸
+  if(t.shield) return 0;                                    // 先破圣佑不划算，交给直击
   const kills = a.atk >= t.hp;
   const survives = a.shield ? true : (a.hp > t.atk);
   if(!kills && !survives) return 0;
@@ -1102,7 +1102,7 @@ const FX = (function(){
   function play$(ev){
     let tc = ev.tgtRect ? { x: ev.tgtRect.left + ev.tgtRect.width / 2, y: ev.tgtRect.top + ev.tgtRect.height / 2 }
                         : (ev.heroRect ? { x: ev.heroRect.left + ev.heroRect.width / 2, y: ev.heroRect.top + ev.heroRect.height / 2 } : null);
-    /* 打脸时把命中点挪到头像上，避免特效糊在英雄条中央压住伤害横幅 */
+    /* 直击时把命中点挪到头像上，避免特效糊在英雄条中央压住伤害横幅 */
     if(ev.heroBar){
       const faceEl = $(ev.heroBar === "myBar" ? "myFace" : "enemyFace");
       if(faceEl && typeof faceEl.getBoundingClientRect === "function"){
@@ -1140,7 +1140,7 @@ const FX = (function(){
       else if(ev.tgtHtml && ev.tgtRect) tear(ev.tgtHtml, ev.tgtRect, ev.tgtCw, ev.color);
       else if(ev.tgtRect) crumble(ev.tgtRect, ev.color);
     }
-    /* 打脸 */
+    /* 直击 */
     if(ev.heroBar && ev.heroRect){
       const hr = ev.heroRect, col = ev.color;
       const flash = add("fx-herohit", "--c:" + col, hr.left + hr.width / 2, hr.top + hr.height / 2, 620);
@@ -1278,7 +1278,7 @@ function cardHtml(c, side, inModal, where){
     if(c.frozen){}
     else if(c.canAttack){ cls.push("ready"); }
     else if(c.acted){ cls.push("spent"); badge = "已行动"; }
-    else { cls.push("sleeping"); badge = "召唤中"; }
+    else { cls.push("sleeping"); badge = "待命"; }
   }
   if(!inModal && G.selected && G.selected.uid === c.uid) cls.push("selected");
   if(!inModal && G.selected && side !== G.turn && canTargetMinion(side, c)) cls.push("targetable");
@@ -1503,7 +1503,7 @@ function onMinionClick(side, uid){
   if(side === G.turn){
     const m = G.p[side].board.filter(function(x){ return x.uid === uid; })[0];
     if(!m) return;
-    if(m.frozen){ toast(m.name + " 被冰封，本回合无法攻击"); return; }
+    if(m.frozen){ toast(m.name + " 被霜缚，本回合无法出手"); return; }
     if((G.p[0].ap|0) <= 0){ toast("行动力用光了：出牌和攻击都花同一条点数，攻击要 1 点（下回合答题能拿 3~5 点）"); flashChip("warn"); return; }
     if(!m.canAttack){
       toast(m.acted ? (m.name + " 这回合已经出过手了｜每个随从每回合只能攻击一次，下回合恢复") : (m.name + " 刚入场，下回合才能攻击"));
@@ -1527,7 +1527,7 @@ function onMinionClick(side, uid){
   if(side !== G.turn && G.selected){
     const t = G.p[side].board.filter(function(x){ return x.uid === uid; })[0];
     if(!t) return;
-    if(!canTargetMinion(side, t)){ toast("必须先攻击嘲讽随从"); return; }
+    if(!canTargetMinion(side, t)){ toast("必须先攻击护阵随从"); return; }
     attack(G.selected, side, t);
     G.selected = null;
     render();
@@ -1536,7 +1536,7 @@ function onMinionClick(side, uid){
 
 function onEnemyHeroClick(){
   if(G.over || G.phase !== "play" || G.turn !== 0 || !G.selected) return;
-  if(!tauntGate(1)){ toast("必须先攻击嘲讽随从"); return; }
+  if(!tauntGate(1)){ toast("必须先攻击护阵随从"); return; }
   attack(G.selected, 1, null);
   G.selected = null;
   render();
@@ -1576,9 +1576,9 @@ function showHelp(){
     '<p>每回合开始先答 <b>5 道题</b>：<b>答对几题就是几点行动力</b>（5 题全对 = 5 点，一题没对也保底 1 点，不至于整回合空过）。答错不扣血，只是这回合少点。用不完不累积，下回合重新答 5 题。</p>' +
     '<p><b>出牌花卡面点数，攻击花 1 点</b>，两者共用这一个池子——所以答得好 = 这回合能做更多事。点数不够时手牌会变暗、随从动不了，画面会直接告诉你差多少。</p>' +
     '<p><b>英雄技能</b>：英雄条上的方形按钮就是你的英雄技能，名字和花费写在英雄名旁边。每回合限一次，花 1~3 点行动力，和出牌抢同一个池子——所以多答对一题，往往等于多放一次技能。</p>' +
-    '<p><b>队长就是你《边境守城》里的英雄</b>：111 位全部可选，名字、立绘、元素、星级照旧，技能名也沿用各自的技能名，机制按元素分 7 种——火＝灼击（打攻击最高的随从 2 点）、水＝霜缚（冰封 + 抽牌）、自然＝育苗（召 2/2 嘲讽）、雷＝连锁（打两个随从）、神圣＝圣佑（回 4 血 + 圣盾）、暗影＝窥影（抽牌 + 削攻）、机械＝超频（随从 +1/+1）。星级越高花费越高：3 星 1 点、4 星 2 点、5 星 3 点。首页「选择英雄」里按元素筛，挑谁上场就用谁的技能名。</p>' +
+    '<p><b>队长就是你《边境守城》里的英雄</b>：111 位全部可选，名字、立绘、元素、星级照旧，技能名也是各自在《边境守城》里的原技能名。<b>一人一个独有技能，没有重样</b>——照原描述改成本作的回合制打法：打随从（攻击最高的 / 攻击最低的 / 随机几个 / 全场）、直击英雄、霜缚、削攻、圣佑、召唤随从、加身板、抽牌、回行动力，组合各不相同。费用看星级：3 星 1 点、4 星 2 点、5 星 3 点，每回合限一次。首页「选择英雄」可按元素筛，悬停技能名能看完整结算。</p>' +
     '<p><b>操作手感</b>：点手牌，卡会飞进战场再落地；选中自己的随从后，鼠标会牵出一条红色虚线帮你瞄准，点对面的随从或英雄就出招。右上角的「♪」可以关掉音效（默认开，手机命中会轻震）。结束回合时如果还剩 2 点以上行动力没花，按钮会先变成「确认结束」，再点一次才真的交回回合。</p>' +
-    '<p>另外每个随从每回合只能出手一次，出手后卡面变灰并标「已行动」；刚入场的随从（冲锋除外）当回合不能动，标「召唤中」，下回合才亮绿边。对手有嘲讽随从时必须先解掉。牌库抽空后疲劳逐渐加重。</p>' +
+    '<p>另外每个随从每回合只能出手一次，出手后卡面变灰并标「已行动」；刚入场的随从（疾袭除外）当回合不能动，标「待命」，下回合才亮绿边。对手有护阵随从时必须先解掉。牌库抽空后力竭逐渐加重。</p>' +
     '<p>每张牌只有一个关键词，按元素固定：</p>' +
     '<table class="kwtable"><thead><tr><th>元素</th><th>关键词</th><th>效果</th></tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="help-actions"><button class="btn" id="helpOk">知道了</button>' +
@@ -1615,11 +1615,11 @@ const TUT_STEPS = [
   {wait:"start", btn:"开始教学",
    tip:"规则只有一条资源：行动力（闪电）。每回合答题拿点，出牌和攻击都花它；40 点血打完就赢。这三回合我带你走一遍。"},
   {wait:"skill", focus:"#mySkill",
-   tip:"先认识英雄技能：你操控的是「赤霄」，技能「焰刃重斩」花 2 点行动力——打攻击最高的随从 2 点并削它 1 攻；他场上没人，就直接打脸 2 点。点一下英雄条上的方形按钮试试。"},
+   tip:"先认识英雄技能：你操控的是「赤霄」，技能「焰刃重斩」花 2 点行动力——打攻击最高的随从 2 点并削它 1 攻；他场上没人，就直接直击 2 点。点一下英雄条上的方形按钮试试。"},
   {wait:"play", focus:"#myHand .minion:nth-child(1)",
    tip:"技能和出牌抢同一条行动力。现在点这张 1 点的「维修学徒」——出牌花卡面点数，1 点就是 1 点行动力。"},
   {wait:"end", focus:"#btnEnd",
-   tip:"它刚上场，这一回合还不能攻击（召唤晕）。点右下「结束回合」，把回合交给对手。"},
+   tip:"它刚上场，这一回合还不能攻击（登场延迟）。点右下「结束回合」，把回合交给对手。"},
   {wait:"aiturn",
    tip:"对手也放了一个 2/2 上场，但它这回合不会打你。"},
   {wait:"mark", focus:"#mineBoard .minion:nth-child(1)",
@@ -1627,19 +1627,19 @@ const TUT_STEPS = [
   {wait:"trade", focus:"#enemyBoard .minion:nth-child(1)",
    tip:"再点对手的随从：两边按攻击力互相扣血，这叫「交换」。"},
   {wait:"play", focus:"#myHand .minion:nth-child(1)",
-   tip:"这回合还剩 3 点。出这张 2 点的「坚垒」——它带「嘲讽」，对手必须先打它，才能打你的英雄。"},
+   tip:"这回合还剩 3 点。出这张 2 点的「坚垒」——它带「护阵」，对手必须先打它，才能打你的英雄。"},
   {wait:"end", focus:"#btnEnd",
-   tip:"嘲讽挡在前面，你的英雄就安全。再结束一次回合。"},
+   tip:"护阵挡在前面，你的英雄就安全。再结束一次回合。"},
   {wait:"aiturn",
-   tip:"对手又补了一个随从。看它场上没有嘲讽——所以你可以直接打脸。"},
+   tip:"对手又补了一个随从。看它场上没有护阵——所以你可以直接直击。"},
   {wait:"play", focus:"#myHand .minion:nth-child(1)",
-   tip:"出这张「炽热」：它带「冲锋」，入场当回合就能攻击，代价是血少。"},
+   tip:"出这张「炽热」：它带「疾袭」，入场当回合就能攻击，代价是血少。"},
   {wait:"mark", focus:"#mineBoard .minion:last-child",
    tip:"选中刚上场的「炽热」。"},
   {wait:"face", focus:"#enemyBar",
-   tip:"这次别点随从，直接点对手头像——这叫「打脸」，一下 3 点，40 点打完就赢。"},
+   tip:"这次别点随从，直接点对手头像——这叫「直击」，一下 3 点，40 点打完就赢。"},
   {wait:"done", btn:"开始正式对局",
-   tip:"规则就这些：答题拿点 → 出牌 / 交换 / 打脸 → 结束回合。其他牌只是身材加一个关键词，悬停卡片就能看到它的意思。"}
+   tip:"规则就这些：答题拿点 → 出牌 / 交换 / 直击 → 结束回合。其他牌只是身材加一个关键词，悬停卡片就能看到它的意思。"}
 ];
 
 function tutStep(){ return (TUT && TUT.on) ? TUT_STEPS[TUT.step] : null; }
@@ -1703,7 +1703,7 @@ function tutWanted(){
   try{ return !localStorage.getItem(TUT_KEY); }catch(e){ return false; }
 }
 
-/* 教学三张手牌：一张素卡、一张嘲讽、一张冲锋；数值刻意压低，保证配合引导走得通 */
+/* 教学三张手牌：一张素卡、一张护阵、一张疾袭；数值刻意压低，保证配合引导走得通 */
 function tutCard(id, cost, atk, hp, kw){
   const h = findHero(id) || { id:"newbie", name:"新兵", el:"mech", star:3 };
   const c = makeCard(h);
@@ -1730,7 +1730,7 @@ function setupTutorial(){
   me.deck = tutDeck("weixiu", 6);
   ai.hand = [tutCard("bopu", 1, 2, 2, null), tutCard("bopu", 1, 2, 2, null)];
   ai.deck = tutDeck("bopu", 6);
-  me.hero = heroById("chixiao");       // 教学固定「赤霄」（火·1 点），演示技能空场打脸
+  me.hero = heroById("chixiao");       // 教学固定「赤霄」（火·1 点），演示技能空场直击
   ai.hero = heroById("katherine");     // 对手「凯瑟琳」（水·2 点）
   me.ap = AP_CAP; ai.ap = AP_CAP;      // 教学局不答题，直接给满行动力，免得卡住引导步骤
   G.phase = "play";

@@ -281,7 +281,7 @@ function renderFan(){
 }
 
 /* ---------- 面板 ---------- */
-const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法", quiz:"出题范围", hero:"选择英雄" };
+const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法", quiz:"出题范围", hero:"选择英雄", setup:"开打前：定出题范围" };
 let sheetKind = null;
 
 function openSheet(kind){
@@ -291,7 +291,7 @@ function openSheet(kind){
   $("shSheetFoot").innerHTML = "";
   $("shSheet").classList.remove("hide");
   $("shSheetBody").scrollTop = 0;
-  ({ pack:renderPack, shop:renderShop, coll:renderColl, deck:renderDeck, play:renderPlay, quiz:renderQuiz, hero:renderHeroPicker })[kind]();
+  ({ pack:renderPack, shop:renderShop, coll:renderColl, deck:renderDeck, play:renderPlay, quiz:renderQuiz, hero:renderHeroPicker, setup:renderSetup })[kind]();
 }
 function closeSheet(){ $("shSheet").classList.add("hide"); sheetKind = null; }
 
@@ -578,9 +578,9 @@ function dropFromDeck(id){
 function renderPlay(){
   $("shSheetBody").innerHTML =
     '<p class="sh-lead"><b>只有一条资源：行动力（闪电）</b>。双方 40 点生命，把对手打完就赢。</p>' +
-    '<p class="sh-lead">每回合开始先答 <b>5 道题</b>：<b>答对几题就是几点行动力</b>（全对 5 点，0 对保底 1 点）。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新答。答题范围在首页「出题范围」里自选。</p>' +
-    '<p class="sh-lead"><b>英雄技能</b>：111 位英雄一人一个技能，名字是它们自己的原技能名，效果照原技能描述改成本作的回合制打法——打随从、打脸、冻结、削攻、圣盾、召唤、加身板、抽牌、回行动力，组合各不相同。<b>花 1~3 点行动力、每回合限用一次</b>，和出牌抢同一个池子；目标自动挑，不用二次点选。首页可以换英雄，对局里点英雄条上的方形按钮就能放，长按/悬停能看到这条技能到底怎么结算。</p>' +
-    '<p class="sh-lead">随从入场当回合不能攻击（冲锋除外），下回合可以攻击敌方随从或直接打脸；对手有嘲讽随从时必须先解掉。</p>' +
+    '<p class="sh-lead">每回合开始先答 <b>5 道题</b>：<b>答对几题就是几点行动力</b>（全对 5 点，0 对保底 1 点）。出牌花卡面点数、攻击花 1 点，共用这条点数；用不完不累积，下回合重新答。答题范围和科目、年级在开打前的「定出题范围」里自选，每局都能改。</p>' +
+    '<p class="sh-lead"><b>英雄技能</b>：111 位英雄一人一个技能，名字是它们自己的原技能名，效果照原技能描述改成本作的回合制打法——打随从、直击、霜缚、削攻、圣佑、召唤、加身板、抽牌、回行动力，组合各不相同。<b>花 1~3 点行动力、每回合限用一次</b>，和出牌抢同一个池子；目标自动挑，不用二次点选。首页可以换英雄，对局里点英雄条上的方形按钮就能放，长按/悬停能看到这条技能到底怎么结算。</p>' +
+    '<p class="sh-lead">随从入场当回合不能攻击（疾袭除外），下回合可以攻击敌方随从，也可以直接打到英雄；对手有护阵随从时必须先解掉。</p>' +
     '<div class="sh-tb">' +
       EL_ORDER.map(function(el){
         const kw = B.KW[B.EL_KW[el]];
@@ -621,7 +621,13 @@ function renderQuiz(){
     '<div class="qz-chips" id="scGrades">' + B.grades.map(function(x){ return chip(sc.grades.indexOf(x) >= 0, x.replace("上册",""), "grade", x); }).join("") + '</div>' +
     '<p class="sh-hint">范围内共 <b>' + quizCount(sc) + '</b> 道题（题库总计 ' + B.items.length + ' 道，来自《边境守城》）</p>';
   $("shSheetFoot").innerHTML = '<button class="sh-btn" id="scDone">好了，回去开打</button>';
-  Array.prototype.forEach.call($("shSheetBody").querySelectorAll(".qz-chip"), function(el){
+  bindScopeChips(renderQuiz);
+  $("scDone").onclick = function(){ closeSheet(); };
+}
+
+/* 科目 / 年级 胶囊的统一绑定：至少留一项；改完回调重画自己那一屏 */
+function bindScopeChips(rerender){
+  Array.prototype.forEach.call(document.querySelectorAll("#shSheetBody .qz-chip"), function(el){
     el.onclick = function(){
       const now = quizScope();
       const isSub = el.dataset.k === "sub";
@@ -635,20 +641,52 @@ function renderQuiz(){
         list.push(v);
       }
       saveQuizScope(isSub ? { subs:list, grades:now.grades } : { subs:now.subs, grades:list });
-      renderQuiz();
+      rerender();
       renderScope();
     };
   });
-  $("scDone").onclick = function(){ closeSheet(); };
 }
 
+/* 开打前的赛前设置：先把科目 / 年级 定下来，再进换牌 */
+function renderSetup(){
+  const Bk = quizBank();
+  if(!Bk){ $("shSheetBody").innerHTML = '<p class="sh-lead">题库没加载出来，刷新一下试试。</p>'; $("shSheetFoot").innerHTML = ""; return; }
+  const sc = quizScope();
+  const chip = function(on, txt, kind, val){
+    return '<button class="qz-chip' + (on ? ' on' : '') + '" data-k="' + kind + '" data-v="' + val + '">' + txt + '</button>';
+  };
+  $("shSheetBody").innerHTML =
+    '<p class="sh-lead">开局先把这局的出题范围定下来：<b>每回合开始出 5 道题，答对几题就是几点行动力</b>（最多 5 点，0 对保底 1 点）。</p>' +
+    '<div class="sh-sub">科目</div>' +
+    '<div class="qz-chips" id="suSubs">' + Bk.subs.map(function(x){ return chip(sc.subs.indexOf(x) >= 0, x, "sub", x); }).join("") + '</div>' +
+    '<div class="sh-sub">年级</div>' +
+    '<div class="qz-chips" id="suGrades">' + Bk.grades.map(function(x){ return chip(sc.grades.indexOf(x) >= 0, x, "grade", x); }).join("") + '</div>' +
+    '<p class="sh-hint">范围内共 <b>' + quizCount(sc) + '</b> 道题（题库总计 ' + Bk.items.length + ' 道，来自《边境守城》）；科目和年级各至少留一项。</p>' +
+    '<p class="sh-note">换牌页里还能再改；进了对局也能从右上角「?」里改，下一回合生效。</p>';
+  $("shSheetFoot").innerHTML =
+    '<button class="sh-btn" id="suGo">就按这个范围开打</button>' +
+    '<button class="sh-btn ghost" id="suCancel">再想想</button>';
+  bindScopeChips(renderSetup);
+  $("suGo").onclick = function(){ closeSheet(); beginBattle(); };
+  $("suCancel").onclick = function(){ closeSheet(); };
+}
+
+/* 点「开始对战」：先校验牌组，再判断要不要进教学；都不是就先弹赛前设置定出题范围 */
 function startBattle(){
   const bad = deckValid();
   if(bad){ toast(bad); openSheet("deck"); return; }
-  const list = S.deck.map(function(id){ return HERO[id]; });
   const skipTut = /[?&]tut=0/.test(location.search);
   const tut = !S.tutDone && !skipTut;
-  if(tut){ S.tutDone = 1; save(); }
+  if(tut){ S.tutDone = 1; save(); beginBattle(true); return; }
+  openSheet("setup");
+}
+
+/* 真正开打（教学局直接进，普通局从赛前设置里点「就按这个范围开打」） */
+function beginBattle(forceTut){
+  const list = S.deck.map(function(id){ return HERO[id]; });
+  const skipTut = /[?&]tut=0/.test(location.search);
+  const tut = typeof forceTut === "boolean" ? forceTut : false;
+  if(tut && !skipTut){ S.tutDone = 1; save(); }
   hide();
   B.startBattle(list, tut, myHero() ? myHero().id : DEFAULT_HERO);
 }
