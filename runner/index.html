@@ -69,6 +69,12 @@ body{
 #btnSlide{width:66px;height:66px;border-radius:22px}
 #btnJump{width:88px;height:88px;border-radius:50%}
 #btnJump .g{font-size:32px}
+#btnSkill{width:64px;height:64px;border-radius:50%;background:rgba(194,109,240,.92);color:#fff;position:relative}
+#btnSkill .g{font-size:26px}
+#btnSkill small{color:#fff}
+#btnSkill.cd{filter:grayscale(.55);opacity:.6}
+#btnSkill .cdt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+#btnSkill.ready{background:rgba(124,199,255,.92)}
 .tbtn.pressed{transform:scale(.88);filter:brightness(1.12);background:rgba(255,255,255,.95)}
 .tbtn.pressed small{color:var(--ink)}
 @media (hover:hover) and (pointer:fine){
@@ -321,6 +327,7 @@ body{
   </div>
   <div id="dashTag">冲刺中 · 无敌</div>
   <div id="touchPad">
+    <button id="btnSkill" class="tbtn" aria-label="技能"><span class="g">✨</span><small>技能</small><span class="cdt" id="skillCdt"></span></button>
     <button id="btnSlide" class="tbtn" aria-label="滑铲"><span class="g">⬇</span><small>滑铲</small></button>
     <button id="btnJump" class="tbtn big" aria-label="跳跃"><span class="g">⬆</span><small>跳跃</small></button>
   </div>
@@ -541,6 +548,7 @@ var S = {
   dash: 0, hurt: 0, inv: 0,
   magnet: 0, shield: 0,
   giant: 0, rocket: 0, double: 0, revive: 0,
+  buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
   onPlatform: null,
   parts: [],
@@ -747,20 +755,20 @@ $('startBtn').addEventListener('click', function(){ startGame('land'); });
 /* 注：主动技能 / 霸体 / 3段跳 / 专属高分替换物等机制待开发，desc 先记录规划；英雄系统当前下线休眠 */
 /* 已移出正式名册（非人形，立绘文件保留待换）：unicorn 独角兽、dragon 远古魔龙、mecha 合金机甲 */
 var HEROES = [
-  {id:'detective',  name:'侦探',     rarity:'R',   art:'art/hero/detective.webp',  skill:'洞察全局', desc:'初始英雄，基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0},
-  {id:'alchemist',  name:'炼金师',   rarity:'R',   art:'art/hero/alchemist.webp',  skill:'淘金热浪', desc:'得分 ×1.00，每枚金币额外 +1', cost:28888, mult:1.00, coin:1, magnet:0},
-  {id:'missionary', name:'牧师',     rarity:'R',   art:'art/hero/missionary.webp', skill:'起死回生', desc:'开局自带 1 次免费复活', cost:28888, mult:1.00, coin:0, magnet:0, revive:1},
-  {id:'king',       name:'国王',     rarity:'SR',   art:'art/hero/king.webp',       skill:'挥金如土', desc:'得分 ×1.08，每枚金币 +1', cost:58888,  mult:1.08, coin:1, magnet:0},
-  {id:'layi',       name:'蜡翼',     rarity:'SR',   art:'art/hero/layi.webp',      skill:'近日',     desc:'得分 ×1.08，每枚金币 +1；蜡翼滑翔，空中按住跳跃键可缓降', cost:58888, mult:1.08, coin:1, magnet:0, glide:true},
-  {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0},
-  {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0},
-  {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD22s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6},
-  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD12s）；被动：撞障自动击破不碎心，变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, revive:1},
-  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD32s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, revive:1},
-  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD25s）；被动：残血全速冲刺，破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, glide:true},
-  {id:'lumiere',   name:'卢米埃尔', rarity:'UR',   art:'art/hero/lumiere.webp',    skill:'影戏重演', desc:'3段跳，滑铲期间霸体。主动·影戏重演：进入放映时间并获得磁铁（CD25s）；被动：奖励时间替换为放映时间，金币变高分胶卷，累积×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0},
-  {id:'parasha',    name:'帕拉莎',   rarity:'UR',   art:'art/hero/parasha.webp',    skill:'碎心',     desc:'3段跳，跳跃期间霸体。主动·碎心：自碎1心不致死，22秒障碍变高分冰晶、坑洞填平（CD42s）；被动：每损1心收集效率×1.3，损心得12秒冲刺+1层盾。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0},
-  {id:'zhezhi',     name:'折枝',     rarity:'UR',   art:'art/hero/zhezhi.webp',     skill:'山寺桃花开', desc:'2段跳，长按滑翔。主动·山寺桃花开：进入花开时节并巨大化，维持到离开后6秒（CD30s）；被动：奖励时间替换为花开时节，金币变高分桃花，每10秒生成桃花，6枚桃花得6秒巨大化。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, glide:true}
+  {id:'detective',  name:'侦探',     rarity:'R',   art:'art/hero/detective.webp',  skill:'洞察全局', desc:'初始英雄，基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0, jumps:2, cd:0, act:null},
+  {id:'alchemist',  name:'炼金师',   rarity:'R',   art:'art/hero/alchemist.webp',  skill:'淘金热浪', desc:'得分 ×1.00，每枚金币额外 +1', cost:28888, mult:1.00, coin:1, magnet:0, jumps:2, cd:0, act:null},
+  {id:'missionary', name:'牧师',     rarity:'R',   art:'art/hero/missionary.webp', skill:'起死回生', desc:'开局自带 1 次免费复活', cost:28888, mult:1.00, coin:0, magnet:0, jumps:2, cd:0, act:null, revive:1},
+  {id:'king',       name:'国王',     rarity:'SR',   art:'art/hero/king.webp',       skill:'挥金如土', desc:'得分 ×1.08，每枚金币 +1', cost:58888,  mult:1.08, coin:1, magnet:0, jumps:2, cd:0, act:null},
+  {id:'layi',       name:'蜡翼',     rarity:'SR',   art:'art/hero/layi.webp',      skill:'近日',     desc:'得分 ×1.08，每枚金币 +1；蜡翼滑翔，空中按住跳跃键可缓降', cost:58888, mult:1.08, coin:1, magnet:0, jumps:2, cd:0, act:null, glide:true},
+  {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null},
+  {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null},
+  {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD22s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6, jumps:3, cd:22, act:'coinstorm'},
+  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD12s）；被动：撞障自动击破不碎心，变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:12, act:'sword', revive:1},
+  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD32s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:32, act:'phase', revive:1},
+  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD25s）；被动：残血全速冲刺，破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:25, act:'dash', glide:true},
+  {id:'lumiere',   name:'卢米埃尔', rarity:'UR',   art:'art/hero/lumiere.webp',    skill:'影戏重演', desc:'3段跳，滑铲期间霸体。主动·影戏重演：进入放映时间并获得磁铁（CD25s）；被动：奖励时间替换为放映时间，金币变高分胶卷，累积×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:25, act:'screen'},
+  {id:'parasha',    name:'帕拉莎',   rarity:'UR',   art:'art/hero/parasha.webp',    skill:'碎心',     desc:'3段跳，跳跃期间霸体。主动·碎心：自碎1心不致死，22秒障碍变高分冰晶、坑洞填平（CD42s）；被动：每损1心收集效率×1.3，损心得12秒冲刺+1层盾。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:42, act:'shard'},
+  {id:'zhezhi',     name:'折枝',     rarity:'UR',   art:'art/hero/zhezhi.webp',     skill:'山寺桃花开', desc:'2段跳，长按滑翔。主动·山寺桃花开：进入花开时节并巨大化，维持到离开后6秒（CD30s）；被动：奖励时间替换为花开时节，金币变高分桃花，每10秒生成桃花，6枚桃花得6秒巨大化。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:30, act:'giant', glide:true}
 ];
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
 var HERO_STATE = { wallet: 0, ticket: 0, unlocked: ['detective'], active: 'detective', bag: {}, loadout: [] };
@@ -777,9 +785,19 @@ var TICKET_RATIO = 50;
 if (!heroById(HERO_STATE.active) || HERO_STATE.active === 'archer'){ HERO_STATE.active = 'detective'; }
 function saveHero(){ try{ localStorage.setItem('xuepao_hero_v1', JSON.stringify(HERO_STATE)); }catch(e){} }
 function heroById(id){ for (var i = 0; i < HEROES.length; i++) if (HEROES[i].id === id) return HEROES[i]; return HEROES[0]; }
-// 英雄系统暂未完成，先下线：固定使用默认基础角色，名册 / 选择 / 解锁逻辑保留休眠待接回
-var DEFAULT_HERO = { id:'runner', name:'校园跑者', rarity:'R', mult:1.00, coin:0, magnet:0, revive:0, glide:false };
-function activeHero(){ return DEFAULT_HERO; }
+// 兜底默认角色；出战位异常时回退侦探
+var DEFAULT_HERO = { id:'runner', name:'校园跑者', rarity:'R', mult:1.00, coin:0, magnet:0, revive:0, glide:false, jumps:2, cd:0, act:null };
+function activeHero(){ var h = heroById(HERO_STATE.active); return h || DEFAULT_HERO; }
+function hJumps(){ return activeHero().jumps || 2; }
+function syncSkillBtn(){
+  var sk = $('btnSkill'), skt = $('skillCdt'); if (!sk) return;
+  var h = activeHero();
+  if (!h.act){ sk.style.display = 'none'; return; }
+  sk.style.display = 'flex';
+  if (S.skillActive > 0){ sk.classList.add('ready'); sk.classList.remove('cd'); if (skt) skt.textContent = ''; }
+  else if (S.skillCD > 0){ sk.classList.add('cd'); sk.classList.remove('ready'); if (skt) skt.textContent = Math.ceil(S.skillCD); }
+  else { sk.classList.remove('cd'); sk.classList.add('ready'); if (skt) skt.textContent = ''; }
+}
 function isUnlocked(id){ return HERO_STATE.unlocked.indexOf(id) >= 0; }
 
 /* ===================== 道具目录 / 背包 / 商城 / 装配 ===================== */
@@ -958,6 +976,7 @@ function paintWallet(){
   if ($('walletVal4')) $('walletVal4').textContent = HERO_STATE.ticket;
   var h = activeHero();
   if ($('activeName')) $('activeName').textContent = h.name + ' · ' + RARITY_META[h.rarity].label;
+  syncSkillBtn();
 }
 function renderHeroGrid(){
   var grid = $('heroGrid'); if (!grid) return;
@@ -1028,6 +1047,7 @@ function startGame(mode){
   S.dash = 0; S.hurt = 0; S.inv = 0;
   S.magnet = activeHero().magnet; S.shield = 0;
   S.giant = 0; S.rocket = 0; S.double = 0; S.revive = activeHero().revive ? 1 : 0;
+  S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null;
   applyCarriedProps();
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = [];
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
@@ -1107,8 +1127,8 @@ function doJump(){
     S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
     sfxJump(); haptic(12);
     spawnDust(GEO.sideX, GEO.sideGround, 4);
-  } else if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < 2){
-    S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18; S.jumpBuf = 0;
+  } else if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < hJumps()){
+    S.jumpV = 2.85; S.jumps = S.jumps + 1; S.bounce = 0.18; S.jumpBuf = 0;
     sfxJump(); haptic(12);
   } else {
     S.jumpBuf = 0.14;                 // 未落地：记录预输入，落地后自动起跳
@@ -1123,6 +1143,48 @@ function doSlide(){
 function releaseJump(){
   // 松开跳跃键截断上升速度 → 短按小跳、长按大跳
   if (S.jumpV > 1.4) S.jumpV = 1.4;
+}
+/* 障碍转高分币（主动技能通用）：tier 3 金 / 4 粉 */
+function obstaclesToCoins(tier){
+  for (var i = 0; i < S.objs.length; i++){
+    var o = S.objs[i];
+    if (o.type !== 'obstacle') continue;
+    o.type = 'coin'; o.tier = tier; o.chain = null; o.py = o.py || 0; o.lane = 1;
+  }
+}
+/* 主动技能：按出战英雄 act 触发，带冷却 */
+function doSkill(){
+  if (!canAct()) return;
+  var h = activeHero();
+  if (!h.act) return;
+  if (S.skillCD > 0){ toast('技能冷却中… ' + Math.ceil(S.skillCD) + 's', '#9AA5B1'); return; }
+  S.skillKind = h.act;
+  switch (h.act){
+    case 'dash':
+      S.dash = 8; S.buff = Math.max(S.buff, 8); S.magnet = Math.max(S.magnet, 8); S.skillActive = 8;
+      toast('百机变 · 冲刺霸体吸金！', '#7CC7FF'); sfxDash(); break;
+    case 'giant':
+      S.giant = 10; S.buff = Math.max(S.buff, 10); S.skillActive = 10;
+      toast('花开时节 · 巨大化！', '#FF9ECF'); sfxPower(); break;
+    case 'phase':
+      S.phase = 12; S.buff = Math.max(S.buff, 12); S.skillActive = 12;
+      toast('世界颠覆 · 粒子穿行！', '#C26DF0'); sfxDash(); break;
+    case 'coinstorm':
+      obstaclesToCoins(4); S.buff = Math.max(S.buff, 12); S.skillActive = 12;
+      toast('狂欢时刻 · 障碍变金币！', '#FFD24A'); sfxCoin(); break;
+    case 'sword':
+      obstaclesToCoins(3); S.buff = Math.max(S.buff, 6); S.skillActive = 6;
+      toast('将进酒 · 剑气破障！', '#BEE3FF'); sfxPower(); break;
+    case 'screen':
+      if (!S.inBonus) enterBonus(); S.magnet = Math.max(S.magnet, 10); S.skillActive = 10;
+      toast('影戏重演 · 放映时间！', '#FFB3E6'); sfxDash(); break;
+    case 'shard':
+      if (S.hearts > 1) S.hearts = Math.max(1, S.hearts - 1);
+      obstaclesToCoins(4); S.buff = Math.max(S.buff, 22); S.skillActive = 22;
+      toast('碎心 · 冰晶填坑！', '#9ADBFF'); sfxHit(); break;
+  }
+  S.skillCD = h.cd || 10;
+  haptic(20); updateHud();
 }
 function doLane(d){
   if (S.mode === 'land') return;            // 横屏侧视，没有左右道
@@ -1142,6 +1204,7 @@ document.addEventListener('keydown', function(e){
   }
   else if (k === 'ArrowLeft' || k === 'a' || k === 'A'){ doLane(-1); }
   else if (k === 'ArrowRight' || k === 'd' || k === 'D'){ doLane(1); }
+  else if (k === 'j' || k === 'J' || k === 'h' || k === 'H'){ if (e.repeat) return; doSkill(); }
   else if (k === 'p' || k === 'P' || k === 'Escape'){ S.paused = true; $('pause').classList.add('on'); }
 }, { passive: false });
 document.addEventListener('keyup', function(e){
@@ -1173,6 +1236,7 @@ function bindBtn(el, onDown, onUp){
 }
 bindBtn($('btnJump'), function(){ S.jumpHeld = true; doJump(); }, function(){ S.jumpHeld = false; releaseJump(); });
 bindBtn($('btnSlide'), function(){ doSlide(); }, null);
+bindBtn($('btnSkill'), function(){ doSkill(); }, null);
 
 /* 背景点按 = 跳跃（鼠标 / 触屏统一走指针事件） */
 CV.addEventListener('pointerdown', function(e){ if (canAct()){ e.preventDefault(); S.jumpHeld = true; doJump(); } });
@@ -1340,6 +1404,7 @@ function updateHud(){
   $('hudDouble').style.display = S.double > 0 ? 'flex' : 'none';
   if (S.double > 0) $('hudDoubleT').textContent = Math.ceil(S.double);
   $('hudRevive').style.display = S.revive > 0 ? 'flex' : 'none';
+  syncSkillBtn();
   // 能量槽
   var en = $('hudEnergy'); if (en) en.style.width = S.energy + '%';
   var ent = $('hudEnergyT'); if (ent) ent.textContent = Math.floor(S.energy);
@@ -1488,6 +1553,10 @@ function step(dt){
   if (S.giant > 0) S.giant = Math.max(0, S.giant - real);
   if (S.rocket > 0) S.rocket = Math.max(0, S.rocket - real);
   if (S.double > 0) S.double = Math.max(0, S.double - real);
+  if (S.buff > 0) S.buff = Math.max(0, S.buff - real);
+  if (S.phase > 0) S.phase = Math.max(0, S.phase - real);
+  if (S.skillActive > 0) S.skillActive = Math.max(0, S.skillActive - real);
+  if (S.skillCD > 0) S.skillCD = Math.max(0, S.skillCD - real);
   if (S.hurt > 0) S.hurt = Math.max(0, S.hurt - real);
   if (S.flash > 0) S.flash = Math.max(0, S.flash - real);
   if (S.speedLines > 0 && S.dash <= 0) S.speedLines = 0;
@@ -1562,8 +1631,8 @@ function step(dt){
   if (S.jumpBuf > 0){
     if (groundedAfter || S.coyote > 0){
       S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
-    } else if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < 2){
-      S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18; S.jumpBuf = 0;
+    } else if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < hJumps()){
+      S.jumpV = 2.85; S.jumps = S.jumps + 1; S.bounce = 0.18; S.jumpBuf = 0;
     }
   }
 
@@ -1688,8 +1757,9 @@ function step(dt){
         }
       } else if (o.type === 'obstacle'){
         if (S.rocket > 0) continue;
-        if (S.startDash > 0 || S.inBonus){
-          // 开局冲刺 / 超级奖励关：直接撞碎障碍，不受伤害
+        if (S.phase > 0) continue;                          // 粒子世界：直接穿过障碍
+        if (S.startDash > 0 || S.inBonus || S.buff > 0 || S.dash > 0 || S.giant > 0){
+          // 开局冲刺 / 奖励关 / 霸体 / 冲刺 / 巨人化：直接撞碎障碍，不受伤害
           o.hit = true;
           spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.5, 10);
           S.objs.splice(i, 1);
@@ -1706,9 +1776,9 @@ function step(dt){
           else if (stompable && S.jumpV < 0 && S.jump > 0.10) stomp = true;
           else ok = false;
         } else {
-          ok = ((S.sliding > 0 || S.slideGrace > 0) && S.jump < 0.2) || (S.dash > 0) || (S.giant > 0);
+          ok = ((S.sliding > 0 || S.slideGrace > 0) && S.jump < 0.2) || (S.dash > 0) || (S.giant > 0) || (S.buff > 0);
         }
-        if ((S.dash > 0 || S.giant > 0) && !ok) ok = true;      // 冲刺 / 巨人撞碎
+        if ((S.dash > 0 || S.giant > 0 || S.buff > 0) && !ok) ok = true;      // 冲刺 / 巨人 / 霸体撞碎
         if (stomp){
           o.hit = true;
           S.jumpV = 2.9; S.jumps = 2; S.bounce = 0.2; sfxBounce(); haptic(12);
@@ -1729,8 +1799,8 @@ function step(dt){
           o.hit = true;
           stumble(o.kind === 'low' ? '撞上障碍 · 摔一跤' : '撞上横杆 · 摔一跤'); sfxHit();
           if (S.hearts <= 0) return;
-        } else if (S.dash > 0 || S.giant > 0){
-          o.hit = true;                       // 冲刺 / 巨人撞碎障碍
+        } else if (S.dash > 0 || S.giant > 0 || S.buff > 0){
+          o.hit = true;                       // 冲刺 / 巨人 / 霸体撞碎障碍
           spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.5, 12);
           S.objs.splice(i, 1);
         }
