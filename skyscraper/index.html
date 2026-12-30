@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=14 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=15 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -130,7 +130,7 @@ body{
   border-radius:14px;padding:9px 12px;box-shadow:0 8px 22px rgba(43,46,78,.14)
 }
 #npc.on{display:flex}
-#npc .who{font-size:11.5px;font-weight:900;color:var(--warm);flex:0 0 auto;padding-top:1px}
+#npc .who{font-size:11.5px;font-weight:900;color:var(--warm);flex:0 0 auto;padding-top:1px;white-space:nowrap}
 #npcTxt{
   flex:1;font-size:12px;line-height:1.42;color:var(--ink);
   /* 两行封顶：包租婆话一多就把店招压住，店里看着像坏的 */
@@ -3668,7 +3668,7 @@ function boot(){
     SAVE.tut = 1;
     setTimeout(function(){ hint('1F 给你免租了。点 1F 那块招牌进店，开始招呼客人'); }, 700);
   } else {
-    setTimeout(function(){ hint('楼还在。点任意一层接着干，底部“快速租房”能开新店'); }, 500);
+    setTimeout(function(){ hint('点任意一层进店，底部“快速租房”能开新店'); }, 500);
   }
 }
 
