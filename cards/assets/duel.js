@@ -207,8 +207,8 @@
         if(s.dice[i] && s.dice[i].el !== a.el && s.dice[i].el !== 'omni'){ s.dice[i] = { el: a.el }; have++; }
       }
     }
-    // AI 不答题：每回合补 1 枚万能骰，作为「平均答对 1 题」的平衡
-    if(side === 1) s.dice.push({ el: 'omni' });
+    // AI 不答题：每回合补 2 枚万能骰，抵平玩家答题收益，避免全对时节奏过快
+    if(side === 1){ s.dice.push({ el: 'omni' }); s.dice.push({ el: 'omni' }); }
   }
   function countDie(side, el){ return S.sides[side].dice.filter(function(d){ return d.el === el; }).length; }
   function omnies(side){ return countDie(side, 'omni'); }
