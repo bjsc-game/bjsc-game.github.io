@@ -12,7 +12,11 @@ var ENG3D = (function(){
   var canvas = null;
   var W3 = 40, H3 = 26;                     /* 地图格数，build 时被覆盖 */
   var worldMesh = null, worldBuf = null, worldIdx = null, worldCount = 0;
-  var progD = null, shTex = null, shFbo = null, shSize = 1024, shOK = false, SH_ON = true;
+  var progD = null, shTex = null, shFbo = null, shSize = 1024, shOK = false, SH_ON = true, EXT_DERIV = null, NRM_ON = true, NRM_STR = 0.55;
+  var POST_OK = false, shaftProg = null, postProg = null, quadBuf = null;
+  var sceneFBO = null, sceneTex = null, sceneDepth = null;
+  var shaftFBO = null, shaftTex = null, shaftW = 1, shaftH = 1;
+  var VOL_ON = true, VOL_STR = 0.095;
 
   /* 1024 深度图：WebGL1 的 OES_depth_texture，Chromium 都支持；失败就自动退回无阴影 */
   function initShadow(){
@@ -47,7 +51,8 @@ var ENG3D = (function(){
   /* 曲面细分倍率：1.0 是 v9 的密度，调大变细腻、变慢 */
   var TESS = 1.0;          /* 世界默认 1.0；建人物时临时拉到 CHAR_TESS */
   var CHAR_TESS = 1.62;    /* 人物专用细分：用户要的多边形密度 */
-  var CELL = 128, COLS = 4, ROWS = 6;
+  var CELL = 128, COLS = 4, ROWS = 6, CELLPX = 2;   /* 绘制坐标按 128 写，画布按 2 倍出像素 */
+  var NRM_TEX = null, nrmCanvas = null;
   var CELLS = {};                            /* 名称 → 索引 */
   var cnames = ['floor','wainscot','plaster','wood','metal','blackboard','cloth','paper',
                 'skin','hair','door','iron','tile','concrete','chalk','noise','shadow',
@@ -73,8 +78,9 @@ var ENG3D = (function(){
 
   function makeAtlas(){
     var cv = document.createElement('canvas');
-    cv.width = CELL * COLS; cv.height = CELL * ROWS;
+    cv.width = CELL * COLS * CELLPX; cv.height = CELL * ROWS * CELLPX;
     var c = cv.getContext('2d');
+    c.setTransform(CELLPX, 0, 0, CELLPX, 0, 0);   /* 只动这一处，所有程序纹理代码照旧 */
     c.fillStyle = '#000'; c.fillRect(0, 0, cv.width, cv.height);
     function cellRect(i){ return { x: (i % COLS) * CELL, y: Math.floor(i / COLS) * CELL }; }
     function pad(i){ var r = cellRect(i); return r; }
@@ -295,12 +301,64 @@ var ENG3D = (function(){
       c.fillStyle = g; c.beginPath(); c.arc(r.x + 64, r.y + 64, 60, 0, 6.28); c.fill();
     })();
 
+    c.setTransform(1, 0, 0, 1, 0, 0);
     atlasCanvas = cv; atlasCtx = c;
+    buildNormalMap();
     return uploadAtlas();
   }
 
   function cellOrigin(i){
-    return { x: (i % COLS) * CELL, y: Math.floor(i / COLS) * CELL };
+    return { x: (i % COLS) * CELL * CELLPX, y: Math.floor(i / COLS) * CELL * CELLPX };
+  }
+
+  /* ---- 由漫反射图现场推一张法线图：亮度当高度，Sobel 求斜率 ----
+     砖缝、木纹、抹灰的坑洼就是这么"长"出来的，不需要另画一套贴图。 */
+  function buildNormalMap(){
+    if(!atlasCanvas) return;
+    var W = atlasCanvas.width, H = atlasCanvas.height;
+    var src;
+    try{ src = atlasCtx.getImageData(0, 0, W, H).data; }catch(e){ return; }
+    var w2 = W >> 1, h2 = H >> 1;
+    if(!nrmCanvas){ nrmCanvas = document.createElement('canvas'); }
+    nrmCanvas.width = w2; nrmCanvas.height = h2;
+    var nc = nrmCanvas.getContext('2d');
+    var img = nc.createImageData(w2, h2), d = img.data;
+    var Hg = new Float32Array(w2 * h2);
+    for(var y = 0; y < h2; y++){
+      var sy = y * 2 * W;
+      for(var x = 0; x < w2; x++){
+        var si = (sy + x * 2) * 4;
+        Hg[y * w2 + x] = (src[si] * 0.30 + src[si + 1] * 0.59 + src[si + 2] * 0.11) * (1 / 255);
+      }
+    }
+    var STR = 2.0;
+    for(var y2 = 0; y2 < h2; y2++){
+      var y0 = (y2 > 0 ? y2 - 1 : 0) * w2, y1 = (y2 < h2 - 1 ? y2 + 1 : h2 - 1) * w2, yr = y2 * w2;
+      for(var x2 = 0; x2 < w2; x2++){
+        var xl = (x2 > 0 ? x2 - 1 : 0), xr = (x2 < w2 - 1 ? x2 + 1 : w2 - 1);
+        var nx = (Hg[yr + xl] - Hg[yr + xr]) * STR;
+        var ny = (Hg[y0 + x2] - Hg[y1 + x2]) * STR;
+        var inv = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+        var o = (yr + x2) * 4;
+        d[o] = (nx * inv * 0.5 + 0.5) * 255;
+        d[o + 1] = (ny * inv * 0.5 + 0.5) * 255;
+        d[o + 2] = (inv * 0.5 + 0.5) * 255;
+        d[o + 3] = 255;
+      }
+    }
+    nc.putImageData(img, 0, 0);
+    if(!NRM_TEX){
+      NRM_TEX = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, NRM_TEX);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, NRM_TEX);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, nrmCanvas);
+    gl.bindTexture(gl.TEXTURE_2D, atlasTex || null);
   }
 
   /* 把画布当前内容推到 GPU（首次创建、以及 AI 贴图到货时复用） */
@@ -322,18 +380,33 @@ var ENG3D = (function(){
 
   /* AI 贴图：一张 256 的正方形平铺图，缩到 128 盖进对应格子 */
   function paintCell(i, img, tile){
-    var r = cellOrigin(i), c = atlasCtx, n = tile || 1, s = CELL / n;
+    var r = cellOrigin(i), c = atlasCtx, n = tile || 1, s = (CELL * CELLPX) / n;
+    c.setTransform(1, 0, 0, 1, 0, 0);
     c.save();
-    c.beginPath(); c.rect(r.x, r.y, CELL, CELL); c.clip();
+    c.beginPath(); c.rect(r.x, r.y, CELL * CELLPX, CELL * CELLPX); c.clip();
     c.imageSmoothingEnabled = true;
     for(var ty = 0; ty < n; ty++) for(var tx = 0; tx < n; tx++){
       c.drawImage(img, r.x + tx * s, r.y + ty * s, s, s);
     }
+    /* 蒙一层本色：AI 图本身颗粒很粗，直接铺上去会变成一脸"麻子" */
+    var MT = MUTE[i];
+    if(MT){
+      c.globalAlpha = MT[3];
+      c.fillStyle = 'rgb(' + MT[0] + ',' + MT[1] + ',' + MT[2] + ')';
+      c.fillRect(r.x, r.y, CELL * CELLPX, CELL * CELLPX);
+      c.globalAlpha = 1;
+    }
     c.restore();
     uploadAtlas();
+    if(texReady + 1 >= texTotal) buildNormalMap();
   }
 
-  var TEXSET = [['tskin', 'skin.jpg', 1], ['tdress', 'dress.jpg', 2], ['tshirt', 'shirt.jpg', 2], ['thair', 'hair.jpg', 2]];
+  var MUTE = {};
+  MUTE[CELLS.tskin]  = [214, 199, 194, 0.84];
+  MUTE[CELLS.tshirt] = [228, 230, 234, 0.48];
+  MUTE[CELLS.tdress] = [118, 24, 26, 0.20];
+  MUTE[CELLS.thair]  = [14, 12, 15, 0.16];
+  var TEXSET = [['tskin', 'skin.jpg', 3], ['tdress', 'dress.jpg', 3], ['tshirt', 'shirt.jpg', 3], ['thair', 'hair.jpg', 3]];
   var texReady = 0, texTotal = TEXSET.length;
   function loadCharTextures(){
     for(var i = 0; i < TEXSET.length; i++){
@@ -597,7 +670,9 @@ var ENG3D = (function(){
     '  gl_Position = uProj * uView * vec4(aPos, 1.0);',
     '}'
   ].join('\n');
-  var FS = [
+  function fsSrc(deriv){
+    return [
+    deriv ? '#extension GL_OES_standard_derivatives : enable' : '',
     '#ifdef GL_FRAGMENT_PRECISION_HIGH',
     'precision highp float;',
     '#else',
@@ -608,6 +683,20 @@ var ENG3D = (function(){
     'uniform vec3 uLPos[4]; uniform vec3 uLCol[4]; uniform float uLRange[4];',
     'uniform vec3 uFogCol; uniform float uFogNear; uniform float uFogFar;',
     'uniform sampler2D uShTex; uniform mat4 uLVP; uniform float uShOn; uniform float uShIdx;',
+    'uniform sampler2D uNrm; uniform float uNrmOn; uniform float uNrmStr; uniform float uNrmChar;',
+    /* 用屏幕导数现场搭一套切空间，几何不需要额外的切线属性 */
+    'vec3 nrmBump(vec3 n, vec2 tuv){',
+    '  vec3 tn = texture2D(uNrm, tuv).rgb * 2.0 - 1.0;',
+    '  tn.xy *= uNrmStr;',
+    '  vec3 dp1 = dFdx(vW), dp2 = dFdy(vW);',
+    '  vec2 du1 = dFdx(vUv), du2 = dFdy(vUv);',
+    '  vec3 dpx = cross(dp2, n) * du1.x + cross(n, dp1) * du2.x;',
+    '  vec3 dpy = cross(dp2, n) * du1.y + cross(n, dp1) * du2.y;',
+    '  float im = inversesqrt(max(dot(dpx, dpx), dot(dpy, dpy)) + 1e-12);',
+    '  vec3 nn = dpx * im * tn.x + dpy * im * tn.y + n * tn.z;',
+    '  float l2 = dot(nn, nn);',
+    '  return l2 > 0.02 ? nn * inversesqrt(l2) : n;',
+    '}',
     /* 手电的 PCF 阴影：3x3，偏移随法线斜率放大，减少自阴影条纹 */
     'float shadowAt(vec3 p, float ndl){',
     '  vec4 lp = uLVP * vec4(p, 1.0);',
@@ -635,6 +724,7 @@ var ENG3D = (function(){
     '  vec4 tex = texture2D(uTex, vUv);',
     '  vec3 base = tex.rgb * vT;',
     '  vec3 n = normalize(vN);',
+    deriv ? '  if(uNrmOn > 0.5) n = nrmBump(n, vUv);' : '',
     '  vec3 acc = uAmb;',
     '  for(int i = 0; i < 4; i++){',
     '    vec3 d = uLPos[i] - vW;',
@@ -661,7 +751,55 @@ var ENG3D = (function(){
     '  col = knee(col * 1.04);',
     '  gl_FragColor = vec4(col, tex.a);',
     '}'
+    ].join('\n');
+  }
+  /* ---------------- 体积光：手电在雾里的光柱 ---------------- */
+  var QVS = [
+    'attribute vec2 aP; varying vec2 vUv;',
+    'void main(){ vUv = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }'
   ].join('\n');
+  var SFS = [
+    'precision mediump float;',
+    'varying vec2 vUv;',
+    'uniform vec3 uCamPos, uRight, uUp, uFwd, uLightCol, uLightPos;',
+    'uniform float uTanFov, uAspect, uLightRange, uMaxDist, uStr;',
+    'uniform mat4 uLVP; uniform sampler2D uShTex;',
+    'void main(){',
+    '  vec2 nd = vUv * 2.0 - 1.0;',
+    '  vec3 dir = normalize(uFwd + uRight * (nd.x * uTanFov * uAspect) + uUp * (nd.y * uTanFov));',
+    '  float j = fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453);',
+    '  float acc = 0.0;',
+    '  float st = uMaxDist / 20.0;',
+    '  for(int i = 0; i < 20; i++){',
+    '    float tt = (float(i) + j) * st;',
+    '    vec3 p = uCamPos + dir * tt;',
+    '    float vis = 0.0;',
+    '    vec4 lp = uLVP * vec4(p, 1.0);',
+    '    if(lp.w > 0.05){',
+    '      vec3 q = lp.xyz / lp.w;',
+    '      if(abs(q.x) < 0.985 && abs(q.y) < 0.985 && q.z < 0.996){',
+    '        float d = texture2D(uShTex, q.xy * 0.5 + 0.5).r;',
+    '        vis = ((q.z * 0.5 + 0.5) - 0.0045 <= d) ? 1.0 : 0.0;',
+    '      }',
+    '    }',
+    '    float dd = distance(p, uLightPos);',
+    '    float att = clamp(1.0 - dd / uLightRange, 0.0, 1.0);',
+    '    acc += vis * att * att * st;',
+    '  }',
+    '  gl_FragColor = vec4(uLightCol * acc * uStr, 1.0);',
+    '}'
+  ].join('\n');
+  var PFS = [
+    'precision mediump float;',
+    'varying vec2 vUv;',
+    'uniform sampler2D uScene, uShaft;',
+    'void main(){',
+    '  vec3 c = texture2D(uScene, vUv).rgb;',
+    '  vec3 s = texture2D(uShaft, vUv).rgb;',
+    '  gl_FragColor = vec4(c + s, 1.0);',
+    '}'
+  ].join('\n');
+
   /* 阴影 pass 专用的极简程序：只写深度 */
   var DVS = [
     'attribute vec3 aPos; uniform mat4 uLVP;',
@@ -688,7 +826,8 @@ var ENG3D = (function(){
     }catch(e){ gl = null; }
     if(!gl) return false;
     try{
-      var vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, FS);
+      EXT_DERIV = gl.getExtension('OES_standard_derivatives');
+      var vs = compile(gl.VERTEX_SHADER, VS), fs = compile(gl.FRAGMENT_SHADER, fsSrc(!!EXT_DERIV));
       prog = gl.createProgram();
       gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
       if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
@@ -699,7 +838,7 @@ var ENG3D = (function(){
       prog.aTint= gl.getAttribLocation(prog, 'aTint');
       prog.aGlow= gl.getAttribLocation(prog, 'aGlow');
       prog.u = {};
-      ['uProj','uView','uTex','uCam','uAmb','uFogCol','uFogNear','uFogFar','uShTex','uLVP','uShOn','uShIdx'].forEach(function(n){
+      ['uProj','uView','uTex','uCam','uAmb','uFogCol','uFogNear','uFogFar','uShTex','uLVP','uShOn','uShIdx','uNrm','uNrmOn','uNrmStr','uNrmChar'].forEach(function(n){
         prog.u[n] = gl.getUniformLocation(prog, n);
       });
       /* 阴影用的深度程序 */
@@ -710,6 +849,7 @@ var ENG3D = (function(){
       progD.aPos = gl.getAttribLocation(progD, 'aPos');
       progD.uLVP = gl.getUniformLocation(progD, 'uLVP');
       initShadow();
+      initPost();
       prog.uLPos = []; prog.uLCol = []; prog.uLRange = [];
       for(var i = 0; i < 4; i++){
         prog.uLPos.push(gl.getUniformLocation(prog, 'uLPos[' + i + ']'));
@@ -737,6 +877,75 @@ var ENG3D = (function(){
     canvas.height = Math.max(1, Math.floor(h * dpr));
     canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     gl.viewport(0, 0, canvas.width, canvas.height);
+    if(POST_OK) makeTargets();
+  }
+
+  /* ---------------- 离屏目标 + 体积光/合成程序 ---------------- */
+  function initPost(){
+    POST_OK = false;
+    try{
+      var qs = compile(gl.VERTEX_SHADER, QVS);
+      shaftProg = gl.createProgram();
+      gl.attachShader(shaftProg, qs); gl.attachShader(shaftProg, compile(gl.FRAGMENT_SHADER, SFS));
+      gl.linkProgram(shaftProg);
+      if(!gl.getProgramParameter(shaftProg, gl.LINK_STATUS)) return;
+      postProg = gl.createProgram();
+      gl.attachShader(postProg, qs); gl.attachShader(postProg, compile(gl.FRAGMENT_SHADER, PFS));
+      gl.linkProgram(postProg);
+      if(!gl.getProgramParameter(postProg, gl.LINK_STATUS)) return;
+      shaftProg.aP = gl.getAttribLocation(shaftProg, 'aP');
+      postProg.aP = gl.getAttribLocation(postProg, 'aP');
+      ['uCamPos','uRight','uUp','uFwd','uLightCol','uLightPos','uTanFov','uAspect','uLightRange','uMaxDist','uStr','uLVP','uShTex'].forEach(function(n){
+        shaftProg.u = shaftProg.u || {}; shaftProg.u[n] = gl.getUniformLocation(shaftProg, n);
+      });
+      ['uScene','uShaft'].forEach(function(n){
+        postProg.u = postProg.u || {}; postProg.u[n] = gl.getUniformLocation(postProg, n);
+      });
+      quadBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      sceneTex = gl.createTexture();
+      sceneFBO = gl.createFramebuffer();
+      sceneDepth = gl.createRenderbuffer();
+      shaftTex = gl.createTexture();
+      shaftFBO = gl.createFramebuffer();
+      makeTargets();
+      POST_OK = true;
+    }catch(e){ POST_OK = false; if(window.console) console.warn('[ENG3D] post failed', e); }
+  }
+
+  function makeTex(t){
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  function makeTargets(){
+    if(!POST_OK && !sceneFBO) return;
+    var w = canvas.width, h = canvas.height;
+    makeTex(sceneTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, sceneDepth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sceneTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, sceneDepth);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE){ POST_OK = false; }
+    shaftW = Math.max(1, w >> 2); shaftH = Math.max(1, h >> 2);
+    makeTex(shaftTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, shaftW, shaftH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shaftFBO);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shaftTex, 0);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE){ POST_OK = false; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+  }
+  function drawQuad(prog){
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
+    gl.enableVertexAttribArray(prog.aP);
+    gl.vertexAttribPointer(prog.aP, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
   /* ---------------- 场景：由地图生成 ---------------- */
@@ -1383,7 +1592,7 @@ var ENG3D = (function(){
     function P(ox, oz){ return [cx + ox * ca - oz * sa, cz + ox * sa + oz * ca]; }
 
     var DRESS = [0.64, 0.20, 0.22], BODICE = [0.36, 0.13, 0.15], TRIM = [0.24, 0.09, 0.11];
-    var PALE = [0.88, 0.85, 0.87], HAIRC = [0.40, 0.40, 0.48];
+    var PALE = [0.74, 0.70, 0.71], HAIRC = [0.40, 0.40, 0.48];
     var y0 = 0.02 + float;
     var reach = g.chase ? 0.19 : 0.02;
     var sx = sway * 0.4;
@@ -1424,7 +1633,7 @@ var ENG3D = (function(){
     mesh.cyl(cx + sx * 1.2, cz, y0 + 0.826, y0 + 0.892, 0.026, 0.030, 10, CELLS.tskin, PALE, 0.20, true);
     var hx = cx + sx * 1.3, hz = cz + 0.008, hy = y0 + 0.958;
     buildHead(mesh, hx, hz, hy, ang, PALE, {
-      w: 0.92, deep: 1.0, glow: 0.16,
+      w: 0.92, deep: 1.0, glow: 0.10,
       socket: [0.026, 0.008, 0.014], socketR: 0.0155, eyeball: false,
       pupil: [2.6, 0.10, 0.10], pupilGlow: 0.9,
       lips: false, nostril: [0.09, 0.05, 0.07]
@@ -1581,8 +1790,10 @@ var ENG3D = (function(){
       for(i = 0; i < 4 && i < ls.length; i++){ if(ls[i].range > bestRange){ bestRange = ls[i].range; best = i; } }
       if(best >= 0){ shIdx = best; }
     }
+    var SHL = null;
     if(shIdx >= 0){
       var L0 = ls[shIdx], tg = cam.target;
+      SHL = L0;
       var dx = tg[0] - L0.x, dy = tg[1] - L0.y, dz = tg[2] - L0.z;
       var dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= dl; dy /= dl; dz /= dl;
       lvp = mul4(
@@ -1610,7 +1821,12 @@ var ENG3D = (function(){
       gl.cullFace(gl.BACK); gl.enable(gl.CULL_FACE);
     }
 
-    /* ===== 主 pass ===== */
+    /* ===== 主 pass（开启后期时先画进离屏） ===== */
+    var usePost = POST_OK && VOL_ON;
+    if(usePost){
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    }
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(prog);
     gl.activeTexture(gl.TEXTURE0);
@@ -1637,6 +1853,17 @@ var ENG3D = (function(){
         gl.uniform1f(prog.uLRange[i], 0.001);
       }
     }
+    if(NRM_TEX && EXT_DERIV && NRM_ON){
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, NRM_TEX);
+      gl.uniform1i(prog.u.uNrm, 2);
+      gl.uniform1f(prog.u.uNrmOn, 1);
+      gl.uniform1f(prog.u.uNrmStr, NRM_STR);
+      gl.uniform1f(prog.u.uNrmChar, NRM_STR * 0.6);
+      gl.activeTexture(gl.TEXTURE0);
+    }else{
+      gl.uniform1f(prog.u.uNrmOn, 0);
+    }
     if(lvp){
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, shTex);
@@ -1651,12 +1878,55 @@ var ENG3D = (function(){
     }
 
     /* 静态世界 */
+    if(NRM_ON) gl.uniform1f(prog.u.uNrmStr, NRM_STR);
     bindMesh(worldBuf);
     gl.drawElements(gl.TRIANGLES, worldCount, worldBuf.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
 
     /* 动态：人物 / 道具 */
     if(meshG.i.length) drawDyn(meshG, true);
     if(mesh.i.length) drawDyn(mesh, true);
+
+    if(usePost){
+      var oldCC = [0.012, 0.018, 0.026, 1];
+      if(lvp && SHL){
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shaftFBO);
+        gl.viewport(0, 0, shaftW, shaftH);
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.disable(gl.DEPTH_TEST);
+        gl.useProgram(shaftProg);
+        gl.activeTexture(gl.TEXTURE3);
+        gl.bindTexture(gl.TEXTURE_2D, shTex);
+        gl.uniform1i(shaftProg.u.uShTex, 3);
+        gl.uniform3f(shaftProg.u.uCamPos, cam.eye[0], cam.eye[1], cam.eye[2]);
+        gl.uniform3f(shaftProg.u.uRight, camMat[0], camMat[4], camMat[8]);
+        gl.uniform3f(shaftProg.u.uUp, camMat[1], camMat[5], camMat[9]);
+        gl.uniform3f(shaftProg.u.uFwd, -camMat[2], -camMat[6], -camMat[10]);
+        gl.uniform3f(shaftProg.u.uLightPos, SHL.x, SHL.y, SHL.z);
+        gl.uniform3f(shaftProg.u.uLightCol, SHL.r, SHL.g, SHL.b * 0.82);
+        gl.uniform1f(shaftProg.u.uTanFov, Math.tan((cam.fov || 1.04) * 0.5));
+        gl.uniform1f(shaftProg.u.uAspect, aspect);
+        gl.uniform1f(shaftProg.u.uLightRange, Math.min(SHL.range, 8.0));
+        gl.uniform1f(shaftProg.u.uMaxDist, 4.4);
+        gl.uniform1f(shaftProg.u.uStr, VOL_STR);
+        gl.uniformMatrix4fv(shaftProg.u.uLVP, false, lvp);
+        drawQuad(shaftProg);
+      }
+      /* 合成到屏幕 */
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.disable(gl.DEPTH_TEST);
+      gl.clearColor(oldCC[0], oldCC[1], oldCC[2], oldCC[3]);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(postProg);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneTex);
+      gl.uniform1i(postProg.u.uScene, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shaftTex);
+      gl.uniform1i(postProg.u.uShaft, 1);
+      drawQuad(postProg);
+      gl.enable(gl.DEPTH_TEST);
+      gl.activeTexture(gl.TEXTURE0);
+    }
 
     anchors.eye = cam.eye;
     if(anchors.player){
@@ -1676,6 +1946,7 @@ var ENG3D = (function(){
 
   function drawDyn(mesh, withDepth){
     /* 人物的椭球/车削体绕序各不相同，这里关掉背面剔除，靠深度缓冲解决遮挡 */
+    if(NRM_ON) gl.uniform1f(prog.u.uNrmStr, NRM_STR * 0.30);   /* 脸和衣服的凹凸压低，别成麻子 */
     gl.disable(gl.CULL_FACE);
     gl.bindBuffer(gl.ARRAY_BUFFER, dynBuffers.vb);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.DYNAMIC_DRAW);
@@ -1712,8 +1983,13 @@ var ENG3D = (function(){
     draw: draw,
     get ok(){ return ok; },
     shadow: function(v){ SH_ON = !!v; },
+    volume: function(v){ VOL_ON = !!v; },
+    normals: function(v, str){ NRM_ON = !!v; if(str) NRM_STR = str; },
+    atlasImg: function(){ return atlasCanvas ? atlasCanvas.toDataURL() : null; },
+    nrmImg: function(){ return nrmCanvas ? nrmCanvas.toDataURL() : null; },
+    hasNrm: function(){ return !!NRM_TEX; },
     shadowOK: function(){ return shOK; },
     get tex(){ return texReady + '/' + texTotal; },
-    cellPx: function(i){ try{ var r = cellOrigin(i); var d = atlasCtx.getImageData(r.x + 64, r.y + 64, 1, 1).data; return [d[0], d[1], d[2], d[3]].join(','); }catch(e){ return 'ERR ' + e; } }
+    cellPx: function(i){ try{ var r = cellOrigin(i); var d = atlasCtx.getImageData(r.x + CELL, r.y + CELL, 1, 1).data; return [d[0], d[1], d[2], d[3]].join(','); }catch(e){ return 'ERR ' + e; } }
   };
 })();
