@@ -1221,7 +1221,13 @@ function drawObjSide(o){
     }
   } else {
     if (o.vis === 'bar'){
-      drawRailBar(x, gy, ph, s, wid);
+      if (spriteReady(IMG.bar)){
+        var bh = ph * 1.02 * s;
+        var bw = bh * (IMG.bar.naturalWidth / IMG.bar.naturalHeight);
+        drawSprite(IMG.bar, x, gy + 2, bw, bh);
+      } else {
+        drawRailBar(x, gy, ph, s, wid);
+      }
     } else if (spriteReady(IMG.hurdle)){
       var hh = ph * 1.02 * s;
       var hw = hh * (IMG.hurdle.naturalWidth / IMG.hurdle.naturalHeight);
@@ -1974,6 +1980,7 @@ function loadAsset(name, src){ var im = new Image(); im.src = src; IMG[name] = i
 loadAsset('coin', 'art/coin.webp');
 loadAsset('dog', 'art/dog.webp');
 loadAsset('hurdle', 'art/hurdle.webp');
+loadAsset('bar', 'art/bar.webp');
 loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
 loadAsset('player_run', 'art/player_run.webp');
