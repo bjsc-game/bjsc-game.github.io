@@ -3,40 +3,43 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0B1220">
-<!-- 版本 ?v=5 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<meta name="theme-color" content="#CFEBFF">
+<!-- 版本 ?v=6 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
 /* 配色只在 :root 定义一次；canvas 里的颜色全部从这些变量读，改主题不用改 JS */
 :root{
-  --night:#0B1220;
-  --night2:#131C30;
-  --wall:#1B2540;
-  --wall2:#222E4C;
-  --warm:#FFB347;
-  --warm2:#FFD479;
-  --gold:#FFC53D;
-  --ink:#F5EFE2;
-  --ink2:#8FA0BA;
-  --paper:#FFFDF7;
-  --jade:#4FC3A1;
+  /* 明亮泡泡风：天是浅蓝到奶白，卡片全是白底软边，颜色只用来点店招和气泡 */
+  --night:#CFEBFF;
+  --night2:#F2FBFF;
+  --wall:#FFFFFF;
+  --wall2:#FFF7FC;
+  --warm:#FF9E68;
+  --warm2:#C0562A;
+  --gold:#EF8A2B;
+  --ink:#2B2E4E;
+  --ink2:#6E7492;
+  --paper:#FFFFFF;
+  --jade:#3FC1A0;
   --pink:#FF8FB1;
-  --red:#F2635A;
-  --line:rgba(255,255,255,.12);
-  --hudbg:rgba(17,25,42,.82);
-  /* 客人的衣服配色：4-6 种换色就够了，不给每个客人单独出图 */
-  --c1:#E4705A; --c2:#5B8FD6; --c3:#7FBF7F; --c4:#C98BD8; --c5:#E7C56B; --c6:#7FB7C9;
-  /* 店内是"夜里亮着灯的店"，所以店内用明亮糖果色，壳子（大楼/大厅）仍是夜色 */
-  --deep:#33294A;        /* 亮底上的字和描边 */
-  --cream:#FFF6E6;       /* 墙 */
-  --cream2:#FFE8C9;      /* 护墙板 */
-  --brd:#4A3D63;         /* 卡通描边 */
-  --tile1:#FFEFF5; --tile2:#FBD9E7;   /* 地砖两色 */
-  --waitbg:#EFF2FF;      /* 等位格 */
+  --red:#E85D50;
+  --line:rgba(43,46,78,.13);
+  --hudbg:rgba(255,255,255,.88);
+  /* 客人的衣服配色：亮底上要压低一点饱和度才不刺眼 */
+  --c1:#F2795E; --c2:#5C9BE0; --c3:#69C48A; --c4:#B98CE6; --c5:#E8C35A; --c6:#63BFC9;
+  /* 店内仍然是亮糖果色，跟外壳同一套"泡泡"语言 */
+  --deep:#2B2E4E;        /* 亮底上的字和描边 */
+  --cream:#FFF9EE;       /* 墙 */
+  --cream2:#FFEFD5;      /* 护墙板 */
+  --brd:#7B6A99;         /* 卡通描边 */
+  --tile1:#FFF0F6; --tile2:#E4F2FF;   /* 地砖两色 */
+  --waitbg:#F1F5FF;      /* 等位格 */
   --card:#FFFFFF;
-  --amber:#B9770E;       /* 亮底上的价格字 */
-  --jade2:#1F8A6E;       /* 亮底上的绿字 */
+  --amber:#C4700F;       /* 亮底上的价格字 */
+  --jade2:#178A66;       /* 亮底上的绿字 */
+  /* 气泡配色：背景里飘的那几种球 */
+  --bub1:#FFD1E3; --bub2:#CDE9FF; --bub3:#FFF3B0; --bub4:#C9F5E5; --bub5:#E6D8FF;
 }
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:var(--night)}
@@ -58,39 +61,40 @@ body{
   display:flex;align-items:center;gap:6px;
   background:var(--hudbg);border:1px solid var(--line);border-radius:14px;
   padding:6px 11px;font-weight:900;font-size:14px;color:var(--ink);
-  backdrop-filter:blur(8px);white-space:nowrap;
+  backdrop-filter:blur(8px);white-space:nowrap;box-shadow:0 4px 12px rgba(43,46,78,.10)
 }
 .pill .ic{font-size:12px;color:var(--gold)}
 .pill small{font-size:10.5px;font-weight:800;color:var(--ink2)}
 .pill.grow{flex:1;min-width:0}
 .pill .ebar{
-  display:block;flex:1;height:5px;min-width:24px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden
+  display:block;flex:1;height:5px;min-width:24px;border-radius:3px;background:rgba(43,46,78,.10);overflow:hidden
 }
 .pill .ebar u{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--warm),var(--gold));transition:width .25s}
 .pill.star{color:var(--gold)}
 #menuBtn{
   pointer-events:auto;flex:0 0 auto;width:36px;height:36px;border:1px solid var(--line);border-radius:12px;
-  background:var(--hudbg);color:var(--ink);font-size:15px;font-weight:900;backdrop-filter:blur(8px);cursor:pointer
+  background:var(--hudbg);color:var(--ink);font-size:15px;font-weight:900;backdrop-filter:blur(8px);cursor:pointer;
+  box-shadow:0 4px 12px rgba(43,46,78,.10)
 }
 #menuBtn:active{transform:translateY(1px)}
 
 #toast{
   position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.92);
-  padding:9px 18px;border-radius:14px;background:rgba(11,18,32,.92);border:1px solid var(--line);
+  padding:9px 18px;border-radius:14px;background:rgba(255,255,255,.96);border:1px solid var(--line);
   font-size:15px;font-weight:900;color:var(--ink);text-align:center;max-width:78vw;
   opacity:0;transition:opacity .16s,transform .16s;pointer-events:none;z-index:7;
-  box-shadow:0 10px 26px rgba(0,0,0,.35)
+  box-shadow:0 10px 26px rgba(43,46,78,.18)
 }
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-#toast.gold{color:var(--gold);border-color:rgba(255,197,61,.4)}
+#toast.gold{color:var(--amber);border-color:rgba(239,138,43,.45)}
 
 /* 包租婆的提示条 */
 #npc{
   position:fixed;left:12px;right:12px;top:calc(46px + env(safe-area-inset-top));
   z-index:6;display:none;align-items:flex-start;gap:9px;
-  background:linear-gradient(180deg,rgba(30,42,68,.96),rgba(19,28,48,.96));
+  background:linear-gradient(180deg,#FFFDFA,#FFF4E8);
   border:1px solid var(--line);border-left:4px solid var(--warm);
-  border-radius:14px;padding:9px 12px;box-shadow:0 10px 26px rgba(0,0,0,.35)
+  border-radius:14px;padding:9px 12px;box-shadow:0 8px 22px rgba(43,46,78,.14)
 }
 #npc.on{display:flex}
 #npc .who{font-size:11.5px;font-weight:900;color:var(--warm);flex:0 0 auto;padding-top:1px}
@@ -101,16 +105,16 @@ body{
 #sheet{
   position:fixed;inset:0;z-index:9;display:none;align-items:flex-end;justify-content:center;
   padding:0 0 env(safe-area-inset-bottom);
-  background:rgba(6,10,18,.55);backdrop-filter:blur(3px)
+  background:rgba(190,222,244,.55);backdrop-filter:blur(3px)
 }
 #sheet.on{display:flex}
 #sheet.mid{align-items:center}
 .panel{
   width:100%;max-width:430px;max-height:88vh;overflow:auto;
-  background:linear-gradient(180deg,var(--wall2),var(--night2));
+  background:linear-gradient(180deg,#FFFFFF,#FFF8FD);
   border:1px solid var(--line);border-radius:22px 22px 0 0;
   padding:16px 16px calc(16px + env(safe-area-inset-bottom));
-  box-shadow:0 -16px 44px rgba(0,0,0,.5);
+  box-shadow:0 -16px 44px rgba(43,46,78,.20);
   animation:up .22s cubic-bezier(.2,1.2,.4,1)
 }
 #sheet.mid .panel{border-radius:22px;margin:0 14px;padding-bottom:16px;animation:pop .2s}
@@ -127,18 +131,19 @@ body{
 .btn:active{transform:scale(.98)}
 .btn.main{background:linear-gradient(180deg,#FFC53D,#E79A16);color:#4A2E00;box-shadow:0 3px 0 #B97808}
 .btn.jade{background:linear-gradient(180deg,#5FD3B0,#2FA383);color:#03312A;box-shadow:0 3px 0 #1F7A63}
-.btn.ghost{background:rgba(255,255,255,.09);color:var(--ink);border:1px solid var(--line)}
-.btn.dim{background:rgba(255,255,255,.06);color:var(--ink2);border:1px dashed var(--line)}
+.btn.ghost{background:rgba(43,46,78,.05);color:var(--ink);border:1px solid var(--line)}
+.btn.dim{background:rgba(43,46,78,.03);color:var(--ink2);border:1px dashed var(--line)}
 .btn[disabled]{opacity:.45;pointer-events:none}
 
 /* 业态选择 */
 .bizgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:2px 0 4px}
 .biz{
   position:relative;border:1px solid var(--line);border-radius:15px;padding:11px 10px 12px;
-  background:rgba(255,255,255,.05);color:var(--ink);font-family:inherit;text-align:left;cursor:pointer
+  background:#FFFFFF;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer;
+  box-shadow:0 5px 14px rgba(43,46,78,.07)
 }
 .biz:active{transform:scale(.985)}
-.biz.on{border-color:var(--gold);background:rgba(255,197,61,.14);box-shadow:inset 0 0 0 1px rgba(255,197,61,.3)}
+.biz.on{border-color:var(--gold);background:#FFF6E4;box-shadow:inset 0 0 0 2px rgba(239,138,43,.35)}
 .biz[disabled]{opacity:.5;pointer-events:none}
 .biz .sw{display:block;width:100%;height:6px;border-radius:3px;margin-bottom:8px}
 /* 出题范围选择：三个科目一排，选中给金边 */
@@ -146,24 +151,25 @@ body{
 /* 年级和科目各一排，排头写一个字标明这排选什么，比两排裸按钮好认 */
 .pickrow{display:flex;align-items:center;gap:8px;margin:10px 0 6px}
 .pickrow i{font-style:normal;font-size:10px;font-weight:900;letter-spacing:2px;color:var(--ink2)}
-.pickrow b{flex:1;height:1px;background:rgba(255,255,255,.10)}
+.pickrow b{flex:1;height:1px;background:rgba(43,46,78,.10)}
 .bizgrid{margin-bottom:2px}
-.chip{border:1px solid var(--line);border-radius:12px;padding:9px 4px;background:rgba(255,255,255,.05);
-  color:var(--ink);font-family:inherit;font-weight:900;font-size:13px;cursor:pointer}
+.chip{border:1px solid var(--line);border-radius:12px;padding:9px 4px;background:#FFFFFF;
+  color:var(--ink);font-family:inherit;font-weight:900;font-size:13px;cursor:pointer;
+  box-shadow:0 5px 14px rgba(43,46,78,.07)}
 .chip em{display:block;font-style:normal;font-size:10px;font-weight:700;color:var(--ink2);margin-top:3px}
-.chip.on{border-color:var(--gold);background:rgba(255,197,61,.14);color:var(--gold)}
-.chip.on em{color:var(--gold)}
+.chip.on{border-color:var(--gold);background:#FFF6E4;color:var(--amber)}
+.chip.on em{color:var(--amber)}
 .biz b{display:block;font-size:14px;font-weight:900}
 .biz span{display:block;font-size:11px;color:var(--ink2);margin-top:2px}
 .biz em{position:absolute;right:9px;top:9px;font-style:normal;font-size:10px;font-weight:900;color:var(--ink2)}
 
-.rowline{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)}
-.rowline b{font-weight:900;color:var(--warm2)}
+.rowline{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:7px 0;border-bottom:1px solid rgba(43,46,78,.08)}
+.rowline b{font-weight:900;color:var(--amber)}
 
 /* ===================== 答题 ===================== */
 #quiz{
   position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:14px;
-  background:rgba(6,10,18,.62);backdrop-filter:blur(4px)
+  background:rgba(190,222,244,.62);backdrop-filter:blur(4px)
 }
 #quiz.on{display:flex}
 .qcard{
@@ -250,7 +256,10 @@ function readPalette(){
   var cs = getComputedStyle(document.documentElement);
   ['night','night2','wall','wall2','warm','warm2','gold','ink','ink2','paper','jade','pink','red',
    'c1','c2','c3','c4','c5','c6',
-   'deep','cream','cream2','brd','tile1','tile2','waitbg','card','amber','jade2'].forEach(function(k){ PAL[k] = cs.getPropertyValue('--' + k).trim(); });
+   'deep','cream','cream2','brd','tile1','tile2','waitbg','card','amber','jade2',
+   'bub1','bub2','bub3','bub4','bub5'].forEach(function(k){ PAL[k] = cs.getPropertyValue('--' + k).trim(); });
+  /* 气泡调色板一次拿出来，drawSky/店内都用它，省得各处再写死颜色 */
+  PAL.BUBS = [PAL.bub1, PAL.bub2, PAL.bub3, PAL.bub4, PAL.bub5];
 }
 
 function resize(){
@@ -319,11 +328,35 @@ var BIZ = {
            {k:'fries', n:'薯条',  p:42,ic:'fries'},
            {k:'sauce', n:'番茄酱',p:56,ic:'sauce'}],
     seatName:'炸鸡桌', floorTint:'#3A2A22', tip:'油温够，鸡腿才脆；客人闻着味就来'
+  },
+  milktea: {
+    key:'milktea', name:'一颗奶盖茶', short:'奶茶', sw:'#FFC1D9', sign:'#FF9FC4',
+    items:[{k:'tea',    n:'奶茶',  p:12,ic:'cup'},
+           {k:'pearl',  n:'珍珠',  p:24,ic:'boba'},
+           {k:'pudding',n:'布丁',  p:36,ic:'pudding'},
+           {k:'foam',   n:'奶盖',  p:50,ic:'cream'}],
+    seatName:'奶茶凳', floorTint:'#3A2C39', tip:'先给茶，珍珠后加才不沉底'
+  },
+  flower: {
+    key:'flower', name:'一朵花店', short:'花店', sw:'#C7F0A8', sign:'#A8E07E',
+    items:[{k:'bouquet',n:'花束',  p:14,ic:'flower'},
+           {k:'wrap',   n:'包装纸',p:26,ic:'wrap'},
+           {k:'card',   n:'贺卡',  p:38,ic:'card'},
+           {k:'vase',   n:'花瓶',  p:52,ic:'vase'}],
+    seatName:'花台', floorTint:'#2F3A2E', tip:'花要先包好再递，散着给会挨说'
+  },
+  pet: {
+    key:'pet', name:'毛球宠物店', short:'宠物', sw:'#FFD79B', sign:'#FFC46B',
+    items:[{k:'brush', n:'毛刷',   p:16,ic:'brush'},
+           {k:'bath',  n:'洗澡泡泡',p:28,ic:'bubble'},
+           {k:'nail',  n:'指甲剪',  p:42,ic:'claw'},
+           {k:'treat', n:'小零食',  p:56,ic:'bone'}],
+    seatName:'宠物台', floorTint:'#3A3026', tip:'先梳毛，不然一屋子都是毛'
   }
 };
-var BIZ_ORDER = ['hair','cake','stationery','spa','study','yoga','chicken'];
-/* 业态按等级解锁：先易后难，课间十分钟也能看到第二家 */
-var BIZ_LV = { hair:1, cake:2, stationery:3, spa:4, study:5, yoga:6, chicken:7 };
+var BIZ_ORDER = ['hair','cake','stationery','milktea','spa','flower','study','yoga','pet','chicken'];
+/* 业态按等级解锁：一共 10 种，前 4 种在课间十分钟里就能摸到 */
+var BIZ_LV = { hair:1, cake:2, stationery:3, milktea:4, spa:5, flower:6, study:7, yoga:8, pet:9, chicken:10 };
 
 /* 楼层租价/等级门槛：楼越高越贵，是整局的主要花费 */
 var MAXF = 10;
@@ -485,7 +518,7 @@ function saveNow(){
 function markDirty(){ saveDirty++; }
 
 /* 经验曲线：前几级涨得快，保证课间十分钟能租上二层、看到第二家店 */
-function expNeed(lv){ return 18 + lv * 14; }
+function expNeed(lv){ return 16 + lv * 10; }
 
 function addExp(n){
   SAVE.exp += n;
@@ -566,42 +599,64 @@ function seedRnd(seed){
   return function(){ s = (s * 9301 + 49297) % 233280; return s / 233280; };
 }
 
-/* ---------- 夜城背景（远景，程序化） ---------- */
-var STARS = null, FAR = null;
+/* ---------- 白天的泡泡背景（程序化） ----------
+   为什么改成泡泡：夜景在手机小屏上灰蒙蒙的，楼层卡片和背景糊成一块；
+   亮底 + 彩色气泡，楼层白卡片才浮得起来，也贴合"彩色泡泡"的调子。 */
+var BUBS = null, CLOUDS = null, FARTOWN = null;
 function buildSky(){
-  var sr = seedRnd(7), i;
-  STARS = [];
-  for (i = 0; i < 46; i++) STARS.push({ x: sr(), y: sr() * 0.62, r: 0.6 + sr() * 1.4, a: 0.25 + sr() * 0.6 });
-  FAR = [];
-  var base = H * 0.42;
-  for (i = 0; i < 16; i++){
-    var w = 18 + sr() * 46, hh = 30 + sr() * 130;
-    FAR.push({ x: sr() * W, w: w, h: hh, y: base - hh, seed: sr() });
+  var sr = seedRnd(11), i;
+  BUBS = [];
+  for (i = 0; i < 22; i++){
+    BUBS.push({ x: sr(), y: sr() * 0.75, r: 6 + sr() * 26, c: Math.floor(sr() * 5),
+                ph: sr() * 6.283, sp: 0.4 + sr() * 0.5, a: 0.35 + sr() * 0.45 });
+  }
+  CLOUDS = [];
+  for (i = 0; i < 3; i++) CLOUDS.push({ x: sr(), y: 0.10 + sr() * 0.22, s: 0.6 + sr() * 0.7 });
+  FARTOWN = [];
+  var base = H * 0.62;
+  for (i = 0; i < 9; i++){
+    var w = 26 + sr() * 54, hh = 26 + sr() * 96;
+    FARTOWN.push({ x: sr() * W, w: w, h: hh, c: Math.floor(sr() * 5) });
   }
 }
 function drawSky(){
   var g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, PAL.night); g.addColorStop(0.45, PAL.night2); g.addColorStop(1, '#0A101C');
+  g.addColorStop(0, PAL.night); g.addColorStop(0.55, PAL.night2); g.addColorStop(1, '#FFFFFF');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
-  var i;
-  for (i = 0; i < STARS.length; i++){
-    var s = STARS[i];
-    ctx.globalAlpha = s.a; ctx.fillStyle = '#FFE7B8';
-    ctx.beginPath(); ctx.arc(s.x * W, s.y * H * 0.9, s.r, 0, 6.283); ctx.fill();
+  var t = Date.now() / 1000, i;
+  /* 远一点的浅色小楼，给天际线一点层次，但不抢楼卡片 */
+  for (i = 0; i < FARTOWN.length; i++){
+    var f = FARTOWN[i];
+    ctx.fillStyle = PAL.BUBS[f.c]; ctx.globalAlpha = 0.22;
+    fillRR(f.x, H * 0.62 - f.h * 0.2, f.w, f.h, 10, PAL.BUBS[f.c]);
+    ctx.globalAlpha = 1;
   }
-  ctx.globalAlpha = 1;
-
-  /* 远景楼群 + 零星窗光 */
-  for (i = 0; i < FAR.length; i++){
-    var f = FAR[i];
-    ctx.fillStyle = 'rgba(10,18,32,.85)';
-    ctx.fillRect(f.x, f.y + H * 0.1, f.w, f.h);
-    ctx.fillStyle = 'rgba(255,179,71,.13)';
-    for (var k = 0; k < 5; k++){
-      var wy = f.y + H * 0.1 + 8 + (k * 13) % Math.max(10, f.h - 14);
-      ctx.fillRect(f.x + 4 + (k * 7) % Math.max(4, f.w - 8), wy, 3, 4);
-    }
+  /* 云：两三团白球叠起来，边缘不加描边 */
+  for (i = 0; i < CLOUDS.length; i++){
+    var c = CLOUDS[i], cx = c.x * W, cy = c.y * H, r = 26 * c.s;
+    ctx.fillStyle = '#FFFFFF'; ctx.globalAlpha = 0.62;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, 6.283);
+    ctx.arc(cx + r * 0.9, cy + r * 0.25, r * 0.8, 0, 6.283);
+    ctx.arc(cx - r * 0.9, cy + r * 0.3, r * 0.7, 0, 6.283);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  /* 泡泡：慢慢上浮、左右轻摆，用时间算而不是随机，画面才不抖 */
+  for (i = 0; i < BUBS.length; i++){
+    var b = BUBS[i];
+    var bx = b.x * W + Math.sin(t * b.sp + b.ph) * 12;
+    var by = (b.y * H * 0.86) - ((t * 9 * b.sp + b.ph * 30) % (H * 0.3));
+    if (by < -30) by += H * 0.86;
+    ctx.globalAlpha = b.a;
+    ctx.fillStyle = PAL.BUBS[b.c];
+    ctx.beginPath(); ctx.arc(bx, by, b.r, 0, 6.283); ctx.fill();
+    /* 高光小点，泡泡才有透明感 */
+    ctx.globalAlpha = Math.min(1, b.a + 0.25);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(bx - b.r * 0.32, by - b.r * 0.34, b.r * 0.28, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -652,10 +707,9 @@ function drawTower(){
 
   var mx = 10, bw = W - 20;
   /* 楼体外框 */
-  ctx.fillStyle = 'rgba(16,24,40,.55)';
-  ctx.fillRect(mx, GEO.viewTop - 4, bw, GEO.viewH + 8);
-  ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 1;
-  ctx.strokeRect(mx, GEO.viewTop - 4, bw, GEO.viewH + 8);
+  /* 楼体是一整块半透明白玻璃，楼层卡片浮在上面 */
+  fillRR(mx, GEO.viewTop - 4, bw, GEO.viewH + 8, 18, 'rgba(255,255,255,.70)');
+  strokeRR(mx, GEO.viewTop - 4, bw, GEO.viewH + 8, 18, 'rgba(255,255,255,.95)', 1.6);
 
   /* 楼顶小招牌 */
   ctx.save();
@@ -672,11 +726,12 @@ function drawTower(){
   ctx.restore();
 
   /* 上下渐隐，暗示楼还有 */
+  /* 上下渐隐改成天空色（#CFEBFF），跟背景同一个蓝，不然会露出两道深色边 */
   var gtop = ctx.createLinearGradient(0, GEO.viewTop, 0, GEO.viewTop + 44);
-  gtop.addColorStop(0, 'rgba(11,18,32,1)'); gtop.addColorStop(0.55, 'rgba(11,18,32,.55)'); gtop.addColorStop(1, 'rgba(11,18,32,0)');
+  gtop.addColorStop(0, 'rgba(207,235,255,.92)'); gtop.addColorStop(0.55, 'rgba(207,235,255,.42)'); gtop.addColorStop(1, 'rgba(207,235,255,0)');
   ctx.fillStyle = gtop; ctx.fillRect(0, GEO.viewTop, W, 44);
   var gbot = ctx.createLinearGradient(0, GEO.viewTop + GEO.viewH - 30, 0, GEO.viewTop + GEO.viewH);
-  gbot.addColorStop(0, 'rgba(11,18,32,0)'); gbot.addColorStop(1, 'rgba(11,18,32,.95)');
+  gbot.addColorStop(0, 'rgba(244,251,255,0)'); gbot.addColorStop(1, 'rgba(244,251,255,.96)');
   ctx.fillStyle = gbot; ctx.fillRect(0, GEO.viewTop + GEO.viewH - 30, W, 30);
 
   /* 标题（大厅里不放说明文字，说明放游戏里） */
@@ -687,103 +742,96 @@ function drawTower(){
   txt('已开 ' + SAVE.floors.length + ' / ' + MAXF + ' 层  ·  ' + st2,
       14, GEO.viewTop - 13, 11, autoGainPerSec() > 0 ? PAL.jade2 : PAL.ink2, 800, 'left');
 
-  drawBottomBar();
+  /* 亮底上必须用亮色版底栏：深色版是给夜色外壳准备的，现在外壳已经变白了 */
+  drawBottomBar(true);
 }
 
 function drawFloorRow(i, top, mx, bw){
-  var pad = 6, fh = GEO.rowH - 7;
+  var fh = GEO.rowH - 7;
   var x = mx + 6 + 30, w = bw - 12 - 30;
   var y = top + 3;
   var f = SAVE.floors[i];
   var active = SHOP && SHOP.i === i;
 
   if (!f){
-    /* 待租层：虚线 + 锁 + 门槛，一眼看出还能往上爬几层 */
-    ctx.fillStyle = 'rgba(255,255,255,.025)';
-    fillRR(x, y, w, fh, 12, 'rgba(255,255,255,.025)');
-    strokeRR(x, y, w, fh, 12, 'rgba(255,255,255,.12)', 1, [5, 4]);
+    /* 待租层：白卡 + 虚线边 + 小锁，条件够了整条转暖色，一眼看出能往上爬几层 */
     var c = FLOOR_COST[i] || 0, lv = FLOOR_LV[i] || 99;
     var okLv = SAVE.lv >= lv, okG = SAVE.g >= c, ok = okLv && okG;
-    var lockCol = ok ? PAL.gold : '#5D6B84';
-    /* 锁 */
-    var lx = x + 20, ly = y + fh / 2;
-    ctx.beginPath(); ctx.arc(lx, ly - 6, 5, Math.PI, 0); ctx.strokeStyle = lockCol; ctx.lineWidth = 2; ctx.stroke();
-    fillRR(lx - 7, ly - 4, 14, 12, 3, lockCol);
+    fillRR(x, y, w, fh, 14, ok ? '#FFFBF0' : 'rgba(255,255,255,.80)');
+    strokeRR(x, y, w, fh, 14, ok ? 'rgba(239,138,43,.55)' : 'rgba(43,46,78,.16)', 1.6, [6, 5]);
+    var lockCol = ok ? PAL.gold : 'rgba(43,46,78,.34)';
+    var lx = x + 22, ly = y + fh / 2;
+    /* 锁：一把小挂锁，空心锁梁 + 实心锁身 */
+    ctx.beginPath(); ctx.arc(lx, ly - 7, 4.6, Math.PI, 0);
+    ctx.strokeStyle = lockCol; ctx.lineWidth = 1.8; ctx.stroke();
+    fillRR(lx - 6.6, ly - 6, 13, 11, 3, lockCol);
     txt('Lv.' + lv + ' · ' + c + 'G', x + 40, y + fh / 2 - 8, 12.5, ok ? PAL.ink : PAL.ink2, 900);
     txt(ok ? '条件够了，点它开店'
           : okLv ? ('G 币还差 ' + (c - Math.floor(SAVE.g)) + 'G')
           : ('要 Lv.' + lv + '，现在是 Lv.' + SAVE.lv),
-        x + 40, y + fh / 2 + 9, 10.5, ok ? PAL.gold : PAL.ink2, 700);
-    /* 空铺招牌占位 */
-    /* 条件够了就点亮这一块，别让"能开店"和"看着点不动"打架 */
+        x + 40, y + fh / 2 + 9, 10.5, ok ? PAL.amber : PAL.ink2, 700);
     if (ok){
-      fillRR(x + w - 118, y + fh / 2 - 15, 102, 30, 6, PAL.warm);
-      txt('开店 ' + c + 'G', x + w - 67, y + fh / 2 + 1, 11.5, PAL.deep, 900, 'center');
+      fillRR(x + w - 118, y + fh / 2 - 15, 102, 30, 15, '#FFC98A');
+      txt('开店 ' + c + 'G', x + w - 67, y + fh / 2 + 1, 11.5, '#7A3A00', 900, 'center');
     } else {
-      strokeRR(x + w - 118, y + fh / 2 - 15, 102, 30, 6, 'rgba(255,255,255,.10)', 1, [4, 4]);
-      txt('空铺招租', x + w - 67, y + fh / 2 + 1, 11.5, 'rgba(255,255,255,.30)', 800, 'center');
+      strokeRR(x + w - 118, y + fh / 2 - 15, 102, 30, 15, 'rgba(43,46,78,.14)', 1.2, [5, 4]);
+      txt('空铺招租', x + w - 67, y + fh / 2 + 1, 11.5, 'rgba(43,46,78,.40)', 800, 'center');
     }
   } else {
     var biz = BIZ[f.biz] || BIZ.hair;
     var st = floorState(i);
-    /* 层内：深蓝墙 + 右侧暖光（沿用卡面调性） */
-    var g = ctx.createLinearGradient(x, y, x + w, y + fh);
-    g.addColorStop(0, PAL.wall); g.addColorStop(0.62, PAL.wall2); g.addColorStop(1, '#2C3B5E');
-    fillRR(x, y, w, fh, 12, g);
-
-    /* 暖黄窗光 */
+    /* 楼层卡：白卡 + 顶部一层业态色淡染，左边一条色条当门牌 */
+    var g = ctx.createLinearGradient(x, y, x, y + fh);
+    g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#FDFBFF');
+    fillRR(x, y, w, fh, 15, g);
     ctx.save();
-    ctx.globalAlpha = active ? 0.9 : 0.55;
-    var wg = ctx.createLinearGradient(x + w - 96, y, x + w - 96, y + fh);
-    wg.addColorStop(0, 'rgba(255,196,110,.20)'); wg.addColorStop(1, 'rgba(255,150,60,.06)');
-    fillRR(x + w - 104, y + 8, 96, fh - 16, 9, wg);
+    ctx.globalAlpha = 0.16;
+    fillRR(x + 2, y + 2, w - 4, fh * 0.46, 13, biz.sw);
     ctx.restore();
+    fillRR(x, y + 10, 6, fh - 20, 3, biz.sw);
+    strokeRR(x, y, w, fh, 15, active ? PAL.gold : 'rgba(43,46,78,.10)', active ? 2.2 : 1.2);
 
-    /* 店招：亮色块 + 黑字（硬直线，不画阴影花活） */
-    var sw = Math.min(w * 0.56, 168), sx = x + w - sw - 12, sy = y + 12, sh = 30;
-    fillRR(sx, sy, sw, sh, 7, biz.sign);
-    ctx.fillStyle = 'rgba(0,0,0,.16)';
-    ctx.fillRect(sx, sy + sh - 4, sw, 4);
-    txt(biz.name, sx + sw / 2, sy + sh / 2 + 1, Math.min(15, sh * 0.48), '#191F2E', 900, 'center');
+    /* 店招：一个胖胖的胶囊色块，字用深色，泡泡风就是"圆" */
+    var sw = Math.min(w * 0.58, 176), sx = x + w - sw - 12, sy = y + 11, sh = 31;
+    fillRR(sx, sy, sw, sh, sh / 2, biz.sign);
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    fillRR(sx + 7, sy + 5, sw - 14, sh * 0.28, sh * 0.14, 'rgba(255,255,255,.45)');
+    txt(biz.name, sx + sw / 2, sy + sh / 2 + 1, Math.min(15, sh * 0.46), '#25273F', 900, 'center');
 
-    /* 星级 */
-    txt(starText(starOf(f)) + '  Lv.' + f.lv, sx + sw, sy + sh + 12, 10.5, PAL.ink2, 800, 'right');
-    /* 代理层写每秒进账，手动层写这间店考哪科——都不用点进去才知道 */
+    /* 星级 / 代理收益 / 答题范围：都在卡片里说清，不用点进去才知道 */
+    txt(starText(starOf(f)) + '  Lv.' + f.lv, sx + sw - 4, sy + sh + 13, 10.5, PAL.ink2, 800, 'right');
     if (isAutoFloor(i))
-      txt('代理 +' + (AGENT_RATE * starMul(starOf(f))).toFixed(2) + 'G/s', sx + sw, sy + sh + 24, 9.5, PAL.jade2, 800, 'right');
+      txt('代理 +' + (AGENT_RATE * starMul(starOf(f))).toFixed(2) + 'G/s', sx + sw - 4, sy + sh + 25, 9.5, PAL.jade2, 800, 'right');
     else
-      txt((f.grade || '') + '·' + (f.sub || '综合'), sx + sw, sy + sh + 24, 9.5, PAL.ink2, 800, 'right');
+      txt((f.grade || '') + '·' + (f.sub || '综合'), sx + sw - 4, sy + sh + 25, 9.5, PAL.ink2, 800, 'right');
 
-    /* 状态点 */
-    ctx.beginPath(); ctx.arc(x + 18, y + 20, 4, 0, 6.283); ctx.fillStyle = st.c; ctx.fill();
-    txt(st.t, x + 27, y + 20, 11.5, st.c, 900);
+    /* 状态点做成小胶囊，比一个裸圆点更像"标签" */
+    var tw = ctx.measureText ? 0 : 0;
+    fillRR(x + 14, y + 12, 56, 16, 8, 'rgba(255,255,255,.9)');
+    ctx.beginPath(); ctx.arc(x + 23, y + 20, 3.6, 0, 6.283); ctx.fillStyle = st.c; ctx.fill();
+    txt(st.t, x + 31, y + 20.5, 10.5, st.c, 900);
 
-    /* 门面：左边一小块橱窗 */
-    var wh = fh - 44, wy = y + 34;
-    var wgd = ctx.createLinearGradient(x + 12, wy, x + 12, wy + wh);
-    wgd.addColorStop(0, 'rgba(255,205,120,.30)'); wgd.addColorStop(1, 'rgba(255,150,60,.06)');
-    fillRR(x + 12, wy, 46, wh, 7, wgd);
-    strokeRR(x + 12, wy, 46, wh, 7, 'rgba(255,179,71,.30)', 1);
-    /* 橱窗里一盏小灯 */
-    ctx.beginPath(); ctx.arc(x + 35, wy + wh * 0.42, 3.2, 0, 6.283);
-    ctx.fillStyle = 'rgba(255,226,164,.85)'; ctx.fill();
-    ctx.globalAlpha = 0.28;
-    ctx.beginPath(); ctx.arc(x + 35, wy + wh * 0.42, 9, 0, 6.283);
-    ctx.fillStyle = PAL.warm2; ctx.fill();
-    ctx.globalAlpha = 1;
+    /* 橱窗：三个泡泡挂在里面，代替夜里的暖灯窗 */
+    var wh = Math.max(26, fh - 48), wy = y + 36, ww = 50;
+    fillRR(x + 14, wy, ww, wh, 12, 'rgba(255,255,255,.88)');
+    strokeRR(x + 14, wy, ww, wh, 12, biz.sw, 1.6);
+    var bub = [[x + 27, wy + wh * 0.30, 6.5], [x + 44, wy + wh * 0.52, 8], [x + 33, wy + wh * 0.74, 5]];
+    for (var bi = 0; bi < bub.length; bi++){
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(bub[bi][0], bub[bi][1], bub[bi][2], 0, 6.283);
+      ctx.fillStyle = biz.sw; ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath(); ctx.arc(bub[bi][0] - bub[bi][2] * 0.3, bub[bi][1] - bub[bi][2] * 0.34, bub[bi][2] * 0.3, 0, 6.283); ctx.fill();
+    }
 
-    if (active) strokeRR(x, y, w, fh, 12, PAL.gold, 2);
-
-    /* 进店箭头 + 脉冲 */
-    var ax = x + 72, ay = y + fh / 2 + 4;
-    ctx.globalAlpha = active ? 1 : 0.85;
+    /* 进店箭头 */
+    var ax = x + 76, ay = y + fh / 2 + 4;
     txt('›', ax + 8, ay, 20, active ? PAL.gold : PAL.ink2, 900, 'left');
-    ctx.globalAlpha = 1;
   }
 
   /* 左边楼层号 */
-  var labCol = f ? PAL.ink : '#5D6B84';
-  txt(String(i + 1) + 'F', mx + 6 + 6, top + GEO.rowH / 2 - 2, 11, labCol, 900, 'left');
+  txt(String(i + 1) + 'F', mx + 6 + 6, top + GEO.rowH / 2 - 2, 11, f ? PAL.ink : PAL.ink2, 900, 'left');
 }
 
 /* ---------- 底部两个固定按钮（原版就是常驻的） ---------- */
@@ -1290,6 +1338,27 @@ function drawShopBg(){
   ctx.fillStyle = PAL.brd; ctx.globalAlpha = 0.30;
   ctx.fillRect(0, wainY, W, 2); ctx.globalAlpha = 1;
 
+  /* 墙顶一排小彩旗 + 几颗淡色气泡：泡泡风的统一语言，所有店共用 */
+  var flagCols = [PAL.pink, PAL.warm, PAL.jade, PAL.bub5, PAL.bub2];
+  var fx = 8, fy = top + 2;
+  ctx.strokeStyle = 'rgba(123,106,153,.45)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(0, fy); ctx.quadraticCurveTo(W / 2, fy + 14, W, fy); ctx.stroke();
+  for (var fi = 0; fi < Math.floor(W / 34); fi++){
+    var fx2 = 14 + fi * 34, fy2 = fy + 3 + Math.sin((fx2 / W) * Math.PI) * 7;
+    ctx.fillStyle = flagCols[fi % flagCols.length];
+    ctx.beginPath(); ctx.moveTo(fx2, fy2); ctx.lineTo(fx2 + 18, fy2); ctx.lineTo(fx2 + 9, fy2 + 15); ctx.closePath(); ctx.fill();
+  }
+  var bubT = Date.now() / 1000;
+  for (var bz = 0; bz < 5; bz++){
+    var bx = W * (0.12 + bz * 0.19) + Math.sin(bubT * 0.5 + bz) * 6;
+    var by = top + 30 + (bz % 3) * 34 + (Math.sin(bubT * 0.4 + bz * 2) * 4);
+    var brr = 7 + (bz % 3) * 4;
+    ctx.globalAlpha = 0.30;
+    ctx.beginPath(); ctx.arc(bx, by, brr, 0, 6.283);
+    ctx.fillStyle = PAL.BUBS[bz % PAL.BUBS.length]; ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
   drawWallProps(top, wainY);
 
   /* 地面：奶油地砖 + 业态色隔格，钱和垃圾掉在上面看得清 */
@@ -1403,9 +1472,10 @@ function drawWallProps(top, wainY){
     ctx.fillRect(-12, -12, 24, 24); ctx.restore();
   } else if (k === 'chicken'){
     /* 炸鸡店：菜单板 + 一只鸡腿插画 + 两瓶饮料 */
-    fillRR(W * 0.10, midY - h * 0.36, Math.min(W * 0.52, 200), Math.min(h * 0.72, 132), 8, '#2E2A3F');
-    strokeRR(W * 0.10, midY - h * 0.36, Math.min(W * 0.52, 200), Math.min(h * 0.72, 132), 8, PAL.brd, 2);
-    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    /* 菜单板改成奶油底 + 深色字：整间店都亮了，再挂一块黑板会显脏 */
+    fillRR(W * 0.10, midY - h * 0.36, Math.min(W * 0.52, 200), Math.min(h * 0.72, 132), 12, '#FFFDF4');
+    strokeRR(W * 0.10, midY - h * 0.36, Math.min(W * 0.52, 200), Math.min(h * 0.72, 132), 12, PAL.brd, 2);
+    ctx.fillStyle = 'rgba(43,46,78,.35)';
     for (var ln = 0; ln < 4; ln++)
       ctx.fillRect(W * 0.10 + 14, midY - h * 0.30 + ln * 16, 60 - (ln % 2) * 16, 4);
     /* 菜单板上的插图：一只鸡腿，别画圆——圆点加根棍就是棒棒糖 */
@@ -1424,11 +1494,89 @@ function drawWallProps(top, wainY){
     ctx.beginPath(); ctx.arc(5,23,5,0,6.283); ctx.fill();
     ctx.beginPath(); ctx.arc(15,20,5,0,6.283); ctx.fill();
     ctx.restore();
-    for (var bt = 0; bt < 2; bt++){
-      ctx.fillStyle = ['#D94F45','#5FCFB8'][bt];
-      rr(W * 0.66 + bt * 26, midY + 8, 20, 40, 5); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.6)';
-      ctx.fillRect(W * 0.66 + bt * 26 + 4, midY + 18, 12, 5);
+    /* 墙上摆两杯饮料：直接用物品图标画，比两条色块像回事 */
+    fillRR(W * 0.64, midY + 24, 74, 8, 4, '#E8C9A0');
+    icon('cup', W * 0.68, midY + 4, 34, '#FFB9A0');
+    icon('cup', W * 0.68 + 30, midY + 10, 28, '#A8E6DC');
+  } else if (k === 'milktea'){
+    /* 奶茶店：奶油菜单板 + 吧台两杯奶茶，颜色最跳的一家 */
+    var mbw = Math.min(W * 0.52, 190), mbh = Math.min(h * 0.66, 116);
+    fillRR(W * 0.33 - mbw / 2, midY - mbh / 2, mbw, mbh, 12, '#FFFDF4');
+    strokeRR(W * 0.33 - mbw / 2, midY - mbh / 2, mbw, mbh, 12, PAL.brd, 2);
+    for (var ml = 0; ml < 3; ml++){
+      ctx.fillStyle = 'rgba(43,46,78,.40)';
+      ctx.fillRect(W * 0.33 - mbw / 2 + 12, midY - mbh / 2 + 16 + ml * 24, mbw * (0.58 - ml * 0.10), 4);
+      ctx.fillStyle = PAL.BUBS[ml % PAL.BUBS.length];
+      ctx.beginPath(); ctx.arc(W * 0.33 + mbw / 2 - 18, midY - mbh / 2 + 18 + ml * 24, 6, 0, 6.283); ctx.fill();
+    }
+    /* 吧台 + 两杯奶茶（复用物品图标，省得再画一遍杯子） */
+    fillRR(W * 0.60, midY + 26, W * 0.32, 9, 4.5, '#E8C9A0');
+    icon('cup', W * 0.66, midY + 2, 36, SHOP.biz.sw);
+    icon('cup', W * 0.66 + 34, midY + 10, 28, '#A8D8FF');
+  } else if (k === 'flower'){
+    /* 花店：三个花桶，桶口插一把花，别把花画成一地彩点 */
+    for (var fu = 0; fu < 3; fu++){
+      var fux = W * (0.32 + fu * 0.19), fuy = midY + 24;
+      /* 桶：上宽下窄 */
+      ctx.fillStyle = ['#DFF0FF', '#FFE2EF', '#E7F8D8'][fu % 3];
+      ctx.beginPath();
+      ctx.moveTo(fux - 17, fuy - 14); ctx.lineTo(fux + 17, fuy - 14);
+      ctx.lineTo(fux + 13, fuy + 18); ctx.lineTo(fux - 13, fuy + 18);
+      ctx.closePath(); ctx.fill();
+      strokeRR(fux - 17, fuy - 16, 34, 4, 2, PAL.brd, 1.4);
+      /* 花茎 */
+      ctx.strokeStyle = '#5FA86B'; ctx.lineWidth = 1.8;
+      for (var st3 = -1; st3 <= 1; st3++){
+        ctx.beginPath(); ctx.moveTo(fux + st3 * 6, fuy - 12); ctx.lineTo(fux + st3 * 9, fuy - 30); ctx.stroke();
+      }
+      /* 花头：三朵小球，颜色跟业态色走 */
+      var fcols = [SHOP.biz.sw, PAL.pink, PAL.bub3];
+      for (var fl = -1; fl <= 1; fl++){
+        ctx.fillStyle = fcols[fl + 1];
+        ctx.beginPath(); ctx.arc(fux + fl * 10, fuy - 34 - Math.abs(fl) * 3, 8, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.75)';
+        ctx.beginPath(); ctx.arc(fux + fl * 10 - 2, fuy - 36 - Math.abs(fl) * 3, 2.6, 0, 6.283); ctx.fill();
+      }
+    }
+    drawPendant(W * 0.5, top + 10, 24);
+  } else if (k === 'pet'){
+    /* 宠物店：一个圆笼（里面有只猫）+ 食盆 + 挂着的毛球 */
+    var pcx = W * 0.68, pcy = midY + 10, pcr = Math.min(h * 0.40, 60);
+    fillRR(pcx - pcr, pcy - pcr, pcr * 2, pcr, pcr, 'rgba(255,255,255,.82)');
+    /* 笼子的竖条必须画成深色，白色画在白色上等于没画 */
+    ctx.fillStyle = 'rgba(123,106,153,.55)';
+    /* 竖条要落在笼子内圈，之前按 1.7 倍宽排，右边几根画到笼外去了 */
+    for (var pi = 0; pi < 5; pi++)
+      ctx.fillRect(pcx - pcr + 15 + pi * ((pcr * 2 - 30) / 4), pcy - pcr + 7, 2, pcr - 12);
+    strokeRR(pcx - pcr, pcy - pcr, pcr * 2, pcr, pcr, PAL.brd, 2);
+    /* 笼里一只猫：圆头 + 两个耳朵 + 一条尾巴 */
+    ctx.fillStyle = '#FFC46B';
+    ctx.beginPath(); ctx.arc(pcx, pcy - pcr * 0.30, pcr * 0.34, 0, 6.283); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(pcx - pcr * 0.30, pcy - pcr * 0.52); ctx.lineTo(pcx - pcr * 0.16, pcy - pcr * 0.80);
+    ctx.lineTo(pcx - pcr * 0.02, pcy - pcr * 0.56); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(pcx + pcr * 0.30, pcy - pcr * 0.52); ctx.lineTo(pcx + pcr * 0.16, pcy - pcr * 0.80);
+    ctx.lineTo(pcx + pcr * 0.02, pcy - pcr * 0.56); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(43,46,78,.55)';
+    ctx.beginPath(); ctx.arc(pcx - pcr * 0.12, pcy - pcr * 0.34, 2.2, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(pcx + pcr * 0.12, pcy - pcr * 0.34, 2.2, 0, 6.283); ctx.fill();
+    /* 左边架子上放一罐宠物零食：骨头画在奶油底上看不见，改成罐子 + 深色盖 */
+    fillRR(W * 0.28, midY + 14, 40, 34, 8, '#FFFDF4');
+    strokeRR(W * 0.28, midY + 14, 40, 34, 8, PAL.brd, 1.6);
+    fillRR(W * 0.28 - 2, midY + 10, 44, 10, 5, '#C98E5A');
+    ctx.fillStyle = 'rgba(43,46,78,.35)';
+    ctx.fillRect(W * 0.28 + 7, midY + 28, 26, 3);
+    ctx.fillRect(W * 0.28 + 7, midY + 36, 18, 3);
+    /* 毛球挂饰 */
+    ctx.strokeStyle = 'rgba(123,106,153,.5)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(W * 0.22, top + 16); ctx.lineTo(W * 0.22, midY - 22); ctx.stroke();
+    ctx.fillStyle = '#FFC46B';
+    for (var pr = 0; pr < 8; pr++){
+      var pa2 = pr * 0.785;
+      ctx.beginPath();
+      ctx.arc(W * 0.22 + Math.cos(pa2) * 11, midY - 10 + Math.sin(pa2) * 11, 7, 0, 6.283);
+      ctx.fill();
     }
   } else {
     /* 大窗（外面是夜色）+ 绿植：瑜伽馆靠这扇窗点到"夜里亮着灯" */
@@ -1743,6 +1891,127 @@ function icon(kind, cx, cy, s, tint){
       rr(-s*0.26,-s*0.14,s*0.52,s*0.32,s*0.06); ctx.fill();
       ctx.fillStyle = c;
       rr(-s*0.18,-s*0.5,s*0.36,s*0.26,s*0.05); ctx.fill();
+      break;
+    case 'cup':
+      ctx.fillStyle = '#FFFDF5';
+      ctx.beginPath(); ctx.moveTo(-s*0.26,-s*0.22); ctx.lineTo(s*0.26,-s*0.22);
+      ctx.lineTo(s*0.17,s*0.44); ctx.lineTo(-s*0.17,s*0.44); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.moveTo(-s*0.22,-s*0.10); ctx.lineTo(s*0.22,-s*0.10);
+      ctx.lineTo(s*0.15,s*0.40); ctx.lineTo(-s*0.15,s*0.40); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#FFFDF5';
+      ctx.fillRect(-s*0.28,-s*0.32,s*0.56,s*0.11);
+      ctx.fillStyle = '#7FD8C6';
+      ctx.fillRect(s*0.05,-s*0.60,s*0.06,s*0.30);
+      break;
+    case 'boba':
+      ctx.fillStyle = '#FFE6C4';
+      rr(-s*0.22,-s*0.32,s*0.44,s*0.74,s*0.10); ctx.fill();
+      ctx.fillStyle = '#3F2A2A';
+      for (var bb = 0; bb < 5; bb++){
+        ctx.beginPath();
+        ctx.arc(-s*0.10 + bb * s*0.10, s*0.30 - (bb % 2) * s*0.06, s*0.075, 0, 6.283);
+        ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.fillRect(-s*0.16,-s*0.26,s*0.06,s*0.30);
+      break;
+    case 'pudding':
+      ctx.fillStyle = '#FFE3A3';
+      ctx.beginPath(); ctx.moveTo(-s*0.24,-s*0.16); ctx.lineTo(s*0.24,-s*0.16);
+      ctx.lineTo(s*0.38,s*0.34); ctx.lineTo(-s*0.38,s*0.34); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#C97A2E';
+      ctx.beginPath(); ctx.moveTo(-s*0.26,-s*0.16); ctx.lineTo(s*0.26,-s*0.16);
+      ctx.lineTo(s*0.20,-s*0.02); ctx.lineTo(-s*0.20,-s*0.02); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.6)';
+      ctx.fillRect(-s*0.14,-s*0.44,s*0.28,s*0.06);
+      break;
+    case 'cream':
+      ctx.fillStyle = '#FFFDF5';
+      ctx.beginPath();
+      ctx.arc(-s*0.14,-s*0.12,s*0.16,0,6.283);
+      ctx.arc(0,-s*0.22,s*0.18,0,6.283);
+      ctx.arc(s*0.15,-s*0.10,s*0.15,0,6.283);
+      ctx.fill();
+      ctx.fillStyle = c;
+      rr(-s*0.20,s*0.02,s*0.40,s*0.36,s*0.06); ctx.fill();
+      break;
+    case 'flower':
+      ctx.strokeStyle = '#5FA86B'; ctx.lineWidth = Math.max(1.5, s*0.06);
+      ctx.beginPath(); ctx.moveTo(0,s*0.44); ctx.lineTo(0,s*0.10); ctx.stroke();
+      ctx.fillStyle = c;
+      for (var pt = 0; pt < 5; pt++){
+        var pa = -Math.PI/2 + pt * 1.256;
+        ctx.beginPath();
+        ctx.ellipse(Math.cos(pa)*s*0.20, -s*0.14 + Math.sin(pa)*s*0.20, s*0.13, s*0.10, pa, 0, 6.283);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#FFD24D';
+      ctx.beginPath(); ctx.arc(0,-s*0.14,s*0.10,0,6.283); ctx.fill();
+      break;
+    case 'wrap':
+      ctx.fillStyle = c;
+      rr(-s*0.30,-s*0.10,s*0.60,s*0.46,s*0.06); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      for (var wl = 0; wl < 3; wl++) ctx.fillRect(-s*0.24,-s*0.02 + wl*s*0.15, s*0.48, s*0.04);
+      ctx.fillStyle = '#E4705A';
+      ctx.beginPath(); ctx.arc(-s*0.08,-s*0.20,s*0.10,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(s*0.10,-s*0.22,s*0.09,0,6.283); ctx.fill();
+      break;
+    case 'card':
+      ctx.fillStyle = '#FFFDF5';
+      rr(-s*0.30,-s*0.26,s*0.60,s*0.52,s*0.06); ctx.fill();
+      strokeRR(-s*0.30,-s*0.26,s*0.60,s*0.52,s*0.06,'rgba(0,0,0,.18)',1.5);
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.arc(-s*0.07,-s*0.06,s*0.09,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(s*0.07,-s*0.06,s*0.09,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-s*0.16,-s*0.02); ctx.lineTo(0,s*0.16); ctx.lineTo(s*0.16,-s*0.02); ctx.fill();
+      break;
+    case 'vase':
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.moveTo(-s*0.14,-s*0.16); ctx.lineTo(s*0.14,-s*0.16);
+      ctx.lineTo(s*0.22,s*0.38); ctx.quadraticCurveTo(0,s*0.50,-s*0.22,s*0.38);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#FF8FB1';
+      ctx.beginPath(); ctx.arc(-s*0.10,-s*0.30,s*0.09,0,6.283); ctx.fill();
+      ctx.fillStyle = '#A8E07E';
+      ctx.beginPath(); ctx.arc(s*0.10,-s*0.36,s*0.09,0,6.283); ctx.fill();
+      ctx.strokeStyle = '#5FA86B'; ctx.lineWidth = Math.max(1.4, s*0.05);
+      ctx.beginPath(); ctx.moveTo(-s*0.06,-s*0.16); ctx.lineTo(-s*0.10,-s*0.26); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s*0.06,-s*0.16); ctx.lineTo(s*0.10,-s*0.32); ctx.stroke();
+      break;
+    case 'brush':
+      ctx.fillStyle = '#C98E5A';
+      rr(-s*0.10,-s*0.06,s*0.20,s*0.50,s*0.06); ctx.fill();
+      ctx.fillStyle = c;
+      rr(-s*0.26,-s*0.40,s*0.52,s*0.34,s*0.08); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,.22)';
+      for (var br = 0; br < 4; br++) ctx.fillRect(-s*0.24 + br*s*0.13, -s*0.10, s*0.05, s*0.10);
+      break;
+    case 'bubble':
+      ctx.fillStyle = c; ctx.globalAlpha = .55;
+      ctx.beginPath(); ctx.arc(-s*0.12,s*0.10,s*0.22,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(s*0.16,-s*0.14,s*0.17,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(s*0.10,s*0.32,s*0.11,0,6.283); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath(); ctx.arc(-s*0.18,s*0.02,s*0.06,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(s*0.12,-s*0.20,s*0.05,0,6.283); ctx.fill();
+      break;
+    case 'claw':
+      ctx.strokeStyle = c; ctx.lineWidth = Math.max(2, s*0.13);
+      ctx.beginPath(); ctx.moveTo(-s*0.30,s*0.30); ctx.lineTo(s*0.02,-s*0.10); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s*0.30,s*0.30); ctx.lineTo(s*0.02,-s*0.10); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-s*0.34,s*0.36,s*0.12,0,6.283); ctx.stroke();
+      ctx.beginPath(); ctx.arc(s*0.34,s*0.36,s*0.12,0,6.283); ctx.stroke();
+      break;
+    case 'bone':
+      ctx.fillStyle = '#FFF3DE';
+      rr(-s*0.26,-s*0.09,s*0.52,s*0.18,s*0.08); ctx.fill();
+      ctx.beginPath(); ctx.arc(-s*0.26,-s*0.12,s*0.13,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(-s*0.26,s*0.12,s*0.13,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(s*0.26,-s*0.12,s*0.13,0,6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(s*0.26,s*0.12,s*0.13,0,6.283); ctx.fill();
       break;
   }
   ctx.restore();
