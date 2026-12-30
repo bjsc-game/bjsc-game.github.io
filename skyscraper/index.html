@@ -2688,31 +2688,16 @@ function drawGuest(g, x, y, sc, opts){
   }
   ctx.restore();
 
-  /* 大客户：头顶一圈会呼吸的金光环 + 脚下一团金光。
-     不用文字标签：头顶被需求气泡和"3/3"占满，字号压到 7px 反而糊成一团 */
+  /* 大客户：脚下一圈金光 + 头左侧一顶皇冠。
+     皇冠必须放左侧：右侧是需求气泡和"1/3"徽章，之前放右边整个被盖住 */
   if (g.vip && !opts.ghost){
-    var glow = 0.42 + 0.20 * Math.sin((SHOP.t || 0) * 2.8 + g.x * 0.05);
+    var glow = 0.34 + 0.14 * Math.sin((SHOP.t || 0) * 2.8 + g.x * 0.05);
     ctx.save();
-    ctx.globalAlpha = glow * 0.55;
+    ctx.globalAlpha = glow;
     ctx.fillStyle = PAL.gold;
     ctx.beginPath(); ctx.ellipse(x, bodyBottom + 5 * k, bw * 0.74, 7.5 * k, 0, 0, 6.283); ctx.fill();
-    ctx.globalAlpha = glow * 0.55;
-    ctx.lineWidth = 5.4 * k;
-    ctx.strokeStyle = '#FFD34D';
-    ctx.beginPath(); ctx.ellipse(x, hy - hr * 1.18, hr * 0.86, hr * 0.34, 0, 0, 6.283); ctx.stroke();
-    ctx.globalAlpha = glow;
-    ctx.lineWidth = 2.2 * k;
-    ctx.strokeStyle = '#E08A00';
-    ctx.beginPath(); ctx.ellipse(x, hy - hr * 1.18, hr * 0.86, hr * 0.34, 0, 0, 6.283); ctx.stroke();
-    /* 三颗小星从光环上冒出来，静止的画面也能看出"这人不一般" */
-    ctx.globalAlpha = glow * 0.95;
-    ctx.fillStyle = '#FFDF6B';
-    for (var si = 0; si < 3; si++){
-      var ang2 = -Math.PI * 0.75 + si * 0.75 + Math.sin((SHOP.t || 0) * 1.7 + si) * 0.1;
-      var rad = hr * 0.95;   /* 别叫 rr：rr 是本文件里的圆角矩形工具函数，撞名会炸绘制循环 */
-      star4(x + Math.cos(ang2) * rad * 1.2, hy - hr * 1.18 + Math.sin(ang2) * rad * 0.42, 3.2 * k);
-    }
     ctx.restore();
+    emoji('👑', x - hr * 1.55, hy - hr * 1.02, Math.round(15 * k));
   }
   /* 心情条 */
   if (!opts.ghost && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
