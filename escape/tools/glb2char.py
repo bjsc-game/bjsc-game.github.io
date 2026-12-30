@@ -777,7 +777,7 @@ def add_arm_solid(P, C, B, H, nu=14, nv=22, chains=((5, 6, 7), (8, 9, 10))):
         total = cum[-1]
         # 半径曲线：肩 0.032H → 肘 0.023H → 腕 0.017H → 掌 0.021H
         knots = np.array([0.0, d0 * 0.55, d0, d0 + d1 * 0.5, d0 + d1, total])
-        rads = np.array([0.033, 0.029, 0.024, 0.021, 0.018, 0.022]) * H
+        rads = np.array([0.033, 0.029, 0.024, 0.021, 0.017, 0.013]) * H
         verts, cols, faces, bones = [], [], [], []
         rows = []
         for k in range(nv):
@@ -794,8 +794,8 @@ def add_arm_solid(P, C, B, H, nu=14, nv=22, chains=((5, 6, 7), (8, 9, 10))):
                 up = np.array([0.0, 0.0, 1.0])
             e1 = np.cross(dirv, up); e1 /= (np.linalg.norm(e1) + 1e-9)
             e2 = np.cross(dirv, e1)
-            palm = 1.0 if s < d0 + d1 else 1.55            # 掌部横向摊开
-            flat = 1.0 if s < d0 + d1 else 0.62            # 掌部前后压扁
+            palm = 1.0 if s < d0 + d1 else 1.18            # 掌部略横向摊开
+            flat = 1.0 if s < d0 + d1 else 0.78            # 掌部略压扁，末端收成圆头不是板
             bone = chain[0] if s <= d0 else (chain[1] if s <= d0 + d1 else chain[2])
             row = []
             for u in range(nu):
