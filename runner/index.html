@@ -48,6 +48,29 @@ body{
   padding:4px 12px;border-radius:999px;box-shadow:0 4px 12px rgba(180,120,0,.28);opacity:0;transition:opacity .15s
 }
 #dashTag.on{opacity:1}
+/* 虚拟按键（点按式跳跃 / 滑铲） */
+#touchPad{
+  position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));
+  z-index:6;display:flex;gap:16px;align-items:flex-end;pointer-events:none;
+}
+.tbtn{
+  pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;
+  background:rgba(255,253,247,.82);color:var(--ink);
+  box-shadow:0 6px 16px rgba(30,60,80,.22),inset 0 0 0 2px rgba(255,255,255,.55);
+  transition:transform .06s,filter .06s,background .06s;
+}
+.tbtn .g{font-size:24px;line-height:1}
+.tbtn small{font-size:11px;font-weight:800;color:var(--ink2)}
+#btnSlide{width:66px;height:66px;border-radius:22px}
+#btnJump{width:88px;height:88px;border-radius:50%}
+#btnJump .g{font-size:32px}
+.tbtn.pressed{transform:scale(.88);filter:brightness(1.12);background:rgba(255,255,255,.95)}
+.tbtn.pressed small{color:var(--ink)}
+@media (hover:hover) and (pointer:fine){
+  #touchPad .tbtn{opacity:.55}
+  #touchPad .tbtn.pressed{opacity:1}
+}
 #toast{
   position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);
   font-size:26px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.28),0 0 18px rgba(0,0,0,.2);
@@ -263,6 +286,10 @@ body{
     <button id="pauseBtn" aria-label="暂停">❚❚</button>
   </div>
   <div id="dashTag">冲刺中 · 无敌</div>
+  <div id="touchPad">
+    <button id="btnSlide" class="tbtn" aria-label="滑铲"><span class="g">⬇</span><small>滑铲</small></button>
+    <button id="btnJump" class="tbtn big" aria-label="跳跃"><span class="g">⬆</span><small>跳跃</small></button>
+  </div>
 </div>
 <div id="toast"></div>
 
@@ -297,7 +324,7 @@ body{
 
   <div class="howto">
     <div class="hgroup">
-      <div class="hitem"><span class="ic">🕹️</span><div><b>操作</b><p><kbd>↑</kbd>/<kbd>空格</kbd> 跳（空中可再跳一次·二段跳） · <kbd>↓</kbd> 滑铲 · 手机上下滑动</p></div></div>
+      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>屏幕右下「跳跃 / 滑铲」按键点按触发；键盘 <kbd>↑</kbd>/<kbd>空格</kbd> 跳、<kbd>↓</kbd> 铲；空中可再跳一次（二段跳）</p></div></div>
     </div>
     <div class="hgroup">
       <div class="htitle">🚧 躲开障碍</div>
@@ -800,21 +827,28 @@ function toHome(){
 }
 
 /* ===================== 输入 ===================== */
+function canAct(){ return S.screen === 'game' && S.running && !S.paused && !S.quiz; }
+function haptic(ms){ try{ if (navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+
 function doJump(){
   var grounded = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0 || S.onPlatform;
   if (grounded || S.coyote > 0){
     S.onPlatform = null;
-    S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; sfxJump();
+    S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
+    sfxJump(); haptic(12);
+    spawnDust(GEO.sideX, GEO.sideGround, 4);
   } else if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < 2){
-    S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18; S.jumpBuf = 0; sfxJump();
+    S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18; S.jumpBuf = 0;
+    sfxJump(); haptic(12);
   } else {
-    S.jumpBuf = 0.12;                 // 未落地：记录预输入，落地后自动起跳
+    S.jumpBuf = 0.14;                 // 未落地：记录预输入，落地后自动起跳
   }
 }
 function doSlide(){
   if (S.jump > 0.05 && S.sliding <= 0){ S.jumpV = -4.2; }   // 空中下压直接落地
   S.sliding = 0.52; S.slideGrace = 0.28;                    // 可刷新时长 + 短暂宽容窗
-  sfxSlide();
+  sfxSlide(); haptic(10);
+  spawnDust(GEO.sideX, GEO.sideGround, 5);
 }
 function releaseJump(){
   // 松开跳跃键截断上升速度 → 短按小跳、长按大跳
@@ -826,37 +860,52 @@ function doLane(d){
   if (n !== S.lane) S.lane = n;
 }
 
+/* 键盘：空格/↑/W 跳，↓/S 铲，←/→ 换道，P/Esc 暂停 */
 document.addEventListener('keydown', function(e){
-  if (S.screen !== 'game' || !S.running || S.paused) return;
-  if (S.quiz){ return; }
+  if (!canAct()) return;
   var k = e.key;
-  if (k === 'ArrowUp' || k === ' ' || k === 'w' || k === 'W'){ e.preventDefault(); doJump(); }
-  else if (k === 'ArrowDown' || k === 's' || k === 'S'){ e.preventDefault(); doSlide(); }
+  if (k === 'ArrowUp' || k === ' ' || k === 'w' || k === 'W'){
+    e.preventDefault(); $('btnJump').classList.add('pressed'); doJump();
+  }
+  else if (k === 'ArrowDown' || k === 's' || k === 'S'){
+    e.preventDefault(); $('btnSlide').classList.add('pressed'); doSlide();
+  }
   else if (k === 'ArrowLeft' || k === 'a' || k === 'A'){ doLane(-1); }
   else if (k === 'ArrowRight' || k === 'd' || k === 'D'){ doLane(1); }
   else if (k === 'p' || k === 'P' || k === 'Escape'){ S.paused = true; $('pause').classList.add('on'); }
 }, { passive: false });
 document.addEventListener('keyup', function(e){
-  if (e.key === 'ArrowUp' || e.key === ' ' || e.key === 'w' || e.key === 'W'){ releaseJump(); }
+  var k = e.key;
+  if (k === 'ArrowUp' || k === ' ' || k === 'w' || k === 'W'){
+    $('btnJump').classList.remove('pressed'); releaseJump();
+  }
+  else if (k === 'ArrowDown' || k === 's' || k === 'S'){
+    $('btnSlide').classList.remove('pressed');
+  }
 });
 
-var touchStart = null;
-CV.addEventListener('touchstart', function(e){
-  if (!S.running || S.paused || S.quiz) return;
-  var t = e.changedTouches[0];
-  touchStart = { x: t.clientX, y: t.clientY, t: Date.now() };
-}, { passive: true });
-CV.addEventListener('touchend', function(e){
-  if (!touchStart || !S.running || S.paused || S.quiz) { touchStart = null; return; }
-  var t = e.changedTouches[0];
-  var dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
-  var adx = Math.abs(dx), ady = Math.abs(dy);
-  if (adx < 24 && ady < 24){ doJump(); }
-  else if (ady > adx){ dy < 0 ? doJump() : doSlide(); }
-  else { dx < 0 ? doLane(-1) : doLane(1); }
-  touchStart = null;
-}, { passive: true });
-CV.addEventListener('mousedown', function(e){ if (S.running && !S.paused && !S.quiz) doJump(); });
+/* 虚拟按键：点按触发，按下有缩放/高亮反馈，松开跳跃键截断上升 */
+function bindBtn(el, onDown, onUp){
+  el.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    if (!canAct()) return;
+    el.classList.add('pressed'); onDown();
+  });
+  var up = function(e){
+    e.preventDefault();
+    el.classList.remove('pressed');
+    if (onUp) onUp();
+  };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerleave', up);
+  el.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+}
+bindBtn($('btnJump'), function(){ doJump(); }, function(){ releaseJump(); });
+bindBtn($('btnSlide'), function(){ doSlide(); }, null);
+
+/* 背景点按 = 跳跃（鼠标 / 触屏统一走指针事件） */
+CV.addEventListener('pointerdown', function(e){ if (canAct()){ e.preventDefault(); doJump(); } });
 
 /* ===================== 答题 ===================== */
 var qTimer = 0;
@@ -946,6 +995,7 @@ function stumble(msg){
   S.hearts = Math.max(0, S.hearts - 1);
   S.hurt = 1.1;
   S.inv = 1.2; S.shake = 0.35;
+  haptic(30);
   toast(msg || '摔了一跤', '#FF8A72');
   updateHud();
   if (S.hearts <= 0 && S.revive > 0){
@@ -961,7 +1011,7 @@ function pitFall(){
   S.hearts = 0;
   S.hurt = 1.1; S.inv = 999; S.shake = 0.4;
   toast('掉进施工坑 · 直接出局！', '#FF8A72');
-  sfxHit();
+  sfxHit(); haptic(40);
   updateHud();
   if (S.revive > 0){
     S.revive = 0; S.hearts = 2; S.inv = 1.2; S.hurt = 0;
@@ -1160,7 +1210,7 @@ function step(dt){
   }
 
   var groundedAfter = (S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0) || S.onPlatform;
-  S.coyote = groundedAfter ? 0.10 : Math.max(0, S.coyote - d);
+  S.coyote = groundedAfter ? 0.12 : Math.max(0, S.coyote - d);
 
   // 缓冲跳跃执行（土狼时间内允许起跳）
   if (S.jumpBuf > 0){
@@ -1171,10 +1221,11 @@ function step(dt){
     }
   }
 
-  // 落地事件：挤压回弹 + 尘土
+  // 落地事件：挤压回弹 + 尘土 + 轻振
   if (!groundedBefore && groundedAfter){
     S.landSq = 0.22;
     spawnDust(GEO.sideX, GEO.sideGround, 6);
+    haptic(8);
   }
 
   // 粒子更新
@@ -1287,7 +1338,7 @@ function step(dt){
         if ((S.dash > 0 || S.giant > 0) && !ok) ok = true;      // 冲刺 / 巨人撞碎
         if (stomp){
           o.hit = true;
-          S.jumpV = 2.9; S.jumps = 2; S.bounce = 0.2; sfxBounce();
+          S.jumpV = 2.9; S.jumps = 2; S.bounce = 0.2; sfxBounce(); haptic(12);
           S.coins += 2; updateHud();
           spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.5, 10);
           S.objs.splice(i, 1);
