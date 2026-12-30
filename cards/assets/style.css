@@ -1229,3 +1229,21 @@ body.tb-on .turn-tip{opacity:0}
   .qz-foot span{font-size:10px;line-height:1.5}
   .qz-foot span{max-width:62%}
 }
+
+/* ---------- v15 局内出题范围 ---------- */
+.mg-scope{display:flex;align-items:center;justify-content:center;gap:9px;margin:2px 0 14px;
+  padding:7px 12px;border-radius:12px;background:#f1f7fd;border:1px solid #dcebf8;
+  font-size:12px;font-weight:800;color:#8497a9;letter-spacing:.4px}
+.mg-scope b{color:#2f6fab;letter-spacing:.6px}
+.mg-scope-btn{border:none;background:#e2effb;color:#2f6fab;font:800 11.5px/1 inherit;padding:5px 10px;border-radius:8px;cursor:pointer}
+.mg-scope-btn:hover{background:#d2e6f8}
+.qz-scope .qz-step{letter-spacing:.6px}
+.qz-scope-note{margin-top:2px}
+.qz-scope-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 2px}
+.qz-scope-row>span{width:34px;flex:0 0 34px;font-size:10.5px;font-weight:800;color:#93a7ba;letter-spacing:1px}
+.qz-scope-hint{font-size:11px;font-weight:700;color:#a3b8ca;margin:10px 0 12px}
+.help-scope{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;
+  padding:8px 12px;border-radius:12px;background:#f1f7fd;border:1px solid #dcebf8;font-size:12px;font-weight:800;color:#8497a9}
+.help-scope b{color:#2f6fab;letter-spacing:.5px}
+.help-scope button{border:none;background:#e2effb;color:#2f6fab;font:800 11.5px/1 inherit;padding:6px 11px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.help-scope button:hover{background:#d2e6f8}

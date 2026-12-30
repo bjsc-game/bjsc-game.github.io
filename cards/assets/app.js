@@ -681,6 +681,8 @@ function renderMulligan(){
   $("modalBody").innerHTML =
     '<h2>起手换牌</h2>' +
     '<p>点击要换掉的牌（' + selCount + ' / ' + hand.length + '），也可以全部留下</p>' +
+    '<div class="mg-scope" id="mgScopeRow" title="' + quizScope().subs.join("·") + " / " + quizScope().grades.join("·") + '">' +
+      '<span>出题范围</span><b>' + scopeCompact() + '</b><button class="mg-scope-btn" id="mgScope">改</button></div>' +
     '<div class="mgrid">' + cards + '</div>' +
     '<button class="btn" id="mgGo">' + (selCount ? '换掉 ' + selCount + ' 张，开始对局' : '全部留下，开始对局') + '</button>';
   $("modalMask").classList.add("show");
@@ -691,6 +693,9 @@ function renderMulligan(){
       renderMulligan();
     };
   });
+  const openScope = function(e){ e.stopPropagation(); openScopeModal(renderMulligan, "本局生效"); };
+  $("mgScope").onclick = openScope;
+  $("mgScopeRow").onclick = openScope;
   $("mgGo").onclick = finishMulligan;
 }
 
@@ -1382,6 +1387,7 @@ function showHelp(){
   }).join("");
   $("modalBody").innerHTML =
     '<h2>玩法与关键词</h2>' +
+    '<div class="help-scope"><span>本局出题范围 <b>' + scopeCompact() + '</b></span><button id="helpScope">改范围</button></div>' +
     '<p><b>只有一条资源：行动力</b>（英雄条上的闪电）。双方 40 点生命，把对手打完就赢。</p>' +
     '<p>每回合开始先答 <b>5 道题</b>：<b>答对几题就是几点行动力</b>（5 题全对 = 5 点，一题没对也保底 1 点，不至于整回合空过）。答错不扣血，只是这回合少点。用不完不累积，下回合重新答 5 题。</p>' +
     '<p><b>出牌花卡面点数，攻击花 1 点</b>，两者共用这一个池子——所以答得好 = 这回合能做更多事。点数不够时手牌会变暗、随从动不了，画面会直接告诉你差多少。</p>' +
@@ -1394,6 +1400,7 @@ function showHelp(){
     '<button class="btn ghost2" id="tutReplay">看一遍新手教学</button></div>';
   $("modalMask").classList.add("show");
   $("helpOk").onclick = function(){ $("modalMask").classList.remove("show"); };
+  $("helpScope").onclick = function(){ $("modalMask").classList.remove("show"); openScopeModal(); };
   $("tutReplay").onclick = function(){ $("modalMask").classList.remove("show"); newGame(true); };
 }
 
@@ -1571,6 +1578,87 @@ function quizScope(){
   const subs = (raw && raw.subs && raw.subs.length) ? raw.subs : (B ? B.subs.slice() : []);
   const grades = (raw && raw.grades && raw.grades.length) ? raw.grades : (B ? B.grades.slice() : []);
   return { subs:subs, grades:grades };
+}
+
+/* ---------- v15：局内出题范围 ---------- */
+const SUB_ABBR = { "语文": "语", "数学": "数", "英语": "英" };
+
+/* 压成一行短文本：语·数·英 · 4上·5上·6上 */
+function scopeCompact(sc){
+  sc = sc || quizScope();
+  const subs = (sc.subs || []).map(function(s){ return SUB_ABBR[s] || String(s).slice(0, 1); }).join("·");
+  const gr = (sc.grades || []).map(function(g){
+    const m = /([一二三四五六])年级/.exec(g);
+    const d = m ? String("一二三四五六".indexOf(m[1]) + 1) : g;
+    return d + (/下册/.test(String(g)) ? "下" : "上");
+  }).join("·");
+  return subs + " · " + gr;
+}
+
+/* 局内可改出题范围：换牌面板上给入口，帮助弹窗里也能改（改完下一回合生效） */
+function openScopeModal(onDone, msg){
+  let m = document.getElementById("scopeMask");
+  if(!m){
+    m = document.createElement("div");
+    m.id = "scopeMask";
+    m.className = "quiz-mask";
+    document.body.appendChild(m);
+  }
+  function close(){
+    m.classList.remove("show");
+    if(typeof onDone === "function") onDone();
+  }
+  function paint(){
+    const B = window.BC_QUIZ;
+    if(!B || !B.items || !B.items.length){
+      m.innerHTML = '<div class="qz-panel qz-scope">' +
+        '<div class="qz-head"><span class="qz-step">出题范围</span></div>' +
+        '<p class="qz-note">题库没加载出来，刷新一下再试。</p>' +
+        '<button class="qz-btn" id="scOk">关掉</button></div>';
+      m.classList.add("show");
+      document.getElementById("scOk").onclick = close;
+      return;
+    }
+    const sc = quizScope();
+    const chip = function(on, txt, k, v){
+      return '<button class="qz-chip' + (on ? " on" : "") + '" data-k="' + k + '" data-v="' + v + '">' + txt + '</button>';
+    };
+    m.innerHTML =
+      '<div class="qz-panel qz-scope">' +
+        '<div class="qz-head">' +
+          '<span class="qz-step">出题范围</span>' +
+          '<span class="qz-ap">⚡ 范围内 <b>' + quizPool().length + '</b><i>题</i></span>' +
+        '</div>' +
+        '<p class="qz-note qz-scope-note">每回合开始按这个范围出 <b>' + QUIZ_N + '</b> 道题，答对几题就拿几点行动力（全对 5 点）。开局前先选好；对局中改会从下一回合起生效。</p>' +
+        '<div class="qz-scope-row"><span>科目</span>' + B.subs.map(function(x){ return chip(sc.subs.indexOf(x) >= 0, x, "sub", x); }).join("") + '</div>' +
+        '<div class="qz-scope-row"><span>年级</span>' + B.grades.map(function(x){ return chip(sc.grades.indexOf(x) >= 0, String(x).replace("上册", ""), "grade", x); }).join("") + '</div>' +
+        '<p class="qz-scope-hint">题库共 ' + B.items.length + ' 道，来自《边境守城》</p>' +
+        '<button class="qz-btn" id="scOk">确定</button>' +
+      '</div>';
+    m.classList.add("show");
+    Array.prototype.forEach.call(m.querySelectorAll(".qz-chip"), function(el){
+      el.onclick = function(){
+        const now = quizScope();
+        const isSub = el.dataset.k === "sub";
+        const list = isSub ? now.subs.slice() : now.grades.slice();
+        const v = el.dataset.v;
+        const at = list.indexOf(v);
+        if(at >= 0){
+          if(list.length <= 1){ toast("至少留一个" + (isSub ? "科目" : "年级")); return; }
+          list.splice(at, 1);
+        }else{
+          list.push(v);
+        }
+        try{ localStorage.setItem(QUIZ_KEY, JSON.stringify(isSub ? { subs: list, grades: now.grades } : { subs: now.subs, grades: list })); }catch(e){}
+        paint();
+      };
+    });
+    document.getElementById("scOk").onclick = function(){
+      close();
+      toast("出题范围：" + scopeCompact() + " · " + (msg || "下一回合生效"));
+    };
+  }
+  paint();
 }
 
 function quizPool(){
@@ -1988,7 +2076,7 @@ window.__BC = {
   tutStart: function(){ newGame(true); },
   get QUIZ(){ return QUIZ; },
   quizBegin: quizBegin, quizAnswer: quizAnswer, quizFinish: quizFinish,
-  quizPool: quizPool, quizScope: quizScope, AP_BASE: AP_BASE, AP_CAP: AP_CAP,
+  quizPool: quizPool, quizScope: quizScope, openScopeModal: openScopeModal, scopeCompact: scopeCompact, AP_BASE: AP_BASE, AP_CAP: AP_CAP,
   AP_ATTACK: AP_ATTACK, AP_MAX: AP_MAX, QUIZ_N: QUIZ_N, AI_AP: AI_AP, apOfQuiz: apOfQuiz,
   tutFire: tutFire, tutStep: tutStep, TUT_STEPS: TUT_STEPS,
   get TUT(){ return TUT; },
