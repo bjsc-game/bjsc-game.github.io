@@ -628,6 +628,38 @@ const HERO_BG={
   detective:[60,52,54], archer:[67,56,45], alchemist:[88,64,30]
 };
 function heroBgColor(id){ return (HERO_BG[id]||[120,128,110]); }
+/* 立绘整图平均主色：首页背景自动跟随当前立绘色系（canvas 同源可读，按 src 缓存，失败返回 null） */
+const ART_COLOR_CACHE={};
+function artMainColor(img){
+  return new Promise(res=>{
+    const src=img.getAttribute('src');
+    if(ART_COLOR_CACHE[src]){ res(ART_COLOR_CACHE[src]); return; }
+    const probe=new Image();
+    probe.onload=()=>{
+      const cv=document.createElement('canvas'); cv.width=probe.naturalWidth; cv.height=probe.naturalHeight;
+      const x=cv.getContext('2d',{willReadFrequently:true});
+      try{
+        x.drawImage(probe,0,0);
+        const d=x.getImageData(0,0,cv.width,cv.height).data;
+        let r=0,g=0,b=0,n=0;
+        for(let j=0;j<cv.height;j+=3) for(let i=0;i<cv.width;i+=3){ const k=(j*cv.width+i)*4; r+=d[k]; g+=d[k+1]; b+=d[k+2]; n++; }
+        const c=[Math.round(r/n),Math.round(g/n),Math.round(b/n)];
+        ART_COLOR_CACHE[src]=c; res(c);
+      }catch(e){ res(null); }
+    };
+    probe.onerror=()=>res(null);
+    probe.src=src;
+  });
+}
+/* 用立绘主色明显换色系：纯色底压住森林背景，叠一层中心亮、四周深的径向明暗；主色轻微增艳避免平均成灰 */
+function setHomeTint(tintEl, color){
+  if(!tintEl||!color) return;
+  const avg=(color[0]+color[1]+color[2])/3;
+  const boost=v=>Math.max(0,Math.min(255,Math.round(avg+(v-avg)*1.18)));
+  const r=boost(color[0]), g=boost(color[1]), b=boost(color[2]);
+  tintEl.style.backgroundColor=`rgba(${r},${g},${b},.66)`;
+  tintEl.style.backgroundImage=`radial-gradient(120% 95% at 32% 38%, rgba(${Math.min(255,r+34)},${Math.min(255,g+34)},${Math.min(255,b+34)},.55) 0%, rgba(${r},${g},${b},.10) 55%, rgba(${Math.max(0,r-22)},${Math.max(0,g-22)},${Math.max(0,b-22)},.60) 100%)`;
+}
 /* 通用无图徽章：名称首字，替代 emoji 图标 */
 function artBadge(name, cls){
   const ch = String(name||'?').slice(0,1);
@@ -4818,7 +4850,9 @@ function cycleHomeArt(dir){
 }
 function openFavPicker(){
   const owned=(D.heroes||[]).filter(x=>HERO_MAP[x]);
-  let favs=(Array.isArray(D.homeFavs)?D.homeFavs.filter(x=>owned.includes(x)):[]).slice(0,5);
+  if(!Array.isArray(D.homeFavs)) D.homeFavs=[];
+  const favs=D.homeFavs.filter(x=>owned.includes(x)).slice(0,5);
+  D.homeFavs=favs;
   const rows=owned.map(id=>{
     const h=HERO_MAP[id], on=favs.includes(id), cut=homeArtUrl(id);
     return `<button class="fav-cell${on?' on':''}" data-favid="${id}">
@@ -4828,14 +4862,13 @@ function openFavPicker(){
     <div class="fav-grid">${rows||'<p class="small">还没有已拥有的英雄</p>'}</div>
     <div class="row mt16"><button class="btn orange" id="favDone" style="width:100%">完成</button></div>`);
   document.querySelectorAll('[data-favid]').forEach(bt=>bt.onclick=()=>{
-    const id=bt.dataset.favid, i=favs.indexOf(id);
-    if(i>=0) favs.splice(i,1);
-    else{ if(favs.length>=5){ toast('最多选择 5 位'); return; } favs.push(id); }
+    const id=bt.dataset.favid, i=D.homeFavs.indexOf(id);
+    if(i>=0) D.homeFavs.splice(i,1);
+    else{ if(D.homeFavs.length>=5){ toast('最多选择 5 位'); return; } D.homeFavs.push(id); }
     openFavPicker();
   });
   document.getElementById('favDone').onclick=()=>{
-    D.homeFavs=favs;
-    if(!favs.includes(D.homeArt)) D.homeArt=favs[0]||homeArtList()[0];
+    if(!D.homeFavs.includes(D.homeArt)) D.homeArt=D.homeFavs[0]||homeArtList()[0];
     try{writeSaveData(currentSaveId(),D);}catch(e){}
     closeModal(); PAGES.home();
   };
@@ -4881,7 +4914,7 @@ PAGES.home = function(){
   const bg = hha? heroBgColor(hha.id) : heroBgColor('');
   const bgTint = `radial-gradient(120% 95% at 32% 38%, rgba(${bg[0]},${bg[1]},${bg[2]},.36) 0%, rgba(${bg[0]},${bg[1]},${bg[2]},.13) 55%, rgba(${bg[0]},${bg[1]},${bg[2]},.30) 100%)`;
   pg.innerHTML = `
-  <div class="home-tint" aria-hidden="true" style="background:${bgTint}"></div>
+  <div class="home-tint" id="homeTint" aria-hidden="true" style="background:${bgTint}"></div>
   <div class="home-veil" aria-hidden="true"></div>
   <div class="home-shell">
     <div class="home-user">
@@ -4926,6 +4959,11 @@ PAGES.home = function(){
   });
   document.querySelectorAll('[data-ha]').forEach(b=>b.onclick=()=>cycleHomeArt(Number(b.dataset.ha)));
   const _favBtn=document.querySelector('[data-fav]'); if(_favBtn) _favBtn.onclick=openFavPicker;
+  const _tintEl=document.getElementById('homeTint'); const _artImg=document.querySelector('.hha-art');
+  if(_tintEl && _artImg){
+    const _paint=()=>{ artMainColor(_artImg).then(c=>{ if(c) setHomeTint(_tintEl,c); }); };
+    if(_artImg.complete && _artImg.naturalWidth) _paint(); else _artImg.onload=_paint;
+  }
   clearInterval(window.__homeArtT);
   if(homeArtList().length>1) window.__homeArtT=setInterval(()=>cycleHomeArt(1),15000);
   bindPet();
