@@ -317,3 +317,11 @@
 .dl-sups .sup{background:rgba(62,116,172,.6);border-color:rgba(160,205,250,.5)}
 .dl-band{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 12px rgba(0,0,0,.65)}
 .dl-mini,.dl-tool{text-shadow:none}
+
+/* ===== v53 · 技能合并为一个键 ===== */
+.dl-skills{grid-template-columns:repeat(3,1fr)}
+.sk.boost{border-color:#ffd166;background:linear-gradient(180deg,rgba(92,70,26,.9),rgba(52,40,16,.92));
+  box-shadow:0 0 16px -4px rgba(255,203,96,.85),inset 0 0 0 1px rgba(255,214,130,.5)}
+.sk.boost b{color:#ffe9b0}
+.sk.boost em{color:#ffd166}
+.sk em{background:rgba(10,22,38,.6);border-radius:6px;padding:0 4px;line-height:12px}

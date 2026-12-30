@@ -396,14 +396,15 @@
     const s = S.sides[side], ch = s.chars[s.active];
     if(!ch || ch.down) return false;
     if(ch.frozen){ toast('霜缚中，这张角色牌这回合不能行动'); return false; }
-    if(kind === 'burst' && ch.charge < ch.max){ toast('充能不足，放不了爆发'); return false; }
+    if(kind === 'skill' && ch.charge >= ch.max) kind = 'burst';   // 一个技能键：充能满自动打出强化版
+    if(kind === 'burst' && ch.charge < ch.max){ toast('充能不足'); return false; }
     const c = costOfSkill(kind, ch);
     if(!canPay(side, c.own, c.n1, c.nAny)){ toast('骰子不够（需要 ' + c.n1 + ' 枚' + EL[c.own] + (c.nAny ? ' + ' + c.nAny + ' 枚任意' : '') + '）'); return false; }
     pay(side, c.own, c.n1, c.nAny);
     const dmg = skillDmg(ch, kind);
     ch.charge = kind === 'atk' || kind === 'skill' ? Math.min(ch.max, ch.charge + 1) : 0;
     snd(kind === 'burst' ? 'boom' : 'swing');
-    log((side ? '对手' : '你') + '的' + ch.name + '用' + (kind === 'atk' ? '普通攻击' : kind === 'skill' ? '元素战技' : '元素爆发'));
+    log((side ? '对手' : '你') + '的' + ch.name + '用' + (kind === 'atk' ? '普通攻击' : kind === 'skill' ? '技能' : '技能·强化'));
     hit(side, 1 - side, S.sides[1 - side].active, dmg, ch.el, { kind:kind });
     if(S.over) return true;
     // 元素额外效果
@@ -705,16 +706,16 @@
   function skillBtns(){
     const s = S.sides[0], i = s.active, ch = s.chars[i];
     if(!ch) return '';
-    const mk = function(kind, label){
+    const cost = function(kind){
       const c = costOfSkill(kind, ch);
-      const ok = canUse(0, i, kind);
-      const cost = c.n1 + '同色' + (c.nAny ? '+' + c.nAny : '');
-      const sub = kind === 'burst' ? ('充能 ' + ch.charge + '/' + ch.max) : cost;
-      return '<button class="sk ' + (ok ? '' : 'off') + '" data-k="' + kind + '">' +
-        '<b>' + label + '</b><i>' + sub + '</i></button>';
+      return c.n1 + '同色' + (c.nAny ? '+' + c.nAny : '');
     };
+    const full = ch.charge >= ch.max;
+    const atkOk = canUse(0, i, 'atk'), skOk = canUse(0, i, 'skill');
     const canSwitch = S.phase === 'act' && S.turn === 0 && S.sides[0].dice.length >= 1;
-    return mk('atk', '普通攻击') + mk('skill', '元素战技') + mk('burst', '元素爆发') +
+    return '<button class="sk ' + (atkOk ? '' : 'off') + '" data-k="atk"><b>普通攻击</b><i>' + cost('atk') + '</i></button>' +
+      '<button class="sk ' + (skOk ? '' : 'off') + (full ? ' boost' : '') + '" data-k="skill">' +
+        '<em>' + ch.charge + '/' + ch.max + '</em><b>技能</b><i>' + (full ? '3 同色 · 强化' : cost('skill')) + '</i></button>' +
       '<button class="sk sw ' + (canSwitch ? '' : 'off') + '" data-k="switch"><b>切换</b><i>1 任意</i></button>';
   }
 
@@ -1002,7 +1003,7 @@
       '<li>双方各 3 张角色牌，只有「出战」的那张能出手，也只能被打。</li>' +
       '<li>每回合只投 <b>3 枚</b>元素骰（至少 1 枚与出战同色），可重投一次；骰子回合结束不保留。</li>' +
       '<li>开局在骰子栏点「答题」：每答对 1 题多拿 <b>1 枚万能骰</b>，一回合最多 3 枚。万能骰能当任何元素用，凑「3 同色」就靠它。</li>' +
-      '<li>普通攻击 1 同色 + 2 任意，战技 3 同色，爆发 3 同色 + 充能满；切换出战 1 枚任意骰。</li>' +
+      '<li>普通攻击 1 同色 + 2 任意；技能 3 同色 —— 每打一次攒 1 点充能，充能满了同一个键自动变强化版（伤害翻倍，附带强化元素效果）；切换出战 1 枚任意骰。</li>' +
       '<li>元素克制：火焰克自然、自然克冰霜、冰霜克雷电、雷电克机械、机械克火焰，神圣与暗影互克；克制伤害 +2，被克伤害 −1。</li>' +
       '<li>机械牌不参与元素反应，也不会被挂附着，任何元素打它都是平伤，只算克制与护盾。</li>' +
       '<li>打完技能或换人算战斗行动，轮到对手；打事件牌、支援牌、元素调和是快速行动，还能继续动。</li>' +
