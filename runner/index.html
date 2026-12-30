@@ -200,7 +200,7 @@ body{
 <!-- ===================== HUD ===================== -->
 <div id="hud">
   <div class="hud-top">
-    <div class="pill"><span class="ic">📏</span><span id="hudDist">0</span><small>米</small></div>
+    <div class="pill"><span class="ic">🏆</span><span id="hudDist">0</span><small>分</small></div>
     <div class="pill"><span class="ic">☆</span><span id="hudCoin">0</span></div>
     <div class="pill"><span class="hearts" id="hudHeart">❤❤❤</span></div>
     <div class="pill" id="hudShield" style="display:none">🛡<small>护盾</small></div>
@@ -261,7 +261,7 @@ body{
     <button class="chip" data-sub="英语">英语</button>
   </div>
 
-  <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 米</div>
+  <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 分</div>
   <div class="tips">
     <kbd>↑</kbd>/<kbd>空格</kbd> 跳，空中可再跳一次（二段跳）· <kbd>↓</kbd> 滑铲 · 落到低位障碍顶上会反弹 · 手机上下左右滑<br>
     金色圆环要从上面跳进去，才会触发限时答题；圆环里慢动作，答对直接冲刺一段。
@@ -275,7 +275,7 @@ body{
     <h2>这趟跑完了</h2>
     <div class="sub" id="overSub">横屏 · 混合题库</div>
     <div class="stats">
-      <div class="stat"><b id="sDist">0</b><span>米</span></div>
+      <div class="stat"><b id="sDist">0</b><span>得分</span></div>
       <div class="stat"><b id="sCoin">0</b><span>星星</span></div>
       <div class="stat"><b id="sQ">0/0</b><span>答对 / 答题</span></div>
       <div class="stat"><b id="sFall">0</b><span>摔跤</span></div>
@@ -533,7 +533,7 @@ for (var i = 0; i < modeBtns.length; i++){
 function bestKey(mode){ return 'xuepao_best_' + mode; }
 function getBest(mode){ try{ return parseInt(localStorage.getItem(bestKey(mode)) || '0', 10) || 0; }catch(e){ return 0; } }
 function paintBest(){
-  $('metaBest').innerHTML = '最高纪录：横屏 <b>' + getBest('land') + '</b> 米';
+  $('metaBest').innerHTML = '最高纪录：横屏 <b>' + getBest('land') + '</b> 分';
 }
 paintBest();
 
@@ -1913,13 +1913,13 @@ function drawPlayerSide(){
   if (S.inv > 0 && Math.floor(performance.now() / 90) % 2 === 0) return;
 
   // AI 角色精灵：奔跑 4 帧循环 / 腾空收腿或下落 / 滑铲；未加载完成时回退旧图或程序化小人
-  var RUN_ARR = [IMG.run0, IMG.run1, IMG.run2, IMG.run3].filter(spriteReady);
+  var RUN_ARR = [IMG.run0, IMG.run1, IMG.run2, IMG.run3, IMG.run4, IMG.run5, IMG.run6, IMG.run7, IMG.run8, IMG.run9].filter(spriteReady);
   var spr;
   if (airborne){
     var up = rising ? IMG.jump0 : IMG.jump1;
     spr = spriteReady(up) ? up : IMG.player_jump;
   } else {
-    var fi = Math.floor(S.dist * 0.8) % 4;
+    var fi = Math.floor(S.dist * 0.8) % RUN_ARR.length;
     spr = RUN_ARR.length ? RUN_ARR[fi % RUN_ARR.length] : IMG.player_run;
   }
   if (spriteReady(spr)){
@@ -2127,7 +2127,7 @@ function legSide(swing, dark, airborne, rising){
 /* 滑铲姿态：身体压低、腿往前伸 */
 function drawSideSlide(y){
   var ph = GEO.playerH, gy = GEO.sideGround;
-  var slideSpr = spriteReady(IMG.slide0) ? IMG.slide0 : IMG.player_run;
+  var slideSpr = spriteReady(IMG.run3) ? IMG.run3 : IMG.player_run;
   if (spriteReady(slideSpr)){
     ctx.save();
     ctx.translate(GEO.sideX, y);
@@ -2414,11 +2414,17 @@ loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
 loadAsset('player_run', 'art/player_run.webp');
 loadAsset('player_jump', 'art/player_jump.webp');
-// 多帧动作序列：奔跑 4 帧循环 / 起跳收腿 / 空中下落 / 滑铲
+// 多帧动作序列：奔跑 10 帧循环 / 起跳收腿 / 空中下落 / 滑铲（主角与小猫为 OpenGameArt CC0 素材）
 loadAsset('run0', 'art/player_run_0.webp');
 loadAsset('run1', 'art/player_run_1.webp');
 loadAsset('run2', 'art/player_run_2.webp');
 loadAsset('run3', 'art/player_run_3.webp');
+loadAsset('run4', 'art/player_run_4.webp');
+loadAsset('run5', 'art/player_run_5.webp');
+loadAsset('run6', 'art/player_run_6.webp');
+loadAsset('run7', 'art/player_run_7.webp');
+loadAsset('run8', 'art/player_run_8.webp');
+loadAsset('run9', 'art/player_run_9.webp');
 loadAsset('jump0', 'art/player_jump_0.webp');
 loadAsset('jump1', 'art/player_jump_1.webp');
 loadAsset('slide0', 'art/player_slide_0.webp');
