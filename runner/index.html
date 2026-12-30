@@ -506,7 +506,8 @@ function layout(){
   GEO.playerH = Math.min(H * (portrait ? 0.17 : 0.22), (portrait ? 132 : 148));
   GEO.playerY = GEO.ground - GEO.playerH * 0.06;
   GEO.sideX = W * 0.30;
-  GEO.sideGround = H * 0.80;
+  GEO.trackTop = H * 0.80;        // 跑道上沿（草皮与跑道分界、护栏位置）
+  GEO.sideGround = H * 0.90;      // 人物落脚线（跑道中间车道）
 }
 
 /* 透视：z 0=远处 1=脚下 */
@@ -1169,15 +1170,15 @@ function drawParts(){
 }
 
 function drawWorldSide(){
-  var ph = GEO.playerH, gy = GEO.sideGround;
+  var ph = GEO.playerH, gy = GEO.sideGround, trackTop = GEO.trackTop;
   var sc2 = Math.min(1.15, Math.max(0.52, H / 760));   // 场景随屏高缩放
   var grassY = H * 0.60;                  // 草皮上线
   var skyBot = grassY + 4;
 
   var bgReady = spriteReady(IMG.bg);
   if (bgReady){
-    // AI 背景全景：天空 + 远山 + 教学楼 + 草地，铺到草地线
-    ctx.drawImage(IMG.bg, 0, 0, W, gy);
+    // AI 背景全景：天空 + 远山 + 教学楼 + 草地，铺到跑道上沿
+    ctx.drawImage(IMG.bg, 0, 0, W, trackTop);
   } else {
   // 天空
   var sky = ctx.createLinearGradient(0, 0, 0, skyBot);
@@ -1242,11 +1243,11 @@ function drawWorldSide(){
 
   // 草皮（兜底程序化；bg 就绪时背景已含草地）
   if (!bgReady){
-  var gr = ctx.createLinearGradient(0, grassY, 0, gy);
+  var gr = ctx.createLinearGradient(0, grassY, 0, trackTop);
   gr.addColorStop(0, '#97D67F'); gr.addColorStop(1, '#79BE63');
-  ctx.fillStyle = gr; ctx.fillRect(0, grassY, W, gy - grassY + 2);
+  ctx.fillStyle = gr; ctx.fillRect(0, grassY, W, trackTop - grassY + 2);
   // 修剪条纹（横带）
-  var bandH = (gy - grassY) / 4;
+  var bandH = (trackTop - grassY) / 4;
   ctx.fillStyle = 'rgba(56,116,46,.09)';
   for (var mb = 0; mb < 4; mb += 2){
     ctx.fillRect(0, grassY + mb * bandH, W, bandH);
@@ -1266,9 +1267,9 @@ function drawWorldSide(){
   }
   } // end if(!bgReady)
 
-  // 白色矮护栏：高度对齐人物（到大腿/髋部），随人物身高缩放
+  // 白色矮护栏：高度对齐人物（到大腿/髋部），随人物身高缩放，位于跑道上沿
   var railGap = ph * 0.55;
-  var railTop = gy - ph * 0.30, railBot = gy - ph * 0.17;
+  var railTop = trackTop - ph * 0.30, railBot = trackTop - ph * 0.17;
   var railOff = (S.dist * 12) % railGap;
   ctx.strokeStyle = 'rgba(250,248,240,.95)';
   ctx.lineWidth = Math.max(3, ph * 0.030);
@@ -1283,20 +1284,20 @@ function drawWorldSide(){
 
   // 跑道底色：AI 塑胶纹理平铺滚动（未就绪回退程序化红色渐变）
   if (spriteReady(IMG.track)){
-    var th = H - gy, tTile = 1600, tOff = (S.dist * 40) % tTile;
+    var th = H - trackTop, tTile = 1600, tOff = (S.dist * 40) % tTile;
     for (var tx = -tOff; tx < W; tx += tTile){
-      ctx.drawImage(IMG.track, tx, gy, tTile, th);
+      ctx.drawImage(IMG.track, tx, trackTop, tTile, th);
     }
   } else {
-    var tb = ctx.createLinearGradient(0, gy, 0, H);
+    var tb = ctx.createLinearGradient(0, trackTop, 0, H);
     tb.addColorStop(0, '#EC8267'); tb.addColorStop(0.5, '#DB644C'); tb.addColorStop(1, '#B84635');
-    ctx.fillStyle = tb; ctx.fillRect(0, gy, W, H - gy);
+    ctx.fillStyle = tb; ctx.fillRect(0, trackTop, W, H - trackTop);
   }
 
   // 塑胶颗粒（明暗细点，随跑道向前滚动）
   var gsz = 22, goff = (S.dist * 40) % gsz;
   for (var gx = -goff; gx < W; gx += gsz){
-    for (var gy2 = gy + 4; gy2 < H; gy2 += gsz){
+    for (var gy2 = trackTop + 4; gy2 < H; gy2 += gsz){
       var rv = rhash(Math.round(gx / gsz) + Math.round(S.dist * 2), Math.round(gy2 / gsz));
       ctx.fillStyle = rv > 0.5 ? 'rgba(255,214,196,.06)' : 'rgba(88,28,20,.08)';
       ctx.fillRect(gx + rv * 10, gy2 + rv * 10, 2.2, 2.2);
@@ -1305,14 +1306,14 @@ function drawWorldSide(){
   // 跑道纵向磨损暗纹
   ctx.fillStyle = 'rgba(120,40,30,.10)';
   for (var ws = 0; ws < 3; ws++){
-    var wsy = gy + (bandH || (H - gy)) * (0.25 + ws * 0.26);
+    var wsy = trackTop + (bandH || (H - trackTop)) * (0.25 + ws * 0.26);
     ctx.fillRect(0, wsy, W, 2);
   }
 
-  var bandH = H - gy;
+  var bandH = H - trackTop;
   var lanesN = 3;
   for (var ln = 0; ln <= lanesN; ln++){
-    var ly = gy + 8 + ln * (bandH - 12) / lanesN;
+    var ly = trackTop + 8 + ln * (bandH - 12) / lanesN;
     ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 - ln * 0.14) + ')';
     ctx.lineWidth = ln === 0 ? 3.5 : 2.5;
     ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W, ly); ctx.stroke();
@@ -1768,6 +1769,7 @@ function drawSign(x, gy, ph, s, wid){
   var poleW = Math.max(5, 7 * s), poleH = ph * 0.86 * s;
   var triW = wid * 0.9, triH = ph * 0.34 * s, triTop = gy - poleH;
   ctx.save();
+  ctx.translate(x, gy); ctx.rotate(0.12); ctx.translate(-x, -gy);
   ctx.fillStyle = '#9A938A';
   roundRect(x - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.fill();
   ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
@@ -1790,6 +1792,7 @@ function drawRail(x, gy, ph, s, wid){
   var halfW = wid * 0.85, postW = Math.max(6, 8 * s);
   var railTop = gy - ph * 0.78 * s;
   ctx.save();
+  ctx.translate(x, gy); ctx.rotate(0.12); ctx.translate(-x, -gy);
   ctx.fillStyle = '#8FB3D9';
   roundRect(x - halfW - postW / 2, railTop, postW, gy - railTop, 2 * s); ctx.fill();
   roundRect(x + halfW - postW / 2, railTop, postW, gy - railTop, 2 * s); ctx.fill();
@@ -1811,6 +1814,7 @@ function drawTable(x, gy, ph, s, wid){
   var tw = wid * 1.1, th = ph * 0.12 * s, legH = ph * 0.56 * s;
   var top = gy - legH - th;
   ctx.save();
+  ctx.translate(x, gy); ctx.rotate(0.12); ctx.translate(-x, -gy);
   ctx.strokeStyle = '#B5763A'; ctx.lineWidth = Math.max(5, 7 * s);
   ctx.beginPath(); ctx.moveTo(x - tw * 0.34, top + th); ctx.lineTo(x - tw * 0.38, gy); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x + tw * 0.34, top + th); ctx.lineTo(x + tw * 0.38, gy); ctx.stroke();
@@ -1829,6 +1833,7 @@ function drawBanner(x, gy, ph, s, wid){
   var halfW = wid * 0.9, poleW = Math.max(5, 7 * s), poleH = ph * 0.88 * s;
   var bH = ph * 0.22 * s, bTop = gy - poleH * 0.78;
   ctx.save();
+  ctx.translate(x, gy); ctx.rotate(0.12); ctx.translate(-x, -gy);
   ctx.fillStyle = '#8A6A4A';
   roundRect(x - halfW - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.fill();
   roundRect(x + halfW - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.fill();
