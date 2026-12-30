@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=11 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=12 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -65,6 +65,23 @@ body{
   padding:6px 11px;font-weight:900;font-size:14px;color:var(--ink);
   backdrop-filter:blur(8px);white-space:nowrap;box-shadow:0 4px 12px rgba(43,46,78,.10)
 }
+/* 一天进度：只在店内显示，细长一条，不抢楼层卡片的位置 */
+.dayrow{
+  /* 固定贴在状态条下面：包租婆的提示条要让位，两条不能叠在一起 */
+  position:fixed;left:12px;right:12px;top:calc(46px + env(safe-area-inset-top));z-index:6;
+  display:flex;align-items:center;gap:8px;
+  background:var(--hudbg);border:1px solid var(--line);border-radius:12px;
+  padding:5px 10px;font-size:11px;color:var(--ink2);font-weight:800;
+  box-shadow:0 4px 12px rgba(43,46,78,.08);backdrop-filter:blur(8px);
+}
+.dayrow.off{display:none}
+.dayrow b{color:var(--ink);font-size:12px;font-weight:900}
+.dayrow u{flex:1;height:6px;border-radius:4px;background:rgba(43,46,78,.10);text-decoration:none;overflow:hidden}
+.dayrow u i{display:block;height:100%;width:0;border-radius:4px;background:var(--gold);transition:width .25s}
+.dayrow.good u i{background:var(--jade)}
+.dayrow small{font-size:10.5px;color:var(--ink2)}
+.dayrow span{font-size:10.5px;color:var(--gold);font-weight:900}
+
 .pill .ic{font-size:12px;color:var(--gold)}
 .pill small{font-size:10.5px;font-weight:800;color:var(--ink2)}
 .pill.grow{flex:1;min-width:0}
@@ -92,8 +109,8 @@ body{
 
 /* 包租婆的提示条 */
 #npc{
-  position:fixed;left:12px;right:12px;top:calc(46px + env(safe-area-inset-top));
-  z-index:6;display:none;align-items:flex-start;gap:9px;
+  position:fixed;left:12px;right:12px;top:calc(82px + env(safe-area-inset-top));
+  z-index:7;display:none;align-items:flex-start;gap:9px;
   background:linear-gradient(180deg,#FFFDFA,#FFF4E8);
   border:1px solid var(--line);border-left:4px solid var(--warm);
   border-radius:14px;padding:9px 12px;box-shadow:0 8px 22px rgba(43,46,78,.14)
@@ -211,6 +228,12 @@ body{
     <div class="pill grow"><span id="hudLv">Lv 1</span><i class="ebar"><u id="hudExp"></u></i></div>
     <div class="pill star"><span id="hudStar">★1</span></div>
     <button id="menuBtn" aria-label="菜单">☰</button>
+  </div>
+  <div id="dayRow" class="dayrow off">
+    <b id="hudDay">第1天</b>
+    <u id="hudDayBar"><i></i></u>
+    <small id="hudDayTxt">0/1G</small>
+    <span id="hudDayLeft">100s</span>
   </div>
 </div>
 
@@ -372,6 +395,12 @@ var BIZ_LV = { hair:1, cake:2, stationery:3, milktea:4, spa:5, flower:6, study:7
 
 /* 楼层租价/等级门槛：楼越高越贵，是整局的主要花费 */
 var MAXF = 10;
+/* 一天的营业时长（秒）与目标公式：课间十分钟里能跑完一整轮"一天" */
+var DAY_LEN = 100;
+var STAFF_WAGE = 30;      /* 每名店员每天工资 */
+/* 一天的目标：按"楼层数 + 等级"给，别定成天文数字 ——
+   实测一层店 100 秒大概 60~120G，所以一层 + Lv1 的目标压在 50 左右才够得着 */
+function dayTarget(){ return Math.round(24 + 18 * SAVE.floors.length + 8 * SAVE.lv); }
 var FLOOR_COST = [0, 220, 480, 880, 1450, 2300, 3600, 5400, 7900, 11000];
 var FLOOR_LV   = [1, 2,   3,   4,   5,    6,    7,    8,    9,    9];
 
@@ -438,7 +467,7 @@ var SAVE = null;
 function newSave(){
   var now = Date.now();
   return {
-    v: 2,
+    v: 3,
     g: 0,
     lv: 1,
     exp: 0,
@@ -446,6 +475,11 @@ function newSave(){
     tut: 0,                 /* 新手引导进度：0 未开始 1 拖客 2 给物品 3 收钱 4 完成 */
     floors: [{ biz:'hair', lv:1, svc:0, seatLv:1, sub: SUBJECTS[0], grade: GRADES[0], bought: now - 120000 }],
     items: {},              /* 背包：物品 key -> 数量 */
+    /* 一天 = 一段营业时段：有营业额目标，达标给奖励，不达标客档下滑。
+       为什么要"天"：没有结算点，玩法就是无限刷，永远没有"这局打得好不好" */
+    day: { no:1, left: DAY_LEN, earned:0, target:0, staffWage:0 },
+    buff: 0,                /* 上一天达标 → 今天来客更快（1 = 有效） */
+    debuff: 0,              /* 上一天没达标 → 今天客人档次降一档 */
     stat: { served:0, earned:0, swept:0, quiz:0, quizOk:0, sat:0 },
     last: now
   };
@@ -484,6 +518,7 @@ function migrate(raw){
               ? f.sub : SUBJECTS[i % SUBJECTS.length],
         grade: (typeof f.grade === 'string' && GRADES.indexOf(f.grade) >= 0)
               ? f.grade : GRADES[i % GRADES.length],
+        staff: Math.max(0, Math.min(2, Math.floor(num(f.staff, 0)))),   /* 这层雇了几个店员（最多 2） */
         bought: Math.max(0, num(f.bought, Date.now()))
       });
     }
@@ -498,7 +533,7 @@ function migrate(raw){
   if (raw.items && typeof raw.items === 'object'){
     Object.keys(raw.items).forEach(function(k){
       var n = Math.floor(num(raw.items[k], 0));
-      if (known[k] && n > 0) inv[k] = Math.min(99, n);
+      if (known[k] && n > 0) inv[k] = Math.min(9, n);
     });
   }
   s.items = inv;
@@ -512,8 +547,24 @@ function migrate(raw){
     quizOk: Math.max(0, Math.floor(num(st.quizOk, 0))),
     sat:    Math.max(0, Math.floor(num(st.sat, 0)))
   };
+  /* 天：旧档没有就当作第 1 天开头，剩满时长；时间字段坏掉也不崩 */
+  var dy = raw.day || {};
+  s.day = {
+    no: Math.max(1, Math.floor(num(dy.no, 1))),
+    left: clampNum(num(dy.left, DAY_LEN), 0, DAY_LEN),
+    earned: Math.max(0, Math.floor(num(dy.earned, 0))),
+    target: Math.max(1, Math.floor(num(dy.target, 0))),
+    staffWage: Math.max(0, Math.floor(num(dy.staffWage, 0)))
+  };
+  /* 目标不在这里算：旧档楼层/等级都在，但要等 boot 里 SAVE 就位后统一重算 */
+  if (!s.day.target || s.day.target < 5) s.day.target = 0;
+  s.v = 3;
+  s.buff = num(raw.buff, 0) ? 1 : 0;
+  s.debuff = num(raw.debuff, 0) ? 1 : 0;
   return s;
 }
+
+function clampNum(v, a, b){ return v < a ? a : (v > b ? b : v); }
 
 function loadSave(){
   var raw = null;
@@ -1040,6 +1091,11 @@ function relayoutShop(){
 function seatCountFor(f){ return f.seatLv >= 2 ? 6 : 4; }
 
 function enterShop(i){
+  /* 进店先把"今天"补齐：新档、旧档、刚结算完都会走到这里 */
+  if (!SAVE.day.target) SAVE.day.target = dayTarget();
+  /* 只补"从来没有过"的时间值；0 是打烊状态，不能被进店重置成满时长 */
+  if (typeof SAVE.day.left !== 'number' || isNaN(SAVE.day.left)) SAVE.day.left = DAY_LEN;
+
   /* 代理层不能亲手做：点进去先说清楚，别让玩家以为还能招呼 */
   if (SAVE.floors[i] && isAutoFloor(i)){
     toast((i + 1) + 'F 已交给店长代理，收益自动进账');
@@ -1056,6 +1112,8 @@ function enterShop(i){
     benchSlots: 4,                 /* 顶部就四个格子，跟原版一样 */
     benchX: [], spawnT: 1.4, served: 0, drag: null, shake: 0, t: 0
   };
+  /* 打烊状态跟着存档走：剩 0 秒进店就直接是"今天已经结束"，不会白送一段时长 */
+  SHOP.dayDone = SAVE.day.left <= 0;
   UI.view = 'shop';
   relayoutShop();
   if (n > 4) toast('这层已经扩建过，六个工位一起转');
@@ -1088,7 +1146,8 @@ var HAIRC = ['#20263A','#2A2438','#57432E','#7A4A2A','#3B3357','#4A3B2A'];
 
 function newGuest(){
   var g_id = ++GID;   /* 用序号轮换衣服颜色，保证相邻客人不撞色 */
-  var maxTier = Math.min(4, 1 + Math.floor(SAVE.lv / 2));
+  /* 昨天没达标 → 今天来的客人档次降一档：这就是"经营不好会疼"的地方 */
+  var maxTier = Math.min(4, Math.max(1, 1 + Math.floor(SAVE.lv / 2) - (SAVE.debuff ? 1 : 0)));
   var pool = [1,1,1,2,2,3,4].filter(function(t){ return t <= maxTier; });
   var tier = pick(pool);
   var base = Math.max(0, Math.min(3, tier - 1 + (Math.random() < 0.35 ? 1 : 0)));
@@ -1106,8 +1165,20 @@ function newGuest(){
     need: base, mood: 100, prog: 0, t: 0, pay: 0, exp: 0,
     bob: Math.random() * 6.28, flip: 1
   };
-  g.pay = guestPay(g);
-  g.exp = 4 + tier * 3;
+  /* 多点订单：一单要 1~3 件东西，必须按顺序给。
+     为什么：只有一件物品时"给对"是唯一答案，没有取舍；有顺序才有"先做哪件"的决策 */
+  var cnt = tier <= 1 ? 1 : (tier === 2 ? (Math.random() < 0.5 ? 2 : 1)
+                       : (Math.random() < 0.62 ? 3 : 2));
+  var order = [], pool2 = [0,1,2,3];
+  for (var oi = 0; oi < cnt; oi++){
+    var pi = Math.floor(Math.random() * pool2.length);
+    order.push(pool2.splice(pi, 1)[0]);
+  }
+  g.order = order;
+  g.step = 0;
+  g.need = order[0];
+  g.pay = Math.round(guestPay(g) * (1 + 0.32 * (order.length - 1)));
+  g.exp = 4 + tier * 3 + (order.length - 1) * 2;
   return g;
 }
 var GID = 0;
@@ -1154,10 +1225,23 @@ function shopStep(dt){
   var star = starOf(f);
   var trashMul = 1 + SHOP.trash.length * 0.38;
 
+  /* 天计时：只在店里手动营业时走（面板打开时 frame 不调 shopStep，等于暂停） */
+  if (!SHOP.dayDone){
+    SAVE.day.left -= dt;
+    if (SAVE.day.left <= 0){
+      SAVE.day.left = 0;
+      SHOP.dayDone = true;
+      if (typeof settleDay === 'function') settleDay();
+    }
+  }
+
+  /* 店员：花钱雇的，会替你招呼客人，但要消耗库存，还有概率搞砸 */
+  staffStep(dt);
+
   /* 进客节奏：星级高、座位多 → 来得更勤 */
   SHOP.spawnT -= dt;
   if (SHOP.spawnT <= 0){
-    var gap = Math.max(2.0, 3.8 - star * 0.3 - (SHOP.seats.length - 2) * 0.25);
+    var gap = Math.max(2.0, (3.8 - star * 0.3 - (SHOP.seats.length - 2) * 0.25) * (SAVE.buff ? 0.85 : 1));
     SHOP.spawnT = gap * rnd(0.85, 1.25);
     spawnGuest();
   }
@@ -1181,9 +1265,9 @@ function shopStep(dt){
       g.mood -= dt * 1.15 * trashMul;
       if (g.mood <= 0){ leaveAngry(g); continue; }
     } else if (g.st === 'serve'){
-      g.prog += dt / (3.4 / SEAT_SPEED[f.seatLv]);
+      g.prog += dt / (3.4 / SEAT_SPEED[f.seatLv] * (g.auto ? 1.3 : 1));
       g.mood = Math.min(100, g.mood + dt * 4);
-      if (g.prog >= 1){ finishService(g); }
+      if (g.prog >= 1) serveStep(g);
     } else if (g.st === 'leave'){
       g.x += 150 * dt;
       g.y = GEO.floorY - 2;                 /* 站着走出去，脚踩地面 */
@@ -1212,6 +1296,40 @@ function shopStep(dt){
   }
 }
 
+/* 店员自动接待：效率比手慢，还可能浪费一份物品 —— 用钱买时间，但不能全甩给他 */
+function staffStep(dt){
+  var f = SHOP.f;
+  if (!f || !f.staff) return;
+  SHOP.staffT = (SHOP.staffT || 0) - dt;
+  if (SHOP.staffT > 0) return;
+  SHOP.staffT = 7 / f.staff;
+
+  var g = null, i;
+  for (i = 0; i < SHOP.guests.length; i++){
+    if (SHOP.guests[i].st === 'wait'){ g = SHOP.guests[i]; break; }
+  }
+  if (!g) return;
+  var seat = freeSeat();
+  if (!seat) return;
+  var it = SHOP.biz.items[g.need];
+  if (!ownsItem(it.k)) return;          /* 缺货：店员也只能干看着，所以库存是真要囤的 */
+
+  if (Math.random() < 0.12){
+    useItem(it.k);
+    g.mood = Math.max(0, g.mood - 12);
+    SHOP.combo = 0;
+    floater('店员失手 · ' + it.n + ' 废了', g.x, g.y - 74, PAL.red);
+    return;
+  }
+  useItem(it.k);
+  var si = SHOP.seats.indexOf(seat);
+  seat.g = g;
+  g.seat = si;
+  g.st = 'serve'; g.prog = 0; g.auto = true;
+  g.hx = seat.x; g.hy = seat.y; g.x = seat.x; g.y = seat.y;
+  floater('店员接手', seat.x, seat.y - 96, PAL.jade2);
+}
+
 function leaveAngry(g){
   var idx = SHOP.guests.indexOf(g);
   if (idx < 0) return;
@@ -1219,9 +1337,27 @@ function leaveAngry(g){
   g.seat = -1;
   if (g.st === 'drag') SHOP.drag = null;
   SHOP.guests.splice(idx, 1);
+  SHOP.combo = 0;
   floater('走了', g.x, g.y - 70, PAL.red);
   SHOP.shake = 0.5;
   if (SAVE.tut >= 2) toast('客人等烦了，拎包走人');
+}
+
+/* 一单里的一步做完了：还有下一件就换需求继续坐着，没有就结账走人 */
+function serveStep(g){
+  var next = g.step + 1;
+  if (g.order && next < g.order.length){
+    g.step = next;
+    g.need = g.order[next];
+    g.st = 'sit'; g.prog = 0;
+    g.mood = Math.min(100, g.mood + 10);
+    SHOP.combo = (SHOP.combo || 0) + 1;
+    floater('第 ' + (next + 1) + '/' + g.order.length + ' 件', g.x, g.y - 84, PAL.jade2);
+    if (SHOP.combo >= 3) floater('连对 ×' + SHOP.combo, g.x, g.y - 104, PAL.gold);
+    return;
+  }
+  SHOP.combo = (SHOP.combo || 0) + 1;
+  finishService(g);
 }
 
 function finishService(g){
@@ -1231,7 +1367,9 @@ function finishService(g){
   SAVE.stat.served++;
   /* 满意的客人给得更多：答对题的这一单 +28%，够不够爽但别失衡 */
   var satMul = 1 + 0.28 * (g.sat || 0);
-  var pay = Math.round(g.pay * satMul);
+  /* 连对加成：最多 +50%，把"手稳"变成看得见的收益 */
+  var comboMul = 1 + Math.min(10, Math.max(0, (SHOP.combo || 0) - 1)) * 0.05;
+  var pay = Math.round(g.pay * satMul * comboMul);
   if (g.sat) SAVE.stat.sat++;
   addExp(g.exp);
 
@@ -1242,6 +1380,7 @@ function finishService(g){
   var seatBase = (SHOP.seats[g.seat] || SHOP.seats[0] || {}).y;
   g.seat = -1;
   g.st = 'leave';
+  g.auto = false;
   /* 先往右挪半步再走，否则起身瞬间整个人卡在椅背里 */
   g.x = sx + 30;
   g.y = SHOP.seats[0] ? SHOP.seats[0].y + 6 : GEO.floorY + 6;
@@ -1275,6 +1414,8 @@ function collectCash(k){
   if (i < 0) return;
   SHOP.cash.splice(i, 1);
   SAVE.g += k.amt; SAVE.stat.earned += k.amt;
+  /* 只有亲手收进兜里的钱才计入当天营业额，倒地没点的不算 —— 顺手强化"点钱"这件事 */
+  SAVE.day.earned += k.amt;
   floater('+' + k.amt + 'G', k.x, k.y - 18, PAL.gold);
   markDirty();
   if (SAVE.tut === 3){ SAVE.tut = 4; setTimeout(function(){ hint('钱进账了。攒够就去 2F 再开一家，底部“快速租房”'); }, 500); }
@@ -1294,7 +1435,8 @@ function floater(text, x, y, col){ FLOAT.push({ txt:text, x:x, y:y, col:col, t:0
 /* ---------- 物品：买 / 答题免费拿 ---------- */
 function ownsItem(k){ return (SAVE.items[k] || 0); }
 function giveItem(k, n){
-  SAVE.items[k] = Math.min(99, (SAVE.items[k] || 0) + (n || 1));
+  /* 单格库存上限 9：囤货是"钱换安全感"，但不能无限囤 */
+  SAVE.items[k] = Math.min(9, (SAVE.items[k] || 0) + (n || 1));
   markDirty();
 }
 function useItem(k){
@@ -1318,7 +1460,15 @@ function inferGuest(it){
 function tryServe(g, k, free){
   var it = itemByKey(k);
   if (!it) return;
-  if (g.need !== indexOfItem(it)) { toast('他这会儿要的是「' + SHOP.biz.items[g.need].n + '」'); return; }
+  if (g.need !== indexOfItem(it)) {
+    /* 给错东西不只是"没反应"：心情要掉，连对断掉，这样点错才有代价 */
+    g.mood = Math.max(0, g.mood - 15);
+    SHOP.combo = 0;
+    g.shake = 0.5;
+    toast('顺序不对 · 他要的是「' + SHOP.biz.items[g.need].n + '」');
+    floater('-15 心情', g.x, g.y - 70, PAL.red);
+    return;
+  }
   if (!ownsItem(k)){ openItemSheet(g, it); return; }
   if (!useItem(k)) return;
   g.st = 'serve'; g.prog = 0;
@@ -1345,7 +1495,8 @@ function passiveStep(dt){
   if (PASSIVE.acc >= 1){
     var g = Math.floor(PASSIVE.acc);
     PASSIVE.acc -= g;
-    SAVE.g += g; SAVE.stat.earned += g; markDirty();
+    /* 代理层的钱也算当天营业额：否则 4 层玩家的目标永远差一截，自动经营反而像惩罚 */
+    SAVE.g += g; SAVE.stat.earned += g; SAVE.day.earned += g; markDirty();
   }
 }
 
@@ -1689,7 +1840,12 @@ function drawShopHead(){
   txt(starText(starOf(f)), tx, y + 25, 11, PAL.amber, 900, 'left');
   txt('Lv.' + f.lv, tx + 15 * Math.min(5, starOf(f)), y + 25, 10.5, PAL.deep, 800, 'left');
   /* 这间店的出题范围：进店就知道答题考哪科 */
-  txt('· 答' + (f.grade || '') + (f.sub ? '·' + f.sub : ''), tx + 15 * Math.min(5, starOf(f)) + 40, y + 25, 10, PAL.jade2, 800, 'left');
+  var rangeX = tx + 15 * Math.min(5, starOf(f)) + 40;
+  txt('· 答' + (f.grade || '') + (f.sub ? '·' + f.sub : ''), rangeX, y + 25, 10, PAL.jade2, 800, 'left');
+  /* 店员数和连对放在同一行：都是"这单能不能稳住"的信息 */
+  var extra = (f.staff ? '· 店员×' + f.staff : '') +
+              (SHOP.combo >= 2 ? '· 连对×' + SHOP.combo : '');
+  if (extra) txt(extra, rangeX + 92, y + 25, 10, SHOP.combo >= 2 ? PAL.gold : PAL.ink2, 900, 'left');
 
   /* 状态：营业中 / 客人爆满 / 装修中 */
   var st = floorState(SHOP.i);
@@ -2917,6 +3073,17 @@ function updateHud(){
   var f = SAVE.floors[SHOP ? SHOP.i : SAVE.cur];
   var st = starOf(f);
   $('hudStar').textContent = starText(st);
+
+  /* 一天的进度只在小店里显示：大楼视图看楼层本身更重要 */
+  var d = SAVE.day;
+  if (!d.target) d.target = dayTarget();
+  $('dayRow').classList.toggle('off', UI.view !== 'shop');
+  $('hudDay').textContent = '第' + d.no + '天';
+  $('hudDayTxt').textContent = Math.floor(d.earned) + '/' + d.target + 'G';
+  $('hudDayLeft').textContent = Math.ceil(d.left) + 's';
+  var pct = clamp(d.earned / d.target, 0, 1);
+  $('hudDayBar').firstElementChild.style.width = Math.round(pct * 100) + '%';
+  $('dayRow').classList.toggle('good', pct >= 1);
 }
 
 /* ---------- 弹层 ---------- */
@@ -3018,16 +3185,36 @@ function closeQuiz(right){
 /* ---------- 物品：买 / 答题免费 ---------- */
 var PENDING = null;
 
+/* 批量进货：买 3 件 88 折、5 件 78 折，但库存上限 9 ——
+   钱要压货，货会占仓，客人一波来齐时你有货才不会干看着 */
+var STOCK_MAX = 9;
+function buyPlan(it){
+  return [
+    { q:1, cost: it.p },
+    { q:3, cost: Math.round(it.p * 0.88) * 3 },
+    { q:5, cost: Math.round(it.p * 0.78) * 5 }
+  ];
+}
 function openItemSheet(g, it){
-  /* 从物品栏直接点开的没有目标客人，就自动认领“正等着这东西”的那位 */
-  if (!g) g = inferGuest(it);
-  PENDING = { g: g, k: it.k, free: false };
-  var sub = g ? ('客人要「' + it.n + '」' ) : ('补货：' + it.n);
+  /* 进货面板只管"补货"，不替玩家把货递出去：有库存以后点物品卡选中、再点客人，
+     这样"囤货"和"用货"是两件事，玩家能提前备货扛住一波客流 */
+  PENDING = { g: g || null, k: it.k, free: false };
+  var own = ownsItem(it.k);
+  var sub = (g ? ('客人要「' + it.n + '」') : ('补货：' + it.n)) +
+            ' · 库存 ' + own + '/' + STOCK_MAX;
+  var btns = '';
+  buyPlan(it).forEach(function(p){
+    if (own >= STOCK_MAX) return;
+    var room = Math.min(p.q, STOCK_MAX - own);
+    var cost = Math.round(p.cost * room / p.q);
+    btns += '<button class="btn ' + (p.q === 1 ? 'main' : 'ghost') + '" data-act="buy" data-q="' + room + '">' +
+      '买 ' + room + ' 份 · ' + cost + 'G' + (p.q > 1 ? '（批量价）' : '') + '</button>';
+  });
+  if (own >= STOCK_MAX) btns += '<div class="sub">这格已经囤满 9 份了</div>';
   var html = '<h2>' + it.n + '</h2>' +
-    '<div class="sub">' + sub + ' · 买价 ' + it.p + 'G，或答对一题免费拿</div>' +
-    '<div class="btns vert">' +
-      '<button class="btn main" data-act="buy">花 ' + it.p + 'G 买一份</button>' +
-      '<button class="btn jade" data-act="quiz">答题免费拿（答错就得买）</button>' +
+    '<div class="sub">' + sub + '</div>' +
+    '<div class="btns vert">' + btns +
+      '<button class="btn jade" data-act="quiz">答题免费拿一份（答错就得买）</button>' +
       '<button class="btn ghost" data-act="cancel">算了</button>' +
     '</div>';
   openSheet(html, true);
@@ -3035,7 +3222,7 @@ function openItemSheet(g, it){
     b.addEventListener('click', function(){
       var act = b.dataset.act;
       if (act === 'cancel'){ PENDING = null; closeSheet(); return; }
-      if (act === 'buy') doBuyItem(it);
+      if (act === 'buy') doBuyItem(it, parseInt(b.dataset.q, 10) || 1);
       if (act === 'quiz'){
         closeSheet();
         setTimeout(function(){ openQuiz(function(ok){ afterQuiz(ok, it); }); }, 60);
@@ -3043,13 +3230,16 @@ function openItemSheet(g, it){
     });
   });
 }
-function doBuyItem(it){
-  if (SAVE.g < it.p){ toast('G 币不够 · 还差 ' + (it.p - Math.floor(SAVE.g)) + 'G'); return; }
-  SAVE.g -= it.p;
-  giveItem(it.k);
+function doBuyItem(it, qty){
+  qty = Math.max(1, Math.min(qty || 1, STOCK_MAX - ownsItem(it.k)));
+  var plan = buyPlan(it).filter(function(p){ return p.q === qty; })[0];
+  var cost = plan ? plan.cost : it.p * qty;
+  if (SAVE.g < cost){ toast('G 币不够 · 还差 ' + (cost - Math.floor(SAVE.g)) + 'G'); return; }
+  SAVE.g -= cost;
+  giveItem(it.k, qty);
   closeSheet();
-  toast('买到 ' + it.n + '，用掉一份');
-  resumePending();
+  toast('进货 ' + qty + ' 份 ' + it.n + ' · 库存 ' + ownsItem(it.k));
+  if (gTarget(it)) hint('有货了：点左边「' + it.n + '」选中，再点客人递给他');
 }
 function afterQuiz(ok, it){
   if (ok){
@@ -3062,6 +3252,8 @@ function afterQuiz(ok, it){
     if (PENDING) setTimeout(function(){ openItemSheet(PENDING.g, it); }, 140);
   }
 }
+/* 现在有没有客人正等着这件东西（只用来决定要不要提示一句） */
+function gTarget(it){ return inferGuest(it); }
 function resumePending(){
   var p = PENDING;
   PENDING = null;
@@ -3259,16 +3451,94 @@ function openMenu(){
         ? agentCount() + ' 层 · +' + autoGainPerSec().toFixed(2) + 'G/s'
         : '未解锁（开满 ' + AGENT_MIN + ' 间）') + '</b></div>' +
     '<div class="rowline" style="border:0"><span>存档版本</span><b>v' + SAVE.v + '</b></div>' +
+    staffBlock() +
     '<div class="btns vert">' +
       '<a class="btn ghost" href="../index.html" style="text-decoration:none;text-align:center;display:block;line-height:1.4">回大厅</a>' +
       '<button class="btn ghost" data-act="reset">清档重来（不可恢复）</button>' +
     '</div>';
   openSheet(html, true);
+  $('panel').querySelectorAll('[data-act="hire"],[data-act="fire"]').forEach(function(b){
+    b.addEventListener('click', function(){
+      if (!SHOP){ toast('先进到某一层店里再雇人'); return; }
+      var f = SHOP.f;
+      if (b.dataset.act === 'hire'){
+        var cost = 120 * ((f.staff || 0) + 1);
+        if (f.staff >= 2){ toast('这层最多两个店员'); return; }
+        if (SAVE.g < cost){ toast('雇人要先付 ' + cost + 'G'); return; }
+        SAVE.g -= cost; f.staff = (f.staff || 0) + 1;
+        toast('雇到一名店员 · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
+      } else {
+        if (!f.staff) return;
+        f.staff--;
+        toast('辞掉一名店员');
+      }
+      openMenu();
+      markDirty(); saveNow();
+    });
+  });
   $('panel').querySelector('[data-act="reset"]').addEventListener('click', function(){
     if (!confirm('确定清空这栋楼？所有楼层和 G 币都会没。')) return;
     try { localStorage.removeItem(KEY); } catch(e){}
     location.reload();
   });
+}
+
+/* 店员区块：雇人花钱、每天还要发工资，这是"用钱换时间"的取舍 */
+function staffBlock(){
+  if (!SHOP) return '<div class="sub">进店以后才能给这层雇人</div>';
+  var f = SHOP.f;
+  var total = SAVE.floors.reduce(function(a, x){ return a + (x.staff || 0); }, 0);
+  var cost = 120 * ((f.staff || 0) + 1);
+  return '<div class="rowline"><span>本层店员</span><b>' + (f.staff || 0) + ' / 2</b></div>' +
+    '<div class="rowline"><span>全楼工资</span><b>' + total + ' 人 · 每天 ' + total * STAFF_WAGE + 'G</b></div>' +
+    '<div class="btns">' +
+      (f.staff < 2 ? '<button class="btn main" data-act="hire">雇一名 · ' + cost + 'G</button>' : '') +
+      (f.staff > 0 ? '<button class="btn ghost" data-act="fire">辞掉一名</button>' : '') +
+    '</div>';
+}
+
+/* ---------- 一天的结算 ---------- */
+function settleDay(){
+  var d = SAVE.day;
+  var total = SAVE.floors.reduce(function(a, f){ return a + (f.staff || 0); }, 0);
+  var wage = total * STAFF_WAGE;
+  var ok = d.earned >= d.target;
+  var bonus = ok ? Math.round(d.target * 0.35) : 0;
+
+  /* 工资先扣：扣不起就裁人，第二天没人替你干活 */
+  var paid = Math.min(SAVE.g, wage);
+  SAVE.g -= paid;
+  var fired = 0;
+  if (paid < wage){
+    SAVE.floors.forEach(function(f){ fired += (f.staff || 0); f.staff = 0; });
+  }
+  if (bonus) SAVE.g += bonus;
+  SAVE.buff = ok ? 1 : 0;
+  SAVE.debuff = ok ? 0 : 1;
+  SAVE.day.earned = Math.floor(d.earned);
+  markDirty(); saveNow();
+
+  var html = '<h2>第 ' + d.no + ' 天打烊</h2>' +
+    '<div class="sub">' + (ok ? '达标了：明天来客更快，还有一笔奖金' : '没达标：明天来的客人档次会降一档') + '</div>' +
+    '<div class="rowline"><span>营业额</span><b>' + Math.floor(d.earned) + ' / ' + d.target + 'G</b></div>' +
+    '<div class="rowline"><span>奖金</span><b>' + (bonus ? '+' + bonus + 'G' : '没有') + '</b></div>' +
+    '<div class="rowline"><span>工资</span><b>' + (wage ? '-' + paid + 'G' + (fired ? '（欠薪，' + fired + ' 人走了）' : '') : '没雇人') + '</b></div>' +
+    '<div class="rowline" style="border:0"><span>明天目标</span><b>' + dayTarget() + 'G</b></div>' +
+    '<div class="btns"><button class="btn main" data-act="next">开下一班</button></div>';
+  openSheet(html, true);
+  $('panel').querySelector('[data-act="next"]').addEventListener('click', function(){
+    startNextDay();
+  });
+}
+function startNextDay(){
+  SAVE.day.no++;
+  SAVE.day.left = DAY_LEN;
+  SAVE.day.earned = 0;
+  SAVE.day.target = dayTarget();
+  if (SHOP) SHOP.dayDone = false;
+  closeSheet();
+  markDirty(); saveNow();
+  toast('第 ' + SAVE.day.no + ' 天开始 · 目标 ' + SAVE.day.target + 'G');
 }
 
 function openOffline(gain, mins){
@@ -3340,6 +3610,8 @@ function boot(){
   resize();
   buildSky();
   var had = loadSave();
+  /* 目标按"当前楼层数 + 等级"算：旧档迁移过来时只是占位 0，这里补真值 */
+  if (!SAVE.day.target) SAVE.day.target = dayTarget();
   var off = applyOffline();
   layout();
   initTower();
