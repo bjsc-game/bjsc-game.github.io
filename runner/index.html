@@ -797,41 +797,25 @@ function updateHud(){
 function spawnRow(){
   if (S.mode === 'land'){
     var r = Math.random();
+    // 障碍 / 敌人 / 低位陷阱 / 高位横杆 / 施工坑 暂未启用：风格待统一为 Q 版后逐个补回。
+    // 当前横屏只生成金币串、道具、半空平台、跳板。
     if (S.dist <= 120){
-      // 开局平缓：常规低/高位障碍 + 金币串 + 道具
-      if (r < 0.30){
-        addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: ['dog', 'crate', 'cone'][ri(3)] });
-      } else if (r < 0.50){
-        addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: ['hurdle', 'bar'][ri(2)] });
-      } else if (r < 0.78){
+      if (r < 0.72){
         for (var c2 = 0; c2 < 5; c2++) addObj({ type: 'coin', lane: 1, zOff: c2 * 0.05 });
       } else {
         addObj({ type: 'power', lane: 1, pkind: ['magnet', 'shield', 'heart', 'star'][ri(4)] });
       }
       return;
     }
-    // 中后期：踩怪（小狼/蜗牛/小猫）、低位陷阱（木桶/锥桶/香蕉皮/泥坑）、平台、跳板、施工坑
-    if (r < 0.16){
-      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: ['dog', 'snail', 'cat'][ri(3)] });
-    } else if (r < 0.32){
-      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: ['crate', 'cone', 'barrel', 'banana', 'mud'][ri(5)] });
-    } else if (r < 0.44){
-      addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: ['hurdle', 'bar'][ri(2)] });
-    } else if (r < 0.54){
+    if (r < 0.22){
       addObj({ type: 'platform', lane: 1, py: 0.30 });
       for (var cp = 0; cp < 3; cp++) addObj({ type: 'coin', lane: 1, zOff: cp * 0.05, py: GEO.playerH * 0.70 });
-    } else if (r < 0.62){
+    } else if (r < 0.32){
       addObj({ type: 'spring', lane: 1 });
-    } else if (r < 0.76){
+    } else if (r < 0.72){
       for (var c3 = 0; c3 < 5; c3++) addObj({ type: 'coin', lane: 1, zOff: c3 * 0.05 });
-    } else if (r < 0.85){
-      addObj({ type: 'power', lane: 1, pkind: ['magnet', 'shield', 'heart', 'star'][ri(4)] });
-    } else if (r < 0.93){
-      addObj({ type: 'pit', lane: 1 });
     } else {
-      var mk = Math.random() < 0.5 ? 'low' : 'high';
-      addObj({ type: 'obstacle', lane: 1, kind: mk, vis: mk === 'low' ? ['dog', 'crate', 'cone', 'barrel', 'banana', 'mud'][ri(6)] : ['hurdle', 'bar'][ri(2)] });
-      for (var ca = 0; ca < 5; ca++) addObj({ type: 'coin', lane: 1, zOff: ca * 0.05 });
+      addObj({ type: 'power', lane: 1, pkind: ['magnet', 'shield', 'heart', 'star'][ri(4)] });
     }
     return;
   }
