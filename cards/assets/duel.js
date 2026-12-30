@@ -656,11 +656,12 @@
   function handHtml(){
     const s = S.sides[0];
     return s.hand.map(function(c, i){
-      const can = s.dice.length >= c.cost && S.phase === 'act' && S.turn === 0;
+      const zoneFull = c.type === 'support' && s.support.length >= 4;
+      const can = s.dice.length >= c.cost && !zoneFull && S.phase === 'act' && S.turn === 0;
       return '<div class="dcard ' + (can ? 'can ' : '') + (S.meld ? 'meld ' : '') + 't-' + c.type + '" data-i="' + i + '" title="' + esc(c.desc) + '">' +
         '<b>' + c.cost + '</b>' +
         '<span class="dc-name">' + esc(c.name) + '</span>' +
-        '<i class="dc-type">' + (c.type === 'event' ? '事件' : '支援') + '</i>' +
+        '<i class="dc-type">' + (c.type === 'event' ? '事件' : (zoneFull ? '支援·区满' : '支援')) + '</i>' +
       '</div>';
     }).join('');
   }
