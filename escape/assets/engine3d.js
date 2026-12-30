@@ -12,6 +12,29 @@ var ENG3D = (function(){
   var canvas = null;
   var W3 = 40, H3 = 26;                     /* 地图格数，build 时被覆盖 */
   var worldMesh = null, worldBuf = null, worldIdx = null, worldCount = 0;
+  var progD = null, shTex = null, shFbo = null, shSize = 1024, shOK = false, SH_ON = true;
+
+  /* 1024 深度图：WebGL1 的 OES_depth_texture，Chromium 都支持；失败就自动退回无阴影 */
+  function initShadow(){
+    shOK = false;
+    try{
+      /* WebGL1 的深度纹理要显式拿扩展，拿不到就整个阴影关掉 */
+      if(!gl.getExtension('WEBGL_depth_texture') && !gl.getExtension('OES_depth_texture')) return;
+      shTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, shTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT, shSize, shSize, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_SHORT, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      shFbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0);
+      shOK = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }catch(e){ shOK = false; }
+  }
   var dynBuffers = null;
   var atlasTex = null;
   var camMat = new Float32Array(16), projMat = new Float32Array(16);
@@ -575,11 +598,39 @@ var ENG3D = (function(){
     '}'
   ].join('\n');
   var FS = [
+    '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+    'precision highp float;',
+    '#else',
     'precision mediump float;',
+    '#endif',
     'varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec3 vT; varying float vG;',
     'uniform sampler2D uTex; uniform vec3 uCam; uniform vec3 uAmb;',
     'uniform vec3 uLPos[4]; uniform vec3 uLCol[4]; uniform float uLRange[4];',
     'uniform vec3 uFogCol; uniform float uFogNear; uniform float uFogFar;',
+    'uniform sampler2D uShTex; uniform mat4 uLVP; uniform float uShOn; uniform float uShIdx;',
+    /* 手电的 PCF 阴影：3x3，偏移随法线斜率放大，减少自阴影条纹 */
+    'float shadowAt(vec3 p, float ndl){',
+    '  vec4 lp = uLVP * vec4(p, 1.0);',
+    '  if(lp.w <= 0.02) return 1.0;',
+    '  vec3 q = lp.xyz / lp.w;',
+    '  if(q.x < -0.99 || q.x > 0.99 || q.y < -0.99 || q.y > 0.99 || q.z > 0.998) return 1.0;',
+    '  vec2 t2 = q.xy * 0.5 + 0.5;',
+    '  float z = q.z * 0.5 + 0.5;',
+    '  float bias = 0.0030 - 0.0022 * ndl;',
+    '  float s = 0.0;',
+    '  for(int j = -1; j <= 1; j++){',
+    '    for(int i = -1; i <= 1; i++){',
+    '      float d = texture2D(uShTex, t2 + vec2(float(i), float(j)) * 0.0021).r;',
+    '      s += (z - bias <= d) ? 1.0 : 0.0;',
+    '    }',
+    '  }',
+    '  return s / 9.0;',
+    '}',
+    /* 只压高光的软膝：0.55 以下原样不动（暗部不会发灰），之上滚降 */
+    'vec3 knee(vec3 c){',
+    '  vec3 h = max(c - 0.55, 0.0);',
+    '  return min(c, vec3(0.55)) + h / (1.0 + h * 1.9);',
+    '}',
     'void main(){',
     '  vec4 tex = texture2D(uTex, vUv);',
     '  vec3 base = tex.rgb * vT;',
@@ -591,10 +642,13 @@ var ENG3D = (function(){
     '    float att = clamp(1.0 - dist / max(uLRange[i], 0.001), 0.0, 1.0);',
     '    att = pow(att, 1.45);',
     '    float ndl = max(dot(n, d / dist), 0.0);',
-    '    acc += uLCol[i] * att * (0.24 + 0.76 * ndl);',
+    '    float sh = 1.0;',
+    '    if(uShOn > 0.5 && abs(float(i) - uShIdx) < 0.5) sh = shadowAt(vW, ndl);',
+    '    sh = mix(1.0, sh, 0.93);',
+    '    acc += uLCol[i] * att * (0.24 + 0.76 * ndl) * sh;',
     '    vec3 hv = normalize(d / dist + normalize(uCam - vW));',
     '    float sd = max(dot(n, hv), 0.0); sd *= sd; sd *= sd; sd *= sd;',
-    '    acc += uLCol[i] * att * sd * 0.55;',
+    '    acc += uLCol[i] * att * sd * 0.55 * sh;',
     '  }',
     '  /* 边缘的一线冷光：让圆的东西看着是圆的，不是平的 */',
     '  float rf = 1.0 - max(dot(n, normalize(uCam - vW)), 0.0); rf *= rf;',
@@ -603,8 +657,19 @@ var ENG3D = (function(){
     '  col += base * vG * 2.2;',
     '  float fg = smoothstep(uFogNear, uFogFar, length(vW - uCam));',
     '  col = mix(col, uFogCol, fg);',
+    '  /* 胶片曲线：压住高光、把暗部拉开层次（不套 gamma，材质色本来就在 sRGB 域） */',
+    '  col = knee(col * 1.04);',
     '  gl_FragColor = vec4(col, tex.a);',
     '}'
+  ].join('\n');
+  /* 阴影 pass 专用的极简程序：只写深度 */
+  var DVS = [
+    'attribute vec3 aPos; uniform mat4 uLVP;',
+    'void main(){ gl_Position = uLVP * vec4(aPos, 1.0); }'
+  ].join('\n');
+  var DFS = [
+    'precision mediump float;',
+    'void main(){ gl_FragColor = vec4(1.0); }'
   ].join('\n');
 
   function compile(type, src){
@@ -634,9 +699,17 @@ var ENG3D = (function(){
       prog.aTint= gl.getAttribLocation(prog, 'aTint');
       prog.aGlow= gl.getAttribLocation(prog, 'aGlow');
       prog.u = {};
-      ['uProj','uView','uTex','uCam','uAmb','uFogCol','uFogNear','uFogFar'].forEach(function(n){
+      ['uProj','uView','uTex','uCam','uAmb','uFogCol','uFogNear','uFogFar','uShTex','uLVP','uShOn','uShIdx'].forEach(function(n){
         prog.u[n] = gl.getUniformLocation(prog, n);
       });
+      /* 阴影用的深度程序 */
+      var dvs = compile(gl.VERTEX_SHADER, DVS), dfs = compile(gl.FRAGMENT_SHADER, DFS);
+      progD = gl.createProgram();
+      gl.attachShader(progD, dvs); gl.attachShader(progD, dfs); gl.linkProgram(progD);
+      if(!gl.getProgramParameter(progD, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(progD));
+      progD.aPos = gl.getAttribLocation(progD, 'aPos');
+      progD.uLVP = gl.getUniformLocation(progD, 'uLVP');
+      initShadow();
       prog.uLPos = []; prog.uLCol = []; prog.uLRange = [];
       for(var i = 0; i < 4; i++){
         prog.uLPos.push(gl.getUniformLocation(prog, 'uLPos[' + i + ']'));
@@ -684,6 +757,53 @@ var ENG3D = (function(){
     '储物间':[0.86, 0.9, 0.94], '楼梯间':[0.9, 0.94, 0.98],
     '卫生间':[0.92, 1.02, 1.06], '门卫室':[1.04, 1.0, 0.96], '门厅':[1.0, 1.0, 1.04]
   };
+
+  /* 半球方向表（切空间，z 为正 / 朝法线） */
+  var AO_DIRS = [[0,0,1],[0.71,0,0.71],[-0.71,0,0.71],[0,0.71,0.71],[0,-0.71,0.71],
+    [0.577,0.577,0.577],[-0.577,0.577,0.577],[0.577,-0.577,0.577],[-0.577,-0.577,0.577]];
+  function bakeAO(mesh, HF){
+    var v = mesh.v, n = v.length / 12;
+    var R = 0.95, STEPS = 12, STEPL = R / STEPS;
+    var W = W3, H = H3, ND = AO_DIRS.length;
+    var aoLvl = { n: 0, sum: 0, min: 9, max: -9 };
+    var tA = (window.performance && performance.now) ? performance.now() : 0;
+    for(var k = 0; k < n; k++){
+      var o = k * 12;
+      var px = v[o], py = v[o + 1], pz = v[o + 2];
+      var nx = v[o + 3], ny = v[o + 4], nz = v[o + 5];
+      var nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      var ax = 0, ay = 1, az = 0;
+      if(ny > 0.92 || ny < -0.92){ ax = 1; ay = 0; az = 0; }
+      var tx = ay * nz - az * ny, ty = az * nx - ax * nz, tz = ax * ny - ay * nx;
+      var tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+      var bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;
+      var sum = 0;
+      for(var di = 0; di < ND; di++){
+        var D = AO_DIRS[di];
+        var dx = tx * D[0] + bx * D[1] + nx * D[2];
+        var dy = ty * D[0] + by * D[1] + ny * D[2];
+        var dz = tz * D[0] + bz * D[1] + nz * D[2];
+        var dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= dl; dy /= dl; dz /= dl;
+        if(dx * nx + dy * ny + dz * nz < 0.10){ sum += 1.0; continue; }   /* 背向的面自己不算遮挡 */
+        var hit = 1.0;
+        var sx = px + nx * 0.014 + dx * 0.02, sy = py + ny * 0.014 + dy * 0.02, sz = pz + nz * 0.014 + dz * 0.02;
+        for(var st = 1; st <= STEPS; st++){
+          var qx = sx + dx * STEPL * st, qy = sy + dy * STEPL * st, qz = sz + dz * STEPL * st;
+          if(qy <= 0.0) continue;
+          if(qx < 0 || qz < 0 || qx >= W || qz >= H) continue;
+          if(qy < HF[(qz | 0) * W + (qx | 0)]){ hit = (st * STEPL) / R; break; }
+        }
+        /* 越近的遮挡越黑 */
+        sum += hit * hit;
+      }
+      var ao = sum / ND;
+      ao = 0.26 + 0.74 * Math.pow(ao, 0.80);
+      if(aoLvl.n++){ aoLvl.sum += ao; if(ao < aoLvl.min) aoLvl.min = ao; if(ao > aoLvl.max) aoLvl.max = ao; }
+      if(ao < 0.998){ v[o + 8] *= ao; v[o + 9] *= ao; v[o + 10] *= ao; }
+    }
+    if(window.__e3dbg) console.log('[AO] mean=' + (aoLvl.sum / aoLvl.n).toFixed(3) + ' min=' + aoLvl.min.toFixed(3) + ' max=' + aoLvl.max.toFixed(3) + '  ' + Math.round(((window.performance && performance.now ? performance.now() : 0) - tA)) + 'ms');
+  }
 
   function buildWorld(data){
     if(!ok) return;
@@ -939,6 +1059,30 @@ var ENG3D = (function(){
         mesh.box(gx, 0.98, g.z + 0.36, 1, 0.07, 0.14, CELLS.iron, [0.9, 0.95, 1.0]);
       }
     }
+
+    /* ===== 顶点 AO（加载时烘一次，写进 tint）=====
+       把地图实心格 + 家具占位合成一张高度场，再对每个顶点打一圈半球射线，
+       被近处挡住就压暗。墙角、桌子底下、柜子侧面的暗部就是这么来的。 */
+    var HF = new Float32Array(W3 * H3);
+    for(var hz = 0; hz < H3; hz++){
+      for(var hx = 0; hx < W3; hx++) HF[hz * W3 + hx] = isSolid(hx, hz) ? 1.50 : 0.0;
+    }
+    for(var hfi = 0; hfi < furn.length; hfi++){
+      var hf = furn[hfi], hspec = FURN3D[hf.t];
+      if(!hspec) continue;
+      var hh2 = (hf.t === 'stairs') ? 0.22 : (hf.t === 'puddle' ? 0.0 : hspec.h);
+      if(hh2 <= 0.004) continue;
+      var ax0 = Math.floor(hf.x), ax1 = Math.ceil(hf.x + hf.w);
+      var az0 = Math.floor(hf.y), az1 = Math.ceil(hf.y + hf.h);
+      for(var zz = az0; zz < az1; zz++){
+        for(var xx = ax0; xx < ax1; xx++){
+          if(xx < 0 || zz < 0 || xx >= W3 || zz >= H3) continue;
+          var hi = zz * W3 + xx;
+          if(HF[hi] < hh2) HF[hi] = hh2;
+        }
+      }
+    }
+    bakeAO(mesh, HF);
 
     worldMesh = mesh;
     worldBuf = upload(mesh);
@@ -1373,19 +1517,106 @@ var ENG3D = (function(){
 
   /* ---------------- 每帧 ---------------- */
   var lights = [];
+  /* 列主序 4x4 相乘：阴影用的是 light*view*proj，必须自己拼一次 */
+  function mul4(a, b){
+    var o = new Float32Array(16);
+    for(var col = 0; col < 4; col++){
+      for(var row = 0; row < 4; row++){
+        var sum = 0;
+        for(var k = 0; k < 4; k++) sum += a[k * 4 + row] * b[col * 4 + k];
+        o[col * 4 + row] = sum;
+      }
+    }
+    return o;
+  }
+
+  function bindDepth(buf){
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.vb);
+    gl.enableVertexAttribArray(progD.aPos);
+    gl.vertexAttribPointer(progD.aPos, 3, gl.FLOAT, false, 48, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf.ib);
+  }
+  function drawDepthDyn(mesh){
+    gl.bindBuffer(gl.ARRAY_BUFFER, dynBuffers.vb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, dynBuffers.ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mesh.i), gl.DYNAMIC_DRAW);
+    bindDepth({ vb: dynBuffers.vb, ib: dynBuffers.ib, count: mesh.i.length, big: false });
+    gl.drawElements(gl.TRIANGLES, mesh.i.length, gl.UNSIGNED_SHORT, 0);
+  }
+
   function draw(scene){
     if(!ok) return null;
-    var cam = scene.cam;
+    var cam = scene.cam, i, k;
+
+    var aspect = canvas.width / canvas.height;
+    projMat = perspective(cam.fov || 1.04, aspect, 0.04, 44);
+    camMat = lookAt(cam.eye, cam.target, [0, 1, 0]);
+    camPos = cam.eye;
+
+    /* 光源：取离相机最近的 4 个 */
+    var ls = (scene.lights || []).slice();
+    ls.sort(function(a, b){
+      var da = (a.x - cam.eye[0]) ** 2 + (a.z - cam.eye[2]) ** 2;
+      var db = (b.x - cam.eye[0]) ** 2 + (b.z - cam.eye[2]) ** 2;
+      return da - db;
+    });
+
+    /* 人物网格先建：阴影 pass 与主 pass 共用，避免建两遍 */
+    var meshG = new Mesh();
+    TESS = CHAR_TESS;
+    if(scene.ghost) buildGhost(meshG, scene.ghost, scene.time);
+    var mesh = new Mesh();
+    var anchors = { player: null, ghost: null, items: [] };
+    var t = scene.time;
+    if(scene.player) anchors.player = buildPlayer(mesh, scene.player, t);
+    if(scene.ghost) anchors.ghost = { x: scene.ghost.x, y: 0.9, z: scene.ghost.z };
+    if(scene.items) for(k = 0; k < scene.items.length; k++) anchors.items.push(buildItem(mesh, scene.items[k]));
+    TESS = 1.0;
+
+    /* ===== 阴影 pass：挑射程最远的那盏（手电）当聚光，沿视线方向投 ===== */
+    var lvp = null, shIdx = -1;
+    if(shOK && SH_ON){
+      var best = -1, bestRange = -1;
+      for(i = 0; i < 4 && i < ls.length; i++){ if(ls[i].range > bestRange){ bestRange = ls[i].range; best = i; } }
+      if(best >= 0){ shIdx = best; }
+    }
+    if(shIdx >= 0){
+      var L0 = ls[shIdx], tg = cam.target;
+      var dx = tg[0] - L0.x, dy = tg[1] - L0.y, dz = tg[2] - L0.z;
+      var dl = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= dl; dy /= dl; dz /= dl;
+      lvp = mul4(
+        perspective(1.25, 1, 0.16, 13.0),
+        lookAt([L0.x, L0.y, L0.z], [L0.x + dx * 4, L0.y + dy * 4, L0.z + dz * 4], [0, 1, 0])
+      );
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo);
+      gl.viewport(0, 0, shSize, shSize);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(progD);
+      gl.uniformMatrix4fv(progD.uLVP, false, lvp);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+      /* 只画正面：背面剔除改成剔除前面，能把自阴影痤疮压掉一大半 */
+      gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT);
+      bindDepth(worldBuf);
+      gl.drawElements(gl.TRIANGLES, worldCount, worldBuf.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
+      gl.disable(gl.CULL_FACE);
+      /* 只让鬼和世界投影。玩家自己的身子几乎贴着手电，投出来的是一坨糊在地上
+         的大黑影，看着像水渍——所以玩家不进阴影图。 */
+      if(meshG.i.length) drawDepthDyn(meshG);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.cullFace(gl.BACK); gl.enable(gl.CULL_FACE);
+    }
+
+    /* ===== 主 pass ===== */
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(prog);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     gl.uniform1i(prog.u.uTex, 0);
 
-    var aspect = canvas.width / canvas.height;
-    projMat = perspective(cam.fov || 1.04, aspect, 0.04, 44);
-    camMat = lookAt(cam.eye, cam.target, [0, 1, 0]);
-    camPos = cam.eye;
     gl.uniformMatrix4fv(prog.u.uProj, false, projMat);
     gl.uniformMatrix4fv(prog.u.uView, false, camMat);
     gl.uniform3fv(prog.u.uCam, cam.eye);
@@ -1394,14 +1625,7 @@ var ENG3D = (function(){
     gl.uniform1f(prog.u.uFogNear, scene.fogNear || 2.2);
     gl.uniform1f(prog.u.uFogFar, scene.fogFar || 11.0);
 
-    /* 光源：取离相机最近的 6 个 */
-    var ls = (scene.lights || []).slice();
-    ls.sort(function(a, b){
-      var da = (a.x - cam.eye[0]) ** 2 + (a.z - cam.eye[2]) ** 2;
-      var db = (b.x - cam.eye[0]) ** 2 + (b.z - cam.eye[2]) ** 2;
-      return da - db;
-    });
-    for(var i = 0; i < 4; i++){
+    for(i = 0; i < 4; i++){
       var L = ls[i];
       if(L){
         gl.uniform3f(prog.uLPos[i], L.x, L.y, L.z);
@@ -1413,29 +1637,25 @@ var ENG3D = (function(){
         gl.uniform1f(prog.uLRange[i], 0.001);
       }
     }
+    if(lvp){
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, shTex);
+      gl.uniform1i(prog.u.uShTex, 1);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniformMatrix4fv(prog.u.uLVP, false, lvp);
+      gl.uniform1f(prog.u.uShOn, 1);
+      gl.uniform1f(prog.u.uShIdx, shIdx);
+    }else{
+      gl.uniform1f(prog.u.uShOn, 0);
+      gl.uniform1f(prog.u.uShIdx, -1);
+    }
 
     /* 静态世界 */
     bindMesh(worldBuf);
     gl.drawElements(gl.TRIANGLES, worldCount, worldBuf.big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
 
-    /* 动态：人物 / 道具。鬼吃深度（会被墙挡住 → 你可以藏），
-       玩家和道具不吃深度（镜头永远在自己身上，绝不会因为几何遮挡看不见自己）。 */
-    var meshG = new Mesh();
-    TESS = CHAR_TESS;        /* 人物用更高的细分；建完立刻还原，地面墙体不受影响 */
-    if(scene.ghost) buildGhost(meshG, scene.ghost, scene.time);
-
-    var mesh = new Mesh();
-    var anchors = { player: null, ghost: null, items: [] };
-    var t = scene.time;
-    if(scene.player) anchors.player = buildPlayer(mesh, scene.player, t);
-    if(scene.ghost) anchors.ghost = { x: scene.ghost.x, y: 0.9, z: scene.ghost.z };
-    if(scene.items) for(var k = 0; k < scene.items.length; k++) anchors.items.push(buildItem(mesh, scene.items[k]));
-
+    /* 动态：人物 / 道具 */
     if(meshG.i.length) drawDyn(meshG, true);
-    TESS = 1.0;
-    /* 玩家也吃深度：以前关掉深度测试是怕被墙挡住，但代价是人自己身上的部件
-       "谁后画谁在上面"——马尾、后脑的发缕全糊在脸上。镜头永远在自己身后，
-       玩家本身就是最近的物体，开着深度测试不会让墙挡住自己。 */
     if(mesh.i.length) drawDyn(mesh, true);
 
     anchors.eye = cam.eye;
@@ -1450,7 +1670,7 @@ var ENG3D = (function(){
       var vp = mul(camMat, P4), cp = mul(projMat, vp);
       anchors.ndc = { x: cp[0]/cp[3], y: cp[1]/cp[3], z: cp[2]/cp[3], w: cp[3] };
     }
-    anchors.stats = { verts: worldMesh.v.length / 12, dynVerts: mesh.v.length / 12, ghostVerts: meshG.v.length / 12 };
+    anchors.stats = { verts: worldMesh.v.length / 12, dynVerts: mesh.v.length / 12, ghostVerts: meshG.v.length / 12, shadow: !!lvp };
     return anchors;
   }
 
@@ -1491,6 +1711,8 @@ var ENG3D = (function(){
     buildWorld: buildWorld,
     draw: draw,
     get ok(){ return ok; },
+    shadow: function(v){ SH_ON = !!v; },
+    shadowOK: function(){ return shOK; },
     get tex(){ return texReady + '/' + texTotal; },
     cellPx: function(i){ try{ var r = cellOrigin(i); var d = atlasCtx.getImageData(r.x + 64, r.y + 64, 1, 1).data; return [d[0], d[1], d[2], d[3]].join(','); }catch(e){ return 'ERR ' + e; } }
   };
