@@ -593,7 +593,7 @@ function limitedScheduleCard(){
 }
 const ART_TRE={ "01":"@@A232@@","02":"@@A233@@","03":"@@A234@@","04":"@@A235@@","05":"@@A236@@","06":"@@A237@@","07":"@@A238@@","08":"@@A239@@","09":"@@A240@@","10":"@@A220@@","11":"@@A221@@","12":"@@A222@@","13":"@@A223@@","14":"@@A224@@","15":"@@A225@@","16":"@@A226@@","17":"@@A227@@","18":"@@A228@@","19":"@@A229@@","20":"@@A230@@","21":"@@A231@@" };
 const TREASURES=[{id:"01",name:"钱包",rarity:"普通",desc:"鼓鼓的旧皮钱包，装过不少人的私房钱。"},{id:"02",name:"货物箱",rarity:"普通",desc:"边贸商队的货箱，木板上还留着封条。"},{id:"03",name:"陶罐",rarity:"普通",desc:"城郊出土的陶罐，罐口有道细裂纹。"},{id:"04",name:"钥匙",rarity:"普通",desc:"一把黄铜钥匙，不知道开哪扇门。"},{id:"05",name:"罗盘",rarity:"普通",desc:"指针总是偏向城墙的方向。"},{id:"06",name:"手表",rarity:"稀有",desc:"停在某个夜晚的旧表，上弦还能走。"},{id:"07",name:"墨镜",rarity:"稀有",desc:"守城军师的必备装束，据说能看穿风向。"},{id:"08",name:"水晶球",rarity:"稀有",desc:"摇一摇，里面会飘起细雪。"},{id:"09",name:"海盗旗",rarity:"稀有",desc:"从沉船桅杆上摘下的旗，还带着咸味。"},{id:"10",name:"玉佩",rarity:"稀有",desc:"温润的和田玉，雕着缠枝纹。"},{id:"11",name:"钻石",rarity:"珍贵",desc:"切面多到数不清，光一晃就发烫。"},{id:"12",name:"戒指",rarity:"珍贵",desc:"镶着一圈碎钻的老式戒，内壁刻着名字。"},{id:"13",name:"项链",rarity:"珍贵",desc:"银链上挂着一枚小小的月牙坠。"},{id:"14",name:"高跟鞋",rarity:"珍贵",desc:"只找到一只，另一只下落不明。"},{id:"15",name:"金元宝",rarity:"珍贵",desc:"沉甸甸的，真金，敲一下有声。"},{id:"16",name:"翡翠白菜",rarity:"珍贵",desc:"菜叶上的虫子都雕出来了，寓意百财。"},{id:"17",name:"王冠",rarity:"传说",desc:"不知道是哪位旧王的，戴着有点沉。"},{id:"18",name:"石像",rarity:"传说",desc:"半人高的石雕，神情严肃得让人不敢多看。"},{id:"19",name:"宝箱",rarity:"传说",desc:"铜锁早锈死了，摇一摇里面有响动。"},{id:"20",name:"夜明珠",rarity:"传说",desc:"关灯后会亮一整夜，照得墙影发蓝。"},{id:"21",name:"传国玉玺",rarity:"传说",desc:"据说碰过它的人，都会做同一个梦。"}];
-const SKIN={wan:{owner:"wan",name:"奇迹之夜",art:"skin_wan"},zhezhi:{owner:"zhezhi",name:"一梦敦煌",art:"skin_zhezhi"},gauss:{owner:"gauss",name:"天岁当兴",art:"skin_gauss"},ruibao_xmas:{owner:"ruibao",name:"冬夜暖喵",art:"skin_ruibao_xmas",shop:true},ruibao_dh:{owner:"ruibao",name:"金珞飞喵",art:"skin_ruibao_dh",shop:true},ruibao_cny:{owner:"ruibao",name:"瑞喵贺岁",art:"skin_ruibao_cny",shop:true},dracula_blood:{owner:"dracula",name:"血月公爵",art:"skin_dracula_blood",shop:true},lumiere_dual:{owner:"lumiere",name:"镜碎双色",art:"skin_lumiere_dual",shop:true,pad:true},luban_star:{owner:"luban",name:"上元星灯",art:"skin_luban_star",shop:true,pad:true},palasha_death:{owner:"palasha",name:"亡灵芭蕾",art:"skin_palasha_death",shop:true},libai_umbrella:{owner:"libai",name:"烟雨醉剑",art:"skin_libai_umbrella",shop:true}};
+const SKIN={wan:{owner:"wan",name:"奇迹之夜",art:"skin_wan"},zhezhi:{owner:"zhezhi",name:"一梦敦煌",art:"skin_zhezhi"},gauss:{owner:"gauss",name:"天岁当兴",art:"skin_gauss"},ruibao_xmas:{owner:"ruibao",name:"冬夜暖喵",art:"skin_ruibao_xmas",shop:true},ruibao_dh:{owner:"ruibao",name:"金珞飞喵",art:"skin_ruibao_dh",shop:true},ruibao_cny:{owner:"ruibao",name:"瑞喵贺岁",art:"skin_ruibao_cny",shop:true},dracula_blood:{owner:"dracula",name:"血月公爵",art:"skin_dracula_blood",shop:true},lumiere_dual:{owner:"lumiere",name:"镜碎双色",art:"skin_lumiere_dual",shop:true},luban_star:{owner:"luban",name:"上元星灯",art:"skin_luban_star",shop:true},palasha_death:{owner:"palasha",name:"亡灵芭蕾",art:"skin_palasha_death",shop:true},libai_umbrella:{owner:"libai",name:"烟雨醉剑",art:"skin_libai_umbrella",shop:true}};
 function skinItemsOf(owner){return Object.keys(SKIN).filter(k=>SKIN[k].owner===owner).map(k=>({key:k,...SKIN[k]}));}
 function wornSkinKey(hid){const w=D&&D.skins&&D.skins[hid];if(!w)return "";if(w===true){const it=skinItemsOf(hid)[0];return it?it.key:"";}return w;}
 function wornSkinDef(hid){const k=wornSkinKey(hid);return k?SKIN[k]:null;}
@@ -5613,7 +5613,7 @@ const _shopRender = function(){
       const on = wornSkinKey(sk.owner)===key;
       const price = HERO_SKIN_PRICE[key]||1500;
       return `<div class="skcard ${own?'own':''}">
-        <img class="${sk.pad?'skin-pad':''}" src="${ART[sk.art]||''}" alt="${sk.name}">
+        <img src="${ART[sk.art]||''}" alt="${sk.name}">
         <b>${h?h.name:'—'} · ${sk.name}</b>
         <div class="skbuff">该英雄攻击 +2%</div>
         <div class="skprice">${own?(on?'穿着中':'已拥有'):price+' 点券'}</div>
@@ -14115,7 +14115,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '110';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '112';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
