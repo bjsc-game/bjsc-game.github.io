@@ -1231,6 +1231,32 @@ function drawPlayerSide(){
   // 受击无敌帧：闪烁隐身
   if (S.inv > 0 && Math.floor(performance.now() / 90) % 2 === 0) return;
 
+  // AI 角色精灵：奔跑 / 腾空两套；未加载完成时回退下方程序化小人
+  var spr = (airborne && spriteReady(IMG.player_jump)) ? IMG.player_jump : IMG.player_run;
+  if (spriteReady(spr)){
+    ctx.save();
+    ctx.translate(GEO.sideX, y - runBob);
+    var sq0 = S.landSq;
+    var sx0 = 1 - sq0 * 0.28, sy0 = 1 + sq0 * 0.34;
+    if (S.jumpV > 2.4){ sy0 = 1.06; sx0 = 0.96; }
+    ctx.scale(sx0, sy0);
+    ctx.rotate(S.dash > 0 ? -0.18 : (airborne ? -0.08 : -0.05));
+    if (S.hurt > 0) ctx.rotate(0.09);
+    var pnh = ph, pnw = pnh * (spr.naturalWidth / spr.naturalHeight);
+    ctx.drawImage(spr, -pnw / 2, -pnh, pnw, pnh);
+    ctx.restore();
+    if (!airborne && S.speed > 8){
+      ctx.save();
+      ctx.globalAlpha = 0.35; ctx.fillStyle = 'rgba(255,255,255,.9)';
+      for (var d3 = 0; d3 < 3; d3++){
+        var px3 = GEO.sideX - 14 - d3 * 12 - (performance.now() * 0.10 + d3 * 20) % 22;
+        ctx.beginPath(); ctx.arc(px3, gy - 4 - (d3 % 2) * 3, 3 + (d3 % 2) * 2, 0, 6.2832); ctx.fill();
+      }
+      ctx.restore();
+    }
+    return;
+  }
+
   ctx.save();
   ctx.translate(GEO.sideX, y - runBob);
   // 挤压拉伸：落地压扁、起跳拉长
@@ -1412,6 +1438,23 @@ function legSide(swing, dark, airborne, rising){
 /* 滑铲姿态：身体压低、腿往前伸 */
 function drawSideSlide(y){
   var ph = GEO.playerH, gy = GEO.sideGround;
+  if (spriteReady(IMG.player_run)){
+    ctx.save();
+    ctx.translate(GEO.sideX, y);
+    ctx.rotate(-0.12);
+    ctx.scale(1.18, 0.60);
+    var pnh = ph, pnw = pnh * (IMG.player_run.naturalWidth / IMG.player_run.naturalHeight);
+    ctx.drawImage(IMG.player_run, -pnw / 2, -pnh, pnw, pnh);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.55; ctx.fillStyle = 'rgba(255,255,255,.9)';
+    for (var d2 = 0; d2 < 5; d2++){
+      var dx2 = GEO.sideX - 26 - d2 * 15 - (performance.now() * 0.10 % 18);
+      ctx.beginPath(); ctx.arc(dx2, gy - 6 - (d2 % 2) * 4, 4 + (d2 % 2) * 3, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.translate(GEO.sideX, y);
   ctx.rotate(-0.12);
@@ -1674,6 +1717,8 @@ loadAsset('dog', 'art/dog.webp');
 loadAsset('hurdle', 'art/hurdle.webp');
 loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
+loadAsset('player_run', 'art/player_run.webp');
+loadAsset('player_jump', 'art/player_jump.webp');
 
 function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 /* 以底部对齐绘制精灵；dw/dh 为显示宽高；返回是否成功 */
