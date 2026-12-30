@@ -1001,11 +1001,11 @@
     const rows = REACT.map(function(r){ return '<tr><td>' + r.id + '</td><td>' + (r.b === 'any' ? EL[r.a] + ' + 任意附着' : EL[r.a] + ' + ' + EL[r.b]) + '</td><td>' + r.tip + '</td></tr>'; }).join('');
     const m = document.getElementById('dlOver');
     m.className = 'dl-over show';
-    m.innerHTML = '<div class="dl-over-card help"><b>怎么玩</b>' +
+    m.innerHTML = '<div class="dl-over-card help"><b class="tt">怎么玩</b>' +
       '<ol>' +
       '<li>双方各 3 张角色牌，只有「出战」的那张能出手，也只能被打。</li>' +
       '<li>每回合只投 <b>3 枚</b>元素骰（至少 1 枚与出战同色），可重投一次；骰子回合结束不保留。</li>' +
-      '<li>开局在骰子栏点「答题」：每答对 1 题多拿 <b>1 枚万能骰</b>，一回合最多 3 枚。万能骰能当任何元素用，凑「3 同色」就靠它。</li>' + +
+      '<li>开局在骰子栏点「答题」：每答对 1 题多拿 <b>1 枚万能骰</b>，一回合最多 3 枚。万能骰能当任何元素用，凑「3 同色」就靠它。</li>' +
       '<li>普通攻击 1 同色 + 2 任意，战技 3 同色，爆发 3 同色 + 充能满；切换出战 1 枚任意骰。</li>' +
       '<li>打完技能或换人算战斗行动，轮到对手；打事件牌、支援牌、元素调和是快速行动，还能继续动。</li>' +
       '<li>先宣布结束的一方，下回合先手；每回合结束双方各抽 2 张。</li>' +

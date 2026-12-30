@@ -234,3 +234,7 @@
 /* v43：21 条反应表，帮助弹窗内部滚动 */
 .dl-over-card.help{max-height:84vh;overflow:auto;-webkit-overflow-scrolling:touch}
 .dl-react-tb td{vertical-align:middle}
+
+/* 帮助面板：标题与行内加粗区分 */
+.dl-over-card.help b.tt{display:block;text-align:center;font-size:19px;margin-bottom:8px}
+.dl-over-card.help b{font-size:12px;display:inline;font-weight:700;color:#eaf3ff}
