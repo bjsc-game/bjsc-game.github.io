@@ -161,6 +161,136 @@ function syncCvSize(){
   if(cv && cv.clientWidth){ CW = cv.clientWidth; CH = cv.clientHeight; }
 }
 function pxDist(ax, ay, bx, by){ return Math.hypot((ax-bx)*CW, (ay-by)*CH); }
+
+/* ===== 方舟式网格地形（#200）：统一行列网格，路径格由折线栅格化，非路径格分地面/高台 ===== */
+const GRID_COLS = 10, GRID_ROWS = 9;
+const GRID_BOX = { x0:0.105, x1:0.945, y0:0.135, y1:0.865 };
+function gridCellW(){ return (GRID_BOX.x1-GRID_BOX.x0)/GRID_COLS; }
+function gridCellH(){ return (GRID_BOX.y1-GRID_BOX.y0)/GRID_ROWS; }
+function cellCenter(r, c){
+  return { x: GRID_BOX.x0 + (c+0.5)*gridCellW(), y: GRID_BOX.y0 + (r+0.5)*gridCellH() };
+}
+function cellOf(x, y){
+  const c = Math.floor((x-GRID_BOX.x0)/gridCellW());
+  const r = Math.floor((y-GRID_BOX.y0)/gridCellH());
+  return { r: Math.max(0, Math.min(GRID_ROWS-1, r)), c: Math.max(0, Math.min(GRID_COLS-1, c)) };
+}
+const cellKey = (r, c)=> `${r},${c}`;
+/* 在 (r,c) 就近找一个非路径、未占用的部署格；找不到返回 null */
+function freeCellNear(r, c, grid, used){
+  if(r>=0 && r<GRID_ROWS && c>=0 && c<GRID_COLS && !grid.set.has(cellKey(r,c)) && !used.has(cellKey(r,c))) return {r,c};
+  for(let d=1; d<=2; d++){
+    for(let dr=-d; dr<=d; dr++) for(let dc=-d; dc<=d; dc++){
+      if(!dr && !dc) continue;
+      const rr=r+dr, cc=c+dc;
+      if(rr<0||rr>=GRID_ROWS||cc<0||cc>=GRID_COLS) continue;
+      if(!grid.set.has(cellKey(rr,cc)) && !used.has(cellKey(rr,cc))) return {r:rr,c:cc};
+    }
+  }
+  return null;
+}
+/* ===== 方舟式轴测俯视（#204-2）：横向水平、纵深近竖直的平行四边形格，高台竖直立面 ===== */
+const AX = { gw:40, gh:26, slope:8, ox:0, oy:0, hHigh:22 };
+function axLayout(W, H){
+  const padX = 10, padY = 10;
+  const availW = W-padX*2, availH = H-padY*2;
+  // 近顶视横宽格：格宽>格高，纵深斜度很弱；左右留半格余量防裁切
+  let gw = availW/(GRID_COLS + GRID_ROWS*0.06 + 1);
+  let gh = gw*0.85;
+  const th = GRID_ROWS*gh;
+  if(th > availH){ const k = availH/th; gw*=k; gh*=k; }
+  AX.gw = gw; AX.gh = gh; AX.slope = gw*0.06;
+  AX.hHigh = Math.max(14, gw*0.50);
+  const totalW = GRID_COLS*AX.gw + GRID_ROWS*AX.slope;
+  const totalH = GRID_ROWS*AX.gh;
+  AX.ox = padX + (availW-totalW)/2;
+  AX.oy = padY + (availH-totalH)/2;
+}
+function axProject(r, c, elev=0){
+  return { x: AX.ox + c*AX.gw + r*AX.slope, y: AX.oy + r*AX.gh - elev };
+}
+function axCellPts(r, c){
+  const P = axProject(r,c,0);
+  const hw=AX.gw/2, hh=AX.gh/2, sv=AX.slope/2;
+  return [
+    {x:P.x-hw-sv, y:P.y-hh},
+    {x:P.x+hw-sv, y:P.y-hh},
+    {x:P.x+hw+sv, y:P.y+hh},
+    {x:P.x-hw+sv, y:P.y+hh},
+  ];
+}
+function traceCell(ctx, pts){
+  ctx.beginPath(); ctx.moveTo(pts[0].x,pts[0].y);
+  for(let i=1;i<4;i++) ctx.lineTo(pts[i].x,pts[i].y);
+  ctx.closePath();
+}
+// 兼容旧调用：格心投影
+function isoLayout(W,H){ axLayout(W,H); }
+function isoProject(r,c,elev=0){ return axProject(r,c,elev); }
+const ISO = AX;
+/* 由当前地图折线栅格化路径格：返回 {set: Set<key>, seq: [{r,c,lane}]}，seq 按沿路顺序 */
+function rasterizeRoutes(){
+  const set = new Set(), seq = [];
+  ROUTE_GEOM.forEach((g, lane)=>{
+    const STEP = 0.008;
+    for(let p=0; p<=1.0001; p+=STEP){
+      const pt = lanePos(lane, p);
+      const {r, c} = cellOf(pt.x, pt.y);
+      const k = cellKey(r,c);
+      if(!set.has(k)){ set.add(k); seq.push({r,c,lane}); }
+    }
+  });
+  return { set, seq };
+}
+/* 每条路线的端点格：start=出怪格(seq 首)，end=守护格(seq 末)，供门点对齐到地图边缘 */
+function routeEndpoints(){
+  const grid = B.grid || rasterizeRoutes();
+  const by = {};
+  grid.seq.forEach(s=>{ (by[s.lane]=by[s.lane]||[]).push(s); });
+  return Object.keys(by).map(l=>{
+    const arr = by[l];
+    return { lane: +l, start: arr[0], end: arr[arr.length-1] };
+  });
+}
+/* 障碍格：不可部署格(橙X) 禁止任何单位部署；洞穴坑(凹坑) 可被击退/牵引推进去机制杀。确定性哈希，避开路径格与槽位格 */
+function hashCell(r, c){
+  let h = (r*374761393 + c*668265263)>>>0;
+  h = (h^(h>>>13))*1274126177>>>0;
+  return (h>>>0)/4294967295;
+}
+function buildObstacles(grid, usedSet){
+  const block = new Set(), cave = new Set();
+  const used = usedSet || new Set((B && B.slots || []).filter(s=>s.r!=null&&s.c!=null).map(s=>cellKey(s.r,s.c)));
+  const adjDirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  const isAdjPath = (r,c)=> adjDirs.some(([dr,dc])=>{
+    const rr=r+dr, cc=c+dc;
+    if(rr<0||rr>=GRID_ROWS||cc<0||cc>=GRID_COLS) return false;
+    return grid.set.has(cellKey(rr,cc));
+  });
+  for(let r=0;r<GRID_ROWS;r++) for(let c=0;c<GRID_COLS;c++){
+    const k = cellKey(r,c);
+    if(grid.set.has(k) || used.has(k)) continue;
+    if(r===0 || r===GRID_ROWS-1 || c===0 || c===GRID_COLS-1) continue;
+    const h = hashCell(r,c);
+    if(isAdjPath(r,c)){
+      if(h < 0.38) cave.add(k);                 // 深坑：贴在进攻路径旁边，供击退/牵引推入
+    } else {
+      if(h < 0.12) block.add(k);                // 不可部署格：落在腹地可部署区，限制摆位
+    }
+  }
+  if(block.size===0){   // 保底：每张腹地图至少留 2 个不可部署格，避免限制摆位的地形缺失
+    const inland=[];
+    for(let r=0;r<GRID_ROWS;r++) for(let c=0;c<GRID_COLS;c++){
+      const k=cellKey(r,c);
+      if(grid.set.has(k)||used.has(k)||cave.has(k)) continue;
+      if(r===0||r===GRID_ROWS-1||c===0||c===GRID_COLS-1) continue;
+      inland.push([hashCell(r,c),k]);
+    }
+    inland.sort((a,b)=>a[0]-b[0]);
+    for(let i=0;i<Math.min(2,inland.length);i++) block.add(inland[i][1]);
+  }
+  return { block, cave };
+}
 function buildGeom(rs){
   return rs.map(pts=>{
     const cum=[0]; let L=0;
@@ -189,8 +319,44 @@ function lanePos(lane, p){
   return {x:a[0]+(b[0]-a[0])*k, y:a[1]+(b[1]-a[1])*k, ang:Math.atan2((b[1]-a[1])*GEO_ASPECT, b[0]-a[0])};
 }
 function monsterPos(m){
-  if(m.px!=null) return {x:m.px, y:m.py, ang:m.pang||Math.PI};
+  if(m.px!=null){
+    let x=m.px, y=m.py;
+    if(m.off){ const ang=m.pang||0; const nx=-Math.sin(ang), ny=Math.cos(ang); x+=nx*m.off; y+=ny*m.off; }
+    return {x, y, ang:m.pang||Math.PI};
+  }
   return lanePos(m.lane, m.progress);
+}
+/* 地穴坑杀：击退/牵引瞬间，敌人落点所在格或四邻为洞穴坑 → 机制击杀 */
+function checkTrap(m){
+  if(!m || !m.alive || !B.obstacles) return false;
+  const MP = monsterPos(m);
+  const cc = cellOf(MP.x, MP.y);
+  const near = [[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([dr,dc])=>{
+    const rr=cc.r+dr, c=cc.c+dc;
+    if(rr<0||rr>=GRID_ROWS||c<0||c>=GRID_COLS) return false;
+    return B.obstacles.cave.has(cellKey(rr,c));
+  });
+  if(near){
+    m.trapKill = true;
+    killMonster(m);
+    return true;
+  }
+  return false;
+}
+/* 障碍格判定：返回 'block' | 'cave' | null（按归一化坐标落点） */
+function obsAtXY(x, y){
+  const o = B && B.obstacles; if(!o) return null;
+  const cc = cellOf(x, y); const k = cellKey(cc.r, cc.c);
+  if(o.block.has(k)) return 'block';
+  if(o.cave.has(k)) return 'cave';
+  return null;
+}
+function slotObstacle(sl){
+  const o = B && B.obstacles; if(!o || sl.r==null || sl.c==null) return null;
+  const k = cellKey(sl.r, sl.c);
+  if(o.block.has(k)) return 'block';
+  if(o.cave.has(k)) return 'cave';
+  return null;
 }
 function distToRoute(lane, x, y){
   const g = ROUTE_GEOM[lane]; if(!g) return 9;
@@ -224,68 +390,56 @@ function routeInfo(id){
   const len = g.reduce((a,x)=>a+x.len, 0) / g.length;
   return {n:rs.length, bends, len};
 }
-/* 槽位（#143）：每图 5 个。路径上=近战位(melee)，路径外=远程位(ranged)；默认 2 近战 / 3 远程。
-   候选点按路径参数贪心选取，邻路距离/槽间距分档放宽兜底，保证每图稳定凑满 5 槽。 */
-function makeSlots(){
+/* 槽位（#197）：地面位(melee/ground)贴路径、沿前后多点；高台位(ranged/high)在路径外左右两侧。
+   数量随路数递增：单路 8、两路 9、三路 10，槽位多于编队人数（上限 8），同类给左右/前后多个候选点供自由选位。
+   部署仍按职业匹配：地面角色只能放地面位，高台角色只能放高台位。 */
+function makeSlots(grid, obs){
   const out = [];
   const routes = ROUTE_GEOM;
-  const meleeP = [0.22, 0.42, 0.62, 0.82];
-  const rangedP = [0.14, 0.34, 0.54, 0.74, 0.90];
+  const n = routes.length;
   let seq = 0;
+  const plan = n<=1 ? {g:3,h:5} : n===2 ? {g:4,h:5} : {g:4,h:6};
+  const GROUND_P = [0.25, 0.45, 0.62, 0.80];
+  const HIGH_P = [0.22, 0.42, 0.60, 0.78];
   const inside = (x,y)=> x>=0.072 && x<=0.938 && y>=0.072 && y<=0.95;
   const tooClose = (x,y,thr)=> out.some(s=>Math.hypot(s.x-x,(s.y-y)/0.86)<thr);
-  const farFromOtherRoutes = (l,x,y,thr)=>{
-    for(let k=0;k<routes.length;k++) if(k!==l && distToRoute(k,x,y)<thr) return false;
-    return true;
-  };
-  const tryAdd = (kind,l,p,off,side,routeThr,slotThr)=>{
+  grid = grid || (B && B.grid) || rasterizeRoutes();
+  const add = (kind,l,p,off,side)=>{
     const a = lanePos(l, Math.max(0.012,p-0.012)), b = lanePos(l, Math.min(0.988,p+0.012));
     let x=a.x, y=a.y;
-    if(kind==='ranged' && off){
+    if(off){
       const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy)||1e-6;
       const nx=-dy/L, ny=dx/L, mx=Math.max(Math.abs(nx),Math.abs(ny),0.35), sc=off/mx;
       x=a.x+nx*sc*side; y=a.y+ny*sc*side;
     }
     if(!inside(x,y)) return false;
-    if(kind==='ranged' && distToRoute(l,x,y) < 0.045) return false;  // 远程位须留在路径外，避开折返折弯段
-    if(!farFromOtherRoutes(l,x,y,routeThr)) return false;
-    if(tooClose(x,y,slotThr)) return false;
-    out.push({key:`s${seq++}`, lane:l, x, y, p, kind, tower:null, rubble:false, hitAt:0});
+    const used = new Set(out.map(s=>cellKey(s.r,s.c)));
+    const cc0 = cellOf(x,y);
+    const fr = freeCellNear(cc0.r, cc0.c, grid, used);
+    if(!fr) return false;
+    const frk = cellKey(fr.r, fr.c);
+    if(obs && obs.block.has(frk)) return false;            // 不可部署格：任何单位禁站
+    if(obs && obs.cave.has(frk) && kind==='melee') return false;  // 深坑：近战地面会掉坑，高台远程可驻守坑沿
+    const cc = cellCenter(fr.r, fr.c);
+    if(tooClose(cc.x, cc.y, 0.05)) return false;
+    out.push({key:`s${seq++}`, lane:l, x:cc.x, y:cc.y, r:fr.r, c:fr.c, p, kind, tower:null, rubble:false, hitAt:0});
     return true;
   };
-  const place = (kind, n, offs, routeThrs, slotThrs)=>{
-    for(let tier=0; tier<routeThrs.length; tier++){
-      if(out.filter(s=>s.kind===kind).length>=n) break;
-      const routeThr=routeThrs[tier], slotThr=slotThrs[tier], off=offs[tier]||offs[offs.length-1];
-      const ps = kind==='melee'?meleeP:rangedP;
-      for(let round=0; round<2 && out.filter(s=>s.kind===kind).length<n; round++){
-        routes.forEach((g,l)=>{
-          ps.forEach((p,pi)=>{
-            if(out.filter(s=>s.kind===kind).length>=n) return;
-            if(kind==='melee') tryAdd('melee', l, p, 0, 1, routeThr, slotThr);
-            else tryAdd('ranged', l, p, off, (pi+round)%2?1:-1, routeThr, slotThr);
-          });
-        });
-      }
-    }
-  };
-  place('melee', 2, [], [0.056,0.04,0.02], [0.112,0.09,0.06]);
-  place('ranged', 3, [0.066,0.055,0.045], [0.05,0.035,0.02], [0.112,0.085,0.06]);
-  // 绝对兜底：仍不足 5 个时，沿路径直接补点（放宽邻路检查，仅保界内与不重叠）
-  if(out.length < 5){
-    routes.forEach((g,l)=>{
-      if(out.length>=5) return;
-      rangedP.forEach(p=>{
-        if(out.length>=5) return;
-        if(!out.some(s=>s.lane===l && Math.abs(s.y-p)<0.02)){
-          const a=lanePos(l,p);
-          if(inside(a.x,a.y) && !tooClose(a.x,a.y,0.05)){
-            out.push({key:`s${seq++}`, lane:l, x:a.x, y:a.y, p, kind: out.filter(s=>s.kind==='melee').length<2?'melee':'ranged', tower:null, rubble:false, hitAt:0});
-          }
-        }
-      });
+  // 1) 地面位：按路均分，贴路径、沿前后档位
+  const gPer = Math.floor(plan.g/n), gRem = plan.g - gPer*n;
+  routes.forEach((g,l)=>{
+    const cnt = gPer + (l<gRem?1:0);
+    GROUND_P.slice(0,cnt).forEach(p=>{ add('melee',l,p,0,1); });
+  });
+  // 2) 高台位：按路均分，路径外左右两侧
+  const hPer = Math.floor(plan.h/n), hRem = plan.h - hPer*n;
+  routes.forEach((g,l)=>{
+    let cnt = hPer + (l<hRem?1:0);
+    HIGH_P.forEach(p=>{
+      if(cnt<=0) return;
+      [1,-1].forEach(side=>{ if(cnt>0 && add('ranged',l,p,0.075,side)) cnt--; });
     });
-  }
+  });
   return out;
 }
 const ART_ELEM={emotion:"@@A765@@", reason:"@@A766@@", memory:"@@A767@@"};
@@ -751,6 +905,46 @@ function mapImage(id){
   if(!ART_MAP[id]) return null;
   if(!IMG_MAP[id]){ const im=new Image(); im.src=ART_MAP[id]; IMG_MAP[id]=im; }
   return IMG_MAP[id];
+}
+/* 背景主色采样：离屏取地图大图平均色，让方格按互补色思路与背景拉开冷暖/明暗对比 */
+const BG_SAMPLE = { cv:null, avg:null };
+function sampleBgAvg(mi){
+  try{
+    const cw=24, ch=24;
+    if(!BG_SAMPLE.cv){ BG_SAMPLE.cv=document.createElement('canvas'); BG_SAMPLE.cv.width=cw; BG_SAMPLE.cv.height=ch; }
+    const cv=BG_SAMPLE.cv, cx=cv.getContext('2d',{willReadFrequently:true});
+    const ir=mi.naturalWidth/mi.naturalHeight, cr=cw/ch;
+    let dw,dh,dx,dy;
+    if(cr>ir){ dw=cw; dh=cw/ir; dx=0; dy=(ch-dh)/2; } else { dh=ch; dw=ch*ir; dx=(cw-dw)/2; dy=0; }
+    cx.fillStyle='#202833'; cx.fillRect(0,0,cw,ch);
+    cx.drawImage(mi,dx,dy,dw,dh);
+    const d=cx.getImageData(0,0,cw,ch).data;
+    let r=0,g=0,b=0,n=0;
+    for(let i=0;i<d.length;i+=4){ r+=d[i]; g+=d[i+1]; b+=d[i+2]; n++; }
+    BG_SAMPLE.avg={ r:Math.round(r/n), g:Math.round(g/n), b:Math.round(b/n) };
+  }catch(e){ BG_SAMPLE.avg=null; }
+}
+/* 按背景平均色生成方格配色：暖底配冷格、冷底配暖格；亮背景压深格、暗背景提亮格 */
+function gridPalette(){
+  const a=BG_SAMPLE.avg;
+  let baseA='rgba(120,146,172,.22)', baseB='rgba(120,146,172,.12)';
+  let line='rgba(214,232,248,.50)';
+  let pathA='rgba(70,64,58,.60)', pathB='rgba(104,94,78,.48)', pathLine='rgba(220,206,178,.38)';
+  if(a){
+    const lum=(0.299*a.r+0.587*a.g+0.114*a.b)/255;
+    const warm=(a.r-a.b)/255;
+    let cr,cg,cb;
+    if(warm>=0){ cr=96; cg=128; cb=164; } else { cr=150; cg=120; cb=96; }
+    const da=lum>0.55?0.34:0.22, db=lum>0.55?0.22:0.13;
+    baseA=`rgba(${cr},${cg},${cb},${da.toFixed(2)})`;
+    baseB=`rgba(${cr},${cg},${cb},${db.toFixed(2)})`;
+    const ll=lum>0.55?235:210;
+    line=`rgba(${ll},${ll+4},255,${(lum>0.55?0.55:0.42).toFixed(2)})`;
+    pathA=`rgba(${Math.round(cr*0.62)},${Math.round(cg*0.62)},${Math.round(cb*0.62)},.62)`;
+    pathB=`rgba(${Math.round(cr*0.86)},${Math.round(cg*0.86)},${Math.round(cb*0.86)},.48)`;
+    pathLine=`rgba(${Math.min(255,Math.round(cr*1.2))},${Math.min(255,Math.round(cg*1.2))},${Math.min(255,Math.round(cb*1.2))},.40)`;
+  }
+  return {baseA,baseB,line,pathA,pathB,pathLine};
 }
 /* ---------- 立绘：图片缓存与技能切入 ---------- */
 /* 素材水化：base64 dataURL 只在启动时转一次 Blob URL，随后释放原字符串，
@@ -1648,10 +1842,17 @@ function heroDeploy(h){ const r=HERO_ROLE[h.id]; return r&&r.deploy||heroWeapon(
 function heroNormalAtkMul(h){ return h && heroDeploy(h)==='melee' ? 1.00 : 0.80; }
 function heroRange(h){ const r=HERO_ROLE[h.id]; if(r&&r.range) return r.range; return heroWeapon(h.id)==='melee'?'near':'far'; }
 function heroRangeMul(h){ const rd=RANGE_DEF[heroRange(h)]; return rd?rd.mul:1; }
-// 射程落点（归一化椭圆半轴）：near 近(1×路径宽) / mid 中(3×) / far 远(5×) / farx 极远(7×)
-const HERO_RANGE_R = {near:0.16, mid:0.28, far:0.36, farx:0.44};
-function heroRangeRadius(h){ const r=heroRange(h); return HERO_RANGE_R[r]||0.3; }
-function towerRangeRadius(t){ const h=HERO_MAP[t.heroId]; return h?heroRangeRadius(h):((TOWER_META[t.type]||TOWER_META.arrow).range); }
+// 射程按方格半径：近程 1 格 / 中程 2 格 / 远程 3 格 / 极远 4 格
+const RANGE_CELL = {near:1, mid:2, far:3, farx:4};
+function heroRangeCells(h){ const r=heroRange(h); return RANGE_CELL[r]||3; }
+function towerRangeCells(t){ const h=HERO_MAP[t.heroId]; return h?heroRangeCells(h):3; }
+function heroRangeRadius(h){ return heroRangeCells(h); }
+function towerRangeRadius(t){ return towerRangeCells(t); }
+// 两点间距离（以格为单位，按格宽/格高归一化）
+function gridDist(ax, ay, bx, by){
+  const dw = gridCellW()||0.09, dh = gridCellH()||0.09;
+  return Math.hypot((ax-bx)/dw, (ay-by)/dh);
+}
 /* ---------- 伤害属性分轨（#174）：战士/坦克/射手 普攻物理、技能物理+属性混伤；法师/辅助纯属性 ---------- */
 const PHYS_ROLES = ['warrior','tank','shooter'];
 function heroIsPhysRole(h){ return !!h && PHYS_ROLES.includes(heroRole(h)); }
@@ -1934,8 +2135,8 @@ function freshSaveData(name){
   return {
     name, created: Date.now(),
     coins: 0, gems: 600, jade: 20, level: 1, exp: 0,
-    heroes: ['detective','archer','alchemist','ruibao','lumiere','luban','palasha'], // 初始赠送 R 英雄（瑞宝为活动签到兜底：新注册即送角色卡，皮肤需签到/商城获取）
-    heroLevels: {}, team: ['detective','archer','alchemist'],
+    heroes: [],   // 新手按流程逐步解锁：瑞宝（签到/兜底）→ 教学关侦探 → 每 5 层宝箱依次赠送
+    heroLevels: {}, team: [],
     breaks: {}, wallLv: 1,
     mats: {wood:30, stone:30, iron:6, copper:3, mithril:1, scroll:5, beer:10, wine:3, sweep:3, tea:2},
     treasures: {},
@@ -2154,6 +2355,12 @@ function rollOnce(d, poolType){
   d.gems += gem;
   return {kind:'gold', text:`获得 ${gem} 点券`};
 }
+/* 新手解锁节奏：瑞宝由签到/登录兜底领取；教学关（第 1 层）通关送侦探；此后每推进 5 层首通开宝箱依次赠送 */
+const TUTORIAL_HERO = 'detective';
+const LAYER_HERO_REWARDS = {
+  5:'archer', 10:'alchemist', 15:'missionary', 20:'scorching', 25:'navigator',
+  30:'cuifeng', 35:'weixiu', 40:'zhiyu', 45:'magicalgirl', 50:'fairy'
+};
 function grantHero(d, id){
   if(d.heroes.includes(id)){
     shardAdd(id, SHARD_DUP, d);
@@ -2601,7 +2808,7 @@ let D = null; // 当前存档数据
 const PAGES = {};
 let LOGI_TAB = 'heroes';
 const TEAM_PRESET_MAX = 10;   // 常用编队方案上限
-const TEAM_MAX = 5;            // 出战英雄上限（高难关卡可能限制携带数量）
+const TEAM_MAX = 8;            // 出战英雄上限（高难关卡可能限制携带数量）
 function teamsInit(d){
   d = d || D;
   if(!Array.isArray(d.teams) || !d.teams.length) d.teams = [{team:(d.team||[]).slice(0,TEAM_MAX)}];
@@ -3293,6 +3500,8 @@ function claimRuibaoPopup(){
   if(btn) btn.onclick=()=>{
     if(!Array.isArray(D.heroes)) D.heroes=[];
     if(!D.heroes.includes('ruibao')) D.heroes.push('ruibao');
+    if(!Array.isArray(D.team)) D.team=[];
+    if(D.team.length===0) D.team.push('ruibao');
     if(!D.flags || typeof D.flags!=='object') D.flags={};
     D.flags.ruibaoPending=false;
     D.flags.ruibaoGranted=true;
@@ -5314,6 +5523,7 @@ function teamCardHTML(h){
   const thumb = (typeof avArtUrl==='function' && avArtUrl(h.id)) || heroThumbSrc(h) || heroArtSrc(h);
   const ec = ELEM_COLOR[h.element] || '#8a8a8a';
   return `<div class="hcard ${i>=0?'sel':''}" data-hero="${h.id}">
+    <span class="hc-check" aria-hidden="true">${i>=0?'✓':''}</span>
     <div class="hc-ava">${thumb?`<img src="${thumb}" alt="${h.name}" draggable="false">`:`<span>${(h.name||'?').slice(0,1)}</span>`}</div>
     ${i>=0?`<span class="hc-slot">${i+1}</span>`:''}
     ${i===0?`<span class="hc-lead">队长</span>`:''}
@@ -5351,21 +5561,15 @@ PAGES.team = function(fromSetup){
     return {k, names, main:(D.teamMain||0)===k};
   });
   const presetOpen = !!D.presetOpen;
-  const slots = Array.from({length:TEAM_MAX},(_,k)=>{
-    const id = D.team[k], h = id ? HERO_MAP[id] : null;
-    if(!h) return `<div class="tslot" data-slot="${k}">
-      <div class="tsart empty">＋</div>
-      <div class="tsinfo"><b>空位 ${k+1}</b><span>从英雄库点选加入${k===0?'（首位为队长）':''}</span></div>
-    </div>`;
-    const thumb = heroAvaUrl(h.id) || heroThumbSrc(h) || heroArtSrc(h);
-    const ec = ELEM_COLOR[h.element] || '#8a8a8a';
-    return `<div class="tslot filled" data-slot="${k}" data-drop="${h.id}">
-      <div class="tsart">${thumb?`<img src="${thumb}" alt="${h.name}">`:heroMini(h)}</div>
-      <div class="tsinfo"><b>${h.name}${k===0?' <em>队长</em>':''}</b>
-        <span><i class="tsdot" style="display:none;background:${ec}"></i>${elemTagsHtml(h,'ets')} · Lv.${heroLvOf(h)} · 攻 ${heroAtkOf(h)}</span></div>
+  const teamChips = D.team.map((id,k)=>{
+    const h = HERO_MAP[id];
+    if(!h) return '';
+    return `<div class="tchip" data-drop="${id}">
+      <span class="tc-name">${k===0?'👑 ':''}${h.name}</span>
+      <span class="tc-lv">Lv.${heroLvOf(h)}</span>
       <span class="tsx">✕</span>
     </div>`;
-  }).join('');
+  }).join('') || '<div class="small" style="color:#A8977C;padding:6px 2px">尚未勾选 · 在左侧英雄库里打勾入队</div>';
   document.getElementById('page_team').innerHTML = `
   <div class="teamwrap">
     <div class="teampick">
@@ -5376,11 +5580,11 @@ PAGES.team = function(fromSetup){
         <div class="fchiprow">${chipRow(TEAM_RAR_CHIPS,'rar')}</div>
       </div>
       <div class="hgrid" id="teamGrid">${cards}</div>
-      <div class="tp-hint">点一下进编队，再点一下撤下 · 最多 ${TEAM_MAX} 名</div>
+      <div class="tp-hint">在左侧卡片上打勾入队，再点一下撤下 · 最多 ${TEAM_MAX} 名</div>
     </div>
     <div class="teamside">
-      <div class="tp-head"><b>当前编队</b><span>点槽位可撤下</span></div>
-      <div class="teamslots">${slots}</div>
+      <div class="tp-head"><b>当前编队</b><span>${D.team.length}/${TEAM_MAX} · 点 ✕ 撤下</span></div>
+      <div class="teamchips">${teamChips}</div>
       ${fromSetup
         ? `<button class="btn${D.team.length?'':' off'}" id="startBattle" style="width:100%;padding:14px;margin-top:12px" ${D.team.length?'':'disabled'}>${D.team.length?'开始战斗 · '+((!D.tutorialDone && D.highestLayer<=1)?'教学层免费':'⚡'+STAMINA_COST.battle):'未编入英雄 · 不能开战'}</button>`
         : `<button class="btn orange" id="goFight" style="width:100%;padding:13px;margin-top:12px">⚔️ 去开战（自动用默认编队）</button>`}
@@ -5423,7 +5627,7 @@ PAGES.team = function(fromSetup){
       const id = el.dataset.hero;
       const i = D.team.indexOf(id);
       if(i>=0){ D.team.splice(i,1); }
-      else { if(D.team.length>=TEAM_MAX){ D.team[TEAM_MAX-1]=id; toast(`编队已满，替换第 ${TEAM_MAX} 位`); } else D.team.push(id); }
+      else { if(D.team.length>=TEAM_MAX){ toast(`编队已满（${TEAM_MAX} 名），先撤下一名`); return; } D.team.push(id); }
       syncCurrentPreset();
       writeSaveData(currentSaveId(), D);
       PAGES.team(fromSetup);
@@ -5478,9 +5682,9 @@ PAGES.team = function(fromSetup){
     toast(`默认编队：第 ${k+1} 组`);
     PAGES.team(fromSetup);
   });
-  document.querySelectorAll('[data-slot]').forEach(el=>el.onclick=()=>{
+  document.querySelectorAll('[data-drop]').forEach(el=>el.onclick=()=>{
     const drop = el.dataset.drop;
-    if(!drop){ toast('从英雄库挑英雄放进来'); return; }
+    if(!drop) return;
     D.team = D.team.filter(x=>x!==drop);
     syncCurrentPreset();
     writeSaveData(currentSaveId(), D);
@@ -8848,12 +9052,15 @@ function startBattle(mapId, hard, endless){
   D.curMap = bmap.id;
   const mapIdx = Math.max(0, MAPS.findIndex(m=>m.id===bmap.id));
   initRoutes(bmap.id); syncCvSize();
+  const _grid = rasterizeRoutes();
+  const _obs = buildObstacles(_grid, new Set());
+  const _slots = makeSlots(_grid, _obs);
   B = {
     layer, wave: 1, wavesPerLayer: 3,
     hearts: wallHearts(D.wallLv||1), heartsCap: wallHearts(D.wallLv||1),
     gold: ECO.startCost,   // 方舟式：开局初始费用，随时间回复，部署/专精消耗
-    monsters: [], towers: [], slots: makeSlots(), selectedSlot: null, towerLost: 0,
-    deployedIds: [],
+    monsters: [], towers: [], slots: _slots, grid: _grid, obstacles: _obs, selectedSlot: null, towerLost: 0,
+    deployedIds: [], pendingHero: null,
     warriors: [], projectiles: [], floats: [],
     marked: null,
     answerBurstUntil: 0, combo: 0, bestCombo: 0, rushed: 0, fireUntil: 15000,
@@ -8939,34 +9146,36 @@ function renderBattleShell(){
   renderTop(B.rogue ? `乱斗 第 ${B.layer}/${ROGUE.MAX_LAYER} 层` : `第 ${B.layer} 层 · 守城`, true);
   const team = B.team;
   document.getElementById('page_battle').innerHTML = `
-  ${B.rogue ? `<div class="rg-tip">⚠ 临时英雄 · 本局有效，不入库 · 本局已抽 ${ROGUE.drawn} 次</div>` : ''}
-  <div class="battle-top">
-    <span>第 <b>${B.layer}</b> 层 · 波次 <b>${B.wave}/${B.wavesPerLayer}</b></span>
-    <span class="hearts">${'❤️'.repeat(B.hearts)}${'🖤'.repeat(Math.max(0,B.heartsCap-B.hearts))}</span>
-    <span><img class="ico" src="${ART_UI.gold}"> <b id="bGold">${B.gold}</b></span>
-    <span class="combochip" id="bCombo">🔥 连对 0</span>
-    <span class="firechip" id="bFire">🔥 火力全开</span>
-  </div>
-  <div class="battle-sub">
-    <button class="rushbtn" id="rushBtn">⏩ 催战</button>
-    <button class="rushbtn" id="svToggle">🎬 演出 ${D.opts&&D.opts.svBattle===0?'关':'开'}</button>
-    <span id="waveLine"></span>
-    <span class="bs-map">${B.map?.name||''} ${B.map?.buffName||''}</span>
-  </div>
   <div class="battle-main">
     <div class="battle-field" id="battleField">
       <canvas id="battleCanvas"></canvas>
       <div class="towerpanel" id="towerPanel"></div>
-      <div class="buildbar" id="buildbar"></div>
+      <div class="deploybar" id="deployBar"></div>
     </div>
     <div class="battle-panel">
+      ${B.rogue ? `<div class="rg-tip">⚠ 临时英雄 · 本局有效，不入库 · 本局已抽 ${ROGUE.drawn} 次</div>` : ''}
+      <div class="bpinfo">
+        <div class="pinfo-row1">
+          <span class="pinfo-layer">第 <b>${B.layer}</b> 层 · 波次 <b>${B.wave}/${B.wavesPerLayer}</b></span>
+          <span class="hearts">${'❤️'.repeat(B.hearts)}${'🖤'.repeat(Math.max(0,B.heartsCap-B.hearts))}</span>
+          <span><img class="ico" src="${ART_UI.gold}"> <b id="bGold">${Math.floor(B.gold)}</b></span>
+          <span class="combochip" id="bCombo">🔥 连对 0</span>
+          <span class="firechip" id="bFire">🔥 火力全开</span>
+        </div>
+        <div class="pinfo-row2">
+          <button class="rushbtn" id="rushBtn">⏩ 催战</button>
+          <button class="rushbtn" id="svToggle">🎬 演出 ${D.opts&&D.opts.svBattle===0?'关':'开'}</button>
+          <span id="waveLine"></span>
+          <span class="bs-map">${B.map?.name||''} ${B.map?.buffName||''}</span>
+          <span class="bs-deploy" id="bDeployStat"></span>
+        </div>
+      </div>
       <div id="questionWrap">
         <div class="qtip" id="qTip">⏳ 读题保护 · 敌人减速 50%，答完题才恢复</div>
         <div class="qcard" id="qText">加载中…</div>
         <div class="qopts" id="qOpts"></div>
         <div class="small" id="qFeedback"></div>
       </div>
-      <div class="skillbtns" id="skillBtns"></div>
       <button class="btn ghost" style="width:100%" id="quitBattle">${B.rogue?'结束本局':'撤退'}</button>
     </div>
   </div>`;
@@ -8974,6 +9183,7 @@ function renderBattleShell(){
   const _qw = document.getElementById('questionWrap');
   if(_qw && B.adult) _qw.style.display = 'none';
   renderBuildbar();
+  renderDeployBar();
   renderSkillBtns();
   document.getElementById('quitBattle').onclick = ()=>endBattle(false);
   document.getElementById('rushBtn').onclick = ()=>rushWave();
@@ -8990,10 +9200,117 @@ function renderBattleShell(){
   cv.addEventListener('click', onCanvasClick);
 }
 
+function deployStatText(){
+  return `🗺 ${B.map.name} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.slots.filter(s=>s.tower).length}/${B.slots.length}`;
+}
 function renderBuildbar(){
-  const bar = document.getElementById('buildbar'); if(!bar || !B) return;
-  bar.innerHTML = `<div style="font-size:12px;color:#5a4a36;line-height:1.5;text-align:center">
-    🗺 ${B.map.name} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.slots.filter(s=>s.tower).length}/${B.slots.length}</div>`;
+  const el = document.getElementById('bDeployStat'); if(el && B) el.innerHTML = deployStatText();
+}
+/* 方舟式底部英雄部署条：一排头像方格，点选或拖拽到地图槽位部署 */
+function slotCanDeploy(h){
+  return !!B && !(B.deployedIds||[]).includes(h.id) && B.gold>=deployCost(h);
+}
+function togglePending(h){
+  if(!B) return;
+  B.pendingHero = (B.pendingHero && B.pendingHero.id===h.id) ? null : h;
+  B.selectedSlot=null; B.selectedTower=null;
+  renderTowerPanel(); renderDeployBar();
+  if(B.pendingHero) toast(`点地图上的高亮槽位部署：${h.name}`);
+}
+function skillCdMax(h){ const lv=h.levels&&h.levels[0]; return (lv&&lv.cd)||30; }
+function skillChargePct(h){
+  if(!B) return 1;
+  const isCap = B.team[0] && B.team[0].id===h.id;
+  const eff = skillCdMax(h)*(isCap?1:1.15);
+  const cd = B.skillCd[h.id]||0;
+  if(cd<=0) return 1;
+  return Math.max(0, Math.min(1, 1 - cd/eff));
+}
+function renderChargeBar(){
+  const bar = document.getElementById('deployBar'); if(!bar || !B) return;
+  bar.querySelectorAll('[data-hero]').forEach(b=>{
+    const h=HERO_MAP[b.dataset.hero]; if(!h) return;
+    const p=skillChargePct(h);
+    const i=b.querySelector('.dbar-chg-i'); if(!i) return;
+    i.style.width=(p*100).toFixed(0)+'%';
+    b.classList.toggle('chg-ready', p>=1);
+  });
+}
+function renderDeployBar(){
+  const bar = document.getElementById('deployBar'); if(!bar || !B) return;
+  const pending = B.pendingHero;
+  const items = (B.team||[]).map(h=>{
+    const deployed=(B.deployedIds||[]).includes(h.id);
+    const cost=deployCost(h), afford=B.gold>=cost;
+    const slot=heroSlot(h), art=heroArtSrc(h)||heroThumbSrc(h);
+    const cls=['dbar-item', deployed?'used':'', !afford?'dis':'', pending&&pending.id===h.id?'on':''];
+    const chg=skillChargePct(h);
+    return `<button class="${cls.join(' ')}" data-hero="${h.id}" ${deployed||!afford?'disabled':''}>
+      <div class="dbar-charge"><i class="dbar-chg-i" style="width:${(chg*100).toFixed(0)}%"></i></div>
+      <img class="dbar-art" src="${art}" alt="${h.name}">
+      <span class="dbar-meta">
+        <span class="dbar-name">${h.name}</span>
+        <span class="dbar-cost">${cost}💰</span>
+      </span>
+      <span class="dbar-role ${slot}">${slot==='ground'?'⚔':'🏹'}</span>
+      ${deployed?'<i class="dbar-done">✓</i>':''}
+    </button>`;
+  }).join('');
+  bar.innerHTML = `<div class="dbar-track">${items||'<span class="dbar-empty">无可部署英雄</span>'}</div>`;
+  bar.querySelectorAll('[data-hero]').forEach(b=>{
+    const h=HERO_MAP[b.dataset.hero]; if(!h) return;
+    b.addEventListener('click',()=>{ if(!b.disabled && !DEPLOY_DRAG.moved) togglePending(h); });
+    b.addEventListener('pointerdown',(e)=>startDragDeploy(e,h,b));
+  });
+}
+/* 拖拽部署：pointer 全端通用，虚影跟手，松手落在匹配空槽即部署 */
+const DEPLOY_DRAG = { hero:null, ghost:null, field:null, moved:false, sx:0, sy:0 };
+function startDragDeploy(e,h,el){
+  if(el.disabled || !B) return;
+  if(!slotCanDeploy(h)) return;
+  e.preventDefault();
+  const field=document.getElementById('battleField'); if(!field) return;
+  DEPLOY_DRAG.hero=h; DEPLOY_DRAG.field=field; DEPLOY_DRAG.moved=false;
+  DEPLOY_DRAG.sx=e.clientX; DEPLOY_DRAG.sy=e.clientY;
+  let g=document.getElementById('dbarGhost');
+  if(!g){ g=document.createElement('div'); g.id='dbarGhost'; g.className='dbar-ghost'; field.appendChild(g); }
+  DEPLOY_DRAG.ghost=g;
+  const av=heroAvImage(h.id);
+  g.innerHTML=`<img src="${av.src}">`; g.style.display='block';
+  moveGhost(e);
+  const onMove=(ev)=>{
+    if(Math.hypot(ev.clientX-DEPLOY_DRAG.sx, ev.clientY-DEPLOY_DRAG.sy)>6) DEPLOY_DRAG.moved=true;
+    moveGhost(ev);
+  };
+  const onUp=(ev)=>{
+    window.removeEventListener('pointermove',onMove);
+    window.removeEventListener('pointerup',onUp);
+    finishDragDeploy(ev);
+  };
+  window.addEventListener('pointermove',onMove);
+  window.addEventListener('pointerup',onUp);
+}
+function moveGhost(e){
+  const f=DEPLOY_DRAG.field, g=DEPLOY_DRAG.ghost; if(!f||!g) return;
+  const r=f.getBoundingClientRect();
+  g.style.left=(e.clientX-r.left)+'px'; g.style.top=(e.clientY-r.top)+'px';
+}
+function finishDragDeploy(e){
+  const h=DEPLOY_DRAG.hero, f=DEPLOY_DRAG.field;
+  if(DEPLOY_DRAG.ghost) DEPLOY_DRAG.ghost.style.display='none';
+  DEPLOY_DRAG.hero=null; DEPLOY_DRAG.moved=false;
+  if(!h||!f||!B) return;
+  const r=f.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+  const cc=cellOf(x,y);
+  let target=null;
+  B.slots.forEach(sl=>{
+    if(sl.tower) return;
+    const inCell=(sl.r!=null&&sl.c!=null)?(sl.r===cc.r&&sl.c===cc.c):Math.hypot(x-sl.x,(y-sl.y)*1.35)<0.10;
+    if(inCell && slotHeroMatch(h,sl)) target=sl;
+  });
+  if(target) deployHeroToSlot(h,target);
+  else toast('需放到对应类型的高亮空槽位');
 }
 /* 英雄属性 → 驻守战斗形态（普攻分派：群攻/减速/速射/阻拦） */
 function elemTowerType(elem){
@@ -9023,6 +9340,9 @@ function slotHeroMatch(h, sl){ return heroSlot(h) === slotGround(sl); }
 function deployHeroToSlot(h, slot){
   if(!B || !h) return false;
   if((B.deployedIds||[]).includes(h.id)){ toast('该英雄已部署'); return false; }
+  const ob = slotObstacle(slot);
+  if(ob === 'block'){ toast('不可部署地块，无法驻守'); return false; }
+  if(ob === 'cave' && slot.kind==='melee'){ toast('地穴深坑，地面单位无法驻守'); return false; }
   const cost = deployCost(h);
   if(B.gold < cost){ toast('费用不足'); return false; }
   if(B.towers.length >= B.slots.length){ toast('部署位已满'); return false; }
@@ -9034,7 +9354,8 @@ function deployHeroToSlot(h, slot){
   slot.tower = t; slot.rubble = false;
   B.towers.push(t);
   (B.deployedIds = B.deployedIds||[]).push(h.id);
-  renderBuildbar(); renderSkillBtns();
+  B.pendingHero = null;
+  renderBuildbar(); renderSkillBtns(); renderDeployBar();
   return true;
 }
 function reserveHeroes(){ return (B.team||[]).filter(h=>!(B.deployedIds||[]).includes(h.id)); }
@@ -9052,8 +9373,8 @@ function specUpgrade(h){
 /* 开局自动把编队英雄铺到槽位（英雄替代防御塔，槽位放立绘缩略图） */
 function autoDeployHeroes(){
   if(!B || !B.team) return;
-  const meleeFree = B.slots.filter(s=>!s.tower && s.kind==='melee');
-  const rangedFree = B.slots.filter(s=>!s.tower && s.kind==='ranged');
+  const meleeFree = B.slots.filter(s=>!s.tower && s.kind==='melee' && slotObstacle(s)===null);
+  const rangedFree = B.slots.filter(s=>!s.tower && s.kind==='ranged' && slotObstacle(s)!=='block');
   B.team.forEach(h=>{
     const wp = heroWeapon(h.id);
     let slot = (wp==='melee' ? meleeFree : rangedFree).shift();
@@ -9065,7 +9386,9 @@ function autoDeployHeroes(){
     const t = {type:k, lane:slot.lane, slot, hp:hp0, maxHp:hp0, cd:0, heroId:h.id, hero:h, weapon:heroWeapon(h.id), blocked:[]};
     slot.tower = t; slot.rubble = false;
     B.towers.push(t);
+    (B.deployedIds = B.deployedIds||[]).push(h.id);
   });
+  renderDeployBar(); renderSkillBtns();
 }
 
 /* #143 批次③：方舟式近战阻挡。近战位单位最多挡 3 名同路敌人，满员后第 4 名起挤过；
@@ -9132,23 +9455,26 @@ function updateWaveLine(){
 
 /* 自动锁定：固定打最靠近城门的敌人（progress 最大）。不做排序，O(n) 取最优，省算力 */
 function sortTargets(t){
-  const meta = TOWER_META[t.type] || TOWER_META.arrow;
-  const R = CW * towerRangeRadius(t);
+  const cells = towerRangeCells(t);
   const ms = B.monsters;
-  const inRange = m => m && m.alive && m.px!=null && m.progress>0.02 && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= R;
+  const sx=t.slot.x, sy=t.slot.y;
+  const inRange = m => m && m.alive && m.px!=null && m.progress>0.02 && gridDist(m.px, m.py, sx, sy) <= cells;
   const hunt = HUNT_IDS.has(t.heroId);
+  const blockedSet = new Set(t.blocked||[]);
   const score = m => {
-    if(hunt){ const rank=(m.def && m.def.isBoss)?2:(m.elite?1:0); return rank*1000 + m.progress; }
-    if(t.weapon==='melee') return m.progress;                 // 近战：最靠前（阻挡内优先，见下）
-    return -pxDist(m.px, m.py, t.slot.x, t.slot.y);           // 远程：最近
+    let s = 0;
+    if(hunt){ const rank=(m.def && m.def.isBoss)?2:(m.elite?1:0); s += rank*1000 + m.progress; }
+    if(t.weapon==='melee'){
+      if(blockedSet.has(m)) s += 1000;        // 近程：阻挡内优先，但不只打阻挡
+      s += m.progress;
+    } else {
+      s -= gridDist(m.px, m.py, sx, sy);      // 远程：最近
+    }
+    return s;
   };
   let best = null, bp = -1e18;
-  // 近战优先攻击自己阻挡的敌人；近程无阻挡时不出手
-  if(t.weapon==='melee'){
-    if(!(t.blocked||[]).length) return [];
-    for(const m of t.blocked){ if(!inRange(m)) continue; const s=score(m); if(s>bp){ bp=s; best=m; } }
-    if(best) return [best];
-  }
+  // 先扫阻挡内敌人（近程优先），再扫射程内其余敌人
+  for(const m of t.blocked||[]){ if(!inRange(m)) continue; const s=score(m); if(s>bp){ bp=s; best=m; } }
   for(let i=0;i<ms.length;i++){
     const m = ms[i];
     if(!inRange(m)) continue;
@@ -9371,31 +9697,44 @@ function renderTowerPanel(){
   const _wpn = sel.weapon==='melee' ? '⚔ 近战位' : '🏹 远程位';
   const _sp = _h ? heroSkillLv(_h) : 1;
   const _spCost = specUpgradeCost(_sp);
+  const _cd = _h ? (B.skillCd[_h.id]||0) : 0;
+  const _canSkill = _h && _cd<=0;
   box.style.display='block';
   box.innerHTML = `
     <div class="tp-head"><b>${_title}</b><span class="tp-lv">第${sel.lane+1}路</span><button class="tp-x" data-tpclose="1">×</button></div>
     <div class="tp-meta">${ELEM_NAME[_elem]||ELEM_NAME[_meta.element]} · ${_wpn} · 第${sel.lane+1}路</div>
     <div class="tp-hp"><div class="tp-hpbar"><i class="${hpPct<40?'low':''}" style="width:${hpPct}%"></i></div><span>${Math.ceil(sel.hp)}/${sel.maxHp}</span></div>
-    ${_h?`<div class="tp-spec">专精 ${_sp}/${SPEC_MAX} <button class="tp-up" data-spec="1" ${_sp>=SPEC_MAX||B.gold<_spCost?'disabled':''}>${_sp>=SPEC_MAX?'已满':`升级 ${_spCost}💰`}</button></div>`:''}`;
+    ${_h?`<div class="tp-spec">专精 ${_sp}/${SPEC_MAX} <button class="tp-up" data-spec="1" ${_sp>=SPEC_MAX||B.gold<_spCost?'disabled':''}>${_sp>=SPEC_MAX?'已满':`升级 ${_spCost}💰`}</button></div>`:''}
+    ${_h?`<button class="tp-skill" data-tp-skill="${_h.id}" ${_canSkill?'':'disabled'}>⚡ ${_h.skillName}${_cd>0?` · ${Math.ceil(_cd)}s`:''}</button>`:''}`;
   box.querySelector('[data-tpclose]').onclick = ()=>{ B.selectedTower=null; renderTowerPanel(); };
   const _spBtn = box.querySelector('[data-spec]');
   if(_spBtn) _spBtn.onclick = ()=>{ if(_h) specUpgrade(_h); };
+  const _skBtn = box.querySelector('[data-tp-skill]');
+  if(_skBtn) _skBtn.onclick = ()=>castSkill(_h.id);
+  // 面板贴在被选英雄旁边（遮挡地图/射程圈无妨，点完即收起）
+  const field = document.getElementById('battleField');
+  if(field){
+    const fw = field.clientWidth, fh = field.clientHeight;
+    const px = fw*(sel.slot.x||0.5), py = fh*(sel.slot.y||0.5);
+    const pw = box.offsetWidth||186, ph = box.offsetHeight||160;
+    let left = px + 26;
+    if(left + pw > fw - 6) left = px - pw - 26;
+    left = Math.max(6, Math.min(left, fw - pw - 6));
+    let top = Math.max(6, Math.min(py - ph/2, fh - ph - 6));
+    box.style.left = left+'px'; box.style.top = top+'px';
+  }
 }
 function renderSkillBtns(){
-  const box = document.getElementById('skillBtns'); if(!box) return;
-  box.innerHTML = B.team.map(h=>{
-    const cd = B.skillCd[h.id]||0;
-    const isCap = B.team[0].id === h.id;
-    const deployed = (B.deployedIds||[]).includes(h.id);
-    const can = cd<=0 && deployed;
-    const tagTxt = deployed ? skillTagOf(h) + (STACK_META[h.id]?` · ${STACK_META[h.id].name}${stackOf(h)}`:'') : '未部署';
-    return `<button class="skillbtn" data-skill="${h.id}" ${can?'':'disabled'} title="${h.skillName} · ${skillTagOf(h)}">
-      <span class="sb-name">${h.skillName}</span>
-      <span class="sb-tag">${tagTxt}${deployed && !isCap?' ·1.15×CD':''}</span>
-      ${deployed && cd>0?`<i class="cd">${Math.ceil(cd)}s</i>`:''}
-    </button>`;
-  }).join('');
-  box.querySelectorAll('[data-skill]').forEach(b=>b.onclick=()=>castSkill(b.dataset.skill));
+  // 技能释放已移到地图上选中英雄的塔面板（方舟式）；这里只刷新选中面板的技能冷却
+  const box = document.getElementById('skillBtns');
+  if(box) box.innerHTML='';
+  if(!B) return;
+  const sel = B.selectedTower;
+  if(!sel || !B.towers.includes(sel) || !sel.heroId) return;
+  const h = HERO_MAP[sel.heroId]; if(!h) return;
+  const cd = B.skillCd[h.id]||0;
+  const sb = document.querySelector('#towerPanel [data-tp-skill]');
+  if(sb){ sb.disabled = cd>0; sb.innerHTML = `⚡ ${h.skillName}${cd>0?` · ${Math.ceil(cd)}s`:''}`; }
 }
 function castSkill(id){
   const h = HERO_MAP[id]; if(!h || !B.team.some(x=>x.id===id)) return;
@@ -9441,7 +9780,7 @@ function castSkill(id){
   }
   if(c6){}   // 六命·终焉（能量返还已随法力移除）
   B.floats.push({text:`${h.skillName}${tag?' · '+tag:''}${c6?' · 终焉 ×1.6':''}`, x:0.5, y:0.30, life:1.5, color:'#8a5fe8', big:true});
-  renderSkillBtns();
+  renderSkillBtns(); renderChargeBar();
 }
 
 /* ---------- 技能效果：统一执行器（描述过长的按可玩性简化，但一定真的生效） ---------- */
@@ -9594,7 +9933,7 @@ function applySlow(m, pct, sec){
   if(hasAffix(m,'ctrlImm') && ctrlImmune(m)) m.slowUntil = B.time;
 }
 function applyBurn(m, dps, sec){ if(!m||!m.alive||!dps) return; m.burnDps=Math.max(m.burnDps||0,dps); m.burnUntil=Math.max(m.burnUntil||0, B.time+(sec||3)*1000); }
-function knockBack(m, pct){ if(!m||!m.alive) return; const before=m.progress; m.progress=Math.max(0.02, m.progress-pct); m.faceDir = 1; m.knockAt=B.time; if(before-m.progress>0.01) B.sparks.push({x:0.96-m.progress*0.86, y:0.27+m.lane*0.28, vx:0.02, vy:-0.01, life:1, color:'#cfe4ff'}); }
+function knockBack(m, pct){ if(!m||!m.alive) return; const before=m.progress; m.progress=Math.max(0.02, m.progress-pct); m.off=(m.off||0)+0.08; m.faceDir = 1; m.knockAt=B.time; if(before-m.progress>0.01) B.sparks.push({x:0.96-m.progress*0.86, y:0.27+m.lane*0.28, vx:0.02, vy:-0.01, life:1, color:'#cfe4ff'}); checkTrap(m); }
 function ctrlCount(){ return B.monsters.filter(m=>m.alive && (B.time<(m.freezeUntil||0) || B.time<(m.stunUntil||0))).length; }
 function skillEffectText(h){
   const L = (h.levels && h.levels[0]) || {};
@@ -9735,7 +10074,7 @@ function runSkill(h, L, SK, plan){
         hitEnemy(m, d, elem);
         if(plan.burn) applyBurn(m, atk*0.3, plan.burn.sec);
         if(plan.root) applyStun(m, plan.root);
-        if(plan.pull){ m.progress = Math.max(0.08, m.progress - 0.25); m.knockAt=B.time; }
+        if(plan.pull){ m.progress = Math.max(0.08, m.progress - 0.25); m.off=(m.off||0)-0.08; m.knockAt=B.time; checkTrap(m); }
         if(plan.vuln){ m.vulnPct = plan.vuln; m.vulnUntil = B.time + (plan.vulnDur||8)*1000; }
         if(plan.resonance) m.resonance = Math.max(m.resonance||0, plan.resonance);
         if(plan.circle){ m.circlePct = plan.circle; m.circleUntil = B.time + (plan.circleDur||5)*1000; }
@@ -10192,7 +10531,7 @@ function spawnEnemies(waveNo, size){
       hp, maxHp: hp,
       speed: (0.032 * spdMul * (0.96 + (B.mapIdx||0)*0.008) * (B.eSpdMul||1) * minorSpd) / 1000,   // 视觉速度：整条路约 38–42 秒走完
       rate: 0.86 / ((ROUTE_GEOM[lane] && ROUTE_GEOM[lane].len) || 0.86),
-      alive: true, slowUntil: 0, slowPct: 0,
+      alive: true, slowUntil: 0, slowPct: 0, off: 0,
     });
     const _mm = B.monsters[B.monsters.length-1];
     applyAffixes(_mm); _mm.lblOff = (i%3)*9;
@@ -10272,8 +10611,9 @@ function killMonster(m){
   addGold(gold);
   const KP = monsterPos(m);
   B.floats.push({text:`+${gold}💰`, absX:KP.x, absY:KP.y-0.045, life:0.8, color:'#e8a13c'});
+  if(m.trapKill) B.floats.push({text:'🕳 坑陷', absX:KP.x, absY:KP.y-0.10, life:1.1, color:'#9fc6e8', big:true});
   burstSparks(m, m.elite?'#ffd76a':'#e8e2d4', m.elite?10:5);
-  renderBuildbar();
+  renderBuildbar(); renderDeployBar();
 }
 
 function updateBattle(dt, now){
@@ -10424,6 +10764,9 @@ function updateBattle(dt, now){
     if(m.progress < _p0 - 1e-9) m.faceDir = 1; else if(m.progress > _p0 + 1e-9) m.faceDir = -1;
     const _pp = lanePos(m.lane, m.progress);
     m.px = _pp.x; m.py = _pp.y; m.pang = _pp.ang;
+    // 强制位移带来的侧向离位逐帧回正（坑杀只在击退/牵引瞬间判定，避免行走误陷）
+    m.off = (m.off||0) * Math.max(0, 1 - dt/350);
+    if(Math.abs(m.off) < 0.003) m.off = 0;
     // 攻城：走到路旁塔位附近就砸塔（普通兵骚扰、精英重击、Boss 直接拆）
     if(!m.atkCd || B.time - m.atkCd > 1400){
       let tp = null, tpd = 1e9;
@@ -10696,7 +11039,8 @@ function updateBattle(dt, now){
       }
     } else if(t.type==='cannon'){
       dmg *= 1.1;
-      const inRange = B.monsters.filter(m=>m.alive && m.px!=null && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= CW*towerRangeRadius(t));
+      const _cells = towerRangeCells(t);
+      const inRange = B.monsters.filter(m=>m.alive && m.px!=null && gridDist(m.px, m.py, t.slot.x, t.slot.y) <= _cells);
       if(inRange.length===0) return;
       // 群攻：优先级最高的主目标排到首位并全额命中，其余范围内副目标折算伤害，避免多目标叠伤过强
       const main = targets[0];
@@ -10704,7 +11048,8 @@ function updateBattle(dt, now){
       addShot(t, inRange[0], 'shell');
       inRange.forEach((m,i)=>hitEnemy(m, dmg*(i===0?1:0.6), atkElem, t.heroId));
     } else if(t.type==='rune'){
-      const inRange = B.monsters.filter(m=>m.alive && m.px!=null && pxDist(m.px, m.py, t.slot.x, t.slot.y) <= CW*towerRangeRadius(t));
+      const _cells2 = towerRangeCells(t);
+      const inRange = B.monsters.filter(m=>m.alive && m.px!=null && gridDist(m.px, m.py, t.slot.x, t.slot.y) <= _cells2);
       if(inRange.length===0) return;
       addShot(t, inRange[0], 'rune');
       inRange.forEach(m=>{
@@ -10729,7 +11074,7 @@ function updateBattle(dt, now){
   }
   // UI 刷新
   const g = document.getElementById('bGold');
-  if(g) g.textContent = B.gold;
+  if(g) g.textContent = Math.floor(B.gold);
   const cb2 = document.getElementById('bCombo');
   if(cb2) cb2.textContent = `🔥 连对 ${B.combo||0}`;
   const bf = document.getElementById('bFire');
@@ -10744,7 +11089,7 @@ function updateBattle(dt, now){
   }
   updateWaveLine();
   renderSkillBtns._t = (renderSkillBtns._t||0) + dt;
-  if(renderSkillBtns._t > 500){ renderSkillBtns._t = 0; renderSkillBtns(); }
+  if(renderSkillBtns._t > 500){ renderSkillBtns._t = 0; renderSkillBtns(); renderChargeBar(); }
 }
 
 /* ---------- 答题 ---------- */
@@ -11475,75 +11820,94 @@ function onCanvasClick(e){
   const rect = e.target.getBoundingClientRect();
   const x = (e.clientX-rect.left)/rect.width, y = (e.clientY-rect.top)/rect.height;
   let hitTower = null, hitSlot = null;
+  const clickCell = cellOf(x, y);
   B.slots.forEach(sl=>{
-    if(Math.hypot(x-sl.x, (y-sl.y)*1.35) < 0.10){
-      if(sl.tower) hitTower = sl; else hitSlot = sl;
-    }
+    const inCell = (sl.r!=null && sl.c!=null)
+      ? (sl.r===clickCell.r && sl.c===clickCell.c)
+      : Math.hypot(x-sl.x, (y-sl.y)*1.35) < 0.10;
+    if(inCell){ if(sl.tower) hitTower = sl; else hitSlot = sl; }
   });
   if(hitTower){ B.selectedTower = hitTower.tower; B.selectedSlot = null; renderTowerPanel(); return; }
-  if(hitSlot){ B.selectedSlot = hitSlot; B.selectedTower = null; renderTowerPanel(); return; }
+  if(hitSlot){
+    if(B.pendingHero){
+      const h=B.pendingHero;
+      if(slotHeroMatch(h,hitSlot)){ deployHeroToSlot(h,hitSlot); }
+      else toast(`职业不符：${h.name} 需放在${heroSlot(h)==='ground'?'⚔ 地面位':'🏹 高台位'}`);
+      return;
+    }
+    B.selectedSlot = hitSlot; B.selectedTower = null; renderTowerPanel(); return;
+  }
   B.selectedTower = null; B.selectedSlot = null;
   renderTowerPanel();
 }
 function towerPos(t){ return {x:t.slot.x, y:t.slot.y}; }
-function drawRouteHints(ctx, W, H){
-  ROUTE_GEOM.forEach((g, l)=>{
-    const pts = g.pts.map(p=>[W*p[0], H*p[1]]);
-    const outer = Math.max(22, W*0.048), r = outer*0.85;
-    const trace = ()=>{   // 折线圆角化：转弯处不再出现生硬直角
-      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
-      for(let i=1;i<pts.length-1;i++){
-        const a=pts[i-1], b=pts[i], c=pts[i+1];
-        const l1=Math.hypot(b[0]-a[0], b[1]-a[1])||1e-6, l2=Math.hypot(c[0]-b[0], c[1]-b[1])||1e-6;
-        const rr=Math.min(r, l1*0.45, l2*0.45);
-        ctx.arcTo(b[0], b[1], c[0], c[1], rr);
-      }
-      ctx.lineTo(pts[pts.length-1][0], pts[pts.length-1][1]);
-    };
-    ctx.lineJoin='round'; ctx.lineCap='round';
-    // 通路：暗影压出沟槽 + 两层淡白，像被踩出来的土路（亮背景上也看得清）
-    trace(); ctx.strokeStyle='rgba(26,20,14,.22)'; ctx.lineWidth=outer*1.10; ctx.stroke();
-    trace(); ctx.strokeStyle='rgba(255,248,232,.10)'; ctx.lineWidth=outer; ctx.stroke();
-    trace(); ctx.strokeStyle='rgba(255,248,232,.13)'; ctx.lineWidth=outer*0.55; ctx.stroke();
-    trace(); ctx.strokeStyle='rgba(255,248,232,.20)'; ctx.lineWidth=1.2; ctx.stroke();
-    // 中心虚线：随时间向城墙方向流动
-    ctx.save();
-    ctx.setLineDash([11, 9]); ctx.lineDashOffset = -((B.time/22) % 20);
-    trace(); ctx.strokeStyle='rgba(255,246,214,.62)'; ctx.lineWidth=2.2; ctx.stroke();
-    ctx.restore();
-    // 行进箭头：沿路线均匀铺开，缓慢流动，明确"敌人从哪来、往哪走"
-    const N = Math.max(3, Math.round(g.len*7));
-    for(let i=0;i<N;i++){
-      const ph = ((i/N) + (B.time/9000)) % 1;
-      const p0 = 0.02 + ph*0.94;
-      const a = lanePos(l, p0), b = lanePos(l, Math.min(0.995, p0+0.012));
-      const ax = W*a.x, ay = H*a.y;
-      const ang = Math.atan2((b.y-a.y)*H, (b.x-a.x)*W);
-      const sz = Math.max(5.5, W*0.0105);
-      ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);
-      ctx.globalAlpha = 0.42 + 0.30*Math.sin(ph*Math.PI);
-      ctx.beginPath(); ctx.moveTo(sz, 0); ctx.lineTo(-sz*0.75, sz*0.78); ctx.lineTo(-sz*0.35, 0); ctx.lineTo(-sz*0.75, -sz*0.78);
-      ctx.closePath(); ctx.fillStyle='rgba(255,246,214,.9)'; ctx.fill();
-      ctx.restore();
+/* 网格地砖层：方舟式平行四边形格，通路石板带，障碍/洞穴标注 */
+function drawGrid(ctx, W, H){
+  const grid = B.grid || rasterizeRoutes();
+  if(!B.obstacles) B.obstacles = buildObstacles(grid);
+  const obs = B.obstacles;
+  const pal = gridPalette();
+  axLayout(W, H);
+  const inner = (r,c,k)=>{
+    const P=axProject(r,c,0);
+    return axCellPts(r,c).map(q=>({x:P.x+(q.x-P.x)*k, y:P.y+(q.y-P.y)*k}));
+  };
+  const cells = [];
+  for(let r=0;r<GRID_ROWS;r++) for(let c=0;c<GRID_COLS;c++){
+    const k = cellKey(r,c);
+    cells.push({ r, c, path: grid.set.has(k), block: obs.block.has(k), cave: obs.cave.has(k) });
+  }
+  cells.sort((a,b)=>(a.r+a.c)-(b.r+b.c));
+  cells.forEach(({r,c,path,block,cave})=>{
+    const p = axProject(r,c,0);
+    const even = (r+c)%2===0;
+    if(path){
+      // 进攻路线：石板通路带，比地面格深一档，连片成清晰通路
+      traceCell(ctx, axCellPts(r,c));
+      ctx.fillStyle=pal.pathA; ctx.fill();
+      traceCell(ctx, inner(r,c,0.74));
+      ctx.fillStyle=pal.pathB; ctx.fill();
+      ctx.strokeStyle=pal.pathLine; ctx.lineWidth=1; ctx.stroke();
+      return;
     }
-    ctx.globalAlpha = 1;
-    // 出怪口：本路线的起点做一个发光的门口
-    const st = lanePos(l, 0), e0 = lanePos(l, 0.02);
-    const sx = Math.min(W*0.955, Math.max(W*0.045, W*st.x)), sy = Math.min(H*0.94, Math.max(H*0.07, H*st.y));
-    const pulse = 0.5 + 0.5*Math.sin(B.time/420 + l*1.7);
-    ctx.beginPath(); ctx.arc(sx, sy, Math.max(15, W*0.024), 0, Math.PI*2);
-    ctx.fillStyle = `rgba(255,196,90,${(0.12+0.10*pulse).toFixed(2)})`; ctx.fill();
-    ctx.strokeStyle = `rgba(255,214,130,${(0.55+0.35*pulse).toFixed(2)})`; ctx.lineWidth=2; ctx.stroke();
-    ctx.beginPath(); ctx.arc(sx, sy, Math.max(6, W*0.010), 0, Math.PI*2);
-    ctx.fillStyle='rgba(255,232,170,.9)'; ctx.fill();
-    // 入口小旗：出怪
-    const dirA = Math.atan2((e0.y-st.y)*H, (e0.x-st.x)*W);
-    const labX = sx < W*0.5 ? sx + Math.max(24, W*0.030) : sx - Math.max(24, W*0.030);
-    const labY = Math.min(H*0.955, Math.max(H*0.05, sy + Math.max(18, H*0.030)));
+    traceCell(ctx, inner(r,c,0.96));
+    if(block)      ctx.fillStyle='rgba(20,26,36,.72)';
+    else if(cave)  ctx.fillStyle='rgba(16,22,32,.66)';
+    else           ctx.fillStyle = even ? pal.baseA : pal.baseB;
+    ctx.fill();
+    ctx.strokeStyle=pal.line; ctx.lineWidth=1.2; ctx.stroke();
+    if(block){
+      const sx=AX.gw*0.20, sy=AX.gh*0.20;
+      ctx.strokeStyle='rgba(240,150,70,.92)'; ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(p.x-sx,p.y-sy); ctx.lineTo(p.x+sx,p.y+sy);
+      ctx.moveTo(p.x+sx,p.y-sy); ctx.lineTo(p.x-sx,p.y+sy);
+      ctx.stroke();
+    } else if(cave){
+      ctx.beginPath(); ctx.ellipse(p.x,p.y,AX.gw*0.26,AX.gh*0.26,0,0,Math.PI*2);
+      ctx.fillStyle='rgba(8,12,18,.80)'; ctx.fill();
+      ctx.strokeStyle='rgba(120,150,180,.35)'; ctx.lineWidth=1.2; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(p.x,p.y,AX.gw*0.13,AX.gh*0.13,0,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fill();
+    }
+  });
+}
+function drawRouteHints(ctx, W, H){
+  routeEndpoints().forEach(({lane, start})=>{
+    const sp = axProject(start.r, start.c, 0);
+    const pulse = 0.5 + 0.5*Math.sin(B.time/420 + lane*1.7);
+    const rr = Math.max(14, AX.gw*0.34);
+    ctx.beginPath(); ctx.arc(sp.x, sp.y, rr, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(224,60,52,${(0.20+0.10*pulse).toFixed(2)})`; ctx.fill();
+    ctx.strokeStyle = `rgba(232,72,62,${(0.70+0.30*pulse).toFixed(2)})`; ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(sp.x, sp.y, rr*0.42, 0, Math.PI*2);
+    ctx.fillStyle='rgba(255,120,110,.95)'; ctx.fill();
+    const labX = sp.x + (start.c >= GRID_COLS/2 ? rr + 16 : -rr - 16);
+    const labY = sp.y;
     ctx.save(); ctx.translate(labX, labY);
-    ctx.font = 'bold 10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.fillStyle='rgba(20,26,34,.55)'; ctx.fillText('出怪', 1, 1);
-    ctx.fillStyle='rgba(255,246,226,.95)'; ctx.fillText('出怪', 0, 0);
+    ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(20,26,34,.55)'; ctx.fillText('出怪',1,1);
+    ctx.fillStyle='rgba(255,150,142,.95)'; ctx.fillText('出怪',0,0);
     ctx.restore();
   });
   ctx.textBaseline='alphabetic';
@@ -11559,8 +11923,8 @@ function drawBattle(){
     const a = B.shake.amp * Math.min(1,(B.shake.until-B.time)/380);
     ctx.translate((Math.random()-.5)*2*a, (Math.random()-.5)*2*a);
   }
-  // 背景：地图贴图（cover 铺满）+ 兜底色
-  ctx.fillStyle = '#dcebf5'; ctx.fillRect(0,0,W,H);
+  // 背景：地图写实大图 cover 铺满 + 压暗遮罩（保证上方网格/高台可读），无图时平涂兜底
+  ctx.fillStyle = '#202833'; ctx.fillRect(0,0,W,H);
   const mi = B.map ? mapImage(B.map.id) : null;
   if(mi && mi.complete && mi.naturalWidth){
     const ir = mi.naturalWidth/mi.naturalHeight, cr = W/H;
@@ -11568,8 +11932,17 @@ function drawBattle(){
     if(cr > ir){ dw=W; dh=W/ir; dx=0; dy=(H-dh)/2; }
     else { dh=H; dw=H*ir; dx=(W-dw)/2; dy=0; }
     ctx.drawImage(mi, dx, dy, dw, dh);
-    ctx.fillStyle='rgba(10,22,36,.18)'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(12,20,30,.38)'; ctx.fillRect(0,0,W,H);
+    sampleBgAvg(mi);
+  } else {
+    BG_SAMPLE.avg = null;
+    const bgGrad = ctx.createRadialGradient(W*0.5, H*0.42, H*0.1, W*0.5, H*0.5, H*0.9);
+    bgGrad.addColorStop(0, '#2b3542');
+    bgGrad.addColorStop(1, '#1a222c');
+    ctx.fillStyle = bgGrad; ctx.fillRect(0,0,W,H);
   }
+  // 方舟式网格地形层
+  drawGrid(ctx, W, H);
   // 暗角：把视线聚焦到中路，避免写实地图抢戏
   const vt = ctx.createLinearGradient(0,0,0,H*0.15);
   vt.addColorStop(0,'rgba(8,14,22,.38)'); vt.addColorStop(1,'rgba(8,14,22,0)');
@@ -11580,21 +11953,30 @@ function drawBattle(){
   // 本图行军路线：通路 + 流动虚线 + 行进箭头 + 出怪口（每张地图的路线都不一样）
   drawRouteHints(ctx, W, H);
   // 多路多城：每条路线终点各立一座城墙，所有城墙共享同一道血量（顶部 HUD 统一显示）
-  const bim = baseImage();
-  const _ds = Math.max(1, Math.min(1.4, W/700));
-  const _base = Math.max(36, Math.min(130, Math.min(W*0.155, H*0.13)) * _ds);
-  const ksize = _base*1.18;
-  ROUTE_GEOM.forEach((g,l)=>{
-    const ep = lanePos(l,1);
-    const ex = W*ep.x, ey = H*ep.y;
+  const ksize = Math.max(34, AX.gw*1.5);
+  routeEndpoints().forEach(({end})=>{
+    const ep = axProject(end.r, end.c, 0);
+    const ex = ep.x, ey = ep.y;
+    // 落影
     ctx.beginPath(); ctx.ellipse(ex, ey+ksize*0.05, ksize*0.34, ksize*0.09, 0, 0, Math.PI*2);
     ctx.fillStyle='rgba(0,0,0,.22)'; ctx.fill();
-    if(bim && bim.complete && bim.naturalWidth){
-      ctx.drawImage(bim, ex-ksize/2, ey-ksize*0.92, ksize, ksize);
-    } else {
-      ctx.beginPath(); ctx.arc(ex, ey, ksize*0.22, 0, Math.PI*2);
-      ctx.fillStyle='rgba(46,60,78,.62)'; ctx.fill();
-    }
+    // 方舟式蓝色守护石台（平行四边形底座，不贴旧写实城楼）
+    const dpts = axCellPts(end.r, end.c);
+    traceCell(ctx, dpts);
+    ctx.fillStyle='rgba(56,104,168,.40)'; ctx.fill();
+    ctx.strokeStyle='rgba(96,160,235,.55)'; ctx.lineWidth=1.4; ctx.stroke();
+    // 保护点：蓝色门标（对齐守护格底座）
+    const gcy = ey - ksize*0.18;
+    ctx.beginPath(); ctx.arc(ex, gcy, ksize*0.27, 0, Math.PI*2);
+    ctx.fillStyle='rgba(64,140,255,.20)'; ctx.fill();
+    ctx.strokeStyle='rgba(80,160,255,.9)'; ctx.lineWidth=2.2; ctx.stroke();
+    const labX = end.c < GRID_COLS/2 ? ex - ksize*0.34 : ex + ksize*0.34;
+    const labY = gcy;
+    ctx.save(); ctx.translate(labX, labY);
+    ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(20,26,34,.55)'; ctx.fillText('守护',1,1);
+    ctx.fillStyle='rgba(120,180,255,.95)'; ctx.fillText('守护',0,0);
+    ctx.restore();
   });
   // 槽位石台（空位 / 废墟）——先画在地面层
   const dscale = Math.max(1, Math.min(1.4, W/700));
@@ -11602,6 +11984,9 @@ function drawBattle(){
   B.slots.forEach(sl=>{
     const x = W*sl.x, y = H*sl.y;
     const pw = base*(sl.tower?0.66:0.56), ph = pw*0.30;
+    const pend = B.pendingHero;
+    const pendMatch = !!(pend && !sl.tower && slotHeroMatch(pend, sl));
+    const pendNo = !!(pend && !sl.tower && !pendMatch);
     ctx.beginPath(); ctx.ellipse(x, y, pw/2, ph/2, 0, 0, Math.PI*2);
     if(sl.tower){
       // 等距建筑自带走台基座，这里只留两层柔和落影，避免"白瓷盘"割裂
@@ -11624,47 +12009,84 @@ function drawBattle(){
       ctx.fillStyle='rgba(96,74,52,.9)'; ctx.fillRect(-pw*0.16, -rr*0.28, pw*0.32, rr*0.56);
       ctx.restore();
     } else {
-      // 空槽位：一条虚线牵到路边，避免"石台飘在半空"的错觉
-      const nr = nearestRoute(sl.x, sl.y);
-      const rp = lanePos(nr.lane, nr.p);
-      ctx.save(); ctx.setLineDash([3,4]);
-      ctx.strokeStyle='rgba(255,246,226,.30)'; ctx.lineWidth=1.1;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(W*rp.x, H*rp.y); ctx.stroke();
-      ctx.restore();
-      const pulse = 0.5 + 0.5*Math.sin(B.time/430 + sl.x*9);
-      ctx.fillStyle = 'rgba(255,246,226,0.09)'; ctx.fill();
-      ctx.save(); ctx.setLineDash([5,4]);
-      ctx.strokeStyle = `rgba(255,240,206,${(0.42+0.3*pulse).toFixed(2)})`; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.restore();
-      ctx.font = 'bold ' + Math.max(12, base*0.27|0) + 'px sans-serif'; ctx.textAlign='center';
-      ctx.fillStyle = sl.kind==='melee' ? 'rgba(255,214,150,.92)' : 'rgba(178,224,255,.92)';
-      ctx.fillText(sl.kind==='melee' ? '⚔' : '🏹', x, y + ph*0.44);
+      // 空部署格：方舟平行四边形盒子，高台竖直立面 / 地面凹陷，中性低饱和轮廓
+      const isMelee = sl.kind==='melee';
+      const hasCell = sl.r!=null && sl.c!=null;
+      const botPts = hasCell ? axCellPts(sl.r,sl.c) : null;
+      const topPts = hasCell ? axCellPts(sl.r,sl.c).map(q=>({x:q.x, y:q.y-AX.hHigh})) : null;
+      if(!isMelee && topPts){
+        // 高台凸起：地面投影 → 右侧中暗立面 → 前侧最暗立面 → 亮顶面（近顶视伪3D明暗）
+        traceCell(ctx, botPts);
+        ctx.fillStyle='rgba(0,0,0,.34)'; ctx.fill();
+        // 右侧立面（中暗，暖棕）
+        ctx.beginPath();
+        ctx.moveTo(topPts[1].x,topPts[1].y); ctx.lineTo(topPts[2].x,topPts[2].y);
+        ctx.lineTo(botPts[2].x,botPts[2].y); ctx.lineTo(botPts[1].x,botPts[1].y); ctx.closePath();
+        ctx.fillStyle='rgba(110,74,56,.60)'; ctx.fill();
+        // 前侧立面（最暗，朝向镜头）
+        ctx.beginPath();
+        ctx.moveTo(topPts[3].x,topPts[3].y); ctx.lineTo(topPts[2].x,topPts[2].y);
+        ctx.lineTo(botPts[2].x,botPts[2].y); ctx.lineTo(botPts[3].x,botPts[3].y); ctx.closePath();
+        ctx.fillStyle='rgba(58,38,30,.88)'; ctx.fill();
+        // 顶面（暖棕亮面）+ 描边 + 后沿高光
+        traceCell(ctx, topPts);
+        ctx.fillStyle='rgba(168,118,90,.55)'; ctx.fill();
+        ctx.strokeStyle='rgba(224,186,156,.55)'; ctx.lineWidth=1.4; ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(topPts[0].x,topPts[0].y); ctx.lineTo(topPts[1].x,topPts[1].y);
+        ctx.strokeStyle='rgba(255,220,190,.30)'; ctx.lineWidth=1.2; ctx.stroke();
+      } else if(botPts){
+        // 地面平地：冷灰平涂 + 前侧内凹暗边，表现略低于高台
+        traceCell(ctx, botPts);
+        ctx.fillStyle='rgba(150,172,196,.10)'; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(botPts[3].x,botPts[3].y); ctx.lineTo(botPts[2].x,botPts[2].y); ctx.lineTo(botPts[1].x,botPts[1].y);
+        ctx.strokeStyle='rgba(0,0,0,.30)'; ctx.lineWidth=1.4; ctx.stroke();
+        traceCell(ctx, botPts);
+        ctx.strokeStyle='rgba(190,208,226,.28)'; ctx.lineWidth=1; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.ellipse(x,y,base*0.28,base*0.10,0,0,Math.PI*2);
+        ctx.fillStyle='rgba(150,172,196,.10)'; ctx.fill();
+      }
     }
     if(B.selectedSlot===sl && !sl.tower){
-      ctx.beginPath(); ctx.ellipse(x, y, pw*0.66, ph*0.72, 0, 0, Math.PI*2);
-      ctx.strokeStyle='rgba(255,196,90,.95)'; ctx.lineWidth=2.4; ctx.stroke();
+      const selPts = sl.kind==='ranged' ? (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c).map(q=>({x:q.x,y:q.y-AX.hHigh})) : null)
+                                        : (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c) : null);
+      if(selPts){ traceCell(ctx, selPts); ctx.strokeStyle='rgba(255,196,90,.95)'; ctx.lineWidth=2.4; ctx.stroke(); }
+    }
+    if(pendMatch){
+      const gp = sl.kind==='ranged' ? (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c).map(q=>({x:q.x,y:q.y-AX.hHigh})) : null)
+                                    : (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c) : null);
+      const pulse=0.55+0.45*Math.sin(B.time/220);
+      if(gp){ traceCell(ctx,gp); ctx.fillStyle=`rgba(80,220,140,${(0.10+0.08*pulse).toFixed(2)})`; ctx.fill();
+        ctx.strokeStyle=`rgba(80,220,140,${(0.55+0.35*pulse).toFixed(2)})`; ctx.lineWidth=2.4; ctx.stroke(); }
+    } else if(pendNo){
+      const gp = sl.kind==='ranged' ? (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c).map(q=>({x:q.x,y:q.y-AX.hHigh})) : null)
+                                    : (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c) : null);
+      if(gp){ traceCell(ctx,gp); ctx.fillStyle='rgba(30,38,50,.34)'; ctx.fill(); }
     }
   });
   // 选中塔的射程圈
   const selT = B.selectedTower;
   if(selT && B.towers.includes(selT)){
-    const _hr = HERO_MAP[selT.heroId];
-    if(!_hr || heroRange(_hr)!=='near'){
-      const _rr = towerRangeRadius(selT);
-      ctx.save();
-      ctx.fillStyle = 'rgba(255,205,110,.12)';
-      ctx.strokeStyle = 'rgba(240,168,30,.9)'; ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(W*selT.slot.x, H*selT.slot.y, Math.max(28, W*_rr), Math.max(24, H*_rr*0.95), 0, 0, Math.PI*2);
-      ctx.fill(); ctx.stroke(); ctx.restore();
-    }
+    const _cells = towerRangeCells(selT);
+    const s = selT.slot;
+    const ip = (s.r!=null && s.c!=null) ? axProject(s.r, s.c, s.kind==='ranged'?AX.hHigh:0) : {x:W*s.x, y:H*s.y};
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,205,110,.12)';
+    ctx.strokeStyle = 'rgba(240,168,30,.9)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(ip.x, ip.y, Math.max(16, _cells*AX.gw), Math.max(14, _cells*AX.gh), 0, 0, Math.PI*2);
+    ctx.fill(); ctx.stroke(); ctx.restore();
   }
   // 塔
   B.towers.forEach(t=>{
-    const x = W*t.slot.x, y = H*t.slot.y;
+    const _s = t.slot;
+    const _ip = (_s.r!=null && _s.c!=null) ? isoProject(_s.r,_s.c,_s.kind==='ranged'?ISO.hHigh:0) : {x:W*_s.x,y:H*_s.y};
+    const x = _ip.x, y = _ip.y;
     const meta = TOWER_META[t.type] || TOWER_META.arrow;
     const av = t.heroId ? heroAvImage(t.heroId) : null;
-    const size = base;
+    const size = Math.min(base, AX.gw*0.95);
     ctx.beginPath(); ctx.ellipse(x, y+size*0.06, size*0.30, size*0.075, 0, 0, Math.PI*2);
     ctx.fillStyle='rgba(0,0,0,.20)'; ctx.fill();
     const kick = (t.kick && B.time - t.kick < 110) ? 2.5 : 0;
@@ -11723,9 +12145,11 @@ function drawBattle(){
   B.monsters.forEach(m=>{
     if(!m.alive) return;
     const MPd = monsterPos(m);
-    const x = W*MPd.x;
+    const _mc = cellOf(MPd.x, MPd.y);
+    const _mp = isoProject(_mc.r, _mc.c, 0);
+    const x = _mp.x;
     const bob = Math.sin((B.time + m.progress*600)/220) * 1.2;
-    const y = H*(MPd.y + (m.yJit||0)) + bob;
+    const y = _mp.y + bob;
     if(m.progress < -0.02) return;
     const col = ELEM_COLOR[m.def.element] || '#9aa4b2';
     const es = Math.max(1, Math.min(1.4, W/700));
@@ -12034,6 +12458,8 @@ function endBattle(win){
   if(win && hardFirst) beerGain += 1;
   if(beerGain && isAdultMode()){ matAdd('beer', beerGain); }   // 未成年抽卡用点券，不再产啤酒
   let minorGrant = null;   // 未成年模式：首通一层随机赠 SR/R 英雄卡
+  let tutorialGrant = null;  // 教学关通关送侦探
+  let layerHeroGrant = null; // 每 5 层首通宝箱送新手英雄
   let dropTxt = '';
   if(win && isEndless){
     D.endlessBest = Math.max(D.endlessBest||0, B.layer);
@@ -12042,6 +12468,16 @@ function endBattle(win){
   }
   if(win && !isEndless){
     D.highestLayer = Math.max(D.highestLayer, B.layer+1);
+    // 新手固定解锁节奏：教学关（第 1 层）送侦探；每推进 5 层首通开宝箱送指定英雄（未拥有才发，已拥有转碎片）
+    if(!isHard){
+      if(B.layer===1 && !D.heroes.includes(TUTORIAL_HERO)){
+        tutorialGrant = grantHero(D, TUTORIAL_HERO);
+      }
+      const _rewardId = LAYER_HERO_REWARDS[B.layer];
+      if(_rewardId && !D.heroes.includes(_rewardId)){
+        layerHeroGrant = grantHero(D, _rewardId);
+      }
+    }
     // 未成年模式：每打通一层（首通）随机赠一张 SR/R 英雄卡，SR:R = 1:4，重复转碎片
     if(isMinorMode() && !isHard && firstClear){
       const srPool=HEROES.filter(h=>h.star===4), rPool=HEROES.filter(h=>h.star===3);
@@ -12088,6 +12524,8 @@ function endBattle(win){
     <p>本局战斗金币：${B.goldGain}（局内用，不带走）</p><p>获得 ${itemIc('02','💎')}点券：+${gemReward} <span style="color:#8b8069">（${gemNote}）</span> · 经验：${B.expGain + (win?30:10)}</p>
     ${beerGain && isAdultMode()?`<p>抽卡券：${itemIc('09','🍺')}<b>啤酒 ×${beerGain}</b>（首通奖励）</p>`:''}
     ${minorGrant?`<p>🎁 通关赠卡：<b>${minorGrant.text}</b></p>`:''}
+    ${tutorialGrant?`<p>🎁 教学奖励：<b>${tutorialGrant.text}</b></p>`:''}
+    ${layerHeroGrant?`<p>🎁 首通宝箱：<b>${layerHeroGrant.text}</b></p>`:''}
     ${win && !firstClear?`<p class="small" style="color:#8b8069">重复刷同一层不再产抽卡券；点券也只有 25%。想攒券就往后推新层、打高难、做题</p>`:''}
     ${isEndless?`<p>🌌 边境之外 · 第 ${B.layer} 层 ${win?'通关':'失守'} · 历史最深 ${D.endlessBest||Math.max(0,(D.endlessLv||51)-1)} 层</p>
       <p class="small" style="color:#8b8069">本层词缀：${B.endlessAffix?B.endlessAffix.nm+' · '+B.endlessAffix.ds:''}（每 10 层换一档，同时敌人血量/速度继续爬）</p>`:''}
@@ -12135,7 +12573,7 @@ function shardPickLater(){
 window.shardPickLater = shardPickLater;
 window.composeHero = composeHero;
 window.shardToTicket = shardToTicket;
-window.__dbg = { startBattle, go, switchAgeMode, B:()=>B, D:()=>D, page:()=>NAV_CURRENT, deployHeroToSlot, reserveHeroes, renderTowerPanel, renderBuildbar, castSkill, killMonster };
+window.__dbg = { startBattle, go, switchAgeMode, B:()=>B, D:()=>D, page:()=>NAV_CURRENT, deployHeroToSlot, reserveHeroes, renderTowerPanel, renderBuildbar, renderChargeBar, castSkill, killMonster, knockBack, checkTrap };
 
 function pickShardForHard(fromBag){
   if(typeof D==='undefined' || !D) return;
@@ -12482,7 +12920,7 @@ function startRogueBattle(mapId){
     hearts: 5 + heartAdd, heartsCap: 5 + heartAdd,
     gold: ECO.startCost + 20,   // 方舟式：低开局费，随时间回复；roguelike 增益走 killGoldMul 倍率
     monsters: [], towers: [], slots: makeSlots().slice(0, ROGUE.SLOT_CAP), selectedSlot: null, towerLost: 0,
-    deployedIds: [],
+    deployedIds: [], pendingHero: null,
     warriors: [], projectiles: [], floats: [],
     marked: null,
     answerBurstUntil: 0, combo: 0, bestCombo: 0, rushed: 0, fireUntil: 15000,
@@ -14115,7 +14553,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '112';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '121';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -14539,10 +14977,11 @@ window.RES_VER = '112';   // 资源版本指纹：发版递增，强制破旧缓
   }
 
   function autoSkill(){
-    if(!TM.skill) return;
+    if(!TM.skill || !B) return;
     try{
-      var btns = document.querySelectorAll('.battle-panel [data-skill], #skillBar [data-skill]');
-      btns.forEach(function(b){ if(!b.disabled) b.click(); });
+      (B.team||[]).forEach(h=>{
+        if((B.deployedIds||[]).includes(h.id) && (B.skillCd[h.id]||0)<=0) castSkill(h.id);
+      });
     }catch(e){}
   }
 
