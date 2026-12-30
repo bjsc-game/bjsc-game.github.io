@@ -810,9 +810,9 @@ function spawnRow(){
       }
       return;
     }
-    // 中后期：踩怪（狗/乌龟/蜗牛/小猫）、低位陷阱（木桶/锥桶/香蕉皮/泥坑）、平台、跳板、施工坑
+    // 中后期：踩怪（小狼/蜗牛/小猫）、低位陷阱（木桶/锥桶/香蕉皮/泥坑）、平台、跳板、施工坑
     if (r < 0.16){
-      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: ['dog', 'turtle', 'snail', 'cat'][ri(4)] });
+      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: ['dog', 'snail', 'cat'][ri(3)] });
     } else if (r < 0.32){
       addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: ['crate', 'cone', 'barrel', 'banana', 'mud'][ri(5)] });
     } else if (r < 0.44){
@@ -1050,9 +1050,9 @@ function step(dt){
         if (S.inv > 0) continue;
         if (!sameLane) continue;
         var ok, stomp = false;
-        var STOMP = { dog: 1, turtle: 1, snail: 1, cat: 1 };
+        var STOMP = { dog: 1, snail: 1, cat: 1 };
         if (o.kind === 'low'){
-          // 可踩敌人（狗/乌龟/蜗牛/小猫）：下落踩到反弹；其余低位障碍（木桶/锥桶/香蕉皮/泥坑）需跳过
+          // 可踩敌人（小狼/蜗牛/小猫）：下落踩到反弹；其余低位障碍（木桶/锥桶/香蕉皮/泥坑）需跳过
           var stompable = !!STOMP[o.vis];
           if (S.jump > 0.34) ok = true;
           else if (stompable && S.jumpV < 0 && S.jump > 0.10) stomp = true;
@@ -1452,10 +1452,6 @@ function drawObjSide(o){
       var cth = ph * 0.52 * s;
       var ctw = cth * (IMG.cat.naturalWidth / IMG.cat.naturalHeight);
       drawSprite(IMG.cat, x, gy + 2, ctw, cth);
-    } else if (o.vis === 'turtle' && spriteReady(IMG.turtle)){
-      var th = ph * 0.52 * s;
-      var tw = th * (IMG.turtle.naturalWidth / IMG.turtle.naturalHeight);
-      drawSprite(IMG.turtle, x, gy + 2, tw, th);
     } else if (spriteReady(IMG.dog)){
       var dh = ph * 0.56 * s;
       var dw = dh * (IMG.dog.naturalWidth / IMG.dog.naturalHeight);
@@ -1913,7 +1909,7 @@ function drawPlayerSide(){
   if (S.inv > 0 && Math.floor(performance.now() / 90) % 2 === 0) return;
 
   // AI 角色精灵：奔跑 4 帧循环 / 腾空收腿或下落 / 滑铲；未加载完成时回退旧图或程序化小人
-  var RUN_ARR = [IMG.run0, IMG.run1, IMG.run2, IMG.run3, IMG.run4, IMG.run5, IMG.run6, IMG.run7, IMG.run8, IMG.run9].filter(spriteReady);
+  var RUN_ARR = [IMG.run0, IMG.run1, IMG.run2, IMG.run3].filter(spriteReady);
   var spr;
   if (airborne){
     var up = rising ? IMG.jump0 : IMG.jump1;
@@ -2127,7 +2123,7 @@ function legSide(swing, dark, airborne, rising){
 /* 滑铲姿态：身体压低、腿往前伸 */
 function drawSideSlide(y){
   var ph = GEO.playerH, gy = GEO.sideGround;
-  var slideSpr = spriteReady(IMG.run3) ? IMG.run3 : IMG.player_run;
+  var slideSpr = spriteReady(IMG.slide0) ? IMG.slide0 : IMG.player_run;
   if (spriteReady(slideSpr)){
     ctx.save();
     ctx.translate(GEO.sideX, y);
@@ -2406,7 +2402,6 @@ var IMG = {};
 function loadAsset(name, src){ var im = new Image(); im.src = src; IMG[name] = im; }
 loadAsset('coin', 'art/coin.webp');
 loadAsset('dog', 'art/dog.webp');
-loadAsset('turtle', 'art/turtle.webp');
 loadAsset('cat', 'art/cat.webp');
 loadAsset('hurdle', 'art/hurdle.webp');
 loadAsset('bar', 'art/bar.webp');
@@ -2414,17 +2409,11 @@ loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
 loadAsset('player_run', 'art/player_run.webp');
 loadAsset('player_jump', 'art/player_jump.webp');
-// 多帧动作序列：奔跑 10 帧循环 / 起跳收腿 / 空中下落 / 滑铲（主角与小猫为 OpenGameArt CC0 素材）
+// 多帧动作序列：奔跑 4 帧循环 / 起跳收腿 / 空中下落 / 滑铲
 loadAsset('run0', 'art/player_run_0.webp');
 loadAsset('run1', 'art/player_run_1.webp');
 loadAsset('run2', 'art/player_run_2.webp');
 loadAsset('run3', 'art/player_run_3.webp');
-loadAsset('run4', 'art/player_run_4.webp');
-loadAsset('run5', 'art/player_run_5.webp');
-loadAsset('run6', 'art/player_run_6.webp');
-loadAsset('run7', 'art/player_run_7.webp');
-loadAsset('run8', 'art/player_run_8.webp');
-loadAsset('run9', 'art/player_run_9.webp');
 loadAsset('jump0', 'art/player_jump_0.webp');
 loadAsset('jump1', 'art/player_jump_1.webp');
 loadAsset('slide0', 'art/player_slide_0.webp');
