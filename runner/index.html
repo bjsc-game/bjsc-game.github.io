@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
+<link rel="icon" href="data:,">
 <title>学跑校园 · 边境游戏站</title>
 <style>
 :root{
@@ -268,7 +269,7 @@ body{
 
   <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 米 · 竖屏 <b>0</b> 米</div>
   <div class="tips">
-    横屏：<kbd>↑</kbd>/<kbd>空格</kbd> 跳 · <kbd>↓</kbd> 滑铲 · 竖屏再加 <kbd>←</kbd><kbd>→</kbd> 换道 · 手机上下左右滑<br>
+    横屏：<kbd>↑</kbd>/<kbd>空格</kbd> 跳，空中可再跳一次（二段跳）· <kbd>↓</kbd> 滑铲 · 落到书堆顶上会反弹 · 竖屏再加 <kbd>←</kbd><kbd>→</kbd> 换道 · 手机上下左右滑<br>
     金色圆环要从上面跳进去，才会触发限时答题；圆环里慢动作，答对直接冲刺一段。
   </div>
 </section>
@@ -337,6 +338,7 @@ var S = {
   dist: 0, speed: 15, speedTarget: 15,
   lane: 1, laneFx: 1,
   jump: 0, jumpV: 0, sliding: 0,
+  jumps: 0, bounce: 0,
   hearts: 3, coins: 0, falls: 0,
   asked: 0, correct: 0,
   dash: 0, hurt: 0,
@@ -403,6 +405,7 @@ function startGame(mode){
   S.dist = 0; S.speed = mode === 'port' ? 14 : 15; S.speedTarget = S.speed;
   S.lane = 1; S.laneFx = 1;
   S.jump = 0; S.jumpV = 0; S.sliding = 0;
+  S.jumps = 0; S.bounce = 0;
   S.hearts = 3; S.coins = 0; S.falls = 0;
   S.asked = 0; S.correct = 0;
   S.dash = 0; S.hurt = 0;
@@ -457,7 +460,15 @@ function toHome(){
 
 /* ===================== 输入 ===================== */
 function doJump(){
-  if (S.jump <= 0.02 && S.sliding <= 0){ S.jumpV = 3.05; S.jump = 0.02; }
+  var grounded = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0;
+  if (grounded){
+    S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1;
+    return;
+  }
+  // 横屏二段跳：离地后再按一次（竖屏维持单跳）
+  if (S.mode === 'land' && S.sliding <= 0 && S.jumpV !== 0 && S.jumps < 2){
+    S.jumpV = 2.85; S.jumps = 2; S.bounce = 0.18;
+  }
 }
 function doSlide(){
   if (S.sliding > 0) return;
@@ -683,9 +694,10 @@ function step(dt){
   if (S.jump > 0 || S.jumpV !== 0){
     S.jump += S.jumpV * d;
     S.jumpV -= 8.6 * d;
-    if (S.jump <= 0){ S.jump = 0; S.jumpV = 0; }
+    if (S.jump <= 0){ S.jump = 0; S.jumpV = 0; S.jumps = 0; }
   }
   if (S.sliding > 0) S.sliding = Math.max(0, S.sliding - real);
+  if (S.bounce > 0) S.bounce = Math.max(0, S.bounce - real);
 
   // 换道插值
   S.laneFx += (S.lane - S.laneFx) * Math.min(1, d * 12);
@@ -727,10 +739,22 @@ function step(dt){
         }
       } else if (o.type === 'obstacle'){
         if (!sameLane) continue;
-        var ok;
-        if (o.kind === 'low') ok = S.jump > 0.34 || (S.dash > 0);
-        else ok = (S.sliding > 0 && S.jump < 0.2) || (S.dash > 0);
+        var ok, stomp = false;
+        if (o.kind === 'low'){
+          if (S.jump > 0.34) ok = true;
+          // 横屏：下落阶段从上方踩到书堆 → 反弹，不摔跤
+          else if (S.mode === 'land' && S.jumpV < 0 && S.jump > 0.10 && S.jump < 0.30) stomp = true;
+          else ok = false;
+        } else {
+          ok = (S.sliding > 0 && S.jump < 0.2) || (S.dash > 0);
+        }
         if (S.dash > 0 && !ok) ok = true;      // 冲刺撞碎
+        if (stomp){
+          o.hit = true;
+          S.jumpV = 2.7; S.jumps = 2; S.bounce = 0.2;
+          S.objs.splice(i, 1);
+          continue;
+        }
         if (!ok){
           o.hit = true;
           stumble(o.kind === 'low' ? '撞上书堆 · 摔一跤' : '撞上栏杆 · 摔一跤');
@@ -987,6 +1011,7 @@ function drawPlayerSide(){
 
   ctx.save();
   ctx.translate(GEO.sideX, y);
+  if (S.bounce > 0) ctx.scale(1, 1 - S.bounce * 0.9);
   if (S.dash > 0) ctx.rotate(-0.15);
   if (S.hurt > 0) ctx.rotate(0.09);
 
