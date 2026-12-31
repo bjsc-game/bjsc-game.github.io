@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=32 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=33 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -1456,6 +1456,44 @@ function drawTower(){
           ctx.beginPath(); ctx.arc(ttx + 5, tty - 3, 5.4, 0, 6.283); ctx.fill();
           ctx.fillStyle = 'rgba(255,255,255,.30)';
           ctx.beginPath(); ctx.arc(ttx + 5.6, tty + 3, 3, 0, 6.283); ctx.fill();
+        }
+      }
+
+      /* 喷泉：广场正中偏下一个圆池 + 水柱。广场空着的时候靠它当焦点 */
+      if (plazaH > 210){
+        var fqx = lcx, fqy = pTop + plazaH * 0.66;
+        ctx.fillStyle = 'rgba(66,88,128,.16)';
+        ctx.beginPath(); ctx.ellipse(fqx, fqy + 11, 33, 7.5, 0, 0, 6.283); ctx.fill();
+        fillRR(fqx - 29, fqy - 4, 58, 15, 7, 'rgba(206,220,240,.98)');
+        ctx.fillStyle = 'rgba(150,180,220,.55)';
+        ctx.beginPath(); ctx.ellipse(fqx, fqy - 1.5, 23, 7, 0, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.55)';
+        ctx.beginPath(); ctx.ellipse(fqx - 5, fqy - 2.6, 6, 1.8, 0, 0, 6.283); ctx.fill();
+        /* 水柱：三层圆头 + 顶上水花 */
+        ctx.fillStyle = 'rgba(190,222,252,.92)';
+        fillRR(fqx - 3, fqy - 22, 6, 21, 3, 'rgba(190,222,252,.92)');
+        ctx.beginPath(); ctx.arc(fqx, fqy - 23, 6, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.80)';
+        ctx.beginPath(); ctx.arc(fqx - 2, fqy - 24.6, 2.4, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(190,222,252,.75)';
+        ctx.beginPath(); ctx.arc(fqx - 9, fqy - 11, 3.4, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.arc(fqx + 9, fqy - 11, 3.4, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(206,220,240,.98)';
+        ctx.fillRect(fqx - 29, fqy + 8, 58, 3.6);
+      }
+
+      /* 行人剪影：广场上有两个人在走，这块地才不是一张无人使用的地贴 */
+      if (plazaH > 120){
+        var ppl = [[0.26, 0.42], [0.72, 0.80]];
+        for (var pp = 0; pp < 2; pp++){
+          var px3 = imx + ibw * ppl[pp][0], py3 = pTop + plazaH * ppl[pp][1];
+          ctx.fillStyle = 'rgba(70,92,132,.30)';
+          ctx.beginPath(); ctx.ellipse(px3, py3 + 2, 7, 2.4, 0, 0, 6.283); ctx.fill();
+          ctx.fillStyle = pp ? 'rgba(94,120,168,.60)' : 'rgba(120,146,196,.60)';
+          ctx.beginPath(); ctx.arc(px3, py3 - 16, 4.4, 0, 6.283); ctx.fill();
+          fillRR(px3 - 4.4, py3 - 12, 8.8, 10, 3.6, pp ? 'rgba(94,120,168,.62)' : 'rgba(120,146,196,.62)');
+          ctx.fillRect(px3 - 3.6, py3 - 2.6, 2.6, 4);
+          ctx.fillRect(px3 + 1, py3 - 2.6, 2.6, 4);
         }
       }
 
