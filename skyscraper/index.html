@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=57 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=58 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2599,6 +2599,7 @@ function shopStep(dt){
   /* 进客节奏：星级高、座位多 → 来得更勤。
      等位满员时把计时停住：既不在门外攒一队"欠着的客人"，也不会白走一圈空转，
      等有人上工位腾出位子，再接着从停下的地方倒数 */
+  if (SHOP.cold > 0) SHOP.cold -= dt;
   if (waitingCount() < SHOP.benchSlots) SHOP.spawnT -= dt;
   if (SHOP.spawnT <= 0){
     /* 招牌每级 -12% 间隔，口碑再从 1.35x 拉到 0.85x —— 两笔投资叠在同一个节奏上 */
@@ -2606,7 +2607,8 @@ function shopStep(dt){
     /* 原来基准 3.8s、下限 1.6s，客人一波接一波根本做不完；放慢到 6.4s/2.8s，
        生意好靠的是客单价和回头客，不是把人堵在门口。v50 再乘 3 倍（19.2s 起、下限 8.4s）*/
     var gap = Math.max(8.4, (19.2 - star * 1.05 - (SHOP.seats.length - 2) * 0.6)
-                       * (SAVE.buff ? 0.85 : 1) * bannerMul * repSpawnMul());
+                       * (SAVE.buff ? 0.85 : 1) * bannerMul * repSpawnMul()
+                       * (SHOP.cold > 0 ? 1.8 : 1));
     SHOP.spawnT = gap * rnd(0.85, 1.25);
     spawnGuest();
   }
@@ -2720,9 +2722,15 @@ function leaveAngry(g){
   SHOP.combo = 0;
   var hit = g.vip ? 8 : 5;
   addRep(-hit);
-  floater('走了 · 口碑 -' + hit, g.x, g.y - 70, PAL.red);
+  /* 气话：客人已经不在了，气泡没法跟着走，就用飘字 + 提示条把这句话留在屏幕上 */
+  var ANG = ['哼，再也不来了！', '这家店真慢', '我要打差评！', '等半天没人管', '下次不来了'];
+  var line = ANG[Math.floor(Math.random() * ANG.length)];
+  floater('「' + line + '」', g.x, g.y - 92, PAL.red);
   SHOP.shake = 0.5;
-  if (SAVE.tut >= 2) toast('客人等烦了，拎包走人 · 口碑 -' + hit);
+  /* 差评会在街上留一段时间的坏名声：这段时间来客明显变慢，
+     让"别让客人等"这件事有真实代价，而不只是掉一个数字 */
+  SHOP.cold = Math.min(60, (SHOP.cold || 0) + 30);
+  toast((g.name || '客人') + '：' + line + ' · 口碑 -' + hit + ' · 门口冷清 30 秒');
 }
 
 /* 一单里的一步做完了：还有下一件就换需求继续坐着，没有就结账走人 */
@@ -2735,8 +2743,6 @@ function serveStep(g){
     g.st = 'sit'; g.prog = 0;
     g.needDelay = 0.9;
     say(g, '老板，还有「' + SHOP.biz.items[left[0]].n + '」');
-  /* 先张嘴再举牌：入座后需求图标晚 1.3 秒出现，顺序像"老板，我想剪个头 → 亮出要的东西" */
-  g.needDelay = 1.3;
     g.mood = Math.min(100, g.mood + 10);
     SHOP.combo = (SHOP.combo || 0) + 1;
     floater('还剩 ' + left.length + ' 件 · 下一件「' + SHOP.biz.items[left[0]].n + '」', g.x, g.y - 84, PAL.jade2);
