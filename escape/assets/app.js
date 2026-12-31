@@ -2917,9 +2917,9 @@ function updateGhosts(dt){
       if(g.lookT <= 0){ g.look = null; }
       continue;
     }
-    /* 视野：比鬼老师窄，但走廊里躲不开 */
+    /* 视野：窄，而且短——贴得走近它才看得见 */
     var dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy);
-    g.range = 168 * D.sight;
+    g.range = 96 * D.sight;   /* 幽灵看得近：只有两格多一点 */
     if(!G.hiding && G.state === 'play' && d < g.range){
       var ang = Math.atan2(dy, dx);
       var dif = Math.abs(((ang - g.face + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
@@ -2933,11 +2933,26 @@ function updateGhosts(dt){
       /* 到观察点：停住、左右各扫两次，扫完才转身飘向下一个点 */
       if(g.pause > 0){
         g.pause -= dt;
-        g.scanT = (g.scanT || 0) + dt;
-        turnToward(g, (g.scanBase == null ? g.face : g.scanBase) + Math.sin(g.scanT * (Math.PI * 2 / 2.4)) * 0.74, 2.2, dt);
+        /* 分段扫视：慢慢转到一端 → 停 2.2 秒 → 再转到另一端 → 停 2.2 秒 → 回正 */
+        if(g.scanBase == null || g.scanStep == null){ g.scanBase = g.face; g.scanStep = 0; g.scanHold = 0; }
+        var GA = 0.70, GS = 0.50, GH = 2.2;
+        var gt = (g.scanStep === 0) ? g.scanBase - GA
+               : (g.scanStep === 2) ? g.scanBase + GA
+               : (g.scanStep === 4) ? g.scanBase : g.face;
+        turnToward(g, gt, GS, dt);
+        if(g.scanStep % 2 === 0){
+          if(Math.abs(angDiff(g.face, gt)) < 0.05){ g.scanStep++; g.scanHold = 0; }
+        }else{
+          g.scanHold = (g.scanHold || 0) + dt;
+          if(g.scanHold >= GH) g.scanStep++;
+        }
+        if(g.scanStep > 4){
+          /* 扫完把控制权交回下面的 else 分支（它会推进到下一个点并重新给 pause） */
+          g.scanStep = null; g.scanBase = g.face; g.pause = 0;
+        }
       } else {
         g.pi = (g.pi + 1) % g.path.length;
-        g.pause = 4.2; g.scanT = 0; g.scanBase = g.face;
+        g.pause = 30; g.scanStep = 0; g.scanHold = 0; g.scanBase = g.face;
       }
     } else {
       turnToward(g, Math.atan2(ay / ad, ax / ad), 2.4, dt);
@@ -3099,11 +3114,20 @@ function updateHunter(dt){
       /* 移动在下面统一处理 */
     }else if(AI.waitT > 0){
       AI.waitT -= dt;
-      if(AI.scanBase == null) AI.scanBase = AI.face;
-      AI.scanT = (AI.scanT || 0) + dt;
-      /* 一次摆动 2.3 秒，waitT 里正好来回两遍；转速限死，慢慢转 */
-      var sweepTgt = AI.scanBase + Math.sin(AI.scanT * (Math.PI * 2 / 2.3)) * 0.78;
-      turnToward(AI, sweepTgt, 2.3, dt);
+      /* 分段扫视：慢慢转到一端 → 停住 2.6 秒 → 再慢慢转到另一端 → 停 2.6 秒 → 回正 */
+      if(AI.scanBase == null || AI.scanStep == null){ AI.scanBase = AI.face; AI.scanStep = 0; AI.scanHold = 0; }
+      var SA = 0.78, SS = 0.55, SH = 2.6;
+      var sweepTgt = (AI.scanStep === 0) ? AI.scanBase - SA
+                    : (AI.scanStep === 2) ? AI.scanBase + SA
+                    : (AI.scanStep === 4) ? AI.scanBase : AI.face;
+      turnToward(AI, sweepTgt, SS, dt);
+      if(AI.scanStep % 2 === 0){
+        if(Math.abs(angDiff(AI.face, sweepTgt)) < 0.05){ AI.scanStep++; AI.scanHold = 0; }
+      }else{
+        AI.scanHold = (AI.scanHold || 0) + dt;
+        if(AI.scanHold >= SH) AI.scanStep++;
+      }
+      if(AI.scanStep > 4){ AI.waitT = 0; AI.scanStep = null; AI.scanBase = AI.face; }
     }else{
       var wp = PATROL[AI.patrolI % PATROL.length];
       var np = findPath(tileOf(AI), {tx:wp[0], ty:wp[1]});
@@ -3119,11 +3143,11 @@ function updateHunter(dt){
     var vx = tx2 - AI.x, vy = ty2 - AI.y, l = Math.hypot(vx, vy) || 1;
     var stepLen = Math.min(l, speed * dt);
     AI.x += vx / l * stepLen; AI.y += vy / l * stepLen;
-    turnToward(AI, Math.atan2(vy, vx), AI.state === 'chase' ? 5.0 : 2.8, dt);
+    turnToward(AI, Math.atan2(vy, vx), AI.state === 'chase' ? 5.0 : 2.2, dt);
     if(l < 5){
       AI.path.shift();
       if(!AI.path.length){
-        if(AI.state === 'patrol'){ AI.waitT = 4.6; AI.scanT = 0; AI.scanBase = AI.face; AI.patrolI++; }
+        if(AI.state === 'patrol'){ AI.waitT = 30; AI.scanStep = 0; AI.scanHold = 0; AI.scanBase = AI.face; AI.patrolI++; }
         else if(AI.state === 'search'){ AI.waitT = Math.max(AI.waitT, 1.5); }
       }
     }
@@ -3687,7 +3711,7 @@ function drawVisionCones(ctx){
   for(var i = 0; i < GHOSTS.length; i++){
     var g = GHOSTS[i];
     if(g.lookT > 0) continue;                       /* 被引开时它谁也不看 */
-    drawVisionCone(ctx, g.x, g.y, g.face, Math.min(g.range || 168, 260), 0.62, g.alert > 0);
+    drawVisionCone(ctx, g.x, g.y, g.face, Math.min(g.range || 96, 200), 0.62, g.alert > 0);
   }
   if(AI.floor === G.floor && (G.state === 'play' || G.state === 'winning')){
     var hot = AI.state === 'chase';
