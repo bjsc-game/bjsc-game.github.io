@@ -3625,50 +3625,65 @@ function drawPlayer(ctx){
   if(P.crouch){
     /* 蹲：髋沉到膝高、膝盖朝外、上身前压、手搭在膝头 */
     var cb = (moving ? Math.abs(Math.sin(ph)) : 0) * 0.7;
-    var hipY = -17.6 - cb, kneeY = -11.4, shY = -31.2 - cb, headY = -37.4 - cb;
-    drawShadow(ctx, 0, 1.2, 12.6, 5, 0.5);
+    var hipY = -19.6 - cb, kneeY = -11.8, shY = -33.6 - cb, headY = -39.6 - cb;
+    drawShadow(ctx, 0, 1.2, 11.4, 4.6, 0.5);
     /* 脚 */
     for(var cs = 0; cs < 2; cs++){
       var sgn2 = cs ? 1 : -1;
       var liftC = cs ? liftB : liftA;
       ctx.fillStyle = '#161C23';
-      poly(ctx, [[sgn2 * 8.6 - 3.2, -2.6 - liftC * 2.2], [sgn2 * 8.6 + 3.0, -2.7 - liftC * 2.2],
-                 [sgn2 * 8.6 + 4.2, -1.0 - liftC * 2.2], [sgn2 * 8.6 + 2.8, 0.7 - liftC * 2.2],
-                 [sgn2 * 8.6 - 3.4, 0.6 - liftC * 2.2]]);
+      poly(ctx, [[sgn2 * 6.9 - 2.7, -2.6 - liftC * 2.2], [sgn2 * 6.9 + 2.5, -2.7 - liftC * 2.2],
+                 [sgn2 * 6.9 + 3.6, -1.0 - liftC * 2.2], [sgn2 * 6.9 + 2.3, 0.7 - liftC * 2.2],
+                 [sgn2 * 6.9 - 2.9, 0.6 - liftC * 2.2]]);
       ctx.fill();
-    }
-    /* 大腿：髋到膝盖，向外张 */
-    for(var cs2 = 0; cs2 < 2; cs2++){
-      var sg2 = cs2 ? 1 : -1;
-      seg(ctx, sg2 * 3.4, hipY + 1.6, sg2 * 10.2, kneeY + 1.2, 3.1, 2.7, cs2 ? '#435365' : '#303D4B');
-      /* 膝盖的硬光，别让两团腿糊成一块 */
-      ctx.fillStyle = 'rgba(168,200,226,.20)';
-      poly(ctx, [[sg2 * 9.0, kneeY + 0.2], [sg2 * 11.2, kneeY + 0.0], [sg2 * 11.0, kneeY + 2.2], [sg2 * 9.0, kneeY + 2.4]]);
-      ctx.fill();
-      /* 小腿：折回来 */
-      seg(ctx, sg2 * 10.2, kneeY + 0.8, sg2 * 8.8, -2.8, 2.3, 1.8, cs2 ? '#36434F' : '#28323D');
     }
     /* 躯干：塌肩前探 */
     var cg2 = ctx.createLinearGradient(-9, 0, 9, 0);
     cg2.addColorStop(0, '#7E9CB6'); cg2.addColorStop(0.34, '#516B82'); cg2.addColorStop(0.74, '#2C3D4B'); cg2.addColorStop(1, '#18222C');
     ctx.fillStyle = cg2;
-    poly(ctx, [[-6.2, hipY + 2.0], [-8.8, shY + 8.4], [-8.0, shY + 1.2], [-4.2, shY - 1.6],
-               [0, shY - 2.2], [4.2, shY - 1.4], [8.0, shY + 1.4], [8.8, shY + 8.6],
-               [6.2, hipY + 2.0], [0, hipY + 3.6]]);
+    poly(ctx, [[-4.2, hipY + 2.0], [-6.2, shY + 8.2], [-6.4, shY + 1.0], [-3.4, shY - 1.9],
+               [0, shY - 2.5], [3.4, shY - 1.7], [6.4, shY + 1.2], [6.2, shY + 8.4],
+               [4.2, hipY + 2.0], [0, hipY + 3.0]]);
     ctx.fill();
     ctx.strokeStyle = 'rgba(170,202,230,.3)'; ctx.lineWidth = 1.1; ctx.stroke();
-    /* 手臂：肩—肘—膝 */
+    /* 手臂：肩—肘—膝，画在腿的后面 */
     for(var as2 = 0; as2 < 2; as2++){
       var sa = as2 ? 1 : -1;
-      var elbX = sa * 9.9, elbY = shY + 9.0, wrX = sa * 7.5, wrY = kneeY - 1.8;
-      seg(ctx, sa * 7.6, shY + 1.0, elbX, elbY, 2.4, 2.0, as2 ? '#425A70' : '#32445A');
-      seg(ctx, elbX, elbY - 0.4, wrX, wrY, 2.0, 1.6, as2 ? '#3D5468' : '#2E4054');
+      var elbX = sa * 8.8, elbY = shY + 8.2, wrX = sa * 7.0, wrY = kneeY - 1.6;
+      seg(ctx, sa * 6.4, shY + 1.0, elbX, elbY, 2.2, 1.8, as2 ? '#41576C' : '#324257');
+      seg(ctx, elbX, elbY - 0.4, wrX, wrY, 1.9, 1.5, as2 ? '#3B5165' : '#2D3F52');
+    }
+    /* 腿：髋—膝—踝，膝盖朝外顶出来，轮廓压在手臂之上 */
+    for(var cs2 = 0; cs2 < 2; cs2++){
+      var sg2 = cs2 ? 1 : -1;
+      ctx.fillStyle = 'rgba(8,12,18,.55)';
+      seg(ctx, sg2 * 2.8, hipY + 1.9, sg2 * 7.8, kneeY + 1.4, 3.3, 2.9, 'rgba(8,12,18,.55)');
+      seg(ctx, sg2 * 2.8, hipY + 1.8, sg2 * 7.8, kneeY + 1.2, 2.9, 2.5, cs2 ? '#4E6072' : '#374654');
+      /* 大腿外侧的受光面 */
+      ctx.fillStyle = 'rgba(168,200,228,.20)';
+      poly(ctx, [[sg2 * 7.6, kneeY + 2.8], [sg2 * 6.6, kneeY + 3.0], [sg2 * 5.0, hipY + 3.0], [sg2 * 6.0, hipY + 2.4]]);
+      ctx.fill();
+      /* 膝盖头 */
+      ctx.fillStyle = 'rgba(186,214,236,.30)';
+      poly(ctx, [[sg2 * 6.4, kneeY + 0.1], [sg2 * 8.6, kneeY - 0.3], [sg2 * 8.4, kneeY + 2.0], [sg2 * 6.4, kneeY + 2.4]]);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(10,15,21,.6)';
+      seg(ctx, sg2 * 7.8, kneeY + 1.0, sg2 * 6.9, -2.4, 2.4, 1.9, 'rgba(10,15,21,.6)');
+      seg(ctx, sg2 * 7.8, kneeY + 0.8, sg2 * 6.9, -2.8, 2.2, 1.7, cs2 ? '#38454F' : '#29333D');
+    }
+    /* 手搭在膝头 */
+    for(var hs2 = 0; hs2 < 2; hs2++){
+      var hsa = hs2 ? 1 : -1;
       ctx.fillStyle = '#C8A17D';
-      ngon(ctx, wrX, wrY + 0.8, 2.0, 1.9, 7, 0.3, 0.05); ctx.fill();
+      ngon(ctx, hsa * 7.2, kneeY + 0.6, 1.8, 1.6, 7, 0.32, 0.05); ctx.fill();
+      ctx.strokeStyle = 'rgba(96,64,44,.45)'; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.moveTo(hsa * 6.7, kneeY + 1.3); ctx.lineTo(hsa * 7.8, kneeY + 1.0); ctx.stroke();
     }
     /* 头：低着，脸的朝向跟着视角 */
-    ctx.fillStyle = '#96704F';
-    seg(ctx, 0, headY + 3.4, 0, headY + 7.0, 2.1, 2.4, '#96704F');
+    seg(ctx, 0, headY + 3.6, 0.4, headY + 8.6, 2.0, 2.6, '#96704F');
+    ctx.fillStyle = 'rgba(14,20,28,.45)';
+    poly(ctx, [[-2.0, shY - 1.2], [2.4, shY - 1.4], [1.8, shY + 0.6], [-2.2, shY + 0.8]]);
+    ctx.fill();
     var hgc = ctx.createRadialGradient(-2.0, headY - 2.6, 1.1, 0, headY, 7.6);
     hgc.addColorStop(0, '#F8E2C8'); hgc.addColorStop(0.5, '#CDA37E'); hgc.addColorStop(1, '#6B4E36');
     ctx.fillStyle = hgc;
