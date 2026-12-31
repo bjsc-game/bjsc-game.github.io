@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=93 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=94 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -5360,6 +5360,34 @@ function drawGuest(g, x, y, sc, opts){
   ctx.restore();
   ctx.fillStyle = g.cloth; ctx.fill();
   if (opts.outline){ ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.4 * k; ctx.stroke(); }
+  /* 躯干立体：左亮右暗的横向渐变把衣服收成圆柱，再补一块胸口亮斑和下摆暗部。
+     纯色填充的衣服摆在浅色靠背前就是一张贴纸，有光才像个人在里面 */
+  ctx.save();
+  ctx.clip();
+  var cg = ctx.createLinearGradient(x - bw * 0.52, 0, x + bw * 0.52, 0);
+  cg.addColorStop(0, 'rgba(255,255,255,.24)');
+  cg.addColorStop(0.30, 'rgba(255,255,255,.06)');
+  cg.addColorStop(0.66, 'rgba(40,20,60,.05)');
+  cg.addColorStop(1, 'rgba(40,20,60,.19)');
+  ctx.fillStyle = cg;
+  ctx.fillRect(x - bw * 0.6, bodyTop - bh * 0.1, bw * 1.2, bh * 1.2);
+  var chg = ctx.createRadialGradient(x - bw * 0.16, bodyTop + bh * 0.24, 1, x - bw * 0.16, bodyTop + bh * 0.24, bw * 0.62);
+  chg.addColorStop(0, 'rgba(255,255,255,.22)');
+  chg.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = chg;
+  ctx.fillRect(x - bw * 0.6, bodyTop - bh * 0.1, bw * 1.2, bh * 1.2);
+  var hemG = ctx.createLinearGradient(0, bodyBottom - bh * 0.22, 0, bodyBottom + 4 * k);
+  hemG.addColorStop(0, 'rgba(40,20,60,0)');
+  hemG.addColorStop(1, 'rgba(40,20,60,.17)');
+  ctx.fillStyle = hemG;
+  ctx.fillRect(x - bw * 0.6, bodyBottom - bh * 0.22, bw * 1.2, bh * 0.25 + 8 * k);
+  /* 肩线高光：肩膀是离光最近的地方，一道短弧把肩和胳膊分开 */
+  ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 2 * k * 0.75;
+  ctx.beginPath();
+  ctx.moveTo(x - bw * 0.30, bodyTop + bh * 0.09);
+  ctx.quadraticCurveTo(x - bw * 0.10, bodyTop + bh * 0.045, x + bw * 0.10, bodyTop + bh * 0.06);
+  ctx.stroke();
+  ctx.restore();
   /* 领口：圆角 V 领，比三角柔和 */
   ctx.fillStyle = 'rgba(255,255,255,.17)';
   ctx.beginPath();
@@ -5386,8 +5414,9 @@ function drawGuest(g, x, y, sc, opts){
     ctx.fillStyle = '#7A5B3A';
     rr(x + bw * 0.24, bodyTop + bh * 0.44, 9 * k, 8.5 * k, 2.6 * k); ctx.fill();
   }
-  /* 手臂：袖子用曲线从肩垂下，手掌改成椭圆，袖口压一道深色 */
-  for (var as = -1; as <= 1; as += 2){
+  /* 手臂：袖子用曲线从肩垂下，手掌改成椭圆，袖口压一道深色。
+     躺姿不画胳膊：转 90° 之后两条胳膊会横在身体两侧，像长了深色的鳍 */
+  for (var as = -1; as <= 1 && !opts.lie; as += 2){
     ctx.fillStyle = mixDark(g.cloth, 0.22);
     ctx.beginPath();
     ctx.moveTo(x + as * bw * 0.30, bodyTop + bh * 0.05);
@@ -5403,22 +5432,40 @@ function drawGuest(g, x, y, sc, opts){
     ctx.quadraticCurveTo(x + as * bw * 0.56, bodyTop + bh * 0.26, x + as * bw * 0.50, bodyTop + bh * 0.72);
     ctx.stroke();
     ctx.restore();
+    /* 胳膊的圆柱光：外缘一道亮、内缘一道暗，袖子才卷着而不是一块板 */
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 1.5 * k;
+    ctx.beginPath();
+    ctx.moveTo(x + as * bw * 0.35, bodyTop + bh * 0.11);
+    ctx.quadraticCurveTo(x + as * bw * 0.575, bodyTop + bh * 0.30, x + as * bw * 0.505, bodyTop + bh * 0.64);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(30,18,48,.16)'; ctx.lineWidth = 1.2 * k;
+    ctx.beginPath();
+    ctx.moveTo(x + as * bw * 0.235, bodyTop + bh * 0.12);
+    ctx.quadraticCurveTo(x + as * bw * 0.345, bodyTop + bh * 0.40, x + as * bw * 0.375, bodyTop + bh * 0.76);
+    ctx.stroke();
+    ctx.restore();
     ctx.fillStyle = 'rgba(0,0,0,.10)';
     ctx.beginPath();
     ctx.ellipse(x + as * bw * 0.46, bodyTop + bh * 0.78, bw * 0.085, bh * 0.045, 0, 0, 6.283); ctx.fill();
-    ctx.fillStyle = g.skin;
-    ctx.beginPath();
-    ctx.ellipse(x + as * bw * 0.47, bodyTop + bh * 0.84, 3.5 * k, 4 * k, as * 0.2, 0, 6.283); ctx.fill();
-    /* 手指：手掌上补两道短弧，远看是"握着的拳"，比一颗椭圆手更像手 */
-    ctx.save();
-    ctx.strokeStyle = 'rgba(0,0,0,.16)'; ctx.lineWidth = 0.9 * k;
-    for (var fg = 0; fg < 2; fg++){
+    /* 餐饮店坐着时桌子挡在身前，手掌正好落在桌面和桌腿之间的空档里，
+       会变成一只"浮在桌边的肉球" —— 这时候整只手都不画，交给桌子去挡 */
+    if (!opts.noHand && !opts.lie){
+      ctx.fillStyle = g.skin;
       ctx.beginPath();
-      ctx.arc(x + as * bw * 0.47 + as * (1.2 + fg * 1.9) * k, bodyTop + bh * 0.845,
-              2.0 * k, Math.PI * 0.15, Math.PI * 1.05);
-      ctx.stroke();
+      ctx.ellipse(x + as * bw * 0.47, bodyTop + bh * 0.84, 3.5 * k, 4 * k, as * 0.2, 0, 6.283); ctx.fill();
+      /* 手指：手掌上补两道短弧，远看是"握着的拳"，比一颗椭圆手更像手 */
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,0,0,.16)'; ctx.lineWidth = 0.9 * k;
+      for (var fg = 0; fg < 2; fg++){
+        ctx.beginPath();
+        ctx.arc(x + as * bw * 0.47 + as * (1.2 + fg * 1.9) * k, bodyTop + bh * 0.845,
+                2.0 * k, Math.PI * 0.15, Math.PI * 1.05);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   /* 衣服细节：便宜衣服也吃这几笔 —— 三颗纽扣 + 一只小口袋 */
@@ -5465,6 +5512,24 @@ function drawGuest(g, x, y, sc, opts){
   ctx.fillStyle = g.skin;
   ctx.beginPath(); ctx.ellipse(x, hy, hr, hr * 1.04, 0, 0, 6.283); ctx.fill();
   if (opts.outline){ ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.4 * k; ctx.stroke(); }
+  /* 头也是个球：左上受光、右下背光，下巴压一道暗 —— 脸才不是一片平面 */
+  ctx.save();
+  ctx.clip();
+  var hgr = ctx.createRadialGradient(x - hr * 0.36, hy - hr * 0.44, hr * 0.06, x - hr * 0.04, hy + hr * 0.14, hr * 1.32);
+  hgr.addColorStop(0, 'rgba(255,255,255,.30)');
+  hgr.addColorStop(0.42, 'rgba(255,255,255,.05)');
+  hgr.addColorStop(1, 'rgba(96,54,44,.15)');
+  ctx.fillStyle = hgr;
+  ctx.fillRect(x - hr * 1.3, hy - hr * 1.5, hr * 2.6, hr * 2.9);
+  var jawG = ctx.createLinearGradient(0, hy + hr * 0.50, 0, hy + hr * 1.04);
+  jawG.addColorStop(0, 'rgba(96,54,44,0)');
+  jawG.addColorStop(1, 'rgba(96,54,44,.20)');
+  ctx.fillStyle = jawG;
+  ctx.fillRect(x - hr * 1.1, hy + hr * 0.50, hr * 2.2, hr * 0.58);
+  /* 额头高光：一小块椭圆，圆头感主要靠它 */
+  ctx.fillStyle = 'rgba(255,255,255,.18)';
+  ctx.beginPath(); ctx.ellipse(x - hr * 0.30, hy - hr * 0.56, hr * 0.36, hr * 0.20, -0.24, 0, 6.283); ctx.fill();
+  ctx.restore();
   /* 两只小耳朵：只露半个，有它才像人 */
   ctx.fillStyle = mixDark(g.skin, 0.12);
   ctx.beginPath(); ctx.ellipse(x - hr * 0.97, hy + hr * 0.12, hr * 0.20, hr * 0.27, 0, 0, 6.283); ctx.fill();
@@ -5483,6 +5548,27 @@ function drawGuest(g, x, y, sc, opts){
   ctx.ellipse(x + hr * 0.46, hy - hr * 0.52, hr * 0.20, hr * 0.07, 0.6, 0, 6.283);
   ctx.fill();
   ctx.restore();
+  /* 发丝分缕：三道顺发势的亮弧 + 一道深色分缝。
+     头发原来只有一整块色加一团糊高光，拆成几缕才看得出"头发" */
+  if (hair !== 3){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.2 * k;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - hr * 0.74, hy - hr * 0.26);
+    ctx.quadraticCurveTo(x - hr * 0.88, hy - hr * 0.92, x - hr * 0.30, hy - hr * 1.02);
+    ctx.moveTo(x - hr * 0.32, hy - hr * 0.42);
+    ctx.quadraticCurveTo(x - hr * 0.44, hy - hr * 0.86, x - hr * 0.04, hy - hr * 0.96);
+    ctx.moveTo(x + hr * 0.38, hy - hr * 0.28);
+    ctx.quadraticCurveTo(x + hr * 0.54, hy - hr * 0.84, x + hr * 0.90, hy - hr * 0.70);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(18,14,28,.20)'; ctx.lineWidth = 1 * k;
+    ctx.beginPath();
+    ctx.moveTo(x - hr * 0.04, hy - hr * 0.44);
+    ctx.quadraticCurveTo(x + hr * 0.08, hy - hr * 0.86, x + hr * 0.36, hy - hr * 0.98);
+    ctx.stroke();
+    ctx.restore();
+  }
   /* 腮红：两块淡粉色，可爱度主要靠它 */
   ctx.save();
   ctx.fillStyle = 'rgba(255,128,150,.34)';
@@ -7241,6 +7327,8 @@ function drawShop(){
     }
     drawGuest(g, g.x, gy, sc, {
       angry: g.mood < 25, happy: g.st === 'serve',
+      /* 餐饮五家的桌子在身前，手掌会从桌腿间的空档里露出来，直接不画手 */
+      noHand: !!(onSeat && (DINING_KEYS[SHOP.biz.key] || SHOP.biz.key === 'study' || SHOP.biz.key === 'flower')),
       sit: g.st !== 'leave', stand: g.st === 'leave', outline: true, name: g.name,
       alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
     });
