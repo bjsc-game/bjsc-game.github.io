@@ -3588,7 +3588,10 @@ function drawPlayerSide(){
   if (S.hurt > 0) ctx.rotate(0.09);
   if (S.glide && !look.wing) drawGlideWings(ph);
   if (pose === 'comet') drawCometTrail(ph);
-  drawChibi(look, pose);
+  var hid = activeHero().id;
+  var spIdx = pose === 'jump' ? (rising ? 0 : 1) : Math.floor(phase);
+  var sp = spriteFrame(hid, pose, spIdx);
+  if (sp) drawSpriteImg(sp, ph); else drawChibi(look, pose);
   ctx.restore();
   if (!airborne && S.speed > 8){
     ctx.save();
@@ -3605,12 +3608,20 @@ function drawPlayerSide(){
 /* 滑铲姿态：身体压低、腿往前伸 */
 function drawSideSlide(y){
   var ph = GEO.playerH, gy = GEO.sideGround;
-  var look = lookOf(activeHero().id);
+  var hid = activeHero().id;
+  var look = lookOf(hid);
+  var si = S.sliding > 0.35 ? 0 : 1;
+  var sp = spriteFrame(hid, 'slide', si);
   ctx.save();
   ctx.translate(GEO.sideX, y);
-  ctx.rotate(0.12);
-  ctx.scale(1.0, 0.72);
-  drawChibi(look, 'slide');
+  if (sp){
+    ctx.rotate(0.06);
+    drawSpriteImg(sp, ph);
+  } else {
+    ctx.rotate(0.12);
+    ctx.scale(1.0, 0.72);
+    drawChibi(look, 'slide');
+  }
   ctx.restore();
   ctx.save();
   ctx.globalAlpha = 0.55; ctx.fillStyle = 'rgba(255,255,255,.9)';
@@ -3682,6 +3693,36 @@ var IMG = {};
 function loadAsset(name, src){ var im = new Image(); im.src = src; IMG[name] = im; }
 loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
+
+/* 成品对局精灵帧：有合格帧则贴图，无帧/未加载则回退程序化小人 */
+var SPRITES = {
+  luban: {
+    run:   ['luban_run_0', 'luban_run_1', 'luban_run_2', 'luban_run_3'],
+    jump:  ['luban_jump_0', 'luban_jump_1'],
+    slide: ['luban_slide_0', 'luban_slide_1'],
+    glide: ['luban_glide_0']
+  }
+};
+(function(){
+  Object.keys(SPRITES).forEach(function(hid){
+    Object.keys(SPRITES[hid]).forEach(function(pose){
+      SPRITES[hid][pose].forEach(function(n){ loadAsset(n, 'art/' + n + '.webp'); });
+    });
+  });
+})();
+function spriteFrame(hid, pose, idx){
+  var g = SPRITES[hid]; if (!g || !g[pose]) return null;
+  var arr = g[pose]; var im = IMG[arr[idx % arr.length]];
+  return spriteReady(im) ? im : null;
+}
+/* 精灵帧贴图：紧裁图以脚底为锚，居中对齐到当前变换原点 */
+function drawSpriteImg(im, ph){
+  var w = im.naturalWidth, h = im.naturalHeight;
+  var dh = ph * 1.02, dw = dh * w / h;
+  var footY = ph * 0.04;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(im, -dw / 2, footY - dh, dw, dh);
+}
 
 function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 
