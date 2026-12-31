@@ -1369,7 +1369,7 @@
           '<div class="dl-band"><span class="dl-dice-mini" id="dlFoeDice"></span><span class="dl-meta" id="dlFoeMeta">手牌 5 · 牌库 25</span><span class="dl-sups" id="dlFoeSup"></span></div>',
         '</section>',
         '<section class="dl-mid">',
-          '<div class="dl-core"><b id="dlCoreRound">1</b><i>回合</i><span id="dlCoreDeck">牌库 25 · 25</span></div>',
+          '<div class="dl-core"><b id="dlCoreRound">1</b><i>回合</i><span class="dl-sep"></span><span id="dlCoreDeck">牌库 25 · 25</span></div>',
           '<div class="dl-log" id="dlLog"></div>',
           '<div class="dl-react" id="dlReact">反应</div>',
         '</section>',

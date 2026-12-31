@@ -1456,3 +1456,55 @@ body.tb-on .turn-tip{opacity:0}
   background:#f0e6cd;color:#7a5a18;font-size:11px;font-style:normal;font-weight:700;
   border:1px solid #d9c69a;vertical-align:2px}
 .dt-skill .dt-sk-t{line-height:1.55}
+
+/* ===== v66 · 商城卡包陈列：立绘 + 稀有度概率条 ===== */
+.shop-grid{grid-template-columns:1fr !important;gap:12px}
+.shop-tile{align-items:flex-start;gap:13px;padding:15px 14px 14px;cursor:default}
+.shop-tile .st-art{width:76px;height:100px;flex:none;margin-top:3px}
+.shop-tile .st-img{inset:-7px -9px;width:calc(100% + 18px);height:calc(100% + 14px)}
+.st-badge{position:absolute;left:-3px;top:-5px;z-index:3;font-size:9px;font-weight:900;letter-spacing:.3px;
+  padding:2.5px 6px;border-radius:7px;color:#fff;white-space:nowrap;
+  background:linear-gradient(180deg,#6ea5d8,#35618f);
+  box-shadow:0 4px 10px -5px rgba(20,50,90,.9),inset 0 1px 0 rgba(255,255,255,.45)}
+.shop-tile.epic .st-badge{background:linear-gradient(180deg,#f0c05c,#a96d15)}
+.shop-tile .st-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.st-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%}
+.st-head b{font-size:15.5px;font-weight:900;color:#16304c;letter-spacing:.6px;text-align:left}
+.st-head > i{font-size:9.5px;font-style:normal;font-weight:800;color:#5d7c99;
+  background:#eef5fc;border:1px solid #dcebf7;border-radius:6px;padding:1.5px 5px}
+.st-head .st-own{margin-left:auto;font-size:9.5px;font-weight:700;color:#7f9ab2;white-space:nowrap}
+.shop-tile .st-sub{text-align:left;font-size:10.5px;font-weight:700;color:#6f8aa4;margin:0;letter-spacing:.2px}
+.st-odds{width:100%}
+.od-bar{display:flex;height:7px;border-radius:999px;overflow:hidden;background:#e8f1f9;
+  box-shadow:inset 0 0 0 1px #dbe8f4}
+.od-bar i{display:block;height:100%}
+.od-bar .r{background:linear-gradient(180deg,#b0cbe5,#7fa6c9)}
+.od-bar .sr{background:linear-gradient(180deg,#bda5f2,#8360cf)}
+.od-bar .ssr{background:linear-gradient(180deg,#ffdd83,#e09b23)}
+.od-legend{display:flex;gap:9px;margin-top:5px;flex-wrap:wrap}
+.od-legend span{display:flex;align-items:center;gap:3.5px;font-size:9px;font-weight:800;color:#5b7590;letter-spacing:.15px}
+.od-legend b{width:7px;height:7px;border-radius:2px;display:block;flex:none}
+.od-legend b.r{background:#7fa6c9}.od-legend b.sr{background:#8360cf}.od-legend b.ssr{background:#e09b23}
+.od-legend em{font-style:normal;color:#10203a;font-weight:900}
+.st-ur{align-self:flex-start;font-size:9px;font-weight:800;color:#a96b0a;
+  background:linear-gradient(180deg,#fffaea,#fff2d2);border:1px solid #f2ddae;border-radius:7px;padding:2px 6px;letter-spacing:.15px}
+.st-ur b{color:#c07408}
+.st-foot{display:flex;align-items:center;gap:9px;margin-top:2px;width:100%}
+.st-foot .sh-btn.buy{flex:none;padding:8px 13px;font-size:11.5px}
+.st-hint{font-size:9px;color:#93a8bb;letter-spacing:.2px}
+
+/* ===== v66 · 首页货币用矢量图标 ===== */
+.sh-wallet .w i.ic{width:16px;height:16px;border-radius:0;background:none;box-shadow:none;display:block;flex:none}
+.sh-wallet .w i.ic svg{width:16px;height:16px;display:block;filter:drop-shadow(0 1px 2px rgba(4,16,30,.5))}
+.sh-wallet .w{padding-left:7px}
+.sh-wallet .w b{font-weight:900;font-variant-numeric:tabular-nums}
+
+/* ===== v66 · 首页四个入口图标上主题色 ===== */
+.sh-entries .sh-entry .ei{width:30px;height:30px;border-radius:10px;
+  box-shadow:0 6px 14px -8px rgba(2,12,26,.95),inset 0 0 0 1px rgba(255,255,255,.85),inset 0 -2px 4px rgba(120,160,200,.25)}
+.sh-entries .sh-entry:nth-child(1) .ei{background:linear-gradient(168deg,#eaf5ff,#b7daf7);color:#1b4c78}
+.sh-entries .sh-entry:nth-child(2) .ei{background:linear-gradient(168deg,#fff6e6,#f7dcb4);color:#8a5a10}
+.sh-entries .sh-entry:nth-child(3) .ei{background:linear-gradient(168deg,#f5efff,#dbcef8);color:#52388f}
+.sh-entries .sh-entry:nth-child(4) .ei{background:linear-gradient(168deg,#e9fbf2,#c2ebd7);color:#1f6b4a}
+.sh-entries .sh-entry .ei svg{width:17px;height:17px}
+.sh-entries .sh-entry i{color:rgba(226,240,252,.82)}

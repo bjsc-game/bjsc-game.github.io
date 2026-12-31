@@ -617,3 +617,12 @@ dt-skill{}
   background:#f4f9fe;border:1px solid #dbe9f6;border-radius:9px;padding:6px 9px}
 .dl-review i{font-style:normal;font-size:10.5px;font-weight:800;color:#5a7ba4}
 .dl-review b{font-size:12px;font-weight:900;color:#13243c}
+
+/* ===== v66 · 中央「回合/牌库」压成一枚小胶囊，把竖向空间还给战场 ===== */
+.dl-core{flex-direction:row;align-items:center;justify-content:center;gap:0;
+  padding:5px 13px;border-radius:999px;min-height:0}
+.dl-core b{font-size:15px;line-height:1;letter-spacing:.5px;margin-right:3px}
+.dl-core i{font-size:9.5px;letter-spacing:1px;margin-right:8px}
+.dl-core .dl-sep{display:block;width:1px;height:11px;background:currentColor;opacity:.26;margin-right:8px;flex:none}
+.dl-core #dlCoreDeck{margin:0;font-size:9.5px;letter-spacing:.25px;white-space:nowrap}
+.dl-mid{gap:5px;padding:2px 0 8px}

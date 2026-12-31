@@ -412,17 +412,42 @@ function renderShop(){
     };
   });
 }
+/* v66：商城改成卡包陈列。概率条数字必须与 rollPack() 同源：
+   基础包每张 62/30/8；精英包首张必 4 星以上（0/72/28），其余 4 张 50/38/12。 */
+function oddsOf(kind){
+  if(kind === "epic") return [ (0 * 1 + 50 * 4) / 5, (72 * 1 + 38 * 4) / 5, (28 * 1 + 12 * 4) / 5 ];
+  return [62, 30, 8];
+}
+function oddsHtml(kind){
+  const o = oddsOf(kind);
+  const f = function(v){ return String(Math.round(v * 10) / 10); };
+  return '<div class="st-odds">' +
+      '<div class="od-bar"><i class="r" style="flex:' + o[0] + '"></i><i class="sr" style="flex:' + o[1] + '"></i><i class="ssr" style="flex:' + o[2] + '"></i></div>' +
+      '<div class="od-legend">' +
+        '<span><b class="r"></b>3★R <em>' + f(o[0]) + '%</em></span>' +
+        '<span><b class="sr"></b>4★SR <em>' + f(o[1]) + '%</em></span>' +
+        '<span><b class="ssr"></b>5★SSR <em>' + f(o[2]) + '%</em></span>' +
+      '</div>' +
+    '</div>';
+}
 function shopTile(kind){
   const epic = kind === "epic", p = PRICE[kind];
   const lack = S.gold < p;
+  const own = S.packs[kind]|0;
   return '<div class="shop-tile' + (epic ? ' epic' : '') + '">' +
-      '<div class="st-art"><img class="st-img" src="' + (epic ? "assets/pack/pack-epic.webp" : "assets/pack/pack-base.webp") + '" alt=""></div>' +
-      '<div class="st-body">' +
-        '<div class="st-name">' + (epic ? "精英卡包" : "基础卡包") + '</div>' +
-        '<div class="st-sub">5 张 · ' + (epic ? "保底 1 张 4 星以上" : "3 星居多，偶尔金光") + '</div>' +
-        '<div class="st-own">已持有 ' + (S.packs[kind]|0) + ' 包</div>' +
+      '<div class="st-art">' +
+        (epic ? '<span class="st-badge">保底 4★</span>' : '') +
+        '<img class="st-img" src="' + (epic ? "assets/pack/pack-epic.webp" : "assets/pack/pack-base.webp") + '" alt="">' +
       '</div>' +
-      '<button class="sh-btn buy' + (lack ? ' off' : '') + '" data-buy="' + kind + '">' + p + ' 金币</button>' +
+      '<div class="st-body">' +
+        '<div class="st-head"><b>' + (epic ? "精英卡包" : "基础卡包") + '</b><i>5 张</i>' +
+          (own ? '<span class="st-own">已持有 ' + own + ' 包</span>' : '') + '</div>' +
+        '<div class="st-sub">' + (epic ? "首张必 4 星以上，其余四张照常随机" : "3 星居多，偶尔金光") + '</div>' +
+        oddsHtml(kind) +
+        '<div class="st-ur">5★ 中有 <b>22%</b> 升格 UR · 8 包内必出一次 UR</div>' +
+        '<div class="st-foot"><button class="sh-btn buy' + (lack ? ' off' : '') + '" data-buy="' + kind + '">' + p + ' 金币</button>' +
+          '<span class="st-hint">买完去「卡包」撕</span></div>' +
+      '</div>' +
     '</div>';
 }
 
