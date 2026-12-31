@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=97 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=98 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -4545,6 +4545,15 @@ function drawShopHead(){
 /* ---------- 小物件图标：统一 12 种，客人/物品栏共用 ---------- */
 
 /* 淡彩往深里混一档：白卡片上直接用业态浅色会糊成一片看不出形状 */
+/* 保色相加深：按比例压暗 RGB，不往紫色靠。
+   mixDark 是把颜色往 PAL.deep(51,38,74) 混合，浅色衣服一加深就泛紫，
+   描边用它会在肩线/下摆上显出一条紫线 —— 需要"同一颜色的深一档"时用 shade */
+function shade(hex, f){
+  var h = hex.replace('#','');
+  if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var r = parseInt(h.slice(0,2),16), g = parseInt(h.slice(2,4),16), b = parseInt(h.slice(4,6),16);
+  return 'rgb(' + Math.round(r*f) + ',' + Math.round(g*f) + ',' + Math.round(b*f) + ')';
+}
 function mixDark(hex, k){
   var h = hex.replace('#','');
   if (h.length === 3) h = h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
@@ -5395,23 +5404,27 @@ function drawGuest(g, x, y, sc, opts){
 
   /* 身体：肩→腰→摆全用二次曲线，肩头有圆角，下摆略外扩 */
   ctx.beginPath();
-  ctx.moveTo(x - bw * 0.40, bodyTop + bh * 0.14);
-  ctx.quadraticCurveTo(x - bw * 0.53, bodyTop + bh * 0.04, x - bw * 0.33, bodyTop + bh * 0.01);
-  ctx.quadraticCurveTo(x, bodyTop - bh * 0.035, x + bw * 0.33, bodyTop + bh * 0.01);
-  ctx.quadraticCurveTo(x + bw * 0.53, bodyTop + bh * 0.04, x + bw * 0.40, bodyTop + bh * 0.14);
-  ctx.quadraticCurveTo(x + bw * 0.51, bodyTop + bh * 0.66, x + bw * 0.40, bodyBottom - 1 * k);
+  /* 肩膀：原来是"先横着外鼓到 0.53bw 再折回来"的一对翘肩，加上袖子从肩顶伸出去，
+     整件衣服看着像披了件斗篷。改成从脖子斜着落到 0.41bw 的圆肩 —— 肩是"塌下去"的 */
+  ctx.moveTo(x - bw * 0.41, bodyTop + bh * 0.17);
+  ctx.quadraticCurveTo(x - bw * 0.405, bodyTop + bh * 0.015, x - bw * 0.29, bodyTop - bh * 0.012);
+  ctx.quadraticCurveTo(x, bodyTop - bh * 0.05, x + bw * 0.29, bodyTop - bh * 0.012);
+  ctx.quadraticCurveTo(x + bw * 0.405, bodyTop + bh * 0.015, x + bw * 0.41, bodyTop + bh * 0.17);
+  ctx.quadraticCurveTo(x + bw * 0.505, bodyTop + bh * 0.66, x + bw * 0.40, bodyBottom - 1 * k);
   ctx.quadraticCurveTo(x, bodyBottom + 4 * k, x - bw * 0.40, bodyBottom - 1 * k);
-  ctx.quadraticCurveTo(x - bw * 0.51, bodyTop + bh * 0.66, x - bw * 0.40, bodyTop + bh * 0.14);
+  ctx.quadraticCurveTo(x - bw * 0.505, bodyTop + bh * 0.66, x - bw * 0.41, bodyTop + bh * 0.17);
   ctx.closePath();
   /* 先垫一圈白边再填色（像贴纸那样）：客人穿着白围布坐在业态色靠背上，
      两种浅色挨着不画分界，人就像被椅子"吞"进去了 */
   ctx.save();
   ctx.strokeStyle = 'rgba(255,255,255,.92)';
-  ctx.lineWidth = 2.8 * k; ctx.lineJoin = 'round';
+  ctx.lineWidth = 1.9 * k; ctx.lineJoin = 'round';
   ctx.stroke();
   ctx.restore();
   ctx.fillStyle = g.cloth; ctx.fill();
-  if (opts.outline){ ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.4 * k; ctx.stroke(); }
+  /* 描边不再用全局紫（PAL.brd）：白边 + 紫线叠在一起，远看像衣服镶了一条紫色的滚边。
+     改成"衣服自己深一档"的颜色，边界还在，但不抢色 */
+  if (opts.outline){ ctx.strokeStyle = shade(g.cloth, 0.74); ctx.lineWidth = 1.3 * k; ctx.stroke(); }
   /* 躯干立体：左亮右暗的横向渐变把衣服收成圆柱，再补一块胸口亮斑和下摆暗部。
      纯色填充的衣服摆在浅色靠背前就是一张贴纸，有光才像个人在里面 */
   ctx.save();
@@ -5419,8 +5432,8 @@ function drawGuest(g, x, y, sc, opts){
   var cg = ctx.createLinearGradient(x - bw * 0.52, 0, x + bw * 0.52, 0);
   cg.addColorStop(0, 'rgba(255,255,255,.24)');
   cg.addColorStop(0.30, 'rgba(255,255,255,.06)');
-  cg.addColorStop(0.66, 'rgba(40,20,60,.05)');
-  cg.addColorStop(1, 'rgba(40,20,60,.19)');
+  cg.addColorStop(0.66, 'rgba(72,58,66,.05)');
+  cg.addColorStop(1, 'rgba(72,58,66,.19)');
   ctx.fillStyle = cg;
   ctx.fillRect(x - bw * 0.6, bodyTop - bh * 0.1, bw * 1.2, bh * 1.2);
   var chg = ctx.createRadialGradient(x - bw * 0.16, bodyTop + bh * 0.24, 1, x - bw * 0.16, bodyTop + bh * 0.24, bw * 0.62);
@@ -5429,26 +5442,33 @@ function drawGuest(g, x, y, sc, opts){
   ctx.fillStyle = chg;
   ctx.fillRect(x - bw * 0.6, bodyTop - bh * 0.1, bw * 1.2, bh * 1.2);
   var hemG = ctx.createLinearGradient(0, bodyBottom - bh * 0.22, 0, bodyBottom + 4 * k);
-  hemG.addColorStop(0, 'rgba(40,20,60,0)');
-  hemG.addColorStop(1, 'rgba(40,20,60,.17)');
+  hemG.addColorStop(0, 'rgba(72,58,66,0)');
+  hemG.addColorStop(1, 'rgba(72,58,66,.17)');
   ctx.fillStyle = hemG;
   ctx.fillRect(x - bw * 0.6, bodyBottom - bh * 0.22, bw * 1.2, bh * 0.25 + 8 * k);
   /* 边缘背光：只在轮廓内侧一圈压暗，中间留亮。
      小尺寸下"整个调暗"只会显脏，只有贴着边缘的暗才读得成球体 */
   var rimB = ctx.createRadialGradient(x - bw * 0.22, bodyTop + bh * 0.30, bw * 0.10, x - bw * 0.02, bodyTop + bh * 0.46, bw * 0.86);
-  rimB.addColorStop(0, 'rgba(40,20,60,0)');
-  rimB.addColorStop(0.62, 'rgba(40,20,60,0)');
-  rimB.addColorStop(1, 'rgba(40,20,60,.20)');
+  rimB.addColorStop(0, 'rgba(72,58,66,0)');
+  rimB.addColorStop(0.62, 'rgba(72,58,66,0)');
+  rimB.addColorStop(1, 'rgba(72,58,66,.20)');
   ctx.fillStyle = rimB;
   ctx.fillRect(x - bw * 0.6, bodyTop - bh * 0.1, bw * 1.2, bh * 1.2);
   ctx.restore();
   /* 领口：圆角 V 领，比三角柔和 */
-  ctx.fillStyle = 'rgba(255,255,255,.17)';
+  /* 领口：贴脖根的一小段圆领弧（暗槽 + 上沿亮线）。
+     之前那道又宽又扁的椭圆横贯胸口，远看像衣服上划了一道白线 */
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(60,50,56,.20)'; ctx.lineWidth = 1.6 * k;
   ctx.beginPath();
-  ctx.moveTo(x - bw * 0.15, bodyTop + 1 * k);
-  ctx.quadraticCurveTo(x, bodyTop + bh * 0.18, x, bodyTop + bh * 0.32);
-  ctx.quadraticCurveTo(x, bodyTop + bh * 0.18, x + bw * 0.15, bodyTop + 1 * k);
-  ctx.closePath(); ctx.fill();
+  ctx.ellipse(x, bodyTop + bh * 0.045, bw * 0.135, bh * 0.048, 0, 0.30, Math.PI - 0.30);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.34)'; ctx.lineWidth = 1.5 * k;
+  ctx.beginPath();
+  ctx.ellipse(x, bodyTop + bh * 0.038, bw * 0.135, bh * 0.048, 0, Math.PI + 0.30, 6.283 - 0.30);
+  ctx.stroke();
+  ctx.restore();
   /* 下摆缝边：让衣服有厚度，坐姿不会糊成一块 */
   if (g.tier >= 2){
     ctx.fillStyle = 'rgba(0,0,0,.16)';
@@ -5474,34 +5494,53 @@ function drawGuest(g, x, y, sc, opts){
     /* 胳膊要真的从身体里伸出来：原来最外侧只到 0.56bw，几乎和躯干边缘重合，
        远看是"没有胳膊、手上长在腰上"。外扩到 0.63bw，手腕收到 0.58bw */
     ctx.fillStyle = mixDark(g.cloth, 0.22);
+    /* 袖子不能再"在肩头鼓出一块"：原来最外侧到 0.62bw、而且在 0.24bh 就鼓出来，
+       比身体的肩边(0.41bw)宽一圈又高出一截，胖体型上就是两块肩章。
+       现在肩头收到 0.45bw/0.30bh 藏在身体肩线里，最宽点下移到胳膊中段 0.545bw */
     ctx.beginPath();
-    ctx.moveTo(x + as * bw * 0.32, bodyTop + bh * 0.04);
-    ctx.quadraticCurveTo(x + as * bw * 0.62, bodyTop + bh * 0.24, x + as * bw * 0.585, bodyTop + bh * 0.72);
-    /* 袖子必须一路盖到手掌上方：短一截就会从袖口和手之间露出身体的白边，
-       远看就是手被切成两半、外面还飘着一道白须 */
-    ctx.quadraticCurveTo(x + as * bw * 0.578, bodyTop + bh * 0.885, x + as * bw * 0.455, bodyTop + bh * 0.875);
-    ctx.quadraticCurveTo(x + as * bw * 0.40, bodyTop + bh * 0.46, x + as * bw * 0.22, bodyTop + bh * 0.10);
+    ctx.moveTo(x + as * bw * 0.300, bodyTop + bh * 0.20);
+    ctx.quadraticCurveTo(x + as * bw * 0.405, bodyTop + bh * 0.195, x + as * bw * 0.450, bodyTop + bh * 0.305);
+    ctx.quadraticCurveTo(x + as * bw * 0.548, bodyTop + bh * 0.60, x + as * bw * 0.545, bodyTop + bh * 0.87);
+    ctx.quadraticCurveTo(x + as * bw * 0.465, bodyTop + bh * 0.898, x + as * bw * 0.400, bodyTop + bh * 0.835);
+    ctx.quadraticCurveTo(x + as * bw * 0.342, bodyTop + bh * 0.55, x + as * bw * 0.300, bodyTop + bh * 0.20);
     ctx.closePath(); ctx.fill();
+    /* 只描外侧：内缘要是也描一圈，那条线就横在衣服上当"肩缝"，看着像披肩/套了件马甲 */
+    if (opts.outline){
+      ctx.beginPath();
+      ctx.moveTo(x + as * bw * 0.405, bodyTop + bh * 0.195);
+      ctx.quadraticCurveTo(x + as * bw * 0.450, bodyTop + bh * 0.305, x + as * bw * 0.450, bodyTop + bh * 0.305);
+      ctx.quadraticCurveTo(x + as * bw * 0.548, bodyTop + bh * 0.60, x + as * bw * 0.545, bodyTop + bh * 0.87);
+      ctx.quadraticCurveTo(x + as * bw * 0.465, bodyTop + bh * 0.898, x + as * bw * 0.400, bodyTop + bh * 0.835);
+      ctx.strokeStyle = shade(g.cloth, 0.74); ctx.lineWidth = 1.1 * k; ctx.stroke();
+    }
+    /* 腋下阴影：袖子和身体的交界用一道很淡的暗收住，不然胳膊像贴上去的 */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(72,58,66,.13)'; ctx.lineWidth = 1.6 * k; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + as * bw * 0.300, bodyTop + bh * 0.22);
+    ctx.quadraticCurveTo(x + as * bw * 0.345, bodyTop + bh * 0.52, x + as * bw * 0.398, bodyTop + bh * 0.80);
+    ctx.stroke();
+    ctx.restore();
     /* 胳膊的圆柱光：外缘一道亮、内缘一道暗，袖子才卷着而不是一块板 */
     ctx.save();
     ctx.lineCap = 'round';
     ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 1.5 * k;
     ctx.beginPath();
-    ctx.moveTo(x + as * bw * 0.37, bodyTop + bh * 0.11);
-    ctx.quadraticCurveTo(x + as * bw * 0.625, bodyTop + bh * 0.30, x + as * bw * 0.575, bodyTop + bh * 0.62);
+    ctx.moveTo(x + as * bw * 0.415, bodyTop + bh * 0.24);
+    ctx.quadraticCurveTo(x + as * bw * 0.552, bodyTop + bh * 0.40, x + as * bw * 0.540, bodyTop + bh * 0.66);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(30,18,48,.16)'; ctx.lineWidth = 1.2 * k;
+    ctx.strokeStyle = 'rgba(60,50,56,.16)'; ctx.lineWidth = 1.2 * k;
     ctx.beginPath();
-    ctx.moveTo(x + as * bw * 0.255, bodyTop + bh * 0.12);
-    ctx.quadraticCurveTo(x + as * bw * 0.395, bodyTop + bh * 0.42, x + as * bw * 0.44, bodyTop + bh * 0.78);
+    ctx.moveTo(x + as * bw * 0.318, bodyTop + bh * 0.26);
+    ctx.quadraticCurveTo(x + as * bw * 0.400, bodyTop + bh * 0.52, x + as * bw * 0.432, bodyTop + bh * 0.79);
     ctx.stroke();
     ctx.restore();
     /* 袖口：一圈比袖子深的窄环，手从这里伸出来 —— 有它手才不是"挂在旁边的一团肉" */
     ctx.save();
     ctx.strokeStyle = mixDark(g.cloth, 0.34); ctx.lineWidth = 2.6 * k; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(x + as * bw * 0.455, bodyTop + bh * 0.838);
-    ctx.quadraticCurveTo(x + as * bw * 0.548, bodyTop + bh * 0.858, x + as * bw * 0.583, bodyTop + bh * 0.818);
+    ctx.moveTo(x + as * bw * 0.408, bodyTop + bh * 0.838);
+    ctx.quadraticCurveTo(x + as * bw * 0.482, bodyTop + bh * 0.862, x + as * bw * 0.548, bodyTop + bh * 0.828);
     ctx.stroke();
     ctx.restore();
     /* 餐饮店坐着时桌子挡在身前，手掌正好落在桌面和桌腿之间的空档里，
@@ -5510,7 +5549,7 @@ function drawGuest(g, x, y, sc, opts){
       /* 手：掌心 + 拇指 + 三道指节。
          一颗光头球的手看不出"握"，加个拇指和指节才有"手"的意思 ——
          拇指要挂在靠身体那一侧，长到外侧就成了第六根手指 */
-      var hx0 = x + as * bw * 0.545, hy0 = bodyTop + bh * 0.875;
+      var hx0 = x + as * bw * 0.500, hy0 = bodyTop + bh * 0.885;
       ctx.fillStyle = g.skin;
       ctx.beginPath();
       ctx.ellipse(hx0, hy0, 3.4 * k, 3.8 * k, as * 0.18, 0, 6.283); ctx.fill();
@@ -5581,16 +5620,16 @@ function drawGuest(g, x, y, sc, opts){
 
   /* 头投到肩上的影：头和身体是两块体积，交界处必须有一块暗，否则像一体的贴纸 */
   ctx.save();
-  ctx.fillStyle = 'rgba(40,20,60,.16)';
+  ctx.fillStyle = 'rgba(72,58,66,.16)';
   ctx.beginPath(); ctx.ellipse(x, bodyTop + 2 * k, bw * 0.40, 4.2 * k, 0, 0, 6.283); ctx.fill();
   ctx.restore();
   /* 脖子：没脖子时头像是直接插在肩膀上，坐姿尤其明显 */
   ctx.fillStyle = mixDark(g.skin, 0.16);
-  rr(x - hr * 0.40, hy + hr * 0.60, hr * 0.80, hr * 0.80, hr * 0.26); ctx.fill();
+  rr(x - hr * 0.32, hy + hr * 0.62, hr * 0.64, hr * 0.74, hr * 0.22); ctx.fill();
   /* 头：略微竖椭圆，比正圆更像脑袋 */
   ctx.fillStyle = g.skin;
   ctx.beginPath(); ctx.ellipse(x, hy, hr, hr * 1.04, 0, 0, 6.283); ctx.fill();
-  if (opts.outline){ ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.4 * k; ctx.stroke(); }
+  if (opts.outline){ ctx.strokeStyle = shade(g.skin, 0.80); ctx.lineWidth = 1.3 * k; ctx.stroke(); }
   /* 头也是个球：左上受光、右下背光，下巴压一道暗 —— 脸才不是一片平面 */
   ctx.save();
   ctx.clip();
