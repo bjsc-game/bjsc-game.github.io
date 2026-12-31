@@ -2264,6 +2264,7 @@ function layout(){
    ========================================================================= */
 var SHOP = null;
 var FLOAT = [];      /* 飘字 */
+var FLY = [];        /* 收钱飞币：钱从座位飞进顶部金币栏，给"落袋"一个明确的手感 */
 var PASSIVE = { acc:0 };
 
 /* 代理经营：开满 4 间店才解锁，最上 3 间永远得亲手招呼。
@@ -2927,6 +2928,7 @@ function collectCash(k){
   /* 只有亲手收进兜里的钱才计入当天营业额，倒地没点的不算 —— 顺手强化"点钱"这件事 */
   SAVE.day.earned += k.amt;
   floater('+' + k.amt + 'G', k.x, k.y - 18, PAL.gold);
+  cashFly(k.x, k.y - 10);
   if (typeof sfx === 'function') sfx('coin');
   markDirty();
   if (SAVE.tut === 3){ SAVE.tut = 4; setTimeout(function(){ hint('钱进账了。攒够就去 2F 再开一家，底部“快速租房”'); }, 500); }
@@ -2953,6 +2955,7 @@ function sweepTrash(t){
 }
 
 function floater(text, x, y, col){ FLOAT.push({ txt:text, x:x, y:y, col:col, t:0 }); }
+function cashFly(x, y){ FLY.push({ x0:x, y0:y, t:0, d:0.52 + Math.random() * 0.22 }); }
 
 /* ---------- 物品：买 / 答题免费拿 ---------- */
 function ownsItem(k){ return (SAVE.items[k] || 0); }
@@ -5452,6 +5455,28 @@ function drawShop(){
     txt(f.txt, f.x, f.y, 12, f.col, 900, 'center');
     ctx.restore();
   });
+
+  /* 飞币：二次缓动 + 抛物线抬升，落到顶部金币栏的位置上一闪 */
+  if (FLY.length){
+    var gx = Math.min(W * 0.16, 130), gy = 30;
+    for (var fi = FLY.length - 1; fi >= 0; fi--){
+      var ff = FLY[fi];
+      ff.t += 1 / 60;
+      var fu = Math.min(1, ff.t / ff.d), fe = fu * fu * (3 - 2 * fu);
+      var fx = ff.x0 + (gx - ff.x0) * fe;
+      var fy = ff.y0 + (gy - ff.y0) * fe - Math.sin(fe * Math.PI) * 46;
+      ctx.save();
+      ctx.globalAlpha = 1 - Math.max(0, fu - 0.7) / 0.3 * 0.85;
+      ctx.fillStyle = PAL.gold;
+      ctx.strokeStyle = PAL.goldD || '#c98a22';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(fx, fy, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      ctx.beginPath(); ctx.arc(fx - 2, fy - 2.5, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (fu >= 1) FLY.splice(fi, 1);
+    }
+  }
 
   drawItemBar();
   drawBottomBar(true);
