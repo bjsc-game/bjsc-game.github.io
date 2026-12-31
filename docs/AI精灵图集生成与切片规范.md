@@ -46,6 +46,12 @@ AI 自由发挥"跑步动画"必然翻车（换色、改配饰、长腿、加腰
 - 一张图只出一个英雄；不同英雄分别出图，避免 AI 在一张图里把 A 的帽子安到 B 头上。
 - **优先一张图集出全部帧，再本地切片**（§3）；分别生成多张图会让同一角色发型、衣服、比例前后不一致——这是用户明确排除的做法。
 
+### 2.4 Q 版化但不丢细节
+
+- 头身比缩小成 Q 版，**不等于把细节抹平**：发型轮廓与发丝走向、帽子/头饰/耳饰、五官特征、服装款式与色块结构、披风/翅膀、标志性配饰与道具，都要在小比例下保留可辨认。
+- 禁止为了"简化"把长发剪成短发、去掉头饰/配饰、把服装色块合并成一片、丢掉英雄标志特征；细节取舍以立绘和身份卡为准，不允许 AI 自行删改。
+- 缩小后细节若过小，优先加强轮廓与深色描边来保证辨识度，而不是删掉细节；配色仍按固定色值，不因 Q 版降饱和或偏色。
+
 ## 3. 图集（Sprite Sheet）一次生成 + 本地切片
 
 ### 3.1 推荐图集布局
@@ -140,6 +146,7 @@ runner/art/
 ### 6.2 一致性验收 checklist（逐格 contact sheet 过一遍）
 
 - [ ] 所有帧同一角色：脸、发型、头饰、服装色与结构、描边粗细一致，无换色/加腰带/改配饰。
+- [ ] Q 版但细节齐全：发型轮廓、头饰/耳饰、五官、服装款式色块、披风/翅膀、标志配饰都可辨认，未被简化抹平；配色未降饱和/偏色。
 - [ ] 朝向统一朝右；需要镜像的已在代码侧翻转。
 - [ ] **跑动**：左右脚前后交替迈步；下压帧压低承重、交错帧双腿交错，无多帧雷同大跨步。
 - [ ] **起跳**：双脚离地腾空，没有单脚踮地/仍贴地。
@@ -174,7 +181,7 @@ runner/art/
 
 ```text
 【角色锁定】{角色名/身份卡：脸型 发型 头饰 服装款式 固定色值 hair/skin/main/sub/accent/leg}，
-画风：Q版、平涂赛璐璐、清晰深色外描边；严格保持参考图的脸、发型、服装颜色与细节不变。
+画风：Q版、平涂赛璐璐、清晰深色外描边；Q版缩小但不丢细节——发型轮廓、头饰耳饰、五官、服装色块、披风/翅膀、标志配饰均可辨认；严格保持参考图的脸、发型、服装颜色与细节不变。
 【图集内容】一张图内排满该英雄全部格位：向右跑动 4 帧（左右脚前后交替）、起跳 1–2 帧（双脚离地）、
 滑铲 3 帧（侧身压低、双腿一前一后）；带翼英雄再加滑翔 1 帧（张手+双翼展开）。
 【一致性】所有格同一角色、同一配色、同一比例、同一朝右朝向、同一描边，只有动作相位变化。
@@ -189,7 +196,8 @@ Same {character}, strict reference consistency, side view facing right. One spri
 all cells: run cycle x4 (alternating left/right leg stride), jump x1-2 (both feet off ground),
 slide x3 (crouched side-on, legs one front one back); glide x1 optional for winged heroes (arms
 open, wings spread). {rows}×{cols} grid, equal size, same baseline, full body. Identical face,
-outfit colors and outline across cells. Pure #00FF00 green screen, even and flat, no text, no
+outfit colors and outline across cells; chibi proportions but keep all hair, accessories, outfit
+blocks and signature details readable. Pure #00FF00 green screen, even and flat, no text, no
 watermark, no shadow, no border, no white halo, no grid lines.
 ```
 
