@@ -300,7 +300,7 @@ def main():
             jpos = np.array(jpos)
             for _nm, _p in zip(jn, jpos):
                 jpos_all.setdefault(_nm, _p)
-            W17 = np.zeros((nV, 17))
+            W17 = np.zeros((nV, len(PARENT_OF)))
             for vi in range(len(per)):
                 if vi >= nV:
                     break
@@ -350,7 +350,7 @@ def main():
 
     # 17 骨枢轴必须取 DAE 里的真实关节位置。用顶点中位数估枢轴会把膝盖/手肘挪到
     # 肢体中段，动作一叠整条腿就绕错点旋转——之前 crawl 整个人躺平就是这么来的。
-    B = np.zeros((17, 3), np.float32)
+    B = np.zeros((len(PARENT_OF), 3), np.float32)
     byb = {}
     for nm, p in jpos_all.items():
         b = bone_of(nm)
@@ -365,16 +365,27 @@ def main():
             B[b] = V[np.argmax(V[:, 1])]            # 胸 = 最高那根
         elif b == 4:
             B[b] = V[np.argmin(V[:, 1])]            # HeadTop_End 也映射到 4，取 Head
-        elif b in (5, 6, 7, 8, 9, 10):
+        elif b in (5, 6, 8, 9):
             B[b] = V[np.argmax(np.abs(V[:, 0]))]    # clavicle 与 upperarm 同名，取外端
+        elif b in (7, 10):
+            # 手腕：优先精确的 LeftHand / RightHand，别取到指尖（指骨比手腕更外，
+            # 用指尖当枢轴会让手掌绕指根翻滚）
+            hv = [np.asarray(pp, np.float64) * k for nm, pp in jpos_all.items()
+                  if bone_of(nm) == b and nm.lower().replace('.', '_').rstrip('_123456789').endswith('hand')]
+            B[b] = np.array(hv).mean(0) if hv else V[np.argmax(np.abs(V[:, 0]))]
         elif b in (13, 16):
-            B[b] = V[np.argmin(V[:, 1])]            # 脚取最低（foot / ball / toe_End）
+            # 脚踝：优先精确的 LeftFoot / RightFoot，别取到 ToeBase
+            fv = [np.asarray(pp, np.float64) * k for nm, pp in jpos_all.items()
+                  if bone_of(nm) == b and 'foot' in nm.lower()]
+            B[b] = np.array(fv).mean(0) if fv else V[0]
+        elif b in (17, 18):
+            B[b] = V[0]                              # 脚趾根 = 唯一的 ToeBase 关节
         else:
             B[b] = V[0]
     ys = P[:, 1]
     ymin, ymax = float(ys.min()), float(ys.max())
     H = ymax - ymin
-    miss = [b for b in range(17) if np.allclose(B[b], 0.0)]
+    miss = [b for b in range(len(PARENT_OF)) if np.allclose(B[b], 0.0)]
     if miss:
         print('  缺骨位，按高度兜底:', miss)
     for b in miss:
@@ -394,7 +405,7 @@ def main():
             side = -1 if b in (11, 12, 13) else 1
             hy = {11: 0.52, 12: 0.28, 13: 0.04, 14: 0.52, 15: 0.28, 16: 0.04}[b]
             B[b] = np.array([side * 0.09, ymin + hy * H, 0])
-    print('  骨枢轴: ' + ' '.join('%d(%.2f,%.2f)' % (b, B[b][0], B[b][1]) for b in range(17)))
+    print('  骨枢轴: ' + ' '.join('%d(%.2f,%.2f)' % (b, B[b][0], B[b][1]) for b in range(len(PARENT_OF))))
 
     # 贴图烘顶点色（引擎只吃顶点色）
     C = np.zeros((len(P), 3), np.float32) + np.array([0.5, 0.5, 0.5], np.float32)

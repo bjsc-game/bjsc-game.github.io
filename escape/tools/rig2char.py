@@ -14,19 +14,20 @@ BONE_MAP = [
     ('Hips', 0), ('Spine', 1), ('Spine1', 2), ('Spine2', 2), ('Chest', 2), ('Neck', 3), ('Head', 4),
     ('LeftShoulder', 5), ('LeftArm', 5), ('LeftForeArm', 6), ('LeftHand', 7),
     ('RightShoulder', 8), ('RightArm', 8), ('RightForeArm', 9), ('RightHand', 10),
-    ('LeftUpLeg', 11), ('LeftLeg', 12), ('LeftFoot', 13), ('LeftToeBase', 13), ('LeftToe_End', 13),
-    ('RightUpLeg', 14), ('RightLeg', 15), ('RightFoot', 16), ('RightToeBase', 16), ('RightToe_End', 16),
+    ('LeftUpLeg', 11), ('LeftLeg', 12), ('LeftFoot', 13), ('LeftToeBase', 17), ('LeftToe_End', 17),
+    ('RightUpLeg', 14), ('RightLeg', 15), ('RightFoot', 16), ('RightToeBase', 18), ('RightToe_End', 18),
     # Unreal / Quaternius / Mesh2Motion 命名（clavicle_l、upperarm_l、thigh_l…）
     ('Pelvis', 0), ('Spine01', 1), ('Spine02', 2), ('Spine03', 2), ('Neck01', 3), ('Head1', 4),
     ('clavicle_l', 5), ('upperarm_l', 5), ('lowerarm_l', 6), ('hand_l', 7),
     ('clavicle_r', 8), ('upperarm_r', 8), ('lowerarm_r', 9), ('hand_r', 10),
-    ('thigh_l', 11), ('calf_l', 12), ('foot_l', 13), ('ball_l', 13),
-    ('thigh_r', 14), ('calf_r', 15), ('foot_r', 16), ('ball_r', 16),
+    ('thigh_l', 11), ('calf_l', 12), ('foot_l', 13), ('ball_l', 17),
+    ('thigh_r', 14), ('calf_r', 15), ('foot_r', 16), ('ball_r', 18),
 ]
-PARENT_OF = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15]
+PARENT_OF = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15, 13, 16]
 PIVOT = {0: 'Hips', 1: 'Spine', 2: 'Spine1', 3: 'Neck', 4: 'Head',
          5: 'LeftArm', 6: 'LeftForeArm', 7: 'LeftHand', 8: 'RightArm', 9: 'RightForeArm', 10: 'RightHand',
-         11: 'LeftUpLeg', 12: 'LeftLeg', 13: 'LeftFoot', 14: 'RightUpLeg', 15: 'RightLeg', 16: 'RightFoot'}
+         11: 'LeftUpLeg', 12: 'LeftLeg', 13: 'LeftFoot', 14: 'RightUpLeg', 15: 'RightLeg', 16: 'RightFoot',
+         17: 'LeftToeBase', 18: 'RightToeBase'}
 
 SKIN = np.array([0.615, 0.475, 0.420], np.float32)
 SHIRT = np.array([0.755, 0.755, 0.745], np.float32)
@@ -220,7 +221,7 @@ def pivot_table(jpos, js):
     byname = {}
     for ji, ni in enumerate(joints):
         byname[nodes[ni].get('name', '').split(':')[-1]] = jpos[ji]
-    B = np.zeros((17, 3), np.float32)
+    B = np.zeros((len(PARENT_OF), 3), np.float32)
     for b, nm in PIVOT.items():
         if nm in byname:
             B[b] = byname[nm]
@@ -256,11 +257,11 @@ def softskin(P, F, SKin, rounds=3, keep=4):
     直接按骨距重算会把膝盖/肘部煮成面条；平滑原始权重才是 Blender 自动权重那种过渡。"""
     import numpy as _np
     n = len(P)
-    full = _np.zeros((n, 17), _np.float32)
+    full = _np.zeros((n, len(PARENT_OF)), _np.float32)
     for k in range(4):
         bi = SKin[:, k].astype(_np.int64)
         bw = SKin[:, k + 4].astype(_np.float32) / 255.0
-        ok = bi < 17
+        ok = bi < len(PARENT_OF)
         full[_np.arange(n)[ok], bi[ok]] += bw[ok]
     sm = full.sum(1, keepdims=True)
     full[_np.arange(n)[sm[:, 0] < 1e-6], 0] = 1.0
@@ -349,12 +350,12 @@ def cluster(P, N, C, UV, SK, F, cell):
     dim = key.max(0) + 1
     flat = (key[:, 0] * dim[1] + key[:, 1]) * dim[2] + key[:, 2]
     # 主骨不同的顶点绝不并到一格，否则衣摆会被大腿拽成薄片
-    flat = flat * 17 + SK[:, 0].astype(np.int64)
+    flat = flat * len(PARENT_OF) + SK[:, 0].astype(np.int64)
     uniq, inv = np.unique(flat, return_inverse=True)
     n = len(uniq)
     cnt = np.bincount(inv, minlength=n).astype(np.float64)
     outP = np.zeros((n, 3)); outN = np.zeros((n, 3)); outC = np.zeros((n, 3)); outUV = np.zeros((n, 2))
-    W = np.zeros((n, 17))
+    W = np.zeros((n, len(PARENT_OF)))
     for k in range(4):
         np.add.at(W, (inv, SK[:, k].astype(np.int64)), SK[:, k + 4] / 255.0)
     for arr, out in ((P, outP), (N, outN), (C, outC), (UV, outUV)):

@@ -2093,7 +2093,7 @@ function loop(ts){
 function update(dt){
   G.elapsed += dt;
   /* 贴脸惊吓：追到 0.35 米以内先闪一张脸，40 秒内只来一次 */
-  if(AI.state === 'chase' && !G.hiding && SCARE.cool <= 0 && SCARE.t < 0 &&
+  if(JUMPSCARE && AI.state === 'chase' && !G.hiding && SCARE.cool <= 0 && SCARE.t < 0 &&
      Math.hypot(AI.x - P.x, AI.y - P.y) < 0.95 * TILE) startScare();
   /* 闪脸这 0.36 秒里时间停住：她被自己的脸定住，你也动不了。
      不然 26px 的抓人判定会先把这段动画切掉，只剩两帧。 */
@@ -3362,6 +3362,8 @@ function drawHunter(ctx){
    ｜  0.36→0.45s 抽回、留残影
    素材是深底的鬼脸，用 screen 混合画上去，黑色的底自然就消失了，
    不用抠图也不会看到一块"照片"。 */
+/* 贴脸惊吓：用户明确说太吓人、不要跳脸，这里关掉。想恢复改成 true。 */
+var JUMPSCARE = false;
 var SCARE = { t:-1, len:0.45, cool:0, img:null, red:null, cyan:null, tried:false };
 
 function loadScareFace(){
@@ -3462,8 +3464,8 @@ function startExec(){
   P.moving = false;
   SND.stinger();
   SND.growl();
-  /* 先贴脸：她那半张笑脸直接压上来，再落到戒尺那一段 */
-  SCARE.t = 0; SCARE.cool = 40;
+  /* 贴脸已经关掉（JUMPSCARE=false），处决直接从戒尺那一段开始 */
+  if(JUMPSCARE){ SCARE.t = 0; SCARE.cool = 40; }
   try{ showOverlay(null); }catch(e){}        /* 被抓的一瞬间，答题面板也要收掉 */
   try{ el.hud.hidden = true; }catch(e){}
   try{ el.touch.hidden = true; }catch(e){}

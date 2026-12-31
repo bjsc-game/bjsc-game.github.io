@@ -124,13 +124,27 @@ def bake(dae, fps=24, max_frames=48, abs_mode=False, bind_mode=False):
 
     W0 = world_at(0.0)
     # 每根骨的代表关节 = 同骨名下层级最深的那根
-    rep = {}
+    def jtier(s):
+        """同名骨有多个候选时的优先级：精确骨名 > 末端骨（ToeBase / 指骨 / *_End）。
+        以前按"层级最深"取，13/16 就抓到了 ToeBase、7/10 抓到指尖——
+        脚被 toe 的旋转带得翻过来，就是这个原因。"""
+        ln = s.lower()
+        if 'toe' in ln or ln.endswith('_end') or 'end' in ln:
+            return 1
+        for w in ('thumb', 'index', 'middle', 'ring', 'pinky', 'finger'):
+            if w in ln:
+                return 1
+        return 2
+
+    rep, rkey = {}, {}
     for s, d in depth.items():
         b = bone_of(s)
         if b is None:
             continue
-        if b not in rep or d > depth.get(rep[b], -1):
+        key = (jtier(s), d)
+        if b not in rep or key > rkey[b]:
             rep[b] = s
+            rkey[b] = key
     A0 = {}
     if bind_mode:
         # 引擎的"零姿态"是骨架 bind（T-pose），所以基准必须取 bind 世界旋转，
@@ -153,7 +167,7 @@ def bake(dae, fps=24, max_frames=48, abs_mode=False, bind_mode=False):
         for b, s in rep.items():
             A[b] = unrot(W[s]) if abs_mode else (unrot(W[s]) @ A0[b].T)
         row = []
-        for b in range(17):
+        for b in range(len(PARENT_OF)):
             if b not in A:
                 row.append([0.0, 0.0, 0.0])
                 continue

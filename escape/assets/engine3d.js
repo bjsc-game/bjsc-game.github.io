@@ -689,7 +689,7 @@ var ENG3D = (function(){
   };
 
   var RAWCACHE = {};
-  var PARENT_OF = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15];
+  var PARENT_OF = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15, 13, 16];   /* 17/18 = 左右脚趾 */
   function rawData(m){
     var k = m.id || 'm';
     if(RAWCACHE[k]) return RAWCACHE[k];
@@ -1944,7 +1944,7 @@ var ENG3D = (function(){
                SHL:5, ELL:6, WRL:7, SHR:8, ELR:9, WRR:10,
                HIPL:11, KNL:12, ANL:13, HIPR:14, KNR:15, ANR:16 };
 
-  /* 片段采样：cl = [[[rx,ry,rz]×17] × 帧]，循环播放并线性插值 */
+  /* 片段采样：cl = [[[rx,ry,rz]×骨数] × 帧]，循环播放并线性插值 */
   function clipSample(cl, t, rate){
     /* 片段帧数按 24fps 烘的，所以一段 = n/24 秒。原来每秒循环一次会让 20 帧的跑步片段慢成 1 秒。 */
     var n = cl.length, sec = n / 24, x = (((t * (rate || 1) / sec) % 1) + 1) % 1 * n;
@@ -1979,13 +1979,15 @@ var ENG3D = (function(){
   function charPose(mode, t, bones, noIn, once){
     if(window.POSE_TEST){            /* 调参：直接给 17 根骨的角度，量关节折叠用 */
       var PT = window.POSE_TEST, A0 = [];
-      for(var q = 0; q < 17; q++) A0.push([0, 0, 0]);
+      var NB = (bones && bones.length) || PARENT_OF.length;
+      for(var q = 0; q < NB; q++) A0.push([0, 0, 0]);
       for(var kk in PT.a) A0[+kk] = PT.a[kk];
       var hh = bones && bones[0] ? bones[0][1] : 0.5;
       return { ang:A0, dy:(PT.dy || 0) * hh, gx:PT.gx || 0, gy:hh };
     }
     var A = [];
-    for(var i = 0; i < 17; i++) A.push([0, 0, 0]);
+    var NB = (bones && bones.length) || PARENT_OF.length;
+    for(var i = 0; i < NB; i++) A.push([0, 0, 0]);
     var hips = bones && bones[0] ? bones[0][1] : 0.5;
     var dy = 0, gx = 0, gy = hips;
     var ph, amp;
