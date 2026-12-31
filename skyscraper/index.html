@@ -2338,6 +2338,68 @@ function relayoutShop(){
       g.hx = SHOP.benchX[g.slot]; g.hy = GEO.waitY;
     }
   });
+
+  buildCrew();
+}
+
+/* 店员要"看得见"：原来雇了人只有一个数字，店里空空的，钱照样被收走，
+   玩家根本不知道是谁在干活。这里给每个店员一个站位、一个可走的身体。
+   收银员站门口内侧（钱从椅子到柜台的路最短），服务员站等位区右端（最近的客人在那儿） */
+function buildCrew(){
+  var f = SHOP.f, n = Math.min(3, (f && f.staff) || 0);
+  var old = SHOP.crew || [];
+  SHOP.crew = [];
+  if (!n || !staffUnlocked()) return;
+  var role = staffRole(f);
+  for (var i = 0; i < n; i++){
+    /* 站位拿到等位墩右侧那片空地：墩是居中排的，右边总能空出一截，
+       站到墩上会变成"店员站在墩子上"，站到墩下面又会跟椅子撞 */
+    var hx = W - 42 - i * 38;
+    var hy = GEO.waitY + 10;
+    /* 站位没变的人保留当前位置，别每次 resize 都瞬移一下 */
+    var prev = old[i];
+    var keep = prev && Math.abs(prev.hx - hx) < 1 && Math.abs(prev.hy - hy) < 1;
+    SHOP.crew.push({
+      role: role, i: i,
+      hx: hx, hy: hy,
+      x: keep ? prev.x : hx, y: keep ? prev.y : hy,
+      tx: keep ? prev.tx : hx, ty: keep ? prev.ty : hy,
+      timer: keep ? prev.timer : 0,
+      walk: 0
+    });
+  }
+}
+
+/* 派一个店员去某点：走最近的、闲着的那位 */
+function crewGo(x, y){
+  if (!SHOP.crew || !SHOP.crew.length) return;
+  var best = null, bd = 1e9;
+  SHOP.crew.forEach(function(c){
+    if (c.timer > 0) return;
+    var d = Math.abs(c.x - x) + Math.abs(c.y - y);
+    if (d < bd){ bd = d; best = c; }
+  });
+  if (!best) return;
+  best.tx = x; best.ty = y; best.timer = 1.15;
+}
+
+/* 走路：匀速靠近目标，到了就播两下摆动；到点后自动回位 */
+function crewStep(dt){
+  if (!SHOP.crew) return;
+  SHOP.crew.forEach(function(c){
+    var dx = c.tx - c.x, dy = c.ty - c.y, d = Math.sqrt(dx * dx + dy * dy);
+    if (d > 1.5){
+      var k = Math.min(1, (176 * dt) / d);
+      c.x += dx * k; c.y += dy * k;
+      c.walk += dt * 9;
+    } else {
+      c.x = c.tx; c.y = c.ty; c.walk = 0;
+    }
+    if (c.timer > 0){
+      c.timer -= dt;
+      if (c.timer <= 0){ c.tx = c.hx; c.ty = c.hy; }
+    }
+  });
 }
 
 /* 座位数：1 级 4 个，2 级"扩建"到 6 个，3 级只提速不再加座 */
@@ -2755,6 +2817,7 @@ function staffStep(dt){
     for (var ci = 0; ci < SHOP.cash.length; ci++){
       var cc = SHOP.cash[ci];
       if (cc.seat == null) continue;
+      crewGo(cc.x + 34, cc.y + 6);
       collectCash(cc);
       floater('店员收账 +' + cc.amt + 'G', cc.x, cc.y - 16, PAL.gold);
       return;
@@ -2789,6 +2852,7 @@ function staffStep(dt){
   g.seat = si;
   g.st = 'serve'; g.prog = 0; g.auto = true;
   g.hx = seat.x; g.hy = seat.y; g.x = seat.x; g.y = seat.y;
+  crewGo(seat.x + 46, seat.sy - 10);   /* 走到这张椅子边上，别隔空发功 */
   floater('店员接手', seat.x, seat.y - 96, PAL.jade2);
 }
 
@@ -5512,6 +5576,135 @@ function drawDragFx(){
   }
 }
 
+/* 店员小人：和客人同一套身高比例，但穿制服、带名牌，一眼分得清谁是干活的。
+   走动时腿和胳膊反相摆，站着时轻微呼吸，别做成一张贴在店里的图 */
+function drawCrew(){
+  (SHOP.crew || []).forEach(function(c){ drawCrewman(c, c.x, c.y); });
+}
+
+function drawCrewman(c, x, y){
+  var sc = 0.62;                       /* 与客人 66/78 的视觉身高对齐 */
+  var bob = Math.sin(SHOP.t * 1.6 + (c.i || 0)) * 0.8;
+  var walk = c.walk || 0;
+  var swing = Math.sin(walk) * 3.4;
+  var legH = 17, torsoH = 27, headR = 9.6;
+  var topTorso = y - legH - torsoH;
+
+  /* 影：脚下椭圆，店员要有"站在地上"的重量 */
+  ctx.save();
+  ctx.globalAlpha = 0.15; ctx.fillStyle = PAL.brd;
+  ctx.beginPath(); ctx.ellipse(x, y + 1.5, 15, 4.6, 0, 0, 6.283); ctx.fill();
+  ctx.restore();
+
+  /* 腿 + 鞋：走动时前后错开，鞋跟贴地 */
+  var legCol = mixDark(PAL.jade, 0.55);
+  [-1, 1].forEach(function(sd){
+    var off = swing * sd;
+    fillRR(x - 6 + (sd > 0 ? 2 : -2) + off * 0.5, y - legH, 5.6, legH - 3, 2.6, legCol);
+    fillRR(x - 7 + (sd > 0 ? 2 : -2) + off * 0.5, y - 4.5, 7.6, 4.4, 2, '#4a3d63');
+  });
+
+  /* 身体：白衬 + 围裙（服务）或马甲（收银） */
+  ctx.beginPath();
+  ctx.moveTo(x - 10.5, topTorso + 5);
+  ctx.quadraticCurveTo(x - 12.5, topTorso + torsoH * 0.55, x - 9, y - legH + 1);
+  ctx.lineTo(x + 9, y - legH + 1);
+  ctx.quadraticCurveTo(x + 12.5, topTorso + torsoH * 0.55, x + 10.5, topTorso + 5);
+  ctx.quadraticCurveTo(x, topTorso - 1.5, x - 10.5, topTorso + 5);
+  ctx.closePath();
+  ctx.fillStyle = '#FFFDF7'; ctx.fill();
+  ctx.strokeStyle = 'rgba(74,61,99,.45)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+  if (c.role === 'cash'){
+    /* 收银马甲：深一层绿 + 中缝扣 */
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x - 9.5, topTorso + 4);
+    ctx.quadraticCurveTo(x - 11, topTorso + torsoH * 0.6, x - 8, y - legH + 2);
+    ctx.lineTo(x - 2, y - legH + 2);
+    ctx.lineTo(x - 2, topTorso + 3);
+    ctx.closePath();
+    ctx.moveTo(x + 9.5, topTorso + 4);
+    ctx.quadraticCurveTo(x + 11, topTorso + torsoH * 0.6, x + 8, y - legH + 2);
+    ctx.lineTo(x + 2, y - legH + 2);
+    ctx.lineTo(x + 2, topTorso + 3);
+    ctx.closePath();
+    ctx.fillStyle = PAL.jade; ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.beginPath(); ctx.arc(x, topTorso + 10, 1.4, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, topTorso + 16, 1.4, 0, 6.283); ctx.fill();
+  } else {
+    /* 服务员：围裙 + 腰绳 + 口袋 */
+    ctx.beginPath();
+    ctx.moveTo(x - 8.4, topTorso + 11);
+    ctx.lineTo(x + 8.4, topTorso + 11);
+    ctx.lineTo(x + 7.4, y - legH + 2);
+    ctx.lineTo(x - 7.4, y - legH + 2);
+    ctx.closePath();
+    ctx.fillStyle = PAL.jade; ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.save();
+    ctx.globalAlpha = 0.6; ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x - 8.4, topTorso + 11, 16.8, 1.6);
+    ctx.restore();
+    fillRR(x - 4.6, topTorso + 15.5, 9.2, 6.2, 1.6, 'rgba(255,255,255,.55)');
+  }
+
+  /* 胳膊：走动时反相摆，站着轻轻起伏 */
+  var armCol = '#FFFDF7';
+  [-1, 1].forEach(function(sd){
+    var a = -swing * sd * 0.9;
+    ctx.save();
+    ctx.translate(x + sd * 11, topTorso + 7);
+    ctx.rotate(sd * (0.10 + a * 0.045));
+    fillRR(-2.7, 0, 5.4, 15, 2.6, armCol);
+    ctx.strokeStyle = 'rgba(74,61,99,.30)'; ctx.lineWidth = 1;
+    strokeRR(-2.7, 0, 5.4, 15, 2.6, 'rgba(74,61,99,.30)', 1);
+    ctx.fillStyle = '#FFD9B6';
+    ctx.beginPath(); ctx.arc(0, 15.6, 2.9, 0, 6.283); ctx.fill();
+    ctx.restore();
+  });
+
+  /* 头 + 发型 + 帽 */
+  var hy = topTorso - headR + 1 + bob;
+  ctx.fillStyle = '#FFE0C4';
+  ctx.beginPath(); ctx.arc(x, hy, headR, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,61,99,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+  /* 头发：一顶不封口的半圆，不抢脸 */
+  ctx.beginPath();
+  ctx.arc(x, hy - 1.2, headR + 0.6, Math.PI * 1.06, Math.PI * 1.94);
+  ctx.fillStyle = '#5B4636'; ctx.fill();
+  /* 眼睛：两点，比客人的小，服务状态显得专注 */
+  ctx.fillStyle = 'rgba(43,46,78,.85)';
+  ctx.beginPath(); ctx.arc(x - 3.4, hy + 0.6, 1.15, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 3.4, hy + 0.6, 1.15, 0, 6.283); ctx.fill();
+  /* 帽：收银鸭舌帽 / 服务小白帽，两种店员的识别点 */
+  if (c.role === 'cash'){
+    ctx.fillStyle = PAL.jade;
+    ctx.beginPath();
+    ctx.ellipse(x, hy - headR + 2.4, headR + 0.4, 4.6, 0, Math.PI, 0); ctx.fill();
+    fillRR(x - 1.5, hy - headR + 1.6, headR + 6.5, 3, 1.6, mixDark(PAL.jade, 0.3));
+  } else {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.ellipse(x, hy - headR + 1.8, headR - 1.2, 4.2, 0, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.30)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = PAL.jade;
+    ctx.fillRect(x - headR + 1.4, hy - headR + 3.4, (headR - 1.4) * 2, 1.6);
+  }
+  /* 名牌：胸口一块小白牌 + 一点绿，制服感靠它 */
+  fillRR(x - 4, topTorso + 4.4, 8, 4.6, 1.4, '#FFFFFF');
+  ctx.fillStyle = PAL.jade;
+  ctx.fillRect(x - 2.6, topTorso + 6.2, 5.2, 1.2);
+
+  /* 头顶状态：干活时冒一下，闲时不打扰 */
+  if (c.timer > 0){
+    var lab = c.role === 'cash' ? '¥' : '好嘞';
+    txt(lab, x, topTorso - headR - 9 + bob, 8.5, PAL.brd, 900, 'center');
+  }
+}
+
 function drawShop(){
   drawShopBg();
   drawCeilLamps();   /* 灯在地面光斑之后、家具之前：光铺在地上，桌椅压住它，才有层次 */
@@ -5550,6 +5743,8 @@ function drawShop(){
     drawSayBubble(g, g.x, bubY, sc);
     if (g.st === 'sit' || g.st === 'serve') drawNeedBubble(g);
   });
+
+  drawCrew();
 
   /* 手里拖着的客人画在最上层 + 落点高亮 */
   var d = SHOP.drag;
