@@ -619,6 +619,7 @@ var S = {
   timeScale: 1,
   quiz: null,              // {q,t,locked,shown}
   flash: 0, speedLines: 0,
+  fade: 0, fadeDir: 0, fadeCb: null,  // 奖励关进出过渡遮罩：0 透明 → 1 全黑；fadeDir -1 淡入 / 1 淡出
   pool: [],
   // —— 天天酷跑对齐：能量槽 / 超级奖励关 / 开局冲刺 / 金币串 ——
   energy: 0,               // 0–100，吃金币充能，满槽进超级奖励关
@@ -1234,6 +1235,7 @@ function startGame(){
   S.peach = 0; S.peachT = 0; S.soulT = 0;
   applyCarriedProps();
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = []; S.floats = [];
+  S.fade = 0; S.fadeDir = 0;
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
   S.energy = 0; S.inBonus = false; S.bonus = 0;
@@ -1583,6 +1585,12 @@ function bonusTheme(h){
 }
 /* 超级奖励关：清障进入高分星币段，结束回到跑道 */
 function enterBonus(){
+  if (S.inBonus || S.fadeCb) return;
+  S.fadeCb = enterBonusNow;
+  S.fade = 0; S.fadeDir = 1;
+  sfxDash();
+}
+function enterBonusNow(){
   S.inBonus = true;
   S.bonus = 13;                       // 奖励关约 13 秒
   S.energy = 0;
@@ -1593,9 +1601,14 @@ function enterBonus(){
   }
   var bt = bonusTheme(activeHero());
   toast(bt.title, bt.color);
-  S.flash = 0.6; S.speedLines = 1; sfxDash();
+  S.flash = 0.6; S.speedLines = 1;
 }
 function exitBonus(){
+  if (S.fadeCb) return;
+  S.fadeCb = exitBonusNow;
+  S.fade = 0; S.fadeDir = 1;
+}
+function exitBonusNow(){
   S.inBonus = false;
   S.bonus = 0;
   S.energy = 0;                 // 出关能量槽清零，回地面重新充能，避免无缝连开奖励关
@@ -1670,10 +1683,10 @@ function spawnRow(){
     var STOMP = ['cat', 'dog', 'turtle', 'snail', 'book', 'crate'];
     var LOW = ['roadblock', 'stool', 'ball', 'banana', 'can'];
     var HIGH = ['sign', 'rail', 'table', 'banner'];
-    // 超级奖励关：无障碍，只铺高分星币串（含一段高台星币）
+    // 超级奖励关：无障碍，地面排 / 高台排金币交替，等距整齐列队
     if (S.inBonus){
-      if (r < 0.72) coinRun(8, {});
-      else { addObj({ type: 'platform', lane: 1, py: 0.30 }); coinRun(4, { high: true, py: GEO.playerH * 0.70 }); }
+      if (S.chainSeq % 2 === 0) coinRun(7, {});
+      else coinRun(7, { high: true, py: GEO.playerH * 0.70 });
       return;
     }
     // 开局冲刺：无敌冲段，只撒金币不出障碍
@@ -1776,6 +1789,15 @@ function step(dt){
   if (S.skillCD > 0) S.skillCD = Math.max(0, S.skillCD - real);
   if (S.hurt > 0) S.hurt = Math.max(0, S.hurt - real);
   if (S.flash > 0) S.flash = Math.max(0, S.flash - real);
+  if (S.fadeDir !== 0){
+    S.fade += S.fadeDir * real * 2.4;
+    if (S.fade <= 0){ S.fade = 0; S.fadeDir = 0; }
+    else if (S.fade >= 1){
+      S.fade = 1;
+      if (S.fadeDir === 1 && S.fadeCb){ var cb = S.fadeCb; S.fadeCb = null; cb(); }
+      S.fadeDir = -1;
+    }
+  }
   if (S.speedLines > 0 && S.dash <= 0) S.speedLines = 0;
   if (S.startDash > 0) S.startDash = Math.max(0, S.startDash - real);
   if (S.inBonus){
@@ -2207,6 +2229,55 @@ function drawNightSky(){
   });
 }
 
+/* 奖励关专属背景：星空金币乐园（深紫夜空 + 金星光点 + 紫粉远山 + 粉紫地面） */
+function drawBonusBackdrop(grassY, trackTop, sc2){
+  var sky = ctx.createLinearGradient(0, 0, 0, grassY);
+  sky.addColorStop(0, '#241A52'); sky.addColorStop(0.6, '#5B3E96'); sky.addColorStop(1, '#9A6FB8');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, grassY + 4);
+
+  // 滚动星点
+  for (var i = 0; i < 26; i++){
+    var sx = W - (((i * 173) + S.dist * 3) % (W + 40)) + 20;
+    var sy = H * (0.06 + (((i * 37) % 40) / 100) * 0.4);
+    var sr = 1 + ((i * 13) % 3) * 0.7;
+    ctx.globalAlpha = 0.5 + ((i * 7) % 5) / 10;
+    ctx.fillStyle = '#FFEFBF';
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 金色光晕星体
+  var gx = W * 0.82, ggy = H * 0.16;
+  var halo = ctx.createRadialGradient(gx, ggy, 6, gx, ggy, 90);
+  halo.addColorStop(0, 'rgba(255,220,130,.5)'); halo.addColorStop(1, 'rgba(255,220,130,0)');
+  ctx.fillStyle = halo; ctx.fillRect(gx - 100, ggy - 100, 200, 200);
+  ctx.fillStyle = '#FFE17A';
+  ctx.beginPath(); ctx.arc(gx, ggy, Math.min(W, H) * 0.035, 0, 6.2832); ctx.fill();
+
+  // 远山两层（紫粉）
+  ctx.fillStyle = '#7A55A8';
+  var off2 = (S.dist * 1.1) % (W * 0.8);
+  for (var h2 = -1; h2 < 4; h2++){
+    var x2 = h2 * W * 0.8 - off2;
+    ctx.beginPath(); ctx.moveTo(x2, grassY);
+    ctx.quadraticCurveTo(x2 + W * 0.22, grassY - H * 0.14, x2 + W * 0.46, grassY);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#9C6FB8';
+  var off1 = (S.dist * 2.2) % (W * 0.6);
+  for (var h1 = -1; h1 < 4; h1++){
+    var x1 = h1 * W * 0.6 - off1;
+    ctx.beginPath(); ctx.moveTo(x1, grassY);
+    ctx.quadraticCurveTo(x1 + W * 0.15, grassY - H * 0.10, x1 + W * 0.32, grassY);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // 粉紫地面
+  var gr = ctx.createLinearGradient(0, grassY, 0, trackTop);
+  gr.addColorStop(0, '#B98AC9'); gr.addColorStop(1, '#8E5FA8');
+  ctx.fillStyle = gr; ctx.fillRect(0, grassY, W, trackTop - grassY + 2);
+}
+
 function drawWorldSide(){
   var ph = GEO.playerH, gy = GEO.sideGround, trackTop = GEO.trackTop;
   var sc2 = Math.min(1.15, Math.max(0.52, H / 760));   // 场景随屏高缩放
@@ -2215,7 +2286,9 @@ function drawWorldSide(){
 
   var bgReady = spriteReady(IMG.bg);
   var theme = curTheme();
-  if (bgReady){
+  if (S.inBonus){
+    drawBonusBackdrop(grassY, trackTop, sc2);
+  } else if (bgReady){
     // AI 背景全景：天空 + 远山 + 教学楼 + 草地，铺到跑道上沿
     ctx.drawImage(IMG.bg, 0, 0, W, trackTop);
     if (theme.glow){ ctx.fillStyle = theme.glow; ctx.fillRect(0, 0, W, trackTop); }
@@ -2412,6 +2485,12 @@ function drawWorldSide(){
 
   if (S.hurt > 0 || S.flash > 0){
     ctx.fillStyle = S.hurt > 0 ? 'rgba(240,90,70,' + (0.14 * S.hurt) + ')' : 'rgba(255,225,120,' + (0.35 * S.flash) + ')';
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // 奖励关进出过渡遮罩
+  if (S.fade > 0){
+    ctx.fillStyle = 'rgba(18,14,38,' + (0.92 * S.fade) + ')';
     ctx.fillRect(0, 0, W, H);
   }
 }
