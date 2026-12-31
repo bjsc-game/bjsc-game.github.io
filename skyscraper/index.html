@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=54 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=55 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2537,6 +2537,31 @@ function waitingCount(){
   return SHOP.guests.filter(function(g){ return g.st === 'wait' || g.st === 'enter'; }).length;
 }
 
+/* 台词池：按"现在是什么处境"分池，情绪越差话越冲。
+   为什么要有：一张会说话的嘴比再加十件装饰更能让店里显得有人气 */
+var SAY = {
+  hello: ['老板在吗～', '今天人好多！', '我赶时间哦', '听说你家手艺好', '先看看不着急'],
+  waitHappy: ['这镜子擦得真亮', '你家味道好闻', '排队也值了', '我先想想要哪个'],
+  waitAngry: ['还要等多久呀…', '我上班要迟到了', '再不招呼我走了', '前面那位能不能快点'],
+  sit: ['就这个，麻烦了', '轻一点哈', '按上次那样来', '这个我要定的'],
+  serve: ['舒服～', '欸，这个好', '手真稳', '比上回还好'],
+  vip: ['我时间紧，都给我做完', '三样一起，快点', '不差钱，做好就行'],
+  loyal: ['还是老样子，谢啦', '我就认你家', '上次那件再来一份'],
+  bye: ['下次还来！', '谢谢老板～', '这家真不错', '我推荐给邻居了']
+};
+function say(g, txt){
+  if (!g || !txt) return;
+  g.say = txt; g.sayT = 2.8;
+  g.sayMood = g.mood;
+}
+/* 从池里挑一句，尽量别和上一句重复 */
+function sayPick(g, list){
+  if (!list || !list.length) return;
+  var t = list[Math.floor(Math.random() * list.length)];
+  if (t === g.say && list.length > 1) t = list[(list.indexOf(t) + 1) % list.length];
+  say(g, t);
+}
+
 function spawnGuest(){
   if (SHOP.trash.length >= 5) return;          /* 垃圾堆到一定量，客人就不进来了 */
   var slot = freeSlot();
@@ -2545,6 +2570,7 @@ function spawnGuest(){
   g.slot = slot;
   g.hx = SHOP.benchX[slot]; g.hy = GEO.waitY;
   SHOP.guests.push(g);
+  sayPick(g, SAY.hello);
   if (waitingCount() >= SHOP.benchSlots) toast('等位区满了 · 快点招呼', '');
 }
 
@@ -2583,6 +2609,20 @@ function shopStep(dt){
     SHOP.spawnT = gap * rnd(0.85, 1.25);
     spawnGuest();
   }
+
+  /* 客人闲聊：平均 5~6 秒一句，心情差就换到怨气池，熟客/大客户有专属台词。
+     只在等位、坐着、服务中说话，走动和拖拽时闭嘴，不然一路飘字很吵 */
+  SHOP.guests.forEach(function(g){
+    if (g.sayT > 0) g.sayT -= dt;
+    if (g.st === 'drag' || g.st === 'leave') return;
+    g.sayClock = (g.sayClock || 0) + dt;
+    if (g.sayClock < 9 + Math.random() * 5) return;
+    g.sayClock = 0;
+    if (g.mood < 35) sayPick(g, SAY.waitAngry);
+    else if (g.st === 'serve') sayPick(g, g.vip ? SAY.vip : SAY.serve);
+    else if (g.st === 'sit') sayPick(g, g.loyal ? SAY.loyal : SAY.sit);
+    else sayPick(g, g.mood > 75 ? SAY.waitHappy : SAY.hello);
+  });
 
   /* 等太久走人：垃圾越多掉得越快 */
   for (var i = SHOP.guests.length - 1; i >= 0; i--){
@@ -2748,6 +2788,7 @@ function finishService(g){
     toast('连对 ' + SHOP.combo + ' 件 · 这位成了回头客，下次点名来（' + f.reg + '/3）', 'gold');
   }
 
+  say(g, g.mood >= 70 || g.sat ? SAY.bye[Math.floor(Math.random() * SAY.bye.length)] : '唉，凑合吧');
   /* 起身走人，钱拍在地上 —— 必须点一下才进账（原版手感） */
   if (g.seat >= 0 && SHOP.seats[g.seat]) SHOP.seats[g.seat].g = null;
   var sx = SHOP.seats[g.seat] ? SHOP.seats[g.seat].x : g.x;
@@ -4779,6 +4820,40 @@ function drawGuest(g, x, y, sc, opts){
 }
 
 /* 头顶需求气泡 */
+/* 台词气泡：白底 + 细描边 + 朝下的小尾巴，最后 0.5 秒淡出。
+   坐着的客人头顶已经有需求气泡，所以台词再往上躲一层，两块不打架 */
+function drawSayBubble(g, x, y, sc){
+  if (!g.say || !(g.sayT > 0)) return;
+  var k = Math.max(0.8, sc / 78);
+  var a = Math.min(1, g.sayT / 0.5);
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.font = '600 ' + (9.6 * k).toFixed(1) + 'px system-ui,-apple-system,"PingFang SC",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  var tw = ctx.measureText(g.say).width + 12 * k, th = 18 * k;
+  /* 等位一排人挨得近，三条气泡同高度就会连成一条长条：按序号错开三层 */
+  if (g.st !== 'sit' && g.st !== 'serve') y -= ((g.id || 0) % 3) * 17 * k;
+  var bx = x, by = y - th;
+  ctx.fillStyle = 'rgba(255,255,255,.96)';
+  rr(bx - tw / 2, by - th, tw, th, th * 0.5); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,120,170,.38)'; ctx.lineWidth = 1.1 * k; ctx.stroke();
+  /* 尾巴 */
+  ctx.beginPath();
+  ctx.moveTo(bx - 4 * k, by); ctx.lineTo(bx, by + 5 * k); ctx.lineTo(bx + 4 * k, by);
+  ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(150,120,170,.38)'; ctx.stroke();
+  ctx.fillStyle = '#4A3B58';
+  ctx.fillText(g.say, bx, by - th / 2 + 0.5 * k);
+  /* 情绪符：火大冒怒气，特别满意冒爱心，飘着上下浮动 */
+  var emo = g.mood < 35 ? '💢' : (g.mood >= 88 ? '❤️' : '');
+  if (emo){
+    ctx.globalAlpha = a * 0.9;
+    ctx.font = (12 * k).toFixed(1) + 'px system-ui,sans-serif';
+    ctx.fillText(emo, bx + tw / 2 + 6 * k, by - th / 2 + Math.sin(SHOP.t * 4 + (g.id || 0)) * 2 * k);
+  }
+  ctx.restore();
+}
+
 function drawNeedBubble(g){
   /* 服务中也画需求：不然玩家看不到这单还差一件 */
   if (g.st !== 'sit' && g.st !== 'serve') return;
@@ -5230,6 +5305,9 @@ function drawShop(){
       sit: g.st !== 'leave', stand: g.st === 'leave', outline: true, name: g.name,
       alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
     });
+    /* 台词画在人之上、需求气泡之下：需求气泡才是玩家要读的，字不能压它 */
+    var bubY = (g.st === 'sit' || g.st === 'serve') ? g.y - sc * 1.55 : gy - sc * 1.12;
+    drawSayBubble(g, g.x, bubY, sc);
     if (g.st === 'sit' || g.st === 'serve') drawNeedBubble(g);
   });
 
