@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=37 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=38 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -1135,7 +1135,7 @@ function drawTower(){
   for (var bi = MAXF - 1; bi >= 0; bi--){
     /* 板厚 10：原版层间那块板是最抢眼的特征，7 太薄，读成一条线 */
     var BH = 10;
-    var bty = floorTop(bi) + GEO.rowH - BH - 3;
+    var bty = floorTop(bi) + GEO.rowH - BH + 1;
     if (bty > GEO.viewTop + GEO.viewH || bty < GEO.viewTop - 12) continue;
     var bx0 = mx - 6, bx1 = bx0 + tw + 12;
     /* 板下的影子先画，压在板下沿 */
