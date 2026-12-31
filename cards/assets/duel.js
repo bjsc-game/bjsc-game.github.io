@@ -12,6 +12,7 @@
   const ART = '../bjsc/art/';
   const ATTACH = { fire:1, water:1, lightning:1, nature:1 };  // 四元素可附着；机械不附着也不反应；神圣与暗影不附着
   const EL_DOT = { fire:'#e2603f', water:'#3f8fd2', mech:'#8a8f98', lightning:'#a06ad6', nature:'#43a06a', heaven:'#d8a63c', dream:'#7b5c8e' };
+  const SK = window.BC_SKILLS || {};                 // 每张英雄卡自己的技能（由 skills.js 生成）
   const ROLL_N = 3, QUIZ_MAX = 3;	// 每回合基础骰 3 枚；答题最多再拿 3 枚万能骰
 
   function snd(k){ try{ if(SFX) SFX.play(k); }catch(e){} }
@@ -143,9 +144,10 @@
     const star = h.star | 0;
     return {
       hero: h, name: h.name, el: h.el, art: (h.art || (B.ART_NUM && B.ART_NUM[h.id]) || 0), star: star,
-      maxHp: star >= 5 ? 13 : 12, hp: star >= 5 ? 13 : 12,
+      maxHp: star >= 5 ? 14 : 13, hp: star >= 5 ? 14 : 13,
       max: star >= 5 ? 3 : 2, charge: 0,
-      shield: 0, attached: null, frozen: false, burn: false, buff: 0, dmgDown: 0, down: false
+      shield: 0, attached: null, frozen: false, burn: false, buff: 0, dmgDown: 0, down: false,
+      sk: SK[h.id] || null, vuln: 0, vulnN: 0
     };
   }
 
@@ -262,6 +264,7 @@
     }
     if(react) dmg += react.dmg;
     if(counter) dmg += counter;
+    if(ch.vuln > 0 && !opt.plain){ dmg += ch.vuln; ch.vulnN -= 1; if(ch.vulnN <= 0){ ch.vuln = 0; ch.vulnN = 0; } }
     if(!react && el && ch.dmgDown && !opt.plain) dmg -= ch.dmgDown;
     if(dmg < 1) dmg = 1;
     if(!opt.pierce && !(react && react.ignore)){
@@ -375,8 +378,43 @@
     if(kind === 'skill') return { own:ch.el, n1:3, nAny:0 };
     return { own:ch.el, n1:3, nAny:0 };
   }
+  function applySkillFx(side, foeSide, idx, fx, ch){
+    const foe = S.sides[foeSide], t = foe.chars[idx], me = S.sides[side];
+    (fx || []).forEach(function(it){
+      const tag = it[0], v = it[1] | 0;
+      if(tag === 'exec'){
+        if(t && !t.down && t.hp <= v){ log(ch.name + ' 的技能直接处决了 ' + t.name); kill(foeSide, idx); }
+      } else if(tag === 'freeze'){
+        if(t && !t.down){ t.frozen = true; log('技能定住 · ' + t.name + ' 下回合不能行动'); }
+      } else if(tag === 'aoe'){
+        foe.chars.forEach(function(c, i){ if(i !== idx && !c.down) hit(side, foeSide, i, v, ch.el, { pierce:true }); });
+      } else if(tag === 'burn'){
+        if(t && !t.down){ t.burn = true; }
+      } else if(tag === 'vuln'){
+        if(t && !t.down){ t.vuln = Math.max(t.vuln || 0, v); t.vulnN = 2; log('技能破防 · ' + t.name + ' 接下来 2 次受到的伤害 +' + v); }
+      } else if(tag === 'weaken'){
+        if(t && !t.down){ t.dmgDown = Math.max(t.dmgDown, 1); }
+      } else if(tag === 'shield'){
+        shieldUp(side, me.active, v);
+      } else if(tag === 'heal'){
+        heal(side, me.active, v);
+      } else if(tag === 'draw'){
+        drawN(side, v);
+      } else if(tag === 'charge'){
+        ch.charge = Math.min(ch.max, ch.charge + v);
+      } else if(tag === 'dice'){
+        for(let i = 0; i < v; i++) me.dice.push({ el:'omni' });
+        log('技能顺手多给 ' + v + ' 枚万能骰');
+      } else if(tag === 'buff'){
+        ch.buff = (ch.buff || 0) + v;
+      }
+    });
+    renderAll();
+  }
+
   function skillDmg(ch, kind){
     if(kind === 'atk') return 2;
+    if(ch.sk) return kind === 'skill' ? ch.sk.d : ch.sk.bd;
     if(kind === 'skill') return ch.star >= 5 ? 4 : 3;
     return ch.star >= 5 ? 7 : 6;
   }
@@ -401,14 +439,19 @@
     const c = costOfSkill(kind, ch);
     if(!canPay(side, c.own, c.n1, c.nAny)){ toast('骰子不够（需要 ' + c.n1 + ' 枚' + EL[c.own] + (c.nAny ? ' + ' + c.nAny + ' 枚任意' : '') + '）'); return false; }
     pay(side, c.own, c.n1, c.nAny);
+    const skfx = ch.sk ? (kind === 'burst' ? (ch.sk.bfx || []) : (ch.sk.fx || [])) : null;
+    const pierce = !!(skfx && skfx.some(function(f){ return f[0] === 'pierce'; }));
     const dmg = skillDmg(ch, kind);
     ch.charge = kind === 'atk' || kind === 'skill' ? Math.min(ch.max, ch.charge + 1) : 0;
     snd(kind === 'burst' ? 'boom' : 'swing');
-    log((side ? '对手' : '你') + '的' + ch.name + '用' + (kind === 'atk' ? '普通攻击' : kind === 'skill' ? '技能' : '技能·强化'));
-    hit(side, 1 - side, S.sides[1 - side].active, dmg, ch.el, { kind:kind });
+    log((side ? '对手' : '你') + '的' + ch.name + '用' + (kind === 'atk' ? '普通攻击' : kind === 'skill' ? ('技能「' + (ch.sk ? ch.sk.n : '技能') + '」') : ('强化「' + (ch.sk ? ch.sk.n : '技能') + '」')));
+    hit(side, 1 - side, S.sides[1 - side].active, dmg, ch.el, { kind:kind, pierce:pierce });
     if(S.over) return true;
-    // 元素额外效果
-    if(!S.over){
+    // 英雄独有技能效果（每张卡的技能都不一样）
+    if(!S.over && ch.sk && kind !== 'atk'){
+      applySkillFx(side, 1 - side, S.sides[1 - side].active, skfx, ch);
+    } else if(!S.over){
+      // 兜底：没有技能数据的卡沿用元素效果
       const foeSide = 1 - side, foe = S.sides[foeSide], t = foe.chars[foe.active];
       if(t && !t.down){
         if(kind === 'skill'){
@@ -663,6 +706,7 @@
         '<span class="dlc-star">' + c.star + '★</span>' +
         '<div class="dlc-charge">' + pips.join('') + '</div>' +
         '<div class="dlc-name">' + esc(c.name) + '</div>' +
+        (c.sk ? '<div class="dlc-skill">' + esc(c.sk.n) + '</div>' : '') +
         '<div class="dlc-badges">' + badges.join('') + '</div>' +
         (c.down ? '<div class="dlc-dead">阵 亡</div>' : '') +
       '</div>' +
@@ -715,7 +759,7 @@
     const canSwitch = S.phase === 'act' && S.turn === 0 && S.sides[0].dice.length >= 1;
     return '<button class="sk ' + (atkOk ? '' : 'off') + '" data-k="atk"><b>普通攻击</b><i>' + cost('atk') + '</i></button>' +
       '<button class="sk ' + (skOk ? '' : 'off') + (full ? ' boost' : '') + '" data-k="skill">' +
-        '<em>' + ch.charge + '/' + ch.max + '</em><b>技能</b><i>' + (full ? '3 同色 · 强化' : cost('skill')) + '</i></button>' +
+        '<em>' + ch.charge + '/' + ch.max + '</em><b class="sk-name">' + esc(ch.sk ? ch.sk.n : '技能') + '</b><i>' + (full ? '3 同色 · 强化' : cost('skill')) + '</i></button>' +
       '<button class="sk sw ' + (canSwitch ? '' : 'off') + '" data-k="switch"><b>切换</b><i>1 任意</i></button>';
   }
 
@@ -898,10 +942,15 @@
     $('dlMyChars').onclick = function(e){
       const t = e.target.closest('.dlc'); if(!t) return;
       const i = +t.dataset.i;
-      if(S.phase !== 'act' || S.turn !== 0 || S.over) return;
+      if(S.over) return;
       const s = S.sides[0];
-      if(i === s.active){ S.selChar = i; renderAll(); return; }
+      if(i === s.active || S.phase !== 'act' || S.turn !== 0){ showSkill(0, i); return; }
       switchActive(0, i);
+    };
+    $('dlFoeChars').onclick = function(e){
+      const t = e.target.closest('.dlc'); if(!t) return;
+      if(S.over) return;
+      showSkill(1, +t.dataset.i);
     };
     $('dlSkills').onclick = function(e){
       const b = e.target.closest('.sk'); if(!b || b.classList.contains('off')) return;
@@ -921,6 +970,24 @@
       if(S.meld){ S.meld = false; meldCard(0, i); return; }
       playCard(0, i);
     };
+  }
+
+  function showSkill(side, idx){
+    const c = S.sides[side].chars[idx];
+    if(!c) return;
+    const sk = c.sk;
+    const m = $('dlOver');
+    m.className = 'dl-over show';
+    m.innerHTML = '<div class="dl-over-card skcard">' +
+      '<div class="skc-head"><b class="tt">' + esc(c.name) + '</b>' +
+        '<span class="skc-el el-' + c.el + '">' + EL[c.el] + '</span><span class="skc-star">' + c.star + '★</span>' +
+        '<span class="skc-owner">' + (side ? '对手' : '我方') + '</span></div>' +
+      '<div class="skc-name">技能 · ' + esc(sk ? sk.n : '通用') + '</div>' +
+      '<p class="skc-tx">' + esc(sk ? sk.t : '造成元素伤害，附带本元素效果') + '</p>' +
+      '<p class="skc-boost">强化（充能 ' + c.max + ' 点满后同一个键）：' + esc(sk ? sk.bt : '伤害翻倍') + '</p>' +
+      '<p class="skc-note">技能固定 3 枚同色骰；每打一次普攻或技能攒 1 点充能。</p>' +
+      '<div class="dl-over-btns"><button id="dlSkClose">知道了</button></div></div>';
+    $('dlSkClose').onclick = function(){ m.className = 'dl-over'; m.innerHTML = ''; };
   }
 
   /* ---------- 回合答题：答对 1 题换 1 枚万能骰（上限 3 枚） ---------- */
@@ -999,11 +1066,11 @@
     m.className = 'dl-over show';
     m.innerHTML = '<div class="dl-over-card help"><b class="tt">怎么玩</b>' +
       '<ol>' +
-      '<li>双方各 3 张角色牌，只有「出战」的那张能出手，也只能被打；单张被击倒不算输，三张全倒才算输。</li>' +
+      '<li>双方各 3 张角色牌，只有「出战」的那张能出手，也只能被打；单张被击倒不算输，三张全倒才算输。<b>点任意一张角色牌（敌我都行）能看它的技能全文。</b></li>' +
       '<li>每回合先投 <b>3 枚</b>元素骰（至少 1 枚与出战同色），可重投一次；骰子回合结束不保留。</li>' +
       '<li>投骰阶段点「答题」：最多答 <b>3 题</b>，答对 1 题多拿 <b>1 枚万能骰</b>，答错不给。万能骰能当任何元素用，凑「3 同色」就靠它。</li>' +
       '<li>普通攻击 1 同色 + 2 任意（伤害 2）；技能 3 同色（伤害 3，5★ 4）；切换出战 1 枚任意骰。</li>' +
-      '<li>普攻或技能各攒 1 点充能，满 2 点（5★ 3 点）后<b>同一个技能键自动变强化版</b>：伤害 6（5★ 7），充能清零，并打出这元素的强化效果。</li>' +
+      '<li>每张英雄卡的技能都不一样（技能键上写的就是它的名字）：伤害、定身、护盾、抽牌、破防、处决……同星级也各有各的打法。普攻或技能各攒 1 点充能，满 2 点（5★ 3 点）后<b>同一个技能键自动变强化版</b>，充能清零。</li>' +
       '<li>附着：火焰、冰霜、雷电、自然的攻击会给目标挂上同元素附着，换成另一种元素打上去就触发反应；机械不附着也不参与反应；神圣与暗影不附着，但打在已有附着的目标上照样触发。</li>' +
       '<li>元素克制（单向环）：火焰克自然、自然克冰霜、冰霜克雷电、雷电克机械、机械克火焰，神圣与暗影互克；克制伤害 +2，被克伤害 −1。</li>' +
       '<li>机械牌任何元素打它都是平伤，也不会被挂附着，只算克制与护盾。</li>' +

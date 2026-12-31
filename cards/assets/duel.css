@@ -445,3 +445,29 @@
 .dl-num{color:#ff8a3d;text-shadow:0 0 6px rgba(255,255,255,.95),0 2px 6px rgba(120,40,0,.5)}
 .dl-num.heal{color:#12a05e;text-shadow:0 0 6px rgba(255,255,255,.95)}
 .dl-num.pierce{color:#8a3fd0;text-shadow:0 0 6px rgba(255,255,255,.95)}
+
+/* ===== v59 · 每张英雄卡自己的技能 ===== */
+.dlc-skill{position:absolute;left:50%;transform:translateX(-50%);bottom:31px;z-index:3;text-align:center;font-size:8.5px;font-weight:800;letter-spacing:.2px;
+  color:#0f2942;background:rgba(255,255,255,.76);padding:1px 6px;border-radius:6px;max-width:92%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 3px rgba(10,30,60,.18)}
+.dlc.on .dlc-skill{background:rgba(255,241,206,.92);color:#7a5210}
+.dlc.down .dlc-skill{display:none}
+.sk .sk-name{font-size:12px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dl-over-card.skcard{max-width:330px;width:86%}
+.skc-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.skc-head .tt{font-size:19px;font-weight:900;color:#13243c}
+.skc-el{font-size:10px;font-weight:900;padding:2px 7px;border-radius:20px;color:#fff;background:#7f8b9c}
+.skc-el.el-fire{background:#dd6a4a}.skc-el.el-water{background:#4a8fd4}.skc-el.el-nature{background:#57a567}
+.skc-el.el-lightning{background:#c99f2f}.skc-el.el-mech{background:#7f8b9c}.skc-el.el-heaven{background:#958bd2}
+.skc-el.el-dream{background:#ab6fb2}
+.skc-star{font-size:10px;font-weight:800;color:#9a7a2e}
+.skc-owner{font-size:10px;font-weight:700;color:#5b7288;margin-left:auto}
+.skc-name{font-size:15px;font-weight:900;color:#1c4f86;margin:8px 0 4px}
+.skc-tx{font-size:13px;line-height:1.6;color:#13243c;font-weight:700;background:#eef6ff;border-left:3px solid #4a8fd4;padding:8px 10px;border-radius:8px}
+.skc-boost{font-size:12px;line-height:1.55;color:#7a5a12;background:#fff6dd;border-radius:8px;padding:8px 10px;margin-top:8px}
+.skc-note{font-size:11px;color:#5b7288;margin-top:8px;line-height:1.5}
+dt-skill{}
+.dt-skill{margin:8px 0 10px;padding:9px 10px;border-radius:10px;background:#f4f9ff;border:1px solid #dbeaf8}
+.dt-sk-name{display:block;font-size:14px;font-weight:900;color:#1c4f86;margin-bottom:3px}
+.dt-sk-t{font-size:12px;line-height:1.55;color:#13243c;font-weight:700}
+.dt-sk-b{font-size:11px;line-height:1.5;color:#8a6a1e;margin-top:4px}

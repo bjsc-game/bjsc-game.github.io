@@ -178,8 +178,8 @@ function renderHeroPicker(){
           '<div class="hc-face"><img src="' + heroSrc(h) + '" alt="" loading="lazy" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())"><span class="hc-el">' + EL_CN[h.el] + '</span><span class="hc-star">' + (h.star || 3) + '★</span></div>' +
           '<div class="hc-body">' +
             '<div class="hc-name">' + h.name + '</div>' +
-            '<div class="hc-skill"><b>' + h.skill.name + '</b><i>' + h.skill.cost + ' 点</i></div>' +
-            '<div class="hc-tx" title="' + h.skill.txt + '">' + (h.skill.short || h.skill.txt) + '</div>' +
+            '<div class="hc-skill"><b>' + h.skill.name + '</b><i>3 同色</i></div>' +
+            '<div class="hc-tx" title="' + ((window.BC_SKILLS || {})[h.id] ? window.BC_SKILLS[h.id].t : h.skill.txt) + '">' + ((window.BC_SKILLS || {})[h.id] ? window.BC_SKILLS[h.id].t : (h.skill.short || h.skill.txt)) + '</div>' +
           '</div>' +
           (cur && cur.id === h.id ? '<span class="hc-badge">使用中</span>' : '') +
         '</div>';
@@ -620,6 +620,15 @@ function openDetail(id){
   renderDetail();
   $("shDetail").classList.remove("hide");
 }
+function dtSkill(h){
+  const sk = (window.BC_SKILLS || {})[h.id];
+  if(!sk) return '';
+  return '<div class="dt-skill">' +
+      '<b class="dt-sk-name">' + sk.n + '</b>' +
+      '<p class="dt-sk-t">' + sk.t + '</p>' +
+      '<p class="dt-sk-b">强化（充能满）：' + sk.bt + '</p>' +
+    '</div>';
+}
 function renderDetail(){
   const h = HERO[detailId];
   if(!h){ closeDetail(); return; }
@@ -633,7 +642,7 @@ function renderDetail(){
       '<div class="dt-info">' +
         '<h3>' + h.name + '</h3>' +
         '<p class="dt-meta">' + EL_CN[h.el] + ' · ' + h.star + ' 星 · 出手按元素付骰</p>' +
-        (kw ? '<p class="dt-kw"><b>' + kw.name + '</b>：' + kw.text + '</p>' : '') +
+        (dtSkill(h)) +
         '<p class="dt-own">已拥有 <b>' + own + '</b> / ' + cap + ' 张</p>' +
         '<button class="sh-btn' + (full || poor ? " off" : "") + '" id="dtCraft">' +
           (full ? "已满 " + cap + " 张" : "星尘熔铸 · " + price) +
