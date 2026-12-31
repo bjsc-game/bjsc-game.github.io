@@ -14564,7 +14564,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '127';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '128';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -14648,7 +14648,9 @@ window.RES_VER = '127';   // 资源版本指纹：发版递增，强制破旧缓
     if(bsCatB) bsCatB.style.backgroundImage="url('"+RUN_B[(t+2)%4]+"')";
   }
   bsRunFrame(); setInterval(bsRunFrame,130);
+  var booted=false;
   function finishBoot(){
+    if(booted) return; booted=true;
     try{ if(typeof IMG_MAP!=='undefined'){ for(var k2 in IMG_MAP) delete IMG_MAP[k2]; } }catch(e){}
     try{ if(typeof IMG_BASE!=='undefined'){ IMG_BASE.im=null; } }catch(e){}
     try{ if(typeof HS_IMG!=='undefined'){ for(var k3 in HS_IMG) delete HS_IMG[k3]; } }catch(e){}
@@ -14664,6 +14666,8 @@ window.RES_VER = '127';   // 资源版本指纹：发版递增，强制破旧缓
   }
   (function runPreload(){
     var total=preSrc.length, done=0, i=0, CONC=6;
+    /* 兜底：个别图片在弱网/边缘节点 503 下请求挂起、回调不触发时，强制结束启动屏，避免遮罩永久挡住整页交互 */
+    setTimeout(function(){ if(!booted) finishBoot(); }, 8000);
     function bump(){
       done++; var p=total?done/total:1;
       if(bsBar) bsBar.style.width=Math.round(p*100)+'%';
