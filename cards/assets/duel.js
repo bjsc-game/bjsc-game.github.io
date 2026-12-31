@@ -1126,6 +1126,17 @@
       '<button class="sk sw ' + (canSwitch ? '' : 'off') + '" data-k="switch"><b>切换</b><i>1 任意</i></button>';
   }
 
+  function fitHand(){
+    const el = $('dlHand'); if(!el) return;
+    const n = Math.max(1, S.sides[0].hand.length);
+    const avail = (el.clientWidth || (window.innerWidth - 24));
+    const gap = n >= 7 ? 3 : 6;
+    let w = Math.floor((avail - gap * (n - 1) - 3) / n);
+    w = Math.max(44, Math.min(84, w));
+    el.style.setProperty('--dcw', w + 'px');
+    el.style.setProperty('--gap', gap + 'px');
+  }
+
   function renderAll(){
     if(!S) return;
     renderChars();
@@ -1137,6 +1148,7 @@
     $('dlFoeSup').innerHTML = supHtml(1);
     $('dlFoeMeta').innerHTML = '手牌 ' + S.sides[1].hand.length + ' · 牌库 ' + S.sides[1].deck.length;
     $('dlMyMeta').innerHTML = '手牌 ' + S.sides[0].hand.length + ' · 牌库 ' + S.sides[0].deck.length;
+    fitHand();
     $('dlRound').textContent = '第 ' + S.round + ' 回合';
     $('dlCoreRound').textContent = S.round;
     $('dlCoreDeck').textContent = '牌库 ' + S.sides[0].deck.length + ' · ' + S.sides[1].deck.length;
