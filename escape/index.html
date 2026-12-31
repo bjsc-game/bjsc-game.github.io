@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://bjsc-game.github.io/escape/">
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=111">
+<link rel="stylesheet" href="assets/style.css?v=112">
 </head>
 <body>
 <div id="app">
@@ -52,8 +52,8 @@
 
   <!-- ============ 触屏控制 ============ -->
   <div class="touch" id="touch" hidden>
-    <div class="joy" id="joy"><i class="knob" id="joyKnob"></i></div>
-    <div class="tbtns">
+    <div class="joyzone" id="joyzone"><div class="joy" id="joy"><i class="knob" id="joyKnob"></i></div></div>
+    <div class="tbtns" id="tbtns">
       <button class="tbtn" id="bCrouch" aria-label="蹲下" title="蹲下">
         <svg viewBox="0 0 24 24"><circle cx="13.4" cy="6.2" r="2.6" fill="currentColor" stroke="none"/><path d="M12.8 9.4 9.8 12.8h5.2" stroke-width="2.4"/><path d="M9.8 12.8v4.6H7.4" stroke-width="2.4"/><path d="M16.4 12.8l1.4 4.6" stroke-width="2.4" opacity=".55"/></svg>
       </button>
@@ -72,7 +72,15 @@
     </div>
   </div>
 
-  <div class="rot-hint" id="rotHint">横过来玩 · 视野更宽</div>
+  <!-- 竖屏挡板：只能横着玩 -->
+  <section class="overlay rotate" id="ovRotate">
+    <div class="rot-inner">
+      <i class="rot-phone"></i>
+      <p class="rot-t">把手机横过来</p>
+      <p class="rot-s">这栋楼是横着盖的。竖着看不全走廊，手柄也握不住。<br>转成横屏就自己继续，不用重新进。</p>
+      <button class="btn primary" id="btnRotLock">全屏 · 锁成横版</button>
+    </div>
+  </section>
 
   <div class="guide" id="guide" hidden>
     <span class="guide-i" id="guideI">1/4</span>
@@ -93,6 +101,7 @@
       <div class="home-btns">
         <button class="btn primary big" id="btnContinue">继续游戏</button>
         <button class="btn big" id="btnSaves">管理存档</button>
+        <button class="btn big" id="btnCtrl">操作设置</button>
       </div>
       <p class="home-meta" id="homeMeta" hidden></p>
     </div>
@@ -111,6 +120,37 @@
       <button class="btn" id="btnSaveNew">开始新的一局</button>
       <button class="btn danger" id="btnSaveDel">删除存档</button>
       <button class="btn" id="btnSavesClose">返回</button>
+    </div>
+  </section>
+
+  <!-- ============ 操作设置 ============ -->
+  <section class="overlay" id="ovCtrl">
+    <div class="sheet ctrl-sheet">
+      <p class="kicker">操作设置</p>
+      <h1 class="small">手柄大小与位置</h1>
+      <div class="pad-preview" id="padPreview">
+        <i class="pv-joy" id="pvJoy"></i>
+        <span class="pv-btns" id="pvBtns"><i></i><i></i><i></i><i></i><i class="act"></i></span>
+        <em class="pv-tip">手机横屏，大致长这样</em>
+      </div>
+
+      <div class="ctrl-rows">
+        <label class="crow"><span>摇杆大小</span><input type="range" id="cJoy" min="84" max="172" step="2"><b id="cJoyV">132</b></label>
+        <label class="crow"><span>按键大小</span><input type="range" id="cBtn" min="42" max="82" step="2"><b id="cBtnV">58</b></label>
+        <label class="crow"><span>摇杆左右内缩</span><input type="range" id="cJx" min="0" max="90" step="2"><b id="cJxV">14</b></label>
+        <label class="crow"><span>摇杆上下内缩</span><input type="range" id="cJy" min="0" max="120" step="2"><b id="cJyV">22</b></label>
+        <label class="crow"><span>按键左右内缩</span><input type="range" id="cBx" min="0" max="90" step="2"><b id="cBxV">12</b></label>
+        <label class="crow"><span>按键上下内缩</span><input type="range" id="cBy" min="0" max="140" step="2"><b id="cByV">18</b></label>
+      </div>
+
+      <div class="ctrl-toggles">
+        <button class="pick tgl" id="cLefty">左手模式</button>
+        <button class="pick tgl" id="cInv">左右反向</button>
+      </div>
+      <p class="ctrl-note" id="ctrlNote">这些设置只管手机上的触屏手柄，电脑还是键鼠，手柄还是手柄。改完立刻生效，进了楼也照这个显示。</p>
+
+      <button class="btn primary" id="btnCtrlDone">完成</button>
+      <button class="btn" id="btnCtrlReset">恢复默认</button>
     </div>
   </section>
 
@@ -245,7 +285,8 @@
         </div>
         <div class="kcol">
           <p class="ktitle">手机触屏</p>
-          <div class="krow"><b>左摇杆</b><span>拖到哪就往哪走，推满加速</span></div>
+          <div class="krow"><b>左摇杆</b><span>按哪儿当圆心，往哪儿推就往哪儿走，推满加速</span></div>
+          <div class="krow"><b>首页 · 操作设置</b><span>手柄的大小、位置、左手模式都在局外调</span></div>
           <div class="krow"><b>门</b><span>互动</span></div>
           <div class="krow"><b>蹲 · 灯 · 粉笔</b><span>点一下生效，蹲键是开关</span></div>
           <div class="krow"><b>»</b><span>按住跑</span></div>
@@ -279,6 +320,6 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=119"></script>
+<script src="assets/app.js?v=120"></script>
 </body>
 </html>

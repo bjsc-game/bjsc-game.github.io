@@ -794,18 +794,26 @@ function boot(){
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
    'qOpts','qFeed','poolInfo','btnRules',
    'ovHome','ovSaves','homeMeta','saveCard','saveStat','btnContinue','btnSaves','btnSavesClose',
-   'btnSaveLoad','btnSaveDel','btnSaveNew','btnResumeRun'].forEach(function(k){ el[k] = $(k); });
+   'btnSaveLoad','btnSaveDel','btnSaveNew','btnResumeRun',
+   'joyzone','tbtns','ovRotate','btnRotLock','btnCtrl','ovCtrl','padPreview','pvJoy','pvBtns',
+   'cJoy','cBtn','cJx','cJy','cBx','cBy','cJoyV','cBtnV','cJxV','cJyV','cBxV','cByV',
+   'cLefty','cInv','btnCtrlDone','btnCtrlReset'].forEach(function(k){ el[k] = $(k); });
 
+  ctrlLoad();
   resize();
   floorLoad(0);
   resetGame();
+  applyCtrl();
   bindInput();
   bindDom();
   bindSetup();
   goHome();
 
   window.addEventListener('resize', function(){ resize(); });
-  window.addEventListener('orientationchange', function(){ setTimeout(resize, 120); });
+  window.addEventListener('orientationchange', function(){ setTimeout(resize, 120); setTimeout(syncOrientation, 260); });
+  if(screen.orientation && screen.orientation.addEventListener){
+    screen.orientation.addEventListener('change', function(){ setTimeout(resize, 120); });
+  }
   document.addEventListener('visibilitychange', function(){
     if(document.hidden && G.state === 'play') pauseGame();
   });
@@ -826,11 +834,8 @@ function resize(){
 
   /* 触屏设备才显示虚拟摇杆，桌面用键盘 */
   el.touch.hidden = !coarsePointer();
-  /* 竖屏只给一句提示：横过来视野更宽（不挡操作，几秒后自己淡掉） */
-  try{
-    var portrait = vh > vw;
-    el.rotHint.classList.toggle('show', !el.touch.hidden && portrait && G.state === 'play');
-  }catch(e){}
+  applyCtrl();
+  syncOrientation();
 }
 
 /* ================= 预渲染整栋楼（俯视伪 3D） =================
@@ -1581,37 +1586,50 @@ function bindInput(){
     if(k === 'Control' || k === 'c' || k === 'C') input.crouch = false;
   });
 
-  /* 虚拟摇杆：按下即以按下点为中心。用 pointer 事件，
-     手指、触控笔、鼠标、PC 触摸屏都走同一套 */
-  var joy = el.joy, knob = el.joyKnob, joyId = null, ox = 0, oy = 0, joyR = 132;
+  /* 虚拟摇杆：按下的那一点就是圆心，之后只看"手指相对它挪了多少"。
+     以前用圆圈在屏幕上的几何中心当圆心，靠 getBoundingClientRect 换算；
+     手机浏览器一缩放、或者在内嵌 WebView 里被整体放大，两个坐标系就对不上，
+     圆心在横向上整体偏了一截——短距离往右推，算出来还是负数，于是左右像反了。
+     现在整套只用同一串 pointer 事件的 clientX/clientY 相减，不掺任何屏幕换算，
+     推哪边就是哪边。 */
+  var joy = el.joy, knob = el.joyKnob, pad = el.joyzone || joy;
+  var joyId = null, ox = 0, oy = 0, joyR = 132;
   function joyDown(e){
+    if(input.joyActive) return;
     joyId = e.pointerId;
+    ox = e.clientX; oy = e.clientY;
     var r = joy.getBoundingClientRect();
-    ox = r.left + r.width / 2; oy = r.top + r.height / 2; joyR = r.width || 132;
+    joyR = (r.width || 132) * 0.5;
     input.joyActive = true;
-    try{ joy.setPointerCapture(e.pointerId); }catch(err){}
-    joyMove(e);
+    input.jx = 0; input.jy = 0;
+    knob.style.transform = 'translate(0,0)';
+    joy.classList.add('down');
+    try{ pad.setPointerCapture(e.pointerId); }catch(err){}
     e.preventDefault();
   }
   function joyMove(e){
     if(!input.joyActive) return;
     if(joyId !== null && e.pointerId !== undefined && e.pointerId !== joyId) return;
     var dx = e.clientX - ox, dy = e.clientY - oy;
-    var max = joyR * 0.39, d = Math.hypot(dx, dy) || 1;
+    if(CTRL && CTRL.inv) dx = -dx;
+    var max = joyR * 0.78, d = Math.hypot(dx, dy) || 1;
     var k = Math.min(1, d / max);
     input.jx = dx / d * k; input.jy = dy / d * k;
-    var tr = joyR * 0.255 * k;
+    var tr = joyR * 0.5 * k;
     knob.style.transform = 'translate(' + (dx / d * tr) + 'px,' + (dy / d * tr) + 'px)';
     if(e.cancelable) e.preventDefault();
   }
   function joyEnd(e){
     input.joyActive = false; input.jx = 0; input.jy = 0; joyId = null;
     knob.style.transform = 'translate(0,0)';
+    joy.classList.remove('down');
   }
-  joy.addEventListener('pointerdown', joyDown, {passive:false});
-  joy.addEventListener('pointermove', joyMove, {passive:false});
-  joy.addEventListener('pointerup', joyEnd);
-  joy.addEventListener('pointercancel', joyEnd);
+  pad.addEventListener('pointerdown', joyDown, {passive:false});
+  pad.addEventListener('pointermove', joyMove, {passive:false});
+  pad.addEventListener('pointerup', joyEnd);
+  pad.addEventListener('pointercancel', joyEnd);
+  window.addEventListener('pointerup', joyEnd);
+  window.addEventListener('pointercancel', joyEnd);
 
   /* 触屏按钮 */
   function hold(btn, on){
@@ -1660,6 +1678,41 @@ function bindDom(){
   /* 首页 */
   if(el.btnContinue) el.btnContinue.addEventListener('click', continueGame);
   if(el.btnSaves) el.btnSaves.addEventListener('click', openSaves);
+  /* 操作设置 */
+  if(el.btnCtrl) el.btnCtrl.addEventListener('click', openCtrl);
+  if(el.btnCtrlDone) el.btnCtrlDone.addEventListener('click', function(e){
+    e.preventDefault();
+    applyCtrl(); ctrlSave();
+    refreshHome();
+    showOverlay('ovHome');
+  });
+  if(el.btnCtrlReset) el.btnCtrlReset.addEventListener('click', function(e){ e.preventDefault(); ctrlReset(); });
+  [['cJoy','joy'],['cBtn','btn'],['cJx','jx'],['cJy','jy'],['cBx','bx'],['cBy','by']].forEach(function(r){
+    var inp = el[r[0]];
+    if(!inp) return;
+    inp.addEventListener('input', function(){
+      CTRL[r[1]] = +inp.value;
+      var lb = el[r[0] + 'V'];
+      if(lb) lb.textContent = inp.value;
+      applyCtrl();
+    });
+    inp.addEventListener('change', function(){ ctrlSave(); });
+  });
+  if(el.cLefty) el.cLefty.addEventListener('click', function(e){
+    e.preventDefault();
+    CTRL.lefty = CTRL.lefty ? 0 : 1;
+    applyCtrl(); ctrlSave();
+  });
+  if(el.cInv) el.cInv.addEventListener('click', function(e){
+    e.preventDefault();
+    CTRL.inv = CTRL.inv ? 0 : 1;
+    applyCtrl(); ctrlSave();
+  });
+  if(el.btnRotLock) el.btnRotLock.addEventListener('click', function(e){
+    e.preventDefault();
+    lockLandscape();
+    setTimeout(syncOrientation, 320);
+  });
   if(el.btnSavesClose) el.btnSavesClose.addEventListener('click', function(){ refreshHome(); showOverlay('ovHome'); });
   if(el.btnSaveNew) el.btnSaveNew.addEventListener('click', function(){
     if(!QUIZ.pool.length){ buildPool(); refreshSetup(); }
@@ -1774,7 +1827,7 @@ function updateGuide(){
 }
 
 function showOverlay(id){
-  ['ovHome','ovSaves','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','ovKeys'].forEach(function(k){
+  ['ovHome','ovSaves','ovCtrl','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','ovKeys'].forEach(function(k){
     if(el[k]) el[k].classList.toggle('show', k === id);
   });
 }
@@ -1785,11 +1838,9 @@ function enterPlay(){
   showOverlay(null);
   el.hud.hidden = false;
   el.touch.hidden = !coarsePointer();
-  try{
-    el.rotHint.classList.toggle('show', !el.touch.hidden && window.innerHeight > window.innerWidth);
-    clearTimeout(rotHintT);
-    rotHintT = setTimeout(function(){ try{ el.rotHint.classList.remove('show'); }catch(e){} }, 6500);
-  }catch(e){}
+  applyCtrl();
+  lockLandscape();          /* 进楼这一下是用户手势，正好用来申请全屏 + 锁横版 */
+  syncOrientation();
   G.state = 'play';
   SND.init(); SND.setTension(0);
   if(window.__esc) window.__esc.state = G;
@@ -2558,6 +2609,7 @@ function bindSetup(){
   buildPool();
   var picks = document.querySelectorAll('.pick');
   Array.prototype.forEach.call(picks, function(b){
+    if(b.classList.contains('tgl')) return;   /* 操作设置里的开关不归出题设定管 */
     b.addEventListener('click', function(){
       if(b.dataset.s) QUIZ.s = b.dataset.s;
       else if(b.dataset.g) QUIZ.g = b.dataset.g;
@@ -2572,6 +2624,7 @@ function bindSetup(){
 }
 function refreshSetup(){
   Array.prototype.forEach.call(document.querySelectorAll('.pick'), function(b){
+    if(b.classList.contains('tgl')) return;
     var on = false;
     if(b.dataset.s) on = b.dataset.s === QUIZ.s;
     else if(b.dataset.g) on = b.dataset.g === QUIZ.g;
@@ -2602,6 +2655,7 @@ function startGateOpen(){
 function loop(ts){
   var dt = Math.min(0.05, (ts - lastT) / 1000 || 0);
   lastT = ts;
+  if(G.rotHold){ render(); requestAnimationFrame(loop); return; }   /* 竖屏挡板：画面冻住，等人转回来 */
   if(G.state === 'play' || G.state === 'winning') update(dt);
   else if(G.state === 'exec') updateExec(dt);
   else if(G.state === 'winanim') updateWinAnim(dt);
@@ -4500,6 +4554,128 @@ function toast(text, secs, pri){
 }
 
 /* ================= 小工具 ================= */
+/* ================= 触屏手柄布局（局外可调） =================
+   joy/btn = 摇杆与按键的直径；jx/jy = 摇杆离左（或右）下角的内缩；
+   bx/by = 按键区离右（或左）下角的内缩；lefty = 左手模式；inv = 左右反向（个别机型兜底） */
+var CTRL_KEY = 'esc_ctrl_v1';
+var CTRL_DEF = {joy:132, btn:58, jx:14, jy:26, bx:12, by:20, lefty:0, inv:0};
+var CTRL = null;
+
+function ctrlClamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+function ctrlLoad(){
+  var d = {}, k;
+  for(k in CTRL_DEF) d[k] = CTRL_DEF[k];
+  try{
+    var raw = JSON.parse(localStorage.getItem(CTRL_KEY) || 'null');
+    if(raw && typeof raw === 'object'){
+      for(k in CTRL_DEF){
+        if(raw[k] == null) continue;
+        var v = +raw[k];
+        if(isFinite(v)) d[k] = v;
+      }
+    }
+  }catch(e){}
+  d.joy = ctrlClamp(d.joy, 84, 172); d.btn = ctrlClamp(d.btn, 42, 82);
+  d.jx = ctrlClamp(d.jx, 0, 90); d.jy = ctrlClamp(d.jy, 0, 120);
+  d.bx = ctrlClamp(d.bx, 0, 90); d.by = ctrlClamp(d.by, 0, 140);
+  d.lefty = d.lefty ? 1 : 0; d.inv = d.inv ? 1 : 0;
+  CTRL = d;
+  return d;
+}
+function ctrlSave(){ try{ localStorage.setItem(CTRL_KEY, JSON.stringify(CTRL)); }catch(e){} }
+function applyCtrl(){
+  if(!CTRL) ctrlLoad();
+  var t = el.touch;
+  if(t){
+    t.style.setProperty('--joy', CTRL.joy + 'px');
+    t.style.setProperty('--tb', CTRL.btn + 'px');
+  }
+  if(el.joyzone){
+    el.joyzone.style.left = CTRL.lefty ? 'auto' : 'calc(' + CTRL.jx + 'px + env(safe-area-inset-left))';
+    el.joyzone.style.right = CTRL.lefty ? 'calc(' + CTRL.jx + 'px + env(safe-area-inset-right))' : 'auto';
+    el.joyzone.style.bottom = 'calc(' + CTRL.jy + 'px + env(safe-area-inset-bottom))';
+  }
+  if(el.tbtns){
+    el.tbtns.style.left = CTRL.lefty ? 'calc(' + CTRL.bx + 'px + env(safe-area-inset-left))' : 'auto';
+    el.tbtns.style.right = CTRL.lefty ? 'auto' : 'calc(' + CTRL.bx + 'px + env(safe-area-inset-right))';
+    el.tbtns.style.bottom = 'calc(' + CTRL.by + 'px + env(safe-area-inset-bottom))';
+  }
+  refreshCtrlPanel();
+}
+function refreshCtrlPanel(){
+  if(!CTRL || !el.cJoy) return;
+  var rows = [['cJoy', 'joy'], ['cBtn', 'btn'], ['cJx', 'jx'], ['cJy', 'jy'], ['cBx', 'bx'], ['cBy', 'by']];
+  for(var i = 0; i < rows.length; i++){
+    var inp = el[rows[i][0]], lb = el[rows[i][0] + 'V'];
+    if(inp) inp.value = CTRL[rows[i][1]];
+    if(lb) lb.textContent = CTRL[rows[i][1]];
+  }
+  if(el.cLefty) el.cLefty.classList.toggle('on', !!CTRL.lefty);
+  if(el.cInv) el.cInv.classList.toggle('on', !!CTRL.inv);
+  /* 小屏预览：同一套数值按比例缩小画一遍 */
+  var sc = 0.42;
+  if(el.pvJoy){
+    var d = Math.round(CTRL.joy * sc);
+    el.pvJoy.style.width = d + 'px'; el.pvJoy.style.height = d + 'px';
+    el.pvJoy.style.left = CTRL.lefty ? 'auto' : Math.round(CTRL.jx * 0.7) + 'px';
+    el.pvJoy.style.right = CTRL.lefty ? Math.round(CTRL.jx * 0.7) + 'px' : 'auto';
+    el.pvJoy.style.bottom = Math.round(CTRL.jy * 0.5 + 14) + 'px';
+  }
+  if(el.pvBtns){
+    var b = Math.round(CTRL.btn * sc);
+    el.pvBtns.style.gridTemplateColumns = 'repeat(3,' + b + 'px)';
+    el.pvBtns.style.gridTemplateRows = 'repeat(2,' + b + 'px)';
+    el.pvBtns.style.left = CTRL.lefty ? Math.round(CTRL.bx * 0.7) + 'px' : 'auto';
+    el.pvBtns.style.right = CTRL.lefty ? 'auto' : Math.round(CTRL.bx * 0.7) + 'px';
+    el.pvBtns.style.bottom = Math.round(CTRL.by * 0.5 + 14) + 'px';
+  }
+}
+function openCtrl(){
+  applyCtrl();
+  showOverlay('ovCtrl');
+  try{ el.ovCtrl.scrollTop = 0; }catch(e){}
+}
+function ctrlReset(){
+  var k;
+  for(k in CTRL_DEF) CTRL[k] = CTRL_DEF[k];
+  ctrlSave();
+  applyCtrl();
+  toast('手柄恢复默认了。', 2.2);
+}
+
+/* ================= 横版锁定 =================
+   Web 里没法真的"锁死"屏幕方向：能申请就申请（全屏 + Screen Orientation API），
+   申请不到的机型就用竖屏挡板——竖着的时候整个画面盖住、游戏冻住，转回横屏自动继续。 */
+function isPortraitView(){ return window.innerHeight > window.innerWidth + 6; }
+function lockScreenOrientation(){
+  try{
+    if(screen.orientation && screen.orientation.lock){
+      var pr = screen.orientation.lock('landscape');
+      if(pr && pr.catch) pr.catch(function(){});
+    }
+  }catch(e){}
+}
+function lockLandscape(){
+  try{
+    var d = document.documentElement;
+    var req = d.requestFullscreen || d.webkitRequestFullscreen;
+    if(req && !document.fullscreenElement && !document.webkitFullscreenElement){
+      var r = req.call(d);
+      if(r && r.then) r.then(lockScreenOrientation).catch(function(){});
+      else lockScreenOrientation();
+    }else{
+      lockScreenOrientation();
+    }
+  }catch(e){}
+}
+function syncOrientation(){
+  var hot = G.state === 'play' || G.state === 'winning' || G.state === 'exec';
+  var block = hot && isPortraitView() && coarsePointer() && el.touch && !el.touch.hidden;
+  G.rotHold = !!block;
+  if(el.ovRotate) el.ovRotate.classList.toggle('show', !!block);
+  if(el.touch) el.touch.style.opacity = block ? '0' : '';
+}
+
 function coarsePointer(){
   /* 只在真正的手持设备上挂手柄：PC 有 hover + 精细指针，一律不显示 */
   var q = (location.search || '');
@@ -4562,6 +4738,7 @@ if(/[?&]dev/.test(location.search)){
     saves:function(){ openSaves(); return true; },
     win:function(sec){ if(sec !== undefined) G.elapsed = sec; winGame(); },
     run:function(){ return getRun(); },
+    ctrl:function(){ return {CTRL:CTRL, el:{cLefty:!!el.cLefty, cJoy:!!el.cJoy, pvJoy:!!el.pvJoy}}; },
     printers:function(){
       var out = [];
       for(var i = 0; i < FURN.length; i++) if(FURN[i].t === 'printer') out.push([FURN[i].x, FURN[i].y, roomAt(FURN[i].x, FURN[i].y)]);
