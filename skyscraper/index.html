@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=49 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=50 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2545,8 +2545,8 @@ function shopStep(dt){
     /* 招牌每级 -12% 间隔，口碑再从 1.35x 拉到 0.85x —— 两笔投资叠在同一个节奏上 */
     var bannerMul = 1 - 0.12 * ((f.banner || 1) - 1);
     /* 原来基准 3.8s、下限 1.6s，客人一波接一波根本做不完；放慢到 6.4s/2.8s，
-       生意好靠的是客单价和回头客，不是把人堵在门口 */
-    var gap = Math.max(2.8, (6.4 - star * 0.35 - (SHOP.seats.length - 2) * 0.2)
+       生意好靠的是客单价和回头客，不是把人堵在门口。v50 再乘 3 倍（19.2s 起、下限 8.4s）*/
+    var gap = Math.max(8.4, (19.2 - star * 1.05 - (SHOP.seats.length - 2) * 0.6)
                        * (SAVE.buff ? 0.85 : 1) * bannerMul * repSpawnMul());
     SHOP.spawnT = gap * rnd(0.85, 1.25);
     spawnGuest();
