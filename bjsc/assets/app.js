@@ -3158,6 +3158,59 @@ const STORY_CHAPTERS = [
     ],
   },
   {
+    id:'main_ch6', type:'main', title:'第六章 · 雷火迎锋', subtitle:'前哨既退，雾后的主力终于压到了城外',
+    nodes:[
+      {
+        id:'ch6_1', title:'第一幕 · 雷云列阵', mapId:'thundercloud',
+        intro:[
+          {who:'narr', text:'被截的前哨退回雾中不过半日，北面天际便压来一层铅灰的雷云。风里裹着整齐的脚步声，比那支试探的前哨沉得多——这一回，是成队的主力。'},
+          {who:'xingdou', text:'星斗立在高坡上，指尖划出三道星芒，遥遥钉向来敌队列：七星标记，先把几个最靠前的头目记下来。星痕积满，自会有一声雷替我们算总账。'},
+          {who:'katherine', text:'凯瑟琳按刀扫视阵形：前路、侧翼、后队都有人，不是散兵，是排好了队压过来的。'},
+          {who:'ruibao', text:'瑞宝耳朵贴地听了听，尾巴绷紧：脚步好多好密，喵！'},
+          {who:'detective', text:'侦探望住雷云下的长队，沉声：星斗盯住头目，其余人先把路口让出来，等他们进到埋好的阵里。'},
+        ],
+        outro:[
+          {who:'narr', text:'雷云下敌队列阵推进，几道星芒在头目身上明灭，迟迟没有落雷。'},
+          {who:'xingdou', text:'标记记下了。再近一些，星痕就满。'},
+          {who:'detective', text:'准备接第一波。'},
+        ],
+        reward:{items:{gem:170, scroll:6, stone:3}, shards:{xingdou:6}},
+      },
+      {
+        id:'ch6_2', title:'第二幕 · 聚火成势', mapId:'reason',
+        intro:[
+          {who:'narr', text:'敌群涌上浮空航道，前后拉成一线，想分几段压垮防线。风从航道两侧灌进来，吹得旗角猎猎作响。'},
+          {who:'hypatia', text:'希帕蒂娅立在阵前，抬手划出一道抛物线，前中段的敌群被一股力道拽向一处：都聚到一处来，火才好算总账。她随手压下敌群的火抗，坡口火势腾地窜起。'},
+          {who:'nightwake', text:'夜未眠截住从侧翼绕上来的散兵，回头报：左翼缠住了，正面交给你们！'},
+          {who:'ruibao', text:'挤成一团啦！趁现在！'},
+          {who:'hypatia', text:'聚得越拢，这一把火烧得越透。'},
+        ],
+        outro:[
+          {who:'narr', text:'航道上敌群被火舌压成一团，前排的攻势顿了一顿，后排仍在往上前涌。'},
+          {who:'hypatia', text:'火势已起，最硬的那块骨头还在后头。'},
+          {who:'detective', text:'后队的头目压上来了，准备最狠的一手。'},
+        ],
+        reward:{items:{gem:180, scroll:7, iron:3}, shards:{hypatia:6}},
+      },
+      {
+        id:'ch6_3', title:'终幕 · 魔龙吞潮', mapId:'abyss',
+        intro:[
+          {who:'narr', text:'深渊隘口，主力头目领着最后一拨精锐贴到城墙根下，潮水般的小怪往里涌，隘口一时间塞得满满当当。'},
+          {who:'dragon', text:'远古魔龙低啸一声，张口吞掉涌到身前的一片小怪，余下的力道尽数砸向那名主力头目：潮头某吞了，你这颗硬骨头，某来啃。'},
+          {who:'detective', text:'侦探横守隘口，看着头目被一击打得踉跄：这就是雾后主力的前锋头目……啃下他，后头的队伍就得再掂量掂量。'},
+          {who:'ruibao', text:'小怪被吞光啦！头目也站不稳喵！'},
+          {who:'dragon', text:'潮退了，隘口守住了。'},
+        ],
+        outro:[
+          {who:'narr', text:'深渊隘口重归安静，主力头目败退撤入雾中，城墙上又添了几道新伤。'},
+          {who:'mo', text:'默立在阴影里，望着北面未散的雾，声音很淡：前锋既折，主力便会换一种法子来。这座城，还没到松气的时候。'},
+          {who:'detective', text:'侦探把隘口的缺口记下，望向北方：下一波，来的就不是试探了。'},
+        ],
+        reward:{items:{gem:210, scroll:8, sweep:3, tea:1}, shards:{dragon:7}},
+      },
+    ],
+  },
+  {
     id:'evt_cny2027', type:'event', title:'瑞雪迎春 · 诗剑贺岁', subtitle:'2027 新年活动 · 与李白共赴一场国风诗宴', s:'2027-01-01', e:'2027-01-16',
     nodes:[
       {
@@ -15261,7 +15314,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '143';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '144';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
