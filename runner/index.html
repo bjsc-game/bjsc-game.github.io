@@ -1667,7 +1667,7 @@ function enterBonus(){
 }
 function enterBonusNow(){
   S.inBonus = true;
-  S.bonus = 13;                       // 奖励关约 13 秒
+  S.bonus = 8;                        // 奖励关约 8 秒，不宜过长
   S.energy = 0;
   S.dash = 0; S.hurt = 0;
   S.objs.length = 0;   // 清空进关前残留的金币/道具/障碍，奖励关由专属排布重新生成
@@ -1684,6 +1684,7 @@ function exitBonusNow(){
   S.inBonus = false;
   S.bonus = 0;
   S.energy = 0;                 // 出关能量槽清零，回地面重新充能，避免无缝连开奖励关
+  S.objs.length = 0;            // 清空奖励关内残留的金币/特殊币，避免出关后吃到剩余币又立即充满再次进奖励关
   S.speedLines = 0;
   toast('回到跑道', '#7CC7FF', 'top');
 }
@@ -1818,6 +1819,15 @@ function ri(n){ return Math.floor(Math.random() * n); }
 function addObj(o){
   o.z = -(o.zOff || 0); o.hit = false; o.spin = Math.random() * 6.28;
   o.px = 0; if (o.py === undefined) o.py = 0;
+  // 危险物避让圆环：与场内答题环太近时，危险物后移到圆环之后，保留起跳空档
+  if (['obstacle','pit','spring','platform'].includes(o.type)){
+    for (var k = 0; k < S.objs.length; k++){
+      var rr = S.objs[k];
+      if (rr.type === 'ring' && Math.abs(o.z - rr.z) < 0.38){
+        o.z = Math.min(o.z, rr.z - 0.45);
+      }
+    }
+  }
   S.objs.push(o);
 }
 
@@ -2009,7 +2019,13 @@ function step(dt){
     S.nextRing -= d * S.speed;
     if (S.nextRing <= 0){
       S.nextRing = 36 + Math.random() * 16;
-      addObj({ type: 'ring', lane: 1 });
+      // 圆环避让：若身前近处已有障碍/坑/跳板/平台，圆环整体后移到危险之后，保留起跳空档
+      var nearHaz = false;
+      for (var k = 0; k < S.objs.length; k++){
+        var hz = S.objs[k];
+        if (['obstacle','pit','spring','platform'].includes(hz.type) && Math.abs(hz.z) < 0.38){ nearHaz = true; break; }
+      }
+      addObj({ type: 'ring', lane: 1, zOff: nearHaz ? 0.45 : 0 });
     }
   }
 
@@ -2083,7 +2099,7 @@ function step(dt){
           }
           sfxCoin();
           spawnFloat(fcx, fcy, '+' + gain + multTxt, ['', '#E8A86A', '#C9D4E0', '#FFD24A', '#FF9ECF', '#B98CFF'][tier] || '#FFE17A');
-          spawnSparkle(fcx, fcy, 5);
+          spawnSparkle(fcx, fcy, 7);
           updateHud();
           S.objs.splice(i, 1);
           if (S.energy >= 100 && !S.inBonus) enterBonus();
@@ -2638,7 +2654,7 @@ function drawObjSide(o){
   if (o.type === 'coin'){
     var tier = o.tier || 1;
     var cy = gy - ph * 1.02 + (o.py || 0);
-    var cr = Math.max(9, (10 + tier * 2.0) * s);
+    var cr = Math.max(11, (12 + tier * 2.2) * s);
     var ang = o.spin + performance.now() / 380;
     drawCoin(x + (o.px || 0), cy, cr, tier, ang, s, o.special);
     return;
