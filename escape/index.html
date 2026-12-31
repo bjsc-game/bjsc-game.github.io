@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://bjsc-game.github.io/escape/">
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=110">
+<link rel="stylesheet" href="assets/style.css?v=111">
 </head>
 <body>
 <div id="app">
@@ -84,8 +84,38 @@
   <div class="toast" id="toast"></div>
   <div class="flash" id="flash"></div>
 
+  <!-- ============ 首页 ============ -->
+  <section class="overlay show home" id="ovHome">
+    <div class="home-bg"></div>
+    <div class="home-inner">
+      <img class="home-title" src="art/title.webp" alt="逃离自习室">
+      <p class="home-sub">熄灯之后，楼里还有一个人。</p>
+      <div class="home-btns">
+        <button class="btn primary big" id="btnContinue">继续游戏</button>
+        <button class="btn big" id="btnSaves">管理存档</button>
+      </div>
+      <p class="home-meta" id="homeMeta" hidden></p>
+    </div>
+    <a class="home-back" href="../">返回大厅</a>
+  </section>
+
+  <!-- ============ 存档管理 ============ -->
+  <section class="overlay" id="ovSaves">
+    <div class="sheet save-sheet">
+      <p class="kicker">存档</p>
+      <h1 class="small">打印机存档</h1>
+      <div class="save-card" id="saveCard"></div>
+      <p class="save-stat" id="saveStat"></p>
+      <p class="save-note">存档不是自动的：走到打印机前主动存一次。每层有两台。</p>
+      <button class="btn primary" id="btnSaveLoad">读取这个存档</button>
+      <button class="btn" id="btnSaveNew">开始新的一局</button>
+      <button class="btn danger" id="btnSaveDel">删除存档</button>
+      <button class="btn" id="btnSavesClose">返回</button>
+    </div>
+  </section>
+
   <!-- ============ 开始 / 出题设定 ============ -->
-  <section class="overlay show" id="ovStart">
+  <section class="overlay" id="ovStart">
     <div class="sheet">
       <p class="kicker">微恐 · 潜行逃脱</p>
       <h1>逃离自习室</h1>
@@ -158,8 +188,8 @@
       <h1 class="chicken">大吉大利，<br>今晚吃鸡</h1>
       <p class="lead">铁门在身后合上。街上的路灯是暖的，风里有烧烤味。你没有回头。</p>
       <div class="stats" id="winStats"></div>
-      <button class="btn primary" id="btnAgain">再来一次</button>
-      <button class="btn" id="btnHomeWin">回大厅</button>
+      <button class="btn primary" id="btnAgain">再玩一次</button>
+      <button class="btn" id="btnHomeWin">回首页</button>
     </div>
   </section>
 
@@ -172,7 +202,8 @@
       <p class="lead dim" id="loseSay">「做不完试卷，不准回家！」</p>
       <div class="stats" id="loseStats"></div>
       <button class="btn primary" id="btnRetry">再试一次</button>
-      <button class="btn" id="btnHomeLose">回大厅</button>
+      <button class="btn" id="btnResumeRun" hidden>从存档点继续</button>
+      <button class="btn" id="btnHomeLose">回首页</button>
     </div>
   </section>
 
@@ -248,6 +279,6 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=117"></script>
+<script src="assets/app.js?v=118"></script>
 </body>
 </html>

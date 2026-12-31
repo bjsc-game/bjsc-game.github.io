@@ -298,6 +298,21 @@ var FLOORS = [
     start:{x:11,y:23}, hunter:{x:30,y:12}, stair:{x:11,y:22}
   }
 ];
+/* ================= 存档点：每层两台打印机 =================
+   不自动存档，只有走到打印机前按 E 才记一次。位置都挑在走廊/门口这些走得通的地方。 */
+var PRINTER_POS = [
+  [[18, 9], [36, 20]],   /* 1F 主走廊中段 / 门厅 */
+  [[18, 9], [29, 20]],   /* 2F 二层走廊 / 露台 */
+  [[18, 12], [37, 20]],  /* 3F 三层走廊 / 配电间 */
+  [[18, 12], [29, 20]]   /* 4F 顶层走廊 / 旧阁楼 */
+];
+FLOORS.forEach(function(F, f){
+  var pos = PRINTER_POS[f] || [];
+  for(var i = 0; i < pos.length; i++){
+    F.furn.push({ t:'printer', x:pos[i][0], y:pos[i][1], w:1, h:1, s:true });
+  }
+});
+
 var MAP = FLOORS[0].map, ROOMS = FLOORS[0].rooms, FURN = FLOORS[0].furn,
     ITEMS = FLOORS[0].items, LAMPS = FLOORS[0].lamps, PATROL = FLOORS[0].patrol,
     START = FLOORS[0].start, HUNTER_START = FLOORS[0].hunter;
@@ -777,7 +792,9 @@ function boot(){
    'btnKeys','btnKeysClose','ovKeys','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
-   'qOpts','qFeed','poolInfo','btnRules'].forEach(function(k){ el[k] = $(k); });
+   'qOpts','qFeed','poolInfo','btnRules',
+   'ovHome','ovSaves','homeMeta','saveCard','saveStat','btnContinue','btnSaves','btnSavesClose',
+   'btnSaveLoad','btnSaveDel','btnSaveNew','btnResumeRun'].forEach(function(k){ el[k] = $(k); });
 
   resize();
   floorLoad(0);
@@ -785,6 +802,7 @@ function boot(){
   bindInput();
   bindDom();
   bindSetup();
+  goHome();
 
   window.addEventListener('resize', function(){ resize(); });
   window.addEventListener('orientationchange', function(){ setTimeout(resize, 120); });
@@ -825,7 +843,7 @@ var FLOOR_TINT = {
   '卫生间':'#161E26', '门卫室':'#161F27', '门厅':'#161D25'
 };
 /* 每类家具"立起来"的高度（px）；按"人 48px ≈ 1.7m"折算，课桌约 20px */
-var FURN_H = { desk:20, board:34, locker:34, shelf:28, counter:24, bench:15, plant:14 };
+var FURN_H = { desk:20, board:34, locker:34, shelf:28, counter:24, bench:15, plant:14, printer:26 };
 var furnSprites = [], furnDraw = [];
 var grainCv = null, grainPat = null, gradeCv = null, gradeW = 0, gradeH = 0;
 
@@ -1391,6 +1409,33 @@ function drawFurnArt(c, t, w, h, Ht, seed){
     var fg6 = c.createLinearGradient(0, h, 0, h + Ht);
     fg6.addColorStop(0, '#5A4736'); fg6.addColorStop(1, '#1A140F');
     c.fillStyle = fg6; c.fillRect(w * 0.2, h, w * 0.6, Ht);
+
+  }else if(t === 'printer'){
+    /* 存档点的打印机：米白机身、上方进纸盖、前缘出纸槽、正面纸盒 */
+    var pg2 = c.createLinearGradient(0, 0, 0, h);
+    pg2.addColorStop(0, '#DCE0DA'); pg2.addColorStop(0.65, '#BEC5C0'); pg2.addColorStop(1, '#A2A9A5');
+    c.fillStyle = pg2; c.fillRect(0, 0, w, h);
+    /* 上盖接缝 */
+    c.strokeStyle = 'rgba(40,50,56,.28)'; c.lineWidth = 1;
+    c.strokeRect(5.5, 5.5, w - 11, h - 20);
+    c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(6, h - 15, w - 12, 1.2);
+    /* 出纸槽：顶面前缘一道黑口，一张纸正吐出来 */
+    c.fillStyle = 'rgba(9,14,19,.86)'; c.fillRect(5, h - 12, w - 10, 8);
+    c.fillStyle = 'rgba(244,244,236,.94)'; c.fillRect(8, h - 10, w - 16, 4.6);
+    c.fillStyle = 'rgba(120,126,130,.4)';
+    for(var pl2 = 1; pl2 <= 2; pl2++) c.fillRect(11, h - 9.2 + pl2 * 1.5, w - 22, 0.7);
+    /* 前缘小屏（绿灯在 drawPrinters 里每帧叠） */
+    c.fillStyle = 'rgba(10,17,22,.9)'; c.fillRect(w * 0.54, h - 5, w * 0.34, 4.4);
+    /* 朝南立面 */
+    var pf = c.createLinearGradient(0, h, 0, h + Ht);
+    pf.addColorStop(0, '#B8BEB9'); pf.addColorStop(0.4, '#939996'); pf.addColorStop(1, '#454B4E');
+    c.fillStyle = pf; c.fillRect(0, h, w, Ht);
+    /* 纸盒抽屉 */
+    c.fillStyle = 'rgba(16,22,26,.52)'; c.fillRect(4, h + 5, w - 8, Ht - 12);
+    c.fillStyle = 'rgba(214,220,214,.34)'; c.fillRect(4, h + 5, w - 8, 1.4);
+    /* 出纸托盘 */
+    c.fillStyle = 'rgba(26,34,40,.62)'; c.fillRect(4, h + Ht - 8, w - 8, 6);
+    c.fillStyle = 'rgba(240,240,232,.22)'; c.fillRect(6, h + Ht - 8, w - 12, 1.2);
   }
 
   /* 统一剪影：暗轮廓 + 上缘受光，黑暗里也立得住 */
@@ -1489,6 +1534,7 @@ function resetGame(){
   G.hard = QUIZ.hard || 'std';
   P.crouch = false;
   G.exec = null;
+  G.winT = 0; G.winFx = null;
 
   /* 探索记忆：两层各一张透明画布，走亮过的地方叠白，叠得越多越"记得" */
   EXPLORED = [];
@@ -1605,11 +1651,34 @@ function bindDom(){
     toast('手柄接上了：A 互动 · B 手电 · X 粉笔 · Y 蹲 · RT 跑 · Back 键位', 4.2);
   });
   el.btnResume.addEventListener('click', resumeGame);
-  el.btnQuit.addEventListener('click', function(){ showOverlay('ovStart'); G.state = 'menu'; el.hud.hidden = true; });
+  el.btnQuit.addEventListener('click', function(){ goHome(); });
   el.btnAgain.addEventListener('click', startGame);
   el.btnRetry.addEventListener('click', startGame);
-  el.btnHomeWin.addEventListener('click', function(){ location.href = '../'; });
-  el.btnHomeLose.addEventListener('click', function(){ location.href = '../'; });
+  el.btnHomeWin.addEventListener('click', function(){ goHome(); });
+  el.btnHomeLose.addEventListener('click', function(){ goHome(); });
+
+  /* 首页 */
+  if(el.btnContinue) el.btnContinue.addEventListener('click', continueGame);
+  if(el.btnSaves) el.btnSaves.addEventListener('click', openSaves);
+  if(el.btnSavesClose) el.btnSavesClose.addEventListener('click', function(){ refreshHome(); showOverlay('ovHome'); });
+  if(el.btnSaveNew) el.btnSaveNew.addEventListener('click', function(){
+    if(!QUIZ.pool.length){ buildPool(); refreshSetup(); }
+    showOverlay('ovStart');
+  });
+  if(el.btnSaveDel) el.btnSaveDel.addEventListener('click', function(e){
+    e.preventDefault();
+    clearRun();
+    refreshSaves(); refreshHome();
+    toast('存档已删除。', 2.4);
+  });
+  if(el.btnSaveLoad) el.btnSaveLoad.addEventListener('click', function(e){
+    e.preventDefault();
+    continueGame();
+  });
+  if(el.btnResumeRun) el.btnResumeRun.addEventListener('click', function(e){
+    e.preventDefault();
+    if(getRun()) continueGame();
+  });
 }
 
 /* ================= 手柄 =================
@@ -1705,15 +1774,14 @@ function updateGuide(){
 }
 
 function showOverlay(id){
-  ['ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','ovKeys'].forEach(function(k){
+  ['ovHome','ovSaves','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','ovKeys'].forEach(function(k){
     if(el[k]) el[k].classList.toggle('show', k === id);
   });
 }
 
 /* ================= 开局 / 暂停 / 结算 ================= */
-function startGame(){
-  resetGame();
-  if(!QUIZ.pool.length){ buildPool(); refreshSetup(); }
+/* 真正进入可操作状态：关面板、亮 HUD、挂手柄 */
+function enterPlay(){
   showOverlay(null);
   el.hud.hidden = false;
   el.touch.hidden = !coarsePointer();
@@ -1724,8 +1792,103 @@ function startGame(){
   }catch(e){}
   G.state = 'play';
   SND.init(); SND.setTension(0);
-  toast('熄灯了。走廊尽头有人在等你抬头。', 4.2);
   if(window.__esc) window.__esc.state = G;
+}
+
+function startGame(){
+  resetGame();
+  if(!QUIZ.pool.length){ buildPool(); refreshSetup(); }
+  enterPlay();
+  toast('熄灯了。走廊尽头有人在等你抬头。', 4.2);
+}
+
+/* 首页「继续游戏」：有存档就从打印机边上接着走，没有就进设定层从头开始 */
+function continueGame(){
+  var r = getRun();
+  if(!r){
+    if(!QUIZ.pool.length){ buildPool(); refreshSetup(); }
+    showOverlay('ovStart');
+    return;
+  }
+  applyRun(r);
+  buildPool(); refreshSetup();
+  enterPlay();
+  toast('从存档点接着走：' + (saveSpotLabel() || FLOORS[G.floor].tag) + ' · 已经走了 ' + fmtTime(G.elapsed), 4.4);
+}
+
+/* 回首页：暂停放弃、结算回首页都走这里 */
+function goHome(){
+  G.state = 'menu';
+  G.fade = null;
+  G.winT = 0;
+  el.hud.hidden = true;
+  el.touch.hidden = true;
+  try{ el.guide.hidden = true; el.rotHint.classList.remove('show'); }catch(e){}
+  refreshHome();
+  showOverlay('ovHome');
+}
+
+function refreshHome(){
+  if(!el.btnContinue) return;
+  var r = getRun();
+  el.btnContinue.textContent = r ? '继续游戏' : '开始游戏';
+  if(el.homeMeta){
+    if(r){
+      var when = new Date(r.at);
+      el.homeMeta.innerHTML = '<span class="hm-k">存档</span>' +
+        (saveSpotLabel() || (FLOORS[r.floor].tag + ' ' + FLOORS[r.floor].name)) +
+        '<span class="hm-d">已用时 ' + fmtTime(r.elapsed) + ' · ' +
+        (when.getMonth() + 1) + '/' + when.getDate() + ' ' +
+        ('0' + when.getHours()).slice(-2) + ':' + ('0' + when.getMinutes()).slice(-2) + '</span>';
+    }else{
+      el.homeMeta.innerHTML = '<span class="hm-k">提示</span>还没有存档。进楼以后找打印机，' +
+        (coarsePointer() ? '点「互动」' : '按 E') + ' 存一次。';
+    }
+    el.homeMeta.hidden = false;
+  }
+}
+
+/* ================= 存档管理面板 ================= */
+function openSaves(){
+  refreshSaves();
+  showOverlay('ovSaves');
+}
+
+function refreshSaves(){
+  if(!el.saveCard) return;
+  var r = getRun(), s = Save.load() || {};
+  if(el.saveStat){
+    el.saveStat.textContent = '逃出 ' + (s.escapes || 0) + ' 次 · 最快 ' + (s.bestTime ? fmtTime(s.bestTime) : '—') +
+      ' · 被留下 ' + (s.left || 0) + ' 次';
+  }
+  if(!r){
+    el.saveCard.innerHTML = coarsePointer()
+      ? '<p class="save-empty">还没有存档。<br>走到<b>打印机</b>前，点「互动」存一次。<br>每层两台：走廊一台，另一间屋一台。</p>'
+      : '<p class="save-empty">还没有存档。<br>走到<b>打印机</b>前，按 E 存一次。<br>每层两台：走廊一台，另一间屋一台。</p>';
+    if(el.btnSaveLoad) el.btnSaveLoad.hidden = true;
+    if(el.btnSaveDel) el.btnSaveDel.hidden = true;
+    return;
+  }
+  var when = new Date(r.at);
+  var dstr = when.getFullYear() + '/' + (when.getMonth() + 1) + '/' + when.getDate() + ' ' +
+             ('0' + when.getHours()).slice(-2) + ':' + ('0' + when.getMinutes()).slice(-2);
+  var bag = [];
+  if(r.hasCard) bag.push('门禁卡');
+  if(r.hasKey) bag.push('校门钥匙');
+  bag.push('粉笔 ' + (r.chalk || 0) + ' 支');
+  if(r.fused) bag.push('总闸已拉');
+  if(r.hasFuse) bag.push('保险丝');
+  var solved = [];
+  if(r.solved){ for(var k in r.solved){ var pz = puzzleById(k); solved.push(pz ? pz.name.split('·').pop() : k); } }
+  el.saveCard.innerHTML =
+    '<div class="save-row"><span>楼层</span><b>' + FLOORS[r.floor].tag + ' ' + FLOORS[r.floor].name + '</b></div>' +
+    '<div class="save-row"><span>存档点</span><b>' + (saveSpotLabel() || '打印机') + '</b></div>' +
+    '<div class="save-row"><span>已用时</span><b>' + fmtTime(r.elapsed) + '</b></div>' +
+    '<div class="save-row"><span>身上</span><b>' + bag.join(' · ') + '</b></div>' +
+    '<div class="save-row"><span>开过的锁</span><b>' + (solved.length ? solved.join(' · ') : '还没开锁') + '</b></div>' +
+    '<div class="save-row"><span>存于</span><b>' + dstr + '</b></div>';
+  if(el.btnSaveLoad) el.btnSaveLoad.hidden = false;
+  if(el.btnSaveDel) el.btnSaveDel.hidden = false;
 }
 
 function pauseGame(){
@@ -1739,10 +1902,122 @@ function resumeGame(){
   SND.init();
 }
 
+/* ================= 胜利：先放一段门口的动画，再出结算卡 ================= */
+function makeWinFx(){
+  G.winFx = [];
+  for(var i = 0; i < 46; i++){
+    G.winFx.push({
+      x: Math.random() * vw, y: -Math.random() * vh * 0.9,
+      w: 8 + Math.random() * 12, h: 10 + Math.random() * 12,
+      vx: (Math.random() - 0.5) * 26, vy: 26 + Math.random() * 46,
+      rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 3.4,
+      a: 0.18 + Math.random() * 0.3
+    });
+  }
+}
+
 function winGame(){
-  if(G.state === 'win' || G.state === 'lose') return;
+  if(G.state === 'win' || G.state === 'winanim' || G.state === 'lose') return;
+  G.state = 'winanim';
+  G.winT = 0;
+  G.climbing = false;
+  makeWinFx();
+  try{ el.toast.classList.remove('show'); el.hint.classList.remove('show'); }catch(e){}
+  SND.stinger();
+  setTimeout(function(){ SND.win(); }, 420);
+  el.hud.hidden = true;
+  showOverlay(null);
+}
+
+function updateWinAnim(dt){
+  G.winT += dt;
+  var fx = G.winFx || [];
+  for(var i = 0; i < fx.length; i++){
+    var p = fx[i];
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vy += 34 * dt; p.rot += p.vr * dt;
+    if(p.y > vh + 50){ p.y = -40; p.x = Math.random() * vw; p.vy = 26 + Math.random() * 40; }
+  }
+  if(G.winT >= 3.15) showWinCard();
+}
+
+/* 门口的动画：光从门缝里涨起来、卷子从天上飘下来、最后整屏白了 */
+function drawWinAnim(ctx){
+  if(G.state !== 'winanim') return;
+  var t = G.winT, w = vw, h = vh;
+  var prog = clamp((t - 0.2) / 2.3, 0, 1);
+
+  /* 飘落的卷子（画在白光下面，才看得见） */
+  var fx = G.winFx || [];
+  ctx.save();
+  for(var i = 0; i < fx.length; i++){
+    var p = fx[i];
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = 'rgba(246,244,232,' + p.a.toFixed(3) + ')';
+    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    ctx.fillStyle = 'rgba(90,96,104,' + (p.a * 0.5).toFixed(3) + ')';
+    for(var l = 1; l < 4; l++) ctx.fillRect(-p.w / 2 + 2, -p.h / 2 + l * p.h / 4.6, p.w - 4, 0.8);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  /* 白光：起手闪一下，再从画面中间涨满 */
+  var flash = t < 0.36 ? (t / 0.36) * 0.42 : Math.max(0, 0.42 - (t - 0.36) * 0.5);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  /* 光从门口（也就是玩家站的地方）涨起来，不是凭空在屏幕中间亮 */
+  var gx = clamp(P.x - cam.x, 40, w - 40), gy = clamp(P.y - cam.y, 40, h - 40);
+  var g = ctx.createRadialGradient(gx, gy, 6, gx, gy, Math.max(w, h) * 0.9);
+  g.addColorStop(0, 'rgba(255,253,243,' + (0.22 + prog * 0.78).toFixed(3) + ')');
+  g.addColorStop(0.42, 'rgba(255,250,232,' + (0.10 + prog * 0.58).toFixed(3) + ')');
+  g.addColorStop(1, 'rgba(255,246,226,' + (prog * 0.12).toFixed(3) + ')');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  if(flash > 0.001){
+    ctx.fillStyle = 'rgba(255,255,250,' + flash.toFixed(3) + ')';
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.restore();
+
+  /* 文字：一个字一个字亮出来 */
+  var txt = '你出来了';
+  var chars = Math.min(txt.length, Math.max(0, Math.floor((t - 0.55) / 0.13)));
+  if(chars > 0){
+    ctx.save();
+    ctx.textAlign = 'center';
+    var fs = Math.min(50, Math.max(25, Math.round(w * 0.05)));
+    ctx.font = '800 ' + fs + 'px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+    var cx0 = w / 2, cy0 = h * 0.40;
+    var out = txt.slice(0, chars);
+    ctx.shadowColor = 'rgba(255,255,255,.95)';
+    ctx.shadowBlur = 26;
+    ctx.fillStyle = 'rgba(24,19,13,.96)';
+    ctx.fillText(out, cx0, cy0);
+    ctx.shadowBlur = 0;
+    ctx.font = '700 ' + Math.round(fs * 0.32) + 'px -apple-system,"PingFang SC",sans-serif';
+    ctx.shadowBlur = 18;
+    if(t > 1.35){
+      ctx.fillStyle = 'rgba(40,32,22,.9)';
+      ctx.fillText('通关时间 ' + fmtTime(G.elapsed), cx0, cy0 + fs * 0.95);
+    }
+    ctx.restore();
+  }
+
+  /* 收尾：整屏推白，交给结算卡 */
+  var end = clamp((t - 2.55) / 0.6, 0, 1);
+  if(end > 0){
+    ctx.save();
+    ctx.fillStyle = 'rgba(248,246,238,' + end.toFixed(3) + ')';
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+}
+
+function showWinCard(){
+  if(G.state !== 'winanim') return;
   G.state = 'win';
-  SND.win();
   var s = record('win');
   /* 评级：快、没被盯上、没乱扔粉笔，三条都占才给 S */
   var rate = 'C';
@@ -1750,12 +2025,13 @@ function winGame(){
   else if(G.spotted <= 1 && G.elapsed < 450) rate = 'A';
   else if(G.elapsed < 660) rate = 'B';
   var dLab = (DIFF[G.hard] || DIFF.std).label;
+  var best = s.bestTime || G.elapsed;
+  var isBest = G.elapsed <= best + 0.01;
   el.winStats.innerHTML =
+    '<div class="big"><b>' + fmtTime(G.elapsed) + (isBest ? '<i class="pb">新纪录</i>' : '') + '</b>通关时间</div>' +
     '<div><b>' + rate + '</b>评级（追捕' + dLab + ' · 被盯上 ' + G.spotted + ' 次）</div>' +
-    '<div><b>' + fmtTime(G.elapsed) + '</b>这一趟用时</div>' +
     '<div><b>' + (s.escapes || 1) + '</b>累计逃出</div>' +
-    '<div><b>' + fmtTime(s.bestTime || G.elapsed) + '</b>最快一次</div>';
-  el.hud.hidden = true;
+    '<div><b>' + fmtTime(best) + '</b>最快一次</div>';
   showOverlay('ovWin');
 }
 
@@ -1781,12 +2057,120 @@ function loseGame(force){
     '<div><b>' + (s.left || 1) + '</b>被留下</div>' +
     '<div><b>' + (s.escapes || 0) + '</b>逃出过</div>';
   el.hud.hidden = true;
+  /* 有存档就多给一条路：从打印机接着走，不用从头再来 */
+  if(el.btnResumeRun){
+    var r = getRun();
+    el.btnResumeRun.hidden = !r;
+    if(r) el.btnResumeRun.textContent = '从存档点继续（' + FLOORS[r.floor].tag + ' · ' + fmtTime(r.elapsed) + '）';
+  }
   showOverlay('ovLose');
 }
 
 function fmtTime(t){
   var m = Math.floor(t / 60), s = Math.floor(t % 60);
   return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+/* ================= 存档：打印机 =================
+   不实时存档。走到打印机前按 E，才把「哪一层、站在哪、身上有什么、哪些锁开过、
+   地上的东西拿没拿」记下来。下一次进游戏从这台打印机边上接着走。 */
+var RUN_KEY = 'escape_v1_run';
+
+function printerNear(){
+  for(var i = 0; i < FURN.length; i++){
+    var f = FURN[i];
+    if(f.t !== 'printer') continue;
+    var px = (f.x + 0.5) * TILE, py = (f.y + 0.5) * TILE;
+    if(Math.hypot(P.x - px, P.y - py) < 66) return { f:f, x:px, y:py, room:roomAt(f.x, f.y) };
+  }
+  return null;
+}
+
+function snapshotRun(){
+  var its = [];
+  for(var f = 0; f < FLOORS.length; f++){
+    var src = FLOORS[f].items, st = ITEM_STATE[f] || [], arr = [];
+    for(var i = 0; i < src.length; i++){
+      var o = st[i] || {};
+      arr.push([o.taken ? 1 : 0, o.restT === undefined || o.restT === null ? -1 : Math.round(o.restT * 10) / 10]);
+    }
+    its.push(arr);
+  }
+  return { v:2, at:Date.now(), floor:G.floor, x:P.x, y:P.y, bat:P.bat, sta:P.sta,
+           elapsed:G.elapsed, hard:G.hard,
+           hasCard:G.hasCard, hasKey:G.hasKey, doorOpen:G.doorOpen, chalk:G.chalk,
+           hasFuse:G.hasFuse, fused:G.fused, powerOff:G.powerOff, spotted:G.spotted,
+           solved:G.solved, items:its,
+           quiz:{ s:QUIZ.s, g:QUIZ.g, lv:QUIZ.lv, n:QUIZ.n } };
+}
+
+function saveRun(pr){
+  var s = Save.load() || {};
+  s.run = snapshotRun();
+  s.runAt = pr ? (FLOORS[G.floor].tag + ' ' + (pr.room || '')) : '';
+  Save.save(s);
+  return s.run;
+}
+function getRun(){
+  var s = Save.load();
+  return (s && s.run && s.run.v === 2) ? s.run : null;
+}
+function saveSpotLabel(){
+  var s = Save.load();
+  return (s && s.runAt) ? s.runAt : '';
+}
+function clearRun(){
+  var s = Save.load() || {};
+  delete s.run; delete s.runAt;
+  Save.save(s);
+}
+
+/* 读档：把一份存档还原成可以继续玩的局面 */
+function applyRun(r){
+  resetGame();
+  G.hard = r.hard || 'std'; QUIZ.hard = G.hard;
+  if(r.quiz){
+    if(r.quiz.s) QUIZ.s = r.quiz.s;
+    if(r.quiz.g) QUIZ.g = r.quiz.g;
+    if(r.quiz.lv) QUIZ.lv = r.quiz.lv;
+    if(r.quiz.n) QUIZ.n = r.quiz.n;
+  }
+  floorLoad(r.floor || 0);
+  G.floor = r.floor || 0;
+  if(r.items){
+    for(var f = 0; f < FLOORS.length; f++){
+      var arr = r.items[f] || [], st = ITEM_STATE[f] || (ITEM_STATE[f] = []);
+      for(var i = 0; i < arr.length; i++){
+        var o = st[i] || (st[i] = { taken:false, restT:0 });
+        o.taken = !!arr[i][0];
+        o.restT = arr[i][1] >= 0 ? arr[i][1] : (FLOORS[f].items[i].rest || 0);
+      }
+    }
+  }
+  loadItems(G.floor);
+  P.x = r.x; P.y = r.y;
+  P.bat = r.bat === undefined ? 70 : r.bat;
+  P.sta = r.sta === undefined ? 100 : r.sta;
+  G.elapsed = r.elapsed || 0;
+  G.hasCard = !!r.hasCard; G.hasKey = !!r.hasKey; G.doorOpen = !!r.doorOpen;
+  G.chalk = r.chalk || 0;
+  G.hasFuse = !!r.hasFuse; G.fused = !!r.fused; G.powerOff = !!r.powerOff;
+  G.spotted = r.spotted || 0;
+  G.solved = r.solved || {};
+  G.guide = { i:99, done:true };
+  G.stairCd = 1.6;
+  G.winT = 0; G.winFx = null;
+  /* 她不能一读档就贴脸：放到这一层离你最远的那个巡逻点上 */
+  AI.floor = G.floor; AI.state = 'patrol'; AI.path = []; AI.target = null;
+  AI.sight = 0; AI.followT = 0; AI.waitT = 0;
+  var best = null, bd = -1, pts = PATROL || [];
+  for(var pi = 0; pi < pts.length; pi++){
+    var ax = (pts[pi][0] + 0.5) * TILE, ay = (pts[pi][1] + 0.5) * TILE;
+    var d = Math.hypot(ax - P.x, ay - P.y);
+    if(d > bd){ bd = d; best = [ax, ay]; }
+  }
+  if(best){ AI.x = best[0]; AI.y = best[1]; }
+  updateHud();
 }
 
 /* ================= 交互 ================= */
@@ -1859,6 +2243,18 @@ function interact(){
   if(onStairs() && G.stairCd <= 0){
     var sd = stairDir();
     if(sd) changeFloor(G.floor + sd);
+    return;
+  }
+
+  /* 存档点：打印机 */
+  var pr = printerNear();
+  if(pr){
+    saveRun(pr);
+    SND.click();
+    setTimeout(function(){ SND.click(); }, 130);
+    toast('存档完成：' + FLOORS[G.floor].tag + ' ' + (pr.room || '打印机') + ' · ' + fmtTime(G.elapsed) +
+          '。下次进楼就从这台打印机边上接着走。', 3.6);
+    updateHud();
     return;
   }
 
@@ -2208,6 +2604,7 @@ function loop(ts){
   lastT = ts;
   if(G.state === 'play' || G.state === 'winning') update(dt);
   else if(G.state === 'exec') updateExec(dt);
+  else if(G.state === 'winanim') updateWinAnim(dt);
   render();
   requestAnimationFrame(loop);
 }
@@ -2746,6 +3143,7 @@ function render(){
   }
 
   drawBeam(ctx);
+  drawPrinters(ctx);
   drawPuzzles(ctx);
   ctx.restore();
 
@@ -2770,6 +3168,7 @@ function render(){
     ctx.fillStyle = 'rgba(2,4,7,' + fk.toFixed(3) + ')';
     ctx.fillRect(0, 0, vw, vh);
   }
+  drawWinAnim(ctx);
 }
 
 function drawItem(ctx, it){
@@ -3473,7 +3872,8 @@ function drawPatrolGhost(ctx, g){
 }
 
 function drawHunter(ctx){
-  if(AI.floor !== G.floor) return;
+  /* 通关动画里不该有她——这几十秒是玩家自己的 */
+  if(AI.floor !== G.floor || G.state === 'winanim') return;
   var chase = AI.state === 'chase';
   var t = G.elapsed * (chase ? 7 : 2.6);
   var d = Math.hypot(P.x - AI.x, P.y - AI.y);
@@ -3772,6 +4172,45 @@ function drawPuffs(ctx){
   }
 }
 
+/* 打印机上的活气：屏幕绿光一闪一闪，走近了画一圈虚线提示「存档」 */
+function drawPrinters(ctx){
+  for(var i = 0; i < FURN.length; i++){
+    var f = FURN[i];
+    if(f.t !== 'printer') continue;
+    var x0 = f.x * TILE, y0 = f.y * TILE;
+    var x = x0 + TILE / 2, y = y0 + TILE / 2;
+    var on = 0.5 + Math.sin(G.elapsed * 3.1 + i * 1.7) * 0.34;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var g = ctx.createRadialGradient(x0 + 26, y0 + 34, 1, x0 + 26, y0 + 34, 24);
+    g.addColorStop(0, 'rgba(102,228,162,' + (0.30 * on).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(102,228,162,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x0 + 26, y0 + 34, 24, 0, 6.3); ctx.fill();
+    /* 刚吐出来的那张纸，边上一道反光 */
+    ctx.fillStyle = 'rgba(255,255,246,' + (0.06 + on * 0.06).toFixed(3) + ')';
+    ctx.fillRect(x0 + 8, y0 + 24, 24, 4);
+    ctx.restore();
+
+    if(G.state === 'play' || G.state === 'winning'){
+      var d = Math.hypot(P.x - x, P.y - y);
+      if(d < 78){
+        ctx.save();
+        ctx.setLineDash([4, 5]);
+        ctx.strokeStyle = 'rgba(150,225,190,' + (d < 66 ? 0.55 : 0.3) + ')';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(x, y, 30 + Math.sin(G.elapsed * 3) * 2, 0, 6.3); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = 'bold 10px -apple-system,"PingFang SC",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(178,241,208,.92)';
+        ctx.fillText('存档', x, y0 - 6);
+        ctx.restore();
+      }
+    }
+  }
+}
+
 function drawPuzzles(ctx){
   /* 总闸箱：还亮着一颗红灯，凑近才能看清「总闸」两个字 */
   if(!G.fused && G.floor === 0){
@@ -4002,6 +4441,10 @@ function updateHud(){
       else h = 'E 解 ' + QUIZ.n + ' 题，开门出去';
     }
     if(!h){
+      var prn = printerNear();
+      if(prn) h = 'E 存档 · 打印机（' + fmtTime(G.elapsed) + '）';
+    }
+    if(!h){
       pz = puzzleNear();
       if(pz){
         h = (G.jam[pz.id] || 0) > 0
@@ -4109,7 +4552,18 @@ if(/[?&]dev/.test(location.search)){
     reveal:function(){ exploredCx.fillStyle = 'rgba(236,244,252,0.46)'; exploredCx.fillRect(0, 0, WW, WH); },
     info:function(){ return { ai:AI.state, sight:+AI.sight.toFixed(2), peeking:AI.peeking, power:G.powerOff, crouch:P.crouch, noise:P.noise, spotted:G.spotted, peeks:Object.keys(G.peeks).length }; },
     start:startGame,
-    exec:startExec
+    exec:startExec,
+    /* 首页 / 存档 / 胜利：给自动化测试留的口子 */
+    home:goHome,
+    cont:continueGame,
+    saves:function(){ openSaves(); return true; },
+    win:function(sec){ if(sec !== undefined) G.elapsed = sec; winGame(); },
+    run:function(){ return getRun(); },
+    printers:function(){
+      var out = [];
+      for(var i = 0; i < FURN.length; i++) if(FURN[i].t === 'printer') out.push([FURN[i].x, FURN[i].y, roomAt(FURN[i].x, FURN[i].y)]);
+      return out;
+    }
   };
 }
 })();
