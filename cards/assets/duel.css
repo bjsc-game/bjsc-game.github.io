@@ -759,3 +759,15 @@ dt-skill{}
   .dl-hint{display:none}
   .dl-tools{justify-content:flex-end}
 }
+
+/* ===== v71 · 窄屏顶栏不抢字、底部提示单行省略不与按钮重叠 ===== */
+.dl-hint{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+@media (max-width:480px){
+  .dl-top{gap:5px}
+  .dl-title{flex:0 0 auto}
+  .dl-title b{font-size:14px;letter-spacing:0;white-space:nowrap}
+  .dl-title i{font-size:9.5px}
+  .dl-phase{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;padding:4px 7px}
+  .dl-icon{width:26px;height:26px;font-size:13px}
+  .dl-icon.wide{width:auto;padding:0 7px;font-size:10.5px}
+}
