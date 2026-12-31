@@ -1675,6 +1675,10 @@ body.land #page_bestiary .egrid{display:grid;grid-template-columns:repeat(2,minm
 body.land #page_heroes .filtercard .flabel,body.land #page_bestiary .filtercard .flabel{white-space:nowrap}
 body.land #page_heroes .filtercard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 18px;align-items:start}
 body.land #page_heroes .filtercard .fcount{grid-column:1/-1}
+body.land #page_heroes .filtercard .fline.elem-row{grid-column:1/-1}
+body.land #page_heroes .filtercard .elem-row .fchips{flex-wrap:nowrap;gap:6px}
+.filtercard .elem-row .fchips{flex-wrap:nowrap}
+@media(max-width:760px){ .filtercard .elem-row .fchips{flex-wrap:wrap} }
 body.land #page_heroes .hgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;overflow:visible;max-height:none}
 /* 防御工事：上排（科技点/城墙）+ 下方整幅科技树，整页铺满不滚动 */
 body.land #page_fort.active{column-count:unset!important;column-width:auto!important;max-width:1420px;
