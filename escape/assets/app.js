@@ -2464,7 +2464,19 @@ function noiseAt(x, y, r){
       ng.pause = 0;
     }
   }
-  if(AI.floor !== G.floor) return;   /* 楼上楼下隔着一层楼板 */
+  if(AI.floor !== G.floor){
+    /* 楼板挡得住脚步，挡不住砸门一样的动静：她会顺着楼梯立刻下来 */
+    if(r >= 240 && AI.state !== 'chase'){
+      var stH = FLOORS[G.floor].stair;
+      AI.floor = G.floor;
+      AI.x = (stH.x + 0.5) * TILE; AI.y = (stH.y + 0.5) * TILE - 26;
+      AI.state = 'investigate'; AI.target = {x:x, y:y}; AI.path = [];
+      AI.sweepQ = null; AI.sweptFloors = null; AI.sweepI = 0;
+      SND.noise(0.4, 'lowpass', 200, 1.9, 0.07, 900);
+      updateHud();
+    }
+    return;   /* 楼上楼下隔着一层楼板 */
+  }
   if(AI.state === 'chase') return;
   if(Math.hypot(AI.x - x, AI.y - y) < r){
     AI.state = 'investigate';
@@ -2721,7 +2733,7 @@ function update(dt){
   if(G.stairCd > 0) G.stairCd = Math.max(0, G.stairCd - dt);
   if(G.radioT > 0){
     G.radioT = Math.max(0, G.radioT - dt);
-    if(G.radioT === 0 && AI.floor === G.floor && AI.state !== 'chase'){ AI.state = 'patrol'; AI.path = []; AI.target = null; }
+    if(G.radioT === 0 && AI.floor === G.floor && (AI.state === 'investigate' || AI.state === 'search')){ AI.state = 'patrol'; AI.path = []; AI.target = null; }
   }
   if(G.alarm > 0) G.alarm = Math.max(0, G.alarm - dt);
   if(G.iframes > 0){
@@ -2896,6 +2908,94 @@ function nearestHideFurn(){
   return best;
 }
 
+/* 扫视节拍：慢慢摆到一端 → 停住几秒 → 摆到另一端 → 停住 → 回正；返回 true 表示这一段扫完了 */
+function scanTick(o, dt, amp, rate, hold){
+  if(o.scanBase == null || o.scanStep == null){ o.scanBase = o.face; o.scanStep = 0; o.scanHold = 0; }
+  var tgt = (o.scanStep === 0) ? o.scanBase - amp
+          : (o.scanStep === 2) ? o.scanBase + amp
+          : (o.scanStep === 4) ? o.scanBase : o.face;
+  turnToward(o, tgt, rate, dt);
+  if(o.scanStep % 2 === 0){
+    if(Math.abs(angDiff(o.face, tgt)) < 0.05){ o.scanStep++; o.scanHold = 0; }
+  }else{
+    o.scanHold = (o.scanHold || 0) + dt;
+    if(o.scanHold >= hold) o.scanStep++;
+  }
+  if(o.scanStep > 4){ o.scanStep = null; o.scanBase = o.face; return true; }
+  return false;
+}
+
+/* ===== 逐屋查：找不到人就把这一层每间房挨个走一遍 ===== */
+function roomWalkTiles(r){
+  var pts = [], cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  for(var y = r.y + 1; y < r.y + r.h - 1; y++){
+    for(var x = r.x + 1; x < r.x + r.w - 1; x++){
+      if(charAt(x, y) === '#' || solidGrid[y * W + x]) continue;
+      pts.push([x, y]);
+    }
+  }
+  if(!pts.length) return [];
+  pts.sort(function(a, b){ return Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy); });
+  return [pts[0]];   /* 一间房只站一个点：中心附近，扫一眼、掀一下就走 */
+}
+function beginSweep(){
+  var rooms = FLOORS[G.floor] ? FLOORS[G.floor].rooms : [], q = [];
+  for(var i = 0; i < rooms.length; i++){
+    var pts = roomWalkTiles(rooms[i]);
+    for(var k = 0; k < pts.length; k++){
+      q.push({x:(pts[k][0] + 0.5) * TILE, y:(pts[k][1] + 0.5) * TILE, room:rooms[i].name});
+    }
+  }
+  q.sort(function(a, b){ return Math.hypot(a.x - AI.x, a.y - AI.y) - Math.hypot(b.x - AI.x, b.y - AI.y); });
+  AI.state = 'sweep';
+  AI.sweepQ = q; AI.sweepI = 0; AI.sweepPeek = 0; AI.sweepRoom = '';
+  AI.path = []; AI.waitT = 0; AI.scanStep = null; AI.scanBase = AI.face;
+  AI.target = q.length ? {x:q[0].x, y:q[0].y} : null;
+  AI.sweptFloors = [G.floor];
+  AI.peeking = null; AI.peekAt = null; AI.peekKey = null;
+}
+/* 这一层查完：顺着楼梯往楼上走，整栋楼查一圈再回固定路线 */
+function startSweepLeave(){
+  AI.state = 'sweepWalk';
+  AI.sweepQ = []; AI.sweepI = 0;
+  AI.path = [];
+  var st = FLOORS[G.floor].stair;
+  AI.target = {x:(st.x + 0.5) * TILE, y:(st.y + 0.5) * TILE};
+  AI.path = findPath(tileOf(AI), {tx:st.x, ty:st.y});
+}
+function sweepLeaveFloor(){
+  AI.sweptFloors = AI.sweptFloors || [AI.floor];
+  var next = null;
+  for(var i = 0; i < 4; i++){
+    var f = (AI.floor + 1 + i) % 4;
+    if(AI.sweptFloors.indexOf(f) < 0){ next = f; break; }
+  }
+  if(next == null){
+    /* 整栋查完：回玩家这一层，回到固定巡逻路线 */
+    var st0 = FLOORS[G.floor].stair;
+    AI.floor = G.floor;
+    AI.x = (st0.x + 0.5) * TILE; AI.y = (st0.y + 0.5) * TILE - 26;
+    AI.state = 'patrol'; AI.path = []; AI.target = null; AI.waitT = 1.2;
+    AI.sweptFloors = null; AI.sweepQ = null; AI.sweepI = 0;
+    if(AI.floor === G.floor) toast('她回来了，脚步声停在楼梯口——回到那条老路上继续走。', 3.0);
+    updateHud();
+    return;
+  }
+  AI.sweptFloors.push(next);
+  if(next === G.floor){
+    var st1 = FLOORS[G.floor].stair;
+    AI.floor = G.floor;
+    AI.x = (st1.x + 0.5) * TILE; AI.y = (st1.y + 0.5) * TILE - 26;
+    beginSweep();
+    SND.noise(0.35, 'lowpass', 210, 1.8, 0.06, 900);
+    return;
+  }
+  AI.floor = next;
+  AI.state = 'sweepOff'; AI.sweepI = 0; AI.sweepT = 2.2; AI.path = [];
+  SND.noise(0.32, 'lowpass', 190, 2.0, 0.05, 900);
+  updateHud();
+}
+
 function updateGhosts(dt){
   var D = DIFF[G.hard] || DIFF.std;
   for(var i = 0; i < GHOSTS.length; i++){
@@ -2934,19 +3034,7 @@ function updateGhosts(dt){
       if(g.pause > 0){
         g.pause -= dt;
         /* 分段扫视：慢慢转到一端 → 停 2.2 秒 → 再转到另一端 → 停 2.2 秒 → 回正 */
-        if(g.scanBase == null || g.scanStep == null){ g.scanBase = g.face; g.scanStep = 0; g.scanHold = 0; }
-        var GA = 0.70, GS = 0.50, GH = 2.2;
-        var gt = (g.scanStep === 0) ? g.scanBase - GA
-               : (g.scanStep === 2) ? g.scanBase + GA
-               : (g.scanStep === 4) ? g.scanBase : g.face;
-        turnToward(g, gt, GS, dt);
-        if(g.scanStep % 2 === 0){
-          if(Math.abs(angDiff(g.face, gt)) < 0.05){ g.scanStep++; g.scanHold = 0; }
-        }else{
-          g.scanHold = (g.scanHold || 0) + dt;
-          if(g.scanHold >= GH) g.scanStep++;
-        }
-        if(g.scanStep > 4){
+        if(scanTick(g, dt, 0.70, 0.50, 2.2)){
           /* 扫完把控制权交回下面的 else 分支（它会推进到下一个点并重新给 pause） */
           g.scanStep = null; g.scanBase = g.face; g.pause = 0;
         }
@@ -2984,6 +3072,20 @@ function ghostScream(g){
 function updateHunter(dt){
   /* 她不在这一层：先不管，过几秒才顺着楼梯摸上来 */
   if(AI.floor !== G.floor){
+    /* 她正在别的楼层一间间推门查：玩家只听得见远处的桌椅声 */
+    if(AI.state === 'sweepOff'){
+      AI.sweepT -= dt;
+      if(AI.sweepT <= 0){
+        AI.sweepI++;
+        var roomsOff = (FLOORS[AI.floor] || {rooms:[]}).rooms.length;
+        if(AI.sweepI >= roomsOff){ sweepLeaveFloor(); }
+        else{
+          AI.sweepT = 1.5 + Math.random() * 0.9;
+          SND.noise(0.30, 'lowpass', 170 + Math.random() * 140, 1.7, 0.05, 900);
+        }
+      }
+      return;
+    }
     if(AI.followT > 0){
       AI.followT -= dt;
       if(AI.followT <= 0){
@@ -3036,6 +3138,7 @@ function updateHunter(dt){
 
   if(AI.sight >= 1 && AI.state !== 'chase'){
     AI.state = 'chase'; AI.lostT = 0; AI.chaseT = 0; AI.path = [];
+    AI.sweptFloors = null; AI.sweepQ = null; AI.sweepI = 0; AI.sweepPeek = 0;
     AI.lastSeen = {x:P.x, y:P.y};
     onSpotted();
   }
@@ -3100,13 +3203,65 @@ function updateHunter(dt){
           AI.path = cab.node ? findPath(tileOf(AI), cab.node) : [];
           if(!AI.path.length){
             AI.peeking = null; AI.peekAt = null; AI.peekKey = null;
-            AI.state = 'patrol'; AI.path = []; AI.sight = 0; AI.target = null;
+            AI.sight = 0; beginSweep();
           }
         }else{
-          AI.state = 'patrol'; AI.path = []; AI.sight = 0; AI.target = null;
+          AI.sight = 0; beginSweep();
         }
       }
       AI.face += dt * 1.5 * Math.sin(G.elapsed * 1.7);
+    }
+  }else if(AI.state === 'sweepWalk'){
+    /* 这一层没找到人：顺着楼梯上楼，一层层查过去 */
+    speed = 120 * D.spd;
+    if(!AI.path.length){
+      if(AI.target && Math.hypot(AI.x - AI.target.x, AI.y - AI.target.y) < 40){ sweepLeaveFloor(); }
+      else{
+        AI.path = AI.target ? findPath(tileOf(AI), {tx:Math.floor(AI.target.x / TILE), ty:Math.floor(AI.target.y / TILE)}) : [];
+        if(!AI.path.length) sweepLeaveFloor();
+      }
+    }
+  }else if(AI.state === 'sweep'){
+    /* 逐屋查：一间一间推门进去，站定左右扫一遍、顺手掀开能藏人的柜子 */
+    speed = 106 * D.spd;
+    if(AI.peeking){
+      if(AI.peekT < 0){
+        if(!AI.path.length) AI.peekT = 0.85;
+      }else{
+        AI.peekT -= dt;
+        AI.face += dt * 1.9;
+        if(AI.peekT <= 0){
+          if(G.hiding && G.hideKind === AI.peeking && AI.peekAt &&
+             Math.hypot(P.x - AI.peekAt.x, P.y - AI.peekAt.y) < 56){
+            G.hiddenCaught = true; G.touchHiddenAt = 1; startExec(); return;
+          }
+          if(AI.peekKey) G.peeks[AI.peekKey] = 1;
+          AI.peeking = null; AI.peekAt = null; AI.peekKey = null;
+          AI.waitT = 0.5 + Math.random() * 0.6;
+        }
+      }
+    }else if(AI.path.length){
+      /* 移动统一处理 */
+    }else if(AI.waitT > 0){
+      AI.waitT -= dt;
+      if(scanTick(AI, dt, 0.70, 1.20, 0.9)){ AI.waitT = 0; AI.sweepPeek = 1; }
+    }else if(AI.sweepPeek){
+      AI.sweepPeek = 0;
+      var cab2 = nearestHideFurn();
+      /* 你正躲着的时候她更不信这间房是空的：掀柜子的概率拉高 */
+      if(cab2 && Math.random() < (G.hiding ? 0.95 : 0.72) * D.peek){
+        AI.peeking = cab2.kind; AI.peekAt = {x:cab2.x, y:cab2.y}; AI.peekKey = cab2.key; AI.peekT = -1;
+        AI.path = cab2.node ? findPath(tileOf(AI), cab2.node) : [];
+        if(!AI.path.length){ AI.peeking = null; AI.peekAt = null; AI.peekKey = null; }
+      }
+    }else if(AI.sweepI >= (AI.sweepQ ? AI.sweepQ.length : 0)){
+      startSweepLeave();
+    }else{
+      var tq = AI.sweepQ[AI.sweepI++];
+      AI.sweepRoom = tq.room;
+      AI.target = {x:tq.x, y:tq.y};
+      AI.path = findPath(tileOf(AI), {tx:Math.floor(tq.x / TILE), ty:Math.floor(tq.y / TILE)});
+      if(!AI.path.length) AI.waitT = 0.35;
     }
   }else{
     /* 巡逻：沿固定路线走，到观察点停下、左右扫视两次，再转身继续走 */
@@ -3115,19 +3270,7 @@ function updateHunter(dt){
     }else if(AI.waitT > 0){
       AI.waitT -= dt;
       /* 分段扫视：慢慢转到一端 → 停住 2.6 秒 → 再慢慢转到另一端 → 停 2.6 秒 → 回正 */
-      if(AI.scanBase == null || AI.scanStep == null){ AI.scanBase = AI.face; AI.scanStep = 0; AI.scanHold = 0; }
-      var SA = 0.78, SS = 0.55, SH = 2.6;
-      var sweepTgt = (AI.scanStep === 0) ? AI.scanBase - SA
-                    : (AI.scanStep === 2) ? AI.scanBase + SA
-                    : (AI.scanStep === 4) ? AI.scanBase : AI.face;
-      turnToward(AI, sweepTgt, SS, dt);
-      if(AI.scanStep % 2 === 0){
-        if(Math.abs(angDiff(AI.face, sweepTgt)) < 0.05){ AI.scanStep++; AI.scanHold = 0; }
-      }else{
-        AI.scanHold = (AI.scanHold || 0) + dt;
-        if(AI.scanHold >= SH) AI.scanStep++;
-      }
-      if(AI.scanStep > 4){ AI.waitT = 0; AI.scanStep = null; AI.scanBase = AI.face; }
+      if(scanTick(AI, dt, 0.78, 0.55, 2.6)){ AI.waitT = 0; }
     }else{
       var wp = PATROL[AI.patrolI % PATROL.length];
       var np = findPath(tileOf(AI), {tx:wp[0], ty:wp[1]});
@@ -3149,6 +3292,7 @@ function updateHunter(dt){
       if(!AI.path.length){
         if(AI.state === 'patrol'){ AI.waitT = 30; AI.scanStep = 0; AI.scanHold = 0; AI.scanBase = AI.face; AI.patrolI++; }
         else if(AI.state === 'search'){ AI.waitT = Math.max(AI.waitT, 1.5); }
+        else if(AI.state === 'sweep'){ AI.waitT = 30; AI.scanStep = 0; AI.scanHold = 0; AI.scanBase = AI.face; }
       }
     }
   }
@@ -4696,10 +4840,10 @@ function updateHud(){
   if(el.chipFloor) el.chipFloor.textContent = FLOORS[G.floor] ? FLOORS[G.floor].tag : '1F';
   var away = AI.floor !== G.floor;
   if(el.chipAI){
-    var stTxt = {patrol:'巡逻', investigate:'循声', search:'搜索', chase:'追你'}[AI.state] || '巡逻';
+    var stTxt = {patrol:'巡逻', investigate:'循声', search:'搜索', chase:'追你', sweep:'逐屋查', sweepWalk:'上楼梯', sweepOff:'查房'}[AI.state] || '巡逻';
     el.chipAI.textContent = away ? ('她：' + (AI.floor > G.floor ? '楼上' : '楼下')) : '她：' + stTxt;
     el.chipAI.classList.toggle('chase', !away && AI.state === 'chase');
-    el.chipAI.classList.toggle('alert', !away && (AI.state === 'investigate' || AI.state === 'search'));
+    el.chipAI.classList.toggle('alert', !away && (AI.state === 'investigate' || AI.state === 'search' || AI.state === 'sweep' || AI.state === 'sweepWalk'));
   }
   if(el.barSight) el.barSight.style.transform = 'scaleX(' + clamp(away ? 0 : AI.sight, 0, 1) + ')';
   drawMinimap();
