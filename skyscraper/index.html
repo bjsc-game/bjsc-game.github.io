@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=89 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=90 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -5806,9 +5806,10 @@ function drawMeal(key, cx, cy, alpha){
 
 /* 餐饮五家：小圆桌 + 矮圆凳。吃饭的店不能再摆理发椅 */
 var DINING_KEYS = { cake:1, milktea:1, noodle:1, chicken:1, hotpot:1 };
+/* 餐饮店的"凳"：只画客人坐的矮圆凳。桌子挪到 drawDiningTable，
+   在前景 pass 里画（客人之后），桌子才挡在客人前面 */
 function drawDiningSeat(seat, x, w, sy, idx){
-  var sw = shopSw(), key = SHOP.biz.key;
-  /* 矮圆凳：座面、亮边、两条腿 */
+  var sw = shopSw();
   var stW = w * 0.42;
   ctx.fillStyle = 'rgba(74,61,99,.12)';
   ctx.beginPath(); ctx.ellipse(x, sy + 11, stW * 0.58, 5.2, 0, 0, 6.283); ctx.fill();
@@ -5824,57 +5825,116 @@ function drawDiningSeat(seat, x, w, sy, idx){
   fillRR(x - stW / 2 + 1, sy - 4.2, stW - 2, 4.4, 2.6, 'rgba(255,255,255,.52)');
   fillRR(x - stW / 2 + 1.5, sy + 3.4, stW - 3, 2.4, 1.2, 'rgba(74,61,99,.16)');
   strokeRR(x - stW / 2, sy - 5, stW, 11, 5.5, 'rgba(74,61,99,.30)', 1.3, null);
-
-  /* 小圆桌：单柱 + 底盘 + 椭圆桌面，客人右手边 */
-  var tw = w * 0.50, tx = x + w * 0.40, ty = sy - 15;
-  ctx.fillStyle = 'rgba(74,61,99,.13)';
-  ctx.beginPath(); ctx.ellipse(tx, sy + 11, tw * 0.36, 4.6, 0, 0, 6.283); ctx.fill();
-  /* 柱与底盘：柱子中间套两道金属箍（餐桌都是这种可拆柱），柱身加一道竖高光 */
-  ctx.fillStyle = '#C9AA84'; ctx.fillRect(tx - tw * 0.075, ty + 3, tw * 0.15, 20);
-  ctx.save();
-  ctx.globalAlpha = 0.45; ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(tx - tw * 0.045, ty + 4, tw * 0.028, 18);
-  ctx.restore();
-  ctx.fillStyle = '#AFC0D8';
-  ctx.fillRect(tx - tw * 0.085, ty + 9, tw * 0.17, 2.2);
-  ctx.fillRect(tx - tw * 0.085, ty + 17, tw * 0.17, 2.2);
-  ctx.save();
-  ctx.globalAlpha = 0.55; ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(tx - tw * 0.085, ty + 9, tw * 0.17, 0.9);
-  ctx.fillRect(tx - tw * 0.085, ty + 17, tw * 0.17, 0.9);
-  ctx.restore();
-  /* 底盘：一层盘面 + 一圈亮边 + 中间一颗压盖 */
-  fillRR(tx - tw * 0.20, sy + 6, tw * 0.40, 5, 2.5, '#B89A76');
-  ctx.save();
-  ctx.globalAlpha = 0.5; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(tx - tw * 0.17, sy + 7.2); ctx.lineTo(tx + tw * 0.17, sy + 7.2); ctx.stroke();
-  ctx.restore();
-  fillRR(tx - tw * 0.05, sy + 4.4, tw * 0.10, 3.4, 1.6, '#AFC0D8');
-  /* 桌面（椭圆 + 侧面厚度） */
-  ctx.fillStyle = '#C9AA84';
-  ctx.beginPath(); ctx.ellipse(tx, ty + 4, tw * 0.5, tw * 0.17, 0, 0, 6.283); ctx.fill();
-  ctx.fillStyle = '#F1DFC4';
-  ctx.beginPath(); ctx.ellipse(tx, ty, tw * 0.5, tw * 0.17, 0, 0, 6.283); ctx.fill();
-  ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1.3;
-  ctx.beginPath(); ctx.ellipse(tx, ty, tw * 0.5, tw * 0.17, 0, 0, 6.283); ctx.stroke();
-  /* 桌面：两道年轮弧 + 一道受光白弧 + 桌沿亮线，木面才不是一块死色 */
-  ctx.save(); ctx.globalAlpha = 0.22; ctx.strokeStyle = '#B89A76'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.ellipse(tx, ty, tw * 0.34, tw * 0.11, 0, 0.4, 2.6); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(tx, ty + 1, tw * 0.20, tw * 0.065, 0, 0.5, 2.5); ctx.stroke();
-  ctx.restore();
-  ctx.save(); ctx.globalAlpha = 0.40; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.ellipse(tx - tw * 0.06, ty - 1.4, tw * 0.30, tw * 0.085, 0, 3.5, 5.6); ctx.stroke();
-  ctx.restore();
-  ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.ellipse(tx, ty, tw * 0.5, tw * 0.17, 0, 3.4, 5.9); ctx.stroke();
-  ctx.restore();
-
-  /* 有客人才摆吃的：空桌也摆一份，看着像店在营业 */
-  drawMeal(key, tx, ty - 3, seat.g ? 1 : 0.9);
-
+  /* 空座的提示圈留着：它在凳脚，桌子挡不到（桌子在客人身上、凳子前面） */
   if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
 }
 
+/* 餐桌：客人坐在桌后，桌子在客人正前方 —— 桌面横在大腿高度、挡住下半身，
+   这是"坐在桌前吃饭"的遮挡关系；原来桌子摆在客人右手边，两个人像并排坐，
+   看不出谁在吃饭。绘制顺序上它必须排在客人之后（drawShop 的前景 pass） */
+function drawDiningTable(seat, x, w, sy, idx){
+  var key = SHOP.biz.key;
+  var tw = Math.min(w * 0.80, 104);         /* 桌面宽：再宽就顶到邻座 */
+  var ty = sy - 19;                          /* 台面中心：正好落在腰以下，上半身留出来 */
+  var rx = tw * 0.5, ry = Math.max(7, tw * 0.115);
+  var apronH = Math.max(9, tw * 0.10);
+  var legW = Math.max(5, tw * 0.055);
+
+  /* 地面影子（椭圆压在地砖上，桌面才有重量） */
+  ctx.save();
+  ctx.fillStyle = 'rgba(74,61,99,.15)';
+  ctx.beginPath(); ctx.ellipse(x, sy + 23, tw * 0.40, 6.2, 0, 0, 6.283); ctx.fill();
+  ctx.restore();
+
+  /* 两条桌腿：木色 + 竖高光 + 脚垫 */
+  var legTop = ty + ry + apronH - 2, legBot = sy + 22;
+  [x - tw * 0.34, x + tw * 0.34 - legW].forEach(function(lx2){
+    ctx.fillStyle = '#B08E64';
+    ctx.fillRect(lx2, legTop, legW, legBot - legTop);
+    ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(lx2 + 0.9, legTop + 1, Math.max(1.2, legW * 0.28), legBot - legTop - 2);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(74,61,99,.45)';
+    ctx.fillRect(lx2 - 0.4, legBot - 2, legW + 0.8, 2);
+  });
+
+  /* 台面下的围板：一层厚木框，把两条腿和桌面连成一体 */
+  fillRR(x - tw * 0.44, ty + ry - 2, tw * 0.88, apronH, 3, '#C9AA84');
+  strokeRR(x - tw * 0.44, ty + ry - 2, tw * 0.88, apronH, 3, 'rgba(74,61,99,.22)', 1.1, null);
+  ctx.save(); ctx.globalAlpha = 0.30; ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(x - tw * 0.40, ty + ry - 1, tw * 0.80, 1.6); ctx.restore();
+
+  /* 台面：侧厚一圈 + 顶面椭圆 + 台沿亮线 */
+  ctx.fillStyle = '#C9AA84';
+  ctx.beginPath(); ctx.ellipse(x, ty + ry * 0.62, rx, ry, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#F1DFC4';
+  ctx.beginPath(); ctx.ellipse(x, ty, rx, ry, 0, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.ellipse(x, ty, rx, ry, 0, 0, 6.283); ctx.stroke();
+  /* 桌面受光：左上一道白弧 + 两道年轮弧 */
+  ctx.save(); ctx.globalAlpha = 0.42; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.ellipse(x - tw * 0.04, ty - 1.6, rx * 0.72, ry * 0.62, 0, 3.5, 5.7); ctx.stroke();
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = 0.20; ctx.strokeStyle = '#B89A76'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(x, ty, rx * 0.62, ry * 0.60, 0, 0.4, 2.6); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x, ty + 0.8, rx * 0.36, ry * 0.34, 0, 0.5, 2.5); ctx.stroke();
+  ctx.restore();
+
+  /* 桌上零碎：左侧一叠餐巾 + 右侧一个调料瓶，桌面就不是只放一盘菜的空板 */
+  fillRR(x - rx * 0.62, ty - ry * 0.42, tw * 0.13, 5, 1.6, '#FFFFFF');
+  fillRR(x - rx * 0.60, ty - ry * 0.42 + 1.6, tw * 0.11, 1.2, 0.6, mixLight(shopSw(), 0.3));
+  ctx.fillStyle = mixDark(shopSw(), 0.28);
+  fillRR(x + rx * 0.50, ty - ry * 0.80, 4.6, 8.4, 1.8, mixDark(shopSw(), 0.28));
+  fillRR(x + rx * 0.50 - 0.4, ty - ry * 0.90, 5.4, 3, 1.2, '#E8DCC8');
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  ctx.fillRect(x + rx * 0.50 + 1, ty - ry * 0.74, 1.2, 5);
+
+  /* 客人的两只手搭在桌子前沿：人坐在桌后、手扶着桌边，遮挡关系才成立；
+     只有手不见人（或只见人不见手）都会像"半个身子卡在桌里" */
+  var gseat = seat.g;
+  if (gseat && (gseat.st === 'sit' || gseat.st === 'serve')){
+    [-1, 1].forEach(function(sgn){
+      var hp = x + sgn * tw * 0.26, hpy = ty + ry * 0.26;
+      /* 手在桌面上的投影 */
+      ctx.save(); ctx.globalAlpha = 0.13; ctx.fillStyle = '#4A3D63';
+      ctx.beginPath(); ctx.ellipse(hp + 0.8, hpy + 2.6, 4.6, 2.2, 0, 0, 6.283); ctx.fill();
+      ctx.restore();
+      /* 袖口 */
+      fillRR(hp - 4.8, hpy - 6.4, 9.6, 5.6, 2.8, mixDark(gseat.cloth || PAL.warm, 0.10));
+      strokeRR(hp - 4.8, hpy - 6.4, 9.6, 5.6, 2.8, 'rgba(74,61,99,.18)', 1, null);
+      /* 手掌 */
+      ctx.fillStyle = gseat.skin || '#F3C08E';
+      ctx.beginPath(); ctx.ellipse(hp, hpy, 4.3, 3.3, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,61,99,.20)'; ctx.lineWidth = 1; ctx.stroke();
+      /* 指缝：两道短线，才有五个指头的意思 */
+      ctx.save();
+      ctx.globalAlpha = 0.30; ctx.strokeStyle = '#7A5A3E'; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      /* 指缝朝桌里（远离观众）：手是搭在桌沿上、手指伸向桌面的姿势 */
+      ctx.moveTo(hp - 1.7, hpy - 0.6); ctx.lineTo(hp - 2.1, hpy - 3.0);
+      ctx.moveTo(hp + 1.7, hpy - 0.6); ctx.lineTo(hp + 2.1, hpy - 3.0);
+      ctx.stroke(); ctx.restore();
+    });
+  }
+
+  /* 餐品：摆在台面正中（有客人才上菜，空桌只放个菜单牌） */
+  if (seat.g && (seat.g.st === 'sit' || seat.g.st === 'serve')){
+    drawMeal(key, x, ty - 1, 1);
+  } else if (seat.g){
+    /* 客人正在走过来/被拖着：桌上先空着，别提前上菜 */
+  } else {
+    /* 空桌摆一块立式菜单牌（白卡 + 两道灰线 + 底座），比写"空位"两个字像店 */
+    var cw4 = tw * 0.19, ch4 = tw * 0.145, cy4 = ty - ry * 0.55 - ch4;
+    fillRR(x - cw4 / 2, cy4, cw4, ch4, 2, 'rgba(255,255,255,.95)');
+    strokeRR(x - cw4 / 2, cy4, cw4, ch4, 2, 'rgba(74,61,99,.30)', 1, null);
+    ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = mixDark(shopSw(), 0.2);
+    ctx.fillRect(x - cw4 * 0.32, cy4 + ch4 * 0.30, cw4 * 0.64, 1.4);
+    ctx.fillRect(x - cw4 * 0.32, cy4 + ch4 * 0.62, cw4 * 0.46, 1.2);
+    ctx.restore();
+    fillRR(x - cw4 * 0.34, cy4 + ch4 - 1, cw4 * 0.68, 2.4, 1, '#C9AA84');
+    /* 座号不在这里写：凳脚那圈提示里已经有一个号，写两遍会重复 */
+  }
+}
 
 /* 躺着的客人整条被转了 90°，心情条和进度条得单独按屏幕坐标重画一遍，
    不然会横在脸上 */
@@ -7147,6 +7207,8 @@ function drawShop(){
   var fk0 = SHOP.biz && SHOP.biz.key;
   if (fk0 === 'study') SHOP.seats.forEach(function(s, i){ drawStudyDesk(s, i); });
   else if (fk0 === 'flower') SHOP.seats.forEach(function(s, i){ drawFlowerTable(s, i); });
+  /* 餐饮五家的桌子也在前景：桌子要挡在客人前面，不能跟客人并排 */
+  else if (DINING_KEYS[fk0]) SHOP.seats.forEach(function(s, i){ drawDiningTable(s, s.x, s.cw || 96, s.sy, i); });
 
   drawCrew();
 
