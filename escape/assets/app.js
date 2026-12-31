@@ -92,7 +92,7 @@ var FLOORS = [
   {t:'plan',x:27,y:17}
 ],
     lamps:[{x:4,y:10},{x:12,y:10},{x:20,y:10},{x:28,y:10},{x:36,y:10},{x:35,y:23}],
-    patrol:[[4,10],[12,10],[20,10],[28,10],[33,10],[36,14],[36,22],[33,17],[24,10],[16,10]],
+    patrol:[[33,10],[36,14],[36,22],[33,17],[24,10],[16,10],[12,10],[4,10],[28,10],[20,10]],
     start:{x:3,y:2}, hunter:{x:30,y:10}, stair:{x:11,y:22}, gpatrol:[[20,10]]
   },
   { id:2, name:'二楼', tag:'2F',
@@ -2930,11 +2930,17 @@ function updateGhosts(dt){
     var tx = (tgt[0] + 0.5) * TILE, ty = (tgt[1] + 0.5) * TILE;
     var ax = tx - g.x, ay = ty - g.y, ad = Math.hypot(ax, ay) || 1;
     if(ad < 14){
-      /* 到点先停住、慢慢转身——这就是你可以溜过去的那个空档 */
-      if(g.pause > 0){ g.pause -= dt; g.face += dt * 1.05; }
-      else { g.pi = (g.pi + 1) % g.path.length; g.pause = 0.9 + (i % 3) * 0.35; }
+      /* 到观察点：停住、左右各扫两次，扫完才转身飘向下一个点 */
+      if(g.pause > 0){
+        g.pause -= dt;
+        g.scanT = (g.scanT || 0) + dt;
+        turnToward(g, (g.scanBase == null ? g.face : g.scanBase) + Math.sin(g.scanT * (Math.PI * 2 / 2.4)) * 0.74, 2.2, dt);
+      } else {
+        g.pi = (g.pi + 1) % g.path.length;
+        g.pause = 4.2; g.scanT = 0; g.scanBase = g.face;
+      }
     } else {
-      g.face = Math.atan2(ay / ad, ax / ad);
+      turnToward(g, Math.atan2(ay / ad, ax / ad), 2.4, dt);
       slide(g, (ax / ad) * g.spd * dt, (ay / ad) * g.spd * dt);
     }
   }
@@ -2990,9 +2996,9 @@ function updateHunter(dt){
   var lit = P.light && P.bat > 0;
   var sightMul = D.sight;
   if(G.powerOff) sightMul *= 0.62;
-  if(P.crouch) sightMul *= 0.88;
+  /* 蹲只消声，不缩小她的视野——蹲着走一样会被看见 */
   if(lit && G.powerOff) sightMul *= 1.22;
-  var range = G.hiding ? (G.hideSafe || 30) : (lit ? 470 * sightMul : 235 * sightMul);
+  var range = G.hiding ? (G.hideSafe || 30) : (lit ? 340 * sightMul : 180 * sightMul);
   AI.range = range;
 
   /* 躲在里面也会被掀开：它贴到这个距离就完了 */
@@ -3003,7 +3009,7 @@ function updateHunter(dt){
     return;
   }
   var ang = Math.abs(angDiff(Math.atan2(P.y - AI.y, P.x - AI.x), AI.face));
-  var inAngle = ang < 1.15 || d < 92;
+  var inAngle = ang < 0.62 || d < 34;
   var sees = d < range && inAngle && hasLOS(AI.x, AI.y, P.x, P.y);
 
   if(sees){
@@ -3014,7 +3020,7 @@ function updateHunter(dt){
   AI.sight = clamp(AI.sight, 0, 1.5);
 
   if(AI.sight >= 1 && AI.state !== 'chase'){
-    AI.state = 'chase'; AI.lostT = 0; AI.path = [];
+    AI.state = 'chase'; AI.lostT = 0; AI.chaseT = 0; AI.path = [];
     AI.lastSeen = {x:P.x, y:P.y};
     onSpotted();
   }
@@ -3032,11 +3038,14 @@ function updateHunter(dt){
 
   var speed = 92 * D.spd;
   if(AI.state === 'chase'){
-    speed = 168 * (0.94 + 0.10 * D.spd);
+    speed = 158 * (0.94 + 0.10 * D.spd);
+    AI.chaseT = (AI.chaseT || 0) + dt;
     if(sees){ AI.lostT = 0; AI.lastSeen = {x:P.x, y:P.y}; AI.sight = 1.2; }
     else { AI.lostT += dt; }
-    if(AI.lostT > 2.3){
+    /* 追累了：连追 7 秒还没逮住，她得停下来喘一口气，玩家才有活路 */
+    if(AI.lostT > 2.3 || AI.chaseT > 7){
       AI.state = 'search'; AI.target = AI.lastSeen ? {x:AI.lastSeen.x, y:AI.lastSeen.y} : {x:P.x, y:P.y}; AI.path = []; AI.waitT = 3.5;
+      AI.chaseT = 0;
     }
     AI.think -= dt;
     if(AI.think <= 0 && AI.lastSeen){
@@ -3085,12 +3094,16 @@ function updateHunter(dt){
       AI.face += dt * 1.5 * Math.sin(G.elapsed * 1.7);
     }
   }else{
-    /* 巡逻：沿走廊来回，到点停一下，原地转头看 */
+    /* 巡逻：沿固定路线走，到观察点停下、左右扫视两次，再转身继续走 */
     if(AI.path.length){
       /* 移动在下面统一处理 */
     }else if(AI.waitT > 0){
       AI.waitT -= dt;
-      AI.face += dt * 1.15;
+      if(AI.scanBase == null) AI.scanBase = AI.face;
+      AI.scanT = (AI.scanT || 0) + dt;
+      /* 一次摆动 2.3 秒，waitT 里正好来回两遍；转速限死，慢慢转 */
+      var sweepTgt = AI.scanBase + Math.sin(AI.scanT * (Math.PI * 2 / 2.3)) * 0.78;
+      turnToward(AI, sweepTgt, 2.3, dt);
     }else{
       var wp = PATROL[AI.patrolI % PATROL.length];
       var np = findPath(tileOf(AI), {tx:wp[0], ty:wp[1]});
@@ -3106,11 +3119,11 @@ function updateHunter(dt){
     var vx = tx2 - AI.x, vy = ty2 - AI.y, l = Math.hypot(vx, vy) || 1;
     var stepLen = Math.min(l, speed * dt);
     AI.x += vx / l * stepLen; AI.y += vy / l * stepLen;
-    AI.face = Math.atan2(vy, vx);
+    turnToward(AI, Math.atan2(vy, vx), AI.state === 'chase' ? 5.0 : 2.8, dt);
     if(l < 5){
       AI.path.shift();
       if(!AI.path.length){
-        if(AI.state === 'patrol'){ AI.waitT = 1.5; AI.patrolI++; }
+        if(AI.state === 'patrol'){ AI.waitT = 4.6; AI.scanT = 0; AI.scanBase = AI.face; AI.patrolI++; }
         else if(AI.state === 'search'){ AI.waitT = Math.max(AI.waitT, 1.5); }
       }
     }
@@ -3678,7 +3691,7 @@ function drawVisionCones(ctx){
   }
   if(AI.floor === G.floor && (G.state === 'play' || G.state === 'winning')){
     var hot = AI.state === 'chase';
-    drawVisionCone(ctx, AI.x, AI.y, AI.face, Math.min(AI.range || 240, 430), 1.15, hot);
+    drawVisionCone(ctx, AI.x, AI.y, AI.face, Math.min(AI.range || 240, 430), 0.62, hot);
   }
 }
 
@@ -4045,10 +4058,10 @@ function hitPlayer(kind){
     var dx = P.x - AI.x, dy = P.y - AI.y, d = Math.hypot(dx, dy) || 1;
     var nx = P.x + dx / d * 74, ny = P.y + dy / d * 74;
     if(canBeAt(nx, ny)){ P.x = nx; P.y = ny; }
-    AI.x -= dx / d * 30; AI.y -= dy / d * 30;
+    AI.x -= dx / d * 92; AI.y -= dy / d * 92;
   }
   G.hiding = false; G.hideKind = ''; P.hideSpot = null;
-  AI.sight = 0; AI.state = 'patrol'; AI.path = []; AI.target = null; AI.waitT = 2.4;
+  AI.sight = 0; AI.state = 'patrol'; AI.path = []; AI.target = null; AI.waitT = 3.2; AI.chaseT = 0;
   var left = 3 - G.hits;
   toast(kind === 'hide'
     ? '柜门被一把掀开，戒尺抽在肩上。还能撑 ' + left + ' 下——趁她收手，跑。'
@@ -4875,6 +4888,13 @@ function coarsePointer(){
   return !!coarse && !fine;
 }
 function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
+/* 慢慢转向：不瞬移，每帧最多转 rate*dt 弧度 */
+function turnToward(o, target, rate, dt){
+  var d = angDiff(target, o.face || 0), m = rate * dt;
+  o.face = (o.face || 0) + (Math.abs(d) <= m ? d : (d > 0 ? m : -m));
+  o.face = Math.atan2(Math.sin(o.face), Math.cos(o.face));
+}
+
 function angDiff(a, b){
   var d = a - b;
   while(d > Math.PI) d -= Math.PI * 2;
