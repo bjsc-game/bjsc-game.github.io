@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=28 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=29 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -848,7 +848,12 @@ function floorTop(i){
 }
 
 function initTower(){
-  TOWER.scroll = towerRange();
+  /* 进来先让"最高的那家店"贴顶，而不是直接滚到大堂：
+     玩家一进楼要管的是楼上那几层，大堂只有滚到底才需要完整看。
+     （之前直接取最低点，开了 6 层时 6F 会被推出视口，一进来就看不到自己最高的店） */
+  var top = SAVE.floors.length - 1;
+  if (top < 0){ TOWER.scroll = towerRange(); return; }
+  TOWER.scroll = clamp(-(MAXF - 1 - top) * GEO.rowH, towerRange(), 0);
 }
 function towerUpdate(dt){
   if (!TOWER.drag && Math.abs(TOWER.vel) > 1){
@@ -1254,6 +1259,25 @@ function drawTower(){
         ctx.beginPath(); ctx.arc(fbx + 9, ly0 + lh + 20, 2, 0, 6.283); ctx.fill();
         ctx.fillStyle = '#FFD86B';
         ctx.beginPath(); ctx.arc(fbx + 18, ly0 + lh + 17, 1.8, 0, 6.283); ctx.fill();
+      }
+      /* 两盏路灯：广场上一盏灯都没有时，那两块地砖永远像"还没画完" */
+      for (var lp3 = 0; lp3 < 2; lp3++){
+        var lx3 = lp3 ? imx + ibw - 80 : imx + 54;
+        var lh3 = Math.min(Math.max(plazaH - 18, 16), 30);
+        var ly3 = ly0 + lh + 8;
+        ctx.fillStyle = 'rgba(150,168,196,.95)';
+        fillRR(lx3, ly3 + 4, 3, lh3, 1.5, 'rgba(150,168,196,.95)');
+        ctx.fillStyle = 'rgba(255,255,255,.6)';
+        ctx.fillRect(lx3 + 0.6, ly3 + 5, 0.9, lh3 - 2);
+        var lg4 = ctx.createRadialGradient(lx3 + 1.2, ly3 + 3, 1, lx3 + 1.2, ly3 + 3, 11);
+        lg4.addColorStop(0, 'rgba(255,228,160,.75)');
+        lg4.addColorStop(1, 'rgba(255,228,160,0)');
+        ctx.fillStyle = lg4;
+        ctx.beginPath(); ctx.arc(lx3 + 1.2, ly3 + 3, 11, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#FFE9A8';
+        ctx.beginPath(); ctx.arc(lx3 + 1.2, ly3 + 3, 3, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        ctx.beginPath(); ctx.arc(lx3 + 0.5, ly3 + 2.2, 1, 0, 6.283); ctx.fill();
       }
     }
 
