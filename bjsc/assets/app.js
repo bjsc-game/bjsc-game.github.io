@@ -722,7 +722,7 @@ function costText(cost){
 const WEEK_CN=['周日','周一','周二','周三','周四','周五','周六'];
 const LIMITED_POOLS=[
   {heroId:'luban',      label:'鲁班',   s:'2026-12-29', e:'2026-12-31'},
-  {heroId:'libai',      label:'李白',   s:'2027-01-01', e:'2027-01-16'},
+  {heroId:'libai',      label:'李白',   s:'2027-01-01', e:'2027-02-13'},   // 延长至 2027 春节假期结束（2/5–2/13）
   {heroId:'gauss',      label:'高斯'},
   {heroId:'lumiere',    label:'卢米埃尔'},
   {heroId:'zhezhi',     label:'折枝'},
@@ -3562,7 +3562,7 @@ const STORY_CHAPTERS = [
     ],
   },
   {
-    id:'evt_cny2027', type:'event', title:'瑞雪迎春 · 诗剑贺岁', subtitle:'2027 新年活动 · 与李白共赴一场国风诗宴', s:'2027-01-01', e:'2027-01-16',
+    id:'evt_cny2027', type:'event', title:'瑞雪迎春 · 诗剑贺岁', subtitle:'2027 新年活动 · 与李白共赴一场国风诗宴', s:'2027-01-01', e:'2027-02-13',
     nodes:[
       {
         id:'cny1', title:'第一幕 · 长街初雪', mapId:'evt_cny1',
@@ -4789,6 +4789,8 @@ function buildShell(){
     <div class="page" id="page_farm"></div>
     <div class="page" id="page_hs"></div>
     <div class="page" id="page_story"></div>
+    <div class="page" id="page_worldmap"></div>
+    <div class="page" id="page_evtmap"></div>
     <div class="page" id="page_battle" style="padding:0"></div>
   </div>
   <div id="petFloat"></div>`;
@@ -6194,14 +6196,15 @@ PAGES.home = function(){
   const gotT = Object.keys(D.treasures||{}).length;
   const unWrong = (Array.isArray(D.wrongBook)?D.wrongBook:[]).filter(x=>!x.mastered).length;
   const tiles = [
+    ['worldmap','🗺️','探索边境', (()=>{ try{ const n=wmOpenedCount(); return `大陆全图 · ${n}/${WM_ISLANDS.length} 块已开辟`; }catch(e){ return '大陆全图 · 地点 · 人物 · 城楼'; } })(),'blue'],
+    ['evtmap','❄️','瑞雪兆丰年', (()=>{ const ch=STORY_CHAPTERS.find(c=>c.id==='evt_cny2027'); const o=ch&&eventDateOpen(ch); return o? '限时独立地图 · 开放中':'限时独立地图 · 未开放'; })(),'orange'],
+    ['modes','⚔️','登城作战',`推层守城 · 最高第 ${D.highestLayer} 层`,'green'],
     ['logi','🧰','后勤整备', (()=>{ try{ const t=teamsInit(); const n=(t[D.teamMain||0].team||[]).length; return `编队 ${n} 人 · 背包道具`; }catch(e){ return '英雄 · 背包道具'; } })(),'purple'],
-    ['quests','📋','任务与邮件', (()=>{ const n=(typeof taskTotalClaimable==='function'?taskTotalClaimable():0)+(typeof mailPending==='function'?mailPending():0); return n? `有 ${n} 份奖励可领` : '新手任务 · 每日 · 活动 · 班级邮件'; })(),'purple'],
-    ['checkin','🎁','每日签到', checkinTileSub(), 'orange'],
-    ['hs','🌾','家园', (()=>{ try{ const n=hsReadyCount(); return `🪙 ${hsCoin()} · ${n? n+' 块地可摘':'可在长'}`; }catch(e){ return '开新田 · 耕种 · 牧场'; } })(),'green'],
+    ['hs','🌾','修缮家园', (()=>{ try{ const n=hsReadyCount(); return `🪙 ${hsCoin()} · ${n? n+' 块地可摘':'可在长'}`; }catch(e){ return '开新田 · 耕种 · 牧场'; } })(),'green'],
     ['shop','🛒','王城商城',`啤酒 ${matHave('beer')} · 红酒 ${matHave('wine')}`,'orange'],
     ['codex','🗂️','图鉴收藏',`英雄 ${D.heroes.length} · 宝物 ${gotT} · 区域 ${MAPS.length}`,'blue'],
     ['wrong','📕','错题整理', unWrong? `待复习 ${unWrong} 题 · 听讲解换素材` : '答错自动收录 · 听讲解','green'],
-    ['story','📖','剧情故事', (()=>{ const evt=STORY_CHAPTERS.find(c=>c.type==='event'); return evt&&eventDateOpen(evt)? '🎆 瑞雪迎春活动进行中':'主线章节 · 限时活动'; })(),'orange'],
+    ['story','📖','剧情故事', (()=>{ const evt=STORY_CHAPTERS.find(c=>c.id==='evt_cny2027'); return evt&&eventDateOpen(evt)? '🎆 瑞雪迎春活动进行中':'主线章节 · 限时活动'; })(),'orange'],
     ['tier','📖','攻略排行','英雄强度榜 · 强队排行榜','gold','wide'],
   ];
   const mainTiles = tiles.filter(t=>t[0]!=='quests');
@@ -6222,6 +6225,7 @@ PAGES.home = function(){
     </div>
     <div class="home-body">
     <nav class="home-sys">
+      <button class="sys-btn" data-go="checkin"><span class="sb-ic">🎁${(()=>{ try{ return checkinTileSub().indexOf('已签')>=0? '' : '<i class="sb-dot"></i>'; }catch(e){ return ''; } })()}</span><span class="sb-nm">签到</span></button>
       <button class="sys-btn" data-go="quests"><span class="sb-ic">📋</span><span class="sb-nm">任务</span></button>
       <button class="sys-btn" data-go="account"><span class="sb-ic">⚙️</span><span class="sb-nm">设置</span></button>
       <button class="sys-btn" data-go="guide"><span class="sb-ic">❓</span><span class="sb-nm">引导</span></button>
@@ -6233,11 +6237,6 @@ PAGES.home = function(){
       <button class="ha-fav" data-fav title="选择最爱英雄">♥</button>
     </div>
     <div class="home-main">
-      <button class="tile green main wide" data-go="modes">
-        <span class="tico">⚔️</span>
-        <span class="twide"><span class="tname">开始守城</span><span class="tsub">推层守城 · 轻松学 · 错题复习 · 最高第 ${D.highestLayer} 层</span></span>
-        <span class="tarrow">›</span>
-      </button>
       ${petCardHtml()}
       <div class="home-grid">
         ${mainTiles.map(([k,ic,nm,sub,c,wide])=>`<button class="tile ${c}${wide?' wide':''}" data-go="${k}">
@@ -15665,7 +15664,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '147';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '148';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16288,3 +16287,210 @@ window.RES_VER = '147';   // 资源版本指纹：发版递增，强制破旧缓
     };
   })();
 })();
+
+/* ================= 世界大地图（叙事层） =================
+   大陆总览 → 单岛（地点 / 人物 / 城楼）；关卡不在这里挂，城楼由主线派遣立起来。
+*/
+const WM_ISLANDS = [
+  { id:'gate', name:'城门区', tag:'迷雾古城', pos:[20,56], size:[28,21], open:true, c:['#d3cab2','#8b8068'],
+    places:[
+      { id:'gate_tower', name:'城门楼', lines:[
+        '城门楼上的砖缝里塞着旧年的箭杆，风一过就轻轻响。垛口下新抹的灰还没干透。',
+        '往下看，护城河的水比上个月浅了一截——上游的雪还没化，水就先断了。',
+        '登楼不看城墙，看墙外的路。路上人多，才是坏事。' ] },
+      { id:'notice', name:'告示墙', stages:[
+        { at:0,  lines:['墙上贴的是招守城人的告示，纸角被风掀着，浆糊印子一层压一层。',
+                        '最早那张只剩半行字：北境有警，募壮丁三百。写的时候是三月，如今是十一月。'] },
+        { at:5,  lines:['告示换了新的一张：北境流民不得入城，违者论处。',
+                        '这张纸下还压着旧的，边缘露出来"募壮丁三百"几个字，被人用炭涂黑了。'] },
+        { at:20, lines:['墙上现在贴的是一份名单，字迹很挤，是文书一笔一笔抄的。',
+                        '名单末尾有一行小字：以上俱殁，其家口各给米三斗。',
+                        '有人在名单底下压了一支野花，已经干了。'] } ] },
+      { id:'gap', name:'城墙缺口', lines:[
+        '缺口处新砌的石头颜色比旁边浅，缝子也新，能看出是哪一段先塌的。',
+        '砌墙的人在石头上刻了自己的名字，刻得很浅，像是怕人看见，又怕人看不见。'] }
+    ],
+    npcs:[
+      { id:'oldchen', name:'老陈', sub:'守城老兵 · 常驻', stages:[
+        { at:0,  lines:['老陈靠在城门楼底下磨刀，磨得很慢，像在打发时间。',
+                        '他抬眼看你一下："新来的？城上缺口多，别往那儿站，风大，人也站不住。"'] },
+        { at:8,  lines:['老陈的刀已经磨好了，插在腰后，没再说话。',
+                        '过了半天他才开口："我在这城上守了十七年，换了三拨长官，城墙修过四回。"',
+                        '"头一回修的时候我还数着，后来不数了。数着数着就不知道自己守的是哪一版城墙。"'] },
+        { at:25, lines:['老陈坐在门槛上，手里捏着一枚旧箭头，翻来覆去地看。',
+                        '"这东西是城外的，不是咱们的式样。"他把箭头递过来，',
+                        '"守城守着守着，会忘一件事——城外原来也有匠人、也有城。那里头的人，也不都是要来杀你的。"'] } ] },
+      { id:'detective', name:'侦探', hero:'detective', sub:'城里的眼睛 · 常驻', lines:[
+        { who:'detective', text:'侦探蹲在告示墙边，指着一处浆糊印子："这张贴得比别的都正。"' },
+        { who:'detective', text:'"贴告示的人心急，才会贴得这么齐。这片雾里头，有人比我们更急着让人看见点什么。"' } ] },
+      { id:'ruibao', name:'瑞宝', hero:'ruibao', sub:'黑猫 · 常驻', lines:[
+        { who:'ruibao', text:'瑞宝从垛口上跳下来，尾巴扫过你的鞋面，绕了两圈才停下。' },
+        { who:'ruibao', text:'它朝城外的方向叫了一声，又回头看你，像在催。' } ] },
+      { id:'herald', name:'信使', sub:'只在传令时出现', needQuest:true, lines:[
+        '信使的马还在喘，人已经跪下了，双手把军令举过头顶。',
+        '"北面三十里，前哨遇袭。将军已经登楼了，请诸位即刻上城。"' ] }
+    ],
+    fort:{ name:'迷雾古城城楼', mapId:'fogcity', chapter:'main_ch3' } },
+
+  { id:'field', name:'郊野原野', tag:'草原 · 沙漏回廊 · 沙漠', pos:[46,57], size:[28,21], open:true, c:['#c3d99a','#6f9a4f'],
+    places:[ { id:'stele', name:'商道残碑', lines:['碑上刻的是这条路的名字，字被人凿掉了一半，只剩个"通"字。',
+                                                 '碑脚堆着几枚马蹄铁，锈得粘在一起，看不出是哪一年的。'] },
+             { id:'cart', name:'弃置的粮车', lines:['粮车歪在路沟里，车辕断了，粮袋被划开、又被翻过一遍，像是有人仔细找过什么。',
+                                                  '车底压着一只小孩的布鞋。'] } ],
+    npcs:[ { id:'shiyiren', name:'拾遗人', hero:'shiyiren', sub:'常驻', lines:[
+              { who:'shiyiren', text:'拾遗人把车辕卸下来扛上肩："这料还能用，扔了可惜。"' },
+              { who:'shiyiren', text:'"雾来之前，这条道上一天过八趟车。后来一天三趟，再后来只剩我这趟。"' } ] } ] },
+
+  { id:'wood', name:'密林深处', tag:'森林 · 荆棘迷宫 · 洞穴', pos:[74,56], size:[24,19], open:true, c:['#8fbf87','#3f6b48'],
+    places:['猎人小屋','苔井'], npcs:['药理师','驭鹰人','采药学徒'] },
+
+  { id:'lake', name:'湖畔港', tag:'湖泊 · 潮汐港湾 · 海洋', pos:[62,37], size:[24,19], c:['#9ed0d8','#3f7d8c'],
+    places:['栈桥','沉船残骸'], npcs:['航海士','美人鱼'] },
+
+  { id:'north', name:'北境雪原', tag:'冰封湖面 · 冰原 · 高原 · 疾风高原', pos:[18,17], size:[26,21], c:['#eaf2f8','#a3b8cb'],
+    places:['废弃哨塔','冰封湖面'], npcs:['燧人','衡玑'] },
+
+  { id:'lava', name:'熔岩深谷', tag:'深渊 · 熔岩 · 熔岩裂谷', pos:[14,37], size:[24,19], c:['#e6a06a','#7a2f22'],
+    places:['焦黑营垒','断剑堆'], npcs:['西部牛仔'] },
+
+  { id:'sky', name:'天穹浮岛', tag:'天空 · 雷云 · 云海天梯', pos:[45,17], size:[26,21], c:['#cfe0f2','#8aa4c2'],
+    places:['云梯断口','雷击岩'], npcs:['星斗'] },
+
+  { id:'star', name:'星海', tag:'宇宙 · 星环 · 月球 · 火星 · 虫洞 · 天堂', pos:[72,17], size:[26,21], c:['#b8b0e0','#4a4168'],
+    places:['观星台','陨落坑'], npcs:['占星学徒','陨星'] },
+
+  { id:'city', name:'城内设施', tag:'舰桥 · 舞台 · 幕后 · 永夜剧院 · 武林', pos:[38,36], size:[22,18], c:['#d8cfc0','#8b7f6a'],
+    places:['戏台后台','武馆门槛'], npcs:['鲁班','魔术师'] },
+];
+function wmIslandOpen(i){ return !!i.open; }
+function wmOpenedCount(){ return WM_ISLANDS.filter(wmIslandOpen).length; }
+function wmOtherIsland(){ return WM_ISLANDS.filter(i=>!wmIslandOpen(i)); }
+
+/* 常驻 / 临时 判定 */
+function wmNpcShow(n){
+  if(n.needQuest){
+    const ch=STORY_CHAPTERS.find(c=>c.id==='evt_cny2027');
+    return true; // 主线传令：骨架版先常显，接入章节状态后再收敛
+  }
+  return true;
+}
+
+function worldMapPage(){
+  renderTop('探索边境', true);
+  const host=document.getElementById('page_worldmap'); if(!host) return;
+  const opened=wmOpenedCount(), total=WM_ISLANDS.length;
+  host.innerHTML=`
+  <div class="wm-wrap">
+    <div class="wm-stars" aria-hidden="true"></div>
+    <div class="wm-head">
+      <div class="wm-title">边境大陆</div>
+      <div class="wm-sub">已开辟 ${opened} / ${total} 块 · 点岛查看地点与人物</div>
+    </div>
+    ${WM_ISLANDS.map((i,idx)=>`
+      <button class="wm-isl ${wmIslandOpen(i)?'on':'off'}" data-wm="${idx}"
+              style="left:${i.pos[0]}%;top:${i.pos[1]}%;width:${i.size[0]}%;height:${i.size[1]}%;z-index:${200-Math.round(i.pos[1])}">
+        <span class="wm-terr" style="background:linear-gradient(160deg,${(i.c||['#a8d89c','#4d8a56'])[0]} 0%,${(i.c||['#a8d89c','#4d8a56'])[1]} 100%)"></span>
+        <span class="wm-rock"></span>
+        <span class="wm-ribbon">${i.name}</span>
+      </button>`).join('')}
+    <div class="wm-foot">浮岛由城池外缘一线连成；未开辟的区块要等主线推进。</div>
+  </div>`;
+  host.querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>wmOpenDetail(WM_ISLANDS[Number(b.dataset.wm)]));
+}
+
+function wmPickLines(item){
+  if(item.stages){
+    const L=D.highestLayer||0;
+    let pick=item.stages[0];
+    item.stages.forEach(s=>{ if(L>=s.at) pick=s; });
+    return pick.lines;
+  }
+  return item.lines||[];
+}
+
+function wmOpenDetail(isl){
+  const host=document.getElementById('page_worldmap'); if(!host) return;
+  let old=host.querySelector('.wm-panel'); if(old) old.remove();
+  if(!wmIslandOpen(isl)){
+    toast(`${isl.name}还没开辟，要让主线先推进到那里`);
+    return;
+  }
+  const ch=isl.fort? STORY_CHAPTERS.find(c=>c.id===isl.fort.chapter) : null;
+  const fortDone = !!ch && storyChapterDone(ch);
+  const places=(isl.places||[]).map((p,i)=>typeof p==='string'
+      ? `<span class="wm-chip off">${p} · 待编写</span>`
+      : `<button class="wm-chip" data-place="${i}">📍 ${p.name}</button>`).join('');
+  const npcs=(isl.npcs||[]).map((n,i)=>typeof n==='string'
+      ? `<span class="wm-chip off">${n} · 待编写</span>`
+      : `<button class="wm-chip npc" data-npc="${i}">🧍 ${n.name}${n.sub?`<i>${n.sub}</i>`:''}</button>`).join('');
+  const fort = isl.fort? `<button class="wm-fort ${fortDone?'done':'ready'}" data-fort="1">
+      <span class="wf-ic">${fortDone?'🚩':'🔴'}</span>
+      <span class="wf-main"><b>${isl.fort.name}</b><i>${fortDone?'已夺回 · 旗已换':'军令已至 · 待战'}</i></span>
+      <span class="wf-go">${fortDone?'查看':'登楼'}</span></button>`
+      : `<div class="wm-fort none">此区暂无战事</div>`;
+  const panel=document.createElement('div');
+  panel.className='wm-panel';
+  panel.innerHTML=`
+    <div class="wm-p-head">
+      <div><div class="wm-p-name">${isl.name}</div><div class="wm-p-tag">${isl.tag}</div></div>
+      <button class="wm-p-close" data-close="1">✕</button>
+    </div>
+    <div class="wm-p-sec"><b>城楼</b>${fort}</div>
+    <div class="wm-p-sec"><b>地点</b><div class="wm-chips">${places||'<span class="wm-chip off">暂无</span>'}</div></div>
+    <div class="wm-p-sec"><b>人物</b><div class="wm-chips">${npcs||'<span class="wm-chip off">暂无</span>'}</div></div>`;
+  host.appendChild(panel);
+  panel.querySelector('[data-close]').onclick=()=>panel.remove();
+  panel.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{
+    const p=isl.places[Number(b.dataset.place)];
+    const lines=wmPickLines(p).map(t=>({who:'narr', text:`【${p.name}】${t}`}));
+    showStoryDialog(lines, ()=>{});
+  });
+  panel.querySelectorAll('[data-npc]').forEach(b=>b.onclick=()=>{
+    const n=isl.npcs[Number(b.dataset.npc)];
+    const raw=wmPickLines(n);
+    const lines=(Array.isArray(raw)?raw:[]).map(x=>{
+      if(x && typeof x==='object') return {who:x.who||'narr', text:x.text};
+      return {who:'narr', text:`【${n.name}】${x}`};
+    });
+    showStoryDialog(lines, ()=>{});
+  });
+  const fb=panel.querySelector('[data-fort]');
+  if(fb) fb.onclick=()=>{
+    if(fortDone){ toast('城头旗已换，雾散了一半'); }
+    else { panel.remove(); go('story'); toast('先到剧情里接下这道军令'); }
+  };
+}
+
+/* ---------- 瑞雪兆丰年：独立限时地图（一条长街 8 站） ---------- */
+function evtMapPage(){
+  renderTop('瑞雪兆丰年', true);
+  const host=document.getElementById('page_evtmap'); if(!host) return;
+  const ch=STORY_CHAPTERS.find(c=>c.id==='evt_cny2027');
+  if(!ch){ host.innerHTML='<div class="card">活动尚未配置。</div>'; return; }
+  const open=eventDateOpen(ch);
+  const w=limWindow({s:ch.s,e:ch.e});
+  host.innerHTML=`
+  <div class="ev-wrap">
+    <div class="ev-head">
+      <div><div class="ev-title">瑞雪长街</div>
+        <div class="ev-sub">独立限时地图 · 与主线分开的一条街 · ${open?'开放中':'未开放'} · ${fmtMD(w.start)} – ${fmtMD(w.end)}</div></div>
+      <div class="ev-up">李白 · 同期 UP</div>
+    </div>
+    <div class="ev-street">
+      ${ch.nodes.map((n,i)=>{
+        const st=storyNodeState(n.id), unlocked=storyNodeUnlocked(ch,i);
+        const map=storyMapById(n.mapId);
+        return `<button class="ev-node ${st.done?'done':''}" data-ev="${i}" ${(!open||!unlocked)?'disabled':''}>
+          <span class="ev-no">${i+1}</span>
+          <span class="ev-nm">${n.title}</span>
+          <span class="ev-map">${map?map.name:''}</span>
+          <span class="ev-st">${st.done?'✔ 已过关':(unlocked?'▶ 可挑战':'🔒 通关上一站')}</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="ev-foot">${open?'活动期：2027 年 1 月 1 日 – 2 月 13 日（春节假期结束）':'活动未开始或已结束，长街还封着。'}</div>
+  </div>`;
+  host.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>enterStoryNode('evt_cny2027', Number(b.dataset.ev)));
+}
+PAGES.worldmap = worldMapPage;
+PAGES.evtmap = evtMapPage;

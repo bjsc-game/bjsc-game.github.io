@@ -2134,3 +2134,105 @@ body.land #page_team .presetbox .prow{margin-bottom:0}
 .story-dlg-head b{font-size:15px}
 .story-dlg-text{font-size:15px;line-height:1.7;color:var(--ink);min-height:3.2em}
 .story-ava.fa{display:inline-flex;align-items:center;justify-content:center;background:#eef4fa;color:var(--accent);font-size:14px}
+
+/* ================= 世界大地图（叙事层） ================= */
+.wm-wrap{position:relative;flex:1;min-height:calc(100vh - 130px);overflow:hidden;
+  background:
+    radial-gradient(120% 90% at 50% 10%, #22304d 0%, #172038 45%, #0d1322 78%, #080c15 100%);
+  border-radius:18px}
+.wm-stars{position:absolute;inset:0;opacity:.7;background-image:
+  radial-gradient(1.6px 1.6px at 12% 22%, #fff 50%, transparent 51%),
+  radial-gradient(1.4px 1.4px at 38% 68%, #cfe4ff 50%, transparent 51%),
+  radial-gradient(1.8px 1.8px at 66% 18%, #fff 50%, transparent 51%),
+  radial-gradient(1.3px 1.3px at 82% 74%, #ffe9c0 50%, transparent 51%),
+  radial-gradient(1.5px 1.5px at 52% 42%, #fff 50%, transparent 51%),
+  radial-gradient(1.2px 1.2px at 24% 84%, #cfe4ff 50%, transparent 51%),
+  radial-gradient(1.7px 1.7px at 90% 34%, #fff 50%, transparent 51%)}
+.wm-head{position:absolute;left:22px;top:18px;z-index:5;color:#f2efe4}
+.wm-title{font-weight:900;font-size:20px;letter-spacing:2px;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.wm-sub{font-size:11.5px;color:#a9b6c8;margin-top:3px}
+.wm-foot{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:11px;color:#7f8b9e}
+.wm-isl{position:absolute;transform:translate(-50%,-50%);padding:0;border:none;background:none;
+  cursor:pointer;transition:transform .18s, filter .18s;z-index:2}
+.wm-isl:hover{transform:translate(-50%,-50%) translateY(-6px) scale(1.03)}
+.wm-isl .wm-terr{position:absolute;left:0;right:0;top:6%;bottom:34%;
+  clip-path:polygon(9% 0,91% 0,100% 52%,74% 100%,26% 100%,0 52%);
+  background:linear-gradient(160deg,#a8d89c 0%,#77b176 46%,#4d8a56 100%);
+  box-shadow:inset 0 -10px 18px rgba(0,0,0,.18), inset 0 8px 12px rgba(255,255,255,.28)}
+.wm-isl .wm-rock{position:absolute;left:5%;right:5%;top:58%;bottom:2%;
+  clip-path:polygon(0 0,100% 0,84% 58%,50% 100%,16% 58%);
+  background:linear-gradient(180deg,#8b7a63 0%,#64533f 42%,#33291d 100%);
+  box-shadow:0 14px 22px rgba(0,0,0,.45)}
+.wm-isl.off{filter:grayscale(.85) brightness(.62);opacity:.85}
+.wm-isl.off .wm-ribbon{background:#3d4a5e}
+.wm-ribbon{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%) skewX(-10deg);
+  background:linear-gradient(180deg,#e8a33c,#c98122);color:#fff;font-weight:800;font-size:12px;
+  padding:4px 14px;border-radius:7px;letter-spacing:1px;white-space:nowrap;
+  box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.wm-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;
+  width:min(580px,88%);max-height:82%;overflow:auto;background:#fffdf7;border-radius:20px;
+  padding:16px 16px 6px;box-shadow:0 20px 50px rgba(0,0,0,.45);border:2px solid #fff}
+.wm-p-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.wm-p-name{font-weight:900;font-size:19px;color:#2b2b28}
+.wm-p-tag{font-size:11.5px;color:#9a8f78;margin-top:2px}
+.wm-p-close{border:none;background:#f1ece0;color:#6b6355;width:30px;height:30px;border-radius:50%;font-size:15px}
+.wm-p-sec{margin-top:12px;padding-bottom:10px;border-bottom:1px dashed #e6dfd0}
+.wm-p-sec:last-child{border-bottom:none}
+.wm-p-sec>b{display:block;font-size:12px;color:#9a8f78;letter-spacing:1px;margin-bottom:7px}
+.wm-chips{display:flex;flex-wrap:wrap;gap:8px}
+.wm-chip{border:1.5px solid #e8dcc4;background:#fdf7e9;color:#4a4436;border-radius:12px;
+  padding:7px 11px;font-size:13px;font-weight:700}
+.wm-chip.npc{background:#eef7ef;border-color:#cfe3d2;color:#2f6340}
+.wm-chip.npc i{display:block;font-style:normal;font-size:10.5px;color:#7d9a86;font-weight:600}
+.wm-chip.off{background:#f4f1ea;border-style:dashed;color:#a79e8c;font-weight:600}
+.wm-fort{display:flex;align-items:center;gap:10px;width:100%;border-radius:14px;padding:10px 12px;
+  border:1.5px solid #e2c9a0;background:linear-gradient(180deg,#fff6e3,#f7e7c6);text-align:left}
+.wm-fort.ready{border-color:#e0a06a;background:linear-gradient(180deg,#ffe9d8,#f9d5b4)}
+.wm-fort.done{border-color:#a8cdb0;background:linear-gradient(180deg,#eafaef,#d7f0de)}
+.wm-fort .wf-ic{font-size:20px}
+.wm-fort .wf-main{flex:1;display:flex;flex-direction:column}
+.wm-fort .wf-main b{font-size:14px;color:#3a352c}
+.wm-fort .wf-main i{font-style:normal;font-size:11px;color:#8b7f6a;margin-top:1px}
+.wm-fort .wf-go{font-size:12px;font-weight:800;color:#8a5b1e}
+.wm-fort.none{justify-content:center;color:#a79e8c;font-size:12.5px;background:#f6f2ea;border-style:dashed}
+
+/* ---------- 瑞雪兆丰年（独立限时地图） ---------- */
+.ev-wrap{flex:1;padding:4px 2px 0}
+.ev-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:linear-gradient(120deg,#2f4a6b,#1d3350);color:#fff;border-radius:18px;padding:14px 16px}
+.ev-title{font-weight:900;font-size:19px;letter-spacing:2px}
+.ev-sub{font-size:11.5px;color:#bcd0e6;margin-top:3px}
+.ev-up{font-size:12px;font-weight:800;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);
+  border-radius:10px;padding:6px 10px;white-space:nowrap}
+.ev-street{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:560px){.ev-street{grid-template-columns:repeat(2,1fr)}}
+.ev-node{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+  background:#fffdf7;border:1.5px solid #e8dcc4;border-radius:16px;padding:12px 12px 11px;text-align:left}
+.ev-node .ev-no{font-size:10.5px;font-weight:900;color:#c0842a}
+.ev-node .ev-nm{font-size:13.5px;font-weight:800;color:#3a352c}
+.ev-node .ev-map{font-size:11px;color:#9a8f78}
+.ev-node .ev-st{font-size:11px;font-weight:700;color:#7f9a6a;margin-top:3px}
+.ev-node.done{border-color:#a8cdb0;background:#f7fdf8}
+.ev-node:disabled{opacity:.55;filter:grayscale(.4)}
+.ev-foot{margin-top:12px;text-align:center;font-size:11.5px;color:#8b8069}
+
+/* 首页左侧签到小红点 */
+.sb-dot{position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;
+  background:#e0483c;box-shadow:0 0 0 2px #fff}
+.sys-btn{position:relative}
+/* 世界地图整幅铺满（跳出居中窄栏） */
+#page_worldmap{padding:0;max-width:none;width:100vw;margin-left:calc(50% - 50vw);
+  overflow:hidden;background:#0b1120;column-count:1;columns:1}
+#page_worldmap .wm-wrap{border-radius:0;width:100%;max-width:none;min-height:calc(100vh - 64px)}
+.wm-isl.off{filter:grayscale(.55) brightness(.8);opacity:.92}
+.wm-head{z-index:30}
+.wm-title{text-shadow:0 2px 10px rgba(0,0,0,.75)}
+.wm-sub{text-shadow:0 1px 6px rgba(0,0,0,.8)}
+/* 瑞雪兆丰年整幅铺满 */
+#page_evtmap{padding:0;max-width:none;width:100vw;margin-left:calc(50% - 50vw);
+  column-count:1;columns:1;overflow-x:hidden;background:#121a28}
+#page_evtmap .ev-wrap{width:100%;max-width:none;padding:14px 18px 28px;min-height:calc(100vh - 64px);
+  background:radial-gradient(90% 60% at 50% 0%,#1d2b44 0%,#141d2e 55%,#0e1522 100%)}
+#page_evtmap .ev-node{padding:10px 10px 9px}
+#page_evtmap .ev-node b{font-size:13.5px}
+#page_evtmap .ev-node:disabled{opacity:.92;filter:none;background:#efe7d6;border-color:#d3c6ae}
