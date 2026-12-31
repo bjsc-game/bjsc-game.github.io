@@ -2205,6 +2205,12 @@ function layout(){
   GEO.waitTop = 0;   /* 真要的值等 floorY 算完再填 */
 
   var avail = Math.max(220, GEO.barY - 10 - GEO.wallTop);
+  /* 矮窗口（笔记本 599 高）里墙占 46% 太贪：墙面顶上来，地面只剩一条，
+     椅子挤在最底下、下面一大片空蓝。窄的时候让墙收一点，把地面还回来 */
+  /* 试过在矮窗口把墙压薄来换地面，结果等位墩和椅背直接撞在一起 ——
+     地面本来就不够两段用，墙面比例还是留 0.46，只把 squat 标记留给吊灯避让挂钟 */
+  var squat = (wide && avail < 420);
+  GEO.squat = squat;
   GEO.wallH = clamp(avail * 0.46, 110, wide ? 380 : 220);
   GEO.floorY = GEO.wallTop + GEO.wallH;         /* 墙脚线 */
   GEO.groundH = GEO.barY - 10 - GEO.floorY;
@@ -2215,6 +2221,8 @@ function layout(){
       /* 矮窗口（笔记本 599 高）地面只剩一条窄带：等位墩压矮，工位只留一排四座，
          不然两排椅子会插进等位墩里，看着像挤成一坨 */
       GEO.waitH = 64;
+      /* 原来钉在 0.94（贴着操作栏），椅子下沿几乎压住底栏。
+         改成在"等位下沿 → 底栏上沿"之间居中，上下都留气口 */
       GEO.rowY = [GEO.floorY + GEO.groundH * 0.94];
     } else {
       /* 地面够高：等位靠墙脚，两排工位在下面 */
@@ -2427,7 +2435,13 @@ function newGuest(skipSpecial){
     guy:[['黄先生',0],['阿凯',0],['大力',0],['韩哥',0]]
   };
   var kk = pick(['uncle','aunt','kid','kid','teen','teen','lady','guy','aunt','uncle']);
+  /* 同屏不重名：四个人里两个"李阿姨"，玩家会以为图鉴记错了 */
   var np = pick(NAMEPOOL[kk]);
+  for (var nn = 0; nn < 6; nn++){
+    var dup = SHOP.guests.some(function(o){ return o.name === np[0]; });
+    if (!dup) break;
+    np = pick(NAMEPOOL[kk]);
+  }
   g.name = np[0]; g.female = np[1]; g.kind = kk;
   /* 小孩矮一截、老人微驼、青年挺一点 —— 只有名字没有身形差，站一排还是像复制粘贴 */
   g.bodyH = kk === 'kid' ? 0.84 : (kk === 'uncle' && np[1] === 0 && Math.random() < 0.5 ? 0.94 : 1);
@@ -3049,6 +3063,19 @@ function drawShopBg(){
   ctx.fillStyle = PAL.cream; ctx.fillRect(0, top, W, hh);
   ctx.globalAlpha = 0.20; ctx.fillStyle = SHOP.biz.sw; ctx.fillRect(0, top, W, hh); ctx.globalAlpha = 1;
 
+  /* 壁纸细竖纹：墙面上一大片素色是整张图最"便宜"的地方。
+     一明一暗两条 1px 竖线、间距 14px，压到 5% 才有纸的质感，再多就成条形码 */
+  ctx.save();
+  ctx.globalAlpha = 0.05;
+  ctx.beginPath();
+  for (var wp = 0; wp < W; wp += 14){ ctx.moveTo(wp + 0.5, top); ctx.lineTo(wp + 0.5, GEO.floorY); }
+  ctx.lineWidth = 1; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
+  ctx.globalAlpha = 0.035;
+  ctx.beginPath();
+  for (var wp2 = 7; wp2 < W; wp2 += 14){ ctx.moveTo(wp2 + 0.5, top); ctx.lineTo(wp2 + 0.5, GEO.floorY); }
+  ctx.strokeStyle = PAL.brd; ctx.stroke();
+  ctx.restore();
+
   /* 护墙板：下三分之一，给墙面一个"糖果屋"的收口 */
   var wainY = GEO.floorY - hh * 0.30;
   var wainH = GEO.floorY - wainY;
@@ -3144,7 +3171,7 @@ function drawShopBg(){
   var th = 30;
   var rows = Math.ceil((GEO.barY - GEO.floorY) / th), cols = Math.ceil((W + th) / th);
   ctx.save();
-  ctx.globalAlpha = 0.09;
+  ctx.globalAlpha = 0.11;
   ctx.fillStyle = SHOP.biz.sw;
   for (var r = 0; r < rows; r++){
     for (var c = 0; c < cols; c++){
@@ -3202,10 +3229,101 @@ function drawShopBg(){
   ctx.fillStyle = tg;
   ctx.fillRect(0, GEO.floorY, W, 90);
 
+  /* 工位区的暖色地面：早先试过铺一条长毯，结果是一块半透明方框贴在砖上，
+     像玻璃罩子，反而更脏 —— 改成整片渐变的暖光，营业区"亮一档"但没有边界线 */
+  var warmG = ctx.createLinearGradient(0, GEO.floorY, 0, Math.min(GEO.barY, GEO.floorY + (GEO.barY - GEO.floorY) * 0.9));
+  warmG.addColorStop(0, 'rgba(255,196,120,.14)');
+  warmG.addColorStop(0.55, 'rgba(255,206,150,.07)');
+  warmG.addColorStop(1, 'rgba(255,206,150,0)');
+  ctx.fillStyle = warmG;
+  ctx.fillRect(0, GEO.floorY, W, GEO.barY - GEO.floorY);
+
   /* 墙脚线 */
   ctx.fillStyle = PAL.brd; ctx.globalAlpha = 0.45;
   ctx.fillRect(0, GEO.floorY - 3, W, 3);
   ctx.globalAlpha = 1;
+}
+
+/* 顶棚吊灯：三盏小罩灯 + 一束暖光落到地上。
+   店里最缺的是"光从哪来"——墙、地、椅子都画得很细，却没有照明，
+   平面图一眼就露。灯罩和光锥都是多边形，跟泡泡风的圆润不打架 */
+function drawCeilLamps(){
+  var topY = GEO.wallTop + 6;
+  var wallH = GEO.floorY - GEO.wallTop;
+  var lampY = GEO.wallTop + Math.max(34, Math.min(54, wallH * 0.22));
+  /* 手机竖屏左边压着物品栏（约 1/3 宽），灯挂过去会被完全挡住，所以窄屏只挂两盏 */
+  /* 灯位要避开三样东西：左边物品栏、两面镜子、中间挂钟。
+     矮窗口里墙不够高，灯罩会直接扣在钟盘上，所以那种尺寸只挂两侧两盏 */
+  var xs = (W < 620) ? [W * 0.5, W * 0.84]
+           : (GEO.squat ? [W * 0.14, W * 0.86] : [W * 0.14, W * 0.50, W * 0.86]);
+  var glowR = Math.max(120, W * 0.26);
+  xs.forEach(function(lx, i){
+    /* 灯下的地面光斑：先铺光，再挂灯，顺序不能反 —— 灯罩会被自己的光糊掉 */
+    var gy3 = Math.min(GEO.barY - 50, GEO.floorY + Math.max(70, (GEO.barY - GEO.floorY) * 0.55));
+    var lg = ctx.createRadialGradient(lx, gy3, 8, lx, gy3, glowR);
+    lg.addColorStop(0, 'rgba(255,226,168,.34)');
+    lg.addColorStop(1, 'rgba(255,226,168,0)');
+    ctx.save();
+    ctx.translate(lx, gy3); ctx.scale(1, 0.34);
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.arc(0, 0, glowR, 0, 6.283); ctx.fill();
+    ctx.restore();
+
+    /* 吊线：一道短横杆 + 两根细吊索，吊灯才像"装上去"的 */
+    ctx.save();
+    ctx.globalAlpha = 0.5; ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(lx - 13, topY + 2); ctx.lineTo(lx - 9, lampY - 16);
+    ctx.moveTo(lx + 13, topY + 2); ctx.lineTo(lx + 9, lampY - 16);
+    ctx.moveTo(lx - 15, topY + 2); ctx.lineTo(lx + 15, topY + 2);
+    ctx.stroke();
+    ctx.restore();
+
+    /* 灯罩：上窄下宽的梯形，两侧收一点弧，罩口比罩顶宽一倍 */
+    ctx.beginPath();
+    ctx.moveTo(lx - 8, lampY - 16);
+    ctx.lineTo(lx + 8, lampY - 16);
+    ctx.quadraticCurveTo(lx + 14, lampY - 12, lx + 20, lampY + 4);
+    ctx.lineTo(lx - 20, lampY + 4);
+    ctx.quadraticCurveTo(lx - 14, lampY - 12, lx - 8, lampY - 16);
+    ctx.closePath();
+    ctx.fillStyle = i === 1 ? PAL.warm : mixLight(PAL.warm, 0.18);
+    ctx.fill();
+    ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.6; ctx.stroke();
+    /* 罩身一道竖亮条：金属罩的反光，没有它就是块色板 */
+    ctx.save();
+    ctx.globalAlpha = 0.5; ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(lx - 11, lampY - 12);
+    ctx.lineTo(lx - 5, lampY - 12);
+    ctx.lineTo(lx - 10, lampY + 2);
+    ctx.lineTo(lx - 16, lampY + 2);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    /* 罩口一圈厚边 + 灯泡 */
+    fillRR(lx - 20, lampY + 2, 40, 5, 2.5, mixDark(PAL.warm, 0.28));
+    ctx.fillStyle = 'rgba(255,246,214,.95)';
+    ctx.beginPath(); ctx.ellipse(lx, lampY + 7.6, 9, 3.2, 0, 0, 6.283); ctx.fill();
+    /* 灯泡光晕 */
+    var bg2 = ctx.createRadialGradient(lx, lampY + 8, 1, lx, lampY + 8, 20);
+    bg2.addColorStop(0, 'rgba(255,240,190,.75)');
+    bg2.addColorStop(1, 'rgba(255,240,190,0)');
+    ctx.fillStyle = bg2;
+    ctx.beginPath(); ctx.arc(lx, lampY + 8, 20, 0, 6.283); ctx.fill();
+
+    /* 光锥：从罩口向下散开的一层薄纱，四角多边形 */
+    var cw2 = 26, cbot = Math.min(GEO.barY - 30, lampY + (GEO.floorY - lampY) * 0.92), cbotW = 96;
+    var cg = ctx.createLinearGradient(0, lampY + 9, 0, cbot);
+    cg.addColorStop(0, 'rgba(255,238,190,.16)');
+    cg.addColorStop(1, 'rgba(255,238,190,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.moveTo(lx - cw2 * 0.5, lampY + 9);
+    ctx.lineTo(lx + cw2 * 0.5, lampY + 9);
+    ctx.lineTo(lx + cbotW * 0.5, cbot);
+    ctx.lineTo(lx - cbotW * 0.5, cbot);
+    ctx.closePath(); ctx.fill();
+  });
 }
 
 /* 一只柜台里的小奶油蛋糕：托盘 + 梯形糕体 + 奶油顶 + 樱桃。
@@ -5396,6 +5514,7 @@ function drawDragFx(){
 
 function drawShop(){
   drawShopBg();
+  drawCeilLamps();   /* 灯在地面光斑之后、家具之前：光铺在地上，桌椅压住它，才有层次 */
   drawDoor();
   drawShopHead();
   drawWaitStrip();
