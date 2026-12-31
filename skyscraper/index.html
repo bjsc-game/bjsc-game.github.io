@@ -466,22 +466,75 @@ var BIZ = {
            {k:'nail',e:'💅',  n:'指甲剪',  p:42,ic:'claw'},
            {k:'treat',e:'🦴', n:'小零食',  p:56,ic:'bone'}],
     seatName:'宠物台', floorTint:'#3A3026', tip:'先梳毛，不然一屋子都是毛'
+  },
+
+  /* ---- 第二批（Lv11~15）：原来十种全是"楼下小店"，开满十层之后没有新东西可看。
+     这五家把口味拉开：家务、跑腿、吃、拍照、聚餐，也让仓库多出 20 种货 ---- */
+  laundry: {
+    key:'laundry', name:'洁白云洗衣', short:'洗衣', sw:'#9ED8FF', sign:'#79C7F7',
+    em:'🧺',
+    items:[{k:'detergent',e:'🧴',n:'洗衣液',p:14,ic:'bottle'},
+           {k:'softener', e:'🫧',n:'柔顺剂',p:28,ic:'bubble'},
+           {k:'hanger',   e:'🧷',n:'衣架',  p:40,ic:'wrap'},
+           {k:'foldBasket',e:'🧺',n:'叠衣筐',p:56,ic:'towel'}],
+    seatName:'取衣台', floorTint:'#28374A', tip:'洗完要叠好，皱巴巴递过去算白洗'
+  },
+  pharmacy: {
+    key:'pharmacy', name:'安心小药房', short:'药房', sw:'#B7E8C4', sign:'#8FDCB0',
+    em:'💊',
+    items:[{k:'pill',   e:'💊',n:'感冒药',p:16,ic:'jar'},
+           {k:'bandage',e:'🩹',n:'创可贴',p:30,ic:'wrap'},
+           {k:'vitc',   e:'🍊',n:'维C片',  p:44,ic:'berry'},
+           {k:'thermo', e:'🌡️',n:'体温计',p:58,ic:'tool'}],
+    seatName:'问诊凳', floorTint:'#263A32', tip:'先问哪儿不舒服，再拿药'
+  },
+  noodle: {
+    key:'noodle', name:'热气汤面馆', short:'面馆', sw:'#FFB98A', sign:'#FFA05F',
+    em:'🍜',
+    items:[{k:'soup',    e:'🍜',n:'汤面',  p:18,ic:'cup'},
+           {k:'boiledEgg',e:'🥚',n:'卤蛋',  p:30,ic:'egg'},
+           {k:'scallion', e:'🌿',n:'葱花',  p:42,ic:'petal'},
+           {k:'chili',    e:'🌶️',n:'辣油',  p:56,ic:'sauce'}],
+    seatName:'面桌', floorTint:'#3A2A1E', tip:'面要趁热端，凉了就得重下'
+  },
+  photo: {
+    key:'photo', name:'快门照相馆', short:'照相', sw:'#C9C3E8', sign:'#AFA7DA',
+    em:'📷',
+    items:[{k:'film',   e:'🎞️',n:'底片',  p:20,ic:'disc'},
+           {k:'frame',  e:'🖼️',n:'相框',  p:34,ic:'card'},
+           {k:'powder', e:'💄',n:'妆粉',  p:48,ic:'jar'},
+           {k:'softbox',e:'💡',n:'补光灯',p:62,ic:'lamp'}],
+    seatName:'拍摄凳', floorTint:'#2E2B3C', tip:'光打匀了，人才好看'
+  },
+  hotpot: {
+    key:'hotpot', name:'咕嘟火锅', short:'火锅', sw:'#FF9A8B', sign:'#FF7C69',
+    em:'🍲',
+    items:[{k:'broth', e:'🍲',n:'锅底',  p:22,ic:'cup'},
+           {k:'beef',  e:'🥩',n:'肥牛',  p:36,ic:'sauce'},
+           {k:'tripe', e:'🫑',n:'毛肚',  p:50,ic:'bubble'},
+           {k:'soda',  e:'🥤',n:'汽水',  p:64,ic:'cola'}],
+    seatName:'火锅桌', floorTint:'#3A2622', tip:'锅先开，肉再下，客人才坐得住'
   }
 };
-var BIZ_ORDER = ['hair','cake','stationery','milktea','spa','flower','study','yoga','pet','chicken'];
+var BIZ_ORDER = ['hair','cake','stationery','milktea','spa','flower','study','yoga','pet','chicken',
+                 'laundry','pharmacy','noodle','photo','hotpot'];
 /* 业态按等级解锁：一共 10 种，前 4 种在课间十分钟里就能摸到 */
-var BIZ_LV = { hair:1, cake:2, stationery:3, milktea:4, spa:5, flower:6, study:7, yoga:8, pet:9, chicken:10 };
+var BIZ_LV = { hair:1, cake:2, stationery:3, milktea:4, spa:5, flower:6, study:7, yoga:8, pet:9, chicken:10,
+               laundry:11, pharmacy:12, noodle:13, photo:14, hotpot:15 };
 
 /* 楼层租价/等级门槛：楼越高越贵，是整局的主要花费 */
-var MAXF = 10;
+/* 业态涨到 15 种，楼也必须跟得上：10 层的话第 11 种以后永远开不出来 */
+var MAXF = 15;
 /* 一天的营业时长（秒）与目标公式：课间十分钟里能跑完一整轮"一天" */
 var DAY_LEN = 100;
 var STAFF_WAGE = 30;      /* 每名店员每天工资 */
 /* 一天的目标：按"楼层数 + 等级"给，别定成天文数字 ——
    实测一层店 100 秒大概 60~120G，所以一层 + Lv1 的目标压在 50 左右才够得着 */
 function dayTarget(){ return Math.round(24 + 18 * SAVE.floors.length + 8 * SAVE.lv); }
-var FLOOR_COST = [0, 220, 480, 880, 1450, 2300, 3600, 5400, 7900, 11000];
-var FLOOR_LV   = [1, 2,   3,   4,   5,    6,    7,    8,    9,    9];
+var FLOOR_COST = [0, 220, 480, 880, 1450, 2300, 3600, 5400, 7900, 11000,
+                  14500, 19000, 25000, 32000, 40000];
+var FLOOR_LV   = [1, 2,   3,   4,   5,    6,    7,    8,    9,    9,
+                  10,   11,   12,   13,   14];
 
 /* 座位升级：等级高 = 服务更快 + 单价更高（原版也是这么滚的） */
 var SEAT_COST = [0, 180, 520];
