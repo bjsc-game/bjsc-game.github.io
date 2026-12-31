@@ -2384,10 +2384,10 @@ function drawPlayer(ctx){
     for(var cs = 0; cs < 2; cs++){
       var sway = (cs ? 1 : -1) * (P.moving ? Math.sin(G.elapsed * spd) * 1.3 : 0);
       var hipX2 = cs ? 2.4 : -2.4;
-      var kneeX2 = (cs ? 8.8 : -8.8) + sway * 0.4;
-      var footX2 = (cs ? 7.0 : -7.0) + sway;
+      var kneeX2 = (cs ? 10.6 : -10.6) + sway * 0.4;
+      var footX2 = (cs ? 7.6 : -7.6) + sway;
       /* 大腿：横着往外张 */
-      ctx.fillStyle = cs ? '#35424F' : '#2A3542';
+      ctx.fillStyle = cs ? '#3D4C5C' : '#2E3946';
       ctx.beginPath();
       ctx.moveTo(hipX2 - 2.2, hipY2 + 1.2);
       ctx.quadraticCurveTo((hipX2 + kneeX2) * 0.5, kneeY2 - 2.0, kneeX2 - 2.8, kneeY2 + 0.8);
@@ -2395,7 +2395,7 @@ function drawPlayer(ctx){
       ctx.quadraticCurveTo((hipX2 + kneeX2) * 0.5 + 1.4, kneeY2 + 1.2, hipX2 + 2.8, hipY2 + 2.4);
       ctx.closePath(); ctx.fill();
       /* 小腿：从膝竖着收到脚，略往后收 */
-      ctx.fillStyle = cs ? '#2F3B49' : '#26303B';
+      ctx.fillStyle = cs ? '#36434F' : '#2A343F';
       ctx.beginPath();
       ctx.moveTo(kneeX2 - 2.8, kneeY2 + 1.2);
       ctx.lineTo(kneeX2 + 2.9, kneeY2 + 2.2);
