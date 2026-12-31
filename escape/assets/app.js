@@ -2253,7 +2253,7 @@ function interact(){
     SND.click();
     setTimeout(function(){ SND.click(); }, 130);
     toast('存档完成：' + FLOORS[G.floor].tag + ' ' + (pr.room || '打印机') + ' · ' + fmtTime(G.elapsed) +
-          '。下次进楼就从这台打印机边上接着走。', 3.6);
+          '。下次进楼就从这台打印机边上接着走。', 3.6, 1);
     updateHud();
     return;
   }
@@ -4487,9 +4487,12 @@ function updateHud(){
   }
 }
 
-var toastTimer = null;
-function toast(text, secs){
+var toastTimer = null, toastHold = 0;
+function toast(text, secs, pri){
   if(!el.toast) return;
+  /* 优先级：存档这种"一定要看见"的提示，别被远处的脚步声顶掉 */
+  if(!pri && Date.now() < toastHold) return;
+  if(pri) toastHold = Date.now() + 1500;
   el.toast.textContent = text;
   el.toast.classList.add('show');
   clearTimeout(toastTimer);
