@@ -471,3 +471,8 @@ dt-skill{}
 .dt-sk-name{display:block;font-size:14px;font-weight:900;color:#1c4f86;margin-bottom:3px}
 .dt-sk-t{font-size:12px;line-height:1.55;color:#13243c;font-weight:700}
 .dt-sk-b{font-size:11px;line-height:1.5;color:#8a6a1e;margin-top:4px}
+
+/* ---------- v60：技能弹窗里的机制名 ---------- */
+.skc-name .skc-mn{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;
+  background:#f2e8d2;color:#7a5a18;font-size:12px;font-style:normal;font-weight:800;
+  border:1px solid #ddc9a0;vertical-align:2px}
