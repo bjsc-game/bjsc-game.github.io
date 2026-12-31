@@ -3264,6 +3264,139 @@ const STORY_CHAPTERS = [
     ],
   },
   {
+    id:'side_priest', type:'side', title:'支线 · 林间祷声', subtitle:'牧师为何留下——他从鬼门关前，把人一个个拉回来',
+    nodes:[
+      {
+        id:'side1_a', title:'林间旧祷', mapId:'forest',
+        intro:[
+          {who:'narr', text:'很久以前，牧师还只是个跟着商队穿林的随队祷者。那趟路起了雾，林间窜出来一批蒙面的流匪，商队护卫折了好几个，队伍眼看着就要散。'},
+          {who:'missionary', text:'牧师跪在一名重伤倒地的护卫身旁，祷声压过林间的风声：别睡，再撑一会儿，我说过要把你们带出去，就一定算数。'},
+          {who:'detective', text:'侦探后来在旧案卷里翻到这一段：那名护卫伤得最重，按说熬不过当夜，偏偏被他从鬼门关前拽了回来。'},
+          {who:'ruibao', text:'瑞宝扒着案卷尾巴，耳朵一抖：他救回来的人，后来都留下来啦？'},
+          {who:'detective', text:'活下来的，多半都记着这份情。守城也是一样——守的从来不是墙，是墙后头的人。'},
+        ],
+        outro:[
+          {who:'narr', text:'林间那场恶仗之后，牧师不再跟着商队走了。他说哪儿有人需要被留下来，他就往哪儿去。'},
+          {who:'missionary', text:'只要还有一口气，我就祷得回来。'},
+        ],
+        reward:{items:{gem:50, scroll:2}, shards:{missionary:3}},
+      },
+      {
+        id:'side1_b', title:'城头救亡', mapId:'forest',
+        intro:[
+          {who:'narr', text:'雾后的主力压境，城头上一名伙伴先一步被围，心防见底，眼看着就要倒在阵前。'},
+          {who:'missionary', text:'牧师挤到前线，祷声一遍压过一遍，把那名倒下的伙伴重新扶了起来：我说过要带你们出去，这一回也一样。'},
+          {who:'ruibao', text:'人又站起来啦！瑞宝尾巴竖得笔直，这下还能接着守！'},
+          {who:'detective', text:'侦探稳住阵脚：伤亡先压下来，防线不许断。'},
+        ],
+        outro:[
+          {who:'narr', text:'濒死的伙伴重新站稳，城头的缺口被补了回去。祷声不大，却一直压在风里。'},
+          {who:'missionary', text:'能救一个，是一个。这座城，一个都不能少。'},
+        ],
+        reward:{items:{gem:60, scroll:2, sweep:1}, shards:{missionary:3}},
+      },
+    ],
+  },
+  {
+    id:'side_bulwark', type:'side', title:'支线 · 挡在最前的人', subtitle:'坚垒的旧役——队伍最前面那道不会退的墙',
+    nodes:[
+      {
+        id:'side2_a', title:'舰桥旧役', mapId:'bridge',
+        intro:[
+          {who:'narr', text:'坚垒早先在一处隘口的舰桥上服役，守的是整条船队进出的唯一通道。干他们这行，站位从来最靠前，身后就是同伴。'},
+          {who:'bulwark', text:'坚垒拍了拍胸口的甲片，声如擂鼓：我站在前头，后头的人就塌不了。炮口对着缺口，哪一波想冲过来，先问过我这门炮。'},
+          {who:'katherine', text:'凯瑟琳靠在舰桥边，冷眼把通道扫了一遍：前头挡得住，后头才好出手。'},
+          {who:'bulwark', text:'守隘口和守城墙是一个道理——缺口一堵，后面的人轮班都轮得上气。'},
+        ],
+        outro:[
+          {who:'narr', text:'隘口那些年，坚垒从没有往后退过一步。后来这道旧防线被雾吞了，他便带着一身甲片，走到了城下。'},
+          {who:'bulwark', text:'墙我来挡，炮我来轰。你们只管盯住绕过来的。'},
+        ],
+        reward:{items:{gem:50, scroll:2}, shards:{bulwark:3}},
+      },
+      {
+        id:'side2_b', title:'前排硬扛', mapId:'bridge',
+        intro:[
+          {who:'narr', text:'主力选了最宽的正面下锤，一波精锐直扑城防缺口，眼看着就要把前排冲开。'},
+          {who:'bulwark', text:'坚垒大步顶到缺口最前，身后火炮连发，把扑上来的一片精锐炸得连连后退：想过去，先从我这道甲上碾过去！'},
+          {who:'katherine', text:'凯瑟琳顺势截住从侧翼挤进来的散兵：正面有你顶着，侧翼我来收口。'},
+          {who:'bulwark', text:'缺口没开，后头就乱不了。'},
+        ],
+        outro:[
+          {who:'narr', text:'缺口被坚垒死死顶住，火炮一轮轮压过去，正面的攻势硬生生顿在了墙下。'},
+          {who:'bulwark', text:'只要我还站在前头，这面墙就不会塌。'},
+        ],
+        reward:{items:{gem:60, scroll:2, sweep:1}, shards:{bulwark:3}},
+      },
+    ],
+  },
+  {
+    id:'side_herald', type:'side', title:'支线 · 雾里拾荒人', subtitle:'拾遗人捡回的旧物里，藏着雾后来路的线索',
+    nodes:[
+      {
+        id:'side3_a', title:'旧物打捞', mapId:'cave',
+        intro:[
+          {who:'narr', text:'拾遗人是在城外废墟和洞窟里讨生活的，哪里塌过、哪里被水淹过，他就往哪儿钻，把还能用的旧物一件件捡回来。'},
+          {who:'shiyiren', text:'拾遗人掂着一件磨得发亮的旧甲片，翻来覆去地看：这东西的手艺，不像是咱们城里的。雾来之前，这条道上还有旁人走过。'},
+          {who:'luban', text:'鲁班接过甲片敲了敲，听声辨料：料是好料，纹路却生。拾荒捡到的零碎，凑起来往往就是一条来路。'},
+          {who:'shiyiren', text:'别人眼里的破烂，到我手里都能再用一回。线索也好，旧物也好，都别扔。'},
+        ],
+        outro:[
+          {who:'narr', text:'洞窟深处堆着他捡回来的一筐筐旧物，其中几件的来历，连城里的老住户也说不上来。'},
+          {who:'shiyiren', text:'等攒够了，这些零碎自己会说话。'},
+        ],
+        reward:{items:{gem:50, scroll:2}, shards:{shiyiren:3}},
+      },
+      {
+        id:'side3_b', title:'捡回一线生机', mapId:'cave',
+        intro:[
+          {who:'narr', text:'守城打到紧处，散落在阵中的旧物还没来得及收，伙伴们的招式也接得越来越慢。'},
+          {who:'shiyiren', text:'拾遗人蹲在战线边，把还能用的旧物一件件捞回来递到同伴手上：旧的修修还能用，招式歇一歇，也能再快上一截。'},
+          {who:'luban', text:'鲁班接住递来的零件，顺手把一台器械重新上紧：回收得利索，后头这一波就接得住。'},
+          {who:'shiyiren', text:'捡回一件，就多一分指望。'},
+        ],
+        outro:[
+          {who:'narr', text:'散落的旧物被回收一空，伙伴们的招式接续重新快了起来，阵线稳了下来。'},
+          {who:'shiyiren', text:'破烂不烂，攒着都能派上用场。'},
+        ],
+        reward:{items:{gem:60, scroll:2, sweep:1}, shards:{shiyiren:3}},
+      },
+    ],
+  },
+  {
+    id:'side_navy', type:'side', title:'支线 · 没走完的航线', subtitle:'航海士识得城外每一条水路，暗礁与回流都记在他心里',
+    nodes:[
+      {
+        id:'side4_a', title:'水上旧路', mapId:'lake',
+        intro:[
+          {who:'narr', text:'航海士早年是跑船的水手，城外这片湖湾、几条暗河他都走过，哪儿有暗礁、哪儿有回流，全记在心里。'},
+          {who:'navigator', text:'航海士指着水面下的暗流，指尖一划：这湾水看着平，底下有回流，蹚错了道会被卷回去。走水路的，最怕的不是浪，是看不出的暗流。'},
+          {who:'mermaid', text:'美人鱼在浅水边听了点头：回流是会认人的，想绕到城后的，迟早要撞上这道水。'},
+          {who:'navigator', text:'航线我熟，哪条道能通、哪条道是死路，我门儿清。'},
+        ],
+        outro:[
+          {who:'narr', text:'水路上的暗礁与回流，都被他一一记进了脑子里。后来主力果然从水路摸来，他便驾着船守在了湾口。'},
+          {who:'navigator', text:'水路怎么走，我说了算。'},
+        ],
+        reward:{items:{gem:50, scroll:2}, shards:{navigator:3}},
+      },
+      {
+        id:'side4_b', title:'破浪截流', mapId:'lake',
+        intro:[
+          {who:'narr', text:'一队人顺着湖湾蹚水绕后，借着水面的遮蔽摸向城侧，想打守城的人一个措手不及。'},
+          {who:'navigator', text:'航海士驾着巨船迎着水浪直冲出去，船首狠狠撞进敌群：想走这条道绕后？先吃我这一船，回湾口待着去！撞击激起的水流把前排敌群一路推回了起点。'},
+          {who:'mermaid', text:'美人鱼趁势封上一层薄冰：回流把他们送回来了，这下更跑不掉。'},
+          {who:'navigator', text:'水路这一段，一个都别想悄悄溜过去。'},
+        ],
+        outro:[
+          {who:'narr', text:'蹚水绕后的队伍被巨船撞回湾口，水面重新平复，城侧这一路被截了个干净。'},
+          {who:'navigator', text:'破浪而归，水路太平。'},
+        ],
+        reward:{items:{gem:60, scroll:2, sweep:1}, shards:{navigator:3}},
+      },
+    ],
+  },
+  {
     id:'evt_cny2027', type:'event', title:'瑞雪迎春 · 诗剑贺岁', subtitle:'2027 新年活动 · 与李白共赴一场国风诗宴', s:'2027-01-01', e:'2027-01-16',
     nodes:[
       {
@@ -3503,8 +3636,8 @@ function renderStoryList(){
         <span class="sn-rw${st.done?'':' preview'}">${st.done?'':'首通 · '}${storyRewardText(n.reward)}</span>
       </button>`;
     }).join('');
-    const tag=ch.type==='event'?`<span class="tag" style="color:#c07a1e">限时活动</span>`:`<span class="tag">主线</span>`;
-    const win=ch.type==='event'? `开放窗口：${fmtMD(limWindow({s:ch.s,e:ch.e}).start)} – ${fmtMD(limWindow({s:ch.s,e:ch.e}).end)}`:'主线章节';
+    const tag=ch.type==='event'?`<span class="tag" style="color:#c07a1e">限时活动</span>`:(ch.type==='side'?`<span class="tag" style="color:#7a5bb0">支线</span>`:`<span class="tag">主线</span>`);
+    const win=ch.type==='event'? `开放窗口：${fmtMD(limWindow({s:ch.s,e:ch.e}).start)} – ${fmtMD(limWindow({s:ch.s,e:ch.e}).end)}`:(ch.type==='side'?'支线 · 个人故事':'主线章节');
     return `<div class="card mt8">
       <div class="story-ch-head">
         <div><div style="font-weight:800;font-size:16px">${tag} ${ch.title}</div>
@@ -3514,7 +3647,7 @@ function renderStoryList(){
       <div class="story-nodes mt12">${nodes}</div>
     </div>`;
   }).join('');
-  host.innerHTML=`<div class="card"><b>📖 剧情故事</b><div class="small mt8" style="color:#8b8069">主线推进英雄们的成长故事；限时活动配合角色 UP 开启，首通可得英雄碎片与养成素材。</div></div>${cards}`;
+  host.innerHTML=`<div class="card"><b>📖 剧情故事</b><div class="small mt8" style="color:#8b8069">主线推进英雄们的成长故事；支线讲述每位守城者的来历与心事；限时活动配合角色 UP 开启，首通可得英雄碎片与养成素材。</div></div>${cards}`;
   host.querySelectorAll('[data-story-node]').forEach(b=>b.onclick=()=>{
     const [cid,idx]=b.dataset.storyNode.split(':');
     enterStoryNode(cid, Number(idx));
@@ -15367,7 +15500,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '145';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '146';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
