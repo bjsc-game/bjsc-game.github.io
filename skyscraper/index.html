@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=46 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=47 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2153,17 +2153,12 @@ function layout(){
   GEO.wide = wide;
   GEO.headTop = GEO.contentTop;
   GEO.headH = wide ? 54 : 38;
-  /* 竖屏把等位格放招牌下面那条带，是因为屏幕窄、只能往上借地方。
-     宽屏有整片地面，等位就直接放在墙脚前：人靠墙站着排队，不再悬在米色底上
-     像坐在天花板上（waitTop 要等 floorY 算完才能定，先占位） */
+  /* 等位区一律站在墙脚前的地面上——竖屏原来把它塞在招牌底下那条带里，
+     客人看着就是"坐在天花板上"。墙面直接顶到招牌下，等位挪到地面上，
+     靠墙排一列，跟人就近、也不挡招牌。 */
   GEO.waitH = wide ? 96 : 54;
-  if (!wide){
-    GEO.waitTop = GEO.headTop + GEO.headH + 4;
-    GEO.wallTop = GEO.waitTop + GEO.waitH + 2;
-  } else {
-    GEO.waitTop = 0;
-    GEO.wallTop = GEO.headTop + GEO.headH + 2;
-  }
+  GEO.wallTop = GEO.headTop + GEO.headH + 2;
+  GEO.waitTop = 0;   /* 真要的值等 floorY 算完再填 */
 
   var avail = Math.max(220, GEO.barY - 10 - GEO.wallTop);
   GEO.wallH = clamp(avail * 0.46, 110, wide ? 380 : 220);
@@ -2182,7 +2177,10 @@ function layout(){
       GEO.rowY = [GEO.floorY + GEO.groundH * 0.66, GEO.floorY + GEO.groundH * 0.96];
     }
   } else {
-    GEO.rowY = [GEO.floorY + GEO.groundH * 0.36, GEO.floorY + GEO.groundH * 0.90];
+    /* 竖屏：地面顶上一条给等位（靠墙站），下面两排工位 */
+    GEO.waitTop = GEO.floorY + 8;
+    GEO.rowY = [GEO.floorY + Math.max(GEO.waitH + 26, GEO.groundH * 0.42),
+                GEO.floorY + GEO.groundH * 0.92];
   }
 
   /* 左侧竖排物品栏：原版就在左边，客人要什么这边会亮 */
