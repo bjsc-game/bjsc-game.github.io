@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=86 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=87 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -3200,6 +3200,111 @@ function passiveStep(dt){
    为什么不用照片：B 方案要"国家/原版那种糖果卡通风"，照片是夜景写实，
    压亮会发灰；这些墙饰全用色块画，一屏两三百个图元，手机也扛得住。
    ========================================================================= */
+
+/* 墙花纹：不同业态的墙要长得不一样，但都要"轻轻一层"，压过家具就脏了 */
+function wallPatternOf(key){
+  if (key === 'photo') return 'cloth';                              /* 摄影棚无缝布 */
+  if (key === 'cake' || key === 'pharmacy' || key === 'laundry') return 'tile';
+  if (key === 'noodle' || key === 'hotpot' || key === 'study') return 'plank';
+  if (key === 'stationery') return 'grid';
+  if (key === 'milktea' || key === 'pet' || key === 'flower') return 'dots';
+  return 'stripe';                                                  /* 理发/瑜伽/SPA/炸鸡 */
+}
+
+function drawWallPattern(key, top, floorY, k){
+  if (k === undefined) k = 1;
+  if (floorY - top < 4) return;
+  var kind = wallPatternOf(key), sw = shopSw(), i;
+  ctx.save();
+  if (kind === 'stripe'){
+    /* 一明一暗两条 1px 竖线、间距 14px，压得轻才有纸的质感，再多就成条形码 */
+    ctx.globalAlpha = 0.10 * k; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (i = 0; i < W; i += 14){ ctx.moveTo(i + 0.5, top); ctx.lineTo(i + 0.5, floorY); }
+    ctx.stroke();
+    ctx.globalAlpha = 0.07 * k; ctx.strokeStyle = PAL.brd;
+    ctx.beginPath();
+    for (i = 7; i < W; i += 14){ ctx.moveTo(i + 0.5, top); ctx.lineTo(i + 0.5, floorY); }
+    ctx.stroke();
+  } else if (kind === 'tile'){
+    /* 方砖：横缝每 18、竖缝每 26，错半格。砖面按 (行+列) 给一点深浅差，
+       不然整面墙像贴了网格纸；砖色用业态色的极淡版，砖缝才是看得见的那一层 */
+    var th = 18, tw = 26, r, tx, ty;
+    for (ty = top, r = 0; ty < floorY; ty += th, r++){
+      var off = (r % 2) ? tw / 2 : 0;
+      for (tx = -tw; tx < W + tw; tx += tw){
+        var hx = tx + off, shade = ((r * 7 + Math.round(hx / tw) * 13) % 5) / 5;
+        ctx.globalAlpha = (0.10 + shade * 0.10) * k;
+        ctx.fillStyle = shade > 0.5 ? '#FFFFFF' : mixLight(sw, 0.25);
+        ctx.fillRect(hx + 1, ty + 1, tw - 2, th - 2);
+      }
+    }
+    ctx.globalAlpha = 0.20 * k; ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (ty = top; ty < floorY + th; ty += th){ ctx.moveTo(0, ty + 0.5); ctx.lineTo(W, ty + 0.5); }
+    for (r = 0, ty = top; ty < floorY; ty += th, r++){
+      var o2 = (r % 2) ? tw / 2 : 0;
+      for (tx = o2; tx < W; tx += tw){ ctx.moveTo(tx + 0.5, ty); ctx.lineTo(tx + 0.5, ty + th); }
+    }
+    ctx.stroke();
+  } else if (kind === 'plank'){
+    /* 横向木板：每块 17px，块间一条深缝，块内一道浅高光 + 错缝短接 */
+    var ph = 17, py, pr;
+    for (py = top, pr = 0; py < floorY; py += ph, pr++){
+      ctx.globalAlpha = (0.11 + ((pr * 11) % 4) * 0.02) * k;
+      ctx.fillStyle = mixLight(sw, 0.45);
+      ctx.fillRect(0, py, W, ph - 1.6);
+      ctx.globalAlpha = 0.18 * k; ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, py + 1.2, W, 1.2);
+      ctx.globalAlpha = 0.26 * k; ctx.fillStyle = PAL.brd;
+      ctx.fillRect(0, py + ph - 2.6, W, 1.5);
+      ctx.globalAlpha = 0.18 * k;
+      var sx = ((pr * 137) % 210);
+      ctx.fillRect(sx, py, 1.5, ph - 2);
+    }
+  } else if (kind === 'grid'){
+    /* 方格纸：12px 双线，文具店的墙就该像作业本；每 60px 一条粗线做田字格 */
+    ctx.globalAlpha = 0.085 * k; ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (i = 0; i < W; i += 16){ ctx.moveTo(i + 0.5, top); ctx.lineTo(i + 0.5, floorY); }
+    for (var gy = top; gy < floorY; gy += 16){ ctx.moveTo(0, gy + 0.5); ctx.lineTo(W, gy + 0.5); }
+    ctx.stroke();
+    ctx.globalAlpha = 0.17 * k; ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (i = 0; i < W; i += 60){ ctx.moveTo(i + 0.5, top); ctx.lineTo(i + 0.5, floorY); }
+    for (gy = top; gy < floorY; gy += 60){ ctx.moveTo(0, gy + 0.5); ctx.lineTo(W, gy + 0.5); }
+    ctx.stroke();
+  } else if (kind === 'dots'){
+    /* 圆点：20px 错排，一颗一明一暗两个叠着才有凸起感 */
+    for (var dy = top + 8, dr = 0; dy < floorY; dy += 20, dr++){
+      var doff = (dr % 2) ? 11 : 0;
+      for (var dx = doff; dx < W + 11; dx += 22){
+        ctx.globalAlpha = 0.065 * k; ctx.fillStyle = PAL.brd;
+        ctx.beginPath(); ctx.arc(dx, dy, 3.2, 0, 6.283); ctx.fill();
+        ctx.globalAlpha = 0.10 * k; ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.arc(dx - 0.8, dy - 0.9, 1.8, 0, 6.283); ctx.fill();
+      }
+    }
+  } else if (kind === 'cloth'){
+    /* 摄影棚无缝布：整面压成中性灰，再叠一层上暗下亮的纵向渐变 + 两道极淡布褶 */
+    ctx.globalAlpha = 0.74 * k; ctx.fillStyle = '#E4E2E8';
+    ctx.fillRect(0, top, W, floorY - top);
+    ctx.globalAlpha = k;
+    var gr = ctx.createLinearGradient(0, top, 0, floorY);
+    gr.addColorStop(0, 'rgba(146,142,158,.30)');
+    gr.addColorStop(0.55, 'rgba(146,142,158,.02)');
+    gr.addColorStop(1, 'rgba(255,255,255,.22)');
+    ctx.fillStyle = gr; ctx.fillRect(0, top, W, floorY - top);
+    ctx.globalAlpha = 0.10 * k; ctx.strokeStyle = '#9892A4'; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (i = 0; i < W; i += 120){
+      ctx.moveTo(i + 20, top); ctx.quadraticCurveTo(i + 40, (top + floorY) / 2, i + 16, floorY);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawShopBg(){
   var top = GEO.wallTop, hh = GEO.wallH;
   ctx.fillStyle = PAL.night; ctx.fillRect(0, 0, W, H);
@@ -3212,27 +3317,26 @@ function drawShopBg(){
   ctx.fillStyle = PAL.cream; ctx.fillRect(0, top, W, hh);
   ctx.globalAlpha = 0.20; ctx.fillStyle = shopSw(); ctx.fillRect(0, top, W, hh); ctx.globalAlpha = 1;
 
-  /* 壁纸细竖纹：墙面上一大片素色是整张图最"便宜"的地方。
-     一明一暗两条 1px 竖线、间距 14px，压到 5% 才有纸的质感，再多就成条形码 */
-  ctx.save();
-  ctx.globalAlpha = 0.05;
-  ctx.beginPath();
-  for (var wp = 0; wp < W; wp += 14){ ctx.moveTo(wp + 0.5, top); ctx.lineTo(wp + 0.5, GEO.floorY); }
-  ctx.lineWidth = 1; ctx.strokeStyle = '#FFFFFF'; ctx.stroke();
-  ctx.globalAlpha = 0.035;
-  ctx.beginPath();
-  for (var wp2 = 7; wp2 < W; wp2 += 14){ ctx.moveTo(wp2 + 0.5, top); ctx.lineTo(wp2 + 0.5, GEO.floorY); }
-  ctx.strokeStyle = PAL.brd; ctx.stroke();
-  ctx.restore();
+  /* 墙面花纹按业态分：十五家共用一套竖条纹，进店只靠招牌认店太弱。
+     颜色仍由业态色(shopSw)给，花纹各走各的 */
+  var wallKind = wallPatternOf(SHOP.biz.key);
+  var wainY = GEO.floorY - hh * 0.30;
+  drawWallPattern(SHOP.biz.key, top, wainY, 1);
 
   /* 护墙板：下三分之一，给墙面一个"糖果屋"的收口 */
-  var wainY = GEO.floorY - hh * 0.30;
   var wainH = GEO.floorY - wainY;
   ctx.fillStyle = PAL.cream2; ctx.fillRect(0, wainY, W, wainH);
   /* 板面分格：这一条横带原来是一整片空色，全店最空的一块。
      竖着切几刀 + 每格嵌一圈浅框，立刻像"装修过"而不是一面白墙 */
   var panelW = 54, panelIn = 9;
-  for (var wx3 = 0; wx3 < W; wx3 += panelW){
+  /* 除竖条纹店之外，护墙板都延续主花纹：砖/木板/摄影布/方格纸/圆点铺满整墙才像那个行业，
+     上面再压一圈嵌板会打架，只留一条浅收边；竖条纹店（理发/瑜伽/SPA/炸鸡）保留嵌板做层次 */
+  var flatWain = (wallKind !== 'stripe');
+  if (flatWain){
+    ctx.fillStyle = 'rgba(255,255,255,.30)';
+    ctx.fillRect(0, wainY, W, wainH);
+  }
+  for (var wx3 = 0; !flatWain && wx3 < W; wx3 += panelW){
     var pw3 = Math.min(panelW - panelIn * 2, W - wx3 - panelIn);
     var ph3 = Math.max(6, wainH - 24);
     if (pw3 < 4) continue;
@@ -3243,11 +3347,14 @@ function drawShopBg(){
   ctx.save();
   ctx.globalAlpha = 0.45; ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.2;
   ctx.beginPath();
-  for (var wx2 = panelW; wx2 < W; wx2 += panelW){
+  for (var wx2 = panelW; !flatWain && wx2 < W; wx2 += panelW){
     ctx.moveTo(wx2, wainY + 8); ctx.lineTo(wx2, GEO.floorY - 4);
   }
   ctx.stroke();
   ctx.restore();
+  /* 护墙板区域再压一层同款花纹（弱一些）：上下两段要有同一种墙面语言 */
+  drawWallPattern(SHOP.biz.key, wainY, GEO.floorY, flatWain ? 0.95 : 0.5);
+
   /* 上沿线脚：一道厚边 + 一道白高光 */
   ctx.fillStyle = PAL.brd; ctx.globalAlpha = 0.30;
   ctx.fillRect(0, wainY - 6, W, 2); ctx.globalAlpha = 1;
