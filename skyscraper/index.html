@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=48 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=49 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2544,7 +2544,9 @@ function shopStep(dt){
   if (SHOP.spawnT <= 0){
     /* 招牌每级 -12% 间隔，口碑再从 1.35x 拉到 0.85x —— 两笔投资叠在同一个节奏上 */
     var bannerMul = 1 - 0.12 * ((f.banner || 1) - 1);
-    var gap = Math.max(1.6, (3.8 - star * 0.3 - (SHOP.seats.length - 2) * 0.25)
+    /* 原来基准 3.8s、下限 1.6s，客人一波接一波根本做不完；放慢到 6.4s/2.8s，
+       生意好靠的是客单价和回头客，不是把人堵在门口 */
+    var gap = Math.max(2.8, (6.4 - star * 0.35 - (SHOP.seats.length - 2) * 0.2)
                        * (SAVE.buff ? 0.85 : 1) * bannerMul * repSpawnMul());
     SHOP.spawnT = gap * rnd(0.85, 1.25);
     spawnGuest();
@@ -5137,9 +5139,12 @@ function drawShop(){
   SHOP.guests.forEach(function(g){
     if (g.st === 'drag') return;
     /* 站着/走动的客人比坐着的画小一号：等位墩子只有 66 宽，人一大多就像蹲在上面 */
-    var sc = (g.st === 'sit' || g.st === 'serve') ? 78 : 44;
+    /* 等位时也画 66：原来 44 太小，拖起来忽然变 78，像换了个客人 */
+    var sc = (g.st === 'sit' || g.st === 'serve') ? 78 : 66;
     /* 坐着的往上抬 14px：不抬的话人整个盖住坐垫，看着像"站在椅子前" */
-    var gy = (g.st === 'sit' || g.st === 'serve' || g.st === 'wait') ? g.y - 14 : g.y;
+    /* 等位墩高约 26：等位的客人要抬到墩面上坐下，抬不够就变成"站在墩子前面" */
+    var up = (g.st === 'wait' || g.st === 'enter') ? 24 : ((g.st === 'sit' || g.st === 'serve') ? 14 : 0);
+    var gy = g.y - up;
     drawGuest(g, g.x, gy, sc, {
       angry: g.mood < 25, happy: g.st === 'serve',
       sit: g.st !== 'leave', stand: g.st === 'leave', outline: true,
@@ -5151,7 +5156,7 @@ function drawShop(){
   /* 手里拖着的客人画在最上层 + 落点高亮 */
   var d = SHOP.drag;
   if (d && d.kind === 'guest'){
-    drawGuest(d.g, d.x, d.y + 14, 84, { ghost: false, outline: true });
+    drawGuest(d.g, d.x, d.y + 14, 78, { ghost: false, outline: true });
     SHOP.seats.forEach(function(s){
       if (!s.g){
         ctx.save();
