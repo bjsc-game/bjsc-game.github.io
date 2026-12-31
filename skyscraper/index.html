@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=44 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=45 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -1846,6 +1846,7 @@ function drawTower(){
   drawSidePanel();
 }
 
+
 function drawFloorRow(i, top, mx, bw){
   /* 卡高留 11px 空隙：留 7 时上下两张虚线卡会连成一个大框，看着像画错 */
   var fh = GEO.rowH - 11;
@@ -1927,6 +1928,24 @@ function drawFloorRow(i, top, mx, bw){
     ctx.fillStyle = 'rgba(255,255,255,.45)';
     fillRR(sx + 7, sy + 5, sw - 14, sh * 0.28, sh * 0.14, 'rgba(255,255,255,.45)');
     txt(biz.name, sx + sw / 2, sy + sh / 2 + 1, Math.min(15, sh * 0.46), '#25273F', 900, 'center');
+
+    /* 店招做出厚度：底部一圈压暗 + 一条斜切高光。原来是纯色圆角块，
+       加这两笔才像"挂在墙上的灯箱牌"，而不是画上去的一个色块 */
+    ctx.save();
+    ctx.beginPath(); rr(sx + 1.5, sy + 1.5, sw - 3, sh - 3, (sh - 3) / 2); ctx.clip();
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ctx.beginPath(); ctx.ellipse(sx + sw / 2, sy + sh - 1, sw * 0.52, 7, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.30)';
+    ctx.beginPath();
+    ctx.moveTo(sx + 4, sy + sh * 0.62);
+    ctx.lineTo(sx + sw * 0.62, sy + 3);
+    ctx.lineTo(sx + sw * 0.80, sy + 3);
+    ctx.lineTo(sx + 4, sy + sh * 0.80);
+    ctx.closePath(); ctx.fill();
+    /* 右端一颗小铆钉：灯箱牌的固定件，十家店都有，位置一致才像一套 */
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.beginPath(); ctx.arc(sx + sw - 7, sy + sh / 2, 1.6, 0, 6.283); ctx.fill();
+    ctx.restore();
 
     /* 星级 / 代理收益 / 答题范围：都在卡片里说清，不用点进去才知道 */
     /* 练到门槛就能升星：卡上给个 ↑，玩家才知道"该花这笔钱了" */
