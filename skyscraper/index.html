@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=90 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=91 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -5889,30 +5889,42 @@ function drawDiningTable(seat, x, w, sy, idx){
   ctx.fillStyle = 'rgba(255,255,255,.5)';
   ctx.fillRect(x + rx * 0.50 + 1, ty - ry * 0.74, 1.2, 5);
 
-  /* 客人的两只手搭在桌子前沿：人坐在桌后、手扶着桌边，遮挡关系才成立；
-     只有手不见人（或只见人不见手）都会像"半个身子卡在桌里" */
+  /* 客人的两条胳膊 + 手：从肩膀一路画到桌沿上的手，
+     只画两只手浮在桌边会像"手断了"。胳膊在桌面上方越过来，手才长在人身上 */
   var gseat = seat.g;
   if (gseat && (gseat.st === 'sit' || gseat.st === 'serve')){
+    var clothC = gseat.cloth || PAL.warm;
     [-1, 1].forEach(function(sgn){
-      var hp = x + sgn * tw * 0.26, hpy = ty + ry * 0.26;
+      var shx = x + sgn * tw * 0.17, shy = sy - 42;      /* 肩点：躯干上、桌面之上 */
+      var hp = x + sgn * tw * 0.27, hpy = ty + ry * 0.24;
+      var elx = shx + sgn * tw * 0.13, ely = (shy + hpy) / 2 + 4;   /* 手肘外撑：胳膊是弯的，直筒下去像两根管子 */
+      /* 胳膊本体：衣服色粗线 + 一道亮侧，才有圆柱感 */
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = clothC; ctx.lineWidth = 7.2;
+      ctx.beginPath(); ctx.moveTo(shx, shy);
+      ctx.quadraticCurveTo(elx, ely, hp, hpy - 2.6); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(shx - sgn * 1.8, shy + 2);
+      ctx.quadraticCurveTo(elx - sgn * 1.8, ely, hp - sgn * 1.6, hpy - 3.4); ctx.stroke();
+      ctx.restore();
       /* 手在桌面上的投影 */
       ctx.save(); ctx.globalAlpha = 0.13; ctx.fillStyle = '#4A3D63';
-      ctx.beginPath(); ctx.ellipse(hp + 0.8, hpy + 2.6, 4.6, 2.2, 0, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(hp + 0.8, hpy + 2.8, 4.8, 2.2, 0, 0, 6.283); ctx.fill();
       ctx.restore();
-      /* 袖口 */
-      fillRR(hp - 4.8, hpy - 6.4, 9.6, 5.6, 2.8, mixDark(gseat.cloth || PAL.warm, 0.10));
-      strokeRR(hp - 4.8, hpy - 6.4, 9.6, 5.6, 2.8, 'rgba(74,61,99,.18)', 1, null);
+      /* 袖口：胳膊末端一圈深色，手才是从袖子里伸出来的 */
+      fillRR(hp - 5.0, hpy - 5.4, 10.0, 5.2, 2.6, mixDark(clothC, 0.16));
+      strokeRR(hp - 5.0, hpy - 5.4, 10.0, 5.2, 2.6, 'rgba(74,61,99,.18)', 1, null);
       /* 手掌 */
       ctx.fillStyle = gseat.skin || '#F3C08E';
-      ctx.beginPath(); ctx.ellipse(hp, hpy, 4.3, 3.3, 0, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = 'rgba(74,61,99,.20)'; ctx.lineWidth = 1; ctx.stroke();
-      /* 指缝：两道短线，才有五个指头的意思 */
+      ctx.beginPath(); ctx.ellipse(hp, hpy, 4.4, 3.4, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,61,99,.22)'; ctx.lineWidth = 1; ctx.stroke();
+      /* 指缝朝桌里（远离观众）：手是搭在桌沿上、手指伸向桌面的姿势 */
       ctx.save();
       ctx.globalAlpha = 0.30; ctx.strokeStyle = '#7A5A3E'; ctx.lineWidth = 0.8;
       ctx.beginPath();
-      /* 指缝朝桌里（远离观众）：手是搭在桌沿上、手指伸向桌面的姿势 */
-      ctx.moveTo(hp - 1.7, hpy - 0.6); ctx.lineTo(hp - 2.1, hpy - 3.0);
-      ctx.moveTo(hp + 1.7, hpy - 0.6); ctx.lineTo(hp + 2.1, hpy - 3.0);
+      ctx.moveTo(hp - 1.7, hpy - 0.4); ctx.lineTo(hp - 2.1, hpy - 2.9);
+      ctx.moveTo(hp + 1.7, hpy - 0.4); ctx.lineTo(hp + 2.1, hpy - 2.9);
       ctx.stroke(); ctx.restore();
     });
   }
