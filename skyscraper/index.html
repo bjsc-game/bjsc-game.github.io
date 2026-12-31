@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=29 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=30 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -1214,7 +1214,7 @@ function drawTower(){
     /* 门前三级踏步：越往下越宽 —— 台阶是往街面"展开"的。
        一条深色压条只是"贴纸边"，三级才看得出这是"进门要上台阶" */
     for (var s3 = 0; s3 < 3; s3++){
-      var sy3 = ly0 + lh - 11 + s3 * 5, sOut = s3 * 6;
+      var sy3 = ly0 + lh - 16 + s3 * 5, sOut = s3 * 6;
       ctx.fillStyle = s3 === 0 ? 'rgba(206,218,236,.96)'
                     : s3 === 1 ? 'rgba(180,195,218,.96)'
                     : 'rgba(157,174,201,.96)';
