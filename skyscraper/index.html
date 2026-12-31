@@ -5830,11 +5830,27 @@ function bgmTick(){
   note('triangle', BGM_BASS[i], 0.22, 0.045);
   AUD.step++;
 }
+/* BGM 用 CC0 真曲（audio/bgm.ogg，54s 循环曲）。文件放不出来时再退回合成小曲 */
+var BGM_AUD = null;
 function bgmStart(){
+  if (AUD.bgmTimer || !AUD.bgm) return;
+  if (!BGM_AUD){
+    BGM_AUD = new Audio('audio/bgm.ogg');
+    BGM_AUD.loop = true;
+    BGM_AUD.volume = 0.26;      /* 经营游戏里音乐是背景，压到人声/音效之下 */
+  }
+  AUD.bgmTimer = 'file';
+  BGM_AUD.play().catch(function(){ AUD.bgmTimer = null; bgmStartSynth(); });
+}
+function bgmStartSynth(){
   if (AUD.bgmTimer || !AUD.bgm) return;
   AUD.bgmTimer = setInterval(bgmTick, 210);
 }
-function bgmStop(){ clearInterval(AUD.bgmTimer); AUD.bgmTimer = null; }
+function bgmStop(){
+  clearInterval(AUD.bgmTimer);
+  AUD.bgmTimer = null;
+  if (BGM_AUD) try { BGM_AUD.pause(); } catch (e) {}
+}
 /* 第一次交互才允许出声：浏览器不给没触摸过的页面放音 */
 function audKick(){
   audInit();

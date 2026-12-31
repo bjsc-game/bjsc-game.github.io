@@ -12,3 +12,10 @@ https://opengameart.org/content/512-sound-effects-8-bit-style
   bad.ogg    sfx_sounds_error10       答错
   angry.ogg  sfx_sounds_damage2       客人生气走人
   level.ogg  sfx_sounds_fanfare2      升级 / 成交大单
+
+背景音乐 bgm.ogg
+  原曲：379_misc_extras_bgm_menu_title_1_relaxed.ogg
+  来源：12 Music Loops（OpenGameArt）
+  许可：CC0 1.0 公共领域
+  https://opengameart.org/content/12-music-loops
+  处理：原曲 54.9s 整段保留（本身就是循环曲），转 32kHz 单声道 Ogg Vorbis 40kbps
