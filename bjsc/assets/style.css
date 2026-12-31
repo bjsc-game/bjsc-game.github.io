@@ -2169,9 +2169,10 @@ body.land #page_team .presetbox .prow{margin-bottom:0}
   background:linear-gradient(180deg,#e8a33c,#c98122);color:#fff;font-weight:800;font-size:12px;
   padding:4px 14px;border-radius:7px;letter-spacing:1px;white-space:nowrap;
   box-shadow:0 6px 14px rgba(0,0,0,.4)}
-.wm-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;
-  width:min(580px,88%);max-height:82%;overflow:auto;background:#fffdf7;border-radius:20px;
-  padding:16px 16px 6px;box-shadow:0 20px 50px rgba(0,0,0,.45);border:2px solid #fff}
+.wm-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:900;
+  width:min(580px,90%);max-height:88%;overflow:auto;background:#fffdf7;border-radius:20px;
+  padding:16px 16px 8px;border:2px solid #fff;
+  box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 0 200vmax rgba(6,10,18,.62)}
 .wm-p-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .wm-p-name{font-weight:900;font-size:19px;color:#2b2b28}
 .wm-p-tag{font-size:11.5px;color:#9a8f78;margin-top:2px}
@@ -2236,3 +2237,41 @@ body.land #page_team .presetbox .prow{margin-bottom:0}
 #page_evtmap .ev-node{padding:10px 10px 9px}
 #page_evtmap .ev-node b{font-size:13.5px}
 #page_evtmap .ev-node:disabled{opacity:.92;filter:none;background:#efe7d6;border-color:#d3c6ae}
+/* 世界图人物站台 */
+.wm-cast{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:4px;
+  padding:8px 4px 10px;min-height:150px}
+.wm-cast::after{content:'';position:absolute;left:8%;right:8%;bottom:6px;height:12px;border-radius:50%;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,.5) 0%,rgba(0,0,0,0) 72%)}
+.wm-cast button{position:relative;z-index:2;background:none;border:0;padding:0;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:1px;flex:0 0 auto}
+.wm-cast img{height:132px;width:auto;max-width:120px;object-fit:contain;
+  filter:drop-shadow(0 8px 10px rgba(0,0,0,.45));transition:transform .12s}
+.wm-cast button:hover img{transform:translateY(-4px)}
+.wm-cast span{font-size:10.5px;font-weight:700;color:#efe6d2;background:rgba(12,18,30,.55);
+  padding:1px 7px;border-radius:8px;white-space:nowrap}
+.sd-fig{width:34px;height:44px;object-fit:contain;object-position:bottom center;
+  background:#eef4fa;border-radius:10px;flex:0 0 auto}
+/* 层级：页面浮层(900) < 弹窗(1200) < 提示(1500) */
+.modal-mask{z-index:1200}
+#toast{z-index:1500}
+@media (max-height:520px){
+  .wm-cast{min-height:104px;padding:4px 2px 8px}
+  .wm-cast img{height:92px}
+  .wm-cast span{font-size:9.5px}
+  .wm-panel{max-height:94%;padding:12px 12px 6px}
+}
+@media (max-height:520px){
+  .wm-panel{padding:10px 10px 4px}
+  .wm-cast{min-height:84px;padding:0 2px 6px}
+  .wm-cast img{height:76px;max-width:76px}
+  .wm-cast span{font-size:9px;padding:0 5px}
+  .wm-chip{padding:5px 8px;font-size:11px}
+  .wm-p-sec b{font-size:11px}
+  .wm-p-sec{margin-top:6px;padding-top:5px}
+}
+@media (max-height:520px){
+  .wm-panel{display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start;
+    width:min(760px,96%)}
+  .wm-p-head{grid-column:1 / -1}
+  .wm-cast{grid-column:2;align-self:end}
+}

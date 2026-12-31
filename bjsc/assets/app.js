@@ -3724,7 +3724,7 @@ function showStoryDialog(lines, onDone){
   const render=()=>{
     const L=lines[i];
     modal(`<div class="story-dlg">
-      <div class="story-dlg-head">${storyAva(L.who)}<b>${storyAvaName(L.who)}</b></div>
+      <div class="story-dlg-head">${L.fig?`<img class="sd-fig" src="${L.fig}" alt="">`:storyAva(L.who)}<b>${L.whoName||storyAvaName(L.who)}</b></div>
       <div class="story-dlg-text">${L.text}</div>
       <div class="row mt12">${i>0?'<button class="btn secondary" id="sdPrev">上一句</button>':''}<button class="btn" id="sdNext" style="flex:1">${i===lines.length-1?'继续':'下一句'}</button></div>
     </div>`);
@@ -15664,7 +15664,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '148';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '149';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16291,6 +16291,13 @@ window.RES_VER = '148';   // 资源版本指纹：发版递增，强制破旧缓
 /* ================= 世界大地图（叙事层） =================
    大陆总览 → 单岛（地点 / 人物 / 城楼）；关卡不在这里挂，城楼由主线派遣立起来。
 */
+/* 世界图人物立绘（品红底抠出，art/wm/<id>.webp） */
+const WM_FIG={
+  oldchen:'art/wm/oldchen.webp', detective:'art/wm/detective.webp',
+  ruibao:'art/wm/ruibao.webp',  herald:'art/wm/herald.webp',
+  shiyiren:'art/wm/shiyiren.webp'
+};
+function wmFig(id){ return WM_FIG[id]||null; }
 const WM_ISLANDS = [
   { id:'gate', name:'城门区', tag:'迷雾古城', pos:[20,56], size:[28,21], open:true, c:['#d3cab2','#8b8068'],
     places:[
@@ -16423,6 +16430,10 @@ function wmOpenDetail(isl){
   const npcs=(isl.npcs||[]).map((n,i)=>typeof n==='string'
       ? `<span class="wm-chip off">${n} · 待编写</span>`
       : `<button class="wm-chip npc" data-npc="${i}">🧍 ${n.name}${n.sub?`<i>${n.sub}</i>`:''}</button>`).join('');
+  const cast=(isl.npcs||[]).filter(n=>typeof n!=='string'&&wmFig(n.id)).map(n=>
+      `<button data-npc="${isl.npcs.indexOf(n)}" title="${n.name}">
+         <img src="${wmFig(n.id)}" alt="${n.name}"><span>${n.name}</span>
+       </button>`).join('');
   const fort = isl.fort? `<button class="wm-fort ${fortDone?'done':'ready'}" data-fort="1">
       <span class="wf-ic">${fortDone?'🚩':'🔴'}</span>
       <span class="wf-main"><b>${isl.fort.name}</b><i>${fortDone?'已夺回 · 旗已换':'军令已至 · 待战'}</i></span>
@@ -16437,7 +16448,8 @@ function wmOpenDetail(isl){
     </div>
     <div class="wm-p-sec"><b>城楼</b>${fort}</div>
     <div class="wm-p-sec"><b>地点</b><div class="wm-chips">${places||'<span class="wm-chip off">暂无</span>'}</div></div>
-    <div class="wm-p-sec"><b>人物</b><div class="wm-chips">${npcs||'<span class="wm-chip off">暂无</span>'}</div></div>`;
+    <div class="wm-p-sec"><b>人物</b><div class="wm-chips">${npcs||'<span class="wm-chip off">暂无</span>'}</div></div>
+    ${cast?`<div class="wm-cast">${cast}</div>`:''}`;
   host.appendChild(panel);
   panel.querySelector('[data-close]').onclick=()=>panel.remove();
   panel.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{
@@ -16448,9 +16460,10 @@ function wmOpenDetail(isl){
   panel.querySelectorAll('[data-npc]').forEach(b=>b.onclick=()=>{
     const n=isl.npcs[Number(b.dataset.npc)];
     const raw=wmPickLines(n);
+    const fig=wmFig(n.id);
     const lines=(Array.isArray(raw)?raw:[]).map(x=>{
-      if(x && typeof x==='object') return {who:x.who||'narr', text:x.text};
-      return {who:'narr', text:`【${n.name}】${x}`};
+      if(x && typeof x==='object') return {who:x.who||'narr', text:x.text, fig, whoName:n.name};
+      return {who:'narr', text:`【${n.name}】${x}`, fig, whoName:n.name};
     });
     showStoryDialog(lines, ()=>{});
   });
