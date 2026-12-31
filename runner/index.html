@@ -850,6 +850,27 @@ var HEROES = [
   {id:'zhezhi',     name:'折枝',     rarity:'UR',   art:'art/hero/zhezhi.webp',     skill:'山寺桃花开', desc:'2段跳，长按滑翔。主动·山寺桃花开：进入花开时节并巨大化，维持到离开后6秒（CD30s）；被动：奖励时间替换为花开时节，金币变高分桃花，每10秒生成桃花，6枚桃花得6秒巨大化。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:30, act:'giant', glide:true, special:'peach'}
 ];
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
+
+/* 程序化 Q 版小人外观表：按立绘提取发色/肤色/主服/辅色/点缀/版型/配饰/翅膀；缺省走默认校园跑者 */
+var HERO_LOOK = {
+  detective:  { hair:'#3A2E28', skin:'#F2C9A0', main:'#4A4048', sub:'#F2F2F2', accent:'#2B2B30', style:'coat',    hat:'deer',    wing:null,  female:false },
+  alchemist:  { hair:'#2B2622', skin:'#F0BE93', main:'#6B4A2E', sub:'#F4EAD8', accent:'#8A6A3A', style:'apron',  hat:'goggles', wing:null,  female:false },
+  missionary: { hair:'#6B4A32', skin:'#F2C9A0', main:'#F2F0EC', sub:'#2E4A7A', accent:'#C9A24A', style:'robe',    hat:'cross',   wing:null,  female:false },
+  king:       { hair:'#E8C65A', skin:'#F2C9A0', main:'#4A2E63', sub:'#F2F2F2', accent:'#C9A24A', style:'longcoat',hat:'crown',   wing:'cape', female:false },
+  layi:       { hair:'#2A2624', skin:'#F2C9A0', main:'#3A3230', sub:'#C97A2E', accent:'#F2E6C8', style:'vest',    hat:null,      wing:'white',female:false },
+  poseidon:   { hair:'#F2F2F2', skin:'#EBB78F', main:'#F2F0EC', sub:'#D8C9B0', accent:'#C9A24A', style:'loin',    hat:null,      wing:null,  female:false },
+  dracula:    { hair:'#E8E8EC', skin:'#F0D9CE', main:'#2A262A', sub:'#7A2E36', accent:'#C9A24A', style:'coat',    hat:'collar',  wing:null,  ears:true },
+  wan:        { hair:'#F2F2F2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#2A262A', accent:'#C23A48', style:'longcoat',hat:null,      wing:null,  female:false },
+  libai:      { hair:'#2B2624', skin:'#F2C9A0', main:'#F2F0EC', sub:'#B03A42', accent:'#5A8A5A', style:'hanfu',   hat:'ponytail',wing:null,  female:false },
+  gauss:      { hair:'#D8DCE2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#3A5A9A', accent:'#C9A24A', style:'coat',    hat:'glasses', wing:null,  female:false },
+  luban:      { hair:'#D8DCE2', skin:'#F2C9A0', main:'#5A3E2E', sub:'#F4EAD8', accent:'#B03A42', style:'vest',    hat:null,      wing:'mech', female:false },
+  lumiere:    { hair:'#D8DCE2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#7A2E36', accent:'#2A262A', style:'cloak',   hat:'hood',    wing:null,  female:false },
+  parasha:    { hair:'#F2F2F2', skin:'#F6D6C0', main:'#F2F4F6', sub:'#BFE6E8', accent:'#EAF6F8', style:'dress',   hat:'crown',   wing:null,  female:true },
+  zhezhi:     { hair:'#2B2624', skin:'#F6D6C0', main:'#FBE4E6', sub:'#F2B8C2', accent:'#F2D2D6', style:'hanfu',   hat:'bun',     wing:null,  female:true }
+};
+var DEFAULT_LOOK = { hair:'#3A2E28', skin:'#F2C9A0', main:'#4A8BE6', sub:'#2F63B0', accent:'#F2C14E', style:'coat', hat:null, wing:null, female:false };
+function lookOf(id){ return HERO_LOOK[id] || DEFAULT_LOOK; }
+
 var HERO_STATE = { wallet: 0, ticket: 0, unlocked: ['detective'], active: 'detective', bag: {}, loadout: [] };
 try{ var _hs = JSON.parse(localStorage.getItem('xuepao_hero_v1') || 'null'); if (_hs && _hs.unlocked && _hs.unlocked.length) HERO_STATE = _hs; }catch(e){}
 // 兼容旧存档：补背包 / 随身装配 / 点券 / 英雄等级经验
@@ -1900,6 +1921,12 @@ function step(dt){
     S.jumpV = 0;
   }
 
+  // 冲刺彗星：飘在半空高速前冲，冲刺结束后自然落回地面
+  if (S.dash > 0 || S.startDash > 0){
+    S.jump = Math.max(S.jump, 0.55);
+    S.jumpV = 0;
+  }
+
   // 半空平台：可站立的浮动平台
   var plat = null;
   for (var pi = 0; pi < S.objs.length; pi++){
@@ -1944,10 +1971,14 @@ function step(dt){
   }
   passivePass(real);
 
-  // 冲刺尾迹：无敌冲刺段在身后持续撒光粒
-  if (S.dash > 0 || S.startDash > 0 || S.skillActive > 0 || S.rocket > 0){
+  // 冲刺彗星：身后拖蓝色火光彗尾；其余无敌段保留普通光粒
+  var cometOn = S.dash > 0 || S.startDash > 0;
+  if (cometOn){
     var trailY = GEO.sideGround - GEO.playerH * (0.90 + S.jump);
-    if (Math.random() < 0.8) spawnTrail(GEO.sideX - 12, trailY, 2);
+    if (Math.random() < 0.85) spawnComet(GEO.sideX - 12, trailY, 3);
+  } else if (S.skillActive > 0 || S.rocket > 0){
+    var trailY2 = GEO.sideGround - GEO.playerH * (0.90 + S.jump);
+    if (Math.random() < 0.8) spawnTrail(GEO.sideX - 12, trailY2, 2);
   }
 
   // 粒子更新
@@ -2221,6 +2252,13 @@ function spawnTrail(x, y, n){
       life: 0.35 + Math.random() * 0.2, max: 0.55, size: 2.5 + Math.random() * 2.5, kind: 'spark' });
   }
 }
+function spawnComet(x, y, n){
+  for (var i = 0; i < n; i++){
+    S.parts.push({ x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 12,
+      vx: -70 - Math.random() * 80, vy: (Math.random() - 0.5) * 26,
+      life: 0.35 + Math.random() * 0.25, max: 0.6, size: 3 + Math.random() * 3.5, kind: 'comet' });
+  }
+}
 function updateParts(d){
   for (var i = S.parts.length - 1; i >= 0; i--){
     var p = S.parts[i];
@@ -2233,9 +2271,14 @@ function updateParts(d){
 function drawParts(){
   for (var i = 0; i < S.parts.length; i++){
     var p = S.parts[i], t = Math.max(0, p.life / p.max);
+    var col = p.kind === 'dust' ? 'rgba(255,255,255,.9)' : (p.kind === 'comet' ? '#7CC7FF' : '#FFE17A');
     ctx.globalAlpha = t * (p.kind === 'dust' ? 0.4 : 0.9);
-    ctx.fillStyle = p.kind === 'dust' ? 'rgba(255,255,255,.9)' : '#FFE17A';
+    ctx.fillStyle = col;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.size * t, 0, 6.2832); ctx.fill();
+    if (p.kind === 'comet'){
+      ctx.globalAlpha = t * 0.9; ctx.fillStyle = '#EAF6FF';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * t * 0.45, 0, 6.2832); ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
 }
@@ -3213,24 +3256,182 @@ function drawShieldBubble(){
 }
 
 /* 横屏小人 */
-/* 手臂关节：肩 → 肘 → 手（袖 + 前臂 + 手），随摆臂摆动 */
-function drawArm(shoulderX, swing, dark){
-  var ph = GEO.playerH;
-  var sx = shoulderX * ph;
-  var elx = sx + swing * ph * 0.10, ely = -ph * 0.57;
-  var hx = sx + swing * ph * 0.19, hy = -ph * 0.45;
+
+/* ================= 程序化 Q 版小人（侧身跑 / 跳 / 滑铲 / 滑翔 / 彗星冲刺） ================= */
+function chibiPose(pose){
+  switch(pose){
+    case 'jump':   return { legF:{fx:0.16,fy:-0.24,kx:0.12,ky:-0.30}, legB:{fx:0.02,fy:-0.16,kx:0.02,ky:-0.24}, armF:{hx:0.17,hy:-0.74}, armB:{hx:-0.17,hy:-0.70}, lean:-0.10 };
+    case 'slide':  return { legF:{fx:0.30,fy:-0.04,kx:0.18,ky:-0.12}, legB:{fx:-0.18,fy:-0.10,kx:-0.10,ky:-0.16}, armF:{hx:0.10,hy:-0.06}, armB:{hx:-0.22,hy:-0.50}, lean:0.14 };
+    case 'glide':  return { legF:{fx:0.06,fy:-0.18,kx:0.04,ky:-0.22}, legB:{fx:-0.12,fy:-0.14,kx:-0.08,ky:-0.18}, armF:{hx:0.18,hy:-0.52}, armB:{hx:-0.20,hy:-0.56}, lean:-0.04 };
+    case 'comet':  return { legF:{fx:0.04,fy:-0.12,kx:0.02,ky:-0.16}, legB:{fx:-0.14,fy:-0.10,kx:-0.10,ky:-0.14}, armF:{hx:0.16,hy:-0.60}, armB:{hx:-0.18,hy:-0.58}, lean:-0.22 };
+    default:       return { legF:{fx:0.20,fy:-0.03,kx:0.12,ky:-0.20}, legB:{fx:-0.22,fy:-0.05,kx:-0.12,ky:-0.22}, armF:{hx:0.20,hy:-0.50}, armB:{hx:-0.19,hy:-0.56}, lean:-0.06 };
+  }
+}
+
+function chibiLeg(leg, cloth, shoe){
+  var ph = GEO.playerH, hipY = -ph * 0.36;
   ctx.lineCap = 'round';
-  // 上臂（外套袖）
-  ctx.strokeStyle = dark ? '#2F63B0' : '#3E7BD6';
-  ctx.lineWidth = ph * 0.088;
-  ctx.beginPath(); ctx.moveTo(sx, -ph * 0.66); ctx.lineTo(elx, ely); ctx.stroke();
-  // 前臂（皮肤）
-  ctx.strokeStyle = dark ? '#E0A87E' : '#FFD9B6';
-  ctx.lineWidth = ph * 0.056;
-  ctx.beginPath(); ctx.moveTo(elx, ely); ctx.quadraticCurveTo((elx + hx) / 2, (ely + hy) / 2, hx, hy); ctx.stroke();
-  // 手
-  ctx.fillStyle = dark ? '#E0A87E' : '#FFD9B6';
-  ctx.beginPath(); ctx.arc(hx, hy, ph * 0.034, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = cloth; ctx.lineWidth = ph * 0.085;
+  ctx.beginPath(); ctx.moveTo(0, hipY); ctx.quadraticCurveTo(leg.kx * ph, leg.ky * ph, leg.fx * ph, leg.fy * ph); ctx.stroke();
+  ctx.fillStyle = shoe;
+  ctx.beginPath(); ctx.ellipse(leg.fx * ph + ph * 0.03, leg.fy * ph, ph * 0.075, ph * 0.034, 0, 0, 6.2832); ctx.fill();
+}
+
+function chibiArm(arm, sleeve, skin, back){
+  var ph = GEO.playerH, sx = (back ? -0.13 : 0.13) * ph, sy = -ph * 0.60;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = sleeve; ctx.lineWidth = ph * 0.075;
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + arm.hx * ph) / 2, (sy + arm.hy * ph) / 2, arm.hx * ph, arm.hy * ph); ctx.stroke();
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.arc(arm.hx * ph, arm.hy * ph, ph * 0.032, 0, 6.2832); ctx.fill();
+}
+
+function drawChibiWing(look, ph){
+  var col = look.wing === 'mech' ? '#8A7A5A' : '#F2EFE6';
+  var col2 = look.wing === 'mech' ? '#5A4A32' : '#D8C9A8';
+  ctx.save();
+  [-1, 1].forEach(function(s){
+    ctx.fillStyle = col; ctx.strokeStyle = col2; ctx.lineWidth = Math.max(1, ph * 0.018);
+    ctx.beginPath();
+    ctx.moveTo(s * ph * 0.06, -ph * 0.62);
+    ctx.lineTo(s * ph * 0.50, -ph * 0.92);
+    ctx.lineTo(s * ph * 0.42, -ph * 0.30);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+function drawChibiBody(look, ph){
+  var st = look.style;
+  // 躯干主色轮廓（2.5 头身 Q 版）
+  var bodyTop = -ph * 0.66, bodyH = ph * 0.30;
+  ctx.fillStyle = look.main;
+  ctx.strokeStyle = 'rgba(40,30,26,.8)'; ctx.lineWidth = ph * 0.018;
+  // 下摆长度按版型
+  var hem = 0.34;
+  if (st === 'robe' || st === 'hanfu' || st === 'longcoat') hem = 0.52;
+  if (st === 'dress') hem = 0.46;
+  if (st === 'cloak') hem = 0.50;
+  var bodyBot = -ph * (1 - hem);
+  roundRect(-ph * 0.15, bodyTop, ph * 0.30, bodyBot - bodyTop, ph * 0.09);
+  ctx.fill(); ctx.stroke();
+  // 辅色前襟 / 腰带
+  ctx.fillStyle = look.sub;
+  roundRect(-ph * 0.05, bodyTop + ph * 0.04, ph * 0.10, bodyH * 0.8, ph * 0.03); ctx.fill();
+  ctx.fillStyle = look.accent;
+  roundRect(-ph * 0.13, -ph * 0.42, ph * 0.26, ph * 0.05, ph * 0.02); ctx.fill();
+  // 裸上身（波塞冬）：胸口补肤色
+  if (st === 'loin'){
+    ctx.fillStyle = look.skin;
+    roundRect(-ph * 0.12, bodyTop + ph * 0.03, ph * 0.24, bodyH * 0.55, ph * 0.07); ctx.fill();
+    ctx.fillStyle = look.main;
+    ctx.beginPath(); ctx.moveTo(-ph * 0.16, bodyBot); ctx.lineTo(ph * 0.16, bodyBot); ctx.lineTo(ph * 0.10, bodyBot + ph * 0.12); ctx.lineTo(-ph * 0.10, bodyBot + ph * 0.12); ctx.closePath(); ctx.fill();
+  }
+}
+
+function drawChibiHead(look, ph){
+  var hx = ph * 0.03, hy = -ph * 0.80, hr = ph * 0.16;
+  // 耳
+  ctx.fillStyle = look.skin;
+  ctx.beginPath(); ctx.arc(hx - hr * 0.7, hy, hr * 0.20, 0, 6.2832); ctx.fill();
+  // 脸
+  ctx.fillStyle = look.skin;
+  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,30,26,.8)'; ctx.lineWidth = ph * 0.016;
+  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 6.2832); ctx.stroke();
+  // 发型覆盖（上半弧）
+  ctx.fillStyle = look.hair;
+  ctx.beginPath();
+  ctx.arc(hx, hy - hr * 0.1, hr * 1.02, Math.PI * 1.05, Math.PI * 1.95);
+  ctx.quadraticCurveTo(hx + hr * 0.9, hy - hr * 0.1, hx + hr * 0.75, hy + hr * 0.25);
+  ctx.quadraticCurveTo(hx, hy + hr * 0.05, hx - hr * 0.8, hy + hr * 0.2);
+  ctx.closePath(); ctx.fill();
+  // 眼
+  ctx.fillStyle = '#2B2B30';
+  ctx.beginPath(); ctx.arc(hx + hr * 0.34, hy + hr * 0.05, hr * 0.10, 0, 6.2832); ctx.fill();
+  // 配饰
+  drawChibiHat(look, hx, hy, hr, ph);
+}
+
+function drawChibiHat(look, hx, hy, hr, ph){
+  var hat = look.hat;
+  if (!hat) return;
+  ctx.save();
+  if (hat === 'deer'){
+    ctx.fillStyle = look.hair;
+    roundRect(hx - hr * 1.05, hy - hr * 1.25, hr * 2.1, hr * 0.55, ph * 0.04); ctx.fill();
+    ctx.fillRect(hx - hr * 0.9, hy - hr * 0.55, hr * 0.5, hr * 0.3);
+    ctx.fillRect(hx + hr * 0.4, hy - hr * 0.55, hr * 0.5, hr * 0.3);
+  } else if (hat === 'goggles'){
+    ctx.fillStyle = look.accent;
+    [-0.32, 0.32].forEach(function(o){
+      ctx.beginPath(); ctx.arc(hx + hr * o, hy - hr * 0.95, hr * 0.26, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#5A4A2A'; ctx.lineWidth = ph * 0.014; ctx.stroke();
+    });
+  } else if (hat === 'crown'){
+    ctx.fillStyle = look.accent;
+    ctx.beginPath();
+    ctx.moveTo(hx - hr * 0.7, hy - hr * 0.95);
+    ctx.lineTo(hx - hr * 0.4, hy - hr * 1.3); ctx.lineTo(hx, hy - hr * 0.95);
+    ctx.lineTo(hx + hr * 0.4, hy - hr * 1.3); ctx.lineTo(hx + hr * 0.7, hy - hr * 0.95);
+    ctx.closePath(); ctx.fill();
+  } else if (hat === 'glasses'){
+    ctx.strokeStyle = look.accent; ctx.lineWidth = ph * 0.02;
+    ctx.strokeRect(hx - hr * 0.55, hy - hr * 0.12, hr * 1.1, hr * 0.34);
+  } else if (hat === 'hood'){
+    ctx.fillStyle = look.main;
+    ctx.beginPath(); ctx.arc(hx - hr * 0.1, hy, hr * 1.18, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = look.skin;
+    ctx.beginPath(); ctx.arc(hx, hy, hr * 0.92, 0, 6.2832); ctx.fill();
+  } else if (hat === 'bun' || hat === 'ponytail'){
+    ctx.fillStyle = look.hair;
+    ctx.beginPath(); ctx.arc(hx - hr * 0.8, hy - hr * 0.3, hr * 0.32, 0, 6.2832); ctx.fill();
+  } else if (hat === 'cross'){
+    ctx.fillStyle = look.accent;
+    ctx.fillRect(hx - ph * 0.012, -ph * 0.66, ph * 0.024, ph * 0.10);
+    ctx.fillRect(hx - ph * 0.03, -ph * 0.63, ph * 0.06, ph * 0.024);
+  } else if (hat === 'collar'){
+    ctx.fillStyle = look.sub;
+    ctx.beginPath();
+    ctx.moveTo(hx - hr * 0.9, hy - hr * 0.6);
+    ctx.lineTo(hx - hr * 0.4, hy - hr * 1.15); ctx.lineTo(hx + hr * 0.4, hy - hr * 1.15);
+    ctx.lineTo(hx + hr * 0.9, hy - hr * 0.6); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCometTrail(ph){
+  ctx.save();
+  var g = ctx.createLinearGradient(-ph * 0.2, 0, -ph * 1.5, 0);
+  g.addColorStop(0, 'rgba(124,199,255,.55)');
+  g.addColorStop(1, 'rgba(124,199,255,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-ph * 0.10, -ph * 0.62);
+  ctx.lineTo(-ph * 1.50, -ph * 0.42);
+  ctx.lineTo(-ph * 1.50, -ph * 0.18);
+  ctx.lineTo(-ph * 0.10, -ph * 0.34);
+  ctx.closePath(); ctx.fill();
+  // 亮芯
+  ctx.fillStyle = 'rgba(234,246,255,.5)';
+  ctx.beginPath();
+  ctx.moveTo(-ph * 0.08, -ph * 0.54);
+  ctx.lineTo(-ph * 0.9, -ph * 0.40);
+  ctx.lineTo(-ph * 0.9, -ph * 0.26);
+  ctx.lineTo(-ph * 0.08, -ph * 0.40);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawChibi(look, pose){
+  var ph = GEO.playerH, P = chibiPose(pose);
+  if (look.wing === 'white' || look.wing === 'mech') drawChibiWing(look, ph);
+  chibiLeg(P.legB, look.main, look.accent);
+  chibiLeg(P.legF, look.main, look.accent);
+  drawChibiBody(look, ph);
+  chibiArm(P.armB, look.main, look.skin, true);
+  chibiArm(P.armF, look.main, look.skin, false);
+  drawChibiHead(look, ph);
 }
 
 function drawPlayerSide(){
@@ -3270,18 +3471,21 @@ function drawPlayerSide(){
   // 受击无敌帧：闪烁隐身
   if (S.inv > 0 && Math.floor(performance.now() / 90) % 2 === 0) return;
 
-  // emoji 角色：奔跑 / 腾空；保留挤压拉伸、倾斜、滑翔翅膀与奔跑拖尾
-  var he = airborne ? '🤸' : '🏃';
+  // 程序化 Q 版小人：跑 / 跳 / 滑铲 / 滑翔 / 彗星冲刺
+  var pose = S.glide ? 'glide' : (airborne ? 'jump' : 'run');
+  if (S.dash > 0 || S.startDash > 0) pose = 'comet';
+  var look = lookOf(activeHero().id);
   ctx.save();
   ctx.translate(GEO.sideX, y - runBob);
   var sqE = S.landSq;
   var sxE = (1 - sqE * 0.28) * gscale, syE = (1 + sqE * 0.34) * gscale;
   if (S.jumpV > 2.4){ syE = 1.06 * gscale; sxE = 0.96 * gscale; }
   ctx.scale(sxE, syE);
-  ctx.rotate(S.dash > 0 ? -0.18 : (airborne ? -0.08 : -0.05));
+  ctx.rotate(pose === 'comet' ? -0.22 : (airborne ? -0.08 : -0.05));
   if (S.hurt > 0) ctx.rotate(0.09);
-  if (S.glide) drawGlideWings(ph);
-  drawEmoji(he, 0, -ph * 0.5, ph * 0.95, true);
+  if (S.glide && !look.wing) drawGlideWings(ph);
+  if (pose === 'comet') drawCometTrail(ph);
+  drawChibi(look, pose);
   ctx.restore();
   if (!airborne && S.speed > 8){
     ctx.save();
@@ -3293,194 +3497,17 @@ function drawPlayerSide(){
     ctx.restore();
   }
   return;
-
-  ctx.save();
-  ctx.translate(GEO.sideX, y - runBob);
-  // 挤压拉伸：落地压扁、起跳拉长
-  var sq = S.landSq;
-  var sx = (1 - sq * 0.28) * gscale, sy = (1 + sq * 0.34) * gscale;
-  if (S.jumpV > 2.4){ sy = 1.06 * gscale; sx = 0.96 * gscale; }
-  ctx.scale(sx, sy);
-  ctx.rotate(S.dash > 0 ? -0.18 : (airborne ? -0.08 : -0.05));
-  if (S.hurt > 0) ctx.rotate(0.09);
-  if (S.glide) drawGlideWings(ph);
-
-  var OL = '#2B3A46';
-
-  // 后腿
-  legSide(swingB, true, airborne, rising);
-
-  // 书包（背后）
-  ctx.fillStyle = '#F2C14E';
-  roundRect(-ph * 0.30, -ph * 0.74, ph * 0.16, ph * 0.30, ph * 0.05); ctx.fill();
-  ctx.strokeStyle = OL; ctx.lineWidth = ph * 0.020;
-  roundRect(-ph * 0.30, -ph * 0.74, ph * 0.16, ph * 0.30, ph * 0.05); ctx.stroke();
-  ctx.fillStyle = '#D89E2A';
-  roundRect(-ph * 0.27, -ph * 0.62, ph * 0.10, ph * 0.06, ph * 0.018); ctx.fill();
-  ctx.fillStyle = '#B97E1C';
-  ctx.beginPath(); ctx.arc(-ph * 0.22, -ph * 0.65, ph * 0.018, 0, 6.2832); ctx.fill();
-
-  // 后手
-  drawArm(-0.05, swingB, true);
-
-  // 躯干外套（略前倾）
-  var body = ctx.createLinearGradient(0, -ph * 0.78, 0, -ph * 0.40);
-  body.addColorStop(0, '#4A8BE6'); body.addColorStop(1, '#2F63B0');
-  ctx.fillStyle = body;
-  roundRect(-ph * 0.17, -ph * 0.76, ph * 0.34, ph * 0.37, ph * 0.10); ctx.fill();
-  ctx.strokeStyle = OL; ctx.lineWidth = ph * 0.024;
-  roundRect(-ph * 0.17, -ph * 0.76, ph * 0.34, ph * 0.37, ph * 0.10); ctx.stroke();
-  ctx.fillStyle = 'rgba(18,46,86,.20)';
-  roundRect(ph * 0.03, -ph * 0.72, ph * 0.12, ph * 0.29, ph * 0.07); ctx.fill();
-  // 白领口
-  ctx.fillStyle = '#F2F7FF';
-  roundRect(-ph * 0.10, -ph * 0.78, ph * 0.20, ph * 0.07, ph * 0.03); ctx.fill();
-  // 拉链中缝 + 口袋
-  ctx.strokeStyle = 'rgba(18,46,86,.55)'; ctx.lineWidth = ph * 0.014;
-  ctx.beginPath(); ctx.moveTo(ph * 0.04, -ph * 0.74); ctx.lineTo(ph * 0.04, -ph * 0.44); ctx.stroke();
-  ctx.fillStyle = 'rgba(18,46,86,.16)';
-  roundRect(-ph * 0.11, -ph * 0.56, ph * 0.10, ph * 0.11, ph * 0.025); ctx.fill();
-
-  // 脖子
-  ctx.fillStyle = '#F2B98F';
-  roundRect(-ph * 0.04, -ph * 0.80, ph * 0.09, ph * 0.07, ph * 0.02); ctx.fill();
-
-  // ===== 头部（二次元 Q 版）=====
-  var hx = ph * 0.03, hy = -ph * 0.86, hr = ph * 0.152;
-  // 耳
-  ctx.fillStyle = '#FFDDBB';
-  ctx.beginPath(); ctx.arc(hx - hr * 0.72, hy, hr * 0.20, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = OL; ctx.lineWidth = ph * 0.016;
-  ctx.beginPath(); ctx.arc(hx - hr * 0.72, hy, hr * 0.20, 0, 6.2832); ctx.stroke();
-  // 脸
-  ctx.fillStyle = '#FFDDBB';
-  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = OL; ctx.lineWidth = ph * 0.022;
-  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 6.2832); ctx.stroke();
-
-  // 头发后层（仅后侧）+ 刘海
-  ctx.fillStyle = '#4A2F1E';
-  ctx.beginPath(); ctx.arc(hx - hr * 0.20, hy, hr * 0.84, Math.PI * 0.5, Math.PI * 1.5); ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(hx - hr * 0.78, hy - hr * 0.05);
-  ctx.quadraticCurveTo(hx - hr * 0.30, hy - hr * 0.55, hx + hr * 0.18, hy - hr * 0.42);
-  ctx.quadraticCurveTo(hx + hr * 0.05, hy - hr * 0.20, hx - hr * 0.20, hy - hr * 0.14);
-  ctx.closePath(); ctx.fill();
-
-  // 鸭舌帽（压在头发之上：穹顶 + 前檐 + 顶扣）
-  ctx.fillStyle = '#E8564A';
-  ctx.beginPath(); ctx.arc(hx, hy - hr * 0.12, hr * 1.02, Math.PI * 1.02, -0.04); ctx.fill();
-  ctx.strokeStyle = OL; ctx.lineWidth = ph * 0.018;
-  ctx.beginPath(); ctx.arc(hx, hy - hr * 0.12, hr * 1.02, Math.PI * 1.02, -0.04); ctx.stroke();
-  ctx.fillStyle = '#C24136';
-  roundRect(hx + hr * 0.10, hy - hr * 0.20, hr * 0.95, hr * 0.16, hr * 0.07); ctx.fill();
-  ctx.fillStyle = '#B2342B';
-  ctx.beginPath(); ctx.arc(hx, hy - hr * 1.08, hr * 0.12, 0, 6.2832); ctx.fill();
-
-  // 眉毛
-  ctx.strokeStyle = '#3A2416'; ctx.lineWidth = ph * 0.014; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(hx + hr * 0.18, hy - hr * 0.34); ctx.lineTo(hx + hr * 0.52, hy - hr * 0.30); ctx.stroke();
-
-  // 大眼（二次元：眼白 + 虹膜 + 瞳孔 + 双高光 + 上眼线）
-  var ex = hx + hr * 0.50, ey = hy + hr * 0.04;
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath(); ctx.ellipse(ex, ey, hr * 0.30, hr * 0.38, 0, 0, 6.2832); ctx.fill();
-  var ir = ctx.createRadialGradient(ex, ey, hr * 0.05, ex, ey, hr * 0.26);
-  ir.addColorStop(0, '#8A6A44'); ir.addColorStop(1, '#4A3520');
-  ctx.fillStyle = ir;
-  ctx.beginPath(); ctx.ellipse(ex, ey, hr * 0.22, hr * 0.30, 0, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#241610';
-  ctx.beginPath(); ctx.ellipse(ex, ey + hr * 0.02, hr * 0.11, hr * 0.18, 0, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath(); ctx.arc(ex - hr * 0.06, ey - hr * 0.12, hr * 0.09, 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(ex + hr * 0.08, ey + hr * 0.14, hr * 0.04, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#241610'; ctx.lineWidth = ph * 0.020;
-  ctx.beginPath(); ctx.arc(ex, ey, hr * 0.30, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
-
-  // 腮红
-  ctx.fillStyle = 'rgba(240,140,130,.34)';
-  ctx.beginPath(); ctx.ellipse(hx + hr * 0.18, hy + hr * 0.30, hr * 0.16, hr * 0.09, 0, 0, 6.2832); ctx.fill();
-  // 嘴（小开口 + 舌头）
-  ctx.fillStyle = '#7A2E26';
-  ctx.beginPath(); ctx.ellipse(hx + hr * 0.50, hy + hr * 0.34, hr * 0.12, hr * 0.10, 0, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#E8786E';
-  ctx.beginPath(); ctx.ellipse(hx + hr * 0.50, hy + hr * 0.37, hr * 0.07, hr * 0.05, 0, 0, 6.2832); ctx.fill();
-
-  // 前手
-  drawArm(0.10, swingA, false);
-
-  // 前腿
-  legSide(swingA, false, airborne, rising);
-
-  ctx.restore();
-
-  // 跑动扬尘
-  if (!airborne && S.speed > 8){
-    ctx.save();
-    ctx.globalAlpha = 0.35; ctx.fillStyle = 'rgba(255,255,255,.9)';
-    for (var d3 = 0; d3 < 3; d3++){
-      var px3 = GEO.sideX - 14 - d3 * 12 - (performance.now() * 0.10 + d3 * 20) % 22;
-      ctx.beginPath(); ctx.arc(px3, gy - 4 - (d3 % 2) * 3, 3 + (d3 % 2) * 2, 0, 6.2832); ctx.fill();
-    }
-    ctx.restore();
-  }
-}
-
-function legSide(swing, dark, airborne, rising){
-  var ph = GEO.playerH;
-  var footX, footY, kneeX, kneeY;
-  if (airborne){
-    if (rising){
-      // 上升：双膝收腿前抬
-      footX = swing > 0 ? ph * 0.16 : -ph * 0.06;
-      footY = swing > 0 ? -ph * 0.30 : -ph * 0.20;
-      kneeX = swing > 0 ? ph * 0.20 : ph * 0.04;
-      kneeY = -ph * 0.34;
-    } else {
-      // 下落：双腿后展微屈
-      footX = swing > 0 ? ph * 0.10 : -ph * 0.14;
-      footY = -ph * 0.10;
-      kneeX = swing > 0 ? ph * 0.16 : -ph * 0.02;
-      kneeY = -ph * 0.24;
-    }
-  } else {
-    // 跑步循环：屈膝，双脚前后交替抬起
-    footX = swing * ph * 0.34;
-    footY = -ph * 0.02 - Math.max(0, Math.cos(swing)) * ph * 0.05;
-    kneeX = swing * ph * 0.24;
-    kneeY = -ph * 0.22 - Math.max(0, swing) * ph * 0.06;
-  }
-  var legPath = function(){
-    ctx.beginPath();
-    ctx.moveTo(0, -ph * 0.42);
-    ctx.quadraticCurveTo(kneeX, kneeY, footX, footY);
-  };
-  ctx.lineCap = 'round';
-  // 描边底层
-  ctx.strokeStyle = dark ? '#1E2E3D' : '#24384B';
-  ctx.lineWidth = ph * 0.108;
-  legPath(); ctx.stroke();
-  // 主色裤腿
-  ctx.strokeStyle = dark ? '#2F4A63' : '#3E5B78';
-  ctx.lineWidth = ph * 0.076;
-  legPath(); ctx.stroke();
-  // 鞋：白鞋底 + 红色鞋面 + 鞋头
-  ctx.fillStyle = '#F4F1EA';
-  ctx.beginPath(); ctx.ellipse(footX + ph * 0.04, footY + ph * 0.008, ph * 0.085, ph * 0.038, 0, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#E8564A';
-  ctx.beginPath(); ctx.ellipse(footX + ph * 0.03, footY - ph * 0.004, ph * 0.078, ph * 0.034, 0, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#C24136';
-  ctx.beginPath(); ctx.ellipse(footX + ph * 0.06, footY - ph * 0.002, ph * 0.030, ph * 0.026, 0, 0, 6.2832); ctx.fill();
 }
 
 /* 滑铲姿态：身体压低、腿往前伸 */
 function drawSideSlide(y){
   var ph = GEO.playerH, gy = GEO.sideGround;
+  var look = lookOf(activeHero().id);
   ctx.save();
   ctx.translate(GEO.sideX, y);
-  ctx.rotate(-0.12);
-  ctx.scale(1.0, 0.62);
-  drawEmoji('🛝', 0, -ph * 0.45, ph * 0.9, true);
+  ctx.rotate(0.12);
+  ctx.scale(1.0, 0.72);
+  drawChibi(look, 'slide');
   ctx.restore();
   ctx.save();
   ctx.globalAlpha = 0.55; ctx.fillStyle = 'rgba(255,255,255,.9)';
