@@ -3105,6 +3105,59 @@ const STORY_CHAPTERS = [
     ],
   },
   {
+    id:'main_ch5', type:'main', title:'第五章 · 雾散前哨', subtitle:'雾散一层，第一支有建制的先锋摸到了城下',
+    nodes:[
+      {
+        id:'ch5_1', title:'第一幕 · 望气辨势', mapId:'desert',
+        intro:[
+          {who:'narr', text:'连日大雾之后，北境荒漠的风先干了起来。侦探登上望楼，看见官道尽头扬起一道长尘——这一次，队伍里没有妇人的哭腔，也没有拖沓的步子。'},
+          {who:'hengji', text:'衡玑立在沙盘旁，玉衡一转，先一步报出批次与来路：前队轻捷，后队厚重，三路错开，是操练过的阵形，不是逃难的流民。'},
+          {who:'katherine', text:'凯瑟琳按着刀柄扫视尘头：旗号压得很低，看不清制式，但进退之间留着分寸，像在试探我们城墙的虚实。'},
+          {who:'ruibao', text:'瑞宝趴在垛口闻了闻，耳朵竖起：没有奶米汤味，全是皮甲、铁器和汗味，喵。'},
+          {who:'detective', text:'侦探盯着那道长尘，慢慢开口：先别开弓。衡玑，把他们的批次和走向一一记下；我们看清楚，这股前哨到底想探什么。'},
+        ],
+        outro:[
+          {who:'narr', text:'荒漠上风沙落定，那支队伍在射程外停成一列，没有逼近，也没有退走。'},
+          {who:'hengji', text:'下一批来得更快，也更硬。'},
+          {who:'detective', text:'回禀城头，准备接战。'},
+        ],
+        reward:{items:{gem:150, scroll:6, wood:3}, shards:{hengji:6}},
+      },
+      {
+        id:'ch5_2', title:'第二幕 · 薪火封隘', mapId:'mars',
+        intro:[
+          {who:'narr', text:'先锋绕到炽热荒原的隘口，想趁防线松动撕开一道口子。地表的热风卷着沙粒，扑向新补的垛口。'},
+          {who:'suiren', text:'燧人立在隘口火堆旁，余烬一明一暗，话音沉稳：薪不能断，隘口就不能丢。他抬手引火，沿着坡口铺开一条火路，把冲在前头的来者逼在火墙之外。'},
+          {who:'nightwake', text:'夜未眠侧后截住绕进的散兵，回身报数：后路还有一队，贴着山壁摸过来了！'},
+          {who:'ruibao', text:'瑞宝钻到火堆边添柴：火烧旺点，路就封得牢！'},
+          {who:'suiren', text:'火能暖人，也能阻敌。守住这道隘口，他们就摸不到城门。'},
+        ],
+        outro:[
+          {who:'narr', text:'隘口火舌卷过，先锋被迫退回荒原，坡口留下一串焦黑的脚印。'},
+          {who:'suiren', text:'火歇了，下一波还会再来。'},
+          {who:'detective', text:'把伤口和损失记下来，下一段防线接上。'},
+        ],
+        reward:{items:{gem:160, scroll:6, iron:3}, shards:{suiren:6}},
+      },
+      {
+        id:'ch5_3', title:'终幕 · 锁喉截首', mapId:'cave',
+        intro:[
+          {who:'narr', text:'最后这支前哨钻进逼仄的岩道，一名披甲头目走在队首，步伐沉稳——是这一路来犯者里说了算的人。岩道狭窄，只容一人当先。'},
+          {who:'cowboy', text:'西部牛仔靠在石壁旁，长枪已缓缓抬起，准星锁住那名逼近城墙的头目：队首这颗头一倒，后头的阵就乱了。'},
+          {who:'detective', text:'侦探横在道口，目光扫过队伍：他不是溃军头目，旗号、甲胄、号令都齐整——背后有一支成建制的队伍，在更远的地方等着。'},
+          {who:'cowboy', text:'枪响，队首应声栽倒。余下的先锋一阵骚动，队形再也维持不住。'},
+          {who:'ruibao', text:'前排倒了！他们乱啦喵！'},
+        ],
+        outro:[
+          {who:'narr', text:'岩道里安静下来，先锋残部退回雾中。缴获的甲片与旗号被送回首府辨认。'},
+          {who:'mo', text:'默自阴影里走出，看着那面残旗，语气仍淡：前哨既已摸到城下，藏在雾后的主力，离现身也不远了。'},
+          {who:'detective', text:'侦探收好缴获的甲片，望向北方：这盘棋，我们才刚看见第一颗子。'},
+        ],
+        reward:{items:{gem:190, scroll:8, sweep:3, tea:1}, shards:{cowboy:7}},
+      },
+    ],
+  },
+  {
     id:'evt_cny2027', type:'event', title:'瑞雪迎春 · 诗剑贺岁', subtitle:'2027 新年活动 · 与李白共赴一场国风诗宴', s:'2027-01-01', e:'2027-01-16',
     nodes:[
       {
@@ -15208,7 +15261,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '142';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '143';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
