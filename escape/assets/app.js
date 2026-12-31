@@ -3919,6 +3919,8 @@ function updateHud(){
     else if(!G.fused) h = '目标：1F 楼梯间，把保险丝装进闸刀箱';
     else h = '目标：1F 校门（答题开锁，出去）';
   }
+  /* 手机上没有 E 键，把开头的 "E " 换成"点互动" */
+  if(h && coarsePointer()) h = h.replace(/^E /, '点「互动」');
   if(el.hint.textContent !== h){
     el.hint.textContent = h;
     el.hint.classList.toggle('show', !!h);
