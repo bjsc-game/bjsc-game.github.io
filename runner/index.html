@@ -2637,15 +2637,14 @@ function drawObjSide(o){
   ctx.beginPath(); ctx.ellipse(x, gy + 2, wid * 0.62, 5.5 * s, 0, 0, 6.2832); ctx.fill();
   ctx.restore();
 
-  if (o.kind === 'low'){
-    var ve = EMOJI.obstacle[o.vis] || '📦';
-    var es = ph * 0.62 * s;
-    drawEmoji(ve, x, gy - es * 0.42, es, false);
-  } else {
-    var he2 = EMOJI.obstacle[o.vis] || '🚩';
-    var es2 = ph * 0.74 * s;
-    drawEmoji(he2, x, gy - es2 * 0.5, es2, false);
-  }
+  // 程序化障碍绘制（脱离 emoji 字体，跨端一致可见）
+  var DRAW_OBST = {
+    crate: drawCrate, ball: drawBall, banana: drawBanana, can: drawCan,
+    roadblock: drawRoadblock, stool: drawStool, book: drawBook,
+    turtle: drawTurtle, snail: drawSnail, sign: drawSign, rail: drawRail,
+    table: drawTable, banner: drawBanner, cat: drawCone, dog: drawCone
+  };
+  (DRAW_OBST[o.vis] || drawCrate)(x, gy, ph, s, wid);
 }
 
 /* 木箱：低位跳过 */
@@ -3548,11 +3547,6 @@ function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 
 /* ---------- 对局内 emoji 素材（原生渲染，零图片额度） ---------- */
 var EMOJI = {
-  obstacle: {
-    cat:'🐱', dog:'🐶', turtle:'🐢', snail:'🐌', book:'📚', crate:'📦',
-    roadblock:'🚧', stool:'🪑', ball:'🏀', banana:'🍌', can:'🥫',
-    sign:'🚩', rail:'🚧', table:'🪵', banner:'🎏'
-  },
   power: { magnet:'🧲', shield:'🛡️', heart:'❤️', star:'⭐', giant:'🦍', rocket:'🚀', double:'✌️', revive:'💚' }
 };
 /* 绘制 emoji：cx,cy 为中心，size 为字号；flip=true 水平翻转朝右 */
