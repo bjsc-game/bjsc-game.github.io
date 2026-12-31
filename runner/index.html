@@ -2934,7 +2934,7 @@ function drawTurtle(x, gy, ph, s, wid){
 
 /* 警示牌（高位，滑铲钻过） */
 function drawSign(x, gy, ph, s, wid){
-  var poleW = Math.max(5, 7 * s), poleH = ph * 0.86 * s;
+  var poleW = Math.max(5, 7 * s), poleH = ph * 1.05 * s;
   var triW = wid * 0.9, triH = ph * 0.34 * s, triTop = gy - poleH;
   ctx.save();
   ctx.fillStyle = '#9A938A';
@@ -2957,7 +2957,7 @@ function drawSign(x, gy, ph, s, wid){
 /* 栏杆（高位，滑铲钻过）：透视侧视，左远右近，立柱竖直，横杆斜平行四边形 */
 function drawRail(x, gy, ph, s, wid){
   var halfW = wid * 0.85, postW = Math.max(6, 8 * s);
-  var hL = ph * 0.70 * s, hR = ph * 0.86 * s;      // 远柱(左) / 近柱(右)
+  var hL = ph * 0.88 * s, hR = ph * 1.05 * s;      // 远柱(左) / 近柱(右)
   var topL = gy - hL, topR = gy - hR;
   ctx.save();
   // 立柱（竖直接地）
@@ -2969,7 +2969,7 @@ function drawRail(x, gy, ph, s, wid){
   roundRect(x + halfW - postW / 2, topR, postW, hR, 2 * s); ctx.stroke();
   // 两道横杆：上移到门架上部，下半留空给滑铲钻过；左高右低的斜平行四边形
   var barH = Math.max(6, 9 * s);
-  [0.68, 0.90].forEach(function(f){
+  [0.76, 0.94].forEach(function(f){
     var yL = gy - hL * f, yR = gy - hR * f;
     ctx.fillStyle = '#5B8FD6';
     ctx.beginPath();
@@ -2986,7 +2986,7 @@ function drawRail(x, gy, ph, s, wid){
 
 /* 桌子（高位，滑铲钻过）：透视侧视，桌腿竖直，桌面斜平行四边形 */
 function drawTable(x, gy, ph, s, wid){
-  var tw = wid * 1.1, th = ph * 0.12 * s, legH = ph * 0.62 * s;
+  var tw = wid * 1.1, th = ph * 0.12 * s, legH = ph * 0.80 * s;
   var topL = gy - legH - th, topR = gy - legH - th * 0.62;   // 左高右低
   ctx.save();
   ctx.strokeStyle = '#B5763A'; ctx.lineWidth = Math.max(5, 7 * s);
@@ -3016,9 +3016,9 @@ function drawTable(x, gy, ph, s, wid){
 
 /* 横幅（高位，滑铲钻过）：透视侧视，立柱竖直，布面斜平行四边形 */
 function drawBanner(x, gy, ph, s, wid){
-  var halfW = wid * 0.9, poleW = Math.max(5, 7 * s), poleH = ph * 0.88 * s;
+  var halfW = wid * 0.9, poleW = Math.max(5, 7 * s), poleH = ph * 1.05 * s;
   var hL = poleH * 0.82, hR = poleH;
-  var bH = ph * 0.22 * s, bTopL = gy - hL * 0.78, bTopR = gy - hR * 0.78;
+  var bH = ph * 0.22 * s, bTopL = gy - hL * 0.86, bTopR = gy - hR * 0.86;
   var d = bTopR - bTopL;
   ctx.save();
   ctx.fillStyle = '#8A6A4A';
