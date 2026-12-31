@@ -3044,10 +3044,11 @@ function drawPlayerSide(){
   if (S.inv > 0 && Math.floor(performance.now() / 90) % 2 === 0) return;
 
   // AI 角色精灵：奔跑 4 帧循环 / 腾空收腿或下落 / 滑铲；未加载完成时回退旧图或程序化小人
-  var RUN_ARR = [IMG.run0, IMG.run1, IMG.run2, IMG.run3].filter(spriteReady);
+  var dHero = activeHero().id === 'detective';
+  var RUN_ARR = (dHero ? [IMG.drun0, IMG.drun1, IMG.drun2, IMG.drun3] : [IMG.run0, IMG.run1, IMG.run2, IMG.run3]).filter(spriteReady);
   var spr;
   if (airborne){
-    var up = rising ? IMG.jump0 : IMG.jump1;
+    var up = dHero ? (rising ? IMG.djump0 : IMG.djump1) : (rising ? IMG.jump0 : IMG.jump1);
     spr = spriteReady(up) ? up : IMG.player_jump;
   } else {
     var fi = Math.floor(S.dist * 0.8) % RUN_ARR.length;
@@ -3262,12 +3263,13 @@ function legSide(swing, dark, airborne, rising){
 /* 滑铲姿态：身体压低、腿往前伸 */
 function drawSideSlide(y){
   var ph = GEO.playerH, gy = GEO.sideGround;
-  var slideSpr = spriteReady(IMG.slide0) ? IMG.slide0 : IMG.player_run;
+  var dSlide = activeHero().id === 'detective' ? IMG.dslide0 : IMG.slide0;
+  var slideSpr = spriteReady(dSlide) ? dSlide : IMG.player_run;
   if (spriteReady(slideSpr)){
     ctx.save();
     ctx.translate(GEO.sideX, y);
     ctx.rotate(-0.12);
-    var useSlide = slideSpr === IMG.slide0;
+    var useSlide = spriteReady(dSlide);
     var pnh = useSlide ? ph * 0.78 : ph;
     ctx.scale(useSlide ? 1.0 : 1.18, useSlide ? 1 : 0.60);
     var pnw = pnh * (slideSpr.naturalWidth / slideSpr.naturalHeight);
@@ -3393,6 +3395,14 @@ loadAsset('run3', 'art/player_run_3.webp');
 loadAsset('jump0', 'art/player_jump_0.webp');
 loadAsset('jump1', 'art/player_jump_1.webp');
 loadAsset('slide0', 'art/player_slide_0.webp');
+// 侦探专属动作帧（试点：跑 4 / 跳 2 / 铲 1）
+loadAsset('drun0', 'art/detective_run_0.webp');
+loadAsset('drun1', 'art/detective_run_1.webp');
+loadAsset('drun2', 'art/detective_run_2.webp');
+loadAsset('drun3', 'art/detective_run_3.webp');
+loadAsset('djump0', 'art/detective_jump_0.webp');
+loadAsset('djump1', 'art/detective_jump_1.webp');
+loadAsset('dslide0', 'art/detective_slide_0.webp');
 // 障碍精灵：低位
 loadAsset('turtle', 'art/turtle.webp');
 loadAsset('snail', 'art/snail.webp');
