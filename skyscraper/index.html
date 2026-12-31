@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=36 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=37 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -55,7 +55,7 @@ body{
    否则 1280 宽会把 3 个工位摊开成 400px 间距、物品栏缩成小方块 */
 #cv{
   position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);
-  width:min(100vw,480px);height:100%;display:block;z-index:0;
+  width:min(100vw,600px);height:100%;display:block;z-index:0;
   background:var(--night)
 }
 @media (min-width:520px){
@@ -68,7 +68,7 @@ body{
 /* ===================== HUD ===================== */
 #hud{
   position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);
-  width:min(100vw,480px);z-index:5;pointer-events:none
+  width:min(100vw,600px);z-index:5;pointer-events:none
 }
 .hrow{display:flex;align-items:center;gap:7px;padding:calc(8px + env(safe-area-inset-top)) 12px 0}
 .pill{
@@ -80,7 +80,7 @@ body{
 /* 一天进度：只在店内显示，细长一条，不抢楼层卡片的位置 */
 .dayrow{
   /* 固定贴在状态条下面：包租婆的提示条要让位，两条不能叠在一起 */
-  position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100vw - 24px), 456px);
+  position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100vw - 24px), 576px);
   top:calc(46px + env(safe-area-inset-top));z-index:6;
   display:flex;align-items:center;gap:8px;
   background:var(--hudbg);border:1px solid var(--line);border-radius:12px;
@@ -122,7 +122,7 @@ body{
 
 /* 包租婆的提示条 */
 #npc{
-  position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100vw - 24px), 456px);
+  position:fixed;left:50%;transform:translateX(-50%);width:min(calc(100vw - 24px), 576px);
   top:calc(80px + env(safe-area-inset-top));max-height:58px;
   z-index:7;display:none;align-items:flex-start;gap:9px;
   background:linear-gradient(180deg,#FFFDFA,#FFF4E8);
@@ -147,7 +147,7 @@ body{
 #sheet.on{display:flex}
 #sheet.mid{align-items:center}
 .panel{
-  width:100%;max-width:430px;max-height:88vh;overflow:auto;
+  width:100%;max-width:540px;max-height:88vh;overflow:auto;
   background:linear-gradient(180deg,#FFFFFF,#FFF8FD);
   border:1px solid var(--line);border-radius:22px 22px 0 0;
   padding:16px 16px calc(16px + env(safe-area-inset-bottom));
@@ -210,7 +210,7 @@ body{
 }
 #quiz.on{display:flex}
 .qcard{
-  width:100%;max-width:440px;background:#FBF6EA;border-radius:20px;overflow:hidden;
+  width:100%;max-width:560px;background:#FBF6EA;border-radius:20px;overflow:hidden;
   box-shadow:0 20px 50px rgba(0,0,0,.5);animation:pop .2s;color:#2E3A45
 }
 .qhead{display:flex;align-items:center;gap:9px;padding:11px 14px 7px}
@@ -904,7 +904,9 @@ function floorState(i){
 function drawSideWall(x, y, w, h, dark){
   var g = ctx.createLinearGradient(x, 0, x + w, 0);
   if (!dark){
-    g.addColorStop(0, '#F6FAFF'); g.addColorStop(0.55, '#E1EAF7'); g.addColorStop(1, '#CBD8EA');
+    /* 左面朝光，但要压正面一档；外缘暗、靠转角亮 —— 转角接正面，受它的反射光，
+       明暗方向反了就会读成"一条白竖边"而不是"一个转过去的面" */
+    g.addColorStop(0, '#AEC2DC'); g.addColorStop(0.5, '#C7D7EB'); g.addColorStop(1, '#E4EDF9');
   } else {
     /* 侧面比正面整体暗一档：两个面朝向不同，亮度必须差出来，
        一样亮的话不论怎么描边都还是"一块板" */
@@ -969,11 +971,12 @@ function drawTower(){
   ctx.globalAlpha = 1;
   drawSky();
 
-  var mx = 8, bw = W - 8 - 30 - 8;
-  /* 右侧留 30px 给真正的侧面：之前只有 10px 一条竖边，说是"立体"其实还是平面。
-     30 是一栋楼侧面该有的厚度，再宽正面就窄得放不下店招了 */
-  var sw = 30, tw = bw + sw;
-  var wlw = 10, imx = mx + wlw, ibw = bw - wlw - 4;
+  var mx = 10, bw = W - 20;
+  /* 楼体直接顶满屏宽：左右各留 26px 当侧面，中间才是正面。
+     一个"盒子"得看得见左右两个侧壁 —— 只做一侧（之前那样）永远是贴图式展开；
+     两侧都有、且一明一暗，才是三个面围出来的体积 */
+  var sw = 24, tw = bw;
+  var imx = mx + sw, ibw = bw - sw * 2;
   /* 楼体比视口矮 9px：下面留出地方给"接地阴影"。楼一直顶到底栏时，
      无论加多少侧墙都像贴在屏幕上的一块板，有影子才"站"在画面里 */
   var vh = GEO.viewH - 9, bh = vh + 8, btop = GEO.viewTop - 4;
@@ -1003,19 +1006,25 @@ function drawTower(){
   /* 侧墙画在圆角框内部：直角矩形直接铺会把圆角切掉 */
   ctx.save();
   ctx.beginPath(); rr(mx, btop, tw, bh, 18); ctx.clip();
-  drawSideWall(mx, btop, wlw, bh, false);
-  drawSideWall(mx + bw, btop, sw, bh, true);
+  drawSideWall(mx, btop, sw, bh, false);
+  drawSideWall(mx + bw - sw, btop, sw, bh, true);
   /* 转角棱：正面和侧面的交界处压一条亮棱 + 一条暗线，面才折得起来 */
-  var cnx = mx + bw;
-  /* 折角三件套：正面右缘一道亮棱（转角的棱受光）→ 侧面靠转角一段遮挡阴影
-     （侧面被正面挡住的那几像素）→ 阴影外侧再提一条窄亮线。
-     只有明暗差、没有这条"遮挡影"，两个面就还是一条平涂上的两块色 */
+  /* 右侧转角：正面右缘亮棱 → 侧面靠转角遮挡影 → 影外侧窄亮线 */
+  var cnx = mx + bw - sw;
   ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(cnx - 1.8, btop, 1.8, bh);
   var cng = ctx.createLinearGradient(cnx, 0, cnx + 8, 0);
   cng.addColorStop(0, 'rgba(52,70,104,.34)');
   cng.addColorStop(1, 'rgba(52,70,104,0)');
   ctx.fillStyle = cng; ctx.fillRect(cnx, btop, 8, bh);
   ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(cnx + 8, btop, 1.2, bh);
+  /* 左侧转角：方向相反 —— 暗线在左面靠正面的那一侧，亮棱在正面左缘 */
+  var cnl = mx + sw;
+  ctx.fillStyle = 'rgba(255,255,255,.90)'; ctx.fillRect(cnl, btop, 1.6, bh);
+  var clg = ctx.createLinearGradient(cnl, 0, cnl - 8, 0);
+  clg.addColorStop(0, 'rgba(52,70,104,.44)');
+  clg.addColorStop(1, 'rgba(52,70,104,0)');
+  ctx.fillStyle = clg; ctx.fillRect(cnl - 8, btop, 8, bh);
+  ctx.fillStyle = 'rgba(255,255,255,.30)'; ctx.fillRect(cnl - 9.2, btop, 1.2, bh);
   ctx.restore();
 
   /* 楼顶小招牌 */
@@ -1067,6 +1076,10 @@ function drawTower(){
   rsg.addColorStop(1, 'rgba(58,74,102,.26)');
   ctx.fillStyle = rsg;
   ctx.fillRect(rfx + 3, rfy + rfh - 8, rfw - 6, 8);
+  /* 屋顶左右檐口各压一层暗：屋面是俯视的亮面，两侧檐口是竖面，得暗下去 */
+  ctx.fillStyle = 'rgba(56,76,112,.14)';
+  ctx.fillRect(rfx, rfy + 5, 24, rfh - 8);
+  ctx.fillRect(rfx + rfw - 24, rfy + 5, 24, rfh - 8);
   /* 屋檐两端各收一块暗端面：圆角直接断在那里，看着像贴纸 */
   ctx.fillStyle = 'rgba(126,146,178,.42)';
   ctx.fillRect(rfx + 2, rfy + 5, 4.5, rfh - 11);
@@ -1120,38 +1133,46 @@ function drawTower(){
      这是原版最好认的一招 —— 层与层之间不是一条线，而是一块凸出来的板，
      侧面看是一排锯齿。不凸出的话，无论怎么描边都还是一列卡片。 */
   for (var bi = MAXF - 1; bi >= 0; bi--){
-    var bty = floorTop(bi) + GEO.rowH - 8;
-    if (bty > GEO.viewTop + GEO.viewH || bty < GEO.viewTop - 10) continue;
+    /* 板厚 10：原版层间那块板是最抢眼的特征，7 太薄，读成一条线 */
+    var BH = 10;
+    var bty = floorTop(bi) + GEO.rowH - BH - 3;
+    if (bty > GEO.viewTop + GEO.viewH || bty < GEO.viewTop - 12) continue;
     var bx0 = mx - 6, bx1 = bx0 + tw + 12;
     /* 板下的影子先画，压在板下沿 */
     ctx.fillStyle = 'rgba(66,88,128,.22)';
-    rr(bx0 + 2, bty + 7, tw + 8, 4, 2); ctx.fill();
+    rr(bx0 + 2, bty + BH, tw + 8, 4, 2); ctx.fill();
     /* 板身：上亮下暗的石材 */
-    var bg = ctx.createLinearGradient(0, bty, 0, bty + 7);
-    bg.addColorStop(0, '#E4EBF6');
+    var bg = ctx.createLinearGradient(0, bty, 0, bty + BH);
+    bg.addColorStop(0, '#E7EDF7');
     bg.addColorStop(0.45, '#CFDBEC');
-    bg.addColorStop(1, '#B2C3DA');
+    bg.addColorStop(1, '#AEBFD8');
     ctx.fillStyle = bg;
-    rr(bx0, bty, tw + 12, 7, 3); ctx.fill();
+    rr(bx0, bty, tw + 12, BH, 3); ctx.fill();
     /* 板顶一条白高光：凸出的板才有"上面" */
-    ctx.fillStyle = 'rgba(255,255,255,.92)';
-    rr(bx0, bty, tw + 12, 1.8, .9); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    rr(bx0, bty, tw + 12, 2, 1); ctx.fill();
     /* 两端各画一块端面（板的截面）：没有端面，凸出来的板就是一根"被裁断的横条" */
-    ctx.fillStyle = 'rgba(148,166,194,.90)';
-    rr(bx0, bty + 1.6, 5, 5.4, 1.6); ctx.fill();
-    rr(bx1 - 6, bty + 1.2, 6, 5.8, 1.8); ctx.fill();
+    ctx.fillStyle = 'rgba(148,166,194,.92)';
+    rr(bx0, bty + 2, 5, BH - 2.6, 1.6); ctx.fill();
+    rr(bx1 - 6, bty + 1.6, 6, BH - 2.2, 1.8); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.55)';
-    ctx.fillRect(bx0 + 0.6, bty + 2, 1, 4.4);
-    ctx.fillRect(bx1 - 1.6, bty + 2, 1, 4.4);
-    /* 楼板必须在转角处"折"一下：侧面那一段整体压暗，交界处再压一条暗线。
-       一条同色的直板横跨两个面，前面做的折角会被这道板抹平 —— 这是之前
-       整栋楼看着还是一块板的最主要原因 */
+    ctx.fillRect(bx0 + 0.6, bty + 2.4, 1, BH - 3.4);
+    ctx.fillRect(bx1 - 1.6, bty + 2.4, 1, BH - 3.4);
+    /* 楼板要跟着折三次：左面段提亮 → 正面段原色 → 右面段压暗，两次都压交界线。
+       一条同色的直板横跨三个面，折角就被这道板抹平了 —— 这正是之前
+       整栋楼看着像"平面展开图"的主要原因 */
+    ctx.fillStyle = 'rgba(255,255,255,.20)';
+    ctx.fillRect(bx0, bty + 1.2, cnl - bx0, BH - 1.8);
+    ctx.fillStyle = 'rgba(120,140,176,.32)';
+    ctx.fillRect(cnl, bty + 1.2, 1.6, BH - 1.8);
+    ctx.fillStyle = 'rgba(255,255,255,.30)';
+    ctx.fillRect(cnl + 1.6, bty + 2.4, 1, BH - 4);
     ctx.fillStyle = 'rgba(56,76,112,.20)';
-    ctx.fillRect(cnx, bty + 1, bx1 - cnx, 6.4);
-    ctx.fillStyle = 'rgba(48,66,100,.34)';
-    ctx.fillRect(cnx, bty + 1, 1.8, 6.4);
+    ctx.fillRect(cnx, bty + 1.2, bx1 - cnx, BH - 1.8);
+    ctx.fillStyle = 'rgba(48,66,100,.38)';
+    ctx.fillRect(cnx, bty + 1.2, 1.8, BH - 1.8);
     ctx.fillStyle = 'rgba(255,255,255,.22)';
-    ctx.fillRect(cnx + 1.8, bty + 2, 1, 4.6);
+    ctx.fillRect(cnx + 1.8, bty + 2.4, 1, BH - 4);
   }
 
   /* 底座大堂：楼层没开满时 1F 下面会剩一截空白，画个门厅把楼"坐"住。
