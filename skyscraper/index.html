@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=27 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=28 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -982,32 +982,46 @@ function drawTower(){
     if (top > GEO.viewTop + GEO.viewH || top + GEO.rowH < GEO.viewTop) continue;
     drawFloorRow(i, top, imx, ibw);
   }
-  /* 楼板：每层之间压一条混凝土带。没有它，十张卡就是"飘在空中"，
-     有了它才是"一层一层叠起来"，楼层之间也有分隔感 */
+  ctx.restore();
+
+  /* 楼板：每层之间压一条"厚檐"，左右各凸出楼体 6px。
+     这是原版最好认的一招 —— 层与层之间不是一条线，而是一块凸出来的板，
+     侧面看是一排锯齿。不凸出的话，无论怎么描边都还是一列卡片。 */
   for (var bi = MAXF - 1; bi >= 0; bi--){
     var bty = floorTop(bi) + GEO.rowH - 8;
-    if (bty > GEO.viewTop + GEO.viewH || bty < GEO.viewTop - 8) continue;
-    /* 楼板横穿整栋楼（正立面 + 两条侧墙）：只画正立面时，侧墙是平的一条白带，
-       楼板不通到侧面就看不出"一层压一层"；通出来才有锯齿状的层叠感 */
-    var bg = ctx.createLinearGradient(0, bty, 0, bty + 6);
-    bg.addColorStop(0, 'rgba(157,175,200,.72)');
-    bg.addColorStop(0.5, 'rgba(196,210,231,.78)');
-    bg.addColorStop(1, 'rgba(150,168,196,.55)');
+    if (bty > GEO.viewTop + GEO.viewH || bty < GEO.viewTop - 10) continue;
+    var bx0 = mx - 6, bx1 = bx0 + bw + 12;
+    /* 板下的影子先画，压在板下沿 */
+    ctx.fillStyle = 'rgba(66,88,128,.22)';
+    rr(bx0 + 2, bty + 7, bw + 8, 4, 2); ctx.fill();
+    /* 板身：上亮下暗的石材 */
+    var bg = ctx.createLinearGradient(0, bty, 0, bty + 7);
+    bg.addColorStop(0, '#E4EBF6');
+    bg.addColorStop(0.45, '#CFDBEC');
+    bg.addColorStop(1, '#B2C3DA');
     ctx.fillStyle = bg;
-    ctx.fillRect(mx, bty, bw, 6);
-    ctx.fillStyle = 'rgba(255,255,255,.78)';
-    ctx.fillRect(mx, bty, bw, 1.3);
-    /* 楼板下沿的暗影：楼板是凸出的一条，没有暗影就只是"一条灰线" */
-    ctx.fillStyle = 'rgba(70,88,118,.18)';
-    ctx.fillRect(mx, bty + 6, bw, 1.6);
+    rr(bx0, bty, bw + 12, 7, 3); ctx.fill();
+    /* 板顶一条白高光：凸出的板才有"上面" */
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    rr(bx0, bty, bw + 12, 1.8, .9); ctx.fill();
+    /* 两端各画一块端面（板的截面）：没有端面，凸出来的板就是一根"被裁断的横条" */
+    ctx.fillStyle = 'rgba(148,166,194,.90)';
+    rr(bx0, bty + 1.6, 4, 5.4, 1.6); ctx.fill();
+    rr(bx1 - 4, bty + 1.6, 4, 5.4, 1.6); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.fillRect(bx0 + 0.6, bty + 2, 1, 4.4);
+    ctx.fillRect(bx1 - 1.6, bty + 2, 1, 4.4);
   }
-  ctx.restore();
 
   /* 底座大堂：楼层没开满时 1F 下面会剩一截空白，画个门厅把楼"坐"住。
      门厅里只放四样东西：门套、双扇电梯门、显示屏、壁灯 —— 元素一多就挤成一团 */
   var ly0 = floorTop(0) + GEO.rowH - 4, ly1 = GEO.viewTop + vh;
   if (ly1 - ly0 > 30){
-    var lh = ly1 - ly0, lcx = W / 2;
+    /* 立面高度按"一层楼"算，剩下的高度是楼前广场。
+       大堂要是跟着剩余高度一起抻长，玻璃幕墙会被拉成厂房 —— 一层就是一层高 */
+    var lhAll = ly1 - ly0, lcx = W / 2;
+    var lh = Math.min(lhAll, Math.max(GEO.rowH + 6, 96));
+    var plazaH = lhAll - lh;
     var dh = Math.max(40, Math.min(lh - 30, 64)), dw = 52, dy = ly0 + 11;
 
     /* 基座：一整块石材，比楼体白玻璃深一档 */
@@ -1015,18 +1029,67 @@ function drawTower(){
     baseG.addColorStop(0, 'rgba(222,232,246,.97)');
     baseG.addColorStop(1, 'rgba(188,204,228,.97)');
     ctx.fillStyle = baseG;
-    rr(imx, ly0, ibw, lh, 10); ctx.fill();
+    rr(imx, ly0, ibw, lhAll, 10); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.72)';
     ctx.fillRect(imx + 8, ly0, ibw - 16, 1.6);
 
     /* 地砖：格子调小、对比压低，不然一整块大理石像棋盘 */
     ctx.save();
-    ctx.beginPath(); rr(imx, ly0, ibw, lh, 10); ctx.clip();
+    ctx.beginPath(); rr(imx, ly0, ibw, lhAll, 10); ctx.clip();
     ctx.globalAlpha = 0.14; ctx.fillStyle = '#FFFFFF';
-    for (var fr = 0; fr * 13 < lh; fr++)
+    for (var fr = 0; fr * 13 < lhAll; fr++)
       for (var fc = 0; fc * 19 < ibw; fc++)
         if ((fr + fc) % 2) ctx.fillRect(imx + fc * 19, ly0 + fr * 13, 19, 13);
     ctx.restore();
+
+    /* 两侧玻璃幕墙：一楼是"大厅"，不是"墙上一个门洞"。
+       原版一楼整面都是玻璃，里面亮着暖光；只画中间一扇门，楼下永远是空的 */
+    for (var mw2 = 0; mw2 < 2; mw2++){
+      var gx0 = mw2 ? lcx + dw + 46 : imx + 8;
+      var gx1 = mw2 ? imx + ibw - 8 : lcx - dw - 46;
+      var gy0 = dy - 16, gy1 = ly0 + lh - 14;
+      if (gx1 - gx0 > 34 && gy1 - gy0 > 20){
+        var mwg = ctx.createLinearGradient(0, gy0, 0, gy1);
+        mwg.addColorStop(0, 'rgba(210,234,249,.96)');
+        mwg.addColorStop(0.55, 'rgba(182,215,241,.96)');
+        mwg.addColorStop(1, 'rgba(152,192,226,.96)');
+        ctx.fillStyle = mwg;
+        rr(gx0, gy0, gx1 - gx0, gy1 - gy0, 4); ctx.fill();
+        /* 幕墙里透出的暖光：大厅是"亮着"的，不是一块冷玻璃 */
+        /* 室内暖光用径向光斑：线性渐变压在整块玻璃上只会"整体发黄"，
+           光斑才像"里头开着灯" */
+        var wlx = gx0 + (gx1 - gx0) / 2;
+        var wlg = ctx.createRadialGradient(wlx, gy1 - 4, 2, wlx, gy1 - 4, (gx1 - gx0) * 0.75);
+        wlg.addColorStop(0, 'rgba(255,214,130,.85)');
+        wlg.addColorStop(0.55, 'rgba(255,220,150,.38)');
+        wlg.addColorStop(1, 'rgba(255,226,160,0)');
+        ctx.fillStyle = wlg;
+        rr(gx0 + 2, gy0 + 2, gx1 - gx0 - 4, gy1 - gy0 - 4, 3); ctx.fill();
+        /* 室内地坪 + 一小块前台：玻璃后面得有东西，不然就是"贴了张蓝纸" */
+        ctx.fillStyle = 'rgba(120,142,178,.30)';
+        ctx.fillRect(gx0 + 2, gy1 - 9, gx1 - gx0 - 4, 7);
+        fillRR(gx0 + (gx1 - gx0) / 2 - 13, gy1 - 14, 26, 6, 2, 'rgba(255,240,204,.72)');
+        /* 竖框：每 28px 一根，玻璃才有"分格" */
+        var nF = Math.max(2, Math.round((gx1 - gx0) / 28));
+        ctx.fillStyle = 'rgba(255,255,255,.72)';
+        for (var f3 = 1; f3 < nF; f3++)
+          ctx.fillRect(gx0 + f3 * (gx1 - gx0) / nF - 1, gy0, 2, gy1 - gy0);
+        /* 上下横框 + 一道斜反射 */
+        ctx.fillStyle = 'rgba(255,255,255,.86)';
+        ctx.fillRect(gx0, gy0, gx1 - gx0, 2.4);
+        ctx.fillRect(gx0, gy1 - 2.6, gx1 - gx0, 2.6);
+        ctx.save();
+        ctx.beginPath(); rr(gx0, gy0, gx1 - gx0, gy1 - gy0, 4); ctx.clip();
+        ctx.fillStyle = 'rgba(255,255,255,.34)';
+        ctx.beginPath();
+        ctx.moveTo(gx0 + 6, gy1); ctx.lineTo(gx0 + 26, gy0);
+        ctx.lineTo(gx0 + 36, gy0); ctx.lineTo(gx0 + 16, gy1);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+        /* 幕墙底座：一道深色踢脚，玻璃才"立在地上" */
+        fillRR(gx0 - 1, gy1 - 1, gx1 - gx0 + 2, 4, 1.5, 'rgba(140,162,192,.85)');
+      }
+    }
 
     /* 门套：一圈深色石材，门才像"嵌在墙里"，而不是贴在墙上 */
     var fmg = ctx.createLinearGradient(lcx - dw - 12, 0, lcx + dw + 12, 0);
@@ -1115,6 +1178,27 @@ function drawTower(){
     ctx.moveTo(bpx + 5.5, bpy + 14.5); ctx.lineTo(bpx + 3, bpy + 10.5); ctx.lineTo(bpx + 8, bpy + 10.5);
     ctx.closePath(); ctx.fill();
 
+    /* 门廊柱：门厅前面两根细柱，撑住门廊顶。
+       电梯门孤零零嵌在墙上时，门厅没有"进深"；两根柱一立，门就退到里面去了 */
+    for (var pc = 0; pc < 2; pc++){
+      var pcx = pc ? lcx + dw + 32 : lcx - dw - 40;
+      var pcy = dy - 18, pch = (ly0 + lh - 12) - pcy;
+      if (pch > 18){
+        var pg = ctx.createLinearGradient(pcx, 0, pcx + 9, 0);
+        pg.addColorStop(0, '#FBFCFF'); pg.addColorStop(0.45, '#E6EDF7'); pg.addColorStop(1, '#C2D1E4');
+        ctx.fillStyle = pg;
+        rr(pcx, pcy, 9, pch, 2); ctx.fill();
+        /* 柱身中间一道竖向凹槽，圆柱才有"棱" */
+        ctx.fillStyle = 'rgba(150,170,200,.28)';
+        ctx.fillRect(pcx + 4.4, pcy + 4, 1.2, pch - 8);
+        /* 柱头与柱础 */
+        fillRR(pcx - 2, pcy, 13, 5, 2, '#EFF4FB');
+        fillRR(pcx - 2, pcy + pch - 5, 13, 5, 2, '#D6E1F0');
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.fillRect(pcx - 2, pcy, 13, 1.2);
+      }
+    }
+
     /* 门前一团暖光：门厅的灯照在地砖上，地面才不是"一整块灰" */
     var glowG = ctx.createRadialGradient(lcx, dy + dh + 13, 4, lcx, dy + dh + 13, 58);
     glowG.addColorStop(0, 'rgba(255,232,170,.34)');
@@ -1122,17 +1206,56 @@ function drawTower(){
     ctx.fillStyle = glowG;
     ctx.beginPath(); ctx.ellipse(lcx, dy + dh + 13, 58, 13, 0, 0, 6.283); ctx.fill();
 
-    /* 基座底边压一道深色台阶：楼是"坐"在地面上的，不是被裁掉的 */
-    ctx.save();
-    ctx.beginPath(); rr(imx, ly0, ibw, lh, 10); ctx.clip();
-    var stg = ctx.createLinearGradient(0, ly0 + lh - 7, 0, ly0 + lh);
-    stg.addColorStop(0, 'rgba(140,160,192,.72)');
-    stg.addColorStop(1, 'rgba(104,126,162,.86)');
-    ctx.fillStyle = stg;
-    ctx.fillRect(mx, ly0 + lh - 7, bw, 7);
-    ctx.fillStyle = 'rgba(255,255,255,.55)';
-    ctx.fillRect(mx, ly0 + lh - 7, bw, 1.2);
-    ctx.restore();
+    /* 门前三级踏步：越往下越宽 —— 台阶是往街面"展开"的。
+       一条深色压条只是"贴纸边"，三级才看得出这是"进门要上台阶" */
+    for (var s3 = 0; s3 < 3; s3++){
+      var sy3 = ly0 + lh - 11 + s3 * 5, sOut = s3 * 6;
+      ctx.fillStyle = s3 === 0 ? 'rgba(206,218,236,.96)'
+                    : s3 === 1 ? 'rgba(180,195,218,.96)'
+                    : 'rgba(157,174,201,.96)';
+      rr(mx + 6 - sOut, sy3, bw - 12 + sOut * 2, 5, 1.8); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.70)';
+      ctx.fillRect(mx + 7 - sOut, sy3, bw - 14 + sOut * 2, 1.2);
+    }
+
+    /* 楼前广场：立面下面如果还剩一大截（只开了一两层时），
+       铺一块比室内深的地砖 + 一圈花池线，别让它是一片空白 */
+    if (plazaH > 14){
+      var pg2 = ctx.createLinearGradient(0, ly0 + lh, 0, ly0 + lhAll);
+      pg2.addColorStop(0, 'rgba(198,210,229,.96)');
+      pg2.addColorStop(1, 'rgba(176,191,215,.96)');
+      ctx.fillStyle = pg2;
+      ctx.fillRect(imx, ly0 + lh, ibw, plazaH);
+      /* 铺装缝 */
+      ctx.fillStyle = 'rgba(255,255,255,.30)';
+      for (var pv = 1; pv * 16 < plazaH; pv++)
+        ctx.fillRect(imx, ly0 + lh + pv * 16, ibw, 1);
+      /* 广场中轴：台阶继续往下两级，走到街面 */
+      for (var pz = 0; pz < 2; pz++){
+        var pzy = ly0 + lh + 16 + pz * 6;
+        if (pzy > ly0 + lhAll - 6) break;
+        ctx.fillStyle = pz ? 'rgba(170,186,212,.55)' : 'rgba(184,198,221,.55)';
+        rr(mx + 26 - pz * 10, pzy, bw - 52 + pz * 20, 6, 2); ctx.fill();
+      }
+      /* 两侧花坛：白框 + 三丛灌木 + 两朵小花。只有一个绿椭圆太像"贴了两个点" */
+      for (var fb = 0; fb < 2; fb++){
+        var fbx = fb ? imx + ibw - 40 : imx + 14;
+        var fbh = Math.min(Math.max(plazaH - 20, 14), 30);
+        fillRR(fbx, ly0 + lh + 8, 26, fbh, 4, 'rgba(234,241,250,.96)');
+        ctx.save(); ctx.globalAlpha = .55; ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(fbx + 1, ly0 + lh + 8, 24, 1.6); ctx.restore();
+        for (var bs = 0; bs < 3; bs++){
+          ctx.fillStyle = bs === 1 ? '#6FBB78' : '#8AD293';
+          ctx.beginPath();
+          ctx.arc(fbx + 7 + bs * 6, ly0 + lh + 13 + (bs === 1 ? -1 : 1), 4.4, 0, 6.283);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#FFB1A0';
+        ctx.beginPath(); ctx.arc(fbx + 9, ly0 + lh + 20, 2, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#FFD86B';
+        ctx.beginPath(); ctx.arc(fbx + 18, ly0 + lh + 17, 1.8, 0, 6.283); ctx.fill();
+      }
+    }
 
     /* 门前地台：一块深色石 + 一道反光，门才落在地上 */
     ctx.save();
@@ -1146,11 +1269,15 @@ function drawTower(){
     for (var ps = 0; ps < 2; ps++){
       var pxx = ps ? imx + ibw - 20 : imx + 21;
       var pby = ly0 + lh - 26;
-      /* 地面投影：没有影子的盆是"贴纸"，有影子才站在地上 */
+      /* 花台 + 投影：盆直接坐在玻璃前会像"长在玻璃里"，
+         垫一块矮花台，它才是"摆在大厅里的一盆植物" */
       ctx.save();
       ctx.globalAlpha = .22; ctx.fillStyle = '#5B6E90';
-      ctx.beginPath(); ctx.ellipse(pxx + 2, pby + 2, 15, 4.2, 0, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(pxx + 2, pby + 4, 16, 4.4, 0, 0, 6.283); ctx.fill();
       ctx.restore();
+      fillRR(pxx - 11, pby - 2, 22, 7, 2, 'rgba(226,235,247,.96)');
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.fillRect(pxx - 10, pby - 1.6, 20, 1.4);
       ctx.fillStyle = '#D98F62';
       ctx.beginPath();
       ctx.moveTo(pxx - 8, pby - 16); ctx.lineTo(pxx + 8, pby - 16);
@@ -1465,7 +1592,9 @@ function layout(){
      为什么：6 层时按 4.2 张算会差 40 多 px，最上面那层半截钻进标题区，玩家一进楼看不到自己最高的店 */
   var nf = Math.max(1, Math.min(MAXF, SAVE.floors.length));
   GEO.rowH = clamp(Math.min(GEO.viewH / 4.2, GEO.viewH / nf - 11), 76, 104);
-  GEO.contentH = MAXF * GEO.rowH + 26;
+  /* 多留一节给定座大堂：只算 10 层的话，最底那层会贴到底栏，
+     一楼门厅被压成 60px，玻璃幕墙和台阶全挤成一团 */
+  GEO.contentH = MAXF * GEO.rowH + 122;
 
   /* 店内自上下：招牌行 → 等位格 → 墙面 → 地面（两排工位） */
   GEO.headTop = GEO.contentTop;
