@@ -3397,6 +3397,171 @@ const STORY_CHAPTERS = [
     ],
   },
   {
+    id:'side_king', type:'side', title:'支线 · 城下的家底', subtitle:'国王守着小城的家底——屏障护住墙，银子花在刀刃上',
+    nodes:[
+      {
+        id:'side5_a', title:'府库旧账', mapId:'desert',
+        intro:[
+          {who:'narr', text:'这位国王管的城池不大，府库的账册却记得极细。粮秣、木料、兵器、城防，哪一项该花、哪一项该省，他心里有一本明白账。'},
+          {who:'king', text:'国王拨着算盘，指尖一点：守城不是砸银子听响。墙要补厚，人要吃好，多余的排场一文都不花。真到了要紧处，家底就得替这面墙挡一挡。'},
+          {who:'ruibao', text:'瑞宝扒着账册数铜板：钱钱都花在城墙上啦？'},
+          {who:'king', text:'花在护城护人的地方，才不算白花。'},
+        ],
+        outro:[
+          {who:'narr', text:'府库的家底被一盘算，该紧的紧、该松的松，守城的粮草器械反倒比从前宽裕了些。'},
+          {who:'king', text:'墙在，家底就在；墙塌了，攒下的也守不住。'},
+        ],
+        reward:{items:{gem:50, scroll:2}, shards:{king:3}},
+      },
+      {
+        id:'side5_b', title:'屏障挡锋', mapId:'desert',
+        intro:[
+          {who:'narr', text:'主力一波压到城下，城墙先挨了几下重的，墙面震颤，守城的人心里也跟着发紧。'},
+          {who:'king', text:'国王把府库压箱底的家底搬出来，一道屏障覆上城墙：这面墙我替它撑一层。大伙手脚再快些，今天这一波挡得住。'},
+          {who:'detective', text:'侦探稳住各段防线：屏障顶上了，按岗守住，别让人撕开缺口。'},
+          {who:'king', text:'银子花在这一道屏障上，值。'},
+        ],
+        outro:[
+          {who:'narr', text:'屏障把这一波重锤挡在墙外，城头上的节奏重新稳住，缺口没有被撕开。'},
+          {who:'king', text:'家底还厚，接着守。'},
+        ],
+        reward:{items:{gem:60, scroll:2, sweep:1}, shards:{king:3}},
+      },
+    ],
+  },
+  {
+    id:'side_inquisitor', type:'side', title:'支线 · 雾里供词', subtitle:'审判官只认证据——谁是来犯的，谁是路过的，判得清清楚楚',
+    nodes:[
+      {
+        id:'side6_a', title:'案前质证', mapId:'reason',
+        intro:[
+          {who:'narr', text:'雾里来人不少，不全是敌人。守城的人里头，有人主张先放进来看看，也有人主张一概拦在门外，争了许久没有定论。'},
+          {who:'inquisitor', text:'审判官把案卷在案上一字排开，神色冷硬：争是没用的，看人、看路、看旧账。谁是来犯的、谁是过路的，证据摆出来，罪名才落得下去。'},
+          {who:'mo', text:'默立在阴影里，淡淡接了一句：雾遮住了脸，遮不住做过的事。'},
+          {who:'inquisitor', text:'先把人分清楚，再谈放不放。错放了敌人，比拦错一个过路的更糟。'},
+        ],
+        outro:[
+          {who:'narr', text:'证词与来路一条条对上，混在流民里的探子被单独挑了出来，其余人这才按规矩安置。'},
+          {who:'inquisitor', text:'证据在前，判罚在后，谁也别想浑水摸过来。'},
+        ],
+        reward:{items:{gem:50, scroll:2}, shards:{inquisitor:3}},
+      },
+      {
+        id:'side6_b', title:'有罪判决', mapId:'reason',
+        intro:[
+          {who:'narr', text:'主力阵中一名血最厚的头目顶着攻势往墙下压，寻常招式啃不动它，前线一时被它压得抬不起头。'},
+          {who:'inquisitor', text:'审判官抬手指向那名头目，逐条罪状落下：血最厚的那个，判你有罪。雷霆加身，先把你钉在原地。'},
+          {who:'detective', text:'侦探趁势布防：头目被定住了，集火先打这一个。'},
+          {who:'inquisitor', text:'判得明，才打得准。'},
+        ],
+        outro:[
+          {who:'narr', text:'头目被雷电定在原地，攻势一滞，城头上的人手顺势把它压住。'},
+          {who:'inquisitor', text:'罪名既下，跑不掉。'},
+        ],
+        reward:{items:{gem:60, scroll:2, sweep:1}, shards:{inquisitor:3}},
+      },
+    ],
+  },
+  {
+    id:'side_luban', type:'side', title:'支线 · 百机入城', subtitle:'鲁班的机关旧物——修修补补，城上的器械都能再转起来',
+    nodes:[
+      {
+        id:'side7_a', title:'匠坊旧器', mapId:'cave',
+        intro:[
+          {who:'narr', text:'鲁班是城里少有的机关工匠，城里不少守城器械都出自他手。库房里堆着旧年拆下的机关零件，旁人看是废铁，他看是还能修的器械。'},
+          {who:'luban', text:'鲁班拿起一件旧机关掂了掂，指尖敲了敲机件：这东西的路数，和拾遗人捡回来的旧物是一路的。雾来之前，城外本有另一支会造机关的人。'},
+          {who:'shiyiren', text:'拾遗人从筐里翻出那件旧甲片递过去：我捡的零碎，你看看能不能对上。'},
+          {who:'luban', text:'零件不怕旧，修一修、配一配，旧机关也能替城出力。'},
+        ],
+        outro:[
+          {who:'narr', text:'匠坊里几件旧机关被重新上紧，齿轮咬合声重新响起，和拾遗人攒下的零碎渐渐对上了来路。'},
+          {who:'luban', text:'器械是死的，手艺是活的，旧的照样能用。'},
+        ],
+        reward:{items:{gem:50, scroll:2}, shards:{luban:3}},
+      },
+      {
+        id:'side7_b', title:'百机变阵', mapId:'cave',
+        intro:[
+          {who:'narr', text:'守城打到紧处，一件先顶上的器械缺了力气，眼看就要被压回防线后头。'},
+          {who:'luban', text:'鲁班侧身一拍那件器械，机关劲力注入机身：这一架，再撑一阵。零件转起来，威力就上去了。'},
+          {who:'shiyiren', text:'拾遗人把刚修好的备用零件递上：有备用的，坏一件换一件。'},
+          {who:'luban', text:'器械跟上了，防线就松不了。'},
+        ],
+        outro:[
+          {who:'narr', text:'旧机关重新攒足力气顶回前线，城头上的器械一架接一架重新转了起来。'},
+          {who:'luban', text:'百机百变，城上的家伙，一件都不能停。'},
+        ],
+        reward:{items:{gem:60, scroll:2, sweep:1}, shards:{luban:3}},
+      },
+    ],
+  },
+  {
+    id:'side_magic', type:'side', title:'支线 · 台上把戏', subtitle:'魔术师的戏法——开场是哄人一笑，收场是定住全场',
+    nodes:[
+      {
+        id:'side8_a', title:'幕布之后', mapId:'stage',
+        intro:[
+          {who:'narr', text:'魔术师早先在城里的戏台子上谋生，一顶帽子、一方彩布，变出来的花样一场比一场多。城里的孩子最爱挤在台前，等他最后那一记收尾。'},
+          {who:'magician', text:'魔术师把彩布一抖，顺手抛起一副纸牌：把戏好看，靠的是手上的准头。台上变多少花样不要紧，最末那一下，得叫台下老老实实定住。'},
+          {who:'nightwake', text:'夜未眠靠在台边看了一眼：花样再多，收场定不住人，就是白忙。'},
+          {who:'magician', text:'热闹归热闹，收场那一下，我从不失手。'},
+        ],
+        outro:[
+          {who:'narr', text:'幕布起落之间，戏法一场接一场，台下的笑声没断过，没人留意他收尾那一手的准头。'},
+          {who:'magician', text:'幕一落，才见真章。'},
+        ],
+        reward:{items:{gem:50, scroll:2}, shards:{magician:3}},
+      },
+      {
+        id:'side8_b', title:'惊喜收场', mapId:'stage',
+        intro:[
+          {who:'narr', text:'敌群压上戏台一线，一波接一波往前挤，想把守城的人逼退到墙后。'},
+          {who:'magician', text:'魔术师彩布连抖，一段段戏法接连抛出，最后一记出手稳稳落在领头那名敌人身上：看好了——最后这一下，定住。'},
+          {who:'ruibao', text:'瑞宝在台下看得直拍手：花样好多，最后那下真定住啦！'},
+          {who:'magician', text:'把戏演完，收场定住，剩下的交给大伙。'},
+        ],
+        outro:[
+          {who:'narr', text:'领头敌人被定在原地，戏法掀起的乱场顺势收住，戏台一线的攻势被压了回去。'},
+          {who:'magician', text:'台上台下，都该有个圆满收场。'},
+        ],
+        reward:{items:{gem:60, scroll:2, sweep:1}, shards:{magician:3}},
+      },
+    ],
+  },
+  {
+    id:'side_herbal', type:'side', title:'支线 · 三分毒', subtitle:'药理师的药庐——药力够猛，是以自己那口血来换的',
+    nodes:[
+      {
+        id:'side9_a', title:'药庐旧方', mapId:'forest',
+        intro:[
+          {who:'narr', text:'药理师守着林间一间小药庐，煎药、晒草、配方子，手里的药一味比一味猛。来求药的人都知道，他的方子见效快，只是从不白给。'},
+          {who:'yaolishi', text:'药理师捏着一撮药粉，慢悠悠道：猛药是拿身子换的。药力下去，旁人先壮起来，我自己那口气得慢慢磨回去。是药三分毒，这话不假。'},
+          {who:'missionary', text:'牧师在一旁把煎好的药分好：药到攻到，你自己的伤也得顾着，别一味往里拼。'},
+          {who:'yaolishi', text:'方子够猛，大伙才能顶得住；我这点损耗，后头补得回来。'},
+        ],
+        outro:[
+          {who:'narr', text:'药庐里一炉猛药煎好分装，药理师自己扶着案沿歇了口气，把方子收进袖中。'},
+          {who:'yaolishi', text:'药猛一分，人稳一分。'},
+        ],
+        reward:{items:{gem:50, scroll:2}, shards:{yaolishi:3}},
+      },
+      {
+        id:'side9_b', title:'猛药上阵', mapId:'forest',
+        intro:[
+          {who:'narr', text:'主力压境，前线打得吃力，出手的人一个个压着伤，攻势提不上来。'},
+          {who:'yaolishi', text:'药理师把一炉猛药分派下去，自己额角见汗：药都喝了，力气提起来，这一波顶回去。'},
+          {who:'ruibao', text:'瑞宝捧着药碗缩在一边：药味好冲呀，喝完就有力气啦？'},
+          {who:'yaolishi', text:'药力一到，攻头上一个台阶；我自己这点损耗，回头再养。'},
+        ],
+        outro:[
+          {who:'narr', text:'猛药下肚，前线攻势为之一振，药理师扶着药庐门柱，把翻上来的那口气压了回去。'},
+          {who:'yaolishi', text:'只要大伙守得住，这味药就值。'},
+        ],
+        reward:{items:{gem:60, scroll:2, sweep:1}, shards:{yaolishi:3}},
+      },
+    ],
+  },
+  {
     id:'evt_cny2027', type:'event', title:'瑞雪迎春 · 诗剑贺岁', subtitle:'2027 新年活动 · 与李白共赴一场国风诗宴', s:'2027-01-01', e:'2027-01-16',
     nodes:[
       {
@@ -15500,7 +15665,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '146';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '147';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
