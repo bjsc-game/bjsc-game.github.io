@@ -1285,8 +1285,9 @@ button.matcard{font-family:inherit;text-align:center;cursor:pointer;width:100%;d
 @keyframes gSpin{to{transform:rotate(360deg)}}
 @keyframes gShake{from{transform:rotate(-2.4deg) translateY(-3px)}to{transform:rotate(2.4deg) translateY(3px)}}
 
-.g-grid{display:grid;gap:8px;padding:0 12px;width:min(94vw,700px);grid-template-columns:repeat(var(--cols,5),1fr);opacity:0;transition:opacity .2s}
+.g-grid{display:grid;gap:7px;padding:0 12px;width:min(96vw,960px);grid-template-columns:repeat(var(--cols,5),1fr);opacity:0;transition:opacity .2s}
 .gacha.revealing .g-grid{opacity:1}
+.gacha.one .g-grid{display:none}
 .g-slot{position:relative;aspect-ratio:3/4.1;border-radius:12px;overflow:hidden}
 .g-back{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe6ad;
   background:linear-gradient(160deg,#3b4c6a,#1d2739 70%);border:2px solid rgba(255,224,160,.7);border-radius:12px;font-size:20px;
@@ -1320,7 +1321,7 @@ button.matcard{font-family:inherit;text-align:center;cursor:pointer;width:100%;d
 /* 大立绘角色卡 */
 .g-detail{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
 .g-detail.on{opacity:1;pointer-events:auto}
-.gcard{position:relative;width:min(86vw,700px);aspect-ratio:4/3;max-height:80vh;border-radius:18px;overflow:hidden;
+.gcard{position:relative;width:min(42vw,400px);aspect-ratio:3/4;max-height:72vh;border-radius:18px;overflow:hidden;
   background:linear-gradient(150deg,#ffe9b8,#f6c979 45%,#e6a94f);box-shadow:0 24px 60px rgba(0,0,0,.55);
   animation:hcIn .45s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes hcIn{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}

@@ -6179,7 +6179,8 @@ function showGacha(results){
   const tier = br>=5 ? 'gold' : br===4 ? 'purple' : 'plain';
   const wrap = document.createElement('div');
   wrap.id = 'gacha';
-  wrap.className = 'gacha tier-'+tier;
+  const one = results.length===1 && results.some(r=>r.kind==='hero');
+  wrap.className = 'gacha tier-'+tier+(one?' one':' ten');
   const narrow = (typeof window!=='undefined') && window.innerWidth<620;
   const cols = results.length>6 ? (narrow?3:5) : Math.min(results.length,3);
   wrap.innerHTML = `
@@ -14563,7 +14564,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '126';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '127';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
