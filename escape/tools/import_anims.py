@@ -21,12 +21,18 @@ ROOT = os.path.dirname(HERE)
 
 # 关键词 -> 引擎里的片段名。顺序有意义：先匹配到的赢。
 RULES = [
-    ('float',  ['float', 'hover', 'levitat', 'fly', 'flyin', 'drift', 'glide', 'suspend']),
-    ('attack', ['attack', 'punch', 'kick', 'slash', 'stab', 'strike', 'hit', 'swing', 'shoot', 'cast']),
-    ('run',    ['run', 'jog', 'sprint', 'dash', 'charge']),
-    ('walk',   ['walk', 'sneak', 'creep', 'step', 'stride']),
-    ('idle',   ['idle', 'stand', 'breath', 'wait', 'look', 'pose', 'zombieidle']),
+    ('float',  ['float', 'hover', 'levitat', 'flyin', 'drift', 'glide', 'suspend']),
+    ('attack', ['attack', 'punch', 'slash', 'stab', 'strike', 'swing', 'shoot', 'cast']),
+    ('crawl',  ['crawling', 'crawl']),
+    ('crouch', ['crouch', 'sneaking', 'sneak', 'crouchedwalking']),
+    ('run',    ['running', 'jog', 'sprint', 'dash', 'charge', 'run']),
+    ('walk',   ['walking', 'walk', 'creep', 'stride']),
+    ('idle',   ['idle', 'breath', 'wait', 'zombieidle']),
 ]
+# 顺序有讲究：'walking up the stairs' 里也有 walking，先按具体动作判，
+# 判不出才落到通用词 */
+SKIP = ['stairs', 'ladder', 'door', 'death', 'dying', 'dodge', 'jump',
+        'stunned', 'tripping', 'injured', 'react', 'thriller', 'pose', 'pack']
 
 
 def unzip_all(src, dst):
@@ -72,6 +78,9 @@ def classify(dae_path):
         s = s.lower()
         s = re.sub(r'[^a-z0-9]+', ' ', s)          # "Zombie Idle" -> "zombie idle"
         flat = s.replace(' ', '')
+        for k in SKIP:
+            if k in flat:
+                return None                        # 明确不用的（楼梯/开门/死亡/受击）
         for name, keys in RULES:
             for k in keys:
                 if k in flat:
@@ -107,7 +116,7 @@ def main():
             miss.append(d)
 
     print('=== 认出 %d 条，未归类 %d 条 ===' % (len(hit), len(miss)))
-    for n in ['idle', 'walk', 'run', 'attack', 'float']:
+    for n in ['idle', 'walk', 'run', 'attack', 'float', 'crouch', 'crawl']:
         print('  %-7s %s' % (n, os.path.basename(hit[n]) if n in hit else '（这次没有，沿用旧的）'))
     for m in miss:
         print('  ? 无法归类: %s' % os.path.relpath(m, tmp))

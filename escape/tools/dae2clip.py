@@ -92,7 +92,7 @@ def read_channels(root):
     return out
 
 
-def bake(dae, fps=24, max_frames=48, abs_mode=False):
+def bake(dae, fps=24, max_frames=48, abs_mode=False, bind_mode=False):
     root = ET.parse(dae).getroot()
     vs = [e for e in root.iter() if L(e) == 'visual_scene']
     if not vs:
@@ -132,8 +132,19 @@ def bake(dae, fps=24, max_frames=48, abs_mode=False):
         if b not in rep or d > depth.get(rep[b], -1):
             rep[b] = s
     A0 = {}
-    for b, s in rep.items():
-        A0[b] = unrot(W0[s])
+    if bind_mode:
+        # 引擎的"零姿态"是骨架 bind（T-pose），所以基准必须取 bind 世界旋转，
+        # 不能取第 0 帧：取第 0 帧会把"这一段一直保持的姿势"（比如手臂垂下）压成 0，
+        # 于是角色永远横举双臂。
+        Wb = {}
+        for s in order:
+            p = par.get(s)
+            Wb[s] = (Wb[p] @ rest[s]) if (p and p in Wb) else rest[s]
+        for b, s in rep.items():
+            A0[b] = unrot(Wb[s])
+    else:
+        for b, s in rep.items():
+            A0[b] = unrot(W0[s])
     out = []
     for fi in range(frames):
         t = dur * fi / float(frames)
@@ -166,12 +177,13 @@ def main():
     ap.add_argument('--max', type=int, default=48)
     ap.add_argument('--out', default='')
     ap.add_argument('--merge', default='')
-    ap.add_argument('--abs', action='store_true', help='输出绝对姿态（第0帧即真实姿势），不是相对第0帧')     # 合并进已有的 clips.json
+    ap.add_argument('--abs', action='store_true', help='输出绝对姿态（第0帧即真实姿势），不是相对第0帧')
+    ap.add_argument('--bind', action='store_true', help='以骨架 bind(T-pose) 为基准，静态姿势（垂手）才不会被抹掉')
     a = ap.parse_args()
     tracks = {}
     for kv in [x for x in a.map.split(',') if x]:
         f, name = kv.rsplit(':', 1)
-        r = bake(f, a.fps, a.max, a.abs)
+        r = bake(f, a.fps, a.max, a.abs, a.bind)
         if r:
             tracks[name] = r['frames']
             print('  %-8s %-22s %.2fs %d 帧 %d 骨' % (name, os.path.basename(f), r['dur'], len(r['frames']), r['bones']))
