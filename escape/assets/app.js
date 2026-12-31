@@ -1008,6 +1008,59 @@ function buildWorld(){
     }
   }
 
+  /* ---------- 一·五、地砖：60 砖缝 + 倒角受光 + 湿反光 ----------
+     一条平涂的方块地板看着像色块。砖缝给"分格"，倒角给"厚度"，
+     偶尔一块水膜反光给"脏"。人站在上面才有实处。 */
+  for(var tyB = 0; tyB < H; tyB++){
+    for(var txB = 0; txB < W; txB++){
+      if(!isFloorChar(charAt(txB, tyB))) continue;
+      var bxx = txB * TILE, byy = tyB * TILE;
+      /* 砖缝：主缝压黑，缝口贴一线受光 */
+      c.fillStyle = 'rgba(0,0,0,.34)';
+      c.fillRect(bxx, byy, TILE, 1.6);
+      c.fillRect(bxx, byy, 1.6, TILE);
+      c.fillStyle = 'rgba(186,214,238,.055)';
+      c.fillRect(bxx, byy + 1.6, TILE - 1.6, 1.1);
+      c.fillRect(bxx + 1.6, byy, 1.1, TILE - 1.6);
+      /* 每块砖自身的亮暗差：砖不是同一个颜色 */
+      var bv = hash2(txB, tyB, 41);
+      if(bv > 0.5){
+        c.fillStyle = 'rgba(184,214,240,' + (0.008 + (bv - 0.5) * 0.055).toFixed(3) + ')';
+      }else{
+        c.fillStyle = 'rgba(0,0,0,' + (0.016 + (0.5 - bv) * 0.07).toFixed(3) + ')';
+      }
+      c.fillRect(bxx + 2.8, byy + 2.8, TILE - 5.6, TILE - 5.6);
+      /* 砖面四边的倒角：靠墙那侧压暗、无墙那侧提亮，砖就有了棱 */
+      var groutL = charAt(txB - 1, tyB) === '#', groutT = charAt(txB, tyB - 1) === '#';
+      if(!groutT){
+        c.fillStyle = 'rgba(196,222,246,.05)';
+        c.fillRect(bxx + 2.8, byy + 2.8, TILE - 5.6, 1.6);
+      }
+      if(!groutL){
+        c.fillStyle = 'rgba(196,222,246,.04)';
+        c.fillRect(bxx + 2.8, byy + 2.8, 1.6, TILE - 5.6);
+      }
+      /* 湿反光：少数几块地砖上蒙一层水，反一道竖向的冷光 */
+      if(bv < 0.085){
+        var wet = c.createLinearGradient(bxx, byy, bxx + TILE, byy + TILE);
+        wet.addColorStop(0, 'rgba(150,196,236,.05)');
+        wet.addColorStop(0.42, 'rgba(196,226,252,.13)');
+        wet.addColorStop(0.60, 'rgba(120,168,214,.04)');
+        wet.addColorStop(1, 'rgba(0,0,0,.10)');
+        c.fillStyle = wet;
+        c.beginPath();
+        c.ellipse(bxx + TILE * 0.5 + (hash2(txB, tyB, 42) - 0.5) * 12,
+                  byy + TILE * 0.52 + (hash2(txB, tyB, 43) - 0.5) * 12,
+                  TILE * 0.42, TILE * 0.34, hash2(txB, tyB, 44) * 3, 0, 6.3);
+        c.fill();
+        c.fillStyle = 'rgba(226,242,255,.16)';
+        c.beginPath();
+        c.ellipse(bxx + TILE * 0.44, byy + TILE * 0.40, TILE * 0.09, TILE * 0.04, 0.6, 0, 6.3);
+        c.fill();
+      }
+    }
+  }
+
   /* ---------- 二、地面杂物：散落卷子、粉笔痕、裂缝 ---------- */
   for(var dy2 = 0; dy2 < H; dy2++){
     for(var dx2 = 0; dx2 < W; dx2++){
@@ -1118,6 +1171,113 @@ function buildWorld(){
         c.fillStyle = gg; c.fillRect(ax + TILE - 12, ay, 12, TILE);
       }
     }
+  }
+
+  /* ---------- 四·五、房间个性：墙裙、软木公告板、铁皮墙、消防栓 ----------
+     四面墙长得一样，玩家就分不清自己在哪个房间。每个房间给墙面一套自己的"皮肤"。 */
+  for(var tyW = 0; tyW < H; tyW++){
+    for(var txW = 0; txW < W; txW++){
+      if(charAt(txW, tyW) !== '#') continue;
+      if(charAt(txW, tyW + 1) === '#') continue;          /* 只处理朝下的那一面墙 */
+      var wxx = txW * TILE, wyy = tyW * TILE;
+      var rm = roomAt(txW, tyW + 1);
+      var wh = hash2(txW, tyW, 51);
+      if(rm === '卫生间'){
+        /* 白色小方瓷砖墙裙：6px 一格，缝里发灰，砖面泛冷光 */
+        c.save();
+        c.beginPath(); c.rect(wxx, wyy + 14, TILE, TILE - 22); c.clip();
+        for(var tz = 0; tz < 8; tz++){
+          for(var tyy = 0; tyy < 6; tyy++){
+            var pcx = wxx + tz * 6.2, pcy = wyy + 14 + tyy * 6.2;
+            c.fillStyle = 'rgba(216,230,240,' + (0.10 + hash2(txW * 8 + tz, tyW * 8 + tyy, 52) * 0.10).toFixed(3) + ')';
+            c.fillRect(pcx + 0.6, pcy + 0.6, 5.0, 5.0);
+          }
+        }
+        c.strokeStyle = 'rgba(140,168,190,.10)'; c.lineWidth = 0.7;
+        for(var gz = 0; gz <= 8; gz++){
+          c.beginPath(); c.moveTo(wxx + gz * 6.2, wyy + 14); c.lineTo(wxx + gz * 6.2, wyy + TILE - 8); c.stroke();
+        }
+        for(var gy2 = 0; gy2 <= 6; gy2++){
+          c.beginPath(); c.moveTo(wxx, wyy + 14 + gy2 * 6.2); c.lineTo(wxx + TILE, wyy + 14 + gy2 * 6.2); c.stroke();
+        }
+        /* 常年潮出来的水渍 */
+        var st2 = c.createLinearGradient(0, wyy + TILE - 26, 0, wyy + TILE - 6);
+        st2.addColorStop(0, 'rgba(84,104,96,0)'); st2.addColorStop(1, 'rgba(78,102,94,.22)');
+        c.fillStyle = st2; c.fillRect(wxx, wyy + TILE - 26, TILE, 20);
+        c.restore();
+        /* 墙角一根水管，从顶上下来 */
+        if(wh > 0.55){
+          var pg2 = c.createLinearGradient(wxx + 30, 0, wxx + 38, 0);
+          pg2.addColorStop(0, '#4A5A66'); pg2.addColorStop(0.35, '#8FA6B4'); pg2.addColorStop(1, '#26323C');
+          c.fillStyle = pg2; c.fillRect(wxx + 30, wyy, 8, TILE - 8);
+          c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(wxx + 37, wyy, 1.6, TILE - 8);
+        }
+      }else if(rm === '教导处'){
+        /* 软木公告板：一排图钉，上面钉着处分通知 */
+        c.fillStyle = 'rgba(126,92,58,.30)'; c.fillRect(wxx + 3, wyy + 15, TILE - 6, 26);
+        c.strokeStyle = 'rgba(178,142,100,.40)'; c.lineWidth = 1;
+        c.strokeRect(wxx + 3.5, wyy + 15.5, TILE - 7, 25);
+        if(wh > 0.35){
+          c.save();
+          c.translate(wxx + 8, wyy + 19);
+          c.rotate((hash2(txW, tyW, 53) - 0.5) * 0.14);
+          c.fillStyle = 'rgba(224,222,206,.62)'; c.fillRect(0, 0, 18, 15);
+          c.fillStyle = 'rgba(150,40,34,.5)'; c.fillRect(0, 0, 18, 3);
+          c.fillStyle = 'rgba(214,62,52,.9)';
+          c.beginPath(); c.arc(9, 1.5, 1.9, 0, 6.3); c.fill();
+          c.restore();
+        }
+      }else if(rm === '储物间'){
+        /* 铁皮柜墙：竖着的柜门 + 拉手 + 编号 */
+        c.fillStyle = 'rgba(58,74,88,.5)'; c.fillRect(wxx + 2, wyy + 14, TILE - 4, TILE - 22);
+        c.strokeStyle = 'rgba(150,176,196,.16)'; c.lineWidth = 1;
+        for(var cx2 = 0; cx2 < 2; cx2++){
+          var cxx2 = wxx + 3 + cx2 * 17;
+          c.strokeRect(cxx2, wyy + 15, 16, TILE - 24);
+          c.fillStyle = 'rgba(196,216,232,.22)'; c.fillRect(cxx2 + 6, wyy + 24, 4, 1.6);
+          c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(cxx2 + 1, wyy + 15, 1, TILE - 24);
+        }
+      }else if(rm === '主走廊'){
+        /* 走廊：消防栓箱 / 挂钟 / 电闸箱，隔几格才有一个，别挂满墙 */
+        if(wh > 0.90){
+          c.fillStyle = 'rgba(150,32,28,.55)'; c.fillRect(wxx + 8, wyy + 18, 24, 18);
+          c.strokeStyle = 'rgba(232,180,170,.55)'; c.lineWidth = 1; c.strokeRect(wxx + 8.5, wyy + 18.5, 23, 17);
+          c.fillStyle = 'rgba(226,232,236,.35)'; c.fillRect(wxx + 14, wyy + 24, 12, 2);
+          c.fillStyle = 'rgba(226,232,236,.25)'; c.fillRect(wxx + 14, wyy + 28, 8, 2);
+        }else if(wh > 0.84){
+          var clk = wxx + 20, clk2 = wyy + 26;
+          c.fillStyle = 'rgba(210,222,232,.42)';
+          c.beginPath(); c.arc(clk, clk2, 9, 0, 6.3); c.fill();
+          c.strokeStyle = 'rgba(40,52,64,.6)'; c.lineWidth = 1;
+          c.beginPath(); c.arc(clk, clk2, 9, 0, 6.3); c.stroke();
+          c.strokeStyle = 'rgba(30,40,50,.75)'; c.lineWidth = 1.2;
+          c.beginPath(); c.moveTo(clk, clk2); c.lineTo(clk + 4.5, clk2 - 3.2); c.stroke();
+          c.beginPath(); c.moveTo(clk, clk2); c.lineTo(clk - 1.2, clk2 - 6.4); c.stroke();
+        }else if(wh > 0.80){
+          c.fillStyle = 'rgba(70,82,92,.65)'; c.fillRect(wxx + 10, wyy + 17, 20, 22);
+          c.strokeStyle = 'rgba(180,200,214,.28)'; c.lineWidth = 1; c.strokeRect(wxx + 10.5, wyy + 17.5, 19, 21);
+          c.fillStyle = 'rgba(236,196,90,.0)';
+        }
+      }
+    }
+  }
+
+  /* ---------- 四·六、天花板灯盘：光是从上面打下来的 ---------- */
+  for(var li = 0; li < LAMPS.length; li++){
+    var L2 = LAMPS[li], lxx = (L2.x + 0.5) * TILE, lyy = (L2.y + 0.5) * TILE;
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,.26)';
+    c.beginPath(); c.ellipse(lxx + 4, lyy + 5, 17, 11, 0, 0, 6.3); c.fill();
+    c.fillStyle = 'rgba(58,72,86,.85)';
+    roundRectPath(c, lxx - 15, lyy - 6, 30, 12, 2.4); c.fill();
+    c.fillStyle = 'rgba(212,228,240,.30)';
+    roundRectPath(c, lxx - 13, lyy - 4.4, 26, 8.8, 1.8); c.fill();
+    c.fillStyle = 'rgba(255,250,232,.62)';
+    c.fillRect(lxx - 11, lyy - 3.2, 22, 2.2);
+    c.fillRect(lxx - 11, lyy + 1.0, 22, 2.2);
+    c.strokeStyle = 'rgba(20,28,36,.5)'; c.lineWidth = 1;
+    roundRectPath(c, lxx - 15, lyy - 6, 30, 12, 2.4); c.stroke();
+    c.restore();
   }
 
   /* ---------- 五、门 / 校门 / 平面家具 ---------- */
@@ -1242,20 +1402,60 @@ function buildChairProp(){
 
 function drawDoor(c, x, y, locked){
   c.fillStyle = '#0A0E13'; c.fillRect(x, y, TILE, TILE);
-  var g = c.createLinearGradient(0, y, 0, y + TILE);
-  g.addColorStop(0, '#2E3946'); g.addColorStop(1, '#10161D');
-  c.fillStyle = g; c.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+  /* 门框：外圈一圈比门板厚的框，门才嵌在墙里 */
+  var fg = c.createLinearGradient(0, y, 0, y + TILE);
+  fg.addColorStop(0, '#3C4B5A'); fg.addColorStop(0.5, '#26313D'); fg.addColorStop(1, '#141C25');
+  c.fillStyle = fg; c.fillRect(x + 1, y + 1, TILE - 2, TILE - 2);
+  c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1; c.strokeRect(x + 1.5, y + 1.5, TILE - 3, TILE - 3);
+
+  /* 门板：竖纹木门 / 铁门两种，颜色按开关状态走 */
   var dg = c.createLinearGradient(x, 0, x + TILE, 0);
   dg.addColorStop(0, locked ? '#2B3038' : '#2A2118');
-  dg.addColorStop(0.5, locked ? '#3A414B' : '#4B3A2A');
-  dg.addColorStop(1, locked ? '#20262E' : '#241C14');
+  dg.addColorStop(0.36, locked ? '#3E4652' : '#54402E');
+  dg.addColorStop(0.62, locked ? '#333B47' : '#463524');
+  dg.addColorStop(1, locked ? '#1C222A' : '#1F1811');
   c.fillStyle = dg; c.fillRect(x + 4, y + 3, TILE - 8, TILE - 6);
   c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 1; c.strokeRect(x + 4.5, y + 3.5, TILE - 9, TILE - 7);
-  c.fillStyle = 'rgba(230,220,200,.55)'; c.fillRect(x + TILE - 13, y + TILE / 2 - 1, 4, 4);
-  c.fillStyle = 'rgba(255,245,225,.45)'; c.fillRect(x + TILE - 13, y + TILE / 2 - 1, 4, 1.4);
-  c.fillStyle = 'rgba(255,214,150,.1)'; c.fillRect(x + 4, y + TILE - 5, TILE - 8, 3);
+
+  /* 门板分格：上下两块凹进去的板，中缝一道 */
+  var pIn = locked ? 'rgba(18,24,32,.55)' : 'rgba(20,14,10,.55)';
+  var pHi = locked ? 'rgba(150,176,198,.13)' : 'rgba(196,166,132,.16)';
+  for(var pv = 0; pv < 2; pv++){
+    var py0 = y + 6 + pv * 14;
+    c.fillStyle = pIn;
+    roundRectPath(c, x + 7, py0, TILE - 14, 11, 1.2); c.fill();
+    c.fillStyle = pHi;
+    c.fillRect(x + 7, py0, TILE - 14, 1.2);
+    c.fillRect(x + 7, py0, 1.2, 11);
+  }
+  /* 门板上的旧划痕与手摸出来的油光 */
+  c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 0.8;
+  c.beginPath(); c.moveTo(x + 9, y + 28); c.quadraticCurveTo(x + 18, y + 26, x + TILE - 9, y + 29); c.stroke();
+
+  /* 合页：左侧两颗小铁件 */
+  c.fillStyle = 'rgba(176,196,210,.22)';
+  c.fillRect(x + 4, y + 8, 2.6, 4.4);
+  c.fillRect(x + 4, y + TILE - 14, 2.6, 4.4);
+
+  /* 把手：一根横杆 + 锁孔，杆上有高光 */
+  c.fillStyle = 'rgba(206,214,222,.62)';
+  c.fillRect(x + TILE - 14, y + TILE / 2 - 1.4, 6.4, 2.8);
+  c.fillStyle = 'rgba(255,250,236,.55)';
+  c.fillRect(x + TILE - 14, y + TILE / 2 - 1.4, 6.4, 1.0);
+  c.fillStyle = 'rgba(150,160,172,.75)';
+  c.beginPath(); c.arc(x + TILE - 12.4, y + TILE / 2 + 4.4, 1.5, 0, 6.3); c.fill();
+
+  /* 门下缝漏出来的光：关着的门后面也有人开着灯 */
+  var gapA = locked ? 0.10 : 0.20;
+  var lg = c.createLinearGradient(0, y + TILE - 5, 0, y + TILE + 1);
+  lg.addColorStop(0, 'rgba(255,214,150,' + gapA.toFixed(2) + ')');
+  lg.addColorStop(1, 'rgba(255,206,140,0)');
+  c.fillStyle = lg; c.fillRect(x + 5, y + TILE - 5, TILE - 10, 6);
+
   if(locked){
+    /* 门禁读卡器：黑盒子 + 指示灯 */
     c.fillStyle = '#161D25'; c.fillRect(x + 6, y + 8, 11, 14);
+    c.fillStyle = 'rgba(150,168,182,.25)'; c.fillRect(x + 6, y + 8, 11, 1.2);
     c.fillStyle = 'rgba(224,90,69,.85)'; c.fillRect(x + 9, y + 12, 5, 3);
     c.fillStyle = 'rgba(120,200,235,.5)'; c.fillRect(x + 9, y + 17, 5, 2);
   }else{
@@ -3740,7 +3940,12 @@ function drawPlayer(ctx){
   var moving = P.moving && !G.hiding;
   var spd = P.run ? 10.5 : (P.crouch ? 5.0 : 7.2);
   var ph = moving ? t * spd : 0;
-  var fx = Math.cos(P.face), fy = Math.sin(P.face);
+  /* 朝向做插值：急转弯时不会整个人瞬间翻边，侧身与正面之间是"转"过去的 */
+  var fdv = P.face - (P.faceD == null ? P.face : P.faceD);
+  while(fdv > Math.PI) fdv -= 6.2832;
+  while(fdv < -Math.PI) fdv += 6.2832;
+  P.faceD = (P.faceD == null ? P.face : P.faceD) + fdv * (moving ? 0.26 : 0.34);
+  var fx = Math.cos(P.faceD), fy = Math.sin(P.faceD);
   /* 前视角的步态：一条腿抬起折起、另一条撑地，交替进行 */
   var sw = moving ? Math.sin(ph) : 0;
   var liftA = moving ? (1 + sw) * 0.5 : 0;   /* 0=踩地 1=抬到最高，两腿互补 */
@@ -3876,7 +4081,11 @@ function drawPlayer(ctx){
   }
 
   /* ---------------- 站立 / 走 / 跑 ---------------- */
-  drawShadow(ctx, 0, 1.4, 12.4, 5, 0.55);
+  /* 光在他自己手里：影子被手电推到自己身后，人不至于贴在背景上 */
+  var lit2 = P.light && P.bat > 0;
+  var shdx = lit2 ? -fx * 4.6 : 0, shdy = lit2 ? -fy * 2.6 : 0;
+  drawShadow(ctx, shdx, 1.4 + shdy, 12.4 + Math.abs(shdx) * 0.35, 5, lit2 ? 0.46 : 0.55);
+  drawShadow(ctx, 0, 1.2, 7.4, 3.2, 0.5);      /* 脚下一圈接触影，人才踩在地上 */
 
   var hipY = -23.4 - bob;
   var shY = -41.4 - bob;
@@ -4112,6 +4321,35 @@ function drawPlayer(ctx){
                [tk0x + tdx * 2.3 - p1x * (wA - 0.8), tk0y + tdy * 2.3 - p1y * (wA - 0.8)],
                [tk0x - p1x * (wA - 0.7), tk0y - p1y * (wA - 0.7)]]);
     ctx.fill();
+  }
+  /* 轮廓光：朝光的一侧描一条暖边，暗底里人是被光"剥"出来的，不是贴上去的 */
+  if(lit2){
+    var rs = fx >= 0 ? 1 : -1;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,232,188,.26)'; ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    if(rs > 0) ctx.arc(0, headY, headR * 1.06, -1.32, -0.16);
+    else ctx.arc(0, headY, headR * 1.06, -2.98, -1.82);
+    ctx.stroke();
+    /* 肩背外缘跟着描一段，人就有了体积 */
+    ctx.beginPath();
+    if(rs > 0){ ctx.moveTo(6.5, shY + 8.2); ctx.lineTo(6.7, shY + 3.4); ctx.lineTo(5.7, shY - 0.5); ctx.lineTo(3.4, shY - 2.3); }
+    else { ctx.moveTo(-6.5, shY + 8.4); ctx.lineTo(-6.7, shY + 3.2); ctx.lineTo(-5.4, shY - 1.2); ctx.lineTo(-2.4, shY - 3.0); }
+    ctx.strokeStyle = 'rgba(255,228,182,.22)'; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,236,196,.08)'; ctx.lineWidth = 4.0; ctx.stroke();
+    ctx.restore();
+  }
+  /* 跑起来脚下带起的一点灰：让位移有速度感 */
+  if(moving && P.run){
+    for(var du = 0; du < 5; du++){
+      var dph = (t * 2.6 + du * 0.21) % 1;
+      ctx.fillStyle = 'rgba(198,216,232,' + (0.13 * (1 - dph)).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(-fx * (7 + dph * 13) + (du % 2 ? 3.5 : -3.5), 1.0 - dph * 6.5, 0.8 + dph * 1.3, 0, 6.3);
+      ctx.fill();
+    }
   }
   ctx.restore();
   ctx.restore();
@@ -4730,9 +4968,32 @@ function drawGhost(ctx, k, o){
     ctx.fillStyle = 'rgba(24,2,6,.45)';
     poly(ctx, [[cx0 - w2 * 0.5, cy0 - 0.5], [cx0 + w2 * 0.5, cy0 + 0.3], [cx0 + w2 * 0.42, cy0 + 1.1], [cx0 - w2 * 0.44, cy0 + 0.4]]);
     ctx.fill();
-    /* 前臂：露出来的部分 */
-    seg(ctx, cx0, cy0 + 0.4, ex, ey, w2 * 0.44, w2 * 0.40, '#AEB3B0');
-    seg(ctx, ex, ey, hx, hy, w2 * 0.40, w2 * 0.30, '#BCC1BC');
+    /* 前臂：露出来的部分——不是两根灰管子，是有肌肉起伏和血管的胳膊 */
+    function taper(ax2, ay2, bx2, by2, wa2, wb2, cA, cB, cC){
+      var ddx = bx2 - ax2, ddy = by2 - ay2, LL = Math.hypot(ddx, ddy) || 1;
+      var nnx = -ddy / LL, nny = ddx / LL;
+      var gg2 = ctx.createLinearGradient(ax2 + nnx * wa2, ay2 + nny * wa2, ax2 - nnx * wa2, ay2 - nny * wa2);
+      gg2.addColorStop(0, cC); gg2.addColorStop(0.42, cB); gg2.addColorStop(1, cA);
+      poly(ctx, [[ax2 + nnx * wa2, ay2 + nny * wa2], [bx2 + nnx * wb2, by2 + nny * wb2],
+                 [bx2 - nnx * wb2, by2 - nny * wb2], [ax2 - nnx * wa2, ay2 - nny * wa2]]);
+      ctx.fillStyle = gg2; ctx.fill();
+    }
+    taper(cx0, cy0 + 0.4, ex, ey, w2 * 0.44, w2 * 0.40, '#E6E8DF', '#B6BBB2', '#6E7472');
+    taper(ex, ey, hx, hy, w2 * 0.40, w2 * 0.30, '#EFEFE6', '#BEC2B9', '#75797A');
+    /* 小臂的两条青筋：死人身上才有这种发青的筋 */
+    ctx.strokeStyle = 'rgba(96,112,128,.34)'; ctx.lineWidth = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(cx0 + 0.2, cy0 + 1.4);
+    ctx.quadraticCurveTo((cx0 + ex) * 0.5 + 0.9, (cy0 + ey) * 0.5 + 0.8, ex + 0.5, ey + 1.5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx0 - 1.0, cy0 + 2.0);
+    ctx.quadraticCurveTo((cx0 + ex) * 0.5 - 1.2, (cy0 + ey) * 0.5 + 1.6, ex - 0.6, ey + 2.4);
+    ctx.stroke();
+    /* 腕骨的两颗小突起：手腕不是一根截断的管子 */
+    ctx.fillStyle = 'rgba(236,238,228,.5)';
+    poly(ctx, [[hx - 1.1, hy - 1.4], [hx - 0.2, hy - 1.8], [hx - 0.4, hy - 0.6], [hx - 1.2, hy - 0.5]]);
+    ctx.fill();
     /* 外侧受光 + 内侧暗边 */
     ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 0.75; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx0 - 0.4, cy0 + 0.4); ctx.lineTo(ex - 0.5, ey - 0.4); ctx.lineTo(hx - 0.3, hy); ctx.stroke();
@@ -5336,80 +5597,209 @@ function drawGhost(ctx, k, o){
 }
 
 function drawPatrolGhost(ctx, g){
-  var fl = Math.sin(g.bob) * 3.0;
+  var fl = Math.sin(g.bob) * 2.7;
   var hot = g.alert > 0;
-  var a = hot ? 0.92 : (0.42 + (g.warm > 0 ? 0.10 : 0));
-  var tint = hot ? '255,150,130' : '214,232,244';
+  var a = hot ? 0.96 : 0.50;
+  var tint = hot ? '255,128,104' : '200,224,246';
 
-  /* 地上那点淡影，别太重——它不像活人踩着地 */
+  /* 速度做平滑，用来拖身后的残影；幽灵飘得太"实"就不像幽灵了 */
+  var mvx = (g._lx == null) ? 0 : (g.x - g._lx), mvy = (g._ly == null) ? 0 : (g.y - g._ly);
+  g._vx = (g._vx == null ? 0 : g._vx) * 0.70 + mvx * 0.30;
+  g._vy = (g._vy == null ? 0 : g._vy) * 0.70 + mvy * 0.30;
+  g._lx = g.x; g._ly = g.y;
+
+  /* 地上的淡影：不是活人踩出来的那种实影 */
   ctx.save();
-  ctx.globalAlpha = 0.16;
-  ctx.fillStyle = 'rgba(140,175,200,.5)';
-  ctx.beginPath(); ctx.ellipse(g.x, g.y + 7, 10, 3.6, 0, 0, 6.3); ctx.fill();
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = 'rgba(120,158,192,' + (hot ? 0.10 : 0.16) + ')';
+  ctx.beginPath(); ctx.ellipse(g.x, g.y + 8, 11, 3.8, 0, 0, 6.3); ctx.fill();
+  ctx.restore();
 
+  /* 袍子轮廓：兜帽 + 塌肩 + 一缕一缕散开的下摆（没有脚） */
+  function robe(bx, by, s, al){
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(s, s);
+    var grd = ctx.createLinearGradient(0, -38, 0, 11);
+    grd.addColorStop(0, 'rgba(' + tint + ',' + (al * 1.00).toFixed(3) + ')');
+    grd.addColorStop(0.48, 'rgba(' + tint + ',' + (al * 0.82).toFixed(3) + ')');
+    grd.addColorStop(0.78, 'rgba(' + tint + ',' + (al * 0.52).toFixed(3) + ')');
+    grd.addColorStop(0.93, 'rgba(' + tint + ',' + (al * 0.26).toFixed(3) + ')');
+    grd.addColorStop(1, 'rgba(' + tint + ',' + (al * 0.08).toFixed(3) + ')');
+    ctx.fillStyle = grd;
+    ctx.beginPath();
+    /* 兜帽顶 */
+    ctx.moveTo(-5.8, -28.2);
+    ctx.quadraticCurveTo(-7.2, -37.0, 0, -38.6);
+    ctx.quadraticCurveTo(7.2, -37.0, 5.8, -28.2);
+    /* 肩：斜下去，不是直角 */
+    ctx.quadraticCurveTo(10.4, -26.0, 11.4, -18.0);
+    /* 右摆，往下散成须 */
+    ctx.quadraticCurveTo(12.8, -7.0, 10.6, 2.4);
+    ctx.lineTo(7.2, 7.8); ctx.lineTo(4.9, 3.2); ctx.lineTo(2.5, 10.2);
+    ctx.lineTo(0.4, 4.0); ctx.lineTo(-2.1, 9.8); ctx.lineTo(-4.5, 3.0); ctx.lineTo(-7.2, 8.4);
+    ctx.lineTo(-10.6, 2.4);
+    ctx.quadraticCurveTo(-12.8, -7.0, -11.4, -18.0);
+    ctx.quadraticCurveTo(-10.4, -26.0, -5.8, -28.2);
+    ctx.closePath();
+    ctx.fill();
+    /* 摆下飘着的几片布屑：它在飘，所以下摆不齐 */
+    for(var tf = 0; tf < 4; tf++){
+      var tw = (tf - 1.5) * 5.2, tph = g.bob * 0.9 + tf * 1.3;
+      ctx.fillStyle = 'rgba(' + tint + ',' + (al * (0.30 - tf * 0.04)).toFixed(3) + ')';
+      poly(ctx, [[tw - 1.8, 9.0 + Math.sin(tph) * 1.6], [tw + 1.8, 10.4 + Math.sin(tph + 1) * 1.6],
+                 [tw + 0.4, 15.2 + Math.sin(tph) * 2.2]]);
+      ctx.fill();
+    }
+    /* 布上的纵向折面：深浅交替，才不是一块半透明的板 */
+    for(var pf = 0; pf < 6; pf++){
+      var u = (pf - 2.6) / 2.9;
+      var xt = u * 4.6, xb = u * 9.4 + Math.sin(g.bob * 0.9 + pf) * 1.2;
+      if(pf % 2){
+        ctx.fillStyle = 'rgba(255,255,255,' + (al * 0.07).toFixed(3) + ')';
+      }else{
+        ctx.fillStyle = 'rgba(8,14,22,' + (al * 0.20).toFixed(3) + ')';
+      }
+      poly(ctx, [[xt - 1.2, -24], [xt + 1.2, -24], [xb + 1.6, 3.0], [xb - 1.6, 3.6]]);
+      ctx.fill();
+    }
+    /* 腰上那道折痕：布是从腰上挂下来的 */
+    ctx.strokeStyle = 'rgba(' + tint + ',' + (al * 0.38).toFixed(3) + ')';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(-5.4, -19.6); ctx.quadraticCurveTo(0, -17.4, 5.4, -19.6); ctx.stroke();
+    /* 领口：袍子领子敞着，锁骨那块是黑的 */
+    ctx.fillStyle = 'rgba(6,10,16,' + (al * 0.55).toFixed(3) + ')';
+    poly(ctx, [[-3.0, -27.6], [0, -24.2], [3.0, -27.6], [0, -28.6]]);
+    ctx.fill();
+    /* 兜帽口：帽檐压下来的弧，脸埋在帽子里是黑的 */
+    ctx.fillStyle = 'rgba(4,7,12,' + (al * 0.88).toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.moveTo(-4.8, -30.6);
+    ctx.quadraticCurveTo(0, -26.0, 4.8, -30.6);
+    ctx.quadraticCurveTo(4.2, -34.4, 0, -35.2);
+    ctx.quadraticCurveTo(-4.2, -34.4, -4.8, -30.6);
+    ctx.closePath();
+    ctx.fill();
+    /* 帽檐的一线冷光 */
+    ctx.strokeStyle = 'rgba(' + tint + ',' + (al * 0.62).toFixed(3) + ')';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath(); ctx.moveTo(-5.6, -30.8); ctx.quadraticCurveTo(-7.0, -36.6, 0, -38.2); ctx.stroke();
+    /* 兜帽的折缝：帽顶从后往前压出两道棱，别是光溜溜的塑料壳 */
+    ctx.strokeStyle = 'rgba(' + tint + ',' + (al * 0.34).toFixed(3) + ')';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath(); ctx.moveTo(-1.4, -38.4); ctx.quadraticCurveTo(-3.4, -35.4, -3.4, -31.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1.6, -38.2); ctx.quadraticCurveTo(3.6, -35.2, 3.6, -31.8); ctx.stroke();
+    /* 帽檐的投影：帽子压下来，脸上半部是暗的 */
+    ctx.fillStyle = 'rgba(2,4,8,' + (al * 0.5).toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.moveTo(-5.0, -30.2); ctx.quadraticCurveTo(0, -26.8, 5.0, -30.2);
+    ctx.quadraticCurveTo(0, -28.4, -5.0, -30.2); ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.save();
   ctx.translate(g.x, g.y + fl);
-  /* 袍子：下摆散开，没有脚 */
-  var grd = ctx.createLinearGradient(0, -30, 0, 8);
-  grd.addColorStop(0, 'rgba(' + tint + ',' + a + ')');
-  grd.addColorStop(0.62, 'rgba(' + tint + ',' + (a * 0.62) + ')');
-  grd.addColorStop(1, 'rgba(' + tint + ',0)');
-  ctx.fillStyle = grd;
+
+  /* 残影：沿速度方向拖两层，越远越淡 */
+  var tv = Math.hypot(g._vx, g._vy);
+  if(tv > 0.35){
+    var ux2 = g._vx / tv, uy2 = g._vy / tv;
+    robe(-ux2 * 5.4, -uy2 * 3.2, 1.0, a * 0.16);
+    robe(-ux2 * 10.2, -uy2 * 6.0, 0.97, a * 0.08);
+  }
+
+  /* 本体 */
+  robe(0, 0, 1.0, a);
+
+  /* 袍子里透出来的冷光：它自己是发光体，不是被照亮的 */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  var inner = ctx.createRadialGradient(0, -19, 1, 0, -19, 13);
+  inner.addColorStop(0, 'rgba(' + tint + ',' + (a * 0.30).toFixed(3) + ')');
+  inner.addColorStop(0.55, 'rgba(' + tint + ',' + (a * 0.10).toFixed(3) + ')');
+  inner.addColorStop(1, 'rgba(' + tint + ',0)');
+  ctx.fillStyle = inner;
+  ctx.beginPath(); ctx.ellipse(0, -19, 13, 15, 0, 0, 6.3); ctx.fill();
+  ctx.restore();
+
+  /* 两只垂着的手：细长、三根指，随浮动摆 */
+  for(var aa = 0; aa < 2; aa++){
+    var sg = aa ? 1 : -1;
+    var swy = Math.sin(g.bob * 1.1 + aa * 1.7) * 1.5;
+    ctx.strokeStyle = 'rgba(' + tint + ',' + (a * 0.70).toFixed(3) + ')';
+    ctx.lineWidth = 2.1; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sg * 7.0, -23.4);
+    ctx.quadraticCurveTo(sg * 9.8, -17.0 + swy, sg * 9.0, -8.0 + swy * 1.6);
+    ctx.stroke();
+    /* 指骨 */
+    for(var fg = 0; fg < 3; fg++){
+      var fAng = (fg - 1) * 0.42;
+      ctx.beginPath();
+      ctx.moveTo(sg * 9.0, -8.0 + swy * 1.6);
+      ctx.lineTo(sg * 9.0 + Math.sin(fAng) * 3.6, -8.0 + swy * 1.6 + Math.cos(fAng) * 3.8);
+      ctx.stroke();
+    }
+    /* 袖子是半透的，盖住手臂上半段 */
+    ctx.fillStyle = 'rgba(' + tint + ',' + (a * 0.34).toFixed(3) + ')';
+    poly(ctx, [[sg * 4.6, -24.0], [sg * 7.4, -24.6], [sg * 8.8, -16.4 + swy], [sg * 6.0, -15.4 + swy]]);
+    ctx.fill();
+  }
+
+  /* 眼窝：两个空洞，深处有一点冷光；警戒时转红 */
+  var ex = hot ? '255,96,78' : '150,214,238';
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  /* 先挖两个眼窝的黑洞：眼睛是"穿过去"的，不是贴上去的 */
+  ctx.fillStyle = 'rgba(3,5,9,' + (a * 0.95).toFixed(3) + ')';
+  ctx.beginPath(); ctx.ellipse(-1.95, -31.0, 1.65, 1.85, -0.16, 0, 6.3); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(1.95, -31.0, 1.65, 1.85, 0.16, 0, 6.3); ctx.fill();
+  /* 洞里那点冷光：窄长的，不是圆眼珠 */
+  ctx.fillStyle = 'rgba(' + ex + ',' + (a * 0.92).toFixed(3) + ')';
+  ctx.beginPath(); ctx.ellipse(-1.95, -30.7, 0.86, 1.28, -0.16, 0, 6.3); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(1.95, -30.7, 0.86, 1.28, 0.16, 0, 6.3); ctx.fill();
+  var eg = ctx.createRadialGradient(0, -31.0, 1, 0, -31.0, 8.4);
+  eg.addColorStop(0, 'rgba(' + ex + ',' + (a * 0.30).toFixed(3) + ')');
+  eg.addColorStop(0.55, 'rgba(' + ex + ',' + (a * 0.10).toFixed(3) + ')');
+  eg.addColorStop(1, 'rgba(' + ex + ',0)');
+  ctx.fillStyle = eg;
+  ctx.beginPath(); ctx.ellipse(0, -31.0, 8.4, 6.0, 0, 0, 6.3); ctx.fill();
+  ctx.restore();
+
+  /* 轮廓光：给袍子描一道极淡的亮边，把形体从背景里拎出来 */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(' + tint + ',' + (a * 0.26).toFixed(3) + ')';
+  ctx.lineWidth = 0.9;
   ctx.beginPath();
-  ctx.moveTo(-5.0, -24);
-  ctx.quadraticCurveTo(-10.4, -8, -9.2, 1.5 + Math.sin(g.bob * 1.2) * 1.6);
-  ctx.lineTo(-6.2, 6.2 + Math.sin(g.bob * 1.2) * 1.9);
-  ctx.lineTo(-3.4, 3.0 + Math.sin(g.bob * 1.0) * 1.5);
-  ctx.lineTo(-0.8, 7.4 + Math.sin(g.bob * 1.3) * 1.4);
-  ctx.lineTo(2.2, 3.4 + Math.sin(g.bob * 1.1) * 1.6);
-  ctx.lineTo(5.8, 6.6 - Math.sin(g.bob * 1.2) * 1.7);
-  ctx.lineTo(9.2, 1.5 - Math.sin(g.bob * 1.2) * 1.6);
-  ctx.quadraticCurveTo(10.4, -8, 5.0, -24);
-  ctx.closePath(); ctx.fill();
-  /* 袍子上竖着的几道折面：明暗交替，别是一张平白布 */
-  for(var pf = 0; pf < 5; pf++){
-    var u0 = (pf - 2) / 2.0;
-    var xTop = u0 * 4.6, xBot = u0 * 8.4;
-    var al = (pf % 2) ? (a * 0.16) : (a * 0.30);
-    ctx.fillStyle = (pf % 2) ? 'rgba(' + tint + ',' + (a * 0.07) + ')' : 'rgba(10,16,24,' + (a * 0.24) + ')';
-    poly(ctx, [[xTop - 1.2, -22], [xTop + 1.2, -22], [xBot + 1.6, 2.0], [xBot - 1.6, 2.6]]);
-    ctx.fill();
-  }
-  /* 腰上一道折：布从腰间垂下来，不是个钟形 */
-  ctx.strokeStyle = 'rgba(' + tint + ',' + (a * 0.35) + ')'; ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(-4.6, -18.4); ctx.quadraticCurveTo(0, -16.6, 4.6, -18.4); ctx.stroke();
-  /* 垂着的两只手：袖子先垂一段，再露出手 */
-  for(var aa2 = 0; aa2 < 2; aa2++){
-    var sga = aa2 ? 1 : -1;
-    ctx.fillStyle = 'rgba(' + tint + ',' + (a * 0.42) + ')';
-    poly(ctx, [[sga * 4.4, -18.0], [sga * 6.6, -19.4], [sga * 8.0, -13.6], [sga * 6.2, -13.2]]);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(' + tint + ',' + (a * 0.5) + ')'; ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.moveTo(sga * 6.9, -13.6); ctx.lineTo(sga * 8.2, -4.4); ctx.stroke();
-    ctx.fillStyle = 'rgba(' + tint + ',' + (a * 0.55) + ')';
-    ngon(ctx, sga * 8.4, -3.6, 1.5, 1.9, 6, 0.3, 0.06); ctx.fill();
-  }
-  /* 头 */
-  ctx.fillStyle = 'rgba(' + tint + ',' + a + ')';
-  ngon(ctx, 0, -28, 5.2, 5.4, 9, 0.2, 0.05); ctx.fill();
-  /* 兜帽的折角，头不是一颗圆球 */
-  ctx.fillStyle = 'rgba(' + tint + ',' + (a * 0.55) + ')';
-  poly(ctx, [[-4.4, -30.2], [-1.2, -33.8], [2.8, -32.4], [4.6, -29.4], [0, -27.6]]); ctx.fill();
-  ctx.fillStyle = 'rgba(16,22,30,' + (a * 0.8) + ')';
-  ctx.beginPath(); ctx.arc(-1.9, -28.6, 1.05, 0, 6.3); ctx.fill();
-  ctx.beginPath(); ctx.arc(1.9, -28.6, 1.05, 0, 6.3); ctx.fill();
+  ctx.moveTo(-5.4, -26.4);
+  ctx.quadraticCurveTo(-6.9, -34.2, 0, -35.8);
+  ctx.quadraticCurveTo(6.9, -34.2, 5.4, -26.4);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(10.6, -16.8);
+  ctx.quadraticCurveTo(11.8, -6.2, 9.8, 1.2);
+  ctx.moveTo(-10.6, -16.8);
+  ctx.quadraticCurveTo(-11.8, -6.2, -9.8, 1.2);
+  ctx.stroke();
+  ctx.restore();
+
+  /* 状态标记：先看见 → 起疑 → 拉警报，玩家得能一眼读出它到哪一步了 */
   if(hot){
-    ctx.fillStyle = 'rgba(255,120,96,.95)';
-    ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('!', 0, -40);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(255,110,88,.95)';
+    ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('!', 0, -41);
+    ctx.restore();
   }else if(g.lookT > 0){
-    ctx.fillStyle = 'rgba(198,220,238,.75)';
+    ctx.fillStyle = 'rgba(198,220,238,.8)';
     ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('?', 0, -39);
+    ctx.fillText('?', 0, -40);
   }else if(g.warm > 0){
-    ctx.fillStyle = 'rgba(255,160,120,.5)';
+    ctx.fillStyle = 'rgba(255,178,132,.55)';
     ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('…', 0, -38);
+    ctx.fillText('…', 0, -39);
   }
   ctx.restore();
 }
@@ -5510,6 +5900,12 @@ function updateExec(dt){
     SND.whip(0.55 + 0.05 * x.strikes);
     var ang = Math.random() * 6.28, rad = 60 + Math.random() * 150;
     x.marks.push({x:Math.cos(ang) * rad, y:Math.sin(ang) * rad * 0.6 - 40, r:(Math.random() - 0.5) * 0.9, a:0});
+    /* 血溅到镜头上：擦不掉，会顺着镜面往下爬 */
+    if(!x.blood) x.blood = [];
+    if(x.blood.length < 13){
+      x.blood.push({x:0.06 + Math.random() * 0.88, y:Math.random() * 0.52,
+                    r:4.5 + Math.random() * 13, t0:x.t, d:Math.random() * 6.3});
+    }
   }
   for(var i = 0; i < x.marks.length; i++) x.marks[i].a = Math.min(1, x.marks[i].a + dt * 5);
   x.shake = Math.max(0, x.shake - dt * 3.4);
@@ -5622,6 +6018,52 @@ function drawExec(ctx){
     strike: strike, smear: ph > 0.34 && ph < 0.62,
     mouth: (x.said || t > 1.0) ? (0.45 + 0.55 * Math.abs(Math.sin(t * 3.1))) : 0
   });
+
+  /* 中段：头发被气浪拨开一线，露出里面那双红眼——只露一线，马上又盖回去 */
+  var part = Math.max(0, 1 - Math.abs(t - 2.85) / 0.95);
+  part = part * part * (3 - 2 * part);
+  if(part > 0.02){
+    ctx.save();
+    ctx.scale(k, k);                       /* 和 drawGhost 内部同一套局部坐标 */
+    var hcx = 0, hcy = -55.4;
+    /* 脸的一线：发缝里透出来的那张脸 */
+    var fg2 = ctx.createLinearGradient(hcx, hcy - 8, hcx, hcy + 9);
+    fg2.addColorStop(0, 'rgba(226,220,206,' + (0.20 * part).toFixed(3) + ')');
+    fg2.addColorStop(0.55, 'rgba(196,188,172,' + (0.30 * part).toFixed(3) + ')');
+    fg2.addColorStop(1, 'rgba(90,80,70,0)');
+    ctx.fillStyle = fg2;
+    poly(ctx, [[hcx - 2.2, hcy - 8.4], [hcx + 2.4, hcy - 8.0], [hcx + 3.6, hcy + 4.0],
+               [hcx + 0.6, hcy + 9.2], [hcx - 3.4, hcy + 5.0]]);
+    ctx.fill();
+    /* 那双眼睛：不是冷光，是血一样的红，在发缝里直勾勾看过来 */
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var eg2 = ctx.createRadialGradient(hcx, hcy, 1, hcx, hcy, 8.6);
+    eg2.addColorStop(0, 'rgba(226,32,26,' + (0.34 * part).toFixed(3) + ')');
+    eg2.addColorStop(0.5, 'rgba(150,10,10,' + (0.16 * part).toFixed(3) + ')');
+    eg2.addColorStop(1, 'rgba(90,0,0,0)');
+    ctx.fillStyle = eg2;
+    ctx.beginPath(); ctx.ellipse(hcx, hcy - 0.6, 8.6, 6.4, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,86,72,' + (0.95 * part).toFixed(3) + ')';
+    ctx.beginPath(); ctx.ellipse(hcx - 2.5, hcy - 0.8, 1.15, 0.82, -0.18, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hcx + 2.5, hcy - 0.8, 1.15, 0.82, 0.18, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,232,220,' + (0.9 * part).toFixed(3) + ')';
+    ctx.beginPath(); ctx.ellipse(hcx - 2.35, hcy - 1.0, 0.4, 0.34, 0, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hcx + 2.35, hcy - 1.0, 0.4, 0.34, 0, 0, 6.3); ctx.fill();
+    ctx.restore();
+    /* 拨开她头发的那几缕：被气浪掀到一边，还挂着 */
+    ctx.strokeStyle = 'rgba(6,8,12,' + (0.85 * part).toFixed(3) + ')';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(hcx - 3.4, hcy - 9.4);
+    ctx.quadraticCurveTo(hcx - 7.2, hcy - 4.0, hcx - 9.4, hcy + 2.2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(hcx + 3.6, hcy - 9.0);
+    ctx.quadraticCurveTo(hcx + 7.6, hcy - 3.4, hcx + 9.8, hcy + 3.0);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.restore();
 
   /* 打击的白色裂痕 + 红闪 */
@@ -5829,6 +6271,99 @@ function drawExec(ctx){
   }
   hand(w * 0.19, 1);
   hand(w * 0.81, -1);
+
+  /* 她的第一下不是抽你，而是按住你的右手腕——从右上探进来，四根长指一根根扣下 */
+  var grab = clamp((t - 0.90) / 0.50, 0, 1);
+  if(grab > 0.01){
+    var gwx = w * (0.95 - 0.05 * grab);
+    var gwy = h * 0.828;
+    var curl = clamp((t - 1.34) / 0.46, 0, 1);
+    var gwid = w * 0.058;
+    ctx.save();
+    ctx.translate(gwx, gwy);
+    ctx.rotate(-0.30);                     /* 手臂是从右上斜着下来的 */
+    /* 按在腕上的那团暗 */
+    ctx.fillStyle = 'rgba(8,4,4,' + (0.34 * grab).toFixed(3) + ')';
+    ctx.beginPath(); ctx.ellipse(-gwid * 1.30, h * 0.014, gwid * 2.2, h * 0.026, 0, 0, 6.3); ctx.fill();
+    /* 前臂：从画面右缘伸进来，暗处的手臂不是一块白板 */
+    var hgG = ctx.createLinearGradient(0, -h * 0.034, 0, h * 0.034);
+    hgG.addColorStop(0, 'rgba(46,30,32,.95)');
+    hgG.addColorStop(0.34, 'rgba(96,40,42,.95)');
+    hgG.addColorStop(1, 'rgba(20,12,14,.96)');
+    ctx.fillStyle = hgG;
+    poly(ctx, [[gwid * 0.20, -h * 0.030], [w * 0.34, -h * 0.062], [w * 0.335, h * 0.020], [gwid * 0.26, h * 0.030]]);
+    ctx.fill();
+    /* 前臂侧面的一道暗边，交代它是圆柱不是片 */
+    ctx.fillStyle = 'rgba(20,18,18,.30)';
+    poly(ctx, [[gwid * 0.22, h * 0.014], [w * 0.336, h * 0.002], [w * 0.335, h * 0.020], [gwid * 0.26, h * 0.030]]);
+    ctx.fill();
+    /* 掌：一块楔形，指根从它的左沿长出来 */
+    var hgp = ctx.createLinearGradient(-gwid * 0.9, -h * 0.02, gwid * 0.3, h * 0.02);
+    hgp.addColorStop(0, 'rgba(96,100,104,.96)');
+    hgp.addColorStop(0.55, 'rgba(56,58,62,.96)');
+    hgp.addColorStop(1, 'rgba(18,16,18,.97)');
+    ctx.fillStyle = hgp;
+    poly(ctx, [[-gwid * 0.86, -h * 0.020], [gwid * 0.30, -h * 0.028], [gwid * 0.34, h * 0.028], [-gwid * 0.74, h * 0.026]]);
+    ctx.fill();
+    /* 四根长指：长短不一、一根根错开扣下去 */
+    var fL = [2.02, 1.86, 1.62, 1.34], fDrop = [0.026, 0.031, 0.034, 0.030];
+    for(var gf = 0; gf < 4; gf++){
+      var y0 = -h * 0.017 + gf * h * 0.0125;
+      var L = gwid * fL[gf];
+      var midY = y0 + curl * h * 0.012;
+      var tipX = -L * 1.05, tipY = y0 + curl * h * fDrop[gf];
+      /* 压下去的影 */
+      ctx.strokeStyle = 'rgba(14,10,12,' + (0.45 * curl).toFixed(3) + ')';
+      ctx.lineWidth = w * 0.0115; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(gwid * 0.26, y0 + h * 0.004);
+      ctx.quadraticCurveTo(-L * 0.45, midY + h * 0.006, tipX, tipY + h * 0.005);
+      ctx.stroke();
+      /* 指身：冷灰的死人手，和活人的暖手分得开 */
+      ctx.strokeStyle = 'rgba(26,20,22,.97)';
+      ctx.lineWidth = w * 0.0096;
+      ctx.beginPath();
+      ctx.moveTo(gwid * 0.28, y0);
+      ctx.quadraticCurveTo(-L * 0.36, midY - h * 0.0015, -L * 0.68, midY + curl * h * 0.016);
+      ctx.quadraticCurveTo(-L * 0.96, midY + curl * h * 0.028, tipX, tipY);
+      ctx.stroke();
+      /* 指背一线亮 */
+      ctx.strokeStyle = 'rgba(158,190,220,.42)';
+      ctx.lineWidth = w * 0.0024;
+      ctx.beginPath();
+      ctx.moveTo(gwid * 0.22, y0 - h * 0.0020);
+      ctx.quadraticCurveTo(-L * 0.42, midY - h * 0.0040, tipX + w * 0.0016, tipY - h * 0.0016);
+      ctx.stroke();
+      /* 指节 */
+      ctx.fillStyle = 'rgba(150,182,212,.30)';
+      ctx.beginPath(); ctx.arc(-L * 0.36, midY - h * 0.0012, w * 0.0046, 0, 6.3); ctx.fill();
+      ctx.beginPath(); ctx.arc(-L * 0.78, midY + curl * h * 0.020, w * 0.0042, 0, 6.3); ctx.fill();
+      /* 指尖黑指甲 */
+      ctx.fillStyle = 'rgba(196,198,196,.55)';
+      ctx.beginPath(); ctx.ellipse(tipX + w * 0.0012, tipY + h * 0.0016, w * 0.0058, h * 0.0032, 1.2, 0, 6.3); ctx.fill();
+      /* 指节发青 */
+      ctx.fillStyle = 'rgba(92,116,140,.20)';
+      ctx.beginPath(); ctx.ellipse(-L * 0.36, midY + h * 0.0012, w * 0.0066, h * 0.0044, 0, 0, 6.3); ctx.fill();
+    }
+    /* 拇指：从掌下反扣回腕上 */
+    ctx.strokeStyle = 'rgba(30,22,24,.97)'; ctx.lineWidth = w * 0.0098; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(gwid * 0.10, h * 0.028);
+    ctx.quadraticCurveTo(-gwid * 0.50, h * 0.040 + curl * h * 0.004, -gwid * 0.98, h * 0.022 - curl * h * 0.006);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(198,200,198,.5)';
+    ctx.beginPath(); ctx.ellipse(-gwid * 1.02, h * 0.022 - curl * h * 0.006, w * 0.0064, h * 0.0034, -0.5, 0, 6.3); ctx.fill();
+    /* 腕上被掐住：两道发紫的勒痕横过腕子，越扣越深 */
+    ctx.strokeStyle = 'rgba(118,22,26,' + (0.55 * curl).toFixed(3) + ')';
+    ctx.lineWidth = 2.0; ctx.lineCap = 'round';
+    for(var cr = 0; cr < 2; cr++){
+      ctx.beginPath();
+      ctx.moveTo(-gwid * (1.55 + cr * 0.22), -h * 0.020 + cr * h * 0.010);
+      ctx.quadraticCurveTo(-gwid * (1.35 + cr * 0.22), h * 0.010, -gwid * (1.52 + cr * 0.22), h * 0.044 + cr * h * 0.004);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   ctx.restore();
 
   /* 那张卷子：白纸一角被推到镜头边 */
@@ -5849,6 +6384,60 @@ function drawExec(ctx){
   ctx.beginPath(); ctx.moveTo(w * 0.16, h * 0.02); ctx.lineTo(w * 0.24, h * 0.09);
   ctx.moveTo(w * 0.24, h * 0.02); ctx.lineTo(w * 0.16, h * 0.09); ctx.stroke();
   ctx.restore();
+
+  /* 血溅在镜头上：擦不掉，会顺着镜面往下爬 */
+  var bl = x.blood || [];
+  for(var bi = 0; bi < bl.length; bi++){
+    var bp = bl[bi], age = Math.max(0, t - bp.t0);
+    var pu = clamp(age / 0.16, 0, 1);
+    var cx2 = bp.x * w, cy2 = bp.y * h;
+    var rr = bp.r * (w / 900) * (0.55 + 0.45 * pu);
+    ctx.save();
+    /* 不规则血斑：按角度撒一圈半径抖动的点，才不是圆饼 */
+    ctx.fillStyle = 'rgba(108,8,10,.76)';
+    ctx.beginPath();
+    for(var ai = 0; ai < 14; ai++){
+      var an = ai / 14 * 6.2832;
+      var rj = 0.60 + 0.40 * (0.5 + 0.5 * Math.sin(ai * 2.7 + bp.d * 5.0));
+      var px2 = cx2 + Math.cos(an) * rr * rj, py2 = cy2 + Math.sin(an) * rr * rj;
+      if(ai === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
+    }
+    ctx.closePath(); ctx.fill();
+    /* 往下流的血道：三条长度不一，流久了会分叉 */
+    for(var di = 0; di < 3; di++){
+      var dx2 = cx2 + (di - 1) * rr * 0.56;
+      var len2 = Math.min(h * 0.34, age * (26 + di * 11) * (h / 540));
+      var wig = Math.sin(age * 1.7 + di * 2.1) * rr * 0.18;
+      ctx.fillStyle = 'rgba(94,6,8,.62)';
+      ctx.beginPath();
+      ctx.moveTo(dx2 - rr * 0.13, cy2);
+      ctx.quadraticCurveTo(dx2 + wig, cy2 + len2 * 0.58, dx2 + wig * 1.4, cy2 + len2);
+      ctx.lineTo(dx2 + wig * 1.4 + rr * 0.17, cy2 + len2);
+      ctx.quadraticCurveTo(dx2 + wig + rr * 0.15, cy2 + len2 * 0.54, dx2 + rr * 0.14, cy2);
+      ctx.closePath(); ctx.fill();
+      /* 血滴的头：比血道粗一圈 */
+      ctx.beginPath(); ctx.ellipse(dx2 + wig * 1.4 + rr * 0.02, cy2 + len2, rr * 0.19, rr * 0.22, 0, 0, 6.3); ctx.fill();
+      /* 血道中间的一道亮边，血是有厚度的 */
+      ctx.strokeStyle = 'rgba(196,52,44,.20)'; ctx.lineWidth = Math.max(1, rr * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(dx2 - rr * 0.04, cy2 + len2 * 0.10);
+      ctx.quadraticCurveTo(dx2 + wig * 0.9, cy2 + len2 * 0.6, dx2 + wig * 1.4, cy2 + len2 * 0.94);
+      ctx.stroke();
+    }
+    /* 血斑的芯更深、边缘更亮：玻璃上的血是中间厚、边上薄 */
+    ctx.fillStyle = 'rgba(56,3,5,.58)';
+    ctx.beginPath();
+    ctx.ellipse(cx2 + rr * 0.08, cy2 + rr * 0.10, rr * 0.58, rr * 0.50, 0.3, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = 'rgba(178,32,28,.34)'; ctx.lineWidth = Math.max(1, rr * 0.10);
+    ctx.beginPath();
+    ctx.ellipse(cx2, cy2, rr * 0.92, rr * 0.84, 0, 0, 6.3); ctx.stroke();
+    /* 湿的高光：两道，说明血还没干 */
+    ctx.fillStyle = 'rgba(255,168,152,.26)';
+    ctx.beginPath(); ctx.ellipse(cx2 - rr * 0.34, cy2 - rr * 0.36, rr * 0.24, rr * 0.11, -0.6, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(255,196,180,.14)';
+    ctx.beginPath(); ctx.ellipse(cx2 + rr * 0.26, cy2 - rr * 0.20, rr * 0.10, rr * 0.05, -0.4, 0, 6.3); ctx.fill();
+    ctx.restore();
+  }
 
   /* 结尾压暗，交给结算面板 */
   if(t > 5.4){
@@ -6477,6 +7066,7 @@ if(/[?&]dev/.test(location.search)){
     solid:function(tx, ty){ return !!(solidGrid && solidGrid[ty * 40 + tx]); },
     pad:function(){ return PAD; },
     floor:function(f){ changeFloor(f); },
+    rooms:function(){ return ROOMS; }, roomAt:function(tx, ty){ return roomAt(tx, ty); },
     items:function(){ return items; },
     interact:function(){ interact(); },
     tp:function(tx, ty){ G.fade = 0; P.x = (tx + 0.5) * TILE; P.y = (ty + 0.5) * TILE; },
