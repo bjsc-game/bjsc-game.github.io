@@ -324,11 +324,13 @@
     }
     ch.hp -= dmg;
     ch.taken = (ch.taken || 0) + dmg;
+    if(S.stat){ if(toSide === 1) S.stat.dmg += dmg; else S.stat.taken += dmg; }
     if(ch.petrify && !opt.plain && dmg > 0){ ch.petrify = 0; ch.frozen = false; log(ch.name + ' 的石像被打碎'); }
     num(toSide, idx, '-' + dmg, dmg >= 4 ? 'big' : '');
     if(counter > 0) log('元素克制 · ' + EL[el] + ' 克 ' + EL[ch.el] + '（伤害 +' + COUNTER_DMG + '）');
     else if(counter < 0) log('被克制 · ' + EL[ch.el] + ' 克 ' + EL[el] + '（伤害 ' + COUNTERED_DMG + '）');
     if(react){
+      if(S.stat) S.stat.react += 1;
       log('元素反应 · ' + react.id + '（' + react.tip + '）');
       bump('反应 ' + react.id);
       snd('boom');
@@ -413,6 +415,23 @@
       }
     });
   }
+  function reviewHtml(){
+    const st = S.stat || { dmg:0, taken:0, react:0, cards:0, skills:0 };
+    const asked = st.quizA || 0, right = st.quizR || 0;
+    const rate = asked ? Math.round(right / asked * 100) : 0;
+    const rows = [
+      ['造成伤害', st.dmg + ' 点'],
+      ['承受伤害', st.taken + ' 点'],
+      ['元素反应', st.react + ' 次'],
+      ['打出功能牌', st.cards + ' 张'],
+      ['普攻 / 技能', st.skills + ' 次'],
+      ['答题正确率', asked ? right + '/' + asked + ' · ' + rate + '%' : '本局没答题']
+    ];
+    return '<div class="dl-review">' + rows.map(function(r){
+      return '<span><i>' + r[0] + '</i><b>' + r[1] + '</b></span>';
+    }).join('') + '</div>';
+  }
+
   function over(win){
     if(S.over) return;
     S.over = true;
@@ -432,6 +451,7 @@
       '<p>' + (win ? '对面三张角色牌全部被击倒' : '你的三张角色牌都被击倒了') + '</p>' +
       (reward ? '<span class="dl-reward">金币 +' + reward + '</span>' : '') +
       '<span>共 ' + S.round + ' 回合</span>' +
+      reviewHtml() +
       '<div class="dl-over-btns"><button id="dlAgain">再来一局</button><button id="dlQuit">返回大厅</button></div></div>';
     document.getElementById('dlAgain').onclick = function(){ m.className = 'dl-over'; B.startBattle(PLAYER_LIST, false, PLAYER_HERO_ID); };
     document.getElementById('dlQuit').onclick = function(){ location.href = '../'; };
@@ -766,6 +786,7 @@
     if(ch.sk && ch.sk.m === 'shatter' && foeCh0 && foeCh0.frozen) dmg = Math.round(dmg * 1.5);
     ch.charge = kind === 'atk' || kind === 'skill' ? Math.min(ch.max, ch.charge + 1) : 0;
     snd(kind === 'burst' ? 'boom' : 'swing');
+    if(side === 0 && S.stat) S.stat.skills += 1;
     log((side ? '对手' : '你') + '的' + ch.name + '用' + (kind === 'atk' ? '普通攻击' : kind === 'skill' ? ('技能「' + (ch.sk ? ch.sk.n : '技能') + '」') : ('强化「' + (ch.sk ? ch.sk.n : '技能') + '」')));
     const tIdx = S.sides[1 - side].active;
     const dealt = hit(side, 1 - side, tIdx, dmg, ch.el, { kind:kind, pierce:pierce });
@@ -1011,6 +1032,7 @@
     if(!payAny(side, c.cost)) return false;
     s.hand.splice(idx, 1);
     snd('play');
+    if(side === 0 && S.stat) S.stat.cards += 1;
     log((side ? '对手' : '你') + '打出' + c.name);
     if(c.type === 'support'){ s.support.push(Object.assign({}, c)); }
     else { try{ c.run(side); }catch(e){ console && console.error && console.error(e); } }
@@ -1081,6 +1103,16 @@
     if(c.wine) badges.push('<i class="bg bf">酒意 ' + c.wine + '</i>');
     if(c.sword) badges.push('<i class="bg bf">剑意 ' + c.sword + '</i>');
     if(c.charm) badges.push('<i class="bg at">魅惑</i>');
+    // 我方行动时，敌卡上直接标出这一下会吃到的克制 / 反应，省得玩家自己推
+    if(side === 1 && !c.down && S.phase === 'act' && S.turn === 0){
+      const me = S.sides[0].chars[S.sides[0].active];
+      if(me && !me.down){
+        if(COUNTER[me.el] === c.el) badges.push('<i class="bg ct">我克 +' + COUNTER_DMG + '</i>');
+        else if(COUNTER[c.el] === me.el) badges.push('<i class="bg ck">被克 ' + COUNTERED_DMG + '</i>');
+        const r = reactOf(me.el, c.attached);
+        if(r) badges.push('<i class="bg rk">' + r.id + ' +' + r.dmg + '</i>');
+      }
+    }
     const pips = [];
     for(let i = 0; i < c.max; i++) pips.push('<i class="' + (i < c.charge ? 'on' : '') + '"></i>');
     return '<div class="' + cls + '" data-side="' + side + '" data-i="' + idx + '">' +
@@ -1517,9 +1549,13 @@
         if(!ok && S.sides[0].oracle > 0){ S.sides[0].oracle -= 1; ok = true; log('玉衡 · 预知改判为答对'); }
         if(ok){
           QI.right++; QI.asked++;
+          if(S.stat){ S.stat.quizA = (S.stat.quizA || 0) + 1; S.stat.quizR = (S.stat.quizR || 0) + 1; }
           S.sides[0].dice.push({ el: 'omni' });
           snd('chime');
-        } else { QI.asked++; snd('warn'); }
+        } else {
+          QI.asked++; snd('warn');
+          if(S.stat) S.stat.quizA = (S.stat.quizA || 0) + 1;
+        }
         m.querySelectorAll('.qz-opt').forEach(function(b){
           const k = +b.dataset.k;
           if(k === pick) b.classList.add(ok ? 'right' : 'wrong');   // 只标自己选的那项，不揭答案、不给解析
@@ -1584,6 +1620,7 @@
     HOST.classList.add('show');
     const mine = pickMyHeroes(list, heroId);
     S = { round:0, phase:'roll', turn:0, over:false, firstSide:0, firstToEnd:null,
+          stat:{ dmg:0, taken:0, react:0, cards:0, skills:0 },
           sides:[mkSide(0, mine), mkSide(1, pickFoeHeroes())], selDice:[], meld:false, logs:[] };
     document.getElementById('dlOver').className = 'dl-over';
     if(!window.__dlDog){

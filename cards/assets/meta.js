@@ -742,11 +742,15 @@ function renderDeck(){
       '<div class="dk-avg">平均<br><b>' + (avgCost() || 0).toFixed(1) + '</b> 点</div>' +
     '</div>' +
     (bad ? '<p class="sh-warn">' + bad + '</p>' : '<p class="sh-note">牌组能用，点「开始对战」就能打。</p>') +
+    '<p class="dk-lead">出战就看牌组最前面 3 张：1 号首发，2/3 号替补。点后面的英雄可以「提为首发」，点 × 移出牌组。手牌是固定的 30 张事件/支援牌，不用组。</p>' +
     '<div class="dk-deck">' + (S.deck.length
-      ? S.deck.slice().sort(function(a, b){ return costOf(HERO[a]) - costOf(HERO[b]) || a.localeCompare(b); })
-          .map(function(id){
+      ? S.deck.map(function(id, i){
             const h = HERO[id];
-            return '<span class="dk-chip el-' + h.el + '" data-drop="' + id + '"><i>' + costOf(h) + '</i>' + h.name + '</span>';
+            const pos = i < 3 ? (i === 0 ? '首发' : (i + 1) + '号') : '不上场';
+            return '<span class="dk-chip el-' + h.el + (i < 3 ? ' lead' : ' bench') + '" data-drop="' + id + '" data-lead="' + id + '">' +
+              '<i>' + costOf(h) + '</i>' + h.name +
+              '<em class="chip-pos">' + pos + '</em>' +
+              '<b class="chip-x" data-drop="' + id + '">×</b></span>';
           }).join("")
       : '<span class="dk-empty">牌组是空的，点下面的卡加入</span>') + '</div>' +
     '<div class="sh-tabs wrap">' + tabs + '</div>' +
@@ -767,8 +771,14 @@ function renderDeck(){
   Array.prototype.forEach.call(document.querySelectorAll(".deck-item .minion"), function(el){
     el.onclick = function(){ addToDeck(el.dataset.hid); };
   });
-  Array.prototype.forEach.call(document.querySelectorAll("[data-drop]"), function(el){
-    el.onclick = function(){ dropFromDeck(el.dataset.drop); };
+  Array.prototype.forEach.call(document.querySelectorAll(".chip-x"), function(el){
+    el.onclick = function(ev){
+      if(ev && ev.stopPropagation) ev.stopPropagation();
+      dropFromDeck(el.dataset.drop);
+    };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-lead]"), function(el){
+    el.onclick = function(){ leadTo(el.dataset.lead); };
   });
   $("dkAuto").onclick = function(){ S.deck = autoFill(); save(); renderDeck(); renderHome(); toast("已按 1~5 点曲线铺满"); };
   $("dkClear").onclick = function(){ S.deck = []; save(); renderDeck(); renderHome(); };
@@ -781,6 +791,16 @@ function addToDeck(id){
   if(deckCount(id) >= capOf(h)){ toast("「" + h.name + "」最多带 " + capOf(h) + " 张"); return; }
   if(deckCount(id) >= owned(id)){ toast("「" + h.name + "」你只有 " + owned(id) + " 张"); return; }
   S.deck.push(id); save(); renderDeck(); renderHome();
+}
+function leadTo(id){
+  const i = S.deck.indexOf(id);
+  if(i < 0) return;
+  if(i === 0){ toast("「" + HERO[id].name + "」已经是首发了"); return; }
+  if(i > 29) return;
+  S.deck.splice(i, 1);
+  S.deck.unshift(id);
+  save(); renderDeck(); renderHome();
+  toast("「" + HERO[id].name + "」提到首发位");
 }
 function dropFromDeck(id){
   const i = S.deck.indexOf(id);

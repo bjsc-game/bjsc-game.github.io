@@ -590,3 +590,30 @@ dt-skill{}
 
 /* 图鉴 tab 允许换行，事件/支援入口不会被挤到滚动区外 */
 .sh-tabs.wrap{flex-wrap:wrap;overflow-x:visible}
+
+/* ===== v65 组卡：出战阵容标记 ===== */
+.dk-lead{font-size:11.5px;line-height:1.55;font-weight:700;color:#3b5478;background:#f2f8ff;
+  border:1px solid #d8e8f8;border-radius:10px;padding:7px 9px;margin:6px 0 8px}
+.dk-chip{position:relative;padding-right:22px}
+.dk-chip .chip-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);
+  width:14px;height:14px;border-radius:50%;display:grid;place-items:center;
+  font-size:11px;font-weight:900;color:#94a8bf;background:#eef4fb;line-height:1}
+.dk-chip .chip-x:hover{color:#fff;background:#e2603f}
+.dk-chip .chip-pos{font-size:9px;font-style:normal;font-weight:900;color:#7d90a8;
+  border-radius:5px;padding:1px 4px;background:#eef3f9}
+.dk-chip.lead{background:linear-gradient(180deg,#fffaf0,#fff1d8);border-color:#f0c060;color:#7a4d05;
+  box-shadow:0 2px 8px -6px rgba(180,120,10,.8)}
+.dk-chip.lead .chip-pos{background:#ffe4a8;color:#8a5a05}
+.dk-chip.bench{opacity:.62}
+.dk-chip.bench .chip-pos{background:#eef3f9;color:#8fa0b6}
+.dk-chip.lead:hover{border-color:#e0a520}
+
+/* ===== v65 克制/反应角标 + 结算复盘 ===== */
+.dlc-badges .bg.ct{background:#ffe6ac;color:#7a4d05;border-color:#f0c060}
+.dlc-badges .bg.ck{background:#dcecf9;color:#2c5f88;border-color:#a9cdea}
+.dlc-badges .bg.rk{background:#efe4fb;color:#5b3a83;border-color:#cbb1ea}
+.dl-review{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin:12px 0 4px;text-align:left}
+.dl-review span{display:flex;justify-content:space-between;align-items:center;
+  background:#f4f9fe;border:1px solid #dbe9f6;border-radius:9px;padding:6px 9px}
+.dl-review i{font-style:normal;font-size:10.5px;font-weight:800;color:#5a7ba4}
+.dl-review b{font-size:12px;font-weight:900;color:#13243c}
