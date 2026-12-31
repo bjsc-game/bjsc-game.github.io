@@ -771,3 +771,8 @@ dt-skill{}
   .dl-icon{width:26px;height:26px;font-size:13px}
   .dl-icon.wide{width:auto;padding:0 7px;font-size:10.5px}
 }
+@media (min-width:1200px) and (min-height:700px){
+  .dl-arena{max-width:1220px;margin:0 auto}
+  .dl-mid{max-width:520px;margin:0 auto}
+  .dl-hand{justify-content:center}
+}

@@ -1258,7 +1258,10 @@
       return fc ? fc.clientWidth : arena.clientWidth / 2;
     })();
     const byW = (colW - 14) / 3;
-    let w = Math.round(Math.max(52, Math.min(190, Math.min(byH, byW))));
+    /* v72：桌面宽屏把卡宽上限放宽一档，别让 900p 桌面也摆 130px 的小卡 */
+    const big = window.innerWidth >= 1200 && window.innerHeight >= 700;
+    const cap = big ? 215 : 190;
+    let w = Math.round(Math.max(52, Math.min(cap, Math.min(byH, byW))));
     arena.style.setProperty('--dlc-w', w + 'px');
     /* 估算有误差时按实际溢出再收一轮，保证底部按钮不出屏 */
     for(let i = 0; i < 2; i++){
