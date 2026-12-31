@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=40 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=41 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2101,36 +2101,54 @@ function layout(){
   GEO.contentH = MAXF * GEO.rowH + 330 + 90;
 
   /* 店内自上下：招牌行 → 等位格 → 墙面 → 地面（两排工位） */
+  /* 宽屏（桌面）要按横屏放大：竖屏那套尺寸上限（46 的等位墩、100 的工位、62 的物品栏）
+     放到 1590 宽里就缩成中间一小撮，等位墩悬在招牌下面像挂在天花板上 */
+  var wide = (GEO.sideW > 0) || W >= 900;
+  GEO.wide = wide;
   GEO.headTop = GEO.contentTop;
-  GEO.headH = 38;
-  GEO.waitTop = GEO.headTop + GEO.headH + 4;
-  GEO.waitH = 54;
-  GEO.wallTop = GEO.waitTop + GEO.waitH + 2;
+  GEO.headH = wide ? 54 : 38;
+  /* 竖屏把等位格放招牌下面那条带，是因为屏幕窄、只能往上借地方。
+     宽屏有整片地面，等位就直接放在墙脚前：人靠墙站着排队，不再悬在米色底上
+     像坐在天花板上（waitTop 要等 floorY 算完才能定，先占位） */
+  GEO.waitH = wide ? 96 : 54;
+  if (!wide){
+    GEO.waitTop = GEO.headTop + GEO.headH + 4;
+    GEO.wallTop = GEO.waitTop + GEO.waitH + 2;
+  } else {
+    GEO.waitTop = 0;
+    GEO.wallTop = GEO.headTop + GEO.headH + 2;
+  }
 
   var avail = Math.max(220, GEO.barY - 10 - GEO.wallTop);
-  GEO.wallH = clamp(avail * 0.46, 110, 220);
+  GEO.wallH = clamp(avail * 0.46, 110, wide ? 380 : 220);
   GEO.floorY = GEO.wallTop + GEO.wallH;         /* 墙脚线 */
   GEO.groundH = GEO.barY - 10 - GEO.floorY;
-  GEO.rowY = [GEO.floorY + GEO.groundH * 0.36, GEO.floorY + GEO.groundH * 0.90];
+  if (wide){
+    /* 地面分两段：上段靠墙站等位的，下段摆工位 */
+    GEO.waitTop = GEO.floorY + 10;
+    GEO.rowY = [GEO.floorY + GEO.groundH * 0.66, GEO.floorY + GEO.groundH * 0.96];
+  } else {
+    GEO.rowY = [GEO.floorY + GEO.groundH * 0.36, GEO.floorY + GEO.groundH * 0.90];
+  }
 
   /* 左侧竖排物品栏：原版就在左边，客人要什么这边会亮 */
-  GEO.stripX = 6; GEO.stripW = 62;
-  GEO.stripY = GEO.wallTop + 12;
-  GEO.itemH = 64; GEO.itemGap = 6;
+  GEO.stripX = 6; GEO.stripW = wide ? 96 : 62;
+  GEO.stripY = GEO.wallTop + (wide ? 20 : 12);
+  GEO.itemH = wide ? 92 : 64; GEO.itemGap = wide ? 8 : 6;
 
   /* 等位格：顶部一排方块，客人先在这儿排着 */
   GEO.waitN = 4;
-  GEO.waitW = Math.min(46, (W - 34) / GEO.waitN);
-  GEO.waitGap = 8;
+  GEO.waitW = Math.min(wide ? 96 : 46, (W - 34) / GEO.waitN);
+  GEO.waitGap = wide ? 20 : 8;
   GEO.waitY = GEO.waitTop + GEO.waitH - 9;
 
   /* 工位：3 列 × 2 排；1 级只开左两列，第三列靠"扩建" */
-  GEO.cols = 3;
-  GEO.seatPadL = 72;
+  GEO.cols = wide ? 4 : 3;
+  GEO.seatPadL = wide ? 116 : 72;
   GEO.cw = (W - GEO.seatPadL - 10) / GEO.cols;
   GEO.cx = [];
   for (var c = 0; c < GEO.cols; c++) GEO.cx.push(GEO.seatPadL + GEO.cw * (c + 0.5));
-  GEO.seatW = Math.min(100, GEO.cw - 8);
+  GEO.seatW = Math.min(wide ? 150 : 100, GEO.cw - 8);
 
   if (SHOP) relayoutShop();
 }
