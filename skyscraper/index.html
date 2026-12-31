@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=58 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=59 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -612,7 +612,9 @@ function migrate(raw){
               ? f.sub : SUBJECTS[i % SUBJECTS.length],
         grade: (typeof f.grade === 'string' && GRADES.indexOf(f.grade) >= 0)
               ? f.grade : GRADES[i % GRADES.length],
-        staff: Math.max(0, Math.min(2, Math.floor(num(f.staff, 0)))),   /* 这层雇了几个店员（最多 2） */
+        staff: Math.max(0, Math.min(3, Math.floor(num(f.staff, 0)))),
+        /* 店员职责：serve 招呼客人、cash 只管收银。默认为招呼，旧档都当招呼用 */
+        role: (f.role === 'cash' ? 'cash' : 'serve'),   /* 这层雇了几个店员（最多 2） */
         bought: Math.max(0, num(f.bought, Date.now()))
       });
     }
@@ -2531,7 +2533,11 @@ function freeSlot(){
   return -1;
 }
 function freeSeat(){
-  for (var i = 0; i < SHOP.seats.length; i++) if (!SHOP.seats[i].g && !SHOP.seats[i].hold) return SHOP.seats[i];
+  for (var i = 0; i < SHOP.seats.length; i++){
+    var st0 = SHOP.seats[i];
+    /* 椅子上的钱没收回，这张椅子就腾不出来：客人没法坐，钱也不能自己消失 */
+    if (!st0.g && !st0.hold && !st0.cash) return st0;
+  }
   return null;
 }
 function waitingCount(){
@@ -2679,9 +2685,36 @@ function shopStep(dt){
 }
 
 /* 店员自动接待：效率比手慢，还可能浪费一份物品 —— 用钱买时间，但不能全甩给他 */
+/* 员工位：开店就 1 个，店铺练到 Lv4 / Lv7 / Lv10 各多一个，最多 3 个 */
+function staffSlots(f){
+  if (!f) return 0;
+  var lv = f.lv || 1;
+  return Math.min(3, 1 + (lv >= 4 ? 1 : 0) + (lv >= 7 ? 1 : 0) + (lv >= 10 ? 1 : 0));
+}
+/* 人才市场要"已经在做买卖"：手上至少三家店才开放雇佣 */
+var STAFF_OPEN_FLOORS = 3;
+function staffUnlocked(){ return (SAVE.floors || []).length >= STAFF_OPEN_FLOORS; }
+function staffRole(f){ return (f && f.role === 'cash') ? 'cash' : 'serve'; }
+
 function staffStep(dt){
   var f = SHOP.f;
   if (!f || !f.staff) return;
+
+  /* 收银员：只管钱，不管客。钱在椅子上越堆越多，椅子就越占越多 */
+  if (staffRole(f) === 'cash'){
+    SHOP.staffT = (SHOP.staffT || 0) - dt;
+    if (SHOP.staffT > 0) return;
+    SHOP.staffT = 1.1 / f.staff;
+    for (var ci = 0; ci < SHOP.cash.length; ci++){
+      var cc = SHOP.cash[ci];
+      if (cc.seat == null) continue;
+      collectCash(cc);
+      floater('店员收账 +' + cc.amt + 'G', cc.x, cc.y - 16, PAL.gold);
+      return;
+    }
+    return;
+  }
+
   SHOP.staffT = (SHOP.staffT || 0) - dt;
   if (SHOP.staffT > 0) return;
   SHOP.staffT = 7 / f.staff;
@@ -2802,7 +2835,8 @@ function finishService(g){
   }
 
   say(g, g.mood >= 70 || g.sat ? SAY.bye[Math.floor(Math.random() * SAY.bye.length)] : '唉，凑合吧');
-  /* 起身走人，钱拍在地上 —— 必须点一下才进账（原版手感） */
+  /* 起身走人，钱留在椅子上 —— 必须收才进账，不收这张椅子就一直占着 */
+  var seatIdx = g.seat;
   if (g.seat >= 0 && SHOP.seats[g.seat]) SHOP.seats[g.seat].g = null;
   var sx = SHOP.seats[g.seat] ? SHOP.seats[g.seat].x : g.x;
   /* 钱和垃圾落点跟着"客人刚坐的那一排"走，先把基线存下来再清座位下标 */
@@ -2815,7 +2849,7 @@ function finishService(g){
   g.y = SHOP.seats[0] ? SHOP.seats[0].y + 6 : GEO.floorY + 6;
   g.hy = g.y;
   g.hx = g.x;
-  dropCash(sx, pay, seatBase);
+  dropCash(sx, pay, seatBase, seatIdx >= 0 ? seatIdx : null);
   /* 清洁设备每级少 18% 垃圾：卫生是"看不见但一直花钱"的那条线 */
   if (Math.random() < 0.42 * (1 - 0.18 * ((f.clean || 1) - 1))) addTrash(sx, seatBase);
   floater('+' + g.exp + ' 经验', sx, g.y - 78, PAL.deep);
@@ -2826,10 +2860,14 @@ function finishService(g){
   if (SHOP) SHOP.shake = 0.25;
 }
 
-function dropCash(x, amt, baseY){
-  /* 钱就拍在座位前的地上：不点在十几秒后就消失（原版手感） */
+function dropCash(x, amt, baseY, seatIdx){
+  /* 钱拍在客人刚坐的那张椅子前，并且一直躺着：不收就不会自己没，
+     这张椅子也不能再接人 —— 收银从"顺手捡"变成一件必须做的事 */
   var ty = clamp((baseY || GEO.floorY) + 16, GEO.floorY + 40, GEO.barY - 22);
-  SHOP.cash.push({ x: x + rnd(-10, 10), y: ty - 40, ty: ty, vy: -20, amt: amt, life: 15, born: SHOP.t });
+  var c = { x: x + rnd(-10, 10), y: ty - 40, ty: ty, vy: -20, amt: amt, life: 9999, born: SHOP.t, seat: (seatIdx == null ? null : seatIdx) };
+  SHOP.cash.push(c);
+  if (seatIdx != null && SHOP.seats[seatIdx]) SHOP.seats[seatIdx].cash = c;
+  return c;
 }
 function addTrash(x, baseY){
   if (SHOP.trash.length >= 6) return;
@@ -2843,6 +2881,7 @@ function collectCash(k){
   var i = SHOP.cash.indexOf(k);
   if (i < 0) return;
   SHOP.cash.splice(i, 1);
+  if (k.seat != null && SHOP.seats[k.seat] && SHOP.seats[k.seat].cash === k) SHOP.seats[k.seat].cash = null;
   SAVE.g += k.amt; SAVE.stat.earned += k.amt;
   /* 只有亲手收进兜里的钱才计入当天营业额，倒地没点的不算 —— 顺手强化"点钱"这件事 */
   SAVE.day.earned += k.amt;
@@ -5587,7 +5626,8 @@ function onUp(e){
     var gd = SHOP.drag;
     SHOP.drag = null;
     var s = seatAt(x, y);
-    if (s && !s.g){
+    if (s && s.cash){ toast('这张椅子上的钱还没收 · 先收钱才能让客人坐'); SHOP.drag = null; }
+    if (s && !s.g && !s.cash){
       s.g = gd.g;
       gd.g.seat = SHOP.seats.indexOf(s);
       gd.g.st = 'sit';
@@ -5817,9 +5857,37 @@ function openDexSheet(){
   });
 }
 
+/* 人才市场：只在这里雇人，雇之前先看"店够不够多 / 员工位够不够" */
+function staffMarketHtml(){
+  if (!SHOP) return '<div class="mkb"><div class="mkbt">🏛 人才市场</div>' +
+    '<div class="sub" style="margin:6px 0 0">要站到某一层店里才能雇人</div></div>';
+  var f = SHOP.f, n = f.staff || 0, slots = staffSlots(f);
+  var html = '<div class="mkb"><div class="mkbt">🏛 人才市场 · ' + BIZ[f.biz].name + '</div>';
+  if (!staffUnlocked()){
+    html += '<div class="sub" style="margin:6px 0 0">手上要有 ' + STAFF_OPEN_FLOORS + ' 家店才开放雇佣（现在 ' +
+            (SAVE.floors || []).length + '/' + STAFF_OPEN_FLOORS + '）</div>';
+    return html + '</div>';
+  }
+  /* 用 rowline 而不是 mki 三列：手机上三列会把"只招呼：接客、递货、开做"挤成竖排 */
+  html += '<div class="rowline"><span>店员</span><b>' + n + ' / ' + slots +
+          ' · 随店铺等级解锁（Lv4 / 7 / 10）</b></div>';
+  html += '<div class="rowline"><span>现在的职责</span><b>' +
+          (staffRole(f) === 'cash' ? '收银：椅子上的钱自动进兜' : '招呼：接客、递货、开做') + '</b></div>';
+  html += '<div class="btns">' +
+          '<button class="btn ghost sm" data-act="role" data-r="serve">招呼客人</button>' +
+          '<button class="btn ghost sm" data-act="role" data-r="cash">去收银</button></div>';
+  if (n < slots){
+    var cost = 120 * (n + 1);
+    html += '<div class="btns"><button class="btn jade" data-act="hire">雇一位 · ' + cost + 'G（日薪 ' + STAFF_WAGE + 'G）</button></div>';
+  } else {
+    html += '<div class="rowline" style="border:0"><span>员工位满了</span><b>把店铺练到 Lv4 / Lv7 / Lv10 再解锁</b></div>';
+  }
+  return html + '</div>';
+}
+
 function openMarketSheet(){
   var html = '<h2>🛒 商城 · 提前备货</h2>' +
-    '<div class="sub">囤满一柜子，进店点客人就直接开做；没货时现场答题也能白拿一份</div><div class="mklist">';
+    '<div class="sub">囤满一柜子，进店点客人就直接开做；没货时现场答题也能白拿一份</div>' + staffMarketHtml() + '<div class="mklist">';
   marketBizList().forEach(function(b){
     var biz = BIZ[b];
     html += '<div class="mkb"><div class="mkbt">' + (biz.em || '') + ' ' + biz.name + '</div>';
@@ -5848,6 +5916,22 @@ function openMarketSheet(){
       if (act === 'cancel'){ closeSheet(); return; }
       var it = itOfKey(b.dataset.k);
       if (!it) return;
+      if (act === 'role'){
+        if (!SHOP) return;
+        SHOP.f.role = (b.dataset.r === 'cash' ? 'cash' : 'serve');
+        toast(SHOP.f.role === 'cash' ? '店员改去收银台了' : '店员回去招呼客人了');
+        markDirty(); saveNow(); openMarketSheet(); return;
+      }
+      if (act === 'hire'){
+        if (!SHOP) return;
+        var ff = SHOP.f, sn = ff.staff || 0, ssl = staffSlots(ff);
+        if (sn >= ssl){ toast('员工位满了 · 升店铺等级能多开一个位'); return; }
+        var hc = 120 * (sn + 1);
+        if (SAVE.g < hc){ toast('雇人要 ' + hc + 'G，先攒钱'); return; }
+        SAVE.g -= hc; ff.staff = sn + 1;
+        toast('雇到一位店员 · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
+        markDirty(); saveNow(); openMarketSheet(); return;
+      }
       if (act === 'mkbuy'){ doBuyItem(it, parseInt(b.dataset.q, 10) || 1); openMarketSheet(); return; }
       if (act === 'mkquiz'){
         closeSheet();
@@ -6367,7 +6451,8 @@ function openMenu(){
       var f = SHOP.f;
       if (b.dataset.act === 'hire'){
         var cost = 120 * ((f.staff || 0) + 1);
-        if (f.staff >= 2){ toast('这层最多两个店员'); return; }
+        if (!staffUnlocked()){ toast('手上要有 ' + STAFF_OPEN_FLOORS + ' 家店才能雇人'); return; }
+        if ((f.staff || 0) >= staffSlots(f)){ toast('员工位满了 · 升店铺等级能多开一个位'); return; }
         if (SAVE.g < cost){ toast('雇人要先付 ' + cost + 'G'); return; }
         SAVE.g -= cost; f.staff = (f.staff || 0) + 1;
         toast('雇到一名店员 · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
