@@ -6268,8 +6268,8 @@ function drawGhostSide(ctx, k, o, dir){
   ctx.fill();
 
   /* 脸：侧脸轮廓，鼻尖凸出脸线之外 */
-  var hgd = ctx.createRadialGradient(3.2, hy2 - 2.6, 0.8, 2.2, hy2 + 1.6, 8.2);
-  hgd.addColorStop(0, '#C6C4BC'); hgd.addColorStop(0.42, '#9C9A92'); hgd.addColorStop(1, '#54524E');
+  var hgd = ctx.createRadialGradient(3.0, hy2 - 2.4, 0.8, 2.0, hy2 + 1.6, 8.0);
+  hgd.addColorStop(0, '#B0AEA6'); hgd.addColorStop(0.42, '#8A8880'); hgd.addColorStop(1, '#3E3C39');
   ctx.fillStyle = hgd;
   ctx.beginPath();
   ctx.moveTo(0.2, hy2 - 6.8);
@@ -6302,29 +6302,70 @@ function drawGhostSide(ctx, k, o, dir){
   /* 下颌底的暗，把脸从脖子上分出来 */
   ctx.strokeStyle = 'rgba(12,10,10,.55)'; ctx.lineWidth = 0.7;
   ctx.beginPath(); ctx.moveTo(2.2, hy2 + 5.2); ctx.quadraticCurveTo(4.2, hy2 + 4.8, 5.2, hy2 + 4.4); ctx.stroke();
-  /* 嘴：水平窄缝；牙沿嘴线排，不排成横条 */
-  ctx.strokeStyle = 'rgba(30,4,6,.92)'; ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(4.7, hy2 + 1.65); ctx.quadraticCurveTo(5.5, hy2 + 2.05, 5.95, hy2 + 1.6); ctx.stroke();
-  ctx.fillStyle = 'rgba(238,234,222,.96)';
-  for(var ti = 0; ti < 3; ti++){
-    var u0 = ti / 3, u1 = (ti + 1) / 3;
-    var ax = 4.75 + u0 * 1.15, bx2 = 4.75 + u1 * 1.15;
-    var ay = hy2 + 1.72 + Math.sin(u0 * 2.6) * 0.12, by = hy2 + 1.72 + Math.sin(u1 * 2.6) * 0.12;
-    poly(ctx, [[ax, ay], [bx2 - 0.03, by], [bx2 - 0.10, by + 0.62], [ax + 0.06, ay + 0.58]]); ctx.fill();
+  /* 嘴：侧着脸也能看见的豁口——上牙垂下来、下牙咬上来，舌头从缝里探出 */
+  var mo2 = hy2 + 1.9;
+  ctx.fillStyle = 'rgba(18,2,4,.95)';
+  ctx.beginPath();
+  ctx.moveTo(4.9, mo2 - 0.35);
+  ctx.quadraticCurveTo(5.9, mo2 - 0.55, 6.35, mo2 + 0.2);
+  ctx.quadraticCurveTo(6.2, mo2 + 1.5, 5.4, mo2 + 1.6);
+  ctx.quadraticCurveTo(4.8, mo2 + 1.2, 4.8, mo2 + 0.4);
+  ctx.closePath();
+  ctx.fill();
+  /* 上牙：垂下来，长短不齐 */
+  ctx.fillStyle = 'rgba(238,234,220,.96)';
+  for(var ti = 0; ti < 4; ti++){
+    var u0 = ti / 4, u1 = (ti + 1) / 4;
+    var ax = 4.95 + u0 * 1.35, bx2 = 4.95 + u1 * 1.35;
+    var ay = mo2 - 0.3 + Math.sin(u0 * 2.2) * 0.10;
+    var by = mo2 - 0.3 + Math.sin(u1 * 2.2) * 0.10;
+    var ln = 0.62 + (ti % 2 ? 0.26 : 0);
+    poly(ctx, [[ax, ay], [bx2 - 0.04, by], [bx2 - 0.15, by + ln], [ax + 0.1, ay + ln * 0.9]]); ctx.fill();
   }
-  ctx.fillStyle = 'rgba(124,16,20,.9)';
-  poly(ctx, [[4.9, hy2 + 2.12], [5.7, hy2 + 2.22], [5.6, hy2 + 2.62], [5.0, hy2 + 2.5]]); ctx.fill();
+  /* 下牙：短一点，咬合 */
+  ctx.fillStyle = 'rgba(228,222,208,.92)';
+  for(var tj = 0; tj < 3; tj++){
+    var v0 = tj / 3, v1 = (tj + 1) / 3;
+    var cx2 = 5.05 + v0 * 1.25, dx2 = 5.05 + v1 * 1.25;
+    var cy2 = mo2 + 1.42 + Math.sin(v0 * 2.4) * 0.08, dy2 = mo2 + 1.42 + Math.sin(v1 * 2.4) * 0.08;
+    poly(ctx, [[cx2, cy2], [dx2 - 0.04, dy2], [dx2 - 0.1, cy2 - 0.5], [cx2 + 0.08, cy2 - 0.46]]); ctx.fill();
+  }
+  /* 舌头：从牙缝里探出来一点 */
+  ctx.fillStyle = 'rgba(148,22,26,.92)';
+  ctx.beginPath();
+  ctx.moveTo(5.15, mo2 + 0.55);
+  ctx.quadraticCurveTo(6.05, mo2 + 0.5, 6.15, mo2 + 1.05);
+  ctx.quadraticCurveTo(5.9, mo2 + 1.5, 5.3, mo2 + 1.32);
+  ctx.closePath(); ctx.fill();
+  /* 嘴角往下淌的血 */
+  ctx.strokeStyle = 'rgba(158,18,20,.78)'; ctx.lineWidth = 0.45;
+  ctx.beginPath(); ctx.moveTo(5.4, mo2 + 1.5); ctx.lineTo(5.3, hy2 + 4.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(5.9, mo2 + 1.2); ctx.lineTo(5.85, hy2 + 3.6); ctx.stroke();
+  ctx.fillStyle = 'rgba(158,18,20,.9)';
+  ctx.beginPath(); ctx.arc(5.3, hy2 + 4.55, 0.3, 0, 6.3); ctx.fill();
+
+  /* 贴着侧脸垂下来的整片长发：把脸的后三分之二盖住，只留鼻嘴那一窄条 */
+  var lockSway = Math.sin(t * 1.4 + 0.6) * 0.6 + drag * 0.4;
+  ctx.fillStyle = '#04060A';
+  ctx.beginPath();
+  ctx.moveTo(4.5, hy2 - 2.6);
+  ctx.quadraticCurveTo(2.6, hy2 - 2.2, 1.4 + lockSway * 0.3, hy2 + 0.6);
+  ctx.quadraticCurveTo(0.2 + lockSway * 0.4, hy2 + 3.6, 0.6 + lockSway * 0.5, hy2 + 7.4);
+  ctx.quadraticCurveTo(2.6, hy2 + 7.0, 3.6, hy2 + 5.2);
+  ctx.quadraticCurveTo(4.4, hy2 + 3.0, 4.5, hy2 - 2.6);
+  ctx.closePath();
+  ctx.fill();
 
   /* 颅顶的发帽：压住额头，只留眉骨以下 */
   ctx.fillStyle = '#05070B';
   ctx.beginPath();
-  ctx.moveTo(4.9, hy2 - 3.0);
-  ctx.quadraticCurveTo(4.9, hy2 - 7.8, 1.0, hy2 - 8.6);
+  ctx.moveTo(5.0, hy2 - 2.2);
+  ctx.quadraticCurveTo(5.1, hy2 - 7.8, 1.0, hy2 - 8.6);
   ctx.quadraticCurveTo(-4.2, hy2 - 8.8, -5.6, hy2 - 4.4);
   ctx.quadraticCurveTo(-6.2, hy2 - 1.0, -5.0, hy2 + 2.0);
   ctx.quadraticCurveTo(-4.4, hy2 - 1.2, -4.0, hy2 - 3.2);
   ctx.quadraticCurveTo(-3.2, hy2 - 5.4, 0.2, hy2 - 5.6);
-  ctx.quadraticCurveTo(3.4, hy2 - 5.2, 4.9, hy2 - 3.0);
+  ctx.quadraticCurveTo(3.4, hy2 - 5.2, 5.0, hy2 - 2.2);
   ctx.closePath();
   ctx.fill();
 
@@ -6636,16 +6677,27 @@ function drawHunter(ctx){
   AI._hx = AI.x; AI._hy = AI.y;
   AI._hv = (AI._hv || 0) * 0.80 + dxh * 0.20;
   /* 横着走的时候侧过身去；停下或上下走就转回正面盯着你 */
-  var sideWant = (Math.abs(dxh) + Math.abs(dyh) > 0.35 && Math.abs(dxh) >= Math.abs(dyh) * 1.1) ? 1 : 0;
-  AI._side = (AI._side || 0) + (sideWant - (AI._side || 0)) * 0.18;
-  var sideDir = AI.face != null ? (Math.cos(AI.face) >= 0 ? 1 : -1) : (dxh >= 0 ? 1 : -1);
+  /* 朝向用平滑后的速度判定 + 迟滞，避免横移/纵移交界处来回翻面 */
+  AI._sdx = (AI._sdx || 0) + ((dxh || 0) - (AI._sdx || 0)) * 0.12;
+  AI._sdy = (AI._sdy || 0) + ((dyh || 0) - (AI._sdy || 0)) * 0.12;
+  var sMag = Math.abs(AI._sdx) + Math.abs(AI._sdy);
+  var sideWant = AI._sideW || 0;
+  if (sMag > 0.12) {
+    var sRat = Math.abs(AI._sdx) / (Math.abs(AI._sdy) + 0.001);
+    if (sRat > 1.9) sideWant = 1;
+    else if (sRat < 1.25) sideWant = 0;
+  }
+  AI._sideW = sideWant;
+  AI._side = (AI._side || 0) + (sideWant - (AI._side || 0)) * 0.09;
+  var sideDir = Math.abs(AI._sdx) > 0.05 ? (AI._sdx >= 0 ? 1 : -1)
+    : (AI.face != null ? (Math.cos(AI.face) >= 0 ? 1 : -1) : 1);
   var hsp = Math.min(1, Math.abs(AI._hv) * 0.55);
   var htr = Math.max(-3.4, Math.min(3.4, -AI._hv * 0.55));
 
   ctx.save();
   ctx.translate(AI.x, AI.y + Math.sin(t * 0.8) * 1.4);
   drawShadow(ctx, 0, 6.5, 17, 6.8, chase ? 0.6 : 0.44);
-  if(AI._side > 0.55){
+  if(AI._side > 0.5){
     drawGhostSide(ctx, 1.05, {t:t, chase:chase, speed:hsp, trail:htr}, sideDir);
   } else {
     drawGhost(ctx, 1.05, {t:t, chase:chase, sway:Math.sin(t) * (chase ? 2.6 : 1.2),
