@@ -118,9 +118,9 @@ body{
 
 
 /* ---- 商城：独立整页，不是弹层。两个子页各占一页，互不混在一起 ---- */
-#market{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;
+#market,#decor{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;
   background:linear-gradient(180deg,var(--paper) 0%,#F4EFFF 100%)}
-#market.on{display:flex}
+#market.on,#decor.on{display:flex}
 .mktHead{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
 .mktHead h2{margin:0;font-size:18px;color:var(--ink)}
 .mktHead .mktClose{margin-left:auto;width:34px;height:34px;border-radius:11px;border:1px solid var(--line);
@@ -282,6 +282,33 @@ body{
 .qexp{padding:0 14px 10px;font-size:12px;color:#4E6E42;display:none;line-height:1.5}
 .qexp.on{display:block}
 .qfoot{padding:0 14px 12px;font-size:11px;color:#6C7C88;text-align:center}
+
+.decorBody{flex:1;overflow:auto;padding:6px 14px 26px}
+.dSec{margin:0 0 18px}
+.dSec h3{margin:0 0 10px;font-size:14px;color:var(--ink);font-weight:900}
+.dSec small{display:block;margin:-6px 0 10px;font-size:11.5px;color:var(--ink2);line-height:1.5}
+.swRow{display:flex;flex-wrap:wrap;gap:9px}
+.swCell{width:44px;height:44px;border-radius:14px;border:2.5px solid transparent;
+  box-shadow:0 2px 6px rgba(74,61,99,.14);cursor:pointer;position:relative}
+.swCell.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(74,61,99,.14)}
+.swCell.on:after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#fff;
+  font-weight:900;font-size:16px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.swCell.auto{background:linear-gradient(135deg,#fff 0%,#EDE6FF 100%);display:grid;place-items:center;
+  font-size:11px;font-weight:900;color:var(--ink)}
+.floorRow{display:flex;gap:10px;flex-wrap:wrap}
+.floorCell{flex:1;min-width:96px;border:2px solid var(--line);border-radius:14px;background:#fff;
+  padding:8px;cursor:pointer;text-align:center;font-size:12px;font-weight:800;color:var(--ink)}
+.floorCell canvas{width:100%;height:52px;border-radius:9px;display:block;margin-bottom:6px}
+.floorCell.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(74,61,99,.12)}
+.togRow{display:flex;gap:10px;flex-wrap:wrap}
+.tog{flex:1;min-width:104px;display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:14px;
+  border:2px solid var(--line);background:#fff;font-size:12.5px;font-weight:800;color:var(--ink);cursor:pointer}
+.tog i{width:34px;height:20px;border-radius:11px;background:#DCD6EC;position:relative;flex:0 0 auto;transition:.15s}
+.tog i:after{content:'';position:absolute;top:2.5px;left:2.5px;width:15px;height:15px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.15s}
+.tog.on{border-color:var(--ink)}
+.tog.on i{background:var(--jade)}
+.tog.on i:after{left:16.5px}
 </style>
 </head>
 <body>
@@ -302,6 +329,11 @@ body{
     <small id="hudDayTxt">0/1G</small>
     <span id="hudDayLeft">100s</span>
   </div>
+</div>
+
+<div id="decor" aria-hidden="true">
+    <div class="mktHead"><h2>🎨 装修本店</h2><button class="mktClose" id="decorClose">✕</button></div>
+    <div id="decorBody" class="decorBody"></div>
 </div>
 
 <div id="market" aria-hidden="true">
@@ -3178,7 +3210,7 @@ function drawShopBg(){
 
   /* 墙：奶油底 + 一层业态淡色，四家店一眼能分出来 */
   ctx.fillStyle = PAL.cream; ctx.fillRect(0, top, W, hh);
-  ctx.globalAlpha = 0.20; ctx.fillStyle = SHOP.biz.sw; ctx.fillRect(0, top, W, hh); ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.20; ctx.fillStyle = shopSw(); ctx.fillRect(0, top, W, hh); ctx.globalAlpha = 1;
 
   /* 壁纸细竖纹：墙面上一大片素色是整张图最"便宜"的地方。
      一明一暗两条 1px 竖线、间距 14px，压到 5% 才有纸的质感，再多就成条形码 */
@@ -3222,6 +3254,7 @@ function drawShopBg(){
   ctx.fillStyle = 'rgba(255,255,255,.55)';
   ctx.fillRect(0, wainY - 4, W, 1.6);
 
+  if (decoFlag('flag')){
   /* 墙顶一排小彩旗 + 几颗淡色气泡：泡泡风的统一语言，所有店共用 */
   var flagCols = [PAL.pink, PAL.warm, PAL.jade, PAL.bub5, PAL.bub2];
   var fx = 8, fy = top + 2;
@@ -3251,6 +3284,7 @@ function drawShopBg(){
     ctx.closePath(); ctx.fill();
     ctx.restore();
   }
+  }
   var bubT = Date.now() / 1000;
   for (var bz = 0; bz < 5; bz++){
     var bx = W * (0.12 + bz * 0.19) + Math.sin(bubT * 0.5 + bz) * 6;
@@ -3278,18 +3312,21 @@ function drawShopBg(){
        画压上去就像贴在镜面上的贴纸，宁可空着也别贴歪 */
     var bk = SHOP.biz.key;
     if (bk !== 'hair' && bk !== 'cake'){
-      drawWallFrame(W * 0.5 - 78, midY2 - 2, 62, 44, SHOP.biz.sw);
-      drawWallFrame(W * 0.5 + 78, midY2 - 2, 62, 44, PAL.warm);
+      if (decoFlag('frame')) drawWallFrame(W * 0.5 - 78, midY2 - 2, 62, 44, shopSw());
+      if (decoFlag('frame')) drawWallFrame(W * 0.5 + 78, midY2 - 2, 62, 44, PAL.warm);
     }
   }
 
+  /* 地面：默认奶油方砖；玩家在「装修本店」里能换成木地板或水磨石 */
+  var flType = decoFloor();
+  if (flType === 'tile'){
   /* 地面：奶油地砖 + 业态色隔格，钱和垃圾掉在上面看得清 */
   ctx.fillStyle = PAL.cream; ctx.fillRect(0, GEO.floorY, W, GEO.barY - GEO.floorY);
   var th = 30;
   var rows = Math.ceil((GEO.barY - GEO.floorY) / th), cols = Math.ceil((W + th) / th);
   ctx.save();
   ctx.globalAlpha = 0.11;
-  ctx.fillStyle = SHOP.biz.sw;
+  ctx.fillStyle = shopSw();
   for (var r = 0; r < rows; r++){
     for (var c = 0; c < cols; c++){
       if ((r + c) % 2) continue;
@@ -3331,6 +3368,55 @@ function drawShopBg(){
   }
   ctx.stroke();
   ctx.restore();
+
+  } else if (flType === 'wood'){
+    /* 木地板：横向长条、错缝，每块板有自己的深浅，纹路用两三根短线暗示 */
+    ctx.fillStyle = '#F0D5AE'; ctx.fillRect(0, GEO.floorY, W, GEO.barY - GEO.floorY);
+    var bw2 = 44, bh2 = 22;
+    var wRows = Math.ceil((GEO.barY - GEO.floorY) / bh2);
+    for (var wr = 0; wr < wRows; wr++){
+      var wy2 = GEO.floorY + wr * bh2;
+      var off = (wr % 2) * bw2 * 0.5;
+      for (var wc = 0; wc * bw2 - off < W; wc++){
+        var wx2 = wc * bw2 - off;
+        var seed = (wr * 7 + wc * 13) % 5;
+        ctx.fillStyle = ['#EFD3AA', '#E8C79B', '#F3DCB9', '#E3BE8C', '#F6E1C2'][seed];
+        ctx.fillRect(wx2, wy2, bw2 - 1.6, bh2 - 1.4);
+        ctx.save();
+        ctx.globalAlpha = 0.22; ctx.strokeStyle = '#B98F62'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(wx2 + 6, wy2 + 7 + seed); ctx.lineTo(wx2 + 26, wy2 + 6 + seed);
+        ctx.moveTo(wx2 + 12, wy2 + 15); ctx.lineTo(wx2 + 34, wy2 + 14);
+        ctx.stroke(); ctx.restore();
+      }
+    }
+    ctx.save();
+    ctx.globalAlpha = 0.14; ctx.strokeStyle = '#8A6A45'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var lr = 0; lr <= wRows; lr++){ var ly = GEO.floorY + lr * bh2; if (ly < GEO.barY){ ctx.moveTo(0, ly); ctx.lineTo(W, ly); } }
+    ctx.stroke(); ctx.restore();
+  } else {
+    /* 水磨石：大格 + 细石子。石子的位置由坐标算出，不用 Math.random —— 每帧随机会闪 */
+    ctx.fillStyle = '#EFEAF2'; ctx.fillRect(0, GEO.floorY, W, GEO.barY - GEO.floorY);
+    ctx.save();
+    ctx.globalAlpha = 0.30; ctx.strokeStyle = '#BDB4CC'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var sr = 1; sr * 74 < GEO.barY - GEO.floorY; sr++){ var sy2 = GEO.floorY + sr * 74; ctx.moveTo(0, sy2); ctx.lineTo(W, sy2); }
+    for (var sc2 = 1; sc2 * 74 < W; sc2++){ ctx.moveTo(sc2 * 74, GEO.floorY); ctx.lineTo(sc2 * 74, GEO.barY); }
+    ctx.stroke(); ctx.restore();
+    for (var pr = 0; pr * 13 < GEO.barY - GEO.floorY; pr++){
+      for (var pc = 0; pc * 13 < W; pc++){
+        var h2 = (pr * 37 + pc * 91) % 11;
+        if (h2 > 3) continue;
+        var px2 = pc * 13 + (h2 * 3), py2 = GEO.floorY + pr * 13 + (h2 * 2);
+        ctx.save();
+        ctx.globalAlpha = 0.10 + h2 * 0.02;
+        ctx.fillStyle = ['#8E86A6', '#A9A0BE', '#8C9AAA'][h2 % 3];
+        ctx.beginPath(); ctx.ellipse(px2, py2, 1.6 + h2 * 0.4, 1.2 + h2 * 0.3, h2, 0, 6.283); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
 
   /* 墙脚投影：墙和地之间没有这道暗，地面会"浮"在墙上 */
   var fg = ctx.createLinearGradient(0, GEO.floorY, 0, GEO.floorY + 16);
@@ -3792,7 +3878,7 @@ function drawWallProps(top, wainY){
     }
     /* 吧台 + 两杯奶茶（复用物品图标，省得再画一遍杯子） */
     fillRR(W * 0.60, midY + 26, W * 0.32, 9, 4.5, '#E8C9A0');
-    icon('cup', W * 0.66, midY + 2, 36, SHOP.biz.sw);
+    icon('cup', W * 0.66, midY + 2, 36, shopSw());
     icon('cup', W * 0.66 + 34, midY + 10, 28, '#A8D8FF');
   } else if (k === 'flower'){
     /* 花店：三个花桶，桶口插一把花，别把花画成一地彩点 */
@@ -3811,7 +3897,7 @@ function drawWallProps(top, wainY){
         ctx.beginPath(); ctx.moveTo(fux + st3 * 6, fuy - 12); ctx.lineTo(fux + st3 * 9, fuy - 30); ctx.stroke();
       }
       /* 花头：三朵小球，颜色跟业态色走 */
-      var fcols = [SHOP.biz.sw, PAL.pink, PAL.bub3];
+      var fcols = [shopSw(), PAL.pink, PAL.bub3];
       for (var fl = -1; fl <= 1; fl++){
         ctx.fillStyle = fcols[fl + 1];
         ctx.beginPath(); ctx.arc(fux + fl * 10, fuy - 34 - Math.abs(fl) * 3, 8, 0, 6.283); ctx.fill();
@@ -3972,7 +4058,7 @@ function drawDoor(){
 
   /* 门口地垫：一块带亮边的方垫。椭圆看着像地上的影子，不像垫子 */
   fillRR(x - 6, GEO.floorY + 1, w + 12, 12, 3.5, 'rgba(255,255,255,.70)');
-  fillRR(x - 4, GEO.floorY + 3, w + 8, 8, 3, SHOP.biz.sw);
+  fillRR(x - 4, GEO.floorY + 3, w + 8, 8, 3, shopSw());
   ctx.save(); ctx.globalAlpha = .55;
   fillRR(x - 4, GEO.floorY + 3.8, w + 8, 2, 1, '#FFFFFF');
   ctx.restore();
@@ -4695,7 +4781,7 @@ function guestDress(g, x, top, bh, bw, hy, hr, k, stand){
     /* 竖纹：纯白围布会把三位客人盖成同一个人，加几道业态色条纹才分得出 */
     ctx.save();
     ctx.globalAlpha = 0.22;
-    ctx.fillStyle = SHOP.biz.sw;
+    ctx.fillStyle = shopSw();
     for (var vs = -1; vs <= 2; vs++){
       var vx = x - bw * 0.30 + vs * bw * 0.20;
       ctx.beginPath();
@@ -5206,7 +5292,7 @@ function drawNeedBubble(g){
      表情是这版新做的，不能被气泡盖住 */
   var s = 13, bx = g.x + 27, by = g.y - 66 + Math.sin(SHOP.t * 2.4 + g.x) * 1.2;
   fillRR(bx - s, by - s, s * 2, s * 2, 6, PAL.paper);
-  strokeRR(bx - s, by - s, s * 2, s * 2, 6, SHOP.biz.sw, 1.2);
+  strokeRR(bx - s, by - s, s * 2, s * 2, 6, shopSw(), 1.2);
   ctx.fillStyle = PAL.paper;
   ctx.beginPath(); ctx.moveTo(bx - s + 4, by + s - 1); ctx.lineTo(bx - s + 11, by + s - 1); ctx.lineTo(bx - s + 4, by + s + 6); ctx.closePath(); ctx.fill();
   var it = SHOP.biz.items[g.need];
@@ -5227,7 +5313,7 @@ function drawNeedBubble(g){
     }
     var lab = done.length + '/' + n;
     var pw = 20, ph = 11;
-    fillRR(bx - s - 2, by - s - 12, pw, ph, 5.5, SHOP.biz.sw);
+    fillRR(bx - s - 2, by - s - 12, pw, ph, 5.5, shopSw());
     txt(lab, bx - s - 2 + pw / 2, by - s - 12 + ph / 2, 8, '#FFFFFF', 900, 'center');
   }
 }
@@ -5246,14 +5332,14 @@ function drawSeat(seat, idx){
     ctx.restore();
   } else {
     ctx.save();
-    ctx.globalAlpha = 0.34; ctx.strokeStyle = SHOP.biz.sw; ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.34; ctx.strokeStyle = shopSw(); ctx.lineWidth = 2;
     ctx.setLineDash([6, 5]);
     /* 圈画在椅脚（seat.sy）而不是 seat.y：seat.y 是客人落脚点，比椅子低一截，
        画在那儿就成了"椅子下面还有一个虚线圈"，两件家具似的 */
     ctx.beginPath(); ctx.ellipse(x, seat.sy + 10, cab * 0.66, 12, 0, 0, 6.283); ctx.stroke();
     ctx.restore();
     ctx.save();
-    ctx.globalAlpha = 0.26; ctx.fillStyle = SHOP.biz.sw;
+    ctx.globalAlpha = 0.26; ctx.fillStyle = shopSw();
     ctx.beginPath(); ctx.ellipse(x, seat.sy + 10, cab * 0.66, 12, 0, 0, 6.283); ctx.fill();
     ctx.restore();
     txt(String((idx || 0) + 1), x, seat.sy + 14, 9.5, 'rgba(43,46,78,.40)', 900, 'center');
@@ -5273,10 +5359,10 @@ function drawSeat(seat, idx){
   }
   backPath();
   /* 靠背用浅业态色而不是纯白：六张纯白靠背会把整间店的注意力全吸到椅背上 */
-  ctx.fillStyle = mixLight(SHOP.biz.sw, 0.66); ctx.fill();
+  ctx.fillStyle = mixLight(shopSw(), 0.66); ctx.fill();
   ctx.save();
   backPath(); ctx.clip();
-  ctx.globalAlpha = 0.30; ctx.fillStyle = mixLight(SHOP.biz.sw, 0.55);
+  ctx.globalAlpha = 0.30; ctx.fillStyle = mixLight(shopSw(), 0.55);
   ctx.beginPath(); ctx.ellipse(x, sy - 44, w * 0.26, 18, 0, 0, 6.283); ctx.fill();
   /* 靠背顶上的反光：一条窄的高光弧，软包质感来自它 */
   ctx.globalAlpha = 0.55; ctx.fillStyle = '#FFFFFF';
@@ -5323,7 +5409,7 @@ function drawSeat(seat, idx){
   ctx.quadraticCurveTo(x + w * 0.32, sy - 9, x + w * 0.29, sy - 30);
   ctx.quadraticCurveTo(x, sy - 36, x - w * 0.32, sy - 30);
   ctx.closePath();
-  ctx.fillStyle = SHOP.biz.sw; ctx.fill();
+  ctx.fillStyle = shopSw(); ctx.fill();
   ctx.strokeStyle = PAL.brd; ctx.lineWidth = 2; ctx.stroke();
   ctx.save();
   ctx.globalAlpha = 0.38; ctx.fillStyle = '#FFFFFF';
@@ -5367,9 +5453,9 @@ function drawSeat(seat, idx){
   for (var ah = -1; ah <= 1; ah += 2){
     var ahx = x + ah * w * 0.335, ahy = sy - 16;
     /* 立柱先画，扶手头压在上面才像长在椅子上 */
-    ctx.fillStyle = mixLight(SHOP.biz.sw, 0.58);
+    ctx.fillStyle = mixLight(shopSw(), 0.58);
     rr(ahx - 2.4, ahy + 2, 4.8, 9, 2.2); ctx.fill();
-    ctx.fillStyle = mixLight(SHOP.biz.sw, 0.40);
+    ctx.fillStyle = mixLight(shopSw(), 0.40);
     rr(ahx - 5, ahy - 4.5, 10, 8, 4); ctx.fill();
     ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.3;
     rr(ahx - 5, ahy - 4.5, 10, 8, 4); ctx.stroke();
@@ -5426,7 +5512,7 @@ function drawSeat(seat, idx){
   ctx.fillStyle = PAL.brd; ctx.globalAlpha = 0.5;
   ctx.fillRect(tx - 1, sy - 22, 2, 18);
   ctx.globalAlpha = 1;
-  icon(SHOP.biz.items[Math.min(SHOP.f.seatLv - 1, 3)].ic, tx, sy - 30, 7, mixDark(SHOP.biz.sw, 0.58));
+  icon(SHOP.biz.items[Math.min(SHOP.f.seatLv - 1, 3)].ic, tx, sy - 30, 7, mixDark(shopSw(), 0.58));
 
   /* 没满级就留个升级入口（长按/点这个小三角） */
   if (SHOP.f.seatLv < 3 && !seat.g){
@@ -5487,9 +5573,9 @@ function drawWaitStrip(){
     fillRR(cx2, cy2, cw2, chh, 12, busy ? 'rgba(255,255,255,.55)' : 'rgba(255,255,255,.9)');
     ctx.save();
     ctx.globalAlpha = busy ? 0.14 : 0.38;
-    fillRR(cx2 + 4, cy2 + 4, cw2 - 8, chh * 0.52, 9, SHOP.biz.sw);
+    fillRR(cx2 + 4, cy2 + 4, cw2 - 8, chh * 0.52, 9, shopSw());
     ctx.restore();
-    strokeRR(cx2, cy2, cw2, chh, 12, busy ? 'rgba(74,61,99,.18)' : SHOP.biz.sw, busy ? 1 : 1.8);
+    strokeRR(cx2, cy2, cw2, chh, 12, busy ? 'rgba(74,61,99,.18)' : shopSw(), busy ? 1 : 1.8);
     /* 坐垫：上亮弧 + 下暗弧，一块平色圆角看着像纸片，有了这两弧才有厚度 */
     ctx.save();
     ctx.globalAlpha = busy ? 0.16 : 0.50;
@@ -5624,7 +5710,7 @@ function drawDragFx(){
   if (d.kind === 'item'){
     ctx.save();
     ctx.globalAlpha = 0.95;
-    icon(d.it.ic, d.x, d.y - 12, 16, mixDark(SHOP.biz.sw, 0.58));
+    icon(d.it.ic, d.x, d.y - 12, 16, mixDark(shopSw(), 0.58));
     ctx.restore();
   }
 }
@@ -5758,9 +5844,25 @@ function drawCrewman(c, x, y){
   }
 }
 
+/* 装修取值：玩家在「装修本店」里改的东西，绘制时统一从这里读 ——
+   一处读、多处用的好处是改完立刻生效，不用把颜色参数一层层传下去 */
+function shopSw(){
+  var f = SHOP && SHOP.f, d = f && f.deco;
+  return (d && d.sw) || (SHOP && SHOP.biz.sw) || '#FFB3C7';
+}
+function decoFlag(k){
+  var f = SHOP && SHOP.f, d = f && f.deco;
+  if (!d || !d.flags) return true;          /* 没装修过 = 原样全开 */
+  return d.flags[k] !== 0;
+}
+function decoFloor(){
+  var f = SHOP && SHOP.f, d = f && f.deco;
+  return (d && d.floor) || 'tile';
+}
+
 function drawShop(){
   drawShopBg();
-  drawCeilLamps();   /* 灯在地面光斑之后、家具之前：光铺在地上，桌椅压住它，才有层次 */
+  if (decoFlag('lamp')) drawCeilLamps();   /* 灯在地面光斑之后、家具之前：光铺在地上，桌椅压住它，才有层次 */
   drawDoor();
   drawShopHead();
   drawWaitStrip();
@@ -6346,6 +6448,7 @@ function pxIcon(ch){
 
 $('shopBtn').addEventListener('click', function(){ openMarketPage(MKT.tab || 'goods'); });
 bindMarket();
+bindDecor();
 
 function marketBizList(){
   var seen = {}, out = [];
@@ -6448,6 +6551,74 @@ function marketGoodsHtml(){
 
 /* 商城整页：进货 / 人才市场 两个子页，各画各的，不挤在一个弹窗里 */
 var MKT = { tab: 'goods', open: false };
+
+/* =========================================================================
+   装修本店：墙色 / 地面 / 挂饰，玩家自己随便改，改完立刻生效。
+   为什么放在菜单里而不是 HUD：手机上顶栏已经三颗 pill + 两个按钮，再塞一个就挤爆了
+   ========================================================================= */
+var DECO_SW = ['#FF8A65','#FFB3C7','#FFE07A','#C7F0A8','#9ED8FF','#BBA8FF','#FFB067','#7FD8C6','#FF9A8B','#B8B2D6'];
+var DECO_FLOOR = [
+  { k:'tile',  n:'奶油方砖', bg:'repeating-conic-gradient(#F7ECDF 0% 25%, #FBEFE6 0% 50%) 0 0/22px 22px' },
+  { k:'wood',  n:'暖木地板', bg:'repeating-linear-gradient(90deg,#E8C79B 0 26px,#DDB684 26px 30px,#F0D5AE 30px 56px)' },
+  { k:'stone', n:'水磨石',   bg:'radial-gradient(#CFC8DA 1.6px, transparent 1.7px) 0 0/13px 13px, #EFEAF2' }
+];
+function decoOf(f){
+  f.deco = f.deco || {};
+  if (!f.deco.flags) f.deco.flags = { flag:1, lamp:1, frame:1 };
+  if (f.deco.floor == null) f.deco.floor = 'tile';
+  if (f.deco.sw == null) f.deco.sw = '';
+  return f.deco;
+}
+function openDecorPage(){
+  if (!SHOP || !SHOP.f){ toast('先走进一家店再装修'); return; }
+  renderDecor();
+  $('decor').classList.add('on');
+}
+function closeDecorPage(){ $('decor').classList.remove('on'); markDirty(); }
+function renderDecor(){
+  if (!SHOP || !SHOP.f) return;
+  var f = SHOP.f, d = decoOf(f);
+  var h = '';
+  h += '<div class="dSec"><h3>墙面色调</h3><small>挑一个就当这层的主色，墙纸、椅子、砖缝会跟着走</small><div class="swRow">';
+  h += '<div class="swCell auto' + (d.sw ? '' : ' on') + '" data-dsw="">跟业态</div>';
+  DECO_SW.forEach(function(c){
+    h += '<div class="swCell' + (d.sw === c ? ' on' : '') + '" data-dsw="' + c + '" style="background:' + c + '"></div>';
+  });
+  h += '</div></div>';
+
+  h += '<div class="dSec"><h3>地面</h3><small>只影响这一层，别家不变</small><div class="floorRow">';
+  DECO_FLOOR.forEach(function(o){
+    h += '<div class="floorCell' + (d.floor === o.k ? ' on' : '') + '" data-dfl="' + o.k + '">' +
+         '<div style="height:52px;border-radius:9px;margin-bottom:6px;background:' + o.bg + '"></div>' + o.n + '</div>';
+  });
+  h += '</div></div>';
+
+  h += '<div class="dSec"><h3>挂饰</h3><small>不想要就关掉，店里会更干净</small><div class="togRow">';
+  [['flag','🚩 彩旗'],['lamp','💡 吊灯'],['frame','🖼 挂画']].forEach(function(t){
+    h += '<div class="tog' + (d.flags[t[0]] ? ' on' : '') + '" data-dtg="' + t[0] + '"><i></i>' + t[1] + '</div>';
+  });
+  h += '</div></div>';
+  h += '<div class="btns" style="margin-top:6px"><button class="btn jade" id="decorDone">就这样，回店里看看</button></div>';
+  $('decorBody').innerHTML = h;
+}
+function bindDecor(){
+  $('decorClose').addEventListener('click', closeDecorPage);
+  $('decorBody').addEventListener('click', function(e){
+    var t = e.target.closest('[data-dsw],[data-dfl],[data-dtg],#decorDone');
+    if (!t || !SHOP || !SHOP.f) return;
+    var d = decoOf(SHOP.f);
+    if (t.id === 'decorDone'){ closeDecorPage(); return; }
+    if (t.hasAttribute('data-dsw')){ d.sw = t.getAttribute('data-dsw'); sfx('click'); }
+    else if (t.hasAttribute('data-dfl')){ d.floor = t.getAttribute('data-dfl'); sfx('click'); }
+    else if (t.hasAttribute('data-dtg')){
+      var k = t.getAttribute('data-dtg');
+      d.flags[k] = d.flags[k] ? 0 : 1; sfx('click');
+    }
+    markDirty();
+    renderDecor();
+  });
+}
+
 function openMarketPage(tab){
   MKT.open = true;
   if (tab) MKT.tab = tab;
@@ -7095,6 +7266,7 @@ function openMenu(){
       '<button class="btn jade" data-act="up">店面升级（星级 / 招牌 / 清洁）</button>' +
       '<button class="btn" data-act="nb">👥 邻居街（拉客 / 帮扫垃圾）</button>' +
       '<button class="btn" data-act="dex">📖 客人图鉴（熟客 / 谢礼）</button>' +
+      '<button class="btn" data-act="decor">🎨 装修本店（墙色 / 地面 / 挂饰）</button>' +
       '<div class="btns">' +
         '<button class="btn ghost sm" data-act="sfx">' + (AUD.on ? '🔊 音效：开' : '🔇 音效：关') + '</button>' +
         '<button class="btn ghost sm" data-act="bgm">' + (AUD.bgm ? '🎵 BGM：开' : '🎵 BGM：关') + '</button>' +
@@ -7115,6 +7287,8 @@ function openMenu(){
   });
   var dexB = $('panel').querySelector('[data-act="dex"]');
   if (dexB) dexB.addEventListener('click', function(){ openDexSheet(); });
+  var decB = $('panel').querySelector('[data-act="decor"]');
+  if (decB) decB.addEventListener('click', function(){ closeSheet(); openDecorPage(); });
   var nbBtn = $('panel').querySelector('[data-act="nb"]');
   if (nbBtn) nbBtn.addEventListener('click', function(){ openNeighborSheet(); });
   var upBtn = $('panel').querySelector('[data-act="up"]');
