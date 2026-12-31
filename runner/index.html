@@ -2061,7 +2061,8 @@ function step(dt){
           S.objs.splice(i, 1);
         }
       } else if (o.type === 'ring'){
-        if (sameLane && S.jump > 0.34){
+        // 答题门：环心在身体上部，站立/滑铲/跃起穿过均可触发，不再强制跳至半空
+        if (sameLane){
           o.hit = true;
           S.objs.splice(i, 1);
           S.flash = 0.6;
@@ -3537,58 +3538,11 @@ function roundRect(x, y, w, h, r){
   ctx.closePath();
 }
 
-/* ---------- AI 精灵预加载 ---------- */
+/* ---------- 场景背景预加载（对局角色/障碍/道具/金币均走原生 emoji，零图片额度） ---------- */
 var IMG = {};
 function loadAsset(name, src){ var im = new Image(); im.src = src; IMG[name] = im; }
-loadAsset('coin', 'art/coin.webp');
-loadAsset('dog', 'art/dog.webp');
-loadAsset('cat', 'art/cat.webp');
 loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
-loadAsset('player_run', 'art/player_run.webp');
-loadAsset('player_jump', 'art/player_jump.webp');
-// 多帧动作序列：奔跑 4 帧循环 / 起跳收腿 / 空中下落 / 滑铲
-loadAsset('run0', 'art/player_run_0.webp');
-loadAsset('run1', 'art/player_run_1.webp');
-loadAsset('run2', 'art/player_run_2.webp');
-loadAsset('run3', 'art/player_run_3.webp');
-loadAsset('jump0', 'art/player_jump_0.webp');
-loadAsset('jump1', 'art/player_jump_1.webp');
-loadAsset('slide0', 'art/player_slide_0.webp');
-// 侦探专属动作帧（跑 4 / 跳 2 / 铲 3）
-loadAsset('drun0', 'art/detective_run_0.webp');
-loadAsset('drun1', 'art/detective_run_1.webp');
-loadAsset('drun2', 'art/detective_run_2.webp');
-loadAsset('drun3', 'art/detective_run_3.webp');
-loadAsset('djump0', 'art/detective_jump_0.webp');
-loadAsset('djump1', 'art/detective_jump_1.webp');
-loadAsset('dslide0', 'art/detective_slide_0.webp');
-loadAsset('dslide1', 'art/detective_slide_1.webp');
-loadAsset('dslide2', 'art/detective_slide_2.webp');
-// 障碍精灵：低位
-loadAsset('turtle', 'art/turtle.webp');
-loadAsset('snail', 'art/snail.webp');
-loadAsset('book', 'art/book.webp');
-loadAsset('crate', 'art/crate.webp');
-loadAsset('banana', 'art/banana.webp');
-loadAsset('roadblock', 'art/roadblock.webp');
-loadAsset('stool', 'art/stool.webp');
-loadAsset('ball', 'art/ball.webp');
-loadAsset('can', 'art/can.webp');
-// 障碍精灵：高位
-loadAsset('sign', 'art/sign.webp');
-loadAsset('rail', 'art/rail.webp');
-loadAsset('table', 'art/table.webp');
-loadAsset('banner', 'art/banner.webp');
-// 道具徽章精灵
-loadAsset('star', 'art/star.webp');
-loadAsset('heart', 'art/heart.webp');
-loadAsset('shield', 'art/shield.webp');
-loadAsset('magnet', 'art/magnet.webp');
-loadAsset('double', 'art/double.webp');
-loadAsset('giant', 'art/giant.webp');
-loadAsset('rocket', 'art/rocket.webp');
-loadAsset('revive', 'art/revive.webp');
 
 function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 
@@ -3612,19 +3566,6 @@ function drawEmoji(e, cx, cy, size, flip){
   if (flip){ ctx.translate(cx, cy); ctx.scale(-1, 1); ctx.fillText(e, 0, 0); }
   else ctx.fillText(e, cx, cy);
   ctx.restore();
-}
-/* 以底部对齐绘制精灵；dw/dh 为显示宽高；返回是否成功 */
-function drawSprite(im, cx, baseY, dw, dh){
-  if (!spriteReady(im)) return false;
-  ctx.drawImage(im, cx - dw / 2, baseY - dh, dw, dh);
-  return true;
-}
-/* 按显示高度绘制精灵；未就绪返回 false，便于兜底代码绘制 */
-function drawHeroSprite(name, cx, baseY, hgt){
-  var im = IMG[name];
-  if (!spriteReady(im)) return false;
-  var dw = hgt * (im.naturalWidth / im.naturalHeight);
-  return drawSprite(im, cx, baseY, dw, hgt);
 }
 
 // 确定性伪随机（网格颗粒不随帧闪烁）
