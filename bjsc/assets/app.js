@@ -15664,7 +15664,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '149';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '150';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16298,6 +16298,19 @@ const WM_FIG={
   shiyiren:'art/wm/shiyiren.webp'
 };
 function wmFig(id){ return WM_FIG[id]||null; }
+/* 大陆底图 + 九块区块框（按底图像素，左上/宽高） */
+const WM_MAP='art/wm/continent.webp';
+const WM_MAP_W=1720, WM_MAP_H=1147;
+const WM_TAGPOS={ /* 名牌锚点（底图像素，各块上缘） */
+  north:[410,80], sky:[829,48], star:[1362,96],
+  lava:[347,406], city:[829,404], lake:[1406,422],
+  gate:[378,733], field:[861,741], wood:[1383,717]
+};
+const WM_MAPBOX={
+  north:[55,23,540,384], sky:[594,18,485,375], star:[1079,18,558,412],
+  lava:[27,302,613,512], city:[640,302,494,366], lake:[1134,293,512,439],
+  gate:[137,640,521,430], field:[659,640,485,457], wood:[1143,622,503,448]
+};
 const WM_ISLANDS = [
   { id:'gate', name:'城门区', tag:'迷雾古城', pos:[20,56], size:[28,21], open:true, c:['#d3cab2','#8b8068'],
     places:[
@@ -16393,16 +16406,40 @@ function worldMapPage(){
       <div class="wm-title">边境大陆</div>
       <div class="wm-sub">已开辟 ${opened} / ${total} 块 · 点岛查看地点与人物</div>
     </div>
-    ${WM_ISLANDS.map((i,idx)=>`
-      <button class="wm-isl ${wmIslandOpen(i)?'on':'off'}" data-wm="${idx}"
-              style="left:${i.pos[0]}%;top:${i.pos[1]}%;width:${i.size[0]}%;height:${i.size[1]}%;z-index:${200-Math.round(i.pos[1])}">
-        <span class="wm-terr" style="background:linear-gradient(160deg,${(i.c||['#a8d89c','#4d8a56'])[0]} 0%,${(i.c||['#a8d89c','#4d8a56'])[1]} 100%)"></span>
-        <span class="wm-rock"></span>
-        <span class="wm-ribbon">${i.name}</span>
-      </button>`).join('')}
+    <div class="wm-map">
+      <img class="wm-base" src="${WM_MAP}" alt="">
+      ${WM_ISLANDS.map((i,idx)=>{
+        const b=WM_MAPBOX[i.id]||[0,0,WM_MAP_W,WM_MAP_H];
+        const L=b[0]/WM_MAP_W*100, T=b[1]/WM_MAP_H*100, Wd=b[2]/WM_MAP_W*100, Ht=b[3]/WM_MAP_H*100;
+        const bsx=(10000/Wd), bsy=(10000/Ht);
+        const bpx=Wd>=99.9?0:(L/(100-Wd)*100), bpy=Ht>=99.9?0:(T/(100-Ht)*100);
+        return `
+      <button class="wm-node ${wmIslandOpen(i)?'on':'off'}" data-wm="${idx}"
+              style="left:${L}%;top:${T}%;width:${Wd}%;height:${Ht}%;z-index:${Math.round(T+Ht)}">
+        <span class="wm-glow"></span>
+      </button>`;}).join('')}
+      ${WM_ISLANDS.map((i,idx)=>{
+        const t=WM_TAGPOS[i.id]||[WM_MAP_W/2,WM_MAP_H/2];
+        return `<button class="wm-tag ${wmIslandOpen(i)?'on':'off'}" data-tag="${idx}"
+                 style="left:${t[0]/WM_MAP_W*100}%;top:${t[1]/WM_MAP_H*100}%">${i.name}</button>`;}).join('')}
+    </div>
     <div class="wm-foot">浮岛由城池外缘一线连成；未开辟的区块要等主线推进。</div>
   </div>`;
-  host.querySelectorAll('[data-wm]').forEach(b=>b.onclick=()=>wmOpenDetail(WM_ISLANDS[Number(b.dataset.wm)]));
+  const map=host.querySelector('.wm-map');
+  const nodeOf=idx=>host.querySelector(`[data-wm="${idx}"]`);
+  const tagOf=idx=>host.querySelector(`[data-tag="${idx}"]`);
+  host.querySelectorAll('[data-tag]').forEach(t=>{
+    const idx=Number(t.dataset.tag), isl=WM_ISLANDS[idx];
+    t.onmouseenter=()=>{ const n=nodeOf(idx); if(n) n.classList.add('hot'); t.classList.add('hot'); };
+    t.onmouseleave=()=>{ const n=nodeOf(idx); if(n) n.classList.remove('hot'); t.classList.remove('hot'); };
+    t.onclick=()=>{ if(!wmIslandOpen(isl)){ toast(`${isl.name}还没开辟，要让主线先推进到那里`); return; } wmOpenDetail(isl); };
+  });
+  host.querySelectorAll('[data-wm]').forEach(b=>{
+    const isl=WM_ISLANDS[Number(b.dataset.wm)];
+    b.onclick=()=>{ if(!wmIslandOpen(isl)){ toast(`${isl.name}还没开辟，要让主线先推进到那里`); return; } wmOpenDetail(isl); };
+    b.onmouseenter=()=>{ b.classList.add('hot'); const t=tagOf(Number(b.dataset.wm)); if(t) t.classList.add('hot'); };
+    b.onmouseleave=()=>{ b.classList.remove('hot'); const t=tagOf(Number(b.dataset.wm)); if(t) t.classList.remove('hot'); };
+  });
 }
 
 function wmPickLines(item){

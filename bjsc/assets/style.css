@@ -2275,3 +2275,26 @@ body.land #page_team .presetbox .prow{margin-bottom:0}
   .wm-p-head{grid-column:1 / -1}
   .wm-cast{grid-column:2;align-self:end}
 }
+/* ===== 大陆底图 + 九块可拔起蒙版 ===== */
+.wm-map{position:relative;width:min(100%,calc((100vh - 104px)*1.4996));
+  aspect-ratio:1720 / 1147;margin:0 auto;margin-top:8px}
+.wm-base{width:100%;height:100%;display:block;object-fit:contain}
+.wm-node{position:absolute;background:none;border:0;padding:0;cursor:pointer;outline:none}
+.wm-node:disabled{cursor:default}
+.wm-glow{position:absolute;inset:8%;border-radius:46%;opacity:0;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,208,120,.34),rgba(255,180,70,.12) 66%,rgba(255,180,70,0) 86%);
+  filter:blur(4px);transition:opacity .22s ease}
+.wm-node.hot .wm-glow{opacity:1}
+.wm-node .wm-ribbon{bottom:auto;top:0;transform:translate(-50%,-52%) skewX(-10deg);
+  font-size:11.5px;padding:3px 11px}
+.wm-node.hot .wm-ribbon{transform:translate(-50%,-52%) skewX(-10deg) scale(1.06);
+  box-shadow:0 8px 20px rgba(0,0,0,.5),0 0 16px rgba(255,190,80,.8)}
+.wm-node.off .wm-ribbon{opacity:.55;filter:grayscale(.5)}
+/* 区块名牌（独立图层，锚在各块上缘） */
+.wm-tag{position:absolute;transform:translate(-50%,-50%) skewX(-10deg);z-index:600;
+  border:0;cursor:pointer;background:linear-gradient(180deg,#e8a33c,#c98122);color:#fff;
+  font-weight:800;font-size:11.5px;padding:3px 11px;border-radius:7px;letter-spacing:1px;
+  white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.45);transition:transform .16s,box-shadow .16s}
+.wm-tag.off{background:linear-gradient(180deg,#8d94a3,#6c7484);color:#e7e9ee;opacity:.92}
+.wm-tag.hot{transform:translate(-50%,-50%) skewX(-10deg) scale(1.08);
+  box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 16px rgba(255,196,90,.9)}
