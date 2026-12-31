@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '177';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '180';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16699,16 +16699,16 @@ const SUBMAPS = {
         '往下看，护城河的水比上个月浅了一截——上游的雪还没化，水就先断了。' ] }
     ],
     people:[
-      { id:'oldchen', name:'老陈', sub:'守城老兵 · 常驻', x:46, y:75, h:152, show:'always', lines:[
+      { id:'oldchen', name:'老陈', sub:'守城老兵 · 常驻', x:44, y:74.5, h:128, show:'always', lines:[
         { who:'oldchen', text:'新来的？城上缺口多，别往那儿站。风大，人也站不住。' },
         { who:'oldchen', text:'我在这城上守了十七年，城墙修过四回，换过三拨长官。头一回修的时候我还数着，后来不数了。' } ] },
-      { id:'detective', name:'侦探', sub:'城里的眼睛 · 常驻', x:65, y:71, h:134, show:'always', lines:[
+      { id:'detective', name:'侦探', sub:'城里的眼睛 · 常驻', x:60.5, y:73, h:116, show:'always', dim:true, lines:[
         { who:'detective', text:'这张告示贴得比别的都正——正得不像给守城人看的。' },
         { who:'detective', text:'浆糊有三层，最底下那层是新的。有人换过纸，却没换掉背面的字。' } ] },
-      { id:'ruibao', name:'瑞宝', sub:'黑猫 · 常驻', x:47, y:85, h:46, show:'always', lines:[
+      { id:'ruibao', name:'瑞宝', sub:'黑猫 · 常驻', x:52, y:86.5, h:38, show:'always', lines:[
         { who:'ruibao', text:'黑猫蹲在垛口上，尾巴一扫，扫掉了半片枯叶。' },
         { who:'ruibao', text:'它盯着城外看了很久，回头冲你叫了一声，像在说：那边有人。' } ] },
-      { id:'herald', name:'信使', sub:'只在传令时出现', x:31, y:76, h:148, show:'quest', lines:[
+      { id:'herald', name:'信使', sub:'只在传令时出现', x:36, y:75, h:122, show:'quest', dim:true, lines:[
         { who:'herald', text:'信使把军令往你手里一塞："将军叫你登楼。"' },
         { who:'herald', text:'"别多问。楼上有客，客是来要人的。"' } ] }
     ]
@@ -16765,7 +16765,7 @@ function scenePage(){
     <div class="sc-grain"></div>
     ${(m.spots||[]).map((s,i)=>`<button class="sc-spot" data-spot="${i}" style="left:${s.x}%;top:${s.y}%">
         <span class="sc-dot"></span><span class="sc-tag">${s.name}</span></button>`).join('')}
-    ${people.map(p=>`<button class="sc-npc" data-npc="${p.id}" style="left:${p.x}%;top:${p.y}%;--h:${p.h||120}">
+    ${people.map(p=>`<button class="sc-npc${p.dim?' dim':''}" data-npc="${p.id}" style="left:${p.x}%;top:${p.y}%;--h:${p.h||120}">
         <img src="${wmFig(p.id)}" alt="${p.name}">
         <span class="sc-nn">${p.name}</span>
       </button>`).join('')}
