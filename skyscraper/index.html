@@ -953,6 +953,12 @@ function floorState(i){
   if (SHOP && SHOP.i === i){
     if (SHOP.trash.length >= 4 || SHOP.guests.filter(function(g){ return g.st === 'wait'; }).length >= SHOP.benchSlots)
       return { t:'客人爆满', c:PAL.red };
+    /* 椅子被钱占着：这张牌子必须挂在最显眼的位置，玩家才知道"不是没客人，是我没去收账" */
+    var locked = 0;
+    SHOP.seats.forEach(function(s){ if (s.cash) locked++; });
+    if (locked) return { t:'等收银 ' + locked, c:PAL.gold };
+    /* 差评之后的冷清期也要看得见，不然只会觉得"怎么突然没客人了" */
+    if ((SHOP.cold || 0) > 0) return { t:'冷清 ' + Math.ceil(SHOP.cold) + 's', c:PAL.red };
   } else if (Date.now() - f.bought < 20000){
     return { t:'装修中', c:PAL.warm };
   }
@@ -2890,8 +2896,16 @@ function dropCash(x, amt, baseY, seatIdx){
      这张椅子也不能再接人 —— 收银从"顺手捡"变成一件必须做的事 */
   var ty = clamp((baseY || GEO.floorY) + 16, GEO.floorY + 40, GEO.barY - 22);
   var c = { x: x + rnd(-10, 10), y: ty - 40, ty: ty, vy: -20, amt: amt, life: 9999, born: SHOP.t, seat: (seatIdx == null ? null : seatIdx) };
+  /* 有座位就把钱摆在坐垫上，别掉到椅子之间的地砖缝里 ——
+     "钱在座位上"是这套收银机制的表达，位置错了就看不懂 */
+  if (seatIdx != null && SHOP.seats[seatIdx]){
+    var st = SHOP.seats[seatIdx];
+    c.x = st.x + rnd(-5, 5);
+    c.ty = st.sy - 16;
+    c.y = c.ty - 18;
+    SHOP.seats[seatIdx].cash = c;
+  }
   SHOP.cash.push(c);
-  if (seatIdx != null && SHOP.seats[seatIdx]) SHOP.seats[seatIdx].cash = c;
   return c;
 }
 function addTrash(x, baseY){
