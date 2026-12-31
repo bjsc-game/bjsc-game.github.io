@@ -10126,11 +10126,13 @@ const TOTAL_LEVELS = MAPS.length * LV_PER_MAP;
 function lvMapIdx(n){ return Math.max(0, Math.min(MAPS.length-1, Math.floor((Math.max(1,n)-1)/LV_PER_MAP))); }
 function lvInMap(n){ return ((Math.max(1,n)-1)%LV_PER_MAP)+1; }
 function lvOf(mapId,k){ const i=MAPS.findIndex(m=>m.id===mapId); return i<0?1:i*LV_PER_MAP+Math.max(1,Math.min(LV_PER_MAP,k)); }
-function lvMapName(n){ const m=MAPS[lvMapIdx(n)]; return `${m?m.name:'沙漠'} 第 ${lvInMap(n)} 关`; }
+const LV_CODE={desert:'SM',grassland:'CY',forest:'SL',lake:'HP',deepsea:'HY',cave:'XD',reason:'TK',cosmos:'YZ',mars:'HX',abyss:'SY',lava:'RY',tundra:'BY',bridge:'JQ',stage:'WT',plateau:'GY',moon:'YQ',thundercloud:'LY',wulin:'WL',heaven:'TT',backstage:'MH',sandglass:'SH',frostlake:'BF',lavarift:'LQ',fogcity:'MW',windplateau:'JF',tideharbor:'CX',wormhole:'CD',twinhall:'SS',nighttheater:'YY',starring:'XH',bramble:'JJ',cloudstairs:'YH',meltworks:'RJ',saltflat:'YJ',snowridge:'XJ',rootcourt:'JS',stardust:'XC',thundertower:'LT',bloodaltar:'XY',gearworks:'CL',shadowwalk:'YL',tidebreak:'DQ',sandtomb:'HS',crystalcave:'SJ',forgeheart:'RL',silentsnow:'JX',floatingstones:'FK',rustfort:'TX',auroraplain:'JG',finalgate:'ZG'};
+function lvCode(mapId){ return LV_CODE[mapId] || String(mapId||'').slice(0,2).toUpperCase(); }
+function lvMapName(n){ const m=MAPS[lvMapIdx(n)]; return `${m?m.name:'沙漠'} ${lvCode(m?m.id:'desert')}-${lvInMap(n)}`; }
 
 /* ---------- 页面：登楼选关（背景＝该区域图，10 关沿 S 形线路排布） ---------- */
 let LVSEL_MAP = 'desert';
-const LV_POS=[[12,23],[34,21],[56,21],[78,23],[78,49],[56,49],[34,49],[34,77],[56,80],[78,77]];
+const LV_POS=[[12,26],[34,22],[56,22],[78,26],[78,51],[56,51],[34,51],[34,79],[56,82],[78,79]];
 function lvPathD(){
   const p=LV_POS.map(q=>[q[0],q[1]]);
   let d=`M ${p[0][0]} ${p[0][1]}`;
@@ -10171,7 +10173,7 @@ function lvMapPage(){
     <img class="lv-bg" src="${lvBgOf(m.id)}" alt="">
     <div class="lv-scrim"></div>
     <div class="lv-top">
-      <div class="lv-name">${m.name}<i>${LV_PER_MAP} 关</i></div>
+      <div class="lv-name">${m.name}<i>${lvCode(m.id)} · ${LV_PER_MAP} 关</i></div>
       <div class="lv-meta">${m.buffIcon||'🗺'} ${m.buffName} · 已通 ${passed}/${LV_PER_MAP} · 全图 ${MAPS.length} 张共 ${TOTAL_LEVELS} 关</div>
     </div>
     <svg class="lv-path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${lvPathD()}"/></svg>
@@ -10179,7 +10181,7 @@ function lvMapPage(){
       const lv=baseLv+k+1, done=hi>lv, cur=hi===lv, lock=hi<lv;
       return `<button class="lv-node ${done?'done ':''}${cur?'cur ':''}${lock?'lock':''}" data-lv="${k+1}"
         style="left:${pos[0]}%;top:${pos[1]}%">
-        <b>${k+1}</b><i>${done?'✔ 已通':(cur?'▶ 挑战':'🔒 未解锁')}</i></button>`;}).join('')}
+        <b>${lvCode(m.id)}-${k+1}</b><i>${done?'✔':(cur?'▶':'🔒')}</i></button>`;}).join('')}
     <div class="lv-foot">每张区域图 ${LV_PER_MAP} 关，暂以敌人强度区分；后续每关再各配独立场景。难度：第 10 关约为第 1 关的 1.3 倍。</div>
   </div>`;
   host.querySelectorAll('[data-lv]').forEach(b=>{
@@ -10311,7 +10313,7 @@ function startBattle(mapId, hard, endless, lvOverride){
 function stopBattle(){ if(battleLoop) cancelAnimationFrame(battleLoop); battleLoop=null; }
 
 function renderBattleShell(){
-  renderTop(B.rogue ? `乱斗 第 ${B.layer}/${ROGUE.MAX_LAYER} 层` : (B.endless ? `边境之外 第 ${B.layer} 层 · 守城` : `${B.map?B.map.name:''} 第 ${B.lvInMap||1}/${LV_PER_MAP} 关 · 守城`), true);
+  renderTop(B.rogue ? `乱斗 第 ${B.layer}/${ROGUE.MAX_LAYER} 层` : (B.endless ? `边境之外 第 ${B.layer} 层 · 守城` : `${B.map?B.map.name:''} ${lvCode(B.map?B.map.id:'')}-${B.lvInMap||1} · 守城`), true);
   const team = B.team;
   document.getElementById('page_battle').innerHTML = `
   <div class="battle-main">
@@ -10324,7 +10326,7 @@ function renderBattleShell(){
       ${B.rogue ? `<div class="rg-tip">⚠ 临时英雄 · 本局有效，不入库 · 本局已抽 ${ROGUE.drawn} 次</div>` : ''}
       <div class="bpinfo">
         <div class="pinfo-row1">
-          <span class="pinfo-layer">${B.endless?`第 <b>${B.layer}</b> 层`:`<b>${B.lvInMap||1}/${LV_PER_MAP}</b> 关`} · 波次 <b>${B.wave}/${B.wavesPerLayer}</b></span>
+          <span class="pinfo-layer">${B.endless?`第 <b>${B.layer}</b> 层`:`<b>${lvCode(B.map?B.map.id:'')}-${B.lvInMap||1}</b>`} · 波次 <b>${B.wave}/${B.wavesPerLayer}</b></span>
           <span class="hearts">${'❤️'.repeat(B.hearts)}${'🖤'.repeat(Math.max(0,B.heartsCap-B.hearts))}</span>
           <span><img class="ico" src="${ART_UI.gold}"> <b id="bGold">${Math.floor(B.gold)}</b></span>
           <span class="combochip" id="bCombo">🔥 连对 0</span>
@@ -15743,7 +15745,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '153';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '154';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
