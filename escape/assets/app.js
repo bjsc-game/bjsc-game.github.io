@@ -6167,6 +6167,18 @@ function drawGhostSide(ctx, k, o, dir){
   ctx.fill();
   ctx.strokeStyle = 'rgba(186,178,164,.30)'; ctx.lineWidth = 0.45;
   ctx.beginPath(); ctx.moveTo(-5.9, -6.0); ctx.quadraticCurveTo(-4.6, -5.4, -3.4, -6.0); ctx.stroke();
+  ctx.fillStyle = 'rgba(6,0,2,.80)';
+  ctx.beginPath();
+  ctx.moveTo(2.6, -12.0); ctx.quadraticCurveTo(4.8, -15.2, 6.4, -11.6);
+  ctx.quadraticCurveTo(4.6, -9.8, 2.6, -12.0);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(202,194,180,.42)';
+  ctx.beginPath();
+  ctx.moveTo(3.4, -11.8); ctx.quadraticCurveTo(4.7, -13.4, 5.6, -11.6);
+  ctx.quadraticCurveTo(4.5, -10.9, 3.4, -11.8);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(186,178,164,.34)'; ctx.lineWidth = 0.4;
+  ctx.beginPath(); ctx.moveTo(2.7, -12.1); ctx.quadraticCurveTo(4.6, -10.4, 6.3, -11.7); ctx.stroke();
 
   /* ---------- 3) 裙下露出的两只脚：一前一后，跨步交替 ---------- */
   for(var ft = 0; ft < 2; ft++){
@@ -6212,20 +6224,36 @@ function drawGhostSide(ctx, k, o, dir){
   ctx.beginPath(); ctx.arc(4.4, -24.4, 0.85, 0, 6.3); ctx.fill();
 
   /* ---------- 5) 远侧手臂：垂在身后，腋下夹着一叠试卷，侧面只露纸沿与一角 ---------- */
-  var pa = ctx.save;
-  ctx.fillStyle = 'rgba(206,200,188,.80)';
-  poly(ctx, [[-7.2, -28.4], [-4.0, -29.2], [-3.2, -24.6], [-6.6, -23.8]]); ctx.fill();
-  ctx.fillStyle = 'rgba(240,236,226,.86)';
-  poly(ctx, [[-7.0, -27.2], [-3.8, -28.0], [-3.4, -25.2], [-6.8, -24.4]]); ctx.fill();
-  ctx.strokeStyle = 'rgba(176,34,30,.45)'; ctx.lineWidth = 0.4;
-  ctx.beginPath(); ctx.moveTo(-6.4, -26.4); ctx.lineTo(-5.0, -26.8); ctx.stroke();
+  /* 腋下夹着的一叠试卷：从后腰斜垂下来，边角参差、纸上有红笔 */
+  var pSway = Math.sin(ph * 0.8) * 0.6;
+  for(var psi = 0; psi < 4; psi++){
+    var pv = (psi - 1.5) * 0.9;
+    ctx.fillStyle = psi % 2 ? 'rgba(232,228,216,.92)' : 'rgba(204,198,184,.92)';
+    poly(ctx, [
+      [-8.6 - pv * 0.5 + pSway * 0.3, -30.2 - pv],
+      [-2.6 + pv * 0.4, -29.4 + pv * 0.8],
+      [-3.2 + pv * 0.4, -20.0 + pv * 0.9],
+      [-9.0 - pv * 0.5 + pSway * 0.3, -21.4 - pv]
+    ]); ctx.fill();
+    ctx.strokeStyle = 'rgba(96,90,82,.30)'; ctx.lineWidth = 0.3; ctx.stroke();
+  }
+  /* 最外面那张上的红笔：批注线与一个大红叉 */
+  ctx.strokeStyle = 'rgba(186,30,32,.72)'; ctx.lineWidth = 0.42;
+  ctx.beginPath(); ctx.moveTo(-8.0, -27.6); ctx.lineTo(-4.2, -27.9); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-8.2, -25.4); ctx.lineTo(-4.0, -25.7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(196,26,28,.85)'; ctx.lineWidth = 0.62;
+  ctx.beginPath(); ctx.moveTo(-7.4, -24.6); ctx.lineTo(-4.6, -22.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-4.6, -24.6); ctx.lineTo(-7.4, -22.4); ctx.stroke();
+  /* 抱纸的远侧手臂：肘夹住纸垛，小臂横在纸面上 */
   seg(ctx, -2.4, -38.6, -1.2, -31.4, 2.7, 2.1, '#7E0E18');
-  seg(ctx, -1.2, -31.4, -0.4, -26.8, 2.1, 1.5, '#6A0A13');
-  ctx.fillStyle = '#BDB7AC';
-  ctx.beginPath(); ctx.ellipse(-0.3, -25.9, 1.2, 1.5, 0.2, 0, 6.3); ctx.fill();
+  seg(ctx, -1.2, -31.4, -3.4, -27.6, 2.1, 1.6, '#6A0A13');
+  ctx.fillStyle = '#B4AEA3';
+  ctx.beginPath(); ctx.ellipse(-3.9, -27.0, 1.5, 1.2, -0.25, 0, 6.3); ctx.fill();
+  ctx.strokeStyle = 'rgba(60,54,48,.45)'; ctx.lineWidth = 0.35;
+  ctx.beginPath(); ctx.moveTo(-4.6, -26.7); ctx.lineTo(-3.4, -27.2); ctx.stroke();
 
   /* ---------- 6) 脖子 + 白领与领结 ---------- */
-  seg(ctx, 0.9, -41.4, 1.6, -47.6, 2.3, 1.8, '#8B8579');
+  seg(ctx, 0.9, -41.4, 1.6, -47.6, 2.1, 1.7, '#6C675F');
   /* 脖子后侧压暗、前侧留一点受光：一根平光的柱子最假 */
   ctx.fillStyle = 'rgba(18,14,12,.34)';
   poly(ctx, [[0.4, -41.6], [1.4, -41.5], [1.5, -47.4], [0.5, -47.2]]); ctx.fill();
@@ -6240,6 +6268,14 @@ function drawGhostSide(ctx, k, o, dir){
   ctx.quadraticCurveTo(-1.0, -44.0, 0.2, -47.6);
   ctx.closePath();
   ctx.fill();
+  ctx.fillStyle = '#05070B';
+  ctx.beginPath();
+  ctx.moveTo(1.3, -47.0);
+  ctx.quadraticCurveTo(2.9, -44.2, 2.4 + hairSwing * 0.3, -41.4);
+  ctx.quadraticCurveTo(1.6, -41.2, 1.0, -41.6);
+  ctx.quadraticCurveTo(1.9, -44.4, 0.6, -47.2);
+  ctx.closePath();
+  ctx.fill();
   /* 白领只留一条边 + 领结露半个 */
   ctx.fillStyle = 'rgba(226,224,214,.80)';
   poly(ctx, [[0.4, -41.4], [2.6, -40.9], [2.2, -42.2], [0.6, -42.0]]); ctx.fill();
@@ -6249,7 +6285,7 @@ function drawGhostSide(ctx, k, o, dir){
   /* ---------- 7) 头：先铺一团黑发（颅顶＋后脑＋拖到背后的那一帘），脸再压在上面 ---------- */
   var hy2 = -52.4 + bob * 0.5;
   var hairSwing = Math.sin(t * 1.6) * 0.7 + drag * 0.45;
-  ctx.save(); ctx.translate(0.4, hy2); ctx.scale(0.92, 0.96); ctx.translate(-0.4, -hy2);
+  ctx.save(); ctx.translate(0.4, hy2); ctx.scale(1.14, 1.10); ctx.translate(-0.4, -hy2);
   /* 发团：比头骨大一圈，前缘压到发际线 */
   var hbk = ctx.createLinearGradient(-6, hy2 - 8, 4, hy2 + 4);
   hbk.addColorStop(0, '#11161B'); hbk.addColorStop(0.55, '#070A0E'); hbk.addColorStop(1, '#020304');
@@ -6269,7 +6305,7 @@ function drawGhostSide(ctx, k, o, dir){
 
   /* 脸：侧脸轮廓，鼻尖凸出脸线之外 */
   var hgd = ctx.createRadialGradient(3.0, hy2 - 2.4, 0.8, 2.0, hy2 + 1.6, 8.0);
-  hgd.addColorStop(0, '#B0AEA6'); hgd.addColorStop(0.42, '#8A8880'); hgd.addColorStop(1, '#3E3C39');
+  hgd.addColorStop(0, '#8C8A83'); hgd.addColorStop(0.42, '#625F5A'); hgd.addColorStop(1, '#232120');
   ctx.fillStyle = hgd;
   ctx.beginPath();
   ctx.moveTo(0.2, hy2 - 6.8);
@@ -6281,8 +6317,8 @@ function drawGhostSide(ctx, k, o, dir){
   ctx.quadraticCurveTo(5.2, hy2 + 0.9, 5.5, hy2 + 1.1);   /* 人中 */
   ctx.quadraticCurveTo(6.1, hy2 + 1.4, 5.9, hy2 + 1.9);   /* 上唇 */
   ctx.quadraticCurveTo(5.3, hy2 + 2.4, 5.6, hy2 + 3.1);   /* 下唇 */
-  ctx.quadraticCurveTo(5.9, hy2 + 3.9, 5.4, hy2 + 4.7);   /* 下巴 */
-  ctx.quadraticCurveTo(4.4, hy2 + 5.5, 2.6, hy2 + 5.3);   /* 颌 */
+  ctx.quadraticCurveTo(5.8, hy2 + 3.5, 5.2, hy2 + 4.0);   /* 下巴 */
+  ctx.quadraticCurveTo(4.2, hy2 + 4.9, 2.6, hy2 + 4.8);   /* 颌 */
   ctx.quadraticCurveTo(-0.4, hy2 + 4.6, -1.6, hy2 + 2.6); /* 下颌角 */
   ctx.quadraticCurveTo(-2.6, hy2 + 0.4, -2.6, hy2 - 1.6); /* 后颈 */
   ctx.quadraticCurveTo(-2.6, hy2 - 4.8, -1.2, hy2 - 6.0);
@@ -6302,6 +6338,28 @@ function drawGhostSide(ctx, k, o, dir){
   /* 下颌底的暗，把脸从脖子上分出来 */
   ctx.strokeStyle = 'rgba(12,10,10,.55)'; ctx.lineWidth = 0.7;
   ctx.beginPath(); ctx.moveTo(2.2, hy2 + 5.2); ctx.quadraticCurveTo(4.2, hy2 + 4.8, 5.2, hy2 + 4.4); ctx.stroke();
+  /* 后脑到耳后这一大片：直接铺成头发，别让脸的背面白着露出来 */
+  var curS = hairSwing * 0.5;
+  ctx.fillStyle = '#04060A';
+  ctx.beginPath();
+  ctx.moveTo(1.6, hy2 - 7.2);
+  ctx.quadraticCurveTo(-2.0, hy2 - 8.0, -6.6, hy2 - 5.0);
+  ctx.quadraticCurveTo(-7.6, hy2 - 1.0, -5.2 + curS, hy2 + 4.6);
+  ctx.quadraticCurveTo(-3.6 + curS, hy2 + 8.4, -1.0 + curS, hy2 + 8.8);
+  ctx.quadraticCurveTo(-0.6, hy2 + 6.0, 0.2, hy2 + 3.2);
+  ctx.quadraticCurveTo(0.9, hy2 + 0.4, 1.4, hy2 - 3.4);
+  ctx.closePath();
+  ctx.fill();
+  /* 这一片里几道冷光，别是一整块死黑 */
+  ctx.strokeStyle = 'rgba(120,150,180,.16)'; ctx.lineWidth = 0.5;
+  for(var hi = 0; hi < 3; hi++){
+    var hu = hi / 2;
+    ctx.beginPath();
+    ctx.moveTo(0.4 - hu * 2.2, hy2 - 6.6);
+    ctx.quadraticCurveTo(-2.6 - hu * 2.0, hy2 - 0.6, -2.2 - hu * 2.4 + curS, hy2 + 6.4);
+    ctx.stroke();
+  }
+
   /* 嘴：侧着脸也能看见的豁口——上牙垂下来、下牙咬上来，舌头从缝里探出 */
   var mo2 = hy2 + 1.9;
   ctx.fillStyle = 'rgba(18,2,4,.95)';
@@ -6348,13 +6406,30 @@ function drawGhostSide(ctx, k, o, dir){
   var lockSway = Math.sin(t * 1.4 + 0.6) * 0.6 + drag * 0.4;
   ctx.fillStyle = '#04060A';
   ctx.beginPath();
-  ctx.moveTo(4.5, hy2 - 2.6);
-  ctx.quadraticCurveTo(2.6, hy2 - 2.2, 1.4 + lockSway * 0.3, hy2 + 0.6);
-  ctx.quadraticCurveTo(0.2 + lockSway * 0.4, hy2 + 3.6, 0.6 + lockSway * 0.5, hy2 + 7.4);
-  ctx.quadraticCurveTo(2.6, hy2 + 7.0, 3.6, hy2 + 5.2);
-  ctx.quadraticCurveTo(4.4, hy2 + 3.0, 4.5, hy2 - 2.6);
+  ctx.moveTo(4.2, hy2 - 3.0);
+  ctx.quadraticCurveTo(2.2, hy2 - 2.6, 1.2 + lockSway * 0.3, hy2 + 0.4);
+  ctx.quadraticCurveTo(0.2 + lockSway * 0.4, hy2 + 3.4, 0.6 + lockSway * 0.5, hy2 + 7.2);
+  ctx.quadraticCurveTo(2.4, hy2 + 6.8, 3.2, hy2 + 5.0);
+  ctx.quadraticCurveTo(4.0, hy2 + 2.6, 4.2, hy2 - 3.0);
   ctx.closePath();
   ctx.fill();
+
+  /* 从发际垂下来的几绺刘海，横过鼻梁和嘴边：脸被切碎，才不会像白蛋 */
+  for(var si = 0; si < 6; si++){
+    var su = si / 5;
+    var sx0 = 1.6 + su * 3.0;
+    var sEndY = hy2 + 2.2 + (si % 3) * 1.7;
+    var sDrift = Math.sin(t * 1.9 + si * 1.3) * 0.5 + hairSwing * 0.55;
+    var sw = 0.34 + (si % 2 ? 0.3 : 0);
+    ctx.fillStyle = si % 2 ? '#06080C' : '#03050A';
+    ctx.beginPath();
+    ctx.moveTo(sx0, hy2 - 6.2);
+    ctx.quadraticCurveTo(sx0 + 1.0 + sDrift * 0.4, hy2 - 2.0, sx0 + 1.5 + sDrift, sEndY);
+    ctx.quadraticCurveTo(sx0 + 1.5 + sDrift - sw, sEndY + 0.5, sx0 + 1.1 + sDrift - sw, sEndY - 0.6);
+    ctx.quadraticCurveTo(sx0 + 0.5 + sDrift * 0.4, hy2 - 2.4, sx0 - sw * 0.8, hy2 - 6.0);
+    ctx.closePath();
+    ctx.fill();
+  }
 
   /* 颅顶的发帽：压住额头，只留眉骨以下 */
   ctx.fillStyle = '#05070B';
