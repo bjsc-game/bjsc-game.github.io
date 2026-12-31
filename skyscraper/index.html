@@ -5765,6 +5765,27 @@ function beep(wave, f0, f1, dur, vol, delay){
   o.connect(g); g.connect(c.destination);
   o.start(t0); o.stop(t0 + dur + 0.02);
 }
+/* 真实音效文件（CC0 · Juhani Junkala / OpenGameArt，见 audio/README.txt）。
+   每个音效备 3 个实例轮着播：连点收钱时前一个还没放完也不会被掐掉。
+   文件都在 skyscraper/audio/ 下，单个 4~6KB，合计 40KB */
+var AUDIO_FILES = {
+  click:'audio/click.ogg', coin:'audio/coin.ogg', bell:'audio/bell.ogg',
+  serve:'audio/serve.ogg', ok:'audio/ok.ogg', bad:'audio/bad.ogg',
+  angry:'audio/angry.ogg', level:'audio/level.ogg'
+};
+var APOOL = {}, APTR = {};
+function audPreload(){
+  Object.keys(AUDIO_FILES).forEach(function(k){
+    var arr = APOOL[k] = [];
+    for (var i = 0; i < 3; i++){
+      var a = new Audio(AUDIO_FILES[k]);
+      a.preload = 'auto';
+      a.volume = (k === 'bell') ? 0.45 : (k === 'click' ? 0.5 : 0.8);
+      arr.push(a);
+    }
+  });
+}
+/* 下面这套合成音只当兜底：文件没加载出来（离线/路径错）也不至于一片死寂 */
 var SFX = {
   click:  function(){ beep('square', 520, 620, 0.06, 0.10); },
   coin:   function(){ beep('square', 988, 988, 0.07, 0.14); beep('square', 1319, 1319, 0.10, 0.13, 0.07); },
@@ -5775,7 +5796,16 @@ var SFX = {
   level:  function(){ [523,659,784,1047].forEach(function(f,i){ beep('square', f, f, 0.12, 0.10, i*0.09); }); },
   angry:  function(){ beep('sawtooth', 220, 110, 0.24, 0.10); }
 };
-function sfx(n){ try { (SFX[n] || SFX.click)(); } catch (e) {} }
+function sfx(n){
+  if (!AUD.on) return;
+  var arr = APOOL[n];
+  if (arr && arr.length){
+    var i = (APTR[n] = ((APTR[n] || 0) + 1) % arr.length);
+    try { arr[i].currentTime = 0; arr[i].play().catch(function(){}); return; } catch (e) {}
+  }
+  try { (SFX[n] || SFX.click)(); } catch (e) {}   /* 文件不在就用合成音顶上 */
+}
+audPreload();
 
 /* BGM：八小节 8-bit 循环，方波主旋律 + 三角波低音，音量压得很低，
    只在第一下触摸后起播（浏览器策略要求） */
