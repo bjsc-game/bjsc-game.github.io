@@ -4745,6 +4745,14 @@ function drawExec(ctx){
   ctx.fillStyle = 'rgba(0,0,0,.50)';
   ctx.beginPath(); ctx.ellipse(gx0, feetY + 2, 26 * k / 2.6, 7 * k / 2.6, 0, 0, 6.3); ctx.fill();
   ctx.restore();
+  /* 她身后的一团暗红光：黑头发压在纯黑背景上不至于糊成一团 */
+  var halo = ctx.createRadialGradient(gx0, feetY - 25 * k * 0.62, 8, gx0, feetY - 25 * k * 0.62, 0.30 * w);
+  halo.addColorStop(0, 'rgba(150,16,16,.42)');
+  halo.addColorStop(0.45, 'rgba(96,10,12,.22)');
+  halo.addColorStop(1, 'rgba(20,2,4,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, w, h);
+
   ctx.save();
   /* 每抽一下，她整个人往前压一点、往下沉一点，像真的俯身压过来 */
   var lean = x.strikes ? 0.045 * Math.max(0, 1 - ph) : 0;
@@ -4826,7 +4834,7 @@ function drawExec(ctx){
     ctx.shadowBlur = 0;
     ctx.font = '700 11.5px -apple-system,"PingFang SC",sans-serif';
     ctx.fillStyle = 'rgba(238,196,186,.62)';
-    ctx.fillText('——是你班主任的声音，但比人低了两个八度', tx0, ty + fs * 1.16 + 30);
+    ctx.fillText('——是你班主任的声音，但比人低了两个八度', tx0, ty + fs * 1.16 + 10);
     ctx.restore();
   }
 
