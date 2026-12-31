@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=51 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=52 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -4546,7 +4546,10 @@ function drawGuest(g, x, y, sc, opts){
   }
 
   /* 业态装扮：客人一坐下就知道进的是哪家店 —— 围布、围裙、头巾、背心、校服领 */
-  if (!opts.ghost) guestDress(g, x, bodyTop, bh, bw, hy, hr, k, stand);
+  /* 只在"已经在工位上"才换装：等位、进场、被拖着的路上都穿自己的衣服，
+     一落到工位立刻套上围布/围裙，动作反馈才看得见 */
+  if (!opts.ghost && (g.st === 'sit' || g.st === 'serve'))
+    guestDress(g, x, bodyTop, bh, bw, hy, hr, k, stand);
 
   /* 脖子：没脖子时头像是直接插在肩膀上，坐姿尤其明显 */
   ctx.fillStyle = mixDark(g.skin, 0.16);
