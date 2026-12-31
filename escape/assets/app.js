@@ -4555,9 +4555,9 @@ function drawGhost(ctx, k, o){
   function socket(ax, ay, dir){
     ctx.save(); ctx.translate(ax, ay);
     ctx.fillStyle = 'rgba(44,58,70,.30)';
-    ctx.beginPath(); ctx.ellipse(0, 0.4, 3.2, 2.1, 0, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0.4, 2.9, 2.0, 0, 0, 6.3); ctx.fill();
     ctx.fillStyle = 'rgba(3,4,8,.97)';
-    ctx.beginPath(); ctx.ellipse(0, 0.2, 2.45, 1.5, 0, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 0.15, 2.0, 1.62, 0, 0, 6.3); ctx.fill();
     ctx.save(); ctx.clip();
     var eg = ctx.createRadialGradient(0, 0.4, 0.1, 0, 0.4, 2.5);
     eg.addColorStop(0, 'rgba(140,18,14,.34)');
@@ -4574,8 +4574,8 @@ function drawGhost(ctx, k, o){
     ctx.beginPath(); ctx.arc(0.35 * dir, 0.15, 0.16, 0, 6.3); ctx.fill();
     ctx.restore();
     ctx.strokeStyle = 'rgba(8,10,14,.9)'; ctx.lineWidth = 1.0;
-    ctx.beginPath(); ctx.moveTo(-2.5, ay - 0.05);
-    ctx.quadraticCurveTo(0, ay - 2.1, 2.5, ay - 0.05); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-2.05, ay - 0.1);
+    ctx.quadraticCurveTo(0, ay - 2.2, 2.05, ay - 0.1); ctx.stroke();
     ctx.restore();
   }
   socket(-2.9, hy2 - 0.2, -1);
