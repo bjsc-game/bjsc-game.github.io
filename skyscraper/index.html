@@ -5391,6 +5391,157 @@ function drawPetSeat(seat, x, w, sy, idx){
   drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
 }
 
+
+/* 桌面上那口吃的。餐饮五家各点一桌，别全都只是"旁边有张小桌" */
+function mealSteam(cx, cy, a){
+  ctx.save(); ctx.globalAlpha = a == null ? 0.7 : a;
+  ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+  for (var i = -1; i <= 1; i++){
+    ctx.beginPath();
+    ctx.moveTo(cx + i * 6, cy);
+    ctx.bezierCurveTo(cx + i * 6 - 3.5, cy - 5, cx + i * 6 + 3.5, cy - 9, cx + i * 6 - 1, cy - 14);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawMeal(key, cx, cy, alpha){
+  var a = alpha == null ? 1 : alpha;
+  ctx.save(); ctx.globalAlpha = a;
+  if (key === 'noodle'){
+    /* 白瓷大碗 + 黄汤 + 面条 + 斜搭的筷子 */
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.ellipse(cx, cy, 15, 6.4, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - 15, cy); ctx.quadraticCurveTo(cx, cy + 13.5, cx + 15, cy); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.30)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cx - 15, cy); ctx.quadraticCurveTo(cx, cy + 13.5, cx + 15, cy); ctx.stroke();
+    fillRR(cx - 15.5, cy - 2, 31, 2.2, 1, 'rgba(255,255,255,.9)');
+    ctx.fillStyle = '#F2B33F';
+    ctx.beginPath(); ctx.ellipse(cx, cy, 12.4, 5.1, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = '#FFF6D2'; ctx.lineWidth = 1.3;
+    for (var i = 0; i < 3; i++){
+      ctx.beginPath();
+      ctx.moveTo(cx - 9 + i * 2.5, cy + 1.5 - i * 1.6);
+      ctx.bezierCurveTo(cx - 3 + i * 2, cy - 2.5 - i, cx + 3 + i, cy + 2 - i, cx + 9 - i, cy - 1 - i * 1.6);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#B98A5A'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx + 5, cy - 2); ctx.lineTo(cx + 17, cy - 11);
+    ctx.moveTo(cx + 7.5, cy + 1.5); ctx.lineTo(cx + 18.5, cy - 6.5); ctx.stroke();
+    mealSteam(cx, cy - 7, 0.62);
+  } else if (key === 'hotpot'){
+    /* 铜锅：两口耳 + 红汤 + 漂浮的料 */
+    ctx.fillStyle = '#C4573C';
+    ctx.beginPath(); ctx.moveTo(cx - 17, cy); ctx.quadraticCurveTo(cx, cy + 16, cx + 17, cy); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#E4714F';
+    ctx.beginPath(); ctx.ellipse(cx, cy, 17, 6.6, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#B02F27';
+    ctx.beginPath(); ctx.ellipse(cx, cy, 14, 5.1, 0, 0, 6.283); ctx.fill();
+    [[-7, 0.5], [1, 1.8], [8, -0.6]].forEach(function(d){   /* 辣椒/丸子 */
+      ctx.fillStyle = '#F2D14B'; ctx.beginPath(); ctx.arc(cx + d[0], cy + d[1], 2.1, 0, 6.283); ctx.fill();
+    });
+    /* 两口耳做成实心把手，2px 的线段在手机上基本看不见 */
+    fillRR(cx - 20.5, cy - 3, 5, 5.6, 2.2, '#8C3A2A');
+    fillRR(cx + 15.5, cy - 3, 5, 5.6, 2.2, '#8C3A2A');
+    mealSteam(cx, cy - 9, 0.66);
+  } else if (key === 'chicken'){
+    /* 炸鸡桶 + 一支鸡腿 + 汽水 */
+    ctx.fillStyle = '#E8503F';
+    ctx.beginPath(); ctx.moveTo(cx - 11, cy - 8); ctx.lineTo(cx + 11, cy - 8);
+    ctx.lineTo(cx + 8.5, cy + 9); ctx.lineTo(cx - 8.5, cy + 9); ctx.closePath(); ctx.fill();
+    fillRR(cx - 11.5, cy - 8, 23, 4.4, 2, '#FFFFFF');
+    ctx.strokeStyle = 'rgba(74,61,99,.28)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(cx - 11, cy - 8); ctx.lineTo(cx + 11, cy - 8); ctx.stroke();
+    /* 桶口露出一支鸡腿 */
+    ctx.fillStyle = '#E2A24A'; ctx.beginPath(); ctx.ellipse(cx - 2, cy - 9.5, 5.6, 3.4, -0.35, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx + 3, cy - 11); ctx.lineTo(cx + 9, cy - 14.5); ctx.stroke();
+    /* 汽水杯 */
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.moveTo(cx + 12, cy - 9); ctx.lineTo(cx + 18.5, cy - 9);
+    ctx.lineTo(cx + 17, cy + 4); ctx.lineTo(cx + 13.5, cy + 4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = '#7FD8C6'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx + 17, cy - 6); ctx.lineTo(cx + 19.5, cy - 14); ctx.stroke();
+  } else if (key === 'cake'){
+    /* 白盘 + 一块奶油蛋糕 + 樱桃 + 叉子 */
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 2, 16, 5.4, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = '#F7D9A0';
+    ctx.beginPath(); ctx.moveTo(cx - 9, cy + 1); ctx.lineTo(cx + 6, cy + 1);
+    ctx.lineTo(cx + 6, cy - 9); ctx.lineTo(cx - 9, cy - 9); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.moveTo(cx - 9.6, cy - 8); ctx.quadraticCurveTo(cx - 1.5, cy - 14.5, cx + 6.6, cy - 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FF8FB1';
+    ctx.beginPath(); ctx.moveTo(cx - 3, cy - 4); ctx.lineTo(cx + 6, cy - 4); ctx.lineTo(cx + 6, cy - 7); ctx.lineTo(cx - 3, cy - 7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#E8503F'; ctx.beginPath(); ctx.arc(cx - 1.5, cy - 13, 2.6, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = '#9C8FBC'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx + 10, cy + 3); ctx.lineTo(cx + 15, cy - 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 13.2, cy - 8.4); ctx.lineTo(cx + 16.6, cy - 8.4); ctx.stroke();
+  } else if (key === 'milktea'){
+    /* 奶茶杯 + 珍珠 + 吸管 + 杯套 */
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.moveTo(cx - 8, cy - 12); ctx.lineTo(cx + 8, cy - 12);
+    ctx.lineTo(cx + 6, cy + 8); ctx.lineTo(cx - 6, cy + 8); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.globalAlpha = a * 0.85;
+    ctx.fillStyle = '#C79A6B';
+    ctx.beginPath(); ctx.moveTo(cx - 7.3, cy - 6); ctx.lineTo(cx + 7.3, cy - 6);
+    ctx.lineTo(cx + 6, cy + 8); ctx.lineTo(cx - 6, cy + 8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(74,61,99,.55)';
+    for (var b = 0; b < 5; b++){ ctx.beginPath(); ctx.arc(cx - 4.4 + b * 2.2, cy + 5.6 - (b % 2) * 1.6, 4.0, 0, 6.283); ctx.fill(); }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.moveTo(cx - 8, cy - 12); ctx.lineTo(cx - 6, cy + 8);
+    ctx.moveTo(cx + 8, cy - 12); ctx.lineTo(cx + 6, cy + 8); ctx.stroke();
+    fillRR(cx - 8.6, cy - 14, 17.2, 3.4, 1.6, mixLight(shopSw(), 0.2));
+    ctx.strokeStyle = '#8E7FB8'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(cx + 2, cy - 16); ctx.lineTo(cx + 5.5, cy - 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* 餐饮五家：小圆桌 + 矮圆凳。吃饭的店不能再摆理发椅 */
+var DINING_KEYS = { cake:1, milktea:1, noodle:1, chicken:1, hotpot:1 };
+function drawDiningSeat(seat, x, w, sy, idx){
+  var sw = shopSw(), key = SHOP.biz.key;
+  /* 矮圆凳：座面、亮边、两条腿 */
+  var stW = w * 0.42;
+  ctx.fillStyle = 'rgba(74,61,99,.12)';
+  ctx.beginPath(); ctx.ellipse(x, sy + 11, stW * 0.58, 5.2, 0, 0, 6.283); ctx.fill();
+  /* 凳腿先画粗一点，不然矮凳在浅地板上像一块贴纸 */
+  ctx.fillStyle = 'rgba(74,61,99,.40)';
+  ctx.fillRect(x - stW * 0.28, sy + 3, 4, 9); ctx.fillRect(x + stW * 0.28 - 4, sy + 3, 4, 9);
+  /* 座面：实体色 + 一圈亮边 + 底沿暗边，三层才显得是圆的 */
+  fillRR(x - stW / 2, sy - 5, stW, 11, 5.5, mixLight(sw, 0.10));
+  fillRR(x - stW / 2 + 1, sy - 4.2, stW - 2, 4.4, 2.6, 'rgba(255,255,255,.52)');
+  fillRR(x - stW / 2 + 1.5, sy + 3.4, stW - 3, 2.4, 1.2, 'rgba(74,61,99,.16)');
+  strokeRR(x - stW / 2, sy - 5, stW, 11, 5.5, 'rgba(74,61,99,.30)', 1.3, null);
+
+  /* 小圆桌：单柱 + 底盘 + 椭圆桌面，客人右手边 */
+  var tw = w * 0.50, tx = x + w * 0.40, ty = sy - 15;
+  ctx.fillStyle = 'rgba(74,61,99,.13)';
+  ctx.beginPath(); ctx.ellipse(tx, sy + 11, tw * 0.36, 4.6, 0, 0, 6.283); ctx.fill();
+  /* 柱与底盘 */
+  ctx.fillStyle = '#C9AA84'; ctx.fillRect(tx - tw * 0.075, ty + 3, tw * 0.15, 20);
+  fillRR(tx - tw * 0.20, sy + 6, tw * 0.40, 5, 2.5, '#B89A76');
+  /* 桌面（椭圆 + 侧面厚度） */
+  ctx.fillStyle = '#C9AA84';
+  ctx.beginPath(); ctx.ellipse(tx, ty + 4, tw * 0.5, tw * 0.17, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#F1DFC4';
+  ctx.beginPath(); ctx.ellipse(tx, ty, tw * 0.5, tw * 0.17, 0, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.ellipse(tx, ty, tw * 0.5, tw * 0.17, 0, 0, 6.283); ctx.stroke();
+  /* 桌面上一道木纹，别是一块死板的色 */
+  ctx.save(); ctx.globalAlpha = 0.22; ctx.strokeStyle = '#B89A76'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(tx, ty, tw * 0.34, tw * 0.11, 0, 0.4, 2.6); ctx.stroke(); ctx.restore();
+
+  /* 有客人才摆吃的：空桌也摆一份，看着像店在营业 */
+  drawMeal(key, tx, ty - 3, seat.g ? 1 : 0.9);
+
+  if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
+}
+
 function drawSeat(seat, idx){
   var x = seat.x, w = seat.cw || 96, sy = seat.sy;
   var cab = w * 0.62;
@@ -5398,6 +5549,7 @@ function drawSeat(seat, idx){
   var bk0 = SHOP.biz.key;
   if (bk0 === 'yoga'){ drawYogaSeat(seat, x, w, sy, idx); return; }
   if (bk0 === 'pet'){ drawPetSeat(seat, x, w, sy, idx); return; }
+  if (DINING_KEYS[bk0]){ drawDiningSeat(seat, x, w, sy, idx); return; }
 
   /* 地上的一圈光：空座画成虚线圆环 + 座位号，既提示"这里能拖人过来"，
      也把椅子下面那片空地收住；坐人时收成一层淡影，别跟客人抢眼 */
