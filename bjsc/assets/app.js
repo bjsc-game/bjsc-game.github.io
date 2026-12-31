@@ -3114,6 +3114,7 @@ const STORY_CHAPTERS = [
           {who:'bamboo', text:'竹青把最后一盏灯笼挂上檐角，抬眼认出那位过客——是传闻里仗剑远游、诗动九州的李白。'},
           {who:'ruibao', text:'瑞宝蹦到他脚边嗅了嗅，又仰头张望：这位先生腰间挂着酒壶，剑鞘上全是雪，眼神却比灯笼还亮。'},
           {who:'bamboo', text:'听闻他本是今夜路过，明早便要南下。可城外风急，他驻足在街口，像是没急着走。'},
+          {who:'narr', text:'他这一程自北面来，道上见过被雪压塌的荒村，见过扶老携幼往南逃难的队伍；这一城张灯结彩的烟火，在他眼里比别处更稀罕。'},
           {who:'libai', text:'李白拂去袖上雪，仰头看了看满城灯火，笑了一声：好雪，好灯。若守城缺个斟酒的，某便多留这一夜。'},
           {who:'ruibao', text:'瑞宝晃了晃尾巴：那先生先把来路守稳，酒，今夜管够！'},
         ],
@@ -3153,7 +3154,7 @@ const STORY_CHAPTERS = [
         ],
         outro:[
           {who:'narr', text:'朱门内烟火气渐起，一桌好菜正等开席，剑气贴着檐角掠过，雪落了一地。'},
-          {who:'libai', text:'门内是团圆的酒，门外是赶路的人。这一弯守得，值得。'},
+          {who:'libai', text:'门内是团圆的酒，门外是赶路人。北面荒道上那些拖家带口的，某一路都看在眼里——能替人把住一道门，这一弯，守得值。'},
           {who:'qingdeng', text:'过了这道弯，便是桥畔烟花。'},
         ],
         reward:{items:{gem:100, scroll:4, tea:1}, shards:{libai:3}},
@@ -3164,6 +3165,7 @@ const STORY_CHAPTERS = [
           {who:'narr', text:'第一朵烟花在夜空绽开，映得河面一片金红。白鹤立在石桥栏旁，与李白并肩望了片刻。'},
           {who:'baihe', text:'白鹤问他：看烟花时，你像在想很远的地方。李白望着水面，杯沿沾着一点雪。'},
           {who:'libai', text:'浪迹这些年，每逢佳节，多是独酌。烟花再盛，转头也是一地冷灰。今夜倒好，满城人陪某看这一场。'},
+          {who:'libai', text:'佳节里多少人还在路上挨冻，能有这么一城人围在灯下，已是难得的福气。'},
           {who:'baihe', text:'既来了，便把这一场看完。两路客人隔着水往城门来，桥下人流加快。'},
           {who:'ruibao', text:'好看是好看，可路不能乱！'},
           {who:'libai', text:'李白按了按剑柄，声音低下来：烟花易冷，人心里的热乎气，得有人替它挡着风。'},
@@ -3235,6 +3237,7 @@ const STORY_CHAPTERS = [
         outro:[
           {who:'narr', text:'晨鼓未响，城外已无来犯之人。长街灯火通明，新岁正踏雪而来。'},
           {who:'libai', text:'岁守归人，此夜不虚。他望向南北来路，笑意里带了点怅然：愿来年仍有诗酒，仍有同守一城的人。'},
+          {who:'libai', text:'只是北面那层雾还没散，往后的风雨还长。你们把这城门守牢，城里这点灯火，才续得上。'},
           {who:'ruibao', text:'那先生明年还回来过年吗喵？'},
           {who:'libai', text:'李白抛起酒壶又接住，朗笑一声：春风得意马蹄疾——某若路过，必定入城，再与你们喝这一盏。'},
         ],
@@ -3338,7 +3341,7 @@ function renderStoryList(){
       return `<button class="story-node${st.done?' done':''}" data-story-node="${ch.id}:${i}" ${(!open||!unlocked)?'disabled':''}>
         <span class="sn-state">${state}</span>
         <span class="sn-main"><span class="sn-title">${n.title}</span><span class="sn-sub">${map?map.name:''} · ${sub}</span></span>
-        ${st.done?`<span class="sn-rw">${storyRewardText(n.reward)}</span>`:''}
+        <span class="sn-rw${st.done?'':' preview'}">${st.done?'':'首通 · '}${storyRewardText(n.reward)}</span>
       </button>`;
     }).join('');
     const tag=ch.type==='event'?`<span class="tag" style="color:#c07a1e">限时活动</span>`:`<span class="tag">主线</span>`;
@@ -15205,7 +15208,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '141';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '142';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;

@@ -2128,6 +2128,7 @@ body.land #page_team .presetbox .prow{margin-bottom:0}
 .sn-title{font-weight:800;font-size:14px}
 .sn-sub{font-size:12px;color:var(--ink2)}
 .sn-rw{font-size:11px;color:#2f8f57;text-align:right;flex:0 0 auto;max-width:46%}
+.sn-rw.preview{color:#8b8069}
 .story-dlg-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .story-dlg-head .story-ava{width:2em;height:2em;border-radius:50%;object-fit:cover}
 .story-dlg-head b{font-size:15px}
