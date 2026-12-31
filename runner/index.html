@@ -64,11 +64,13 @@ body.force-portrait #rotateTip{display:flex}
   padding:4px 12px;border-radius:999px;box-shadow:0 4px 12px rgba(180,120,0,.28);opacity:0;transition:opacity .15s
 }
 #dashTag.on{opacity:1}
-/* 虚拟按键（点按式跳跃 / 滑铲） */
+/* 虚拟按键（点按式跳跃 / 滑铲）：滑铲左下、跳跃右下；桌面浏览器隐藏，仅触屏显示 */
 #touchPad{
-  position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));
-  z-index:6;display:flex;gap:16px;align-items:flex-end;pointer-events:none;
+  position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));
+  z-index:6;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;
 }
+body.touch #touchPad{display:flex}
+.padLeft,.padRight{display:flex;gap:16px;align-items:flex-end;pointer-events:none}
 .tbtn{
   pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   border:0;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;
@@ -360,9 +362,11 @@ body.force-portrait #rotateTip{display:flex}
   </div>
   <div id="dashTag">冲刺中 · 无敌</div>
   <div id="touchPad">
-    <button id="btnSkill" class="tbtn" aria-label="技能"><span class="g">✨</span><small>技能</small><span class="cdt" id="skillCdt"></span></button>
-    <button id="btnSlide" class="tbtn" aria-label="滑铲"><span class="g">⬇</span><small>滑铲</small></button>
-    <button id="btnJump" class="tbtn big" aria-label="跳跃"><span class="g">⬆</span><small>跳跃</small></button>
+    <div class="padLeft"><button id="btnSlide" class="tbtn" aria-label="滑铲"><span class="g">⬇</span><small>滑铲</small></button></div>
+    <div class="padRight">
+      <button id="btnSkill" class="tbtn" aria-label="技能"><span class="g">✨</span><small>技能</small><span class="cdt" id="skillCdt"></span></button>
+      <button id="btnJump" class="tbtn big" aria-label="跳跃"><span class="g">⬆</span><small>跳跃</small></button>
+    </div>
   </div>
 </div>
 <div id="toast"></div>
@@ -399,7 +403,7 @@ body.force-portrait #rotateTip{display:flex}
   <div class="homeMain">
   <div class="howto homeLeft">
     <div class="hgroup">
-      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>右下「跳跃 / 滑铲」按键触发；键盘 <kbd>↑</kbd>/<kbd>空格</kbd> 跳、<kbd>↓</kbd> 铲；离地可再跳一次（二段跳）</p></div></div>
+      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>触屏左下「滑铲」、右下「跳跃」按键触发；键盘 <kbd>↑</kbd>/<kbd>空格</kbd> 跳、<kbd>↓</kbd> 铲；离地可再跳一次（二段跳）</p></div></div>
     </div>
     <div class="hgroup">
       <div class="htitle">🚧 躲开障碍</div>
@@ -1414,6 +1418,11 @@ document.addEventListener('keyup', function(e){
     $('btnSlide').classList.remove('pressed');
   }
 });
+
+/* 触屏判定：粗指针，或无悬停且带触摸点 → 触屏，显示虚拟按键；桌面鼠标/键盘隐藏 */
+var IS_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
+  (navigator.maxTouchPoints > 0 && !(window.matchMedia && matchMedia('(hover: hover)').matches));
+if (IS_TOUCH) document.body.classList.add('touch');
 
 /* 虚拟按键：点按触发，按下有缩放/高亮反馈，松开跳跃键截断上升 */
 function bindBtn(el, onDown, onUp){
