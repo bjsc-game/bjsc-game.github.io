@@ -3211,6 +3211,59 @@ const STORY_CHAPTERS = [
     ],
   },
   {
+    id:'main_ch7', type:'main', title:'第七章 · 潮生暗渡', subtitle:'正面受挫之后，主力改从城外水路迂回，天象也成了它的掩护',
+    nodes:[
+      {
+        id:'ch7_1', title:'第一幕 · 湖湾回流', mapId:'lake',
+        intro:[
+          {who:'narr', text:'正面连折两阵，雾后的主力没有再列队压城门，城外湖面忽然起了一层不自然的暗涌。探报回报：有一队人正顺着湖湾蹚水，想绕到城后。'},
+          {who:'mermaid', text:'美人鱼立在浅滩边，指尖一撩水面，一股回流把最靠前的几名敌人卷回湾口，随即封上一层薄冰：想绕后？先问问这片水答不答应。'},
+          {who:'detective', text:'侦探沿湖湾布防：侧翼交给你，别让他们摸上岸。'},
+          {who:'ruibao', text:'水面下面也有动静喵！好多脚！'},
+          {who:'xingdou', text:'星斗把岸边几个头目记下来，补了一句：回得越远，回头越难。'},
+        ],
+        outro:[
+          {who:'narr', text:'湖湾入口被回流与冰面封住，蹚水的队伍退了回去，湖面又沉回一片暗绿。'},
+          {who:'mermaid', text:'湾口看住了，水底下还浮着更沉的东西。'},
+          {who:'detective', text:'天色不对，抬头看。'},
+        ],
+        reward:{items:{gem:180, scroll:6, stone:3}, shards:{mermaid:6}},
+      },
+      {
+        id:'ch7_2', title:'第二幕 · 星涡神祠', mapId:'cosmos',
+        intro:[
+          {who:'narr', text:'夜空原本清朗，星斗却一颗颗被灰雾吞暗，云层在头顶旋成一个倒悬的涡。主力借着这层天象掩护，把精锐压到了阵前。'},
+          {who:'raphael', text:'拉斐尔展开光辉神祠，城墙与身前队友层层覆上屏障，神祠辉光让众人的招式接续得更快：先站稳，屏障我来撑，节奏别乱。最前方的先锋被光圈定在原地，光圈里的脚步渐渐慢了下来。'},
+          {who:'nightwake', text:'夜未眠截住两侧绕上的散兵：正面先锋被钉住了，侧翼我兜着！'},
+          {who:'ruibao', text:'屏障亮亮的，心里踏实多啦！'},
+          {who:'raphael', text:'光圈之内，进得来，走不快。'},
+        ],
+        outro:[
+          {who:'narr', text:'涡旋下先锋被光圈困在原地，精锐的推进慢了半拍，唯有云涡最深处还在往外渗着压迫感。'},
+          {who:'raphael', text:'天上这层雾散不干净，藏在云涡底下的，才是真正的头目。'},
+          {who:'detective', text:'准备接最硬的一场。'},
+        ],
+        reward:{items:{gem:190, scroll:7, wood:3}, shards:{raphael:6}},
+      },
+      {
+        id:'ch7_3', title:'终幕 · 陨星沉渊', mapId:'deepsea',
+        intro:[
+          {who:'narr', text:'云涡压到最低，湖面与水下同时炸开一道黑影——一名主力头目从深水深处浮起，周身裹着翻涌的暗流，所过之处水面直往下压。'},
+          {who:'meteor', text:'陨星仰头望了一眼涡旋，抬手召来一连贯流星，一颗颗砸向那名浮出水面的头目：既然你从天上掉下来过，那就再回去一趟。流星在雾幕下接连炸开，把头目压得抬不起头。'},
+          {who:'detective', text:'侦探横守岸线：这就是主力后头的头目……压下它，水路这一路才算真守住。'},
+          {who:'ruibao', text:'流星一颗接一颗，躲不开啦喵！'},
+          {who:'meteor', text:'潮水会退，星落不停。'},
+        ],
+        outro:[
+          {who:'narr', text:'深水头目被流星轰击着重新沉回水湾，水面渐渐平复，城后这一路的迂回也被堵死。'},
+          {who:'mo', text:'默自阴影里走出，望着灰雾深处，声音很淡：水陆两路都被挡下，它接下来要么拼最后一次强攻，要么……把藏在雾最深处的那位请出来。'},
+          {who:'detective', text:'侦探记下云涡与深水的方位，望向北方：我们能守的，已经不多了。'},
+        ],
+        reward:{items:{gem:220, scroll:8, sweep:3, tea:1}, shards:{meteor:7}},
+      },
+    ],
+  },
+  {
     id:'evt_cny2027', type:'event', title:'瑞雪迎春 · 诗剑贺岁', subtitle:'2027 新年活动 · 与李白共赴一场国风诗宴', s:'2027-01-01', e:'2027-01-16',
     nodes:[
       {
@@ -15314,7 +15367,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '144';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '145';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
