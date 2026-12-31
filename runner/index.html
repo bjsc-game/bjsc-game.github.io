@@ -863,7 +863,7 @@ var HEROES = [
   {id:'king',       name:'国王',     rarity:'SR',   art:'art/hero/king.webp',       skill:'挥金如土', desc:'得分 ×1.08，每枚金币 +1', cost:58888,  mult:1.08, coin:1, magnet:0, jumps:2, cd:0, act:null},
   {id:'layi',       name:'蜡翼',     rarity:'SR',   art:'art/hero/layi.webp',      skill:'近日',     desc:'得分 ×1.08，每枚金币 +1；蜡翼滑翔，空中按住跳跃键可缓降', cost:58888, mult:1.08, coin:1, magnet:0, jumps:2, cd:0, act:null, glide:true},
   {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null},
-  {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null},
+  {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2；蝙蝠翼滑翔，空中按住跳跃键可缓降', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null, glide:true},
   {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD22s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6, jumps:3, cd:22, act:'coinstorm', coinMult:1.5, special:'petal'},
   {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD12s）；被动：撞障自动击破不碎心，变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:12, act:'sword', revive:1, special:'goblet', specialMult:1.5},
   {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD32s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:32, act:'phase', revive:1, starMult:1.5, bonusMult:1.2},
@@ -882,7 +882,7 @@ var HERO_LOOK = {
   king:       { hair:'#E8C65A', skin:'#F2C9A0', main:'#4A2E63', sub:'#F2F2F2', accent:'#C9A24A', style:'longcoat',hat:'crown',   wing:'cape', female:false, leg:'#2E1E40' },
   layi:       { hair:'#2A2624', skin:'#F2C9A0', main:'#3A3230', sub:'#C97A2E', accent:'#F2E6C8', style:'vest',    hat:null,      wing:'white',female:false, leg:'#2A2624' },
   poseidon:   { hair:'#F2F2F2', skin:'#EBB78F', main:'#F2F0EC', sub:'#D8C9B0', accent:'#C9A24A', style:'loin',    hat:null,      wing:null,  female:false, leg:'skin' },
-  dracula:    { hair:'#E8E8EC', skin:'#F0D9CE', main:'#2A262A', sub:'#7A2E36', accent:'#C9A24A', style:'coat',    hat:'collar',  wing:null,  ears:true, leg:'#2A262A' },
+  dracula:    { hair:'#E8E8EC', skin:'#F0D9CE', main:'#2A262A', sub:'#7A2E36', accent:'#C9A24A', style:'coat',    hat:'collar',  wing:'bat', ears:true, leg:'#2A262A' },
   wan:        { hair:'#F2F2F2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#2A262A', accent:'#C23A48', style:'longcoat',hat:null,      wing:null,  female:false, leg:'#2A262A' },
   libai:      { hair:'#2B2624', skin:'#F2C9A0', main:'#F2F0EC', sub:'#B03A42', accent:'#5A8A5A', style:'hanfu',   hat:'ponytail',wing:null,  female:false, leg:'#F2F0EC' },
   gauss:      { hair:'#D8DCE2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#3A5A9A', accent:'#C9A24A', style:'coat',    hat:'glasses', wing:null,  female:false, leg:'#2E3648' },
@@ -3767,7 +3767,8 @@ var SPRITES = {
   dracula: {
     run:   ['dracula_run_0', 'dracula_run_1', 'dracula_run_2', 'dracula_run_3'],
     jump:  ['dracula_jump_0', 'dracula_jump_1'],
-    slide: ['dracula_slide_0', 'dracula_slide_1']
+    slide: ['dracula_slide_0', 'dracula_slide_1'],
+    glide: ['dracula_glide_0']
   }
 };
 (function(){
