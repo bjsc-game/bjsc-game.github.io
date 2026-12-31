@@ -85,6 +85,7 @@ var FLOORS = [
   {t:'battery',x:13,y:10},
   {t:'battery',x:37,y:14},
   {t:'chalk',x:11,y:2},
+  {t:'chalk',x:6,y:2, box:true, rest:26},
   {t:'chalk',x:34,y:22}
 ],
     lamps:[{x:4,y:10},{x:12,y:10},{x:20,y:10},{x:28,y:10},{x:36,y:10},{x:35,y:23}],
@@ -389,7 +390,8 @@ function makeGhosts(F){
   var gp = F.gpatrol || [];
   for(var i = 0; i < gp.length; i++){
     GHOSTS.push({ x:(gp[i][0] + 0.5) * TILE, y:(gp[i][1] + 0.5) * TILE, face:0,
-                  pi:i % gp.length, path:gp, alert:0, warm:0,
+                  pi:i % gp.length, path:gp, alert:0, warm:0, pause:0,
+                  look:null, lookT:0, range:168,
                   bob:Math.random() * 6.3, spd:50 + i * 6 });
   }
 }
@@ -529,6 +531,7 @@ var DIFF = {
   hard:{ label:'噩梦', sight:1.18, hear:1.32, spd:1.12, peek:1.45 }
 };
 var items = [];
+var CHALK_MAX = 3;   /* 能带的粉笔上限；教室讲台那盒会慢慢补 */
 var puffs = [];
 var figure = null;
 var cam = {x:0, y:0};
@@ -1439,7 +1442,8 @@ function resetGame(){
   P.x = (START.x + 0.5) * TILE; P.y = (START.y + 0.5) * TILE;
 
   items = ITEMS.map(function(it){
-    return {t:it.t, x:(it.x + 0.5) * TILE, y:(it.y + 0.5) * TILE, taken:false, ph:Math.random() * 6.3};
+    return {t:it.t, x:(it.x + 0.5) * TILE, y:(it.y + 0.5) * TILE, taken:false, ph:Math.random() * 6.3,
+            box:!!it.box, rest:it.rest || 0, restT:it.rest || 0};
   });
   puffs = []; figure = null;
 
@@ -1767,8 +1771,14 @@ function pickItem(it){
     P.bat = Math.min(100, P.bat + 35);
     toast('手电又亮了一点。', 2);
   }else if(it.t === 'chalk'){
-    G.chalk++;
-    toast('半截粉笔。扔出去能出声，声音能替你走一段路。', 2.8);
+    var add = it.box ? 2 : 1;
+    var before = G.chalk;
+    G.chalk = Math.min(CHALK_MAX, G.chalk + add);
+    if(G.chalk > before){
+      toast('粉笔 +' + (G.chalk - before) + '（最多带 ' + CHALK_MAX + ' 支）。扔出去能出声，声音能替你走一段路。', 3.0);
+    }else{
+      toast('口袋已经满了，' + CHALK_MAX + ' 支足够了。', 2.2);
+    }
   }
   updateHud();
 }
@@ -1782,7 +1792,7 @@ function toggleLight(){
 
 function throwChalk(){
   if(G.state !== 'play') return;
-  if(G.chalk <= 0){ toast('口袋里没有粉笔了。', 1.6); return; }
+  if(G.chalk <= 0){ toast('口袋里没有粉笔了——讲台上那盒还剩几支。', 2.2); return; }
   G.chalk--;
   var tx = P.x + Math.cos(P.face) * 240, ty = P.y + Math.sin(P.face) * 240;
   puffs.push({x:tx, y:ty, t:0, life:1.6});
@@ -1792,6 +1802,16 @@ function throwChalk(){
 }
 
 function noiseAt(x, y, r){
+  /* 幽灵也会听：粉笔一响，它就飘过去看，正好给你让开路 */
+  for(var ni = 0; ni < GHOSTS.length; ni++){
+    var ng = GHOSTS[ni];
+    if(ng.alert > 0) continue;
+    if(Math.hypot(ng.x - x, ng.y - y) < r * 1.35){
+      ng.look = {x:x, y:y};
+      ng.lookT = 7.5;
+      ng.pause = 0;
+    }
+  }
   if(AI.floor !== G.floor) return;   /* 楼上楼下隔着一层楼板 */
   if(AI.state === 'chase') return;
   if(Math.hypot(AI.x - x, AI.y - y) < r){
@@ -2053,6 +2073,7 @@ function update(dt){
   updateHunter(dt);
   updateGhosts(dt);
   updatePuffs(dt);
+  updateItemRespawn(dt);
   updateTriggers();
   updateHorror(dt);
   updateTension(dt);
@@ -2060,6 +2081,17 @@ function update(dt){
 }
 
 /* ---------- 玩家 ---------- */
+function updateItemRespawn(dt){
+  /* 教室讲台那盒粉笔：拿空之后过一会儿又会有几支，粉笔不是无限的，得回来拿 */
+  for(var i = 0; i < items.length; i++){
+    var it = items[i];
+    if(it.taken && it.rest > 0){
+      it.restT -= dt;
+      if(it.restT <= 0){ it.taken = false; it.restT = it.rest; }
+    }
+  }
+}
+
 function canBeAt(x, y){
   var r = 13;
   var x0 = Math.floor((x - r) / TILE), x1 = Math.floor((x + r) / TILE);
@@ -2202,9 +2234,24 @@ function updateGhosts(dt){
     g.bob += dt * 1.5;
     if(g.warm > 0) g.warm = Math.max(0, g.warm - dt);
     if(g.alert > 0){ g.alert = Math.max(0, g.alert - dt); continue; }
+    /* 被粉笔引开：飘过去看，这段时间它压根不理你 */
+    if(g.lookT > 0 && g.look){
+      g.lookT -= dt;
+      var lx = g.look.x, ly = g.look.y;
+      var ld = Math.hypot(lx - g.x, ly - g.y);
+      if(ld > 24){
+        g.face = Math.atan2(ly - g.y, lx - g.x);
+        slide(g, Math.cos(g.face) * (g.spd + 26) * dt, Math.sin(g.face) * (g.spd + 26) * dt);
+      }else{
+        g.face += dt * 1.05;   /* 到了就在那儿转着看 */
+      }
+      if(g.lookT <= 0){ g.look = null; }
+      continue;
+    }
     /* 视野：比鬼老师窄，但走廊里躲不开 */
     var dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy);
-    if(!G.hiding && G.state === 'play' && d < 168 * D.sight){
+    g.range = 168 * D.sight;
+    if(!G.hiding && G.state === 'play' && d < g.range){
       var ang = Math.atan2(dy, dx);
       var dif = Math.abs(((ang - g.face + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
       if(dif < 0.62 && hasLOS(g.x, g.y, P.x, P.y)){ ghostScream(g); continue; }
@@ -2213,8 +2260,11 @@ function updateGhosts(dt){
     var tgt = g.path[g.pi];
     var tx = (tgt[0] + 0.5) * TILE, ty = (tgt[1] + 0.5) * TILE;
     var ax = tx - g.x, ay = ty - g.y, ad = Math.hypot(ax, ay) || 1;
-    if(ad < 14) g.pi = (g.pi + 1) % g.path.length;
-    else {
+    if(ad < 14){
+      /* 到点先停住、慢慢转身——这就是你可以溜过去的那个空档 */
+      if(g.pause > 0){ g.pause -= dt; g.face += dt * 1.05; }
+      else { g.pi = (g.pi + 1) % g.path.length; g.pause = 0.9 + (i % 3) * 0.35; }
+    } else {
       g.face = Math.atan2(ay / ad, ax / ad);
       slide(g, (ax / ad) * g.spd * dt, (ay / ad) * g.spd * dt);
     }
@@ -2274,6 +2324,7 @@ function updateHunter(dt){
   if(P.crouch) sightMul *= 0.88;
   if(lit && G.powerOff) sightMul *= 1.22;
   var range = G.hiding ? (G.hideSafe || 30) : (lit ? 470 * sightMul : 235 * sightMul);
+  AI.range = range;
 
   /* 躲在里面也会被掀开：它贴到这个距离就完了 */
   if(G.hiding && d < (G.hideSafe || 30)){
@@ -2541,6 +2592,11 @@ function render(){
   ctx.restore();
 
   drawDarkness(ctx);
+  /* 视野锥画在暗场之上：它是给玩家读的信息，不该被压黑 */
+  ctx.save();
+  ctx.translate(-cx, -cy);
+  drawVisionCones(ctx);
+  ctx.restore();
   drawWarm(ctx, cx, cy);
   drawFigure(ctx, cx, cy);
   drawVignette(ctx);
@@ -2602,6 +2658,13 @@ function drawItem(ctx, it){
     ctx.fillStyle = '#CFE9DC'; ctx.fillRect(-4.5, -7, 9, 2.4);
     ctx.fillStyle = '#2E3A34'; ctx.fillRect(-2, -9, 4, 2.6);
     ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(-3.4, -5, 1.6, 10);
+  }else if(it.box){
+    /* 讲台上那只粉笔盒 */
+    ctx.fillStyle = '#69798A';
+    roundRectPath(ctx, -10, -6, 20, 13, 2.4); ctx.fill();
+    ctx.fillStyle = 'rgba(14,19,25,.55)'; ctx.fillRect(-9.4, -5.4, 18.8, 4.2);
+    ctx.fillStyle = '#EDEFF2'; roundRectPath(ctx, -7.4, -10, 12.4, 5, 1.8); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.fillRect(-6.4, -9.2, 10.2, 1.3);
   }else{
     ctx.rotate(0.5);
     var chg = ctx.createLinearGradient(0, -3, 0, 3);
@@ -2894,6 +2957,46 @@ function drawBeam(ctx){
 }
 
 /* ---------- 鬼老师：黑发、红裙、一手试卷一手戒尺 ---------- */
+/* 视野锥：她扫到哪儿、幽灵看到哪儿，都画在地上，方便你算身位 */
+function drawVisionCone(ctx, x, y, face, dist, half, hot){
+  if(dist < 40) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  var vc = hot ? '232,96,78' : '166,196,222';
+  var g = ctx.createRadialGradient(x, y, 8, x, y, dist);
+  g.addColorStop(0, 'rgba(' + vc + ',' + (hot ? 0.155 : 0.10) + ')');
+  g.addColorStop(0.62, 'rgba(' + vc + ',' + (hot ? 0.095 : 0.055) + ')');
+  g.addColorStop(1, 'rgba(' + vc + ',0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.arc(x, y, dist, face - half, face + half);
+  ctx.closePath(); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = 'rgba(' + vc + ',' + (hot ? 0.52 : 0.34) + ')';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(face - half) * dist, y + Math.sin(face - half) * dist);
+  ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(face + half) * dist, y + Math.sin(face + half) * dist);
+  ctx.stroke();
+  ctx.globalAlpha = 0.55;
+  ctx.beginPath();
+  ctx.arc(x, y, dist, face - half, face + half);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawVisionCones(ctx){
+  for(var i = 0; i < GHOSTS.length; i++){
+    var g = GHOSTS[i];
+    if(g.lookT > 0) continue;                       /* 被引开时它谁也不看 */
+    drawVisionCone(ctx, g.x, g.y, g.face, Math.min(g.range || 168, 260), 0.62, g.alert > 0);
+  }
+  if(AI.floor === G.floor && (G.state === 'play' || G.state === 'winning')){
+    var hot = AI.state === 'chase';
+    drawVisionCone(ctx, AI.x, AI.y, AI.face, Math.min(AI.range || 240, 430), 1.15, hot);
+  }
+}
+
 function drawGhost(ctx, k, o){
   o = o || {};
   var t = o.t || 0, ch = o.chase, sw = o.sway || 0;
@@ -3172,20 +3275,6 @@ function drawPatrolGhost(ctx, g){
   ctx.beginPath(); ctx.ellipse(g.x, g.y + 7, 10, 3.6, 0, 0, 6.3); ctx.fill();
   ctx.globalAlpha = 1;
 
-  /* 视野的那一片冷光（看见玩家时会红一下） */
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  var vg = ctx.createRadialGradient(g.x, g.y, 4, g.x, g.y, 165);
-  var vc = hot ? '240,110,90' : '150,190,220';
-  vg.addColorStop(0, 'rgba(' + vc + ',.10)');
-  vg.addColorStop(1, 'rgba(' + vc + ',0)');
-  ctx.fillStyle = vg;
-  ctx.beginPath();
-  ctx.moveTo(g.x, g.y);
-  ctx.arc(g.x, g.y, 165, g.face - 0.62, g.face + 0.62);
-  ctx.closePath(); ctx.fill();
-  ctx.restore();
-
   ctx.translate(g.x, g.y + fl);
   /* 袍子：下摆散开，没有脚 */
   var grd = ctx.createLinearGradient(0, -30, 0, 8);
@@ -3213,6 +3302,10 @@ function drawPatrolGhost(ctx, g){
     ctx.fillStyle = 'rgba(255,120,96,.95)';
     ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('!', 0, -40);
+  }else if(g.lookT > 0){
+    ctx.fillStyle = 'rgba(198,220,238,.75)';
+    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('?', 0, -39);
   }else if(g.warm > 0){
     ctx.fillStyle = 'rgba(255,160,120,.5)';
     ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
@@ -3722,7 +3815,7 @@ function updateHud(){
   if(!el.barBat) return;
   el.barBat.style.transform = 'scaleX(' + (P.bat / 100) + ')';
   el.barSta.style.transform = 'scaleX(' + (P.sta / 100) + ')';
-  el.chalkNum.textContent = '粉笔 ×' + G.chalk;
+  el.chalkNum.textContent = '粉笔 ' + G.chalk + ' / ' + CHALK_MAX;
   el.chalkNum.title = G.radioT > 0 ? ('广播还在响：她 ' + Math.ceil(G.radioT) + ' 秒内不会回头') : '粉笔：扔出去制造声响';
   el.chipCard.classList.toggle('on', G.hasCard);
   el.chipKey.classList.toggle('on', G.hasKey);
@@ -3763,6 +3856,11 @@ function updateHud(){
       h = G.hasFuse ? 'E 装上保险丝、拉总闸：全楼灭灯，校门通电' : '闸刀箱缺一根保险丝——二楼档案室的配电柜';
     }
     if(!h && P.crouch) h = '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
+    if(!h){
+      for(var hi = 0; hi < GHOSTS.length; hi++){
+        if(GHOSTS[hi].lookT > 0){ h = '它被声音引走了 —— 趁现在过走廊'; break; }
+      }
+    }
     if(!h && nearLockedDoor() && !G.doorOpen) h = G.hasCard ? 'E 刷卡开门' : '门锁着，先找门禁卡';
     if(!h){
       var it = nearestItem();
@@ -3816,6 +3914,8 @@ if(document.readyState === 'loading'){
 if(/[?&]dev/.test(location.search)){
   window.__esc = {
     G:G, P:P, AI:AI, QUIZ:QUIZ, PUZZLES:PUZZLES, HIDE:HIDE, SND:SND,
+    in:function(k, v){ input[k] = v; }, inputRef:function(){ return input; },
+    interact:function(){ interact(); },
     tp:function(tx, ty){ P.x = (tx + 0.5) * TILE; P.y = (ty + 0.5) * TILE; },
     card:function(){ G.hasCard = true; G.doorOpen = true; updateHud(); },
     key:function(){ G.hasKey = true; updateHud(); },
