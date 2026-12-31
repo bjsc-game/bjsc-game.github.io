@@ -15,7 +15,12 @@ var SAVE_KEY = "escape_v1_saves";
 var TILE = 40;
 
 /* ================= 地图数据 ================= */
-var MAP=[
+/* ================= 楼层 =================
+   两层用同一套网格（40×26），楼梯间都在 x9..14 / y13..24，里面各有一部楼梯，
+   是上下楼唯一的通道。一层是自习室校区（校门在 1F 最南），二层是档案层。 */
+var FLOORS = [
+  { id:1, name:'一楼', tag:'1F',
+    map:[
   "########################################",
   "#............##............##..........#",
   "#............##............##..........#",
@@ -42,8 +47,8 @@ var MAP=[
   "#.......#......#........#......#.......#",
   "#.......#......#........#......#.......#",
   "##################################EEE###"
-];
-var ROOMS=[
+],
+    rooms:[
   {name:'自习室 A',x:1,y:1,w:12,h:7},
   {name:'自习室 B',x:15,y:1,w:12,h:7},
   {name:'教导处',x:29,y:1,w:10,h:7},
@@ -53,8 +58,8 @@ var ROOMS=[
   {name:'卫生间',x:16,y:13,w:8,h:12},
   {name:'门卫室',x:25,y:13,w:6,h:12},
   {name:'门厅',x:32,y:13,w:7,h:12}
-];
-var FURN=[
+],
+    furn:[
   {t:'board',x:2,y:1,w:10,h:1,s:true},
   {t:'desk',x:2,y:3,w:2,h:2,s:true},{t:'desk',x:5,y:3,w:2,h:2,s:true},{t:'desk',x:8,y:3,w:2,h:2,s:true},
   {t:'desk',x:2,y:6,w:2,h:2,s:true},{t:'desk',x:5,y:6,w:2,h:2,s:true},{t:'desk',x:8,y:6,w:2,h:2,s:true},
@@ -74,16 +79,87 @@ var FURN=[
   {t:'plant',x:25,y:23,w:1,h:1,s:false},
   {t:'bench',x:33,y:16,w:2,h:1,s:true},{t:'bench',x:36,y:19,w:2,h:1,s:true},
   {t:'plant',x:37,y:22,w:1,h:1,s:false}
-];
-/* 门禁卡和校门钥匙不再散在地上：它们是两道解密锁的奖励（见 PUZZLES）。地上只留电池和粉笔 */
-var ITEMS=[
+],
+    items:[
   {t:'battery',x:5,y:22},
   {t:'battery',x:13,y:10},
   {t:'battery',x:37,y:14},
   {t:'chalk',x:11,y:2},
   {t:'chalk',x:34,y:22}
+],
+    lamps:[{x:4,y:10},{x:12,y:10},{x:20,y:10},{x:28,y:10},{x:36,y:10},{x:35,y:23}],
+    patrol:[[4,10],[12,10],[20,10],[28,10],[33,10],[36,14],[36,22],[33,17],[24,10],[16,10]],
+    start:{x:3,y:2}, hunter:{x:30,y:10}, stair:{x:11,y:22}
+  },
+  { id:2, name:'二楼', tag:'2F',
+    map:[
+  "########################################",
+  "#............##............##..........#",
+  "#............##............##..........#",
+  "#............##............##..........#",
+  "#............##............##..........#",
+  "#............##............##..........#",
+  "#............##............##..........#",
+  "#............##............##..........#",
+  "##########D#############D########D######",
+  "#......................................#",
+  "#......................................#",
+  "#......................................#",
+  "####D######D#######D#######L######D#####",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "#.......#......#........#......#.......#",
+  "########################################"
+],
+    rooms:[
+      {name:'档案室',x:1,y:1,w:12,h:7},
+      {name:'广播室',x:15,y:1,w:12,h:7},
+      {name:'器材室',x:29,y:1,w:10,h:7},
+      {name:'二层走廊',x:1,y:9,w:38,h:3},
+      {name:'旧书库',x:1,y:13,w:7,h:12},
+      {name:'楼梯间',x:9,y:13,w:6,h:12},
+      {name:'卫生间',x:16,y:13,w:8,h:12},
+      {name:'露台',x:25,y:13,w:13,h:12}
+    ],
+    furn:[
+      {t:'board',x:2,y:1,w:10,h:1,s:true},
+      {t:'locker',x:2,y:3,w:1,h:1,s:true},{t:'locker',x:3,y:3,w:1,h:1,s:true},
+      {t:'locker',x:2,y:5,w:1,h:1,s:true},{t:'locker',x:3,y:5,w:1,h:1,s:true},
+      {t:'shelf',x:5,y:2,w:2,h:1,s:true},{t:'shelf',x:9,y:2,w:2,h:1,s:true},
+      {t:'desk',x:5,y:6,w:2,h:1,s:true},{t:'desk',x:9,y:6,w:2,h:1,s:true},
+      {t:'board',x:16,y:1,w:10,h:1,s:true},
+      {t:'counter',x:17,y:3,w:4,h:1,s:true},
+      {t:'desk',x:16,y:6,w:2,h:2,s:true},{t:'desk',x:20,y:6,w:2,h:2,s:true},{t:'desk',x:23,y:6,w:2,h:2,s:true},
+      {t:'shelf',x:30,y:2,w:2,h:1,s:true},{t:'shelf',x:33,y:2,w:2,h:1,s:true},{t:'shelf',x:36,y:2,w:2,h:1,s:true},
+      {t:'bench',x:30,y:6,w:3,h:1,s:true},
+      {t:'shelf',x:1,y:14,w:2,h:1,s:true},{t:'shelf',x:1,y:17,w:2,h:1,s:true},{t:'shelf',x:5,y:20,w:2,h:1,s:true},
+      {t:'stairs',x:10,y:15,w:4,h:7,s:false},
+      {t:'puddle',x:18,y:16,w:2,h:1,s:false},{t:'puddle',x:20,y:21,w:2,h:1,s:false},
+      {t:'counter',x:25,y:14,w:4,h:1,s:true},
+      {t:'bench',x:30,y:16,w:2,h:1,s:true},{t:'bench',x:34,y:19,w:2,h:1,s:true},
+      {t:'plant',x:37,y:22,w:1,h:1,s:false}
+    ],
+    items:[
+      {t:'battery',x:4,y:7},{t:'battery',x:20,y:14},{t:'battery',x:36,y:20},
+      {t:'chalk',x:7,y:7},{t:'chalk',x:27,y:21}
+    ],
+    lamps:[{x:12,y:10},{x:28,y:10},{x:33,y:22}],
+    patrol:[[4,10],[12,10],[20,10],[28,10],[34,10],[33,17],[24,10],[16,10],[8,10]],
+    start:{x:11,y:22}, hunter:{x:30,y:10}, stair:{x:11,y:22}
+  }
 ];
-/* 躲藏点：贴在家具边上就能钻。safe = 它离多近会发现你（越小越安全） */
+var MAP = FLOORS[0].map, ROOMS = FLOORS[0].rooms, FURN = FLOORS[0].furn,
+    ITEMS = FLOORS[0].items, LAMPS = FLOORS[0].lamps, PATROL = FLOORS[0].patrol,
+    START = FLOORS[0].start, HUNTER_START = FLOORS[0].hunter;
 var HIDE = {
   locker:{label:'储物柜里', safe:24, line:'柜门从里面轻轻合上，只留一条缝。外面的声音一下子变得很近。'},
   shelf:{label:'书架后', safe:30, line:'你贴在书架背后，书脊的灰尘味直往鼻子里钻。'},
@@ -92,42 +168,112 @@ var HIDE = {
   bench:{label:'长椅下', safe:38, line:'你滚到长椅底下，脸贴着冰凉的地砖，能听见自己的牙在抖。'},
   board:{label:'黑板后', safe:42, line:'黑板和墙之间有一道缝。你侧身挤进去，粉笔灰落在肩上。'}
 };
-var LAMPS=[{x:4,y:10},{x:12,y:10},{x:20,y:10},{x:28,y:10},{x:36,y:10},{x:35,y:23}];
-var START={x:3,y:2}, HUNTER_START={x:30,y:10};
+/* LAMPS / START / PATROL 现在按楼层走，见 FLOORS */
 
 /* ================= 解密锁（三道，全部是做题） ================= */
 var PUZZLES = [
-  { id:'drawer', name:'教导处抽屉', sub:'数字密码锁', tx:30, ty:6, r:82, reward:'card',
+  { id:'drawer', name:'教导处抽屉', sub:'数字密码锁', tx:30, ty:6, r:82, reward:'card', floor:0,
     ask:'抽屉拉着锁。锁舌上贴了一张便签：解出这组题，锁自己会开。',
     done:'「嗒。」抽屉弹开一条缝——门禁卡就躺在里面，背面用铅笔写着「快跑」。' },
-  { id:'safe', name:'门卫室保险柜', sub:'转盘密码锁', tx:26, ty:14, r:86, reward:'key',
+  { id:'safe', name:'门卫室保险柜', sub:'转盘密码锁', tx:26, ty:14, r:86, reward:'key', floor:0,
     ask:'保险柜的转盘转不动，旁边粘着一张卷边的题卡。',
     done:'柜门松开了。里面只有一串钥匙，齿缝里卡着粉笔灰。' },
-  { id:'gate', name:'校门门禁', sub:'门锁密码', gate:true, tx:35, ty:24, r:0,
+  { id:'gate', name:'校门门禁', sub:'门锁密码', gate:true, tx:35, ty:24, r:0, floor:0,
     ask:'铁栅栏落着，门内侧有一个小小的密码键盘，绿色的灯在闪。',
-    done:'门闩弹开了。' }
+    done:'门闩弹开了。' },
+  { id:'fuse', name:'档案室配电柜', sub:'线路图纸锁', tx:3, ty:6, r:80, reward:'fuse', floor:1,
+    ask:'配电柜的门开着，里面空出一格，贴着一张线路图：把这组题算完，柜子才会把备件送出来。',
+    done:'柜子滑出一根玻璃管保险丝。楼下的总闸缺的就是它。' },
+  { id:'radio', name:'广播室控制台', sub:'播音单密码', tx:18, ty:4, r:78, reward:'radio', floor:1,
+    ask:'控制台上压着一张手写的播音单，话筒还热着。密码就是这一组题。',
+    done:'喇叭「滋——」地响了一声。整栋楼的走廊里，都是你刚才那句话的回声。' }
 ];
-(function(){ for(var i=0;i<PUZZLES.length;i++){ var p=PUZZLES[i]; p.px=(p.tx+0.5)*TILE; p.py=(p.ty+0.5)*TILE; } })();
+(function(){ for(var i=0;i<PUZZLES.length;i++){ var p=PUZZLES[i]; if(p.floor === undefined) p.floor = 0; p.px=(p.tx+0.5)*TILE; p.py=(p.ty+0.5)*TILE; } })();
 /* ================= 总闸：楼梯间墙上的配电箱，拉一次整层顶灯全灭 ================= */
 var FUSE = {tx:12, ty:22, r:60};
 FUSE.px = (FUSE.tx + 0.5) * TILE; FUSE.py = (FUSE.ty + 0.5) * TILE;
 
 function puzzleById(id){ for(var i=0;i<PUZZLES.length;i++) if(PUZZLES[i].id===id) return PUZZLES[i]; return null; }
 
-var W = MAP[0].length, H = MAP.length;
-var WW = W * TILE, WH = H * TILE;
+/* 两层同尺寸，切层时重算；碰撞格每层独立缓存 */
+var W = 40, H = 26, WW = W * TILE, WH = H * TILE;
 
 /* ================= 网格 ================= */
-var solidGrid = new Uint8Array(W * H);
-(function buildSolid(){
-  for(var i = 0; i < FURN.length; i++){
-    var f = FURN[i];
+var SOLID = [];
+var solidGrid = null;
+function buildSolidFor(F){
+  var g = new Uint8Array(W * H);
+  for(var i = 0; i < F.furn.length; i++){
+    var f = F.furn[i];
     if(!f.s) continue;
     for(var y = f.y; y < f.y + f.h; y++){
-      for(var x = f.x; x < f.x + f.w; x++){ solidGrid[y * W + x] = 1; }
+      for(var x = f.x; x < f.x + f.w; x++){ g[y * W + x] = 1; }
     }
   }
-})();
+  return g;
+}
+
+/* ================= 楼层切换 ================= */
+var WORLDS = [];      /* 每层烘好的静态世界画布 */
+var EXPLORED = [];    /* 每层独立的"记忆光"画布 */
+
+function newExplored(f){
+  var cv = document.createElement('canvas');
+  cv.width = WW; cv.height = WH;
+  var cx = cv.getContext('2d');
+  cx.clearRect(0, 0, WW, WH);
+  EXPLORED[f] = cv;
+  exploredCv = cv; exploredCx = cx;
+}
+function floorLoad(f){
+  var F = FLOORS[f];
+  MAP = F.map; ROOMS = F.rooms; FURN = F.furn; ITEMS = F.items;
+  LAMPS = F.lamps; PATROL = F.patrol; START = F.start; HUNTER_START = F.hunter;
+  W = MAP[0].length; H = MAP.length; WW = W * TILE; WH = H * TILE;
+  if(!SOLID[f]) SOLID[f] = buildSolidFor(F);
+  solidGrid = SOLID[f];
+  if(!WORLDS[f]){
+    buildWorld();
+    WORLDS[f] = { cv: worldCv, fd: furnDraw, pd: propDraw };
+  }
+  var w = WORLDS[f];
+  worldCv = w.cv; furnDraw = w.fd; propDraw = w.pd;
+  if(!EXPLORED[f]) newExplored(f);
+  else { exploredCv = EXPLORED[f]; exploredCx = exploredCv.getContext('2d'); }
+  G.floor = f;
+}
+function changeFloor(to){
+  if(to === G.floor) return;
+  var up = to > G.floor;
+  floorLoad(to);
+  /* 落点必须落在楼梯台阶里（不然玩家会卡在栏杆外，按 E 也下不去） */
+  var sr = stairsRect(), st = FLOORS[to].stair;
+  if(sr){ P.x = (sr.x + 1.5) * TILE; P.y = (sr.y + sr.h - 1) * TILE; }
+  else { P.x = (st.x + 0.5) * TILE; P.y = (st.y + 0.5) * TILE; }
+  G.stairCd = 1.6;
+  SND.creak();
+  toast(up ? '上到二楼。档案层的声控灯全坏了，只有应急灯还亮着。'
+           : '回到一楼。走廊那头，脚步声又起来了。', 3.4);
+  /* 她留在原来那层——过一会儿才顺着楼梯跟上来 */
+  if(AI.floor !== to){
+    AI.followT = 7.0; AI.state = 'patrol'; AI.path = []; AI.target = null; AI.sight = 0;
+  }
+  noiseAt(P.x, P.y, 220);
+  updateHud();
+}
+function stairsRect(){
+  for(var i = 0; i < FURN.length; i++){ var f = FURN[i]; if(f.t === 'stairs') return f; }
+  return null;
+}
+function onStairs(){
+  for(var i = 0; i < FURN.length; i++){
+    var f = FURN[i];
+    if(f.t !== 'stairs') continue;
+    var x0 = f.x * TILE, y0 = f.y * TILE, x1 = (f.x + f.w) * TILE, y1 = (f.y + f.h) * TILE;
+    if(P.x > x0 - 8 && P.x < x1 + 8 && P.y > y0 - 8 && P.y < y1 + 8) return true;
+  }
+  return false;
+}
 
 function charAt(tx, ty){
   if(tx < 0 || ty < 0 || tx >= W || ty >= H) return '#';
@@ -177,10 +323,14 @@ var G = {
   fused:false,
   spotted:0,
   peeks:{},
-  hard:'std'
+  hard:'std',
+  floor:0,            /* 玩家所在楼层 */
+  stairCd:0,          /* 换层冷却，免得刚上来就被楼道口弹回去 */
+  hasFuse:false,      /* 保险丝：二楼的电路题奖励 */
+  radioT:0            /* 广播引开的剩余秒数 */
 };
 var P = {x:0, y:0, face:-Math.PI/2, light:true, bat:70, sta:100, noise:0, moving:false, run:false, crouch:false, stepAcc:0, hideSpot:null};
-var AI = {x:0, y:0, face:Math.PI, state:'patrol', path:[], target:null, think:0, sight:0, lastSeen:null, lostT:0, waitT:0, patrolI:0, hearT:0};
+var AI = {x:0, y:0, face:Math.PI, state:'patrol', path:[], target:null, think:0, sight:0, lastSeen:null, lostT:0, waitT:0, patrolI:0, hearT:0, floor:0, followT:0};
 /* ================= 追捕强度：她的视距 / 听觉 / 步速 / 掀柜狠劲 ================= */
 var DIFF = {
   easy:{ label:'宽松', sight:0.84, hear:0.80, spd:0.92, peek:0.55 },
@@ -403,14 +553,14 @@ function record(kind){
 function boot(){
   el.canvas = $('game');
   mainCtx = el.canvas.getContext('2d');
-  ['hud','touch','chipCard','chipKey','chipAI','barSight','clock','barBat','barSta','chalkNum','hint','toast','flash',
+  ['hud','touch','chipFloor','chipCard','chipKey','chipAI','barSight','clock','barBat','barSta','chalkNum','hint','toast','flash',
    'joy','joyKnob','bChalk','bLight','bAct','bRun','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
    'qOpts','qFeed','poolInfo','btnRules'].forEach(function(k){ el[k] = $(k); });
 
   resize();
-  buildWorld();
+  floorLoad(0);
   resetGame();
   bindInput();
   bindDom();
@@ -1094,7 +1244,8 @@ function resetGame(){
   AI.x = (HUNTER_START.x + 0.5) * TILE; AI.y = (HUNTER_START.y + 0.5) * TILE;
   AI.face = Math.PI; AI.state = 'patrol'; AI.path = []; AI.target = null;
   AI.think = 0; AI.sight = 0; AI.lastSeen = null; AI.lostT = 0; AI.waitT = 0;
-  AI.patrolI = 0; AI.hearT = 0;
+  AI.patrolI = 0; AI.hearT = 0; AI.floor = 0; AI.followT = 0;
+  P.x = (START.x + 0.5) * TILE; P.y = (START.y + 0.5) * TILE;
 
   items = ITEMS.map(function(it){
     return {t:it.t, x:(it.x + 0.5) * TILE, y:(it.y + 0.5) * TILE, taken:false, ph:Math.random() * 6.3};
@@ -1110,12 +1261,11 @@ function resetGame(){
   P.crouch = false;
   G.exec = null;
 
-  /* 探索记忆：一张透明画布，走亮过的地方往上叠白，叠得越多越"记得"，用于把黑暗抬亮一档 */
-  exploredCv = document.createElement('canvas');
-  exploredCv.width = WW; exploredCv.height = WH;
-  exploredCx = exploredCv.getContext('2d');
-  exploredCx.clearRect(0, 0, WW, WH);
-  exploredCx.globalCompositeOperation = 'source-over';
+  /* 探索记忆：两层各一张透明画布，走亮过的地方叠白，叠得越多越"记得" */
+  EXPLORED = [];
+  floorLoad(0);
+  G.floor = 0; AI.floor = 0; AI.followT = 0;
+  G.hasFuse = false; G.radioT = 0; G.stairCd = 0;
 
   updateHud();
 }
@@ -1331,11 +1481,13 @@ function puzzleNear(){
   for(var i = 0; i < PUZZLES.length; i++){
     var pz = PUZZLES[i];
     if(pz.gate || G.solved[pz.id]) continue;
+    if((pz.floor || 0) !== G.floor) continue;
     if(Math.hypot(P.x - pz.px, P.y - pz.py) < pz.r) return pz;
   }
   return null;
 }
 function onGate(){
+  if(G.floor !== 0) return false;
   var tx = Math.floor(P.x / TILE), ty = Math.floor(P.y / TILE);
   if(charAt(tx, ty) === 'E') return true;
   var gx = 35.5 * TILE, gy = 25.5 * TILE;
@@ -1356,7 +1508,20 @@ function interact(){
     return;
   }
 
-  if(!G.fused && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
+  if(onStairs() && G.stairCd <= 0){
+    changeFloor(G.floor === 0 ? 1 : 0);
+    return;
+  }
+
+  if(!G.fused && G.floor === 0 && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
+    if(!G.hasFuse){
+      toast('闸刀箱空的：少一根玻璃管保险丝。二楼档案室的配电柜里应该有。', 4.0);
+      SND.click();
+      return;
+    }
+    G.hasFuse = false;
+  }
+  if(!G.fused && G.floor === 0 && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
     G.fused = true; G.powerOff = true;
     SND.click(); SND.creak();
     noiseAt(P.x, P.y, 260);
@@ -1367,6 +1532,7 @@ function interact(){
 
   if(onGate()){
     if(!G.hasKey){ toast('铁栅栏落着。门内侧的密码键盘亮绿灯——要钥匙，也要题。', 3.4); SND.creak(); return; }
+    if(!G.fused){ toast('键盘亮的是红灯：门禁没通电。整栋楼的总闸在楼梯间，闸刀箱缺一根保险丝。', 4.2); SND.click(); return; }
     openQuiz('gate');
     return;
   }
@@ -1434,6 +1600,7 @@ function throwChalk(){
 }
 
 function noiseAt(x, y, r){
+  if(AI.floor !== G.floor) return;   /* 楼上楼下隔着一层楼板 */
   if(AI.state === 'chase') return;
   if(Math.hypot(AI.x - x, AI.y - y) < r){
     AI.state = 'investigate';
@@ -1594,6 +1761,17 @@ function endQuiz(ok){
     SND.click(); SND.creak();
     if(pz.reward === 'card') G.hasCard = true;
     if(pz.reward === 'key') G.hasKey = true;
+    if(pz.reward === 'fuse') G.hasFuse = true;
+    if(pz.reward === 'radio'){
+      /* 一次性：广播把她的耳朵引到走廊另一头，30 秒内她只会往那边去 */
+      G.radioT = 30;
+      if(AI.floor === G.floor && AI.state !== 'chase'){
+        AI.state = 'investigate';
+        AI.target = {x:6 * TILE, y:10 * TILE};
+        AI.path = [];
+      }
+      toast('广播响了：「全校请注意——」。她抬起头，往广播的方向走了。', 4.0);
+    }
     toast(pz.done, 4.2);
     if(pz.gate){ G.state = 'winning'; startGateOpen(); }
   }
@@ -1659,6 +1837,11 @@ function loop(ts){
 function update(dt){
   G.elapsed += dt;
   for(var jk in G.jam){ if(G.jam[jk] > 0) G.jam[jk] = Math.max(0, G.jam[jk] - dt); }
+  if(G.stairCd > 0) G.stairCd = Math.max(0, G.stairCd - dt);
+  if(G.radioT > 0){
+    G.radioT = Math.max(0, G.radioT - dt);
+    if(G.radioT === 0 && AI.floor === G.floor && AI.state !== 'chase'){ AI.state = 'patrol'; AI.path = []; AI.target = null; }
+  }
   updatePlayer(dt);
   updateHunter(dt);
   updatePuffs(dt);
@@ -1697,7 +1880,7 @@ function updatePlayer(dt){
   P.moving = len > 0.14 && !G.hiding;
   if(P.moving) P.face = Math.atan2(ay, ax);
 
-  P.crouch = !!input.crouch && P.moving && !input.run;
+  P.crouch = !!input.crouch && !input.run;   /* 原地也能蹲：蹲姿是身体动作，不是走得慢 */
   P.run = input.run && P.sta > 2 && P.moving && !P.crouch;
   var speed = G.hiding ? 0 : (P.run ? 176 : (P.crouch ? 56 : 100));
   if(P.moving && speed > 0){
@@ -1734,7 +1917,7 @@ function markExplored(){
 }
 
 /* ---------- 追捕者：AI罪 ---------- */
-var PATROL = [[4,10],[12,10],[20,10],[28,10],[33,10],[36,14],[36,22],[33,17],[24,10],[16,10]];
+/* PATROL 按楼层定义（FLOORS[*].patrol） */
 
 function tileOf(e){ return {tx:Math.floor(e.x / TILE), ty:Math.floor(e.y / TILE)}; }
 
@@ -1805,6 +1988,21 @@ function nearestHideFurn(){
 }
 
 function updateHunter(dt){
+  /* 她不在这一层：先不管，过几秒才顺着楼梯摸上来 */
+  if(AI.floor !== G.floor){
+    if(AI.followT > 0){
+      AI.followT -= dt;
+      if(AI.followT <= 0){
+        AI.floor = G.floor;
+        var st2 = FLOORS[G.floor].stair;
+        AI.x = (st2.x + 0.5) * TILE;
+        AI.y = (st2.y + 0.5) * TILE - 26;
+        AI.state = 'investigate'; AI.target = {x:P.x, y:P.y}; AI.path = [];
+        AI.sight = 0;
+      }
+    }
+    return;
+  }
   var D = DIFF[G.hard] || DIFF.std;
   var d = Math.hypot(P.x - AI.x, P.y - AI.y);
   var lit = P.light && P.bat > 0;
@@ -2149,9 +2347,7 @@ function drawPlayer(ctx){
 
   ctx.save();
   ctx.translate(P.x, P.y);
-  /* 蹲行：整个人压低、肩膀趴开一点，暗场里一眼能看出他在猫着走 */
-  if(P.crouch) ctx.scale(1.2 * 1.08, 1.2 * 0.78);
-  else ctx.scale(1.2, 1.2);
+  ctx.scale(1.2, 1.2);
 
   if(G.hiding){
     /* 缩成一团：抱着膝盖蹲下，从上面只看得到背和头顶 */
@@ -2172,6 +2368,110 @@ function drawPlayer(ctx){
     ctx.beginPath(); ctx.arc(0, -13.6, 5.2, 0, 6.3); ctx.fill();
     ctx.fillStyle = 'rgba(160,190,220,.14)';
     ctx.beginPath(); ctx.ellipse(-1.6, -15.6, 1.8, 1.1, -0.4, 0, 6.3); ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  if(P.crouch){
+    /* 蹲行重画：不是把立绘压扁，而是真蹲下去——髋沉到膝盖高度、大腿向外斜张、
+       小腿竖着折回脚、上身前探、手搭在膝上。蹲着的人矮而宽，膝盖是最高的关节 */
+    var cb = (P.moving ? Math.abs(Math.sin(G.elapsed * spd)) : 0) * 0.9;
+    var hipY2 = -8.6 - cb, kneeY2 = -5.0;
+    var shY2 = hipY2 - 12.4, headY2 = shY2 - 5.4;
+
+    drawShadow(ctx, 0, 1.2, 11.4, 4.8, 0.5);
+
+    for(var cs = 0; cs < 2; cs++){
+      var sway = (cs ? 1 : -1) * (P.moving ? Math.sin(G.elapsed * spd) * 1.3 : 0);
+      var hipX2 = cs ? 2.4 : -2.4;
+      var kneeX2 = (cs ? 8.8 : -8.8) + sway * 0.4;
+      var footX2 = (cs ? 7.0 : -7.0) + sway;
+      /* 大腿：横着往外张 */
+      ctx.fillStyle = cs ? '#35424F' : '#2A3542';
+      ctx.beginPath();
+      ctx.moveTo(hipX2 - 2.2, hipY2 + 1.2);
+      ctx.quadraticCurveTo((hipX2 + kneeX2) * 0.5, kneeY2 - 2.0, kneeX2 - 2.8, kneeY2 + 0.8);
+      ctx.lineTo(kneeX2 + 3.0, kneeY2 + 2.2);
+      ctx.quadraticCurveTo((hipX2 + kneeX2) * 0.5 + 1.4, kneeY2 + 1.2, hipX2 + 2.8, hipY2 + 2.4);
+      ctx.closePath(); ctx.fill();
+      /* 小腿：从膝竖着收到脚，略往后收 */
+      ctx.fillStyle = cs ? '#2F3B49' : '#26303B';
+      ctx.beginPath();
+      ctx.moveTo(kneeX2 - 2.8, kneeY2 + 1.2);
+      ctx.lineTo(kneeX2 + 2.9, kneeY2 + 2.2);
+      ctx.lineTo(footX2 + 2.6, -1.4);
+      ctx.lineTo(footX2 - 2.6, -1.4);
+      ctx.closePath(); ctx.fill();
+      /* 鞋 */
+      ctx.fillStyle = '#1B222A';
+      roundRectPath(ctx, footX2 - 3.4, -2.7, 6.8, 3.1, 1.4); ctx.fill();
+      ctx.fillStyle = 'rgba(190,210,230,.18)';
+      ctx.fillRect(footX2 - 3.4, 0.0, 6.8, 0.8);
+    }
+
+    /* 躯干：矮、宽、肩塌，整个人往前探 */
+    var cb2 = ctx.createLinearGradient(-9, 0, 9, 0);
+    cb2.addColorStop(0, '#7996B0'); cb2.addColorStop(0.34, '#50697F'); cb2.addColorStop(0.74, '#2E3F4D'); cb2.addColorStop(1, '#1A242E');
+    ctx.fillStyle = cb2;
+    ctx.beginPath();
+    ctx.moveTo(-6.2, hipY2 + 1.4);
+    ctx.quadraticCurveTo(-9.4, shY2 + 7.5, -8.0, shY2 + 0.5);
+    ctx.quadraticCurveTo(-4, shY2 - 2.2, 0, shY2 - 2.2);
+    ctx.quadraticCurveTo(4, shY2 - 2.2, 8.0, shY2 + 0.5);
+    ctx.quadraticCurveTo(9.4, shY2 + 7.5, 6.2, hipY2 + 1.4);
+    ctx.quadraticCurveTo(0, hipY2 + 3.4, -6.2, hipY2 + 1.4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(170,202,230,.32)'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = 'rgba(16,20,26,.5)';
+    ctx.fillRect(-6.6, hipY2 - 0.4, 13.2, 1.8);
+    ctx.fillStyle = 'rgba(232,240,248,.6)';
+    ctx.beginPath(); ctx.moveTo(-4.2, shY2 - 1.4); ctx.lineTo(0, shY2 + 3.6); ctx.lineTo(4.2, shY2 - 1.4); ctx.closePath(); ctx.fill();
+
+    /* 手臂：垂到膝盖上搭着 */
+    ctx.fillStyle = '#3A4E61';
+    ctx.beginPath();
+    ctx.moveTo(-8.6, shY2 + 2.0);
+    ctx.quadraticCurveTo(-10.6, shY2 + 8.0, -8.2, kneeY2 - 0.6);
+    ctx.lineTo(-6.4, kneeY2 - 0.4);
+    ctx.quadraticCurveTo(-7.8, shY2 + 7.6, -6.4, shY2 + 1.6);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#425A70';
+    ctx.beginPath();
+    ctx.moveTo(8.6, shY2 + 2.0);
+    ctx.quadraticCurveTo(10.6, shY2 + 8.0, 8.2, kneeY2 - 0.6);
+    ctx.lineTo(6.4, kneeY2 - 0.4);
+    ctx.quadraticCurveTo(7.8, shY2 + 7.6, 6.4, shY2 + 1.6);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#C8A17D';
+    ctx.beginPath(); ctx.arc(-7.2, kneeY2 - 1.0, 1.9, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.arc(7.2, kneeY2 - 1.0, 1.9, 0, 6.3); ctx.fill();
+
+    /* 脖子 + 低着的头 */
+    ctx.fillStyle = '#96704F';
+    ctx.fillRect(-2.2, headY2 + 3.2, 4.4, 3.4);
+    var hgc = ctx.createRadialGradient(-2.0, headY2 - 2.4, 1.1, 0, headY2, 8.0);
+    hgc.addColorStop(0, '#F7DFC4'); hgc.addColorStop(0.5, '#CBA17C'); hgc.addColorStop(1, '#6E5138');
+    ctx.fillStyle = hgc;
+    ctx.beginPath(); ctx.arc(fx * 1.1, headY2, 6.0, 0, 6.3); ctx.fill();
+    var hairc = ctx.createLinearGradient(0, headY2 - 6.6, 0, headY2 + 2);
+    hairc.addColorStop(0, '#414C59'); hairc.addColorStop(1, '#12171D');
+    ctx.fillStyle = hairc;
+    ctx.beginPath();
+    ctx.arc(fx * 1.1, headY2 - 0.6, 6.2, Math.PI * 1.06, Math.PI * 2.04);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(26,19,14,.9)';
+    ctx.beginPath(); ctx.ellipse(fx * 3.1 - 1.8, headY2 + 1.4, 0.8, 1.0, 0, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(fx * 3.1 + 1.8, headY2 + 1.4, 0.8, 1.0, 0, 0, 6.3); ctx.fill();
+
+    /* 手电：压低，光贴着墙根 */
+    if(P.light && P.bat > 0){
+      var hx3 = 8.6 + fx * 4.2, hy3 = kneeY2 - 1.2;
+      ctx.fillStyle = '#1A222C';
+      roundRectPath(ctx, hx3 - 2.4, hy3 - 2, 5.2, 4.2, 1.5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,247,216,.95)';
+      ctx.beginPath(); ctx.arc(hx3 + fx * 2.4, hy3 + fy * 1.2, 2.0, 0, 6.3); ctx.fill();
+    }
     ctx.restore();
     return;
   }
@@ -2585,6 +2885,7 @@ function drawGhost(ctx, k, o){
 }
 
 function drawHunter(ctx){
+  if(AI.floor !== G.floor) return;
   var chase = AI.state === 'chase';
   var t = G.elapsed * (chase ? 7 : 2.6);
   var d = Math.hypot(P.x - AI.x, P.y - AI.y);
@@ -2885,7 +3186,7 @@ function drawPuffs(ctx){
 
 function drawPuzzles(ctx){
   /* 总闸箱：还亮着一颗红灯，凑近才能看清「总闸」两个字 */
-  if(!G.fused){
+  if(!G.fused && G.floor === 0){
     var blink = 0.42 + Math.sin(G.elapsed * 3.4) * 0.28;
     ctx.save();
     ctx.translate(FUSE.px, FUSE.py);
@@ -2918,6 +3219,7 @@ function drawPuzzles(ctx){
   for(var i = 0; i < PUZZLES.length; i++){
     var pz = PUZZLES[i];
     if(G.solved[pz.id]) continue;
+    if((pz.floor || 0) !== G.floor) continue;
     if(pz.gate && !G.hasKey && Math.hypot(P.x - (35.5 * TILE), P.y - (24.6 * TILE)) > 220) continue;
     var x = pz.gate ? 35.5 * TILE : pz.px;
     var y = pz.gate ? 24.85 * TILE : pz.py;
@@ -3084,20 +3386,24 @@ function updateHud(){
   el.barBat.style.transform = 'scaleX(' + (P.bat / 100) + ')';
   el.barSta.style.transform = 'scaleX(' + (P.sta / 100) + ')';
   el.chalkNum.textContent = '粉笔 ×' + G.chalk;
+  el.chalkNum.title = G.radioT > 0 ? ('广播还在响：她 ' + Math.ceil(G.radioT) + ' 秒内不会回头') : '粉笔：扔出去制造声响';
   el.chipCard.classList.toggle('on', G.hasCard);
   el.chipKey.classList.toggle('on', G.hasKey);
   el.clock.textContent = fmtTime(G.elapsed);
+  if(el.chipFloor) el.chipFloor.textContent = FLOORS[G.floor] ? FLOORS[G.floor].tag : '1F';
+  var away = AI.floor !== G.floor;
   if(el.chipAI){
     var stTxt = {patrol:'巡逻', investigate:'循声', search:'搜索', chase:'追你'}[AI.state] || '巡逻';
-    el.chipAI.textContent = '她：' + stTxt;
-    el.chipAI.classList.toggle('chase', AI.state === 'chase');
-    el.chipAI.classList.toggle('alert', AI.state === 'investigate' || AI.state === 'search');
+    el.chipAI.textContent = away ? ('她：' + (AI.floor > G.floor ? '楼上' : '楼下')) : '她：' + stTxt;
+    el.chipAI.classList.toggle('chase', !away && AI.state === 'chase');
+    el.chipAI.classList.toggle('alert', !away && (AI.state === 'investigate' || AI.state === 'search'));
   }
-  if(el.barSight) el.barSight.style.transform = 'scaleX(' + clamp(AI.sight, 0, 1) + ')';
+  if(el.barSight) el.barSight.style.transform = 'scaleX(' + clamp(away ? 0 : AI.sight, 0, 1) + ')';
 
   var h = '', pz = null, sp = null;
   if(G.state === 'play' || G.state === 'winning'){
     if(G.hiding) h = 'E 起身（' + (HIDE[G.hideKind] ? HIDE[G.hideKind].label : '藏着') + '）';
+    else if(onStairs() && G.stairCd <= 0) h = G.floor === 0 ? 'E 上楼（二楼：档案层）' : 'E 下楼（回一楼）';
     else if(G.climbing) h = '正在拉开门闩……';
     else if(onGate()){
       if(!G.hasKey) h = '门锁着：先拿校门钥匙';
@@ -3113,7 +3419,9 @@ function updateHud(){
         if(!G.seen['ask:' + pz.id]){ G.seen['ask:' + pz.id] = 1; toast(pz.ask, 4.4); }
       }
     }
-    if(!h && !G.fused && nearPoint(FUSE.px, FUSE.py, FUSE.r)) h = 'E 拉总闸：全层灯灭，她看不清，你的手电也更扎眼';
+    if(!h && !G.fused && G.floor === 0 && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
+      h = G.hasFuse ? 'E 装上保险丝、拉总闸：全楼灭灯，校门通电' : '闸刀箱缺一根保险丝——二楼档案室的配电柜';
+    }
     if(!h && P.crouch) h = '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
     if(!h && nearLockedDoor() && !G.doorOpen) h = G.hasCard ? 'E 刷卡开门' : '门锁着，先找门禁卡';
     if(!h){
@@ -3126,8 +3434,11 @@ function updateHud(){
     }
   }
   if(!h && G.state === 'play'){
-    h = !G.hasCard ? '目标：教导处抽屉（答题取门禁卡）'
-      : (!G.hasKey ? '目标：门卫室保险柜（答题取钥匙）' : '目标：校门（答题开锁，出去）');
+    if(!G.hasCard) h = '目标：教导处抽屉（答题取门禁卡）';
+    else if(!G.hasKey) h = '目标：门卫室保险柜（答题取钥匙）';
+    else if(!G.fused && !G.hasFuse) h = '目标：上楼，档案室配电柜（答题取保险丝）';
+    else if(!G.fused) h = '目标：回一楼楼梯间，把保险丝装进闸刀箱';
+    else h = '目标：校门（答题开锁，出去）';
   }
   if(el.hint.textContent !== h){
     el.hint.textContent = h;
