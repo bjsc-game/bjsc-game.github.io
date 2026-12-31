@@ -1840,8 +1840,8 @@ function enterPlay(){
   el.touch.hidden = !coarsePointer();
   applyCtrl();
   lockLandscape();          /* 进楼这一下是用户手势，正好用来申请全屏 + 锁横版 */
-  syncOrientation();
   G.state = 'play';
+  syncOrientation();        /* 得在 state 变成 play 之后再判，否则竖屏挡板不会亮 */
   SND.init(); SND.setTension(0);
   if(window.__esc) window.__esc.state = G;
 }
