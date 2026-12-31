@@ -6407,7 +6407,7 @@ PAGES.heroes = function(){
       ${chip(HF.rar==='all','data-rar','all','全部')}
       ${['UR','SSR','SR','R'].map(v=>chip(HF.rar===v,'data-rar',v,v)).join('')}
     </div></div>
-    <div class="fline"><span class="flabel">属性</span><div class="fchips">
+    <div class="fline elem-row"><span class="flabel">属性</span><div class="fchips">
       ${chip(HF.elem==='all','data-elem','all','全部')}
       ${ELEM_NEW.map(k=>{const v=ELEM_DEFS[k];return chip(HF.elem===k,'data-elem',k,v.ico+' '+v.cn);}).join('')}
     </div></div>
@@ -14571,7 +14571,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '131';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '132';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
