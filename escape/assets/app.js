@@ -619,7 +619,7 @@ var ITEM_STATE = [];   /* 每层地上东西的"拿没拿/回补进度"，换层
 /* 按层把 items 建成持久对象：taken 与 restT 记在 ITEM_STATE 里，跨层往返都保留 */
 function loadItems(f){
   var src = FLOORS[f].items, st = ITEM_STATE[f];
-  if(!st) st = ITEM_STATE[f] = [];
+  if(!st || !st.map) st = ITEM_STATE[f] = [];
   while(st.length < src.length) st.push({ taken:false, restT:0 });
   items = st.map(function(o, i){
     var it = src[i];
@@ -954,6 +954,7 @@ function drawShadow(ctx, x, y, rx, ry, a){
 }
 
 function buildWorld(){
+  if(!FURN) FURN = (FLOORS[G.floor || 0] && FLOORS[G.floor || 0].furn) || [];   /* 兜底：换层瞬间 FURN 可能还没落位，别让整块世界图炸掉 */
   worldCv = document.createElement('canvas');
   worldCv.width = WW; worldCv.height = WH;
   var c = worldCv.getContext('2d');
@@ -2773,13 +2774,22 @@ function startGateOpen(){
 
 /* ================= 主循环 ================= */
 function loop(ts){
-  var dt = Math.min(0.05, (ts - lastT) / 1000 || 0);
-  lastT = ts;
-  if(G.rotHold){ render(); requestAnimationFrame(loop); return; }   /* 竖屏挡板：画面冻住，等人转回来 */
-  if(G.state === 'play' || G.state === 'winning') update(dt);
-  else if(G.state === 'exec') updateExec(dt);
-  else if(G.state === 'winanim') updateWinAnim(dt);
-  render();
+  try{
+    var dt = Math.min(0.05, (ts - lastT) / 1000 || 0);
+    lastT = ts;
+    if(!G.rotHold){
+      if(G.state === 'play' || G.state === 'winning') update(dt);
+      else if(G.state === 'exec') updateExec(dt);
+      else if(G.state === 'winanim') updateWinAnim(dt);
+    }
+    render();
+  }catch(err){
+    /* 一帧出错不许把整个循环带走（黑屏）。同一个错 5 秒只报一次，别刷屏 */
+    if(!loop.errT || ts - loop.errT > 5000){
+      loop.errT = ts;
+      try{ console.warn('[escape loop]', err && err.message ? err.message : err); }catch(e){}
+    }
+  }
   requestAnimationFrame(loop);
 }
 
