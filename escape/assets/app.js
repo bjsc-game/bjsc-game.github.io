@@ -525,6 +525,45 @@ function blocked(tx, ty){
   return false;
 }
 
+/* ================= 光线遮挡：手电筒打在墙上就停下 =================
+   从灯头打一圈射线（格子 DDA），每条只走到最近的墙/家具，拼成一个扇形。
+   光束、近身光晕都按这个扇形画，光就不会穿过墙。 */
+function rayDist(ox, oy, ang, maxD){
+  var dx = Math.cos(ang), dy = Math.sin(ang);
+  var tx = Math.floor(ox / TILE), ty = Math.floor(oy / TILE);
+  var stepX = dx > 0 ? 1 : -1, stepY = dy > 0 ? 1 : -1;
+  var tdx = dx === 0 ? 1e9 : Math.abs(TILE / dx);
+  var tdy = dy === 0 ? 1e9 : Math.abs(TILE / dy);
+  var nx = dx === 0 ? 1e9 : (dx > 0 ? ((tx + 1) * TILE - ox) / dx : (tx * TILE - ox) / dx);
+  var ny = dy === 0 ? 1e9 : (dy > 0 ? ((ty + 1) * TILE - oy) / dy : (ty * TILE - oy) / dy);
+  for(var i = 0; i < 44; i++){
+    var d;
+    if(nx < ny){ d = nx; tx += stepX; nx += tdx; }
+    else { d = ny; ty += stepY; ny += tdy; }
+    if(d >= maxD) return maxD;
+    if(blocked(tx, ty)) return d;
+  }
+  return maxD;
+}
+function fanPoints(ox, oy, face, half, reach, n){
+  var pts = [], i, a, d, ca, sa;
+  for(i = 0; i <= n; i++){
+    a = face - half + 2 * half * (i / n);
+    ca = Math.cos(a); sa = Math.sin(a);
+    d = rayDist(ox, oy, a, reach);
+    if(d < 0) d = 0;
+    pts.push([ox + ca * Math.max(0, d - 0.6), oy + sa * Math.max(0, d - 0.6)]);
+  }
+  return pts;
+}
+function fanPath(ctx, ox, oy, pts){
+  ctx.beginPath();
+  ctx.moveTo(ox, oy);
+  for(var i = 0; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+}
+var BEAMCACHE = null;   /* 每帧在 drawBeam 里算一次，drawDarkness 直接复用 */
+
 /* ================= 状态 ================= */
 var G = {
   state:'menu',      /* menu | play | paused | exec | win | lose */
@@ -4351,30 +4390,30 @@ function drawArm(ctx, side, shY, swing, fx, fy){
 }
 
 function drawBeam(ctx){
+  BEAMCACHE = null;
   if(!P.light || P.bat <= 0) return;
-  var layers = [[0.70, 0.9, 0.075], [0.56, 0.62, 0.11], [0.36, 0.34, 0.14]];
   var hideK = G.hiding ? 0.34 : 1, hideA = G.hiding ? 0.45 : 1;
+  var ox = P.x + Math.cos(P.face) * 12, oy = P.y + Math.sin(P.face) * 12;
+  var layers = [[0.70, 0.9, 0.075, 64], [0.56, 0.62, 0.11, 52], [0.36, 0.34, 0.14, 40]];
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for(var i = 0; i < layers.length; i++){
     var reach = 320 * layers[i][1] * hideK, spread = layers[i][0] * (G.hiding ? 0.7 : 1);
-    var g = ctx.createRadialGradient(P.x, P.y, 12, P.x, P.y, reach);
+    var g = ctx.createRadialGradient(ox, oy, 12, ox, oy, reach);
     g.addColorStop(0, 'rgba(255,236,198,' + (layers[i][2] * hideA) + ')');
     g.addColorStop(0.6, 'rgba(255,230,185,' + (layers[i][2] * 0.45 * hideA) + ')');
     g.addColorStop(1, 'rgba(255,225,175,0)');
     ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(P.x, P.y);
-    ctx.arc(P.x, P.y, reach, P.face - spread, P.face + spread);
-    ctx.closePath(); ctx.fill();
+    fanPath(ctx, ox, oy, fanPoints(ox, oy, P.face, spread, reach, layers[i][3]));
+    ctx.fill();
   }
-  var hx = P.x + Math.cos(P.face) * 14, hy = P.y + Math.sin(P.face) * 14;
-  var hot = ctx.createRadialGradient(hx, hy, 1, hx, hy, 46 * hideA);
+  var hot = ctx.createRadialGradient(ox, oy, 1, ox, oy, 46 * hideA);
   hot.addColorStop(0, 'rgba(255,242,214,' + (0.16 * hideA) + ')');
   hot.addColorStop(1, 'rgba(255,230,180,0)');
   ctx.fillStyle = hot;
-  ctx.beginPath(); ctx.arc(hx, hy, 46 * hideA, 0, 6.3); ctx.fill();
+  ctx.beginPath(); ctx.arc(ox, oy, 46 * hideA, 0, 6.3); ctx.fill();
   ctx.restore();
+  BEAMCACHE = { ox: ox, oy: oy, face: P.face, hideK: hideK };
 }
 
 /* ---------- 鬼老师：黑发、红裙、一手试卷一手戒尺 ---------- */
@@ -5911,17 +5950,23 @@ function drawDarkness(ctx){
   g.addColorStop(0.6, 'rgba(0,0,0,.9)');
   g.addColorStop(1, 'rgba(0,0,0,0)');
   lx.fillStyle = g;
-  lx.beginPath(); lx.arc(px, py, R, 0, 6.3); lx.fill();
+  /* 身周这一圈也按墙挡：贴着墙站，光不会漏进隔壁房间 */
+  fanPath(lx, px, py, fanPoints(P.x, P.y, P.face, Math.PI - 0.002, R, 44)); 
+  lx.fill();
 
   if(lit){
     var reach = 315 * hideK, sp = 0.56 * (G.hiding ? 0.62 : 1);
-    var gc = lx.createRadialGradient(px, py, 24, px, py, reach);
+    var bc = BEAMCACHE;
+    var lox = bc ? bc.ox - cam.x : px, loy = bc ? bc.oy - cam.y : py;
+    var gc = lx.createRadialGradient(lox, loy, 24, lox, loy, reach);
     gc.addColorStop(0, 'rgba(0,0,0,.96)');
     gc.addColorStop(0.5, 'rgba(0,0,0,.80)');
     gc.addColorStop(0.82, 'rgba(0,0,0,.38)');
     gc.addColorStop(1, 'rgba(0,0,0,0)');
     lx.fillStyle = gc;
-    lx.beginPath(); lx.moveTo(px, py); lx.arc(px, py, reach, P.face - sp, P.face + sp); lx.closePath(); lx.fill();
+    var wo = bc ? [bc.ox, bc.oy] : [P.x, P.y];
+    fanPath(lx, lox, loy, fanPoints(wo[0], wo[1], P.face, sp, reach, 64));
+    lx.fill();
   }
 
   /* 走廊应急灯 */
