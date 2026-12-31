@@ -1974,6 +1974,7 @@ function update(dt){
      不然 26px 的抓人判定会先把这段动画切掉，只剩两帧。 */
   if(SCARE.t >= 0 && SCARE.t < 0.36) return;
   for(var jk in G.jam){ if(G.jam[jk] > 0) G.jam[jk] = Math.max(0, G.jam[jk] - dt); }
+  G.probeShake = Math.max(0, (G.probeShake || 0) - dt * 2.6);
   updatePlayer(dt);
   updateHunter(dt);
   updateAmbientEvents(dt);
@@ -2180,7 +2181,7 @@ function updateHunter(dt){
     if(sees){ AI.lostT = 0; AI.lastSeen = {x:P.x, y:P.y}; AI.sight = 1.2; }
     else { AI.lostT += dt; }
     if(AI.lostT > 2.3){
-      AI.state = 'search'; AI.target = AI.lastSeen ? {x:AI.lastSeen.x, y:AI.lastSeen.y} : {x:P.x, y:P.y}; AI.path = []; AI.waitT = 3.5;
+      AI.state = 'search'; AI.target = AI.lastSeen ? {x:AI.lastSeen.x, y:AI.lastSeen.y} : {x:P.x, y:P.y}; AI.path = []; AI.waitT = 1.1; AI.probes = null;
     }
     AI.think -= dt;
     if(AI.think <= 0 && AI.lastSeen){
@@ -2190,12 +2191,55 @@ function updateHunter(dt){
   }else if(AI.state === 'investigate'){
     speed = 126;
     if(!AI.path.length && AI.target) AI.path = findPath(tileOf(AI), {tx:Math.floor(AI.target.x / TILE), ty:Math.floor(AI.target.y / TILE)});
-    if(AI.target && Math.hypot(AI.x - AI.target.x, AI.y - AI.target.y) < 26){ AI.state = 'search'; AI.waitT = 2.6; AI.path = []; }
+    if(AI.target && Math.hypot(AI.x - AI.target.x, AI.y - AI.target.y) < 26){ AI.state = 'search'; AI.waitT = 1.1; AI.path = []; AI.probes = null; }
   }else if(AI.state === 'search'){
-    speed = 118;
-    AI.waitT -= dt;
-    if(AI.waitT <= 0){ AI.state = 'patrol'; AI.path = []; AI.sight = 0; AI.target = null; }
-    AI.face += dt * 1.5 * Math.sin(G.elapsed * 1.7);
+    /* 搜索：她不会一站没找到就回去。先在你最后被看见的地方周围撒三个点，
+       一个一个走过去、站住、转头扫，顺手把附近的柜门拉开看一眼。 */
+    speed = 112;
+    if(!AI.probes || !AI.probes.length){
+      AI.probes = [];
+      var bx = AI.lastSeen ? AI.lastSeen.x : P.x, by = AI.lastSeen ? AI.lastSeen.y : P.y;
+      for(var pi = 0; pi < 3; pi++){
+        /* 撒点得落在能站的地方：抽到墙里/家具里就重抽，最多八次 */
+        for(var ta = 0; ta < 8; ta++){
+          var pa = Math.random() * 6.283, pr2 = (0.8 + Math.random() * 2.4) * TILE;
+          var px2 = bx + Math.cos(pa) * pr2, py2 = by + Math.sin(pa) * pr2;
+          var tx3 = Math.floor(px2 / TILE), ty3 = Math.floor(py2 / TILE);
+          if(!ghostBlocked(tx3, ty3)){
+            AI.probes.push({ x: px2, y: py2, tx: tx3, ty: ty3, pulled: false });
+            break;
+          }
+        }
+      }
+      AI.probeI = 0; AI.path = []; AI.waitT = 1.1;
+    }
+    var pv = AI.probes[AI.probeI];
+    if(pv){
+      var pd = Math.hypot(pv.x - AI.x, pv.y - AI.y);
+      if(pd > 26 && !AI.path.length){
+        AI.path = findPath(tileOf(AI), { tx: pv.tx, ty: pv.ty });
+        if(!AI.path.length) AI.probeI++;          /* 那个点进不去，换下一个 */
+        AI.waitT = 1.1;
+      }else if(pd <= 26){
+        /* 站住转头扫视 */
+        AI.waitT -= dt;
+        AI.face += dt * 2.6 * Math.sin(G.elapsed * 1.9 + AI.probeI * 1.7);
+        if(!pv.pulled){
+          pv.pulled = true;
+          /* 她离你藏的地方够近：拉一下门/掀一下桌板，你就藏在里面 */
+          if(d < 3.4 * TILE){
+            SND.creak();
+            G.probeShake = 1;
+            if(d < 2.2 * TILE) SND.whisper();
+            if(G.hiding) G.hideSafe = Math.max(18, (G.hideSafe || 30) - 6);
+          }
+        }
+        if(AI.waitT <= 0){ AI.probeI++; AI.waitT = 1.1; AI.path = []; }
+      }
+    }
+    if(AI.probeI >= AI.probes.length){
+      AI.state = 'patrol'; AI.probes = null; AI.path = []; AI.sight = 0; AI.target = null; AI.noticeT = 0;
+    }
   }else{
     /* 巡逻：沿走廊来回，到点停一下，原地转头看 */
     if(AI.path.length){
@@ -2410,7 +2454,7 @@ function updateCam3(dt){
   var ez = cam3.z - uz * Math.cos(pitch) * dist;
 
   /* 被追时的轻微手持感 */
-  var sh = (AI.state === 'chase' ? 0.014 : 0) + G.tension * 0.006;
+  var sh = (AI.state === 'chase' ? 0.014 : 0) + G.tension * 0.006 + (G.probeShake || 0) * 0.024;
   if(sh > 0.001){
     ex += (Math.random() - 0.5) * sh; ez += (Math.random() - 0.5) * sh;
     eyeY += (Math.random() - 0.5) * sh;
