@@ -1373,6 +1373,7 @@ function resetGame(){
   P.x = (START.x + 0.5) * TILE; P.y = (START.y + 0.5) * TILE;
   P.face = Math.PI / 2; P.light = true; P.bat = 70; P.sta = 100;
   P.noise = 0; P.moving = false; P.run = false; P.stepAcc = 0; P.hideSpot = null;
+  P.act = null; P.stairs = 0; P.upStairs = false; P.backing = false;
 
   AI.x = (HUNTER_START.x + 0.5) * TILE; AI.y = (HUNTER_START.y + 0.5) * TILE;
   AI.face = Math.PI; AI.state = 'patrol'; AI.path = []; AI.target = null;
@@ -1387,7 +1388,7 @@ function resetGame(){
   G.elapsed = 0; G.hasCard = false; G.hasKey = false; G.doorOpen = false;
   G.chalk = 0; G.hiding = false; G.seen = {}; G.tension = 0; G.hint = ''; G.climbing = false;
   G.hideKind = ''; G.hideSafe = 30; G.solved = {}; G.jam = {}; G.usedQ = {}; G.hiddenCaught = false;
-  G.hallucT = 24;
+  G.hallucT = 24; G.tripCool = 0; G.grabT = 0;
   G.exec = null;
 
   /* 探索记忆：一张透明画布，走亮过的地方往上叠白，叠得越多越"记得"，用于把黑暗抬亮一档 */
@@ -1417,6 +1418,7 @@ function bindInput(){
     if(k === 'f' || k === 'F') toggleLight();
     if(k === 'e' || k === 'E' || k === ' ') interact();
     if(k === 'q' || k === 'Q') throwChalk();
+    if(k === 'k' || k === 'K') dodgeNow();
     if(k === 'Escape'){ if(G.state === 'play') pauseGame(); else if(G.state === 'paused') resumeGame(); }
     if(G.state === 'quiz'){
       if(k === '1' || k === '2' || k === '3' || k === '4'){
@@ -1683,7 +1685,7 @@ function interact(){
   if(pz){ openQuiz(pz.id); return; }
   if(nearLockedDoor() && !G.doorOpen){
     if(G.hasCard){
-      G.doorOpen = true; SND.click(); SND.creak();
+      G.doorOpen = true; playAct('open'); SND.click(); SND.creak();
       toast('「咔哒。」门开了。声音在走廊里传得有点远。', 3);
       noiseAt(P.x, P.y, 280);
     }else{
@@ -1730,11 +1732,83 @@ function toggleLight(){
   SND.click();
 }
 
+/* ---------- 一次性动作：播一段、锁一下、到点自动回走路 ----------
+   dur 是游戏里实际占用的秒数，rate 是把原生片段压到这么久的速度倍率。 */
+var ACT_DEF = {
+  throw:{dur:0.92, rate:2.40, lock:1},  open:{dur:1.70, rate:3.80, lock:1},
+  hit:{dur:1.25, rate:2.10, lock:1},    fall:{dur:1.55, rate:1.60, lock:1},
+  dodge:{dur:1.00, rate:1.43, lock:1},  slide:{dur:1.20, rate:1.28, lock:1},
+  stun:{dur:1.40, rate:1.52, lock:1},   react:{dur:0.90, rate:1.11, lock:0},
+  react_s:{dur:0.70, rate:1.16, lock:0},trip:{dur:1.70, rate:1.63, lock:1},
+  crouch_in:{dur:0.55, rate:1.00, lock:0}, crouch_out:{dur:0.45, rate:1.00, lock:0}
+};
+function playAct(name, dur){
+  var d = ACT_DEF[name];
+  if(!d) return false;
+  if(P.act && P.act.lock && P.act.t < P.act.dur * 0.65) return false;   /* 手上的动作没做完，别硬切 */
+  P.act = {mode:name, t:0, dur:dur || d.dur, rate:d.rate, lock:d.lock};
+  return true;
+}
+function actLock(){ return !!(P.act && P.act.lock); }
+function tickAct(dt){
+  if(!P.act) return;
+  P.act.t += dt;
+  if(P.act.t >= P.act.dur) P.act = null;
+}
+/* 站/走/跑/蹲/爬/上楼/后退/一次性动作 → 引擎要的姿态名 */
+function playerMode(){
+  if(P.act) return P.act.mode;
+  if(P.stance === 'crawl') return 'crawl';
+  if(P.stance === 'crouch') return 'crouch';
+  if(P.stairs && P.moving) return P.upStairs ? 'stairs_up' : 'stairs_down';
+  if(P.backing && P.moving) return 'back';
+  if(P.moving) return P.run ? 'run' : 'walk';
+  return 'idle';
+}
+function inFeat(kind){
+  var tx = Math.floor(P.x / TILE), ty = Math.floor(P.y / TILE);
+  for(var i = 0; i < FURN.length; i++){
+    var f = FURN[i];
+    if(f.t !== kind) continue;
+    if(tx >= f.x && tx < f.x + f.w && ty >= f.y && ty < f.y + f.h) return true;
+  }
+  return false;
+}
+function onStairs(up){
+  P.stairs = inFeat('stairs') ? 1 : 0;
+  if(P.stairs) P.upStairs = !!up;
+  return P.stairs;
+}
+/* 闪避：跑动时是滑铲，站着是侧闪，都往右手边挪一小步 */
+function dodgeNow(){
+  if(G.state !== 'play' || G.hiding || G.grabT) return;
+  if(actLock()) return;
+  var run = P.run;
+  if(!playAct(run ? 'slide' : 'dodge')) return;
+  var side = P.face + Math.PI / 2, step = run ? 46 : 30;
+  slide(P, Math.cos(side) * step, Math.sin(side) * step);
+  P.sta = Math.max(0, P.sta - 8);
+  SND.step(true);
+  SND.noise(0.2, 'bandpass', 900, 1.6, 0.05, 400);
+}
+/* 被追上：跑着被扑倒，站着被掐住——先播 3D 动作，再进第一人称处决 */
+function grabPlayer(){
+  if(G.grabT) return;
+  var run = P.run;
+  G.grabT = 1;
+  playAct(run ? 'fall' : 'hit', run ? 1.50 : 1.20);
+  P.moving = false; P.run = false;
+  SND.stinger(); SND.growl();
+  setTimeout(function(){
+    if(G.state === 'play' || G.state === 'winning') startExec();
+  }, run ? 1500 : 1200);
+}
+
 function throwChalk(){
   if(G.state !== 'play') return;
   if(G.chalk <= 0){ toast('口袋里没有粉笔了。', 1.6); return; }
   G.chalk--;
-  P.atkT = 0.62;                       /* 挥一下手：男主有攻击动作了 */
+  playAct('throw');                    /* 抬手把粉笔甩出去 */
   var tx = P.x + Math.cos(P.face) * 150, ty = P.y + Math.sin(P.face) * 150;
   puffs.push({x:tx, y:ty, t:0, life:1.6});
   noiseAt(tx, ty, 340);
@@ -2075,10 +2149,18 @@ function updatePlayer(dt){
   P.moving = len > 0.14 && !G.hiding;
   if(P.moving) P.face = Math.atan2(ay, ax);
 
-  P.stance = input.crawl ? 'crawl' : (input.crouch ? 'crouch' : 'stand');
-  if(P.atkT > 0) P.atkT = Math.max(0, P.atkT - dt);
-  P.run = input.run && P.sta > 2 && P.moving && P.stance === 'stand' && !(P.atkT > 0);
-  var speed = (G.hiding || P.atkT > 0) ? 0 : (P.run ? 176 : (P.stance === 'crawl' ? 46 : (P.stance === 'crouch' ? 62 : 100)));
+  var nst = input.crawl ? 'crawl' : (input.crouch ? 'crouch' : 'stand');
+  if(nst !== P.stance){
+    if(nst === 'crouch' && P.stance === 'stand') playAct('crouch_in');
+    else if(P.stance === 'crouch' && nst === 'stand') playAct('crouch_out');
+    tickAct(0);                          /* 让蹲下的过渡立刻接管这一帧 */
+    P.stance = nst;
+  }
+  tickAct(dt);
+  P.backing = !!(input.down && !input.up && P.stance === 'stand' && !P.run && P.moving);
+  onStairs(ay < 0);
+  P.run = input.run && P.sta > 2 && P.moving && P.stance === 'stand' && !actLock();
+  var speed = (G.hiding || actLock()) ? 0 : (P.run ? 176 : (P.stance === 'crawl' ? 46 : (P.stance === 'crouch' ? 62 : 100)));
   if(P.moving && speed > 0){
     slide(P, ax * speed * dt, ay * speed * dt);
     P.stepAcc += speed * dt;
@@ -2092,6 +2174,17 @@ function updatePlayer(dt){
   else P.sta = Math.min(100, P.sta + (P.moving ? 9 : 20) * dt);
 
   P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : (P.stance === 'crawl' ? 26 : (P.stance === 'crouch' ? 58 : 120))) : 0);
+
+  /* 地面积水的房间：冲刺时踩上去会打滑摔一跤，动静很大 */
+  G.tripCool = Math.max(0, (G.tripCool || 0) - dt);
+  if(P.run && !P.act && G.tripCool <= 0 && inFeat('puddle') && Math.random() < dt * 1.1){
+    if(playAct('trip')){
+      G.tripCool = 15;
+      noiseAt(P.x, P.y, 330);
+      SND.step(true);
+      toast('鞋底在水上打了个滑。', 1.6);
+    }
+  }
 
   if(P.light && P.bat > 0) P.bat = Math.max(0, P.bat - 1.05 * dt);
   if(P.bat <= 0 && P.light){ P.light = false; toast('手电灭了。', 1.8); }
@@ -2333,10 +2426,11 @@ function updateHunter(dt){
 
   /* 抓到你 */
   var d2 = Math.hypot(P.x - AI.x, P.y - AI.y);
-  if(d2 < 26 && !G.climbing && G.state === 'play') startExec();
+  if(d2 < 26 && !G.climbing && G.state === 'play') grabPlayer();
 }
 
 function onSpotted(){
+  playAct('react_s');                   /* 眼角扫到她的那一激灵 */
   SND.stinger();
   el.flash.classList.remove('hit');
   void el.flash.offsetWidth;
@@ -2637,7 +2731,8 @@ function render3D(){
     fogCol: [0.052, 0.057, 0.049],
     fogNear: G.hiding ? 1.4 : 2.30, fogFar: G.hiding ? 5.6 : 12.0,
     player: G.hiding ? null : { x:P.x / TILE, z:P.y / TILE, ang:Math.PI / 2 - P.face, moving:P.moving,
-                                run:P.run, mode:(P.atkT > 0 ? 'attack' : (P.moving ? (P.run ? 'run' : (P.stance === 'crawl' ? 'crawl' : (P.stance === 'crouch' ? 'crouch' : 'walk'))) : 'idle')) },
+                                run:P.run, mode:playerMode(),
+                                once:(P.act ? {mode:P.act.mode, t:P.act.t, rate:P.act.rate} : null) },
     ghost: (AI.state === 'patrol' && Math.hypot(AI.x - P.x, AI.y - P.y) > 15 * TILE) ? null :
            { x:AI.x / TILE, z:AI.y / TILE, ang:Math.PI / 2 - AI.face, chase:AI.state === 'chase' },
     items: []
@@ -3971,6 +4066,7 @@ if(/[?&]dev/.test(location.search)){
       return false; },
     gate:function(){ G.state = 'play'; G.hasKey = true; P.x = 35.5 * TILE; P.y = 24.6 * TILE; openQuiz('gate'); },
     start:startGame,
+    act:playAct, pmode:playerMode, grab:grabPlayer,
     exec:startExec
   };
 }

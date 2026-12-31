@@ -159,9 +159,13 @@ def bake(dae, fps=24, max_frames=48, abs_mode=False, bind_mode=False):
                 continue
             p = PARENT_OF[b]
             Lb = A[b] if (p < 0 or p not in A) else (A[p].T @ A[b])
-            rx = -np.arcsin(np.clip(Lb[2, 1], -1, 1))
-            if abs(np.cos(rx)) < 1e-5:
-                ry, rz = 0.0, float(np.arctan2(-Lb[0, 1], Lb[1, 1]))
+            # 引擎按 R = Ry·Rx·Rz 重建矩阵（行主序 m0..m8），这里必须同序取元素：
+            # m5 = -sin(rx)，m2 = sin(ry)cos(rx)，m8 = cos(ry)cos(rx)，m3 = cos(rx)sin(rz)，m4 = cos(rx)cos(rz)
+            rx = -np.arcsin(np.clip(Lb[1, 2], -1, 1))
+            if abs(np.cos(rx)) < 1e-4:
+                # 万向锁：rx≈±90°，ry 与 rz 共轴，把转角全给 rz
+                ry = 0.0
+                rz = float(np.arctan2(-Lb[0, 1], Lb[0, 0]))
             else:
                 ry = float(np.arctan2(Lb[0, 2], Lb[2, 2]))
                 rz = float(np.arctan2(Lb[1, 0], Lb[1, 1]))

@@ -1958,7 +1958,25 @@ var ENG3D = (function(){
     return out;
   }
 
-  function charPose(mode, t, bones, noIn){
+  /* 一次性动作采样：播到末帧就停住，不回头循环（扔东西、倒地、推门都是"做完就完了"） */
+  function clipOnce(cl, t, rate){
+    var n = cl.length, x = (t || 0) * (rate || 1) * 24;
+    if(x > n - 1) x = n - 1;
+    if(x < 0) x = 0;
+    var i = Math.floor(x), u = x - i;
+    var f0 = cl[i], f1 = cl[Math.min(i + 1, n - 1)], out = [];
+    for(var b = 0; b < f0.length; b++){
+      out.push([f0[b][0] + (f1[b][0] - f0[b][0]) * u,
+                f0[b][1] + (f1[b][1] - f0[b][1]) * u,
+                f0[b][2] + (f1[b][2] - f0[b][2]) * u]);
+    }
+    return out;
+  }
+  /* 倒/滑/绊这类动作，骨架里没有根位移，靠压重心把人落到地上，否则是躺着悬空 */
+  var DYPOSE = { fall:-0.72, trip:-0.55, slide:-0.40, dodge:-0.16, hit:-0.10, stun:-0.04,
+                 crouch_in:-0.20, crouch_out:-0.15 };
+
+  function charPose(mode, t, bones, noIn, once){
     if(window.POSE_TEST){            /* 调参：直接给 17 根骨的角度，量关节折叠用 */
       var PT = window.POSE_TEST, A0 = [];
       for(var q = 0; q < 17; q++) A0.push([0, 0, 0]);
@@ -2050,12 +2068,19 @@ var ENG3D = (function(){
       A[BONE.SHL][2] -= IN;    /* 绕世界 z = 竖直平面里收臂，A-pose 才不像展翅 */
       A[BONE.SHR][2] += IN;
     }
+    /* 一次性动作优先：扔东西 / 受击 / 倒地 / 闪避 / 推门 / 蹲起 */
+    if(once && bones && bones.anim && bones.anim[once.mode]){
+      A = clipOnce(bones.anim[once.mode], once.t, once.rate);
+      if(DYPOSE[once.mode] !== undefined) dy = hips * DYPOSE[once.mode];
+      return { ang: A, dy: dy, gx: 0, gy: hips };
+    }
     /* 模型自带走路/跑步片段：直接播关键帧，比程序步态准，抬脚落脚是原动画的 */
     if(bones && bones.anim && bones.anim[mode]){
       A = clipSample(bones.anim[mode], t, 1.0);
       /* 片段里的手臂角度是相对源模型的 A-pose 记的，采样会盖掉上面的内收，
          这里补一次，否则人物一直张着手臂。 */
       if(!noIn){ A[BONE.SHL][1] -= 0.55; A[BONE.SHR][1] += 0.55; }
+      if(DYPOSE[mode] !== undefined) dy = hips * DYPOSE[mode];
     }
     return { ang: A, dy: dy, gx: gx, gy: gy };
   }
@@ -2066,7 +2091,7 @@ var ENG3D = (function(){
     if(RAWON && window.GLBMESH[RAWKEY.player]){
       var pm = mesh.n, gm = window.GLBMESH[RAWKEY.player];
       var mode = p.mode || (p.moving ? (p.run ? 'run' : 'walk') : 'idle');
-      var ps = charPose(mode, t + (p.ph || 0), gm.bones, !!gm.arms);
+      var ps = charPose(mode, t + (p.ph || 0), gm.bones, !!gm.arms, p.once || null);
       mesh.model(gm, cx, 0.014, cz, ang, 0.86, 0, ps);
       return { x: cx, y: 0.55, z: cz, meshFrom: pm, meshTo: mesh.n };
     }
@@ -2680,8 +2705,10 @@ var ENG3D = (function(){
     hasNrm: function(){ return !!NRM_TEX; },
     shadowOK: function(){ return shOK; },
     get tex(){ return texReady + '/' + texTotal; },
-    pose: function(mode, t, m){ return charPose(mode || 'idle', t || 0, m && m.bones, !!(m && m.arms)); },
-    modes: function(){ return ['idle', 'walk', 'run', 'crouch', 'crawl']; },
+    pose: function(mode, t, m, once){ return charPose(mode || 'idle', t || 0, m && m.bones, !!(m && m.arms), once || null); },
+    modes: function(){ return ['idle', 'walk', 'run', 'crouch', 'crawl', 'back', 'stairs_up', 'stairs_down',
+      'turn180', 'throw', 'hit', 'fall', 'dodge', 'slide', 'stun', 'react', 'react_s', 'trip',
+      'crouch_in', 'crouch_out', 'open']; },
     cellPx: function(i){ try{ var r = cellOrigin(i); var d = atlasCtx.getImageData(r.x + CELL, r.y + CELL, 1, 1).data; return [d[0], d[1], d[2], d[3]].join(','); }catch(e){ return 'ERR ' + e; } }
   };
 })();
