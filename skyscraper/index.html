@@ -5906,6 +5906,58 @@ function drawFlowerTable(seat, idx){
   }
 }
 
+
+/* 理发店：理发转椅。金属底盘 + 气杆 + 厚软包靠背 + 扶手 + 脚踏板，
+   不再是"咖啡馆沙发"那种软包椅 */
+function drawHairSeat(seat, x, w, sy, idx){
+  var sw = shopSw();
+  var cw3 = w * 0.54;
+  /* 地面影子 + 金属底盘（两层椭圆做出圆盘厚度） */
+  ctx.fillStyle = 'rgba(74,61,99,.12)';
+  ctx.beginPath(); ctx.ellipse(x, sy + 24, cw3 * 0.62, 5.4, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#BCC5D8';
+  ctx.beginPath(); ctx.ellipse(x, sy + 21, cw3 * 0.56, 5.2, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#E8EDF6';
+  ctx.beginPath(); ctx.ellipse(x, sy + 19.6, cw3 * 0.50, 3.8, 0, 0, 6.283); ctx.fill();
+  /* 气杆：一根竖柱，中间一道亮边；柱上套一圈调节环 */
+  ctx.fillStyle = '#AEB8CC'; ctx.fillRect(x - 4.4, sy + 6, 8.8, 14);
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - 2.6, sy + 6, 2.2, 14);
+  fillRR(x - 6.5, sy + 10, 13, 3.4, 1.6, '#8E9AB4');
+  /* 脚踏板：挂在气杆前面，客人鞋正好踩上去 */
+  fillRR(x - cw3 * 0.36, sy + 7, cw3 * 0.72, 6.5, 3, '#DCE3F0');
+  strokeRR(x - cw3 * 0.36, sy + 7, cw3 * 0.72, 6.5, 3, 'rgba(74,61,99,.26)', 1.1, null);
+  ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(x - cw3 * 0.30, sy + 8.4, cw3 * 0.60, 1.4); ctx.restore();
+  /* 靠背：从座面往上收成弧顶，两边留肩 */
+  fillRR(x - cw3 * 0.46, sy - 46, cw3 * 0.92, 42, 9, mixLight(sw, 0.24));
+  strokeRR(x - cw3 * 0.46, sy - 46, cw3 * 0.92, 42, 9, 'rgba(74,61,99,.26)', 1.2, null);
+  /* 靠背上的竖缝：软包才有的分块线 */
+  ctx.save(); ctx.globalAlpha = 0.22; ctx.strokeStyle = '#4A3D63'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x - cw3 * 0.16, sy - 44); ctx.lineTo(x - cw3 * 0.16, sy - 8);
+  ctx.moveTo(x + cw3 * 0.16, sy - 44); ctx.lineTo(x + cw3 * 0.16, sy - 8);
+  ctx.stroke(); ctx.restore();
+  /* 座面：厚软包 + 前缘一圈亮边，坐上去有"弹"的感觉 */
+  fillRR(x - cw3 / 2, sy - 7, cw3, 15, 6, mixLight(sw, 0.34));
+  fillRR(x - cw3 / 2 + 1.4, sy - 6.4, cw3 - 2.8, 4.6, 2.6, 'rgba(255,255,255,.52)');
+  fillRR(x - cw3 / 2 + 1.4, sy + 4.4, cw3 - 2.8, 2.6, 1.3, 'rgba(74,61,99,.16)');
+  strokeRR(x - cw3 / 2, sy - 7, cw3, 15, 6, 'rgba(74,61,99,.30)', 1.3, null);
+  /* 扶手：两侧弯管 + 皮垫，垫子比管子亮 */
+  for (var am = -1; am <= 1; am += 2){
+    var ax = x + am * cw3 * 0.52;
+    /* 立柱：从座面竖起来撑住扶手垫，不然垫子像浮在椅子旁边 */
+    ctx.strokeStyle = '#96A2BC'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ax, sy - 2); ctx.lineTo(ax, sy - 15); ctx.stroke();
+    /* 扶手横垫：向外探一小截，前端收圆 */
+    fillRR(Math.min(ax, ax + am * 13), sy - 18.5, 13, 6, 3, '#E8EDF6');
+    strokeRR(Math.min(ax, ax + am * 13), sy - 18.5, 13, 6, 3, 'rgba(74,61,99,.26)', 1, null);
+    ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(Math.min(ax, ax + am * 13) + 1.6, sy - 17.4, 10, 1.2); ctx.restore();
+  }
+  /* 右边推车道具留给 drawBizProp（推车+瓶） */
+  drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
+  if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
+}
 function drawSeat(seat, idx){
   var x = seat.x, w = seat.cw || 96, sy = seat.sy;
   var cab = w * 0.62;
@@ -5920,6 +5972,7 @@ function drawSeat(seat, idx){
   if (bk0 === 'pharmacy'){ drawPharmacySeat(seat, x, w, sy, idx); return; }
   if (bk0 === 'laundry'){ drawLaundrySeat(seat, x, w, sy, idx); return; }
   if (bk0 === 'flower'){ drawFlowerSeat(seat, x, w, sy, idx); return; }
+  if (bk0 === 'hair'){ drawHairSeat(seat, x, w, sy, idx); return; }
 
   /* 地上的一圈光：空座画成虚线圆环 + 座位号，既提示"这里能拖人过来"，
      也把椅子下面那片空地收住；坐人时收成一层淡影，别跟客人抢眼 */
