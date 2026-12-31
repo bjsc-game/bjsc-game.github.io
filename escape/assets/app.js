@@ -3362,7 +3362,7 @@ function drawHunter(ctx){
    ｜  0.36→0.45s 抽回、留残影
    素材是深底的鬼脸，用 screen 混合画上去，黑色的底自然就消失了，
    不用抠图也不会看到一块"照片"。 */
-/* 贴脸惊吓：用户明确说太吓人、不要跳脸，这里关掉。想恢复改成 true。 */
+/* 贴脸惊吓：用户说太吓人、不要跳脸，这里关掉。想恢复改 true。 */
 var JUMPSCARE = false;
 var SCARE = { t:-1, len:0.45, cool:0, img:null, red:null, cyan:null, tried:false };
 
@@ -3464,7 +3464,7 @@ function startExec(){
   P.moving = false;
   SND.stinger();
   SND.growl();
-  /* 贴脸已经关掉（JUMPSCARE=false），处决直接从戒尺那一段开始 */
+  /* 贴脸已关掉（JUMPSCARE=false），处决直接从戒尺那段开始 */
   if(JUMPSCARE){ SCARE.t = 0; SCARE.cool = 40; }
   try{ showOverlay(null); }catch(e){}        /* 被抓的一瞬间，答题面板也要收掉 */
   try{ el.hud.hidden = true; }catch(e){}
