@@ -73,7 +73,7 @@ body{
 }
 
 .meters{
-  position:absolute;top:calc(50px + env(safe-area-inset-top));left:10px;
+  position:absolute;top:calc(172px + env(safe-area-inset-top));left:10px;
   display:flex;flex-direction:column;gap:6px;align-items:flex-start;
 }
 .meter{
@@ -142,6 +142,12 @@ body{
 .toast.show{opacity:1}
 .flash{position:absolute;inset:0;background:#DCE6F2;opacity:0;pointer-events:none;z-index:7}
 .flash.hit{animation:flick .42s steps(3,end)}
+/* 挨打：只让边缘发红，不整屏发白——这样中间永远看得清路 */
+.flash.hurtblink{
+  background:radial-gradient(circle at 50% 50%, rgba(190,26,14,0) 32%, rgba(196,28,16,.42) 72%, rgba(206,24,12,.72) 100%);
+  animation:hurtblink .5s ease-out;
+}
+@keyframes hurtblink{0%{opacity:1}55%{opacity:.72}100%{opacity:0}}
 @keyframes flick{
   0%{opacity:.42}20%{opacity:0}40%{opacity:.22}60%{opacity:0}80%{opacity:.3}100%{opacity:0}
 }
@@ -700,4 +706,25 @@ body{
 @media (max-height:430px){
   .pad-preview{height:78px}
   .ctrl-note{display:none}
+}
+
+/* ---------------- 左上角小地图 ---------------- */
+.mm{
+  position:absolute;left:10px;top:calc(52px + env(safe-area-inset-top));
+  width:134px;padding:5px;border-radius:11px;
+  background:rgba(8,13,19,.74);
+  border:1px solid rgba(130,165,195,.3);
+  box-shadow:0 2px 0 rgba(3,6,9,.8), 0 6px 16px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.mm[hidden]{display:none}
+.mm canvas{display:block;width:100%;height:auto;border-radius:6px;background:#070C11}
+.mm-f{
+  position:absolute;right:9px;top:8px;
+  font-size:9.5px;font-weight:800;letter-spacing:.08em;color:#CBDCEA;
+  padding:1px 5px;border-radius:5px;background:rgba(8,13,19,.78);
+  border:1px solid rgba(130,165,195,.3);
+}
+@media (max-height:470px){
+  .mm{width:112px;top:calc(46px + env(safe-area-inset-top))}
+  .meters{top:calc(152px + env(safe-area-inset-top))}
 }

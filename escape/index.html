@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://bjsc-game.github.io/escape/">
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=112">
+<link rel="stylesheet" href="assets/style.css?v=113">
 </head>
 <body>
 <div id="app">
@@ -38,9 +38,14 @@
       <button class="icon-btn" id="btnHelp" title="玩法">?</button>
     </div>
 
+    <!-- 左上角小地图：拿到这一层的平面图才显示 -->
+    <div class="mm" id="mm" hidden>
+      <canvas id="mmCv" width="240" height="180"></canvas>
+      <b class="mm-f" id="mmFloor">1F</b>
+    </div>
+
     <div class="meters">
       <div class="meter" title="手电电量"><i id="barBat" class="bat"></i><b>灯</b></div>
-      <div class="meter" title="体力：跑动消耗"><i id="barSta" class="sta"></i><b>力</b></div>
       <div class="meter sight" title="她的警觉：条满了她就追你"><i id="barSight" class="sight"></i><b>觉</b></div>
       <div class="chalk-num" id="chalkNum" title="粉笔：扔出去制造声响">粉笔 ×0</div>
     </div>
@@ -313,6 +318,7 @@
         <li><b>灯</b>手电只照得亮眼前一束，电量有限。灯亮着你看得清，它也看得清你。</li>
         <li><b>躲</b>课桌下、黑板后、储物柜、书架后、柜台下、长椅下都能钻。柜子和柜门最安全，桌下最容易被掀开。</li>
         <li><b>声</b>跑起来最快，也最吵。粉笔扔出去，能让它去追一个空响。</li>
+        <li><b>图</b>每层有一个房间放着这一层的平面图，捡到之后左上角才会有小地图。</li>
       </ul>
       <p class="lead dim">路线：教导处抽屉（门禁卡）→ 门卫室保险柜（钥匙）→ 校门。</p>
       <button class="btn primary" id="btnHelpClose">知道了</button>
@@ -320,6 +326,6 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=121"></script>
+<script src="assets/app.js?v=122"></script>
 </body>
 </html>
