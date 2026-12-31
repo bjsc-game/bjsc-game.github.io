@@ -10126,7 +10126,7 @@ const TOTAL_LEVELS = MAPS.length * LV_PER_MAP;
 function lvMapIdx(n){ return Math.max(0, Math.min(MAPS.length-1, Math.floor((Math.max(1,n)-1)/LV_PER_MAP))); }
 function lvInMap(n){ return ((Math.max(1,n)-1)%LV_PER_MAP)+1; }
 function lvOf(mapId,k){ const i=MAPS.findIndex(m=>m.id===mapId); return i<0?1:i*LV_PER_MAP+Math.max(1,Math.min(LV_PER_MAP,k)); }
-const LV_CODE={desert:'SM',grassland:'CY',forest:'SL',lake:'HP',deepsea:'HY',cave:'XD',reason:'TK',cosmos:'YZ',mars:'HX',abyss:'SY',lava:'RY',tundra:'BY',bridge:'JQ',stage:'WT',plateau:'GY',moon:'YQ',thundercloud:'LY',wulin:'WL',heaven:'TT',backstage:'MH',sandglass:'SH',frostlake:'BF',lavarift:'LQ',fogcity:'MW',windplateau:'JF',tideharbor:'CX',wormhole:'CD',twinhall:'SS',nighttheater:'YY',starring:'XH',bramble:'JJ',cloudstairs:'YH',meltworks:'RJ',saltflat:'YJ',snowridge:'XJ',rootcourt:'JS',stardust:'XC',thundertower:'LT',bloodaltar:'XY',gearworks:'CL',shadowwalk:'YL',tidebreak:'DQ',sandtomb:'HS',crystalcave:'SJ',forgeheart:'RL',silentsnow:'JX',floatingstones:'FK',rustfort:'TX',auroraplain:'JG',finalgate:'ZG'};
+const LV_CODE={desert:'SM',grassland:'CY',forest:'SL',lake:'HP',deepsea:'HY',cave:'XD',reason:'TK',cosmos:'YZ',mars:'HX',abyss:'SY',lava:'RY',tundra:'BY',bridge:'JQ',stage:'WT',plateau:'GY',moon:'YQ',thundercloud:'LY',wulin:'WL',heaven:'TT',backstage:'MH',sandglass:'SH',frostlake:'BF',lavarift:'LQ',fogcity:'MW',windplateau:'JF',tideharbor:'CX',wormhole:'CD',twinhall:'SS',nighttheater:'YY',starring:'XH',bramble:'JJ',cloudstairs:'YH',meltworks:'RJ',saltflat:'YJ',snowridge:'XJ',rootcourt:'JS',stardust:'XC',thundertower:'LT',bloodaltar:'XY',gearworks:'CL',shadowwalk:'YL',tidebreak:'DQ',sandtomb:'HS',crystalcave:'SJ',forgeheart:'RL',silentsnow:'JX',floatingstones:'FK',rustfort:'TX',auroraplain:'JG',finalgate:'ZG',evt_cny1:'CJ',evt_cny2:'DS',evt_cny3:'TF',evt_cny4:'QY',evt_cny5:'AX',evt_cny6:'JP',evt_cny7:'SW',evt_cny8:'SG'};
 function lvCode(mapId){ return LV_CODE[mapId] || String(mapId||'').slice(0,2).toUpperCase(); }
 function lvMapName(n){ const m=MAPS[lvMapIdx(n)]; return `${m?m.name:'沙漠'} ${lvCode(m?m.id:'desert')}-${lvInMap(n)}`; }
 
@@ -15745,7 +15745,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '154';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '155';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
