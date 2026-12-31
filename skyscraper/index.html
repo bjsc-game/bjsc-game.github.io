@@ -5620,7 +5620,7 @@ function drawStudySeat(seat, x, w, sy, idx){
 }
 
 /* 书桌（前景）：桌沿压在客人腿上，桌上摊书 + 台灯 + 笔筒 */
-function drawStudyDesk(seat){
+function drawStudyDesk(seat, idx){
   var x = seat.x, w = seat.cw || 96, sy = seat.sy;
   var dw = w * 0.94, topY = sy + 10;
   /* 桌腿 */
@@ -5663,6 +5663,13 @@ function drawStudyDesk(seat){
     ctx.fillStyle = 'rgba(255,255,255,.55)';
     ctx.fillRect(x + bk[0] + 2, topY - 3.5 + bk[1] + 0.9, 18, 1);
   });
+  /* 空座：桌面上贴一张小座号牌 —— 桌沿把地上的虚线圈和数字全挡住了，
+     不补这一块玩家就数不出这是第几号工位 */
+  if (!seat.g){
+    fillRR(x + w * 0.30, topY - 2.5, 15, 9, 4, 'rgba(255,255,255,.95)');
+    strokeRR(x + w * 0.30, topY - 2.5, 15, 9, 4, 'rgba(74,61,99,.30)', 1, null);
+    txt(String((idx || 0) + 1), x + w * 0.30 + 7.5, topY + 2, 8.5, 'rgba(43,46,78,.55)', 900, 'center');
+  }
   /* 台灯：底座 + 弯臂 + 灯罩，灯口朝桌面 */
   fillRR(x - 36, topY - 3, 12, 4.5, 2, '#6E7FA8');
   ctx.strokeStyle = '#6E7FA8'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
@@ -6466,7 +6473,7 @@ function drawShop(){
 
   /* 前景道具：自习室的书桌要压住客人大腿，"坐在桌后"才有桌子的感觉。
      必须排在客人之后、店员之前 —— 店员在店里走动，是从桌子前面过去的 */
-  if (SHOP.biz && SHOP.biz.key === 'study') SHOP.seats.forEach(function(s){ drawStudyDesk(s); });
+  if (SHOP.biz && SHOP.biz.key === 'study') SHOP.seats.forEach(function(s, i){ drawStudyDesk(s, i); });
 
   drawCrew();
 
