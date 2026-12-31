@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '161';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '165';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16699,16 +16699,16 @@ const SUBMAPS = {
         '往下看，护城河的水比上个月浅了一截——上游的雪还没化，水就先断了。' ] }
     ],
     people:[
-      { id:'oldchen', name:'老陈', sub:'守城老兵 · 常驻', x:30, y:79, show:'always', lines:[
+      { id:'oldchen', name:'老陈', sub:'守城老兵 · 常驻', x:30, y:79, h:232, show:'always', lines:[
         { who:'oldchen', text:'新来的？城上缺口多，别往那儿站。风大，人也站不住。' },
         { who:'oldchen', text:'我在这城上守了十七年，城墙修过四回，换过三拨长官。头一回修的时候我还数着，后来不数了。' } ] },
-      { id:'detective', name:'侦探', sub:'城里的眼睛 · 常驻', x:71, y:70, show:'always', lines:[
+      { id:'detective', name:'侦探', sub:'城里的眼睛 · 常驻', x:71, y:70, h:202, show:'always', lines:[
         { who:'detective', text:'这张告示贴得比别的都正——正得不像给守城人看的。' },
         { who:'detective', text:'浆糊有三层，最底下那层是新的。有人换过纸，却没换掉背面的字。' } ] },
-      { id:'ruibao', name:'瑞宝', sub:'黑猫 · 常驻', x:47, y:88, show:'always', small:true, lines:[
+      { id:'ruibao', name:'瑞宝', sub:'黑猫 · 常驻', x:47, y:88, h:76, show:'always', lines:[
         { who:'ruibao', text:'黑猫蹲在垛口上，尾巴一扫，扫掉了半片枯叶。' },
         { who:'ruibao', text:'它盯着城外看了很久，回头冲你叫了一声，像在说：那边有人。' } ] },
-      { id:'herald', name:'信使', sub:'只在传令时出现', x:13, y:78, show:'quest', lines:[
+      { id:'herald', name:'信使', sub:'只在传令时出现', x:13, y:78, h:226, show:'quest', lines:[
         { who:'herald', text:'信使把军令往你手里一塞："将军叫你登楼。"' },
         { who:'herald', text:'"别多问。楼上有客，客是来要人的。"' } ] }
     ]
@@ -16743,14 +16743,11 @@ function subMapPage(){
       <div class="sm-title">${m.block}</div>
       <div class="sm-sub">${m.name} · 小地图 ${m.code} · 点岛块进入实景</div>
     </div>
-    <div class="sm-stage">
-      <button class="sm-isle" data-isle="${m.id}" title="${m.name}">
-        <img src="${m.isle}" alt="${m.name}">
-        <span class="sm-enter">进 城</span>
-        <span class="sm-name">${m.name}<i>${m.code}</i></span>
-      </button>
-    </div>
-    <div class="sm-foot">点地图块进入实景</div>
+    <button class="sm-isle" data-isle="${m.id}" title="${m.name}">
+      <img src="${m.isle}" alt="${m.name}">
+      <span class="sm-enter">进 城</span>
+      <span class="sm-name">${m.name}<i>${m.code}</i></span>
+    </button>
   </div>`;
   const b=host.querySelector('[data-isle]');
   if(b) b.onclick=()=>openScene(m.id);
@@ -16768,13 +16765,21 @@ function scenePage(){
     <div class="sc-grain"></div>
     ${(m.spots||[]).map((s,i)=>`<button class="sc-spot" data-spot="${i}" style="left:${s.x}%;top:${s.y}%">
         <span class="sc-dot"></span><span class="sc-tag">${s.name}</span></button>`).join('')}
-    ${people.map(p=>`<button class="sc-npc ${p.small?'small':''}" data-npc="${p.id}" style="left:${p.x}%;top:${p.y}%">
+    ${people.map(p=>`<button class="sc-npc" data-npc="${p.id}" style="left:${p.x}%;top:${p.y}%;--h:${p.h||120}">
         <img src="${wmFig(p.id)}" alt="${p.name}">
         <span class="sc-nn">${p.name}</span>
       </button>`).join('')}
     <div class="sc-head"><b>${m.name}</b><i>${m.block}</i><span>${m.desc}</span></div>
     <div class="sc-foot">点人物对话 · 点闪动的地名查看地点</div>
   </div>`;
+  const wrap=host.querySelector('.sc-wrap');
+  const setK=()=>{ if(!wrap) return; const k=Math.max(innerWidth/1920, innerHeight/1080);
+    wrap.style.setProperty('--k', k.toFixed(4)); wrap.style.setProperty('--kx', (innerWidth/Math.max(1,1920*k)).toFixed(4));
+    wrap.style.setProperty('--ky', (innerHeight/Math.max(1,1080*k)).toFixed(4)); };
+  setK();
+  if(!window.__scOnResize){ window.__scOnResize=()=>{ try{ const w=document.querySelector('.sc-wrap'); if(!w) return;
+    const k=Math.max(innerWidth/1920, innerHeight/1080); w.style.setProperty('--k',k.toFixed(4)); }catch(e){} };
+    window.addEventListener('resize', window.__scOnResize); }
   host.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{
     const s=m.spots[Number(b.dataset.spot)];
     const lines=(s.lines||[]).map(t=>({who:'narr', text:`【${s.name}】${t}`}));
