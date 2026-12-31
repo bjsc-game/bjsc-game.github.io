@@ -773,7 +773,8 @@ function boot(){
   el.canvas = $('game');
   mainCtx = el.canvas.getContext('2d');
   ['hud','touch','chipFloor','chipCard','chipKey','chipAI','barSight','clock','barBat','barSta','chalkNum','hint','toast','flash',
-   'joy','joyKnob','bChalk','bLight','bAct','bRun','bCrouch','rotHint','btnBack','btnHelp','btnStart','btnAgain',
+   'joy','joyKnob','bChalk','bLight','bAct','bRun','bCrouch','rotHint','guide','guideI','guideK','guideT','guideSkip',
+   'btnKeys','btnKeysClose','ovKeys','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
    'qOpts','qFeed','poolInfo','btnRules'].forEach(function(k){ el[k] = $(k); });
@@ -1476,7 +1477,12 @@ function resetGame(){
   puffs = []; figure = null;
 
   G.elapsed = 0; G.hasCard = false; G.hasKey = false; G.doorOpen = false;
-  G.chalk = 0; G.hiding = false; G.seen = {}; G.tension = 0; G.hint = ''; G.climbing = false;
+  G.chalk = 0; G.hiding = false; G.seen = {};
+  /* 新手指引：没走过就从头带一遍，走过了就不再烦 */
+  var gd = false;
+  try{ gd = localStorage.getItem('esc_guide') === '1'; }catch(e){}
+  G.guide = { i:0, done:gd };
+  G.gdist = 0; G.gact = false; G.gcrouch = false; G.gchalk = false; G.ghide = false; G.tension = 0; G.hint = ''; G.climbing = false;
   G.hideKind = ''; G.hideSafe = 30; G.solved = {}; G.jam = {}; G.usedQ = {}; G.hiddenCaught = false;
   G.hallucT = 24;
   G.powerOff = false; G.fused = false; G.spotted = 0; G.peeks = {};
@@ -1494,7 +1500,8 @@ function resetGame(){
 }
 
 /* ================= 输入 ================= */
-var input = {up:0, down:0, left:0, right:0, run:false, crouch:false, jx:0, jy:0, joyActive:false};
+var input = {up:0, down:0, left:0, right:0, run:false, padrun:false, crouch:false, jx:0, jy:0, px:0, py:0, joyActive:false};
+var PAD = {on:false, prev:{}, id:''};
 
 function bindInput(){
   window.addEventListener('keydown', function(e){
@@ -1510,6 +1517,7 @@ function bindInput(){
     if(k === 'e' || k === 'E' || k === ' ') interact();
     if(k === 'q' || k === 'Q') throwChalk();
     if(k === 'Escape'){ if(G.state === 'play') pauseGame(); else if(G.state === 'paused') resumeGame(); }
+    if(k === 'h' || k === 'H') toggleKeys();
     if(G.state === 'quiz'){
       if(k === '1' || k === '2' || k === '3' || k === '4'){
         answerQ(['A','B','C','D'][parseInt(k, 10) - 1]);
@@ -1585,6 +1593,17 @@ function bindDom(){
   el.btnHelp.addEventListener('click', function(){ G.state === 'play' ? (pauseGame(), showOverlay('ovHelp')) : showOverlay('ovHelp'); });
   el.btnHelpClose.addEventListener('click', function(){ showOverlay(G.state === 'paused' ? 'ovPause' : G.state === 'play' ? null : 'ovStart'); });
   el.btnRules.addEventListener('click', function(){ showOverlay('ovHelp'); });
+  if(el.btnKeys) el.btnKeys.addEventListener('click', function(){ toggleKeys(); });
+  if(el.btnKeysClose) el.btnKeysClose.addEventListener('click', function(e){ e.preventDefault(); toggleKeys(); });
+  if(el.guideSkip) el.guideSkip.addEventListener('click', function(e){
+    e.preventDefault();
+    if(G.guide){ G.guide.done = true; guideDone(); }
+    el.guide.hidden = true;
+  });
+  window.addEventListener('gamepadconnected', function(e){
+    PAD.id = (e.gamepad && e.gamepad.id) || '手柄';
+    toast('手柄接上了：A 互动 · B 手电 · X 粉笔 · Y 蹲 · RT 跑 · Back 键位', 4.2);
+  });
   el.btnResume.addEventListener('click', resumeGame);
   el.btnQuit.addEventListener('click', function(){ showOverlay('ovStart'); G.state = 'menu'; el.hud.hidden = true; });
   el.btnAgain.addEventListener('click', startGame);
@@ -1593,8 +1612,100 @@ function bindDom(){
   el.btnHomeLose.addEventListener('click', function(){ location.href = '../'; });
 }
 
+/* ================= 手柄 =================
+   标准 XInput 映射：左摇杆/十字键走，A 互动、B 手电、X 粉笔、Y 蹲、RT 跑、Start 暂停、Back 键位 */
+function padPressed(gp, i){ var b = gp && gp.buttons && gp.buttons[i]; return !!(b && b.pressed); }
+function pollGamepad(){
+  var gp = null;
+  try{
+    if(navigator.getGamepads){
+      var arr = navigator.getGamepads();
+      for(var i = 0; i < arr.length; i++){ if(arr[i] && arr[i].connected){ gp = arr[i]; break; } }
+    }
+  }catch(e){ gp = null; }
+  var wasOn = PAD.on;
+  PAD.on = !!gp;
+  if(!gp){ input.px = 0; input.py = 0; input.padrun = false; PAD.prev = {}; return; }
+  if(!wasOn) PAD.id = gp.id || '手柄';
+  var ax = gp.axes && gp.axes[0] || 0, ay = gp.axes && gp.axes[1] || 0;
+  var dz = 0.26;
+  var nx = Math.abs(ax) > dz ? (ax - (ax > 0 ? dz : -dz)) / (1 - dz) : 0;
+  var ny = Math.abs(ay) > dz ? (ay - (ay > 0 ? dz : -dz)) / (1 - dz) : 0;
+  if(padPressed(gp, 14)) nx -= 1;      /* 左 */
+  if(padPressed(gp, 15)) nx += 1;      /* 右 */
+  if(padPressed(gp, 12)) ny -= 1;      /* 上 */
+  if(padPressed(gp, 13)) ny += 1;      /* 下 */
+  input.px = clamp(nx, -1, 1);
+  input.py = clamp(ny, -1, 1);
+  input.padrun = padPressed(gp, 7) || padPressed(gp, 5);
+
+  function edge(name, on, fn){
+    if(on && !PAD.prev[name]) fn();
+    PAD.prev[name] = on;
+  }
+  if(G.state === 'play'){
+    edge('a', padPressed(gp, 0), function(){ interact(); });
+    edge('b', padPressed(gp, 1), function(){ toggleLight(); });
+    edge('x', padPressed(gp, 2), function(){ throwChalk(); });
+    edge('y', padPressed(gp, 3), function(){
+      input.crouch = !input.crouch;
+      el.bCrouch.classList.toggle('on', !!input.crouch);
+      toast(input.crouch ? '蹲下：脚步没声了。' : '起身。', 1.4);
+    });
+    edge('start', padPressed(gp, 9), function(){ pauseGame(); });
+    edge('back', padPressed(gp, 8), function(){ toggleKeys(); });
+  }else if(G.state === 'paused'){
+    edge('start', padPressed(gp, 9), function(){ resumeGame(); });
+  }
+}
+
+/* ================= 键位面板（电脑端 H 呼出/收起） ================= */
+var keysFromPlay = false;
+function toggleKeys(){
+  var open = el.ovKeys && el.ovKeys.classList.contains('show');
+  if(open){
+    if(keysFromPlay){ showOverlay(null); G.state = 'play'; }
+    else showOverlay(G.state === 'paused' ? 'ovPause' : 'ovStart');
+    return;
+  }
+  keysFromPlay = (G.state === 'play');
+  if(keysFromPlay) G.state = 'paused';
+  showOverlay('ovKeys');
+}
+
+/* ================= 新手指引：五步，做完自动过 ================= */
+var GUIDE_STEPS = [
+  { need:function(){ return (G.gdist || 0) > 90; },
+    kb:{k:'W A S D', t:'先走两步。躲她靠的就是走位。'}, pad:{k:'左摇杆', t:'先走两步。躲她靠的就是走位。'}, touch:{k:'手柄', t:'拖左边的手柄走两步。'}},
+  { need:function(){ return !!G.gact; },
+    kb:{k:'E', t:'走到发光的东西旁边按 E：捡东西、开门、答题都靠它。'}, pad:{k:'A', t:'走到发光的东西旁边按 A：捡东西、开门、答题都靠它。'}, touch:{k:'门', t:'走到发光的东西旁边，点右下角的门。'}},
+  { need:function(){ return !!G.gcrouch; },
+    kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 蹲下：脚步没声，但走得慢。'}, touch:{k:'蹲', t:'点蹲键蹲下：脚步没声，但走得慢，再点一下起身。'}},
+  { need:function(){ return !!G.gchalk; },
+    kb:{k:'Q', t:'按 Q 扔粉笔。声音会把它引走，走廊就空出来了。'}, pad:{k:'X', t:'按 X 扔粉笔。声音会把它引走，走廊就空出来了。'}, touch:{k:'粉笔', t:'点粉笔键扔出去。声音会把它引走，走廊就空出来了。'}},
+  { need:function(){ return !!G.ghide; },
+    kb:{k:'E', t:'最后一步：贴到课桌或柜子边按 E 钻进去，等它走开。'}, pad:{k:'A', t:'最后一步：贴到课桌或柜子边按 A 钻进去，等它走开。'}, touch:{k:'门', t:'最后一步：贴到课桌或柜子边点门钻进去，等它走开。'}}
+];
+function guideDone(){ try{ localStorage.setItem('esc_guide', '1'); }catch(e){} }
+function updateGuide(){
+  var g = G.guide;
+  if(!g || g.done || !el.guide){ if(el.guide) el.guide.hidden = true; return; }
+  var st = GUIDE_STEPS[g.i];
+  if(!st){ g.done = true; guideDone(); el.guide.hidden = true; return; }
+  if(st.need()){
+    g.i++;
+    if(g.i >= GUIDE_STEPS.length){ g.done = true; guideDone(); el.guide.hidden = true; toast('这几下够了。剩下的靠你自己看路。', 3); return; }
+    st = GUIDE_STEPS[g.i];
+  }
+  var pack = (PAD.on && !coarsePointer()) ? st.pad : (coarsePointer() ? st.touch : st.kb);
+  el.guide.hidden = false;
+  el.guideI.textContent = (g.i + 1) + '/' + GUIDE_STEPS.length;
+  el.guideK.textContent = pack.k || '';
+  el.guideT.textContent = pack.t;
+}
+
 function showOverlay(id){
-  ['ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz'].forEach(function(k){
+  ['ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','ovKeys'].forEach(function(k){
     if(el[k]) el[k].classList.toggle('show', k === id);
   });
 }
@@ -1736,6 +1847,7 @@ function nearLockedDoor(){
 
 function interact(){
   if(G.state !== 'play') return;
+  G.gact = true;
 
   if(G.hiding){
     var wasKind = G.hideKind;
@@ -1791,7 +1903,7 @@ function interact(){
 
   var spot = hideSpot();
   if(spot){
-    G.hiding = true; G.hideKind = spot.kind; G.hideSafe = HIDE[spot.kind].safe;
+    G.hiding = true; G.hideKind = spot.kind; G.hideSafe = HIDE[spot.kind].safe; G.ghide = true;
     SND.creak();
     toast(HIDE[spot.kind].line, 2.6);
     return;
@@ -1833,6 +1945,7 @@ function toggleLight(){
 
 function throwChalk(){
   if(G.state !== 'play') return;
+  G.gchalk = true;
   if(G.chalk <= 0){ toast('口袋里没有粉笔了——讲台上那盒还剩几支。', 2.2); return; }
   G.chalk--;
   var tx = P.x + Math.cos(P.face) * 240, ty = P.y + Math.sin(P.face) * 240;
@@ -2101,6 +2214,7 @@ function loop(ts){
 
 function update(dt){
   G.elapsed += dt;
+  pollGamepad();
   for(var jk in G.jam){ if(G.jam[jk] > 0) G.jam[jk] = Math.max(0, G.jam[jk] - dt); }
   if(G.stairCd > 0) G.stairCd = Math.max(0, G.stairCd - dt);
   if(G.radioT > 0){
@@ -2118,6 +2232,7 @@ function update(dt){
   updateTriggers();
   updateHorror(dt);
   updateTension(dt);
+  updateGuide();
   updateHud();
 }
 
@@ -2153,8 +2268,8 @@ function slide(e, dx, dy){
 
 function updatePlayer(dt){
   if(G.climbing) return;
-  var ax = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.jx;
-  var ay = (input.down ? 1 : 0) - (input.up ? 1 : 0) + input.jy;
+  var ax = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.jx + (input.px || 0);
+  var ay = (input.down ? 1 : 0) - (input.up ? 1 : 0) + input.jy + (input.py || 0);
   var len = Math.hypot(ax, ay);
   if(len > 1){ ax /= len; ay /= len; len = 1; }
 
@@ -2162,10 +2277,12 @@ function updatePlayer(dt){
   if(P.moving) P.face = Math.atan2(ay, ax);
 
   P.crouch = !!input.crouch && !input.run;   /* 原地也能蹲：蹲姿是身体动作，不是走得慢 */
-  P.run = input.run && P.sta > 2 && P.moving && !P.crouch;
+  if(P.crouch) G.gcrouch = true;
+  P.run = (input.run || input.padrun) && P.sta > 2 && P.moving && !P.crouch;
   var speed = G.hiding ? 0 : (P.run ? 176 : (P.crouch ? 56 : 100));
   if(P.moving && speed > 0){
     slide(P, ax * speed * dt, ay * speed * dt);
+    G.gdist = (G.gdist || 0) + speed * dt;
     P.stepAcc += speed * dt;
     var stride = P.run ? 30 : 36;
     if(P.stepAcc > stride){ P.stepAcc = 0; SND.step(P.run); }
@@ -3969,6 +4086,7 @@ if(/[?&]dev/.test(location.search)){
     G:G, P:P, AI:AI, QUIZ:QUIZ, PUZZLES:PUZZLES, HIDE:HIDE, SND:SND,
     in:function(k, v){ input[k] = v; }, inputRef:function(){ return input; },
     solid:function(tx, ty){ return !!(solidGrid && solidGrid[ty * 40 + tx]); },
+    pad:function(){ return PAD; },
     floor:function(f){ changeFloor(f); },
     items:function(){ return items; },
     interact:function(){ interact(); },

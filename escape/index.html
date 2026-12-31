@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://bjsc-game.github.io/escape/">
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=109">
+<link rel="stylesheet" href="assets/style.css?v=110">
 </head>
 <body>
 <div id="app">
@@ -32,6 +32,9 @@
         <span class="chip ai" id="chipAI">她：巡逻</span>
       </div>
       <span class="clock" id="clock">00:00</span>
+      <button class="icon-btn keys" id="btnKeys" title="键位提示（H）">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.6" y="6.4" width="18.8" height="11.2" rx="2"/><path d="M6 10h1.6M9.4 10h1.6M12.8 10h1.6M16.2 10h1.6M6 13.4h1.6M9.4 13.4h1.6M12.8 13.4h1.6M16.2 13.4h1.6"/></svg>
+      </button>
       <button class="icon-btn" id="btnHelp" title="玩法">?</button>
     </div>
 
@@ -70,6 +73,13 @@
   </div>
 
   <div class="rot-hint" id="rotHint">横过来玩 · 视野更宽</div>
+
+  <div class="guide" id="guide" hidden>
+    <span class="guide-i" id="guideI">1/4</span>
+    <span class="guide-k" id="guideK"></span>
+    <span class="guide-t" id="guideT"></span>
+    <button class="guide-skip" id="guideSkip">跳过</button>
+  </div>
 
   <div class="toast" id="toast"></div>
   <div class="flash" id="flash"></div>
@@ -186,6 +196,42 @@
   </section>
 
   <!-- ============ 玩法 ============ -->
+  <section class="overlay" id="ovKeys">
+    <div class="sheet keys-sheet">
+      <p class="kicker">操作方式</p>
+      <h1 class="small">键位</h1>
+      <div class="kcols">
+        <div class="kcol">
+          <p class="ktitle">键盘 + 鼠标</p>
+          <div class="krow"><b>W A S D</b><span>走动（方向键也行）</span></div>
+          <div class="krow"><b>Shift</b><span>跑：快，但很吵</span></div>
+          <div class="krow"><b>Ctrl / C</b><span>蹲：静步，走得慢</span></div>
+          <div class="krow"><b>E / 空格</b><span>互动：开门、答题、躲、捡东西</span></div>
+          <div class="krow"><b>F</b><span>手电开关</span></div>
+          <div class="krow"><b>Q</b><span>扔粉笔（制造声响）</span></div>
+          <div class="krow"><b>Esc</b><span>暂停</span></div>
+          <div class="krow"><b>H</b><span>呼出 / 收起这个面板</span></div>
+        </div>
+        <div class="kcol">
+          <p class="ktitle">手机触屏</p>
+          <div class="krow"><b>左摇杆</b><span>拖到哪就往哪走，推满加速</span></div>
+          <div class="krow"><b>门</b><span>互动</span></div>
+          <div class="krow"><b>蹲 · 灯 · 粉笔</b><span>点一下生效，蹲键是开关</span></div>
+          <div class="krow"><b>»</b><span>按住跑</span></div>
+          <p class="ktitle" style="margin-top:14px">手柄</p>
+          <div class="krow"><b>左摇杆 / 十字键</b><span>走动</span></div>
+          <div class="krow"><b>A</b><span>互动</span></div>
+          <div class="krow"><b>B</b><span>手电</span></div>
+          <div class="krow"><b>X</b><span>粉笔</span></div>
+          <div class="krow"><b>Y</b><span>蹲（开 / 关）</span></div>
+          <div class="krow"><b>RT / RB</b><span>跑</span></div>
+          <div class="krow"><b>Start</b><span>暂停 · <b>Back</b> 键位</span></div>
+        </div>
+      </div>
+      <button class="btn primary" id="btnKeysClose">知道了（H）</button>
+    </div>
+  </section>
+
   <section class="overlay" id="ovHelp">
     <div class="sheet">
       <p class="kicker">怎么玩</p>
@@ -202,6 +248,6 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=116"></script>
+<script src="assets/app.js?v=117"></script>
 </body>
 </html>
