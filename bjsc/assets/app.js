@@ -894,6 +894,8 @@ function heroArtTag(h, style){
 const ART_MAP={"desert":"@@A76@@","grassland":"@@A77@@","forest":"@@A78@@","lake":"@@A79@@","deepsea":"@@A80@@","cave":"@@A81@@","reason":"@@A82@@","cosmos":"@@A83@@","mars":"@@A84@@","abyss":"@@A85@@","lava":"@@A86@@","tundra":"@@A87@@","bridge":"@@A88@@","stage":"@@A89@@","plateau":"@@A90@@","moon":"@@A91@@","thundercloud":"@@A92@@","wulin":"@@A93@@","heaven":"@@A94@@","backstage":"@@A95@@","sandglass":"@@A96@@","frostlake":"@@A97@@","lavarift":"@@A98@@","fogcity":"@@A99@@","windplateau":"@@A100@@","tideharbor":"@@A101@@","wormhole":"@@A102@@","twinhall":"@@A103@@","nighttheater":"@@A104@@","starring":"@@A105@@","bramble":"@@A106@@","cloudstairs":"@@A107@@"};
 /* ---------- 第 33–50 关：18 张新地图地面贴图 ---------- */
 Object.assign(ART_MAP, {meltworks:"@@A108@@",saltflat:"@@A109@@",snowridge:"@@A110@@",rootcourt:"@@A111@@",stardust:"@@A112@@",thundertower:"@@A113@@",bloodaltar:"@@A114@@",gearworks:"@@A115@@",shadowwalk:"@@A116@@",tidebreak:"@@A117@@",sandtomb:"@@A118@@",crystalcave:"@@A119@@",forgeheart:"@@A120@@",silentsnow:"@@A121@@",floatingstones:"@@A122@@",rustfort:"@@A123@@",auroraplain:"@@A124@@",finalgate:"@@A125@@"});
+/* ---------- 2027 新年活动 8 张国风战场背景 ---------- */
+Object.assign(ART_MAP, {evt_cny1:"@@A941@@",evt_cny2:"@@A942@@",evt_cny3:"@@A943@@",evt_cny4:"@@A944@@",evt_cny5:"@@A945@@",evt_cny6:"@@A946@@",evt_cny7:"@@A947@@",evt_cny8:"@@A948@@"});
 
 const ART_UI={"recruitWide": "@@A126@@","home": "@@A127@@", "title": "@@A128@@", "recruit":"@@A129@@", "gold": "@@A130@@", "gem": "@@A131@@", "exp": "@@A132@@", "coneBanner":"@@A940@@"};
 ART_UI.heroWide={katherine:"@@A752@@",bell:"@@A134@@",ecko:"@@A135@@",shenghen:"@@A136@@",swordsman:"@@A137@@",wan:"@@A138@@",dracula:"@@A139@@",zhezhi:"@@A140@@",raphael:"@@A141@@",poseidon:"@@A142@@",suiren:"@@A143@@",qin:"@@A144@@",mermaid:"@@A145@@",cowboy:"@@A146@@",dragon:"@@A147@@",gauss:"@@A148@@",meteor:"@@A149@@",windwhisperer:"@@A150@@",bamboo:"@@A151@@",luban:"@@A761@@",lumiere:"@@A683@@",palasha:"@@A684@@",michael:"@@A753@@",hypatia:"@@A754@@",nightwake:"@@A755@@",hengji:"@@A757@@",dagululu:"@@A756@@",xingdou:"@@A758@@",qingdeng:"@@A762@@",feixian:"@@A759@@",baihe:"@@A760@@",longjun:"@@A877@@",canglong:"@@A878@@",libai:"@@A879@@"};
@@ -14965,13 +14967,13 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '137';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '138';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
-  var URIS = new Array(941);
+  var URIS = new Array(949);
   var PNG = {};
-  for(var i=0;i<941;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp') + '?v=' + RES; }
+  for(var i=0;i<949;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp') + '?v=' + RES; }
 
   var TOK = /^@@A(\d+)@@$/;
   var n = 0;
