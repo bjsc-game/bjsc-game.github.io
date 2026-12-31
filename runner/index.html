@@ -45,12 +45,12 @@ body.force-portrait #rotateTip{display:flex}
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s}
 #hud.on{opacity:1}
 .hud-top{
-  display:flex;align-items:flex-start;gap:7px;padding:calc(8px + env(safe-area-inset-top)) 10px 0;
+  display:flex;align-items:flex-start;flex-wrap:wrap;gap:7px;row-gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 0;
 }
 .pill{
   display:flex;align-items:center;gap:5px;background:rgba(255,253,247,.92);
   border-radius:12px;padding:5px 10px;font-weight:900;font-size:14px;
-  box-shadow:0 4px 12px rgba(30,60,80,.18);white-space:nowrap;
+  box-shadow:0 4px 12px rgba(30,60,80,.18);white-space:nowrap;flex:0 1 auto;min-width:0;max-width:100%;
 }
 .pill small{font-size:11px;font-weight:800;color:var(--ink2);margin-left:2px}
 .pill .ic{font-size:13px}
@@ -61,7 +61,7 @@ body.force-portrait #rotateTip{display:flex}
 .pill.energy.on .enbar i{background:linear-gradient(90deg,#FFD24A,#FF7AD9)}
 .spacer{flex:1}
 #pauseBtn,#muteBtn{
-  pointer-events:auto;width:38px;height:38px;border:0;border-radius:13px;
+  pointer-events:auto;flex:0 0 auto;width:38px;height:38px;border:0;border-radius:13px;
   background:rgba(255,253,247,.92);font-size:16px;color:var(--ink);
   box-shadow:0 4px 12px rgba(30,60,80,.18);cursor:pointer;
 }
@@ -102,11 +102,21 @@ body.touch #touchPad{display:flex}
   #touchPad .tbtn{opacity:.55}
   #touchPad .tbtn.pressed{opacity:1}
 }
+.guide{
+  position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:6;pointer-events:none;text-align:center;max-width:92vw;
+  background:rgba(20,40,55,.72);color:#fff;font-weight:800;font-size:13px;line-height:1.6;
+  padding:9px 15px;border-radius:14px;white-space:normal;opacity:0;transition:opacity .2s;
+}
+.guide.on{opacity:1}
+.guide b{color:#FFD24A}
+body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
 #toast{
   position:fixed;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);
   font-size:26px;font-weight:900;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.28),0 0 18px rgba(0,0,0,.2);
   opacity:0;transition:opacity .18s,transform .18s;pointer-events:none;z-index:6;text-align:center;
 }
+#toast.top{top:13%}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 
 /* ===================== 首页 ===================== */
@@ -375,6 +385,7 @@ body.touch #touchPad{display:flex}
       <button id="btnJump" class="tbtn big" aria-label="跳跃"><span class="g">⬆</span><small>跳跃</small></button>
     </div>
   </div>
+  <div id="guide" class="guide"></div>
 </div>
 <div id="toast"></div>
 
@@ -1263,11 +1274,14 @@ function startGame(){
   $('achSheet').classList.remove('on');
   $('hud').classList.add('on');
   updateHud();
+  showGuide();
   resumeLoop();
 }
 
 function endGame(){
   S.running = false;
+  S.objs = []; S.floats = []; S.parts = []; S.glide = false;
+  hideGuide();
   stopBGM();
   $('hud').classList.remove('on');
   $('quiz').classList.remove('on');
@@ -1312,6 +1326,8 @@ $('pauseBtn').addEventListener('click', function(){
 
 function toHome(){
   S.running = false; S.paused = false; S.quiz = null;
+  S.objs = []; S.floats = []; S.parts = [];
+  hideGuide();
   stopBGM();
   S.screen = 'home';
   $('hud').classList.remove('on');
@@ -1342,7 +1358,7 @@ function doJump(){
 }
 function doSlide(){
   if (S.jump > 0.05 && S.sliding <= 0){ S.jumpV = -4.2; }   // 空中下压直接落地
-  S.sliding = 0.52; S.slideGrace = 0.28;                    // 可刷新时长 + 短暂宽容窗
+  S.sliding = 0.62; S.slideGrace = 0.34;                    // 可刷新时长 + 短暂宽容窗
   sfxSlide(); haptic(10);
   spawnDust(GEO.sideX, GEO.sideGround, 5);
 }
@@ -1381,31 +1397,31 @@ function doSkill(){
   if (!canAct()) return;
   var h = activeHero();
   if (!h.act) return;
-  if (S.skillCD > 0){ toast('技能冷却中… ' + Math.ceil(S.skillCD) + 's', '#9AA5B1'); return; }
+  if (S.skillCD > 0){ toast('技能冷却中… ' + Math.ceil(S.skillCD) + 's', '#9AA5B1', 'top'); return; }
   S.skillKind = h.act;
   switch (h.act){
     case 'dash':
       S.dash = 8; S.buff = Math.max(S.buff, 8); S.magnet = Math.max(S.magnet, 8); S.skillActive = 8;
-      toast('百机变 · 冲刺霸体吸金！', '#7CC7FF'); sfxDash(); break;
+      toast('百机变 · 冲刺霸体吸金！', '#7CC7FF', 'top'); sfxDash(); break;
     case 'giant':
       S.giant = 10; S.buff = Math.max(S.buff, 10); S.skillActive = 10;
-      toast('花开时节 · 巨大化！', '#FF9ECF'); sfxPower(); break;
+      toast('花开时节 · 巨大化！', '#FF9ECF', 'top'); sfxPower(); break;
     case 'phase':
       S.phase = 12; S.buff = Math.max(S.buff, 12); S.skillActive = 12;
-      toast('世界颠覆 · 粒子穿行！', '#C26DF0'); sfxDash(); break;
+      toast('世界颠覆 · 粒子穿行！', '#C26DF0', 'top'); sfxDash(); break;
     case 'coinstorm':
       obstaclesToCoins(4); S.buff = Math.max(S.buff, 12); S.skillActive = 12;
-      toast('狂欢时刻 · 障碍变金币！', '#FFD24A'); sfxCoin(); break;
+      toast('狂欢时刻 · 障碍变金币！', '#FFD24A', 'top'); sfxCoin(); break;
     case 'sword':
       obstaclesToCoins(3); S.buff = Math.max(S.buff, 6); S.skillActive = 6;
-      toast('将进酒 · 剑气破障！', '#BEE3FF'); sfxPower(); break;
+      toast('将进酒 · 剑气破障！', '#BEE3FF', 'top'); sfxPower(); break;
     case 'screen':
       if (!S.inBonus) enterBonus(); S.magnet = Math.max(S.magnet, 10); S.skillActive = 10;
-      toast('影戏重演 · 放映时间！', '#FFB3E6'); sfxDash(); break;
+      toast('影戏重演 · 放映时间！', '#FFB3E6', 'top'); sfxDash(); break;
     case 'shard':
       if (S.hearts > 1) S.hearts = Math.max(1, S.hearts - 1);
       obstaclesToCoins(4); S.buff = Math.max(S.buff, 22); S.skillActive = 22;
-      toast('碎心 · 冰晶填坑！', '#9ADBFF'); sfxHit(); break;
+      toast('碎心 · 冰晶填坑！', '#9ADBFF', 'top'); sfxHit(); break;
   }
   S.skillCD = h.cd || 10;
   haptic(20); updateHud();
@@ -1437,6 +1453,22 @@ document.addEventListener('keyup', function(e){
 var IS_TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ||
   (navigator.maxTouchPoints > 0 && !(window.matchMedia && matchMedia('(hover: hover)').matches));
 if (IS_TOUCH) document.body.classList.add('touch');
+
+/* 新手操作引导：首次开局显示 5 秒，之后每局开场 3 秒淡提示 */
+var guideTimer = 0;
+function showGuide(){
+  var el = $('guide'); if (!el) return;
+  var seen = false; try{ seen = localStorage.getItem('guideShown') === '1'; }catch(e){}
+  el.innerHTML = IS_TOUCH
+    ? '<b>⬇</b> 滑铲钻横杆 · <b>⬆</b> 跳跃越障碍 · <b>✨</b> 技能'
+    : '键盘 <b>↑</b> 跳跃 · <b>↓</b> 滑铲 · <b>J</b> 技能';
+  el.classList.add('on');
+  clearTimeout(guideTimer);
+  var dur = seen ? 3000 : 5000;
+  guideTimer = setTimeout(function(){ el.classList.remove('on'); }, dur);
+  if (!seen){ try{ localStorage.setItem('guideShown', '1'); }catch(e){} }
+}
+function hideGuide(){ var el = $('guide'); if (el) el.classList.remove('on'); clearTimeout(guideTimer); }
 
 /* 虚拟按键：点按触发，按下有缩放/高亮反馈，松开跳跃键截断上升 */
 function bindBtn(el, onDown, onUp){
@@ -1518,7 +1550,7 @@ function answer(k){
     S.magnet = Math.max(S.magnet, 2.8);   // 冲刺期间磁铁吸附金币
     S.shield = 1;                        // 冲刺期间护盾挡一次撞击
     S.speedLines = 1;
-    toast('答对冲刺 · 磁铁护盾加持！', '#FFD24A');
+    toast('答对冲刺 · 磁铁护盾加持！', '#FFD24A', 'top');
     S.flash = 0.5;
     sfxCorrect(); sfxDash();
   } else {
@@ -1553,17 +1585,17 @@ function stumble(msg, keepHeart){
   S.hurt = 1.1;
   S.inv = 1.2; S.shake = 0.35;
   haptic(30);
-  toast(msg || '摔了一跤', '#FF8A72');
+  toast(msg || '摔了一跤', '#FF8A72', 'top');
   updateHud();
   // 以下仅在掉心时触发：碎心反击、复活救场、生命耗尽出局
   if (keepHeart) return;
   // 帕拉莎·碎心：损心后获 12 秒冲刺 + 1 层护盾，期间收集 ×1.3
   if (activeHero().act === 'shard' && S.hearts > 0){
-    S.dash = 12; S.shield = 1; S.soulT = 10; toast('碎心反击 · 冲刺 + 护盾！', '#9ADBFF');
+    S.dash = 12; S.shield = 1; S.soulT = 10; toast('碎心反击 · 冲刺 + 护盾！', '#9ADBFF', 'top');
   }
   if (S.hearts <= 0 && S.revive > 0){
     S.revive = 0; S.hearts = 2; S.hurt = 0; S.inv = 1.2;
-    toast('复活！再战一轮', '#6FCB4E'); updateHud();
+    toast('复活！再战一轮', '#6FCB4E', 'top'); updateHud();
     return;
   }
   if (S.hearts <= 0){ setTimeout(endGame, 620); }
@@ -1573,12 +1605,12 @@ function pitFall(){
   S.falls++;
   S.hearts = 0;
   S.hurt = 1.1; S.inv = 999; S.shake = 0.4;
-  toast('掉进施工坑 · 直接出局！', '#FF8A72');
+  toast('掉进施工坑 · 直接出局！', '#FF8A72', 'top');
   sfxHit(); haptic(40);
   updateHud();
   if (S.revive > 0){
     S.revive = 0; S.hearts = 2; S.inv = 1.2; S.hurt = 0;
-    toast('复活！跳出坑来', '#6FCB4E'); updateHud();
+    toast('复活！跳出坑来', '#6FCB4E', 'top'); updateHud();
     return;
   }
   if (S.hearts <= 0){ setTimeout(endGame, 620); }
@@ -1608,7 +1640,7 @@ function enterBonusNow(){
   S.dash = 0; S.hurt = 0;
   S.objs.length = 0;   // 清空进关前残留的金币/道具/障碍，奖励关由专属排布重新生成
   var bt = bonusTheme(activeHero());
-  toast(bt.title, bt.color);
+  toast(bt.title, bt.color, 'top');
   S.flash = 0.6; S.speedLines = 1;
 }
 function exitBonus(){
@@ -1621,14 +1653,15 @@ function exitBonusNow(){
   S.bonus = 0;
   S.energy = 0;                 // 出关能量槽清零，回地面重新充能，避免无缝连开奖励关
   S.speedLines = 0;
-  toast('回到跑道', '#7CC7FF');
+  toast('回到跑道', '#7CC7FF', 'top');
 }
 
 var toastTimer = 0;
-function toast(text, color){
+function toast(text, color, pos){
   var el = $('toast');
   el.textContent = text;
   el.style.color = color || '#fff';
+  el.classList.toggle('top', pos === 'top');
   el.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 900);
@@ -1714,27 +1747,27 @@ function spawnRow(){
     var arch = GEO.playerH * 0.42;
     function pickPat(){ var ps = ['line','arch','wave','vee']; return ps[ri(ps.length)]; }
     if (S.dist <= 120){
-      if (r < 0.16){
+      if (r < 0.12){
         addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: LOW[ri(LOW.length)] });
-      } else if (r < 0.32){
+      } else if (r < 0.30){
         addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: HIGH[ri(HIGH.length)] });
-      } else if (r < 0.70){
+      } else if (r < 0.88){
         coinRun(8, { pattern: pickPat(), arch: arch });
       } else {
         addObj({ type: 'power', lane: 1, pkind: ['magnet','shield','heart','star','magnet','shield','heart','star','giant','rocket','double','revive'][ri(12)] });
       }
       return;
     }
-    if (r < 0.16){
+    if (r < 0.13){
       addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: STOMP[ri(STOMP.length)] });
-    } else if (r < 0.33){
+    } else if (r < 0.25){
       addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: LOW[ri(LOW.length)] });
-    } else if (r < 0.48){
+    } else if (r < 0.35){
       addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: HIGH[ri(HIGH.length)] });
-    } else if (r < 0.58){
+    } else if (r < 0.43){
       addObj({ type: 'platform', lane: 1, py: 0.30 });
       coinRun(5, { high: true, py: GEO.playerH * 0.70 });
-    } else if (r < 0.66){
+    } else if (r < 0.50){
       addObj({ type: 'spring', lane: 1 });
     } else if (r < 0.84){
       coinRun(8, { pattern: pickPat(), arch: arch });
@@ -1759,7 +1792,7 @@ function loop(now){
   if (!S.running && S.screen !== 'game'){ looping = false; return; }
   var raw = Math.min(0.05, Math.max(0, (now - S.last) / 1000));
   S.last = now;
-  if (!S.paused){ step(raw); }
+  if (!S.paused && S.running){ step(raw); }
   render();
   rafId = requestAnimationFrame(loop);
 }
@@ -1987,7 +2020,7 @@ function step(dt){
           // 折枝：攒够 6 枚桃花得 6 秒巨大化
           if (o.special === 'peach'){
             S.peach = (S.peach || 0) + 1;
-            if (S.peach >= 6){ S.peach = 0; S.giant = 6; toast('桃花满枝 · 巨大化 6 秒！', '#FF9ECF'); sfxPower(); }
+            if (S.peach >= 6){ S.peach = 0; S.giant = 6; toast('桃花满枝 · 巨大化 6 秒！', '#FF9ECF', 'top'); sfxPower(); }
           }
           if (!S.inBonus) S.energy = Math.min(100, S.energy + energyGain(val));
           if (o.chain != null && S.chainMap[o.chain]){
@@ -1997,7 +2030,7 @@ function step(dt){
               var cb = 3 + val;                       // 整串收集奖励
               S.coins += cb;
               if (!S.inBonus) S.energy = Math.min(100, S.energy + energyGain(cb));
-              toast('整串收集 +' + cb, '#FFD24A');
+              toast('整串收集 +' + cb, '#FFD24A', 'top');
               spawnFloat(fcx, fcy - 18, '整串 +' + cb, '#FFD24A');
             }
           }
@@ -2012,14 +2045,14 @@ function step(dt){
         if (sameLane){
           o.hit = true;
           var pxp = sideX(o.z), pyp = GEO.sideGround - GEO.playerH * 0.95;
-          if (o.pkind === 'magnet'){ S.magnet = 6; toast('磁铁生效 · 吸附金币！', '#FF8A5C'); sfxPower(); }
-          else if (o.pkind === 'shield'){ S.shield = 1; toast('护盾就绪！', '#7CC7FF'); sfxShield(); }
-          else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A'); updateHud(); sfxHeart(); }
-          else if (o.pkind === 'star'){ var sm = activeHero().starMult; var sv = Math.round(5 * sm); S.coins += sv; toast('+' + sv + ' 分', '#FFD24A'); updateHud(); sfxCoin(); }
-          else if (o.pkind === 'giant'){ S.giant = 8; toast('巨人化 · 撞碎障碍！', '#FFB14A'); sfxPower(); }
-          else if (o.pkind === 'rocket'){ S.rocket = 5; toast('火箭升空 · 无敌飞行！', '#7CC7FF'); sfxDash(); }
-          else if (o.pkind === 'double'){ S.double = 10; toast('双倍金币 · 10 秒！', '#FFD24A'); sfxPower(); }
-          else if (o.pkind === 'revive'){ S.revive = 1; toast('复活机会已储备！', '#6FCB4E'); sfxHeart(); }
+          if (o.pkind === 'magnet'){ S.magnet = 6; toast('磁铁生效 · 吸附金币！', '#FF8A5C', 'top'); sfxPower(); }
+          else if (o.pkind === 'shield'){ S.shield = 1; toast('护盾就绪！', '#7CC7FF', 'top'); sfxShield(); }
+          else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A', 'top'); updateHud(); sfxHeart(); }
+          else if (o.pkind === 'star'){ var sm = activeHero().starMult; var sv = Math.round(5 * sm); S.coins += sv; toast('+' + sv + ' 分', '#FFD24A', 'top'); updateHud(); sfxCoin(); }
+          else if (o.pkind === 'giant'){ S.giant = 8; toast('巨人化 · 撞碎障碍！', '#FFB14A', 'top'); sfxPower(); }
+          else if (o.pkind === 'rocket'){ S.rocket = 5; toast('火箭升空 · 无敌飞行！', '#7CC7FF', 'top'); sfxDash(); }
+          else if (o.pkind === 'double'){ S.double = 10; toast('双倍金币 · 10 秒！', '#FFD24A', 'top'); sfxPower(); }
+          else if (o.pkind === 'revive'){ S.revive = 1; toast('复活机会已储备！', '#6FCB4E', 'top'); sfxHeart(); }
           S.props = (S.props || 0) + 1;
           var PLAB = { magnet:'磁铁', shield:'护盾', heart:'爱心', star:'星星', giant:'巨人', rocket:'火箭', double:'双倍', revive:'复活' };
           var starTxt = '+' + sv + (sm > 1.05 ? ' ×' + sm : '');
@@ -2095,7 +2128,7 @@ function step(dt){
           if (S.shield > 0){
             S.shield = 0; o.hit = true; S.inv = 0.8;
             spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * 0.7, 14);
-            toast('护盾挡下一击！', '#7CC7FF'); sfxShield();
+            toast('护盾挡下一击！', '#7CC7FF', 'top'); sfxShield();
             S.objs.splice(i, 1);
             continue;
           }
@@ -2303,6 +2336,13 @@ function drawBonusBackdrop(grassY, trackTop, sc2){
     ctx.closePath(); ctx.fill();
   }
 
+  // 山脚与地面衔接渐变，消除山脚下沿横带割裂
+  var fadeG = ctx.createLinearGradient(0, grassY - H * 0.08, 0, grassY);
+  fadeG.addColorStop(0, 'rgba(156,111,184,0)');
+  fadeG.addColorStop(1, '#B98AC9');
+  ctx.fillStyle = fadeG;
+  ctx.fillRect(0, grassY - H * 0.08, W, H * 0.08);
+
   // 粉紫地面
   var gr = ctx.createLinearGradient(0, grassY, 0, trackTop);
   gr.addColorStop(0, '#B98AC9'); gr.addColorStop(1, '#8E5FA8');
@@ -2486,16 +2526,18 @@ function drawWorldSide(){
   if (S.shake > 0){ var sh = S.shake * 16; shx = (Math.random() - 0.5) * sh; shy = (Math.random() - 0.5) * sh; }
   ctx.save();
   ctx.translate(shx, shy);
-  var list = S.objs.slice().sort(function(p, q){ return p.z - q.z; });
-  var behind = [], front = [];
-  for (var i2 = 0; i2 < list.length; i2++) (list[i2].z >= 1 ? front : behind).push(list[i2]);
-  for (var i2 = 0; i2 < behind.length; i2++) drawObjSide(behind[i2]);
+  if (S.running){
+    var list = S.objs.slice().sort(function(p, q){ return p.z - q.z; });
+    var behind = [], front = [];
+    for (var i2 = 0; i2 < list.length; i2++) (list[i2].z >= 1 ? front : behind).push(list[i2]);
+    for (var i2 = 0; i2 < behind.length; i2++) drawObjSide(behind[i2]);
 
-  drawPlayerSide();
-  if (S.shield > 0) drawShieldBubble();
-  for (var i2 = 0; i2 < front.length; i2++) drawObjSide(front[i2]);
-  drawParts();
-  drawFloats();
+    drawPlayerSide();
+    if (S.shield > 0) drawShieldBubble();
+    for (var i2 = 0; i2 < front.length; i2++) drawObjSide(front[i2]);
+    drawParts();
+    drawFloats();
+  }
   ctx.restore();
 
   // 冲刺速度线：冲刺 / 无敌技能 / 火箭段加密拖线
@@ -2536,7 +2578,7 @@ function drawObjSide(o){
   if (o.type === 'coin'){
     var tier = o.tier || 1;
     var cy = gy - ph * 1.02 + (o.py || 0);
-    var cr = Math.max(8, (13 + tier * 1.2) * s);
+    var cr = Math.max(9, (10 + tier * 2.0) * s);
     var ang = o.spin + performance.now() / 380;
     drawCoin(x + (o.px || 0), cy, cr, tier, ang, s, o.special);
     return;
