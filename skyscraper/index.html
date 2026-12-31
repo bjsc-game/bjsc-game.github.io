@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=53 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=54 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -533,7 +533,7 @@ function addRep(n){
 function newSave(){
   var now = Date.now();
   return {
-    v: 7,
+    v: 8,
     g: 0,
     lv: 1,
     exp: 0,
@@ -553,6 +553,9 @@ function newSave(){
     buff: 0,                /* 上一天达标 → 今天来客更快（1 = 有效） */
     debuff: 0,              /* 上一天没达标 → 今天客人档次降一档 */
     stat: { served:0, earned:0, swept:0, quiz:0, quizOk:0, sat:0 },
+    /* 客人图鉴：名字 -> {n 来过几次, pt 满意积分, g 已领到第几档礼}。
+       为什么记在存档里而不是当场弹一次了事：熟客要有"越处越熟"的长期感 */
+    dex: {},
     last: now
   };
 }
@@ -572,6 +575,14 @@ function migrate(raw){
   s.exp = Math.max(0, Math.floor(num(raw.exp, 0)));
   s.tut = Math.max(0, Math.min(4, Math.floor(num(raw.tut, 0))));
   s.last = Math.max(0, num(raw.last, num(raw.ts, Date.now())));
+  /* 图鉴：旧档没有就从空开始，坏的条目直接丢掉，不让脏数据把面板搞崩 */
+  if (raw.dex && typeof raw.dex === 'object'){
+    Object.keys(raw.dex).forEach(function(nm){
+      var d = raw.dex[nm] || {};
+      if (!nm || typeof nm !== 'string') return;
+      s.dex[nm] = { n: Math.max(0, Math.floor(num(d.n, 0))), pt: Math.max(0, Math.floor(num(d.pt, 0))), g: Math.max(0, Math.min(3, Math.floor(num(d.g, 0)))), kind: (typeof d.kind === 'string' ? d.kind : '') };
+    });
+  }
 
   /* 楼层：旧档可能叫 shops / list，字段名也可能不同 */
   var fl = raw.floors || raw.shops || raw.list;
@@ -2689,11 +2700,35 @@ function serveStep(g){
   finishService(g);
 }
 
+/* 图鉴档位：30 / 80 / 150 分，各送一份礼。分档而不是一档，是为了让老熟人有"再攒一点的念头" */
+var DEX_GIFTS = [
+  { pt: 30,  g: 40,  rep: 0, txt: '40G 小费' },
+  { pt: 80,  g: 90,  rep: 3, txt: '90G + 口碑 3' },
+  { pt: 150, g: 160, rep: 6, txt: '160G + 口碑 6' }
+];
+
+/* 一单做完按满意度记分：心情越好、答对题、大客户、回头客都多给 */
+function dexAdd(g){
+  if (!g || !g.name) return;
+  if (!SAVE.dex) SAVE.dex = {};
+  var d = SAVE.dex[g.name] || (SAVE.dex[g.name] = { n:0, pt:0, g:0 });
+  d.n++;
+  d.kind = g.kind || d.kind;
+  var pt = 4 + Math.round(Math.max(0, g.mood) / 12) + (g.sat ? 3 : 0) + (g.vip ? 4 : 0) + (g.loyal ? 2 : 0);
+  d.pt += pt;
+  var nx = DEX_GIFTS[d.g || 0];
+  if (nx && d.pt >= nx.pt){
+    toast(g.name + ' 攒满了 · 去 📖 图鉴收礼', 'gold');
+  }
+  markDirty();
+}
+
 function finishService(g){
   var f = SHOP.f;
   f.svc++;
   f.lv = clamp(1 + Math.floor(f.svc / 14), 1, 11);
   SAVE.stat.served++;
+  dexAdd(g);
   /* 满意的客人给得更多：答对题的这一单 +28%，够不够爽但别失衡 */
   var satMul = 1 + 0.28 * (g.sat || 0);
   /* 连对加成：最多 +50%，把"手稳"变成看得见的收益 */
@@ -5610,6 +5645,63 @@ function itOfKey(k){
   }
   return null;
 }
+var DEX_EM = { uncle:'🧔', aunt:'👩‍🦱', kid:'🧒', teen:'🧑', lady:'👩', guy:'👨' };
+
+/* 客人图鉴：谁来过、攒了多少满意分、哪一档礼已经能收。
+   排序按积分降序 —— 图鉴的重点是"这几个是熟客"，不是流水账 */
+function openDexSheet(){
+  var dex = SAVE.dex || {};
+  var names = Object.keys(dex).filter(function(n){ return dex[n]; });
+  names.sort(function(a, b){ return (dex[b].pt || 0) - (dex[a].pt || 0); });
+
+  var html = '<h2>📖 客人图鉴</h2>' +
+    '<div class="sub">招呼得越满意，这位客人的积分涨得越快；攒满一档，他会塞给你一份礼</div>';
+  if (!names.length){
+    html += '<div class="mklist"><div class="dexnone">还没有客人上过工位 —— 先去店里招呼一位，图鉴才会开页</div></div>';
+  } else {
+    html += '<div class="mklist">';
+    names.forEach(function(nm){
+      var d = dex[nm], gi = d.g || 0;
+      var nx = DEX_GIFTS[gi];
+      var em = DEX_EM[d.kind || 'teen'] || '🧑';
+      html += '<div class="mki">' +
+              '<span class="pxi" style="background-image:url(' + pxIcon(em) + ')"></span>' +
+              '<span class="mkn">' + nm + '<i>来过 ' + (d.n || 0) + ' 次 · ' + (d.pt || 0) + ' 分</i></span>' +
+              '<span class="mkb2">';
+      if (nx){
+        var left = Math.max(0, nx.pt - (d.pt || 0));
+        html += left > 0
+          ? '<span class="mkfull">还差 ' + left + ' 分</span>'
+          : '<button class="btn jade sm" data-act="dexgift" data-n="' + nm + '">收礼 · ' + nx.txt + '</button>';
+      } else {
+        html += '<span class="mkfull">三档礼都收过啦</span>';
+      }
+      html += '</span></div>';
+    });
+    html += '</div>';
+  }
+  html += '<div class="btns"><button class="btn ghost" data-act="cancel">关上</button></div>';
+  openSheet(html, true);
+  $('panel').querySelectorAll('button').forEach(function(b){
+    b.addEventListener('click', function(){
+      var act = b.dataset.act;
+      if (act === 'cancel'){ closeSheet(); return; }
+      if (act === 'dexgift'){
+        var nm = b.dataset.n, d = (SAVE.dex || {})[nm];
+        if (!d) return;
+        var nx = DEX_GIFTS[d.g || 0];
+        if (!nx || (d.pt || 0) < nx.pt) return;
+        d.g = (d.g || 0) + 1;
+        SAVE.g += nx.g;
+        if (nx.rep) addRep(nx.rep);
+        toast(nm + ' 的谢礼：' + nx.txt, 'gold');
+        markDirty(); saveNow();
+        openDexSheet();
+      }
+    });
+  });
+}
+
 function openMarketSheet(){
   var html = '<h2>🛒 商城 · 提前备货</h2>' +
     '<div class="sub">囤满一柜子，进店点客人就直接开做；没货时现场答题也能白拿一份</div><div class="mklist">';
@@ -6140,10 +6232,13 @@ function openMenu(){
     '<div class="btns vert">' +
       '<button class="btn jade" data-act="up">店面升级（星级 / 招牌 / 清洁）</button>' +
       '<button class="btn" data-act="nb">👥 邻居街（拉客 / 帮扫垃圾）</button>' +
+      '<button class="btn" data-act="dex">📖 客人图鉴（熟客 / 谢礼）</button>' +
       '<a class="btn ghost" href="../index.html" style="text-decoration:none;text-align:center;display:block;line-height:1.4">回大厅</a>' +
       '<button class="btn ghost" data-act="reset">清档重来（不可恢复）</button>' +
     '</div>';
   openSheet(html, true);
+  var dexB = $('panel').querySelector('[data-act="dex"]');
+  if (dexB) dexB.addEventListener('click', function(){ openDexSheet(); });
   var nbBtn = $('panel').querySelector('[data-act="nb"]');
   if (nbBtn) nbBtn.addEventListener('click', function(){ openNeighborSheet(); });
   var upBtn = $('panel').querySelector('[data-act="up"]');
