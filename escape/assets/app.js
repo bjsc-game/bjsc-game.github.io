@@ -503,6 +503,57 @@ var SND = {
       o.connect(og); og.connect(this.master); o.start(t); o.stop(t + 0.42);
     }catch(e){}
   },
+  /* 她注意到你：一口被咽回去的吸气 */
+  huff:function(){
+    this.noise(0.30, 'bandpass', 1500, 2.6, 0.075, 2700);
+    this.tone(190, 0.22, 'sine', 0.05, 120);
+  },
+  /* 走廊另一头的声音：跟你没关系，但会把你吓一跳。
+     kind: 'door' 关门 / 'scrape' 拖桌椅 / 'whisper' 低语 */
+  farEvent:function(kind, pan){
+    if(!this.ready) return;
+    try{
+      var c = this.ctx, t = c.currentTime;
+      var pn = c.createStereoPanner ? c.createStereoPanner() : null;
+      if(pn) pn.pan.value = Math.max(-1, Math.min(1, pan || 0));
+      var out = pn || this.master;
+      if(pn) pn.connect(this.master);
+      if(kind === 'door'){
+        var o = c.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.28);
+        var g = c.createGain(); g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.075, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.5);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.55);
+        var sh = c.createBufferSource(); sh.buffer = this.noiseBuf;
+        var sf = c.createBiquadFilter(); sf.type = 'bandpass';
+        sf.frequency.value = 1800; sf.Q.value = 3;
+        var sg = c.createGain(); sg.gain.setValueAtTime(0, t);
+        sg.gain.linearRampToValueAtTime(0.045, t + 0.01);
+        sg.gain.exponentialRampToValueAtTime(0.0008, t + 0.16);
+        sh.connect(sf); sf.connect(sg); sg.connect(out); sh.start(t); sh.stop(t + 0.2);
+      }else if(kind === 'scrape'){
+        var s2 = c.createBufferSource(); s2.buffer = this.noiseBuf;
+        var f2 = c.createBiquadFilter(); f2.type = 'bandpass';
+        f2.frequency.setValueAtTime(820, t); f2.frequency.linearRampToValueAtTime(430, t + 0.55);
+        f2.Q.value = 2.2;
+        var g2 = c.createGain(); g2.gain.setValueAtTime(0, t);
+        g2.gain.linearRampToValueAtTime(0.055, t + 0.08);
+        g2.gain.linearRampToValueAtTime(0.03, t + 0.45);
+        g2.gain.exponentialRampToValueAtTime(0.0008, t + 0.7);
+        s2.connect(f2); f2.connect(g2); g2.connect(out); s2.start(t); s2.stop(t + 0.75);
+      }else{
+        var s3 = c.createBufferSource(); s3.buffer = this.noiseBuf;
+        var f3 = c.createBiquadFilter(); f3.type = 'bandpass';
+        f3.frequency.setValueAtTime(620, t); f3.frequency.linearRampToValueAtTime(1500, t + 0.9);
+        f3.Q.value = 5;
+        var g3 = c.createGain(); g3.gain.setValueAtTime(0, t);
+        g3.gain.linearRampToValueAtTime(0.05, t + 0.15);
+        g3.gain.exponentialRampToValueAtTime(0.0008, t + 1.1);
+        s3.connect(f3); f3.connect(g3); g3.connect(out); s3.start(t); s3.stop(t + 1.15);
+      }
+    }catch(e){}
+  },
   /* 手电快没电时的接触不良：一声极轻的电流轻响 */
   zzt:function(v){
     this.tone(2100 + Math.random() * 900, 0.025, 'square', 0.010 + 0.018 * (v || 0), 900);
@@ -1925,6 +1976,7 @@ function update(dt){
   for(var jk in G.jam){ if(G.jam[jk] > 0) G.jam[jk] = Math.max(0, G.jam[jk] - dt); }
   updatePlayer(dt);
   updateHunter(dt);
+  updateAmbientEvents(dt);
   updatePuffs(dt);
   updateTriggers();
   updateHorror(dt);
@@ -2055,6 +2107,17 @@ function hasLOS(ax, ay, bx, by){
   return true;
 }
 
+/* 远处走廊的动静：不指向危险，只让你确定这栋楼还有别的东西在动 */
+function updateAmbientEvents(dt){
+  G.ambT = (G.ambT || 0) - dt;
+  if(G.ambT > 0) return;
+  G.ambT = 18 + Math.random() * 26;
+  var a = Math.random() * 6.283, r = (7 + Math.random() * 9) * TILE;
+  var sx = P.x + Math.cos(a) * r, sy = P.y + Math.sin(a) * r;
+  var pick = Math.random();
+  SND.farEvent(pick < 0.42 ? 'door' : (pick < 0.78 ? 'scrape' : 'whisper'), ghostPan(sx, sy));
+}
+
 /* 目标在听者的左还是右：投影到镜头右向量，归一化到 [-1,1] */
 function ghostPan(ax, az){
   var rxv = Math.cos(cam3.yaw), rzv = -Math.sin(cam3.yaw);
@@ -2067,7 +2130,7 @@ function ghostPan(ax, az){
 function updateHunter(dt){
   var d = Math.hypot(P.x - AI.x, P.y - AI.y);
   var lit = P.light && P.bat > 0;
-  var range = G.hiding ? (G.hideSafe || 30) : (lit ? 470 : 235);
+  var range = G.hiding ? (G.hideSafe || 30) : (lit ? 470 : 150);
 
   /* 躲在里面也会被掀开：它贴到这个距离就完了 */
   if(G.hiding && d < (G.hideSafe || 30)){
@@ -2082,6 +2145,12 @@ function updateHunter(dt){
 
   if(sees){
     AI.sight += dt * (2.4 - 1.2 * Math.min(1, d / 520)) * (G.hiding ? 0.5 : 1);
+    /* 锁定之前的那一两秒：她先停住、头转过来对着你，吸气声一下一下的 */
+    if(AI.state !== 'chase' && AI.sight > 0.22){
+      AI.face = Math.atan2(P.y - AI.y, P.x - AI.x);
+      AI.noticeT = (AI.noticeT || 0) - dt;
+      if(AI.noticeT <= 0){ AI.noticeT = 0.5; SND.huff(); }
+    }
   }else{
     AI.sight -= dt * 0.9;
   }
@@ -2105,6 +2174,7 @@ function updateHunter(dt){
   }
 
   var speed = 92;
+  if(AI.state !== 'chase' && AI.sight > 0.22) speed = 34;   /* 盯着你的时候反而慢下来 */
   if(AI.state === 'chase'){
     speed = 168;
     if(sees){ AI.lostT = 0; AI.lastSeen = {x:P.x, y:P.y}; AI.sight = 1.2; }
@@ -3656,6 +3726,24 @@ function drawVignette(ctx){
   ctx.fillStyle = 'rgba(96,105,86,.04)';
   ctx.fillRect(0, 0, vw, vh);
   ctx.restore();
+  /* 熄灯之后你呼出的白气：一团一团往上飘，跟着喘气的节奏 */
+  if(!(P.light && P.bat > 0) && G.state === 'play'){
+    var lit2 = 0;
+    for(var pi2 = 0; pi2 < 2; pi2++){
+      var ph2 = (G.elapsed * 0.42 + pi2 * 0.55) % 1;         /* 一团飘完再来一团 */
+      var pa2 = (0.10 + 0.09 * G.tension) * Math.sin(ph2 * Math.PI);
+      if(pa2 <= 0.001) continue;
+      var cxp = vw * (0.46 + 0.10 * (pi2 ? 1 : -1) + 0.03 * Math.sin(G.elapsed * 0.8 + pi2));
+      var cyp = vh * (0.92 - 0.34 * ph2);
+      var rr2 = Math.min(vw, vh) * (0.16 + 0.22 * ph2);
+      var pg2 = ctx.createRadialGradient(cxp, cyp, 0, cxp, cyp, rr2);
+      pg2.addColorStop(0, 'rgba(190,206,214,' + pa2 + ')');
+      pg2.addColorStop(0.55, 'rgba(176,194,204,' + (pa2 * 0.45) + ')');
+      pg2.addColorStop(1, 'rgba(176,194,204,0)');
+      ctx.fillStyle = pg2; ctx.fillRect(0, 0, vw, vh);
+      lit2 = 1;
+    }
+  }
   if(G.tension > 0.18){
     var tg = Math.min(1, (G.tension - 0.18) / 0.62);
     /* 视野被挤成一条缝：暗角内径收、外径收，四周先黑掉 */

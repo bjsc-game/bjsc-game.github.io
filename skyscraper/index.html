@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=25 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=26 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -1215,6 +1215,7 @@ function drawFloorRow(i, top, mx, bw){
   var f = SAVE.floors[i];
   var active = SHOP && SHOP.i === i;
 
+
   if (!f){
     /* 待租层：白卡 + 虚线边 + 小锁，条件够了整条转暖色，一眼看出能往上爬几层 */
     var c = FLOOR_COST[i] || 0, lv = FLOOR_LV[i] || 99;
@@ -1242,6 +1243,18 @@ function drawFloorRow(i, top, mx, bw){
   } else {
     var biz = BIZ[f.biz] || BIZ.hair;
     var st = floorState(i);
+
+    /* 窗洞：卡外面先垫一圈石框，卡才是"嵌在楼体里"，不是浮在楼里的一张白纸。
+       实心填色比描边稳 —— 围着圆角描边会在四个角露毛边。
+       只给营业中的店加：待租层是毛坯，虚线本身就说明"这儿还没建成" */
+    fillRR(x - 5, y - 5, w + 10, fh + 10, 19, 'rgba(186,202,224,.72)');
+    fillRR(x - 3, y - 3, w + 6, fh + 6, 17, 'rgba(213,225,241,.60)');
+    /* 洞檐上的一道暗影：窗在洞里是"深"进去的，没有上檐影只是贴了个框 */
+    var eg = ctx.createLinearGradient(0, y - 3, 0, y + 5);
+    eg.addColorStop(0, 'rgba(58,74,102,.16)');
+    eg.addColorStop(1, 'rgba(58,74,102,0)');
+    ctx.fillStyle = eg;
+    ctx.fillRect(x - 3, y - 3, w + 6, 8);
     /* 楼层卡：白卡 + 顶部一层业态色淡染，左边一条色条当门牌 */
     var g = ctx.createLinearGradient(x, y, x, y + fh);
     g.addColorStop(0, '#FFFFFF'); g.addColorStop(1, '#FDFBFF');
@@ -1251,7 +1264,23 @@ function drawFloorRow(i, top, mx, bw){
     fillRR(x + 2, y + 2, w - 4, fh * 0.46, 13, biz.sw);
     ctx.restore();
     fillRR(x, y + 10, 6, fh - 20, 3, biz.sw);
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    fillRR(x + 1, y + 13, 1.8, fh - 26, .9, 'rgba(255,255,255,.55)');
     strokeRR(x, y, w, fh, 15, active ? PAL.gold : 'rgba(43,46,78,.10)', active ? 2.2 : 1.2);
+    /* 窗框内凹：内侧一圈亮线 + 底部一道内影。
+       只有外圈石框时卡是"贴"上去的，加内凹才是"从楼体上开出来的一扇窗" */
+    ctx.save();
+    ctx.beginPath(); rr(x, y, w, fh, 15); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 2.2;
+    rr(x + 1.4, y + 1.4, w - 2.8, fh - 2.8, 14); ctx.stroke();
+    var ig = ctx.createLinearGradient(0, y + fh - 15, 0, y + fh);
+    ig.addColorStop(0, 'rgba(58,74,102,0)');
+    ig.addColorStop(1, 'rgba(58,74,102,.15)');
+    ctx.fillStyle = ig; ctx.fillRect(x, y + fh - 15, w, 15);
+    /* 窗台：底部一条亮线，窗才"坐在"楼板上 */
+    ctx.fillStyle = 'rgba(255,255,255,.80)';
+    ctx.fillRect(x, y + fh - 2.6, w, 2);
+    ctx.restore();
 
     /* 店招：一个胖胖的胶囊色块，字用深色，泡泡风就是"圆" */
     var sw = Math.min(w * 0.58, 176), sx = x + w - sw - 12, sy = y + 11, sh = 31;
@@ -1281,7 +1310,21 @@ function drawFloorRow(i, top, mx, bw){
     var wh = Math.max(26, fh - 48), wy = y + 36, ww = 50;
     fillRR(x + 14, wy, ww, wh, 12, 'rgba(255,255,255,.94)');
     strokeRR(x + 14, wy, ww, wh, 12, biz.sw, 1.6);
-    emoji(biz.em, x + 14 + ww / 2, wy + wh / 2, Math.min(wh * 0.52, 22));
+    /* 橱窗玻璃：左上角一道斜反光。窗前没有反光就是"一个白方块贴了个图标" */
+    ctx.save();
+    ctx.beginPath(); rr(x + 14, wy, ww, wh, 12); ctx.clip();
+    ctx.fillStyle = 'rgba(214,235,250,.55)';
+    ctx.beginPath();
+    ctx.moveTo(x + 14, wy + wh * 0.46);
+    ctx.lineTo(x + 14 + ww * 0.52, wy);
+    ctx.lineTo(x + 14 + ww * 0.78, wy);
+    ctx.lineTo(x + 14, wy + wh * 0.70);
+    ctx.closePath(); ctx.fill();
+    /* 玻璃底下一层业态色的地台，橱窗里才"有地面" */
+    ctx.fillStyle = biz.sw; ctx.globalAlpha = 0.22;
+    ctx.fillRect(x + 14, wy + wh - 7, ww, 7);
+    ctx.restore();
+    emoji(biz.em, x + 14 + ww / 2, wy + wh / 2 - 2, Math.min(wh * 0.50, 21));
     /* 橱窗遮阳棚：一道带白条纹的小檐 + 三颗小灯泡。
        大楼视图里全是一模一样的白卡，就靠这种"店门口的小东西"把十家店区分开 */
     var awx = x + 12, aww = ww + 4, awy = wy + wh - 1;
@@ -2700,50 +2743,78 @@ function drawPendant(x, y, w){
 function drawDoor(){
   var w = 42, h = Math.min(76, GEO.wallH * 0.46), x = W - w - 6, y = GEO.floorY - h;
 
-  /* 门口地垫：一小块椭圆，门才"落在"地上而不是贴墙 */
-  ctx.save();
-  ctx.globalAlpha = 0.35;
-  ctx.fillStyle = SHOP.biz.sw;
-  ctx.beginPath(); ctx.ellipse(x + w / 2, GEO.floorY + 8, w * 0.62, 6, 0, 0, 6.283); ctx.fill();
+  /* 门口地垫：一块带亮边的方垫。椭圆看着像地上的影子，不像垫子 */
+  fillRR(x - 6, GEO.floorY + 1, w + 12, 12, 3.5, 'rgba(255,255,255,.70)');
+  fillRR(x - 4, GEO.floorY + 3, w + 8, 8, 3, SHOP.biz.sw);
+  ctx.save(); ctx.globalAlpha = .55;
+  fillRR(x - 4, GEO.floorY + 3.8, w + 8, 2, 1, '#FFFFFF');
   ctx.restore();
 
-  /* 门框：外框厚一点，里面一扇玻璃门 */
-  fillRR(x - 3, y - 4, w + 6, h + 4, 8, PAL.cream2);
-  strokeRR(x - 3, y - 4, w + 6, h + 4, 8, PAL.brd, 2);
-  var gx = x + 3, gw = w - 6, gh = h * 0.50;
-  var gg = ctx.createLinearGradient(gx, y + 3, gx + gw, y + 3 + gh);
+  /* 门套：外层奶白墙垛 + 内层暖木细框。跟电梯厅一个道理 —— 门得"装在墙里"，
+     直接贴一块玻璃板在墙上，永远是贴纸 */
+  /* 门套右侧与底部的投影：套是凸出墙面的，没有投影它跟浅橙墙糊成一片 */
+  fillRR(x - 4.5, y - 4, w + 15, h + 10, 10, 'rgba(74,58,34,.18)');
+  fillRR(x - 7, y - 7, w + 14, h + 9, 10, PAL.cream2);
+  strokeRR(x - 7, y - 7, w + 14, h + 9, 10, PAL.brd, 1.8);
+  fillRR(x - 3.5, y - 3.5, w + 7, h + 5, 8, 'rgba(206,172,126,.50)');
+  /* 套内上檐阴影：门是"嵌"进去的 */
+  var ig = ctx.createLinearGradient(0, y - 3.5, 0, y + 6);
+  ig.addColorStop(0, 'rgba(84,62,30,.24)');
+  ig.addColorStop(1, 'rgba(84,62,30,0)');
+  ctx.fillStyle = ig; ctx.fillRect(x - 3.5, y - 3.5, w + 7, 10);
+
+  /* 门扇：上半玻璃（带十字窗棂）+ 下半业态色实板 */
+  var gx = x, gw = w, gh = h * 0.50;
+  var gg = ctx.createLinearGradient(gx, y, gx + gw, y + gh);
   gg.addColorStop(0, '#E8F7FF');
   gg.addColorStop(0.5, '#C6E4F4');
   gg.addColorStop(1, '#9FCBE4');
-  ctx.fillStyle = gg; rr(gx, y + 3, gw, gh, 5); ctx.fill();
-  strokeRR(gx, y + 3, gw, gh, 5, PAL.brd, 1.4);
+  ctx.fillStyle = gg; rr(gx, y, gw, gh, 4); ctx.fill();
+  strokeRR(gx, y, gw, gh, 4, 'rgba(120,96,64,.55)', 1.3);
   /* 玻璃反光：两道斜白条，一眼是"玻璃"不是塑料板 */
   ctx.save();
-  ctx.beginPath(); rr(gx + 1, y + 4, gw - 2, gh - 2, 4); ctx.clip();
+  ctx.beginPath(); rr(gx, y, gw, gh, 4); ctx.clip();
   ctx.globalAlpha = 0.55; ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.moveTo(gx + 3, y + gh); ctx.lineTo(gx + 13, y + 4);
-  ctx.lineTo(gx + 18, y + 4); ctx.lineTo(gx + 8, y + gh);
+  ctx.moveTo(gx + 4, y + gh); ctx.lineTo(gx + 15, y);
+  ctx.lineTo(gx + 20, y); ctx.lineTo(gx + 9, y + gh);
   ctx.closePath(); ctx.fill();
-  ctx.globalAlpha = 0.3;
+  ctx.globalAlpha = 0.28;
   ctx.beginPath();
-  ctx.moveTo(gx + gw - 9, y + gh); ctx.lineTo(gx + 1 + gw - 9 + 5, y + 4);
-  ctx.lineTo(gx + 24 + gw - 24 + 4, y + 4); ctx.lineTo(gx + gw - 4, y + gh);
+  ctx.moveTo(gx + gw - 10, y + gh); ctx.lineTo(gx + gw - 5, y);
+  ctx.lineTo(gx + gw - 2, y); ctx.lineTo(gx + gw - 6, y + gh);
   ctx.closePath(); ctx.fill();
+  /* 十字窗棂：店内门是"铺面门"，加一根横档一根竖档才像店门 */
+  ctx.globalAlpha = 0.75; ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.fillRect(gx, y + gh * 0.52, gw, 2);
+  ctx.fillRect(gx + gw * 0.50, y, 2, gh * 0.52);
   ctx.restore();
-  /* 门下半身：业态色实板 + 一道横档 */
-  fillRR(gx, y + 3 + gh, gw, h - gh - 4, 5, SHOP.biz.sign);
-  ctx.save();
-  ctx.globalAlpha = 0.22; ctx.fillStyle = '#FFFFFF';
-  rr(gx + 3, y + 6 + gh, gw - 6, 3, 1.5); ctx.fill();
+  /* 下半身：业态色实板 + 上沿高光 + 下沿暗边 */
+  fillRR(gx, y + gh, gw, h - gh, 4, SHOP.biz.sign);
+  ctx.save(); ctx.globalAlpha = 0.26; ctx.fillStyle = '#FFFFFF';
+  fillRR(gx + 3, y + gh + 3, gw - 6, 3, 1.5);
   ctx.restore();
-  /* 门把手：金球，位置在门缝一侧 */
-  ctx.fillStyle = PAL.gold;
-  ctx.beginPath(); ctx.arc(gx + 6, y + 3 + gh + 12, 2.6, 0, 6.283); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.8)';
-  ctx.beginPath(); ctx.arc(gx + 5, y + 2 + gh + 12, 1, 0, 6.283); ctx.fill();
+  ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = '#2B2E4E';
+  fillRR(gx, y + h - 5, gw, 5, 2);
+  ctx.restore();
 
-  txt('入口', x + w / 2, y - 9, 9, PAL.deep, 800, 'center');
+  /* 竖向把手 + 金球门头：竖把手是"推门"的动作感，横把手像抽屉 */
+  var hx = gx + gw - 9, hy = y + gh + 10;
+  fillRR(hx, hy, 3, 16, 1.5, 'rgba(120,96,64,.65)');
+  fillRR(hx + 0.8, hy + 1, 1.2, 13, .6, 'rgba(255,255,255,.55)');
+  ctx.fillStyle = PAL.gold;
+  ctx.beginPath(); ctx.arc(hx + 1.5, hy - 3, 2.6, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.arc(hx + 0.7, hy - 3.8, 1, 0, 6.283); ctx.fill();
+
+  /* 门槛：一条压条，门才"落在地上"而不是飘在墙脚 */
+  fillRR(x - 3, GEO.floorY - 3, w + 6, 4, 1.5, 'rgba(150,124,88,.55)');
+  ctx.fillStyle = 'rgba(255,255,255,.5)';
+  ctx.fillRect(x - 3, GEO.floorY - 3.4, w + 6, 1);
+
+  /* 门牌：深底小牌，比一行浅灰字更像"店铺入口" */
+  fillRR(x + w / 2 - 15, y - 22, 30, 12, 3.5, 'rgba(67,53,40,.72)');
+  txt('入口', x + w / 2, y - 15.6, 8.5, '#FFF3DC', 900, 'center');
 }
 
 /* 招牌行：店招 / 楼层 / 星级 / 状态 */
