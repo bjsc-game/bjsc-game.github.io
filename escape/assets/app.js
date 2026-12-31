@@ -3832,6 +3832,7 @@ if(/[?&]dev/.test(location.search)){
     diff:function(k){ QUIZ.hard = k; G.hard = k; },
     ai:function(st){ AI.state = st; AI.peeking = null; AI.peekT = 0; AI.path = []; AI.sight = 0; AI.lostT = 0; if(st === 'search') AI.waitT = 0.12; },
     ghosts:function(){ return GHOSTS; },
+    reveal:function(){ exploredCx.fillStyle = 'rgba(236,244,252,0.46)'; exploredCx.fillRect(0, 0, WW, WH); },
     info:function(){ return { ai:AI.state, sight:+AI.sight.toFixed(2), peeking:AI.peeking, power:G.powerOff, crouch:P.crouch, noise:P.noise, spotted:G.spotted, peeks:Object.keys(G.peeks).length }; },
     start:startGame,
     exec:startExec
