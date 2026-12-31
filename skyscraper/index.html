@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=98 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=99 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2299,6 +2299,7 @@ function layout(){
   GEO.wallH = clamp(avail * 0.46, 110, wide ? 380 : 220);
   GEO.floorY = GEO.wallTop + GEO.wallH;         /* 墙脚线 */
   GEO.groundH = GEO.barY - 10 - GEO.floorY;
+  GEO.seatSc = 78;
   if (wide){
     /* 地面分两段：上段靠墙站等位的，下段摆工位 */
     GEO.waitTop = GEO.floorY + 10;
@@ -2327,7 +2328,24 @@ function layout(){
     var aTop = GEO.waitTop + GEO.waitH + 18, aBot = GEO.barY - 14;
     var blockH = 155 + 86;
     r0m += Math.max(0, (aBot - aTop - blockH) * 0.5);
-    GEO.rowY = [r0m, Math.min(GEO.barY - 96, r0m + 155)];
+    /* 排间距不能被 barY-96 一路压扁：低屏幕上一压就只剩 97px，
+       前排客人的脑袋直接顶到后排客人脚上（"客人叠在一起"）。
+       摆得下 155 就整块上移，摆不下就先压到 128 下限，绝不再往下压 */
+    var r1Max = GEO.barY - 96;
+    var top0 = GEO.waitTop + GEO.waitH + 46;      /* 等位区下沿再留一口气 */
+    /* 低屏幕（640 高）根本塞不下两排：硬塞就会变成 rowY=[529,488]，
+       第二排跑到第一排上面去，客人自然"叠"在一起。放不下就只摆一排 */
+    if (r1Max - top0 < 170){
+      GEO.rowY = [Math.round((top0 + r1Max) / 2)];
+    } else {
+      var gap = Math.min(155, r1Max - top0 - 8);
+      r0m = Math.min(r0m, r1Max - gap);
+      r0m = Math.max(r0m, top0);
+      gap = Math.max(118, Math.min(155, r1Max - r0m));
+      GEO.rowY = [r0m, Math.min(r1Max, r0m + gap)];
+      /* 排距被压到 118 的屏幕上，客人要跟着缩一点，不然八十来像素高的人还是顶到上一排 */
+      GEO.seatSc = Math.round(78 * clamp(gap / 150, 0.80, 1));
+    }
   }
 
   /* 左侧竖排物品栏：原版就在左边，客人要什么这边会亮 */
@@ -4996,11 +5014,11 @@ function hairPath(x, hy, hr, v){
     ctx.quadraticCurveTo(x + hr * 1.06, hy - hr * 1.42, x + hr * 1.02, hy - hr * 0.30);
     ctx.quadraticCurveTo(x, hy - hr * 0.58, x - hr * 1.02, hy - hr * 0.30);
     ctx.closePath(); ctx.fill();
-    /* 帽檐：一条扁弧，比半圆更像棒球帽 */
+    /* 帽檐只留前檐：绕头一圈会变成一顶斗笠，从上到下三条色带摞着 */
     ctx.beginPath();
-    ctx.moveTo(x - hr * 1.16, hy - hr * 0.34);
-    ctx.quadraticCurveTo(x, hy - hr * 0.06, x + hr * 1.16, hy - hr * 0.34);
-    ctx.quadraticCurveTo(x, hy - hr * 0.44, x - hr * 1.16, hy - hr * 0.34);
+    ctx.moveTo(x - hr * 0.62, hy - hr * 0.40);
+    ctx.quadraticCurveTo(x, hy - hr * 0.16, x + hr * 0.62, hy - hr * 0.40);
+    ctx.quadraticCurveTo(x, hy - hr * 0.52, x - hr * 0.62, hy - hr * 0.40);
     ctx.closePath(); ctx.fill();
   } else if (v === 4){             /* 双马尾 */
     cap();
@@ -5268,6 +5286,11 @@ function drawNameTag(name, x, y, sc, alpha){
 
 function drawGuest(g, x, y, sc, opts){
   opts = opts || {};
+  /* 坐标一旦是 NaN/undefined，下面 createLinearGradient 会直接抛错，整帧黑掉。
+     客人刚生成、还没定座位时确实会有这种中间态，这里直接跳过这一帧 */
+  if (!isFinite(x) || !isFinite(y) || !isFinite(sc)) return;
+  window.__dg = window.__dg || {}; var __k = (g.id||'?')+'@'+Math.round(x)+','+Math.round(y);
+  window.__dg[__k] = (window.__dg[__k]||0)+1;
   var k = sc / 78;
   /* 体型全部走表，加新体型只改 SHAPE_DIM，不用再在这里堆三元表达式 */
   var dim = SHAPE_DIM[g.shape] || SHAPE_DIM.round;
@@ -5673,8 +5696,15 @@ function drawGuest(g, x, y, sc, opts){
   ctx.translate(x, hy - hr * 0.05);
   ctx.scale(1.045, 1.045);
   ctx.translate(-x, -hy);
-  ctx.fillStyle = mixDark(hair === 3 ? g.cloth : hairCol, 0.22);
-  hairPath(x, hy, hr, hair);
+  if (hair === 3){
+    /* 戴帽子的人底下一层得是头发：原来直接用帽子的深色复制一份当垫层，
+       头顶就多出一条深色横杠，三个色块摞在一起像堆了三个头 */
+    ctx.fillStyle = hairCol;
+    hairPath(x, hy, hr, 0);
+  } else {
+    ctx.fillStyle = mixDark(hairCol, 0.22);
+    hairPath(x, hy, hr, hair);
+  }
   ctx.restore();
   ctx.fillStyle = hair === 3 ? g.cloth : hairCol;
   hairPath(x, hy, hr, hair);
@@ -5835,10 +5865,16 @@ function drawGuest(g, x, y, sc, opts){
   if (g.nbr && !opts.ghost && !opts.lie){
     emoji('🍭', x - hr * 1.5, hy - hr * 1.16, Math.round(15 * k));
   }
-  /* 心情条 */
+  /* 心情条：得抬到"发顶之上"，不能只按头半径算。
+     戴帽子(1.42hr)、丸子头(1.58hr)、卷发(1.5hr)的客人头发比平头高出一截，
+     条子按 hy-hr 摆就会正好压在帽子上，远看是"一个人叠着三个脑袋" */
+  var hfHair = [1.12, 1.12, 1.60, 1.56, 1.14, 1.52, 1.46, 1.46][hair] || 1.16;
+  var barTop = hy - hr * hfHair - 5 * k;
   if (!opts.ghost && !opts.lie && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
-    var mw = 24 * k, mx = x - mw / 2, my = hy - hr - 6 * k;
-    fillRR(mx, my, mw, 3.4 * k, 2 * k, 'rgba(0,0,0,.45)');
+    var mw = 22 * k, mx = x - mw / 2, my = barTop;
+    /* 白底小牌比"黑底细条"干净：黑条压在头发上会被当成帽子的一部分 */
+    fillRR(mx - 1.3 * k, my - 1.3 * k, mw + 2.6 * k, 6 * k, 3 * k, 'rgba(255,255,255,.94)');
+    fillRR(mx, my, mw, 3.4 * k, 1.7 * k, 'rgba(74,61,99,.16)');
     var mc = g.mood > 70 ? PAL.jade : g.mood > 35 ? PAL.warm : PAL.red;
     /* 心情见底时条子闪一下：不闪的话玩家根本注意不到客人要跑 */
     ctx.save();
@@ -5849,7 +5885,7 @@ function drawGuest(g, x, y, sc, opts){
 
   /* 服务进度：头顶细条 + 身边圆弧 */
   if (g.st === 'serve' && !opts.lie){
-    var pw = 40 * k, px = x - pw / 2, py = hy - hr - 9 * k;
+    var pw = 40 * k, px = x - pw / 2, py = barTop - 13 * k;
     fillRR(px - 1.2, py - 1.2, pw + 2.4, 6.9 * k, 3.4 * k, 'rgba(255,255,255,.9)');
     strokeRR(px - 1.2, py - 1.2, pw + 2.4, 6.9 * k, 3.4 * k, 'rgba(120,96,140,.28)', 1, null);
     fillRR(px, py, pw, 4.5 * k, 2.5 * k, 'rgba(74,61,99,.18)');
@@ -7461,12 +7497,16 @@ function drawShop(){
     if (g.st === 'drag') return;
     /* 站着/走动的客人比坐着的画小一号：等位墩子只有 66 宽，人一大多就像蹲在上面 */
     /* 等位时也画 66：原来 44 太小，拖起来忽然变 78，像换了个客人 */
-    var sc = (g.st === 'sit' || g.st === 'serve') ? 78 : 66;
+    var sc = (g.st === 'sit' || g.st === 'serve') ? (GEO.seatSc || 78) : 66;
     /* 坐着的往上抬 14px：不抬的话人整个盖住坐垫，看着像"站在椅子前" */
     /* 坐姿基准是椅面（seat.sy），不是落脚点 seat.y ——
        用落脚点会让人整体低 24px，屁股陷进椅子下沿、小腿戳到地砖上 */
     var onSeat = (g.st === 'sit' || g.st === 'serve');
     var seatObj = (onSeat && g.seat >= 0) ? SHOP.seats[g.seat] : null;
+    /* 坐在工位上就以椅子为准：客人被拖过去时 x/y 还停在手上松开的位置，
+       六个人都记着"屏幕中间"，画出来就是六个人叠在同一列（用户看到的"客人叠在一起"）。
+       这里每帧对一次位，逻辑坐标也就跟着正了 */
+    if (seatObj){ g.x = seatObj.x; g.y = seatObj.y; }
     var baseY = seatObj ? seatObj.sy : g.y;
     var up = onSeat ? 14 : ((g.st === 'wait' || g.st === 'enter') ? 24 : 0);
     var gy = baseY - up;
@@ -7514,7 +7554,7 @@ function drawShop(){
   /* 手里拖着的客人画在最上层 + 落点高亮 */
   var d = SHOP.drag;
   if (d && d.kind === 'guest'){
-    drawGuest(d.g, d.x, d.y + 14, 78, { ghost: false, outline: true, name: d.g.name });
+    drawGuest(d.g, d.x, d.y + 14, GEO.seatSc || 78, { ghost: false, outline: true, name: d.g.name });
     SHOP.seats.forEach(function(s){
       if (!s.g){
         ctx.save();
@@ -7782,6 +7822,9 @@ function onUp(e){
       gd.g.st = 'sit';
       gd.g.needDelay = 1.3;      /* 先叫一声老板，再亮需求 */
       gd.g.hx = s.x; gd.g.hy = s.sy;
+      /* 松手那一下就得把坐标按到椅子上：只改 hx/hy 的话，客人的 x 永远停在
+         手指松开的地方，多拖几个就全叠在屏幕中间 */
+      gd.g.x = s.x; gd.g.y = s.y;
       gd.g.mood = Math.min(100, gd.g.mood + 2);
       if (SAVE.tut === 0 || SAVE.tut === 1){
         SAVE.tut = 2;
