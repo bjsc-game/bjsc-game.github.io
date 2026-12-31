@@ -232,3 +232,9 @@ im = im.transpose(Image.FLIP_LEFT_RIGHT)  # 原图朝向反了才镜像
 im = im.quantize(colors=128, method=Image.FASTOCTREE, dither=Image.NONE)
 im.save(p, optimize=True)
 ```
+
+## 9. 已知遗留偏差（待返工）
+
+- **滑铲姿态待对齐鲁班基准**：`parasha`、`lumiere` 的 slide 两帧当前偏蹲撑，后续需按 `docs/assets/luban_atlas_base.png` 与 `luban_slide_0/1.webp` 的侧卧卧倒口径重做——侧身卧倒贴地、重心前倾朝前、一腿在前一腿在后、一手摸地一手维持平衡，不后坐、不半蹲起跑。
+- `lumiere` run3 并拢帧双手略微张开，待对齐并拢帧握拳前后摆臂。
+- 返工复用 §3.3 分组兜底：实传英雄立绘锁身份 + 鲁班滑铲帧作姿势参考，过自检闸门后重跑后处理与接入。
