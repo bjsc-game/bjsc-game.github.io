@@ -6425,9 +6425,9 @@ PAGES.heroes = function(){
     return `<div class="hcard ${has?'':'lock'} ${RARITY_OF(h)}" data-hid="${h.id}">
       ${src?`<img src="${src}" alt="${h.name}">`:`<div class="hph">❓</div>`}
       ${h.limited?'<span class="htag">限定</span>':''}
+      <span class="rar-tag ${RARITY_OF(h)} hcard-rar">${RARITY_OF(h)}</span>
       <div class="hinfo">
-        <div class="hname">${h.name}</div>
-        <div class="hrar"><span class="rar-tag ${RARITY_OF(h)}">${RARITY_OF(h)}</span><span class="elemchip">${elemTagsHtml(h,'ets')}</span></div>
+        <div class="hname-row"><span class="hname">${h.name}</span><span class="elemchip">${elemTagsHtml(h,'ets')}</span></div>
         <div class="hlv">${has?`Lv.${hlv}`:`${sh}/${shardNeed(h)}`}</div>
       </div>
     </div>`;
@@ -14571,7 +14571,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '132';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '133';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;

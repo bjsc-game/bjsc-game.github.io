@@ -962,6 +962,10 @@ input:focus,select:focus{border-color:var(--green)}
 .hcard .hrar{margin-top:3px;line-height:1}
 .hcard .hrar .tag{font-size:9.5px;padding:1px 6px;border-radius:999px;box-shadow:0 1px 3px rgba(0,0,0,.6)}
 .hcard .hlv{position:relative;z-index:5;font-size:9.5px;font-weight:800;color:#FFEFC4;text-shadow:0 1px 3px #000}
+#page_heroes .hcard-rar{position:absolute;top:7px;left:8px;z-index:5;font-size:18px;font-weight:900;line-height:1;text-shadow:0 1px 3px #000,0 0 2px #000}
+#page_heroes .hname-row{position:relative;z-index:5;display:flex;align-items:center;gap:6px}
+#page_heroes .hname{flex:1 1 auto;min-width:0}
+#page_heroes .elemchip{flex:0 0 auto;margin-left:0}
 @media (min-width:640px){ .hgrid{grid-template-columns:repeat(4,1fr)} }
 
 /* 敌人图鉴 */
