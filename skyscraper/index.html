@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=35 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=36 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -1143,6 +1143,15 @@ function drawTower(){
     ctx.fillStyle = 'rgba(255,255,255,.55)';
     ctx.fillRect(bx0 + 0.6, bty + 2, 1, 4.4);
     ctx.fillRect(bx1 - 1.6, bty + 2, 1, 4.4);
+    /* 楼板必须在转角处"折"一下：侧面那一段整体压暗，交界处再压一条暗线。
+       一条同色的直板横跨两个面，前面做的折角会被这道板抹平 —— 这是之前
+       整栋楼看着还是一块板的最主要原因 */
+    ctx.fillStyle = 'rgba(56,76,112,.20)';
+    ctx.fillRect(cnx, bty + 1, bx1 - cnx, 6.4);
+    ctx.fillStyle = 'rgba(48,66,100,.34)';
+    ctx.fillRect(cnx, bty + 1, 1.8, 6.4);
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    ctx.fillRect(cnx + 1.8, bty + 2, 1, 4.6);
   }
 
   /* 底座大堂：楼层没开满时 1F 下面会剩一截空白，画个门厅把楼"坐"住。
