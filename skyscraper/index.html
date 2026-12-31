@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=56 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=57 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2541,11 +2541,11 @@ function waitingCount(){
 /* 台词池：按"现在是什么处境"分池，情绪越差话越冲。
    为什么要有：一张会说话的嘴比再加十件装饰更能让店里显得有人气 */
 var SAY = {
-  hello: ['老板在吗～', '今天人好多！', '我赶时间哦', '听说你家手艺好', '先看看不着急'],
+  hello: ['老板在吗～', '老板好呀', '今天人好多！', '老板我赶时间哦', '听说老板手艺好', '先看看不着急'],
   waitHappy: ['这镜子擦得真亮', '你家味道好闻', '排队也值了', '我先想想要哪个'],
   waitAngry: ['还要等多久呀…', '我上班要迟到了', '再不招呼我走了', '前面那位能不能快点'],
-  sit: ['就这个，麻烦了', '轻一点哈', '按上次那样来', '这个我要定的'],
-  serve: ['舒服～', '欸，这个好', '手真稳', '比上回还好'],
+  sit: ['老板，就这个', '老板麻烦你了', '老板，轻一点哈', '老板，按上次那样来', '老板，这个我要定的'],
+  serve: ['舒服～', '老板手真稳', '欸，这个好', '老板比上回还好'],
   vip: ['我时间紧，都给我做完', '三样一起，快点', '不差钱，做好就行'],
   loyal: ['还是老样子，谢啦', '我就认你家', '上次那件再来一份'],
   bye: ['下次还来！', '谢谢老板～', '这家真不错', '我推荐给邻居了']
@@ -2615,6 +2615,7 @@ function shopStep(dt){
      只在等位、坐着、服务中说话，走动和拖拽时闭嘴，不然一路飘字很吵 */
   SHOP.guests.forEach(function(g){
     if (g.sayT > 0) g.sayT -= dt;
+    if (g.needDelay > 0) g.needDelay -= dt;
     if (g.st === 'drag' || g.st === 'leave') return;
     g.sayClock = (g.sayClock || 0) + dt;
     if (g.sayClock < 9 + Math.random() * 5) return;
@@ -2732,6 +2733,10 @@ function serveStep(g){
   if (left.length){
     g.need = left[0];
     g.st = 'sit'; g.prog = 0;
+    g.needDelay = 0.9;
+    say(g, '老板，还有「' + SHOP.biz.items[left[0]].n + '」');
+  /* 先张嘴再举牌：入座后需求图标晚 1.3 秒出现，顺序像"老板，我想剪个头 → 亮出要的东西" */
+  g.needDelay = 1.3;
     g.mood = Math.min(100, g.mood + 10);
     SHOP.combo = (SHOP.combo || 0) + 1;
     floater('还剩 ' + left.length + ' 件 · 下一件「' + SHOP.biz.items[left[0]].n + '」', g.x, g.y - 84, PAL.jade2);
@@ -4866,6 +4871,8 @@ function drawSayBubble(g, x, y, sc){
 function drawNeedBubble(g){
   /* 服务中也画需求：不然玩家看不到这单还差一件 */
   if (g.st !== 'sit' && g.st !== 'serve') return;
+  /* 开口之前不举需求牌：图标晚一步出，像人在说话 */
+  if (g.needDelay > 0) return;
   /* 正在往他身上拖东西时，气泡让位给高亮圈 */
   if (SHOP.drag && SHOP.drag.kind === 'item' && SHOP.drag.g === g) return;
   /* 气泡随呼吸轻浮，缩小到 13 是为了不压住客人的脸；描边用业态色，一眼知道是哪家店的需求 */
@@ -5578,6 +5585,7 @@ function onUp(e){
       s.g = gd.g;
       gd.g.seat = SHOP.seats.indexOf(s);
       gd.g.st = 'sit';
+      gd.g.needDelay = 1.3;      /* 先叫一声老板，再亮需求 */
       gd.g.hx = s.x; gd.g.hy = s.sy;
       gd.g.mood = Math.min(100, gd.g.mood + 2);
       if (SAVE.tut === 0 || SAVE.tut === 1){
