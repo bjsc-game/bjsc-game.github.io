@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=87 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=88 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -3305,6 +3305,123 @@ function drawWallPattern(key, top, floorY, k){
   ctx.restore();
 }
 
+
+/* 窗帘：两片束起的帘子 + 帘杆 + 帘环 + 束带。
+   窗框画得再精致，光秃秃一扇窗也像贴在墙上的贴纸；有窗帘才像"布置过的房间" */
+function drawCurtains(wx, wy, ww, wh){
+  var rodY = wy - 9, rodX0 = wx + 4 - cw - 7, rodX1 = wx + ww - 4 + cw + 7;
+  /* 帘杆：深色圆头横杆 + 一道白高光 + 两端球头和端扣 */
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = PAL.brd; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.moveTo(rodX0, rodY); ctx.lineTo(rodX1, rodY); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(rodX0 + 6, rodY - 1.2); ctx.lineTo(rodX1 - 6, rodY - 1.2); ctx.stroke();
+  ctx.fillStyle = mixDark(PAL.warm, 0.10);
+  ctx.beginPath(); ctx.arc(rodX0, rodY, 4.4, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(rodX1, rodY, 4.4, 0, 6.283); ctx.fill();
+  ctx.fillStyle = PAL.brd;
+  ctx.beginPath(); ctx.arc(rodX0 - 4.6, rodY, 2.6, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(rodX1 + 4.6, rodY, 2.6, 0, 6.283); ctx.fill();
+  ctx.restore();
+
+  /* 帘环：杆上几个小铁环，帘子才是"挂上去"而不是贴上去的 */
+  ctx.save();
+  ctx.strokeStyle = PAL.brd; ctx.globalAlpha = 0.55; ctx.lineWidth = 1.1;
+  var cw = Math.max(40, ww * 0.32);
+  for (var side = -1; side <= 1; side += 2){
+    for (var ri = 0; ri < 4; ri++){
+      var rx = side < 0 ? (wx + 4 - ri * cw * 0.26) : (wx + ww - 4 + ri * cw * 0.26);
+      ctx.beginPath(); ctx.ellipse(rx, rodY + 1.6, 2.1, 3.0, 0, 0, 6.283); ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  /* 帘布：从杆上垂下来的一片布。束腰那套在 20px 宽的窄帘上读不出来，
+     改成"直垂 + 帘脚波浪"，窄也一眼是帘子；颜色比墙亮一档，白帘在奶油墙/绿砖墙上都跳得出来 */
+  var cy0 = rodY + 3, cy1 = wy + wh + 9;
+  var bed = shopSw();
+  ctx.save();
+  for (var sd = -1; sd <= 1; sd += 2){
+    /* 内缘 xi 压进玻璃 4px，外缘 xc 往窗框外的墙上铺 cw 宽 ——
+       帘子大半落在墙上才有"一块布"的面积，全挤在玻璃边上就是一根柱子 */
+    var xi = sd < 0 ? (wx + 4) : (wx + ww - 4);
+    var xc = xi + sd * cw;
+    var xB = xc + sd * (cw * 0.06);          /* 下摆略收：布垂下来会往里合一点 */
+    var li = Math.min(xc, xi), ri = Math.max(xc, xi);
+
+    /* 帘身：上到下基本同宽，内侧边只摆一点点 */
+    ctx.beginPath();
+    ctx.moveTo(xc, cy0);
+    ctx.lineTo(xi, cy0);
+    ctx.quadraticCurveTo(xi + sd * 2.2, (cy0 + cy1) / 2, xi + sd * (cw * 0.06), cy1 - 3);
+    /* 帘脚：两段浅浅的波浪边，帘脚才不是被一刀切断 */
+    ctx.quadraticCurveTo((xB + xc) / 2 + sd * cw * 0.10, cy1 + 4.6, (xB + xc) / 2, cy1 + 0.2);
+    ctx.quadraticCurveTo((xB + xc) / 2 - sd * cw * 0.10, cy1 + 4.2, xB, cy1 - 3);
+    ctx.lineTo(xB, cy0);
+    ctx.closePath();
+    /* 帘布用横向明暗渐变：布是圆的（有体积），一整片平色只会像块板 */
+    var cgx = ctx.createLinearGradient(xc, 0, xi, 0);
+    cgx.addColorStop(0, mixDark(bed, 0.14));
+    cgx.addColorStop(0.30, mixLight(bed, 0.52));
+    cgx.addColorStop(0.62, mixLight(bed, 0.72));
+    cgx.addColorStop(1, mixDark(bed, 0.06));
+    ctx.fillStyle = cgx; ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.30)'; ctx.lineWidth = 1.3; ctx.stroke();
+
+    /* 帘头：顶上一条横带 + 五道竖褶。帘头是窗帘的"身份证"，
+       没有它就是一块布；用拱形扇贝做帘头会读成"卷纸筒的卷口" */
+    ctx.save();
+    var bandY = cy0 + 1, bandH = Math.max(8, Math.min(11, cw * 0.22));
+    fillRR(li, bandY, ri - li, bandH, 2.5, mixLight(bed, 0.80));
+    strokeRR(li, bandY, ri - li, bandH, 2.5, 'rgba(74,61,99,.32)', 1.1);
+    ctx.globalAlpha = 0.30; ctx.strokeStyle = mixDark(bed, 0.35); ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (var pb = 1; pb <= 5; pb++){
+      var bx2 = li + (ri - li) * (pb / 6);
+      ctx.moveTo(bx2, bandY + 1.6); ctx.lineTo(bx2, bandY + bandH - 1.4);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    /* 布褶：竖向软线，随帘形走，才有"布是一折一折的" */
+    ctx.save();
+    ctx.globalAlpha = 0.17; ctx.strokeStyle = mixDark(bed, 0.3); ctx.lineWidth = 1.3;
+    for (var pf = 1; pf <= 3; pf++){
+      var kf = pf / 4;
+      var xTop = xc + (xi - xc) * kf * 0.96;
+      var xBot = xB + (xi + sd * (cw * 0.06) - xB) * kf * 0.9;
+      ctx.beginPath();
+      ctx.moveTo(xTop, bandY + bandH + 1);
+      ctx.quadraticCurveTo((xTop + xBot) / 2 + sd * 1.6, (cy0 + cy1) / 2, xBot, cy1 - 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    /* 布在中段堆起来的两道软褶：直垂的帘子要有横向"堆布"才像垂着的布 */
+    ctx.save();
+    ctx.globalAlpha = 0.15; ctx.strokeStyle = mixDark(bed, 0.34); ctx.lineWidth = 1.8;
+    for (var bk = 0; bk < 2; bk++){
+      var bmY = cy0 + (cy1 - cy0) * (0.42 + bk * 0.08);
+      ctx.beginPath();
+      ctx.moveTo(li + 1, bmY);
+      ctx.quadraticCurveTo((li + ri) / 2, bmY + 3.2, ri - 1, bmY);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    /* 内侧受光亮边：有它布才不扁 */
+    ctx.save();
+    ctx.globalAlpha = 0.45; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(xi - sd * 1.6, bandY + bandH + 2);
+    ctx.quadraticCurveTo((xi + xi + sd * cw * 0.06) / 2, (cy0 + cy1) / 2, xi + sd * (cw * 0.06) - sd * 1.6, cy1 - 6);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 function drawShopBg(){
   var top = GEO.wallTop, hh = GEO.wallH;
   ctx.fillStyle = PAL.night; ctx.fillRect(0, 0, W, H);
@@ -3600,6 +3717,13 @@ function drawCeilLamps(){
     ctx.fillStyle = i === 1 ? PAL.warm : mixLight(PAL.warm, 0.18);
     ctx.fill();
     ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1.6; ctx.stroke();
+    /* 罩身分片：两道接缝从罩顶顺到罩口，灯罩才像几片拼起来的铁皮 */
+    ctx.save();
+    ctx.globalAlpha = 0.20; ctx.strokeStyle = mixDark(PAL.warm, 0.38); ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(lx - 3.4, lampY - 15); ctx.lineTo(lx - 8.6, lampY + 3.2);
+    ctx.moveTo(lx + 3.4, lampY - 15); ctx.lineTo(lx + 8.6, lampY + 3.2);
+    ctx.stroke(); ctx.restore();
     /* 罩身一道竖亮条：金属罩的反光，没有它就是块色板 */
     ctx.save();
     ctx.globalAlpha = 0.5; ctx.fillStyle = '#FFFFFF';
@@ -3610,10 +3734,22 @@ function drawCeilLamps(){
     ctx.lineTo(lx - 16, lampY + 2);
     ctx.closePath(); ctx.fill();
     ctx.restore();
-    /* 罩口一圈厚边 + 灯泡 */
+    /* 罩口：内壁一圈亮暖色（罩里被灯泡照亮的铁皮）+ 外圈厚边 + 一道白高光 */
+    ctx.fillStyle = 'rgba(255,246,214,.55)';
+    ctx.beginPath(); ctx.ellipse(lx, lampY + 3.4, 17.4, 3.6, 0, 0, 6.283); ctx.fill();
     fillRR(lx - 20, lampY + 2, 40, 5, 2.5, mixDark(PAL.warm, 0.28));
+    ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(lx - 18, lampY + 2.6, 36, 1.1); ctx.restore();
     ctx.fillStyle = 'rgba(255,246,214,.95)';
     ctx.beginPath(); ctx.ellipse(lx, lampY + 7.6, 9, 3.2, 0, 0, 6.283); ctx.fill();
+    /* 灯丝：灯泡里两道折线，凑近看才有的细节 */
+    ctx.save();
+    ctx.globalAlpha = 0.55; ctx.strokeStyle = '#F0A94A'; ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(lx - 3.4, lampY + 7.4); ctx.lineTo(lx - 1.6, lampY + 6.2);
+    ctx.lineTo(lx + 0.2, lampY + 8.0); ctx.lineTo(lx + 2.0, lampY + 6.2);
+    ctx.lineTo(lx + 3.4, lampY + 7.4);
+    ctx.stroke(); ctx.restore();
     /* 灯泡光晕 */
     var bg2 = ctx.createRadialGradient(lx, lampY + 8, 1, lx, lampY + 8, 20);
     bg2.addColorStop(0, 'rgba(255,240,190,.75)');
@@ -4089,6 +4225,24 @@ function drawWallProps(top, wainY){
     ctx.stroke();
     strokeRR(wx - 4, wy - 4, ww + 8, wh2 + 8, 8, PAL.brd, 2.5);
     fillRR(wx - 8, wy + wh2 + 2, ww + 16, 6, 3, '#E8C9A0');
+    /* 窗台木条的下沿：一道暗边，台面才有厚度 */
+    ctx.save(); ctx.globalAlpha = 0.30; ctx.fillStyle = PAL.brd;
+    ctx.fillRect(wx - 8, wy + wh2 + 7.4, ww + 16, 1.6); ctx.restore();
+    /* 玻璃反光：两道斜白条，窗玻璃才有"玻璃"这件事 */
+    ctx.save();
+    ctx.beginPath(); rr(wx, wy, ww, wh2, 5); ctx.clip();
+    ctx.globalAlpha = 0.16; ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(wx + ww * 0.10, wy + wh2); ctx.lineTo(wx + ww * 0.30, wy);
+    ctx.lineTo(wx + ww * 0.44, wy); ctx.lineTo(wx + ww * 0.24, wy + wh2);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.10;
+    ctx.beginPath();
+    ctx.moveTo(wx + ww * 0.52, wy + wh2); ctx.lineTo(wx + ww * 0.72, wy);
+    ctx.lineTo(wx + ww * 0.80, wy); ctx.lineTo(wx + ww * 0.60, wy + wh2);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+    drawCurtains(wx, wy, ww, wh2);
     /* 绿植：盆 + 五片带中脉的叶子。原来五片叶从一点放射，像炸开的绿星星 */
     var px = W * 0.70, py = midY + 32;
     /* 陶盆：上宽下窄 + 盆口一圈厚边 */
