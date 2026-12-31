@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '180';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '181';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16381,7 +16381,9 @@ window.RES_VER = '180';   // 资源版本指纹：发版递增，强制破旧缓
 const WM_FIG={
   oldchen:'art/wm/oldchen.webp', detective:'art/wm/detective.webp',
   ruibao:'art/wm/ruibao.webp',  herald:'art/wm/herald.webp',
-  shiyiren:'art/wm/shiyiren.webp'
+  shiyiren:'art/wm/shiyiren.webp',
+  oldtuo:'art/wm/oldtuo.webp', cuifeng:'art/wm/cuifeng.webp',
+  zhushi:'art/wm/zhushi.webp', yanshang:'art/wm/yanshang.webp'
 };
 function wmFig(id){ return WM_FIG[id]||null; }
 /* 整块大陆底图 + 九块拼图轮廓（像素坐标，沿白缝描边，拼图边缘不规整） */
@@ -16648,8 +16650,13 @@ function wmOpenDetail(isl){
       <div><div class="wm-p-name">${isl.name}</div><div class="wm-p-tag">${isl.tag}</div></div>
       <button class="wm-p-close" data-close="1">✕</button>
     </div>
-    <div class="wm-p-sec"><b>城楼</b>${fort}${SUBMAPS[isl.id]?`<button class="wm-enter" data-submap="${isl.id}">
-        <span class="we-ic">🗺️</span><span class="we-main"><b>进入 ${SUBMAPS[isl.id].name}</b><i>岛式地图块 · 实景地图 · NPC 常驻</i></span><span class="we-go">进地图 ›</span></button>`:''}</div>
+    <div class="wm-p-sec"><b>城楼</b>${fort}${(()=>{
+      const subs=subsOfBlock(isl.id); if(!subs.length) return '';
+      if(subs.length===1){ const m=subs[0]; return `<button class="wm-enter" data-submap="${m.id}">
+        <span class="we-ic">🗺️</span><span class="we-main"><b>进入 ${m.name}</b><i>岛式地图块 · 实景地图 · NPC 常驻</i></span><span class="we-go">进地图 ›</span></button>`; }
+      return `<div class="wm-subgrid">${subs.map(m=>`<button class="wm-enter sm" data-submap="${m.id}" title="进入 ${m.name}">
+        <span class="we-main"><b>${m.name}</b><i>${m.code} · 10 关</i></span><span class="we-go">›</span></button>`).join('')}</div>`;
+    })()}</div>
     <div class="wm-p-sec"><b>地点</b><div class="wm-chips">${places||'<span class="wm-chip off">暂无</span>'}</div></div>
     <div class="wm-p-sec"><b>人物</b><div class="wm-chips">${npcs||'<span class="wm-chip off">暂无</span>'}</div></div>
     ${cast?`<div class="wm-cast">${cast}</div>`:''}`;
@@ -16670,8 +16677,9 @@ function wmOpenDetail(isl){
     });
     showStoryDialog(lines, ()=>{});
   });
-  const sb=panel.querySelector('[data-submap]');
-  if(sb) sb.onclick=()=>{ panel.remove(); openSubMap(sb.dataset.submap); };
+  panel.querySelectorAll('[data-submap]').forEach(sb=>{
+    sb.onclick=()=>{ panel.remove(); openSubMap(sb.dataset.submap); };
+  });
   const fb=panel.querySelector('[data-fort]');
   if(fb) fb.onclick=()=>{
     const mid=(isl.fort&&isl.fort.mapId)||D.curMap||MAPS[0].id;
@@ -16683,7 +16691,7 @@ function wmOpenDetail(isl){
 /* ---------- 小地图层：岛式地图块（虚空背景）→ 全屏实景地图（NPC 进驻） ---------- */
 const SUBMAPS = {
   gate: {
-    id:'gate', block:'城门区 · 迷雾古城', name:'迷雾古城', code:'MW',
+    id:'gate', blockId:'gate', block:'城门区 · 迷雾古城', name:'迷雾古城', code:'MW',
     isle:'art/wm/sub/mistcity_isle.webp',
     scene:'art/wm/sub/mistcity_scene.webp',
     desc:'雪水断流、城墙四修。城墙里侧挤着一条窄街，街上有几面墙，墙上贴满了历年告示。',
@@ -16712,6 +16720,96 @@ const SUBMAPS = {
         { who:'herald', text:'信使把军令往你手里一塞："将军叫你登楼。"' },
         { who:'herald', text:'"别多问。楼上有客，客是来要人的。"' } ] }
     ]
+  },
+  desert: {
+    id:'desert', blockId:'field', block:'郊野原野 · 沙漠', name:'沙漠', code:'SM',
+    isle:'art/wm/sub/desert_isle.webp', scene:'art/wm/sub/desert_scene.webp',
+    desc:'商道断在水里。井比粮贵，一桶水能换半车货，商队就在井边等着，等成一片帐篷。',
+    spots:[
+      { id:'well', name:'沙丘水井', x:22, y:73, lines:[
+        '井口的绳子磨得只剩三股，绞盘上缠着一层旧布——有人怕它断，先替它裹了伤。',
+        '水浅得能看见井底。往下扔石子，回声短，说明沙已经堆到半腰。' ] },
+      { id:'flag', name:'倒伏的商队旗', x:55, y:30, lines:[
+        '旗面倒插在沙里，布上绣的商号被风沙磨掉了一半，只剩一个"通"字。',
+        '旗杆底下压着半张路引，字迹糊了，日期还看得清：比今天早了四十天。' ] }
+    ],
+    people:[
+      { id:'oldtuo', name:'老驼倌', sub:'井边的老驼倌 · 常驻', x:34, y:88, h:150, show:'always', lines:[
+        { who:'oldtuo', text:'水？水在这儿不叫水，叫命。你要是拿它换钱，得先想好拿什么换命。' },
+        { who:'oldtuo', text:'我赶了三十年驼。头十年数驼，中间十年数水，后十年什么都不数了——数不过来。' } ] }
+    ]
+  },
+  grass: {
+    id:'grass', blockId:'field', block:'郊野原野 · 草原', name:'草原', code:'CY',
+    isle:'art/wm/sub/grass_isle.webp', scene:'art/wm/sub/grass_scene.webp',
+    desc:'一望无际的长草坡，风一过整片草都朝一个方向倒，看不见人从哪来。',
+    spots:[
+      { id:'stone', name:'牧道界石', x:66, y:32, lines:[
+        '界石上刻着两个地界名，中间那道线被人拿刀重新划过，划得比原来深。',
+        '石头背面刻了一行小字：此处往北，不属任何部落。字是后来添的，刻的人手很稳。' ] },
+      { id:'slope', name:'长草坡', x:26, y:44, lines:[
+        '草有半人高。蹲下去，整片原野就只剩风声，连自己踩过的路都找不到了。',
+        '坡上留着车辙，两行，一深一浅——车是空着出去的，回来时轻不了。' ] }
+    ],
+    people:[
+      { id:'cuifeng', name:'翠风游侠', sub:'草原游侠 · 常驻', x:50, y:76, h:132, show:'always', lines:[
+        { who:'cuifeng', text:'在这片草原上，眼睛比刀有用。你看不见的地方，草会替你看。' },
+        { who:'cuifeng', text:'商队走这条牧道，是因为它最平。可平原上的敌人也最好走。' } ] }
+    ]
+  },
+  hourglass: {
+    id:'hourglass', blockId:'field', block:'郊野原野 · 沙漏回廊', name:'沙漏回廊', code:'SH',
+    isle:'art/wm/sub/hourglass_isle.webp', scene:'art/wm/sub/hourglass_scene.webp',
+    desc:'断柱排成一条走廊，沙从柱缝里往下漏。在这里待久了，会觉得时间过得比外面快。',
+    spots:[
+      { id:'niche', name:'漏沙壁龛', x:20, y:66, lines:[
+        '壁龛里积着沙，沙面是斜的——说明漏的方向和风的方向不一样。',
+        '把手伸进去，沙是凉的。凉得不像晒了一整天的沙。' ] },
+      { id:'sundial', name:'半埋的日晷', x:63, y:26, lines:[
+        '晷面只剩一半，针还在。影子落在沙上，指的时刻和天光差了一个时辰。',
+        '晷座侧面刻着刻度，最末一格被人磨平了，磨得很用力。' ] }
+    ],
+    people:[
+      { id:'zhushi', name:'逐时者', sub:'数着漏沙的人 · 常驻', x:51, y:66, h:126, show:'always', lines:[
+        { who:'zhushi', text:'别在这儿算时间。这里的时间不按天走，按粒走。' },
+        { who:'zhushi', text:'我数过一整柱的沙。数到一半就明白，漏下去的不是沙，是别人欠下的日子。' } ] }
+    ]
+  },
+  tomb: {
+    id:'tomb', blockId:'field', block:'郊野原野 · 黄沙墓冢', name:'黄沙墓冢', code:'HS',
+    isle:'art/wm/sub/tomb_isle.webp', scene:'art/wm/sub/tomb_scene.webp',
+    desc:'碑林里没有一块碑写着字。旧城被沙埋了半截，盗洞开着，风从洞里往外吹。',
+    spots:[
+      { id:'steles', name:'无字碑林', x:22, y:56, lines:[
+        '每块碑顶都雕着同样的纹样，碑面却是空的。空得很干净，不像被人磨过。',
+        '伸手摸碑面，能摸到极浅的刻痕——刻过，又被砂一层层盖了回来。' ] },
+      { id:'hole', name:'盗洞', x:72, y:46, lines:[
+        '洞口边缘的土是新的，散着的碎砖还是潮的。有人比你先到，也可能还没走。',
+        '往洞里看，深处有反光，不是水。' ] }
+    ],
+    people:[
+      { id:'shiyiren', name:'拾遗人', sub:'捡旧物的人 · 常驻', x:47, y:74, h:124, show:'always', lines:[
+        { who:'shiyiren', text:'这墓里的东西，一半是死人的，一半是活人扔下的。我只捡后一半。' },
+        { who:'shiyiren', text:'碑上没字不是没有故事，是故事太重，刻不上去。' } ] }
+    ]
+  },
+  saltflat: {
+    id:'saltflat', blockId:'field', block:'郊野原野 · 盐碱荒滩', name:'盐碱荒滩', code:'YJ',
+    isle:'art/wm/sub/saltflat_isle.webp', scene:'art/wm/sub/saltflat_scene.webp',
+    desc:'白壳滩一直铺到天边。壳下面是软泥，踩重了会陷，横穿的人都知道要走木栈。',
+    spots:[
+      { id:'crust', name:'白壳滩', x:30, y:52, lines:[
+        '盐壳裂成方格，一块块翘着。踩上去会碎，碎了就再也合不上。',
+        '壳缝里渗出的水是咸的。有人在这儿晒过盐，晒到一半就撤了。' ] },
+      { id:'yard', name:'废盐场', x:74, y:42, lines:[
+        '盐场的木架还立着，棚顶塌了一半。地磅上压着一块石头，秤杆空着，指向最重的那头。',
+        '灶还在，灰是冷的，但底下的土是热的。' ] }
+    ],
+    people:[
+      { id:'yanshang', name:'盐商', sub:'走盐路的行商 · 常驻', x:43, y:76, h:122, show:'always', lines:[
+        { who:'yanshang', text:'盐这东西，看得见吃不着，看不见也吃不着。走这条路的人，卖的都是命。' },
+        { who:'yanshang', text:'我担子里这半担盐，够换一支队伍一个月的粮。你要不要，先说清楚拿什么换。' } ] }
+    ]
   }
 };
 function subShowOK(p){
@@ -16723,6 +16821,14 @@ function subShowOK(p){
   return true;
 }
 function subById(id){ return SUBMAPS[id] || null; }
+const SUB_BLOCK_ORDER=['desert','grass','hourglass','tomb','saltflat'];
+function subsOfBlock(blockId){
+  const all=Object.values(SUBMAPS).filter(m=>m.blockId===blockId);
+  return all.sort((a,b)=>{
+    const ia=SUB_BLOCK_ORDER.indexOf(a.id), ib=SUB_BLOCK_ORDER.indexOf(b.id);
+    return (ia<0?99:ia)-(ib<0?99:ib);
+  });
+}
 function openSubMap(id){
   const m=subById(id); if(!m){ toast('这片区域的小地图还没开辟'); return; }
   SUB_CUR=id; go('submap');
@@ -16745,12 +16851,15 @@ function subMapPage(){
     </div>
     <button class="sm-isle" data-isle="${m.id}" title="${m.name}">
       <img src="${m.isle}" alt="${m.name}">
-      <span class="sm-enter">进 城</span>
+      <span class="sm-enter">进 入</span>
       <span class="sm-name">${m.name}<i>${m.code}</i></span>
     </button>
+    ${(()=>{const subs=subsOfBlock(m.blockId).filter(x=>x.id!==m.id);
+      return subs.length?`<div class="sm-switch">${subs.map(x=>`<button data-jump="${x.id}">${x.name}<i>${x.code}</i></button>`).join('')}</div>`:'';})()}
   </div>`;
   const b=host.querySelector('[data-isle]');
   if(b) b.onclick=()=>openScene(m.id);
+  host.querySelectorAll('[data-jump]').forEach(x=>x.onclick=e=>{ e.stopPropagation(); openSubMap(x.dataset.jump); });
 }
 PAGES.submap = subMapPage;
 

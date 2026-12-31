@@ -2356,6 +2356,8 @@ html,body{overflow-x:hidden}
   font-size:12px;color:#eaf0f8;opacity:.82;pointer-events:none;
   text-shadow:0 1px 8px rgba(0,0,0,.8)}
 .wm-tag{z-index:905}
+#page_worldmap:has(.wm-panel) .wm-tag{opacity:0;pointer-events:none}
+#page_worldmap .wm-tag{transition:opacity .16s}
 @media (max-height:560px){
   .wm-title{font-size:17px}.wm-sub{display:none}.wm-foot{display:none}
   .wm-tag{font-size:10px;padding:2px 8px}
@@ -2517,3 +2519,18 @@ body:has(#page_scene.active) .site-credit{display:none}
 #page_worldmap .wm-wrap{background:
   radial-gradient(130% 120% at 50% 42%, #16304c 0%, #0d1f34 42%, #08121f 72%, #050a13 100%)}
 #wmStage{border-radius:12px;overflow:hidden;box-shadow:0 26px 64px rgba(0,0,0,.5), 0 0 0 1px rgba(150,190,240,.18)}
+
+/* 一区块多张小地图：弹层网格 + 岛块页切换条 */
+.wm-subgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.wm-enter.sm{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;text-align:left}
+.wm-enter.sm .we-main{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.wm-enter.sm .we-main b{font-size:13px;letter-spacing:.4px}
+.wm-enter.sm .we-main i{font-size:10px;opacity:.62}
+.wm-enter.sm .we-go{font-size:14px;opacity:.5;font-weight:900}
+.sm-switch{position:absolute;left:22px;bottom:88px;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.sm-switch::before{content:'本区小地图';font-size:10px;font-weight:800;letter-spacing:2px;color:#9fb0c8;opacity:.75;margin-bottom:1px}
+.sm-switch button{background:rgba(14,18,30,.78);border:1px solid rgba(255,255,255,.15);color:#e8eef8;
+  font-size:11.5px;font-weight:800;padding:6px 11px;border-radius:999px;cursor:pointer;letter-spacing:.5px;
+  backdrop-filter:blur(6px);transition:background .18s,border-color .18s;white-space:nowrap}
+.sm-switch button:hover{background:rgba(60,44,22,.92);border-color:rgba(255,206,120,.55)}
+.sm-switch button i{font-style:normal;font-size:10px;opacity:.6;margin-left:5px}
