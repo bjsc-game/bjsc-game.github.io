@@ -4627,6 +4627,47 @@ function drawGhost(ctx, k, o){
   ctx.moveTo(-4.5, my + yLo(-4.5) + 0.5);
   for(var lp3 = -4.0; lp3 <= 4.5; lp3 += 0.6) ctx.lineTo(lp3, my + yLo(lp3) + 0.5);
   ctx.stroke();
+
+  /* 舌头：从牙关里伸出来，软的、略窄，垂过下唇一点 */
+  var lsw = Math.sin(t * 2.1) * 0.18 + (ch ? Math.sin(t * 7.0) * 0.1 : 0);
+  var ty0 = my + yLo(0);
+  var tg = ctx.createLinearGradient(0, ty0 - 0.5, 0.5, ty0 + 3.4);
+  tg.addColorStop(0, '#8E1018'); tg.addColorStop(0.4, '#7A0912');
+  tg.addColorStop(0.8, '#5E070E'); tg.addColorStop(1, '#3C0409');
+  ctx.fillStyle = tg;
+  ctx.beginPath();
+  ctx.moveTo(-1.5, ty0 - 0.6);
+  ctx.bezierCurveTo(-1.75, ty0 + 0.7, -1.5 + lsw, ty0 + 1.7, -1.15 + lsw, ty0 + 2.25);
+  ctx.bezierCurveTo(-0.85 + lsw, ty0 + 3.0, 0.5 + lsw, ty0 + 3.05, 0.72 + lsw, ty0 + 2.2);
+  ctx.bezierCurveTo(1.05, ty0 + 1.5, 1.32, ty0 + 0.6, 1.3, ty0 - 0.6);
+  ctx.quadraticCurveTo(0, ty0 - 0.9, -1.5, ty0 - 0.6);
+  ctx.closePath(); ctx.fill();
+  /* 舌尖的暗面和边缘的收边 */
+  ctx.fillStyle = 'rgba(34,2,4,.35)';
+  ctx.beginPath(); ctx.ellipse(0.2 + lsw, ty0 + 2.6, 0.75, 0.42, -0.15, 0, 6.3); ctx.fill();
+  ctx.strokeStyle = 'rgba(28,1,3,.45)'; ctx.lineWidth = 0.35;
+  ctx.beginPath();
+  ctx.moveTo(-1.45, ty0 - 0.3);
+  ctx.bezierCurveTo(-1.55, ty0 + 1.2, -1.0 + lsw, ty0 + 2.4, 0.3 + lsw, ty0 + 2.9);
+  ctx.stroke();
+  /* 中缝 + 舌面的两道浅沟 */
+  ctx.strokeStyle = 'rgba(42,1,4,.5)'; ctx.lineWidth = 0.3;
+  ctx.beginPath();
+  ctx.moveTo(-0.1 + lsw * 0.3, ty0 - 0.2);
+  ctx.quadraticCurveTo(0.05 + lsw * 0.7, ty0 + 1.5, -0.05 + lsw, ty0 + 2.55);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,120,120,.13)'; ctx.lineWidth = 0.28;
+  ctx.beginPath(); ctx.moveTo(-0.95, ty0 + 0.2); ctx.quadraticCurveTo(-0.85 + lsw, ty0 + 1.5, -0.7 + lsw, ty0 + 2.3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0.8, ty0 + 0.2); ctx.quadraticCurveTo(0.75, ty0 + 1.4, 0.5 + lsw, ty0 + 2.1); ctx.stroke();
+  /* 湿光：沿中缝右边一条，别糊成一个球 */
+  ctx.strokeStyle = 'rgba(255,190,180,.22)'; ctx.lineWidth = 0.34;
+  ctx.beginPath(); ctx.moveTo(0.38, ty0 + 0.15);
+  ctx.quadraticCurveTo(0.5, ty0 + 1.2, 0.32 + lsw, ty0 + 2.0); ctx.stroke();
+  /* 舌头根压在唇下的影 */
+  ctx.fillStyle = 'rgba(16,3,6,.4)';
+  ctx.beginPath(); ctx.moveTo(-1.5, ty0 - 0.6); ctx.quadraticCurveTo(0, ty0 - 0.9, 1.3, ty0 - 0.6);
+  ctx.lineTo(1.24, ty0 - 0.12); ctx.quadraticCurveTo(0, ty0 - 0.4, -1.44, ty0 - 0.1); ctx.closePath(); ctx.fill();
+
   /* 咬合的缝：一道黑线，牙关才咬得上 */
   ctx.strokeStyle = 'rgba(14,2,4,.62)'; ctx.lineWidth = 0.55;
   ctx.beginPath();
@@ -4634,9 +4675,9 @@ function drawGhost(ctx, k, o){
   for(var q4 = -3.9; q4 <= 4.5; q4 += 0.6) ctx.lineTo(q4, my + seam(q4));
   ctx.stroke();
   /* 上排牙：几颗尖的从上唇咬下来，长短不一 */
-  var upT = [[-4.3, 0.92, 0.58], [-3.42, 0.96, 0.78], [-2.52, 0.92, 0.52], [-1.6, 0.98, 0.74],
-             [-0.68, 0.94, 0.46], [0.26, 0.98, 0.70], [1.2, 0.94, 0.54],
-             [2.14, 0.98, 0.76], [3.06, 0.94, 0.50], [3.98, 0.92, 0.66]];
+  var upT = [[-4.3, 0.92, 1.02], [-3.42, 0.96, 1.46], [-2.52, 0.92, 0.92], [-1.62, 1.0, 1.72],
+             [-0.68, 0.94, 1.02], [0.26, 0.98, 1.34], [1.2, 0.94, 0.96],
+             [2.16, 1.0, 1.64], [3.06, 0.94, 0.94], [3.98, 0.92, 1.18]];
   for(var ui = 0; ui < upT.length; ui++){
     var ux = upT[ui][0], uw = upT[ui][1], uh = upT[ui][2];
     ctx.fillStyle = (ui % 3 === 0) ? 'rgba(238,235,220,.97)' : 'rgba(214,211,196,.95)';
@@ -4651,10 +4692,62 @@ function drawGhost(ctx, k, o){
     ctx.moveTo(ux + uw * 0.5, my + yUp(ux) - 0.05);
     ctx.lineTo(ux + uw * 0.18, my + yUp(ux) + uh); ctx.stroke();
   }
-  /* 从右边嘴角淌下来的一道血 */
-  ctx.strokeStyle = 'rgba(126,16,16,.55)'; ctx.lineWidth = 0.6;
-  ctx.beginPath(); ctx.moveTo(4.4, my + yLo(4.4) + 0.2);
-  ctx.quadraticCurveTo(4.7, my + 3.0, 4.2, my + 4.2); ctx.stroke();
+  /* 牙尖上的血渍 */
+  ctx.fillStyle = 'rgba(120,10,14,.5)';
+  for(var bs = 0; bs < upT.length; bs += 2){
+    var bx = upT[bs][0], bh = upT[bs][2];
+    ctx.beginPath(); ctx.ellipse(bx, my + yUp(bx) + bh * 0.86, 0.16, bh * 0.18, 0, 0, 6.3); ctx.fill();
+  }
+  /* 血从牙关和舌头上往下淌，长短不一，随时间滴 */
+  var bxs = [[-3.95, 0.30, 0.4], [-3.1, 0.24, 1.1], [-2.2, 0.36, 0.2], [-1.35, 0.22, 1.5],
+             [-0.4, 0.32, 0.7], [0.55, 0.26, 1.9], [1.5, 0.34, 0.3], [2.4, 0.22, 1.3],
+             [3.3, 0.30, 0.5], [4.15, 0.22, 1.0]];
+  for(var bd = 0; bd < bxs.length; bd++){
+    var dx2 = bxs[bd][0], bw = bxs[bd][1], bph = bxs[bd][2];
+    var bTop = my + seam(dx2) + 0.12;
+    var blen = 0.55 + 1.85 * Math.abs(Math.sin(t * 1.05 + bph * 3.1));
+    var bg2 = ctx.createLinearGradient(0, bTop, 0, bTop + blen);
+    bg2.addColorStop(0, 'rgba(96,6,10,.86)'); bg2.addColorStop(0.5, 'rgba(140,8,13,.82)');
+    bg2.addColorStop(1, 'rgba(170,14,18,.80)');
+    ctx.strokeStyle = bg2; ctx.lineWidth = bw; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(dx2, bTop);
+    ctx.quadraticCurveTo(dx2 + (bw > 0.28 ? 0.16 : -0.12), bTop + blen * 0.55, dx2 - 0.04, bTop + blen);
+    ctx.stroke();
+    /* 挂在末端的血珠 */
+    ctx.fillStyle = 'rgba(178,16,20,.85)';
+    ctx.beginPath(); ctx.arc(dx2 - 0.04, bTop + blen, bw * 0.66, 0, 6.3); ctx.fill();
+    /* 掉下去的那一滴 */
+    var fall = (t * 1.7 + bph * 2.2) % 2.6;
+    if(fall > 0.25){
+      var dy2 = bTop + blen + fall * 1.55;
+      var dr = bw * 0.5 * (1 - fall / 2.8);
+      if(dr > 0.05){
+        ctx.fillStyle = 'rgba(168,14,18,' + (0.78 * (1 - fall / 2.7)) + ')';
+        ctx.beginPath(); ctx.ellipse(dx2 - 0.04, dy2, dr * 0.72, dr * 1.55, 0, 0, 6.3); ctx.fill();
+      }
+    }
+  }
+  /* 嘴角往外滋滋冒的两股 */
+  for(var sp = 0; sp < 2; sp++){
+    var sdir2 = sp ? 1 : -1, ph2 = (t * 1.25 + sp * 0.5) % 1.0;
+    var sxp = sdir2 * (4.5 + ph2 * 1.5), syp = my + yUp(sdir2 * 4.5) + 0.6 + ph2 * ph2 * 2.4;
+    var sr2 = Math.max(0.04, 0.26 * (1 - ph2));
+    ctx.fillStyle = 'rgba(186,18,22,' + (0.85 * (1 - ph2)) + ')';
+    ctx.beginPath(); ctx.ellipse(sxp, syp, sr2 * 0.75, sr2 * 1.35, 0, 0, 6.3); ctx.fill();
+    var ph3 = (t * 1.25 + sp * 0.5 + 0.45) % 1.0;
+    ctx.fillStyle = 'rgba(150,12,16,' + (0.6 * (1 - ph3)) + ')';
+    ctx.beginPath(); ctx.arc(sdir2 * (4.6 + ph3 * 0.9), my + yUp(sdir2 * 4.6) + 0.9 + ph3 * ph3 * 1.8, Math.max(0.03, 0.15 * (1 - ph3)), 0, 6.3); ctx.fill();
+  }
+  /* 顺着下巴和脖子淌下去的一道 */
+  ctx.strokeStyle = 'rgba(132,10,14,.62)'; ctx.lineWidth = 0.7;
+  ctx.beginPath(); ctx.moveTo(1.4, my + yLo(1.4) + 1.6);
+  ctx.bezierCurveTo(1.9, my + 4.2, 1.2, hy2 + 10.6, 1.7, hy2 + 13.2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(132,10,14,.45)'; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.moveTo(-2.2, my + yLo(-2.2) + 1.2);
+  ctx.bezierCurveTo(-2.6, my + 3.8, -2.2, hy2 + 9.4, -2.6, hy2 + 11.4); ctx.stroke();
+  /* 下巴上积着的一小滩 */
+  ctx.fillStyle = 'rgba(96,6,10,.55)';
+  ctx.beginPath(); ctx.ellipse(-2.4, hy2 + 9.6, 1.5, 0.6, -0.1, 0, 6.3); ctx.fill();
   /* 额上的青筋 */
   ctx.strokeStyle = 'rgba(78,100,114,.45)'; ctx.lineWidth = 0.5;
   ctx.beginPath(); ctx.moveTo(-3.8, hy2 - 6.6); ctx.quadraticCurveTo(-4.6, hy2 - 3.6, -3.4, hy2 - 1.6); ctx.stroke();
