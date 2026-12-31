@@ -333,7 +333,7 @@ body.force-portrait #rotateTip{display:flex}
     <div class="qbody" id="qStem"></div>
     <div class="qopts" id="qOpts"></div>
     <div class="qexp" id="qExp"></div>
-    <div class="qfoot">答对冲刺加速 · 答错摔一跤减速</div>
+    <div class="qfoot">答对冲刺加速 · 答错/超时只减速，不掉心</div>
   </div>
 </div>
 
@@ -347,7 +347,7 @@ body.force-portrait #rotateTip{display:flex}
   </div>
   <div class="brand">
     <img class="brandLogo" src="art/title.webp" alt="学跑校园">
-    <p>跳进圆环 → 限时答题 → 答对冲刺，答错摔跤</p>
+    <p>跳进圆环 → 限时答题 → 答对冲刺，答错减速</p>
   </div>
 
   <div class="homeMain">
@@ -375,8 +375,8 @@ body.force-portrait #rotateTip{display:flex}
     </div>
     <div class="hgroup">
       <div class="htitle">⭕ 圆环答题 · 三颗心</div>
-      <div class="hitem"><span class="ic">💡</span><div><b>跳进圆环再答题</b><p>慢动作四选一、限时 15 秒：答对冲刺加速 + 磁铁 + 护盾；答错摔一跤减速</p></div></div>
-      <div class="hitem"><span class="ic">❤️</span><div><b>三颗心 · 无尽跑</b><p>撞障碍、答错、超时掉一颗心，用完结束；没有终点，跑得越远分越高</p></div></div>
+      <div class="hitem"><span class="ic">💡</span><div><b>跳进圆环再答题</b><p>慢动作四选一、限时 15 秒：答对冲刺加速 + 磁铁 + 护盾；答错、超时只减速不掉心</p></div>
+      <div class="hitem"><span class="ic">❤️</span><div><b>三颗心 · 无尽跑</b><p>只有撞障碍、掉坑里才掉心；答错、超时只减速不掉心，用完结束；跑得越远分越高</p></div>
     </div>
   </div>
 
@@ -1372,7 +1372,7 @@ function answer(k){
     S.flash = 0.5;
     sfxCorrect(); sfxDash();
   } else {
-    stumble('答错了 · 摔一跤'); sfxWrong();
+    stumble('答错了 · 减速', true); sfxWrong();
   }
   setTimeout(closeQuiz, right ? 780 : 1150);
 }
@@ -1387,7 +1387,7 @@ function timeoutQuiz(){
   }
   if (q['解析']) $('qExp').classList.add('on');
   $('qExp').textContent = '时间到 · ' + (q['解析'] ? '解析：' + q['解析'] : '正确答案是 ' + q['答案']);
-  stumble('超时 · 摔一跤'); sfxWrong();
+  stumble('超时 · 减速', true); sfxWrong();
   setTimeout(closeQuiz, 1250);
 }
 
@@ -1397,14 +1397,16 @@ function closeQuiz(){
   $('quiz').classList.remove('on');
 }
 
-function stumble(msg){
+function stumble(msg, keepHeart){
   S.falls++;
-  S.hearts = Math.max(0, S.hearts - 1);
+  if (!keepHeart) S.hearts = Math.max(0, S.hearts - 1);
   S.hurt = 1.1;
   S.inv = 1.2; S.shake = 0.35;
   haptic(30);
   toast(msg || '摔了一跤', '#FF8A72');
   updateHud();
+  // 以下仅在掉心时触发：碎心反击、复活救场、生命耗尽出局
+  if (keepHeart) return;
   // 帕拉莎·碎心：损心后获 12 秒冲刺 + 1 层护盾，期间收集 ×1.3
   if (activeHero().act === 'shard' && S.hearts > 0){
     S.dash = 12; S.shield = 1; S.soulT = 10; toast('碎心反击 · 冲刺 + 护盾！', '#9ADBFF');
