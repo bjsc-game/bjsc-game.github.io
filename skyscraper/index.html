@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=30 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=31 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -833,6 +833,9 @@ function drawSky(){
    大楼视图：竖着一列楼层，一层一店；滑楼看楼层，点楼层进单店
    ========================================================================= */
 var TOWER = { scroll:0, vel:0, drag:false, lastY:0, lastT:0, moved:0, pulse:0, pulseId:-1 };
+/* 楼顶留出的一截：拖到最上面时楼体下移这么多，露出屋顶（女儿墙 + 水箱 + 招牌）。
+   不留这一截的话，最顶层永远贴着视口顶边被裁掉，楼就没有"顶" */
+var ROOF = 52;
 var pulse = 0;
 
 function towerRange(){
@@ -843,7 +846,9 @@ function towerRange(){
 }
 /* 楼层位置吸到整层：滚到哪儿都按整层对齐，最上面那层不会被视口顶边裁掉半张卡 */
 function floorTop(i){
-  var sc = Math.round(TOWER.scroll / GEO.rowH) * GEO.rowH;
+  /* 负值区吸整层（不然拖到一半停住会有半张店招被裁）；顶部区必须连续，
+     否则 scroll 52 被四舍五入成 76，楼体一下子窜下去，屋顶反而露不出来 */
+  var sc = TOWER.scroll > 0 ? TOWER.scroll : Math.round(TOWER.scroll / GEO.rowH) * GEO.rowH;
   return GEO.viewTop + (MAXF - 1 - i) * GEO.rowH + sc;
 }
 
@@ -862,13 +867,18 @@ function towerUpdate(dt){
     if (Math.abs(TOWER.vel) < 6) TOWER.vel = 0;
     var lo = towerRange();
     if (TOWER.scroll < lo){ TOWER.scroll = lo + (TOWER.scroll - lo) * 0.35; TOWER.vel *= 0.7; }
-    if (TOWER.scroll > 0){ TOWER.scroll *= 0.35; TOWER.vel *= 0.7; }
+    if (TOWER.scroll > ROOF){ TOWER.scroll = ROOF + (TOWER.scroll - ROOF) * 0.35; TOWER.vel *= 0.7; }
     if (Math.abs(TOWER.scroll - lo) < 2) TOWER.scroll = lo;
-    if (Math.abs(TOWER.scroll) < 2) TOWER.scroll = 0;
-    /* 停手后吸附到整层：不然最上面那层老是被裁掉半张店招，看着像画错 */
+    if (Math.abs(TOWER.scroll - ROOF) < 2) TOWER.scroll = ROOF;
+    /* 停手后吸附：负数区吸整层，顶部区吸到 0（贴顶）或 ROOF（露出屋顶）两档。
+       只吸整层的话，屋顶那 30px 永远吸不上去，等于白画 */
     if (!TOWER.vel){
-      var snap = Math.round(TOWER.scroll / GEO.rowH) * GEO.rowH;
-      TOWER.scroll = clamp(snap, lo, 0);
+      if (TOWER.scroll > -GEO.rowH * 0.42){
+        TOWER.scroll = (TOWER.scroll > ROOF * 0.45) ? ROOF : 0;
+      } else {
+        var snap = Math.round(TOWER.scroll / GEO.rowH) * GEO.rowH;
+        TOWER.scroll = clamp(snap, lo, 0);
+      }
     }
   }
   if (pulse > 0) pulse = Math.max(0, pulse - dt * 1.6);
@@ -977,6 +987,88 @@ function drawTower(){
   ctx.save();
   var headY = GEO.viewTop - 4;
   ctx.restore();
+
+  /* 屋顶：一块比楼体宽 9px 的檐口盖 + 女儿墙 + 水箱 + 招牌。
+     必须比楼体宽 —— 跟楼体一样宽的屋顶看着只是"屏幕上方的一条色带"。
+     往上拖到顶时楼体下移 ROOF，这块才露出来；平时被最上面那张卡盖住 */
+  var rfx = mx - 12, rfw = bw + 24, rfy = GEO.viewTop - 2, rfh = ROOF + 4;
+  var rg = ctx.createLinearGradient(0, rfy, 0, rfy + rfh);
+  rg.addColorStop(0, '#F8FBFF');
+  rg.addColorStop(0.48, '#DCE8F6');
+  rg.addColorStop(1, '#BCCEE5');
+  ctx.fillStyle = rg;
+  rr(rfx, rfy, rfw, rfh, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(104,124,158,.30)'; ctx.lineWidth = 1.7;
+  rr(rfx, rfy, rfw, rfh, 10); ctx.stroke();
+  /* 压顶：屋顶最上面一道亮白石材，檐口才有"顶面" */
+  ctx.fillStyle = '#FAFCFF';
+  rr(rfx, rfy, rfw, 5, 4); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  ctx.fillRect(rfx + 2, rfy + 4.4, rfw - 4, 1.4);
+  /* 女儿墙分块：竖缝 + 底部一道暗影，屋顶才和楼体分开 */
+  /* 女儿墙按宽板分块（不是密竖条）：密竖条会让屋顶看着像另一片幕墙 */
+  ctx.fillStyle = 'rgba(140,162,192,.16)';
+  for (var rw2 = 1; rw2 * 46 < rfw; rw2++)
+    ctx.fillRect(rfx + 12 + rw2 * 46, rfy + 6, 1.5, rfh - 12);
+  /* 前缘矮墙（女儿墙）：顶面之后再加一层"立在边缘的墙"，
+     没有它屋顶就是一块平顶板，没有高度感 */
+  var pwx = rfx + 4, pww = rfw - 8, pwy = rfy + rfh * 0.52, pwh = rfh - (rfy + rfh * 0.52) + rfy;
+  pwh = rfh * 0.48;
+  var pwg = ctx.createLinearGradient(0, pwy, 0, pwy + pwh);
+  pwg.addColorStop(0, '#FFFFFF'); pwg.addColorStop(0.55, '#EDF3FB'); pwg.addColorStop(1, '#CFDCEE');
+  ctx.fillStyle = pwg; ctx.fillRect(pwx, pwy, pww, pwh);
+  /* 矮墙在上沿投下的一道影：这一笔才让它"立"起来 */
+  /* 影子要落在矮墙"后面"的顶面上（pwy 之上），不是矮墙自己身上：
+     画在下面的话矮墙会变成一块压在顶面上的纸片 */
+  var pws = ctx.createLinearGradient(0, pwy - 9, 0, pwy);
+  pws.addColorStop(0, 'rgba(66,84,116,0)'); pws.addColorStop(1, 'rgba(66,84,116,.32)');
+  ctx.fillStyle = pws; ctx.fillRect(pwx, pwy - 9, pww, 9);
+  ctx.fillStyle = 'rgba(120,142,176,.34)'; ctx.fillRect(pwx, pwy - 1, pww, 1.6);
+  ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillRect(pwx, pwy, pww, 1.4);
+  ctx.fillStyle = 'rgba(120,142,176,.20)';
+  for (var pw2 = 1; pw2 * 58 < pww; pw2++) ctx.fillRect(pwx + pw2 * 58, pwy + 3, 1.4, pwh - 4);
+  var rsg = ctx.createLinearGradient(0, rfy + rfh - 8, 0, rfy + rfh);
+  rsg.addColorStop(0, 'rgba(58,74,102,0)');
+  rsg.addColorStop(1, 'rgba(58,74,102,.26)');
+  ctx.fillStyle = rsg;
+  ctx.fillRect(rfx + 3, rfy + rfh - 8, rfw - 6, 8);
+  /* 屋檐两端各收一块暗端面：圆角直接断在那里，看着像贴纸 */
+  ctx.fillStyle = 'rgba(126,146,178,.42)';
+  ctx.fillRect(rfx + 2, rfy + 5, 4.5, rfh - 11);
+  ctx.fillRect(rfx + rfw - 6.5, rfy + 5, 4.5, rfh - 11);
+  ctx.fillStyle = 'rgba(255,255,255,.72)';
+  ctx.fillRect(rfx + 7, rfy + 5, 1.6, rfh - 11);
+  ctx.fillRect(rfx + rfw - 8.6, rfy + 5, 1.6, rfh - 11);
+  /* 天线：细杆 + 顶上一颗小灯，楼顶最远的那一点 */
+  var ax = imx + ibw * 0.50, ay = rfy + 8;
+  ctx.fillStyle = 'rgba(96,116,148,.80)';
+  ctx.fillRect(ax - 1, ay, 2, rfh * 0.52 - (ay - rfy));
+  ctx.fillRect(ax - 7, ay + 15, 14, 1.6);
+  ctx.beginPath(); ctx.arc(ax, ay - 1.5, 3.2, 0, 7); ctx.fillStyle = '#FF7A8A'; ctx.fill();
+  ctx.beginPath(); ctx.arc(ax, ay - 1.5, 1.4, 0, 7); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();
+  /* 水箱：楼顶的标志物。两条腿 + 一个奶白罐 + 罐底阴影 */
+  var tkx = imx + ibw * 0.24, tky = rfy + 6;
+  ctx.fillStyle = 'rgba(92,112,148,.78)';
+  ctx.fillRect(tkx - 9, tky + 13, 2.4, rfh * 0.52 - (tky - rfy) - 13 + 1);
+  ctx.fillRect(tkx + 6.6, tky + 13, 2.4, rfh * 0.52 - (tky - rfy) - 13 + 1);
+  ctx.fillRect(tkx - 9, tky + 19, 18, 1.8);
+  /* 罐体：白底 + 深描边 + 下半部暗面，白上白是看不见的 */
+  fillRR(tkx - 15, tky, 30, 14, 5, '#FFFFFF');
+  ctx.fillStyle = 'rgba(96,116,148,.30)';
+  ctx.fillRect(tkx - 12, tky + 9.5, 26, 4);
+  ctx.strokeStyle = 'rgba(76,96,132,.55)'; ctx.lineWidth = 1.4;
+  rr(tkx - 15, tky, 30, 14, 5); ctx.stroke();
+  fillRR(tkx - 11, tky + 2, 22, 2.4, 1.2, 'rgba(255,255,255,.95)');
+  /* 招牌：一根细杆 + 一块小蓝牌，写楼名 */
+  var sgx = imx + ibw * 0.70;
+  ctx.fillStyle = 'rgba(88,108,146,.85)';
+  ctx.fillRect(sgx - 1.6, rfy + 4, 3.2, rfh * 0.52 - 4);
+  fillRR(sgx - 28, rfy + 6, 56, 15, 4.5, '#3F5FD4');
+  ctx.fillStyle = 'rgba(255,255,255,.30)';
+  fillRR(sgx - 25, rfy + 7.2, 50, 3.2, 1.6, 'rgba(255,255,255,.30)');
+  ctx.strokeStyle = 'rgba(34,54,150,.55)'; ctx.lineWidth = 1.2;
+  rr(sgx - 28, rfy + 6, 56, 15, 4.5); ctx.stroke();
+  txt('摩天大楼', sgx, rfy + 14.2, 9, '#FFFFFF', 900, 'center');
 
   ctx.save();
   ctx.beginPath(); ctx.rect(0, GEO.viewTop, W, GEO.viewH); ctx.clip();
@@ -1770,7 +1862,7 @@ function leaveShop(){
   SAVE.cur = SHOP.i;
   SHOP = null;
   UI.view = 'tower';
-  TOWER.scroll = clamp(TOWER.scroll, towerRange(), 0);
+  TOWER.scroll = clamp(TOWER.scroll, towerRange(), ROOF);
   saveNow();
   hint('点楼里的空层可以开店，底部“快速租房”帮你挑最便宜的那层');
 }
@@ -4641,7 +4733,7 @@ function onMove(e){
     TOWER.scroll += dy;
     var lo = towerRange();
     if (TOWER.scroll < lo) TOWER.scroll = lo + (TOWER.scroll - lo) * 0.3;
-    if (TOWER.scroll > 0) TOWER.scroll *= 0.3;
+    if (TOWER.scroll > ROOF) TOWER.scroll = ROOF + (TOWER.scroll - ROOF) * 0.3;
     TOWER.vel = dy * 60;     /* 甩动惯性 */
     TOWER.drag = true;
     return;
@@ -4797,7 +4889,7 @@ function floorIndexAt(y){
 /* 桌面滚轮也能滑楼 */
 CV.addEventListener('wheel', function(e){
   if (UI.view !== 'tower') return;
-  TOWER.scroll = clamp(TOWER.scroll - e.deltaY, towerRange(), 0);
+  TOWER.scroll = clamp(TOWER.scroll - e.deltaY, towerRange(), ROOF);
   e.preventDefault();
 }, { passive:false });
 
