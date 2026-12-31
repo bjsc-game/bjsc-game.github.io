@@ -2742,6 +2742,7 @@ function render3D(){
     if(it.taken) continue;
     scene.items.push({ x:it.x / TILE, z:it.y / TILE, t:it.t });
   }
+  if(window.__esc && window.__dbgLight){ for(var dk in window.__dbgLight) scene[dk] = window.__dbgLight[dk]; }
   var anchors = ENG3D.draw(scene);
   if(window.__esc){ window.__last3d = anchors; window.__lastScene = scene; }
 
