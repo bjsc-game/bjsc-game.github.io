@@ -1063,7 +1063,7 @@ $('achClose').addEventListener('click', function(){ $('achSheet').classList.remo
 var COIN_VALUE = [0, 1, 2, 3, 5, 8];
 var COIN_COLOR = ['', '#C98A4B', '#C7D2DC', '#FFD24A', '#FF7AD9', '#B9A7FF'];
 var COIN_FILL  = ['', '#E0A872', '#E4ECF2', '#FFE082', '#FFB3E6', '#D9CEFF'];
-function energyGain(v){ return v * 2.5; }   // 约 40 枚基础币充满能量槽
+function energyGain(v){ return v * 1.2; }   // 约 83 枚基础币充满能量槽，避免奖励关触发过频
 
 function score(){
   var h = activeHero();
@@ -1595,10 +1595,7 @@ function enterBonusNow(){
   S.bonus = 13;                       // 奖励关约 13 秒
   S.energy = 0;
   S.dash = 0; S.hurt = 0;
-  for (var i = S.objs.length - 1; i >= 0; i--){
-    var t = S.objs[i].type;
-    if (t === 'obstacle' || t === 'spring' || t === 'pit') S.objs.splice(i, 1);
-  }
+  S.objs.length = 0;   // 清空进关前残留的金币/道具/障碍，奖励关由专属排布重新生成
   var bt = bonusTheme(activeHero());
   toast(bt.title, bt.color);
   S.flash = 0.6; S.speedLines = 1;
@@ -1667,13 +1664,24 @@ function coinRun(n, opts){
   S.chainMap[cid] = { total: n, got: 0 };
   var sp = S.inBonus ? activeHero().special : null;
   var arch = opts.arch || 0;
+  var pat = opts.pattern || 'line';
   for (var i = 0; i < n; i++){
     var tier;
     if (S.inBonus) tier = sp ? 5 : 4;
     else if (opts.high) tier = i === n - 1 ? 3 : (i % 2 ? 2 : 1);
     else tier = i === n - 1 ? 3 : (i % 3 === 2 ? 2 : 1);
-    var py = (opts.py || 0) - (arch && n > 1 ? Math.sin(Math.PI * i / (n - 1)) * arch : 0);
-    addObj({ type: 'coin', lane: 1, zOff: i * 0.05, tier: tier, special: sp || null, chain: cid, py: py });
+    var py = opts.py || 0;
+    if (n > 1){
+      if (pat === 'arch'){
+        py -= arch * Math.sin(Math.PI * i / (n - 1));
+      } else if (pat === 'wave'){
+        py -= arch * 0.55 * Math.sin(2 * Math.PI * i / (n - 1));
+      } else if (pat === 'vee'){
+        var mid = (n - 1) / 2;
+        py -= arch * (Math.abs(i - mid) / mid);
+      }
+    }
+    addObj({ type: 'coin', lane: 1, zOff: i * 0.035, tier: tier, special: sp || null, chain: cid, py: py });
   }
 }
 
@@ -1683,22 +1691,24 @@ function spawnRow(){
     var STOMP = ['cat', 'dog', 'turtle', 'snail', 'book', 'crate'];
     var LOW = ['roadblock', 'stool', 'ball', 'banana', 'can'];
     var HIGH = ['sign', 'rail', 'table', 'banner'];
-    // 超级奖励关：无障碍，地面排 / 高台排金币交替，等距整齐列队
+    // 超级奖励关：无障碍，多排星币叠加铺满（胸前直线排 + 起伏波浪排 + 头顶上排）
     if (S.inBonus){
-      if (S.chainSeq % 2 === 0) coinRun(7, {});
-      else coinRun(7, { high: true, py: GEO.playerH * 0.70 });
+      coinRun(10, { pattern: 'line' });
+      coinRun(8, { pattern: 'wave', arch: GEO.playerH * 0.28 });
+      coinRun(6, { high: true, py: -GEO.playerH * 0.30 });
       return;
     }
     // 开局冲刺：无敌冲段，只撒金币不出障碍
-    if (S.startDash > 0){ coinRun(7, {}); return; }
+    if (S.startDash > 0){ coinRun(8, { pattern: 'arch', arch: GEO.playerH * 0.42 }); return; }
     var arch = GEO.playerH * 0.42;
+    function pickPat(){ var ps = ['line','arch','wave','vee']; return ps[ri(ps.length)]; }
     if (S.dist <= 120){
       if (r < 0.16){
         addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: LOW[ri(LOW.length)] });
       } else if (r < 0.32){
         addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: HIGH[ri(HIGH.length)] });
       } else if (r < 0.70){
-        coinRun(7, { arch: arch });
+        coinRun(8, { pattern: pickPat(), arch: arch });
       } else {
         addObj({ type: 'power', lane: 1, pkind: ['magnet','shield','heart','star','magnet','shield','heart','star','giant','rocket','double','revive'][ri(12)] });
       }
@@ -1712,11 +1722,11 @@ function spawnRow(){
       addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: HIGH[ri(HIGH.length)] });
     } else if (r < 0.58){
       addObj({ type: 'platform', lane: 1, py: 0.30 });
-      coinRun(4, { high: true, py: GEO.playerH * 0.70 });
+      coinRun(5, { high: true, py: GEO.playerH * 0.70 });
     } else if (r < 0.66){
       addObj({ type: 'spring', lane: 1 });
     } else if (r < 0.84){
-      coinRun(7, { arch: arch });
+      coinRun(8, { pattern: pickPat(), arch: arch });
     } else {
       addObj({ type: 'power', lane: 1, pkind: ['magnet','shield','heart','star','magnet','shield','heart','star','giant','rocket','double','revive'][ri(12)] });
     }
@@ -1900,7 +1910,7 @@ function step(dt){
 
   // 生成
   S.sinceSpawn += d * S.speed;
-  var gap = Math.max(12, 22 - S.dist * 0.02);
+  var gap = S.inBonus ? 7 : Math.max(9, 15 - S.dist * 0.015);
   if (S.sinceSpawn > gap){ S.sinceSpawn = 0; spawnRow(); }
 
   // 圆环（奖励关 / 开局冲刺段不弹答题环）
@@ -1928,6 +1938,16 @@ function step(dt){
       lo = 0.90; hi = 1.06;
     }
 
+    // 金币纵向重叠判定：金币必须落在玩家身体高度范围内，站在原地吃不到过高/贴地的币
+    var inY = true;
+    if (o.type === 'coin'){
+      var _ph = GEO.playerH;
+      var _lift = _ph * S.jump * 1.85;
+      var _coinH = _ph * 1.02 - (o.py || 0);
+      var _bodyTop = _lift + (S.sliding > 0 ? _ph * 0.55 : _ph);
+      inY = _coinH >= _lift - _ph * 0.15 && _coinH <= _bodyTop + _ph * 0.15;
+    }
+
     // 磁铁吸附：附近金币向玩家靠拢
     if (o.type === 'coin' && S.magnet > 0 && o.z > 0.30){
       var mpx = GEO.sideX, mpy = GEO.sideGround - GEO.playerH * 0.90;
@@ -1940,7 +1960,7 @@ function step(dt){
     if (!o.hit && o.z > lo && o.z < hi){
       var sameLane = true;
       if (o.type === 'coin'){
-        if (sameLane){
+        if (sameLane && inY){
           var hc = activeHero();
           var tier = o.tier || 1;
           var val = COIN_VALUE[tier] || 5;
@@ -2557,7 +2577,7 @@ function drawObjSide(o){
   }
 
   // 地面影子
-  var wid = ph * (o.kind === 'low' ? 0.5 : 0.55) * s;
+  var wid = ph * (o.kind === 'low' ? 0.62 : 0.64) * s;
   ctx.save();
   ctx.globalAlpha = 0.18; ctx.fillStyle = '#3A2A20';
   ctx.beginPath(); ctx.ellipse(x, gy + 2, wid * 0.62, 5.5 * s, 0, 0, 6.2832); ctx.fill();
@@ -2566,44 +2586,44 @@ function drawObjSide(o){
   if (o.kind === 'low'){
     var v = o.vis;
     if (v === 'cat' && spriteReady(IMG.cat)){
-      var cth = ph * 0.52 * s;
+      var cth = ph * 0.66 * s;
       var ctw = cth * (IMG.cat.naturalWidth / IMG.cat.naturalHeight);
       drawSprite(IMG.cat, x, gy + 2, ctw, cth);
     } else if (v === 'dog' && spriteReady(IMG.dog)){
-      var dh = ph * 0.56 * s;
+      var dh = ph * 0.70 * s;
       var dw = dh * (IMG.dog.naturalWidth / IMG.dog.naturalHeight);
       drawSprite(IMG.dog, x, gy + 2, dw, dh);
     } else if (v === 'turtle'){
-      if (!drawHeroSprite('turtle', x, gy + 2, ph * 0.52 * s)) drawTurtle(x, gy, ph, s, wid);
+      if (!drawHeroSprite('turtle', x, gy + 2, ph * 0.66 * s)) drawTurtle(x, gy, ph, s, wid);
     } else if (v === 'snail'){
-      if (!drawHeroSprite('snail', x, gy + 2, ph * 0.34 * s)) drawSnail(x, gy, ph, s, wid);
+      if (!drawHeroSprite('snail', x, gy + 2, ph * 0.44 * s)) drawSnail(x, gy, ph, s, wid);
     } else if (v === 'book'){
-      if (!drawHeroSprite('book', x, gy + 2, ph * 0.36 * s)) drawBook(x, gy, ph, s, wid);
+      if (!drawHeroSprite('book', x, gy + 2, ph * 0.46 * s)) drawBook(x, gy, ph, s, wid);
     } else if (v === 'crate'){
-      if (!drawHeroSprite('crate', x, gy + 2, ph * 0.42 * s)) drawCrate(x, gy, ph, s, wid);
+      if (!drawHeroSprite('crate', x, gy + 2, ph * 0.54 * s)) drawCrate(x, gy, ph, s, wid);
     } else if (v === 'banana'){
-      if (!drawHeroSprite('banana', x, gy + 2, ph * 0.30 * s)) drawBanana(x, gy, ph, s, wid);
+      if (!drawHeroSprite('banana', x, gy + 2, ph * 0.38 * s)) drawBanana(x, gy, ph, s, wid);
     } else if (v === 'roadblock'){
-      if (!drawHeroSprite('roadblock', x, gy + 2, ph * 0.36 * s)) drawRoadblock(x, gy, ph, s, wid);
+      if (!drawHeroSprite('roadblock', x, gy + 2, ph * 0.46 * s)) drawRoadblock(x, gy, ph, s, wid);
     } else if (v === 'stool'){
-      if (!drawHeroSprite('stool', x, gy + 2, ph * 0.36 * s)) drawStool(x, gy, ph, s, wid);
+      if (!drawHeroSprite('stool', x, gy + 2, ph * 0.46 * s)) drawStool(x, gy, ph, s, wid);
     } else if (v === 'ball'){
-      if (!drawHeroSprite('ball', x, gy + 2, ph * 0.44 * s)) drawBall(x, gy, ph, s, wid);
+      if (!drawHeroSprite('ball', x, gy + 2, ph * 0.56 * s)) drawBall(x, gy, ph, s, wid);
     } else if (v === 'can'){
-      if (!drawHeroSprite('can', x, gy + 2, ph * 0.34 * s)) drawCan(x, gy, ph, s, wid);
+      if (!drawHeroSprite('can', x, gy + 2, ph * 0.44 * s)) drawCan(x, gy, ph, s, wid);
     } else {
       drawBook(x, gy, ph, s, wid);
     }
   } else {
     var hv = o.vis;
     if (hv === 'sign'){
-      if (!drawHeroSprite('sign', x, gy + 2, ph * 0.86 * s)) drawSign(x, gy, ph, s, wid);
+      if (!drawHeroSprite('sign', x, gy + 2, ph * 0.95 * s)) drawSign(x, gy, ph, s, wid);
     } else if (hv === 'rail'){
-      if (!drawHeroSprite('rail', x, gy + 2, ph * 0.86 * s)) drawRail(x, gy, ph, s, wid);
+      if (!drawHeroSprite('rail', x, gy + 2, ph * 0.95 * s)) drawRail(x, gy, ph, s, wid);
     } else if (hv === 'table'){
-      if (!drawHeroSprite('table', x, gy + 2, ph * 0.62 * s)) drawTable(x, gy, ph, s, wid);
+      if (!drawHeroSprite('table', x, gy + 2, ph * 0.72 * s)) drawTable(x, gy, ph, s, wid);
     } else {
-      if (!drawHeroSprite('banner', x, gy + 2, ph * 0.80 * s)) drawBanner(x, gy, ph, s, wid);
+      if (!drawHeroSprite('banner', x, gy + 2, ph * 0.90 * s)) drawBanner(x, gy, ph, s, wid);
     }
   }
 }
@@ -3791,7 +3811,34 @@ function drawCoin(cx, cy, cr, tier, ang, s, sp){
     ctx.fillStyle = fill; ctx.fill();
     ctx.lineWidth = Math.max(2, 3 * s); ctx.strokeStyle = col; ctx.stroke();
     ctx.shadowBlur = 0;
-    ctx.beginPath(); ctx.arc(-cr * 0.3, -cr * 0.3, cr * 0.26, 0, 6.2832);
+    if (tier === 1){
+      // 铜币：外圈齿纹 + 内圈铜环，与银币/金区分
+      ctx.lineWidth = Math.max(1.2, 2 * s); ctx.strokeStyle = col;
+      for (var t = 0; t < 12; t++){
+        var ta = t * Math.PI / 6;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ta) * cr * 0.80, Math.sin(ta) * cr * 0.80);
+        ctx.lineTo(Math.cos(ta) * cr * 0.95, Math.sin(ta) * cr * 0.95);
+        ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(0, 0, cr * 0.58, 0, 6.2832); ctx.stroke();
+    } else if (tier === 2){
+      // 银币：双同心细环
+      ctx.lineWidth = Math.max(1.2, 2 * s); ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.arc(0, 0, cr * 0.72, 0, 6.2832); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, cr * 0.42, 0, 6.2832); ctx.stroke();
+    } else if (tier === 3){
+      // 金币：中心四角星芒
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, -cr * 0.52);
+      ctx.quadraticCurveTo(cr * 0.13, -cr * 0.13, cr * 0.52, 0);
+      ctx.quadraticCurveTo(cr * 0.13, cr * 0.13, 0, cr * 0.52);
+      ctx.quadraticCurveTo(-cr * 0.13, cr * 0.13, -cr * 0.52, 0);
+      ctx.quadraticCurveTo(-cr * 0.13, -cr * 0.13, 0, -cr * 0.52);
+      ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(-cr * 0.3, -cr * 0.3, cr * 0.22, 0, 6.2832);
     ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.fill();
   }
   ctx.restore();
