@@ -98,11 +98,11 @@ body.force-portrait #rotateTip{display:flex}
 
 /* ===================== 首页 ===================== */
 #home{
-  position:fixed;inset:0;z-index:10;overflow:auto;touch-action:auto;
+  position:fixed;inset:0;z-index:10;overflow:auto;min-height:0;touch-action:auto;
   background:
     linear-gradient(180deg, rgba(191,230,251,.78) 0%, rgba(123,196,228,.90) 100%),
     url('art/bg.webp') center 35%/cover no-repeat;
-  padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+  padding:calc(12px + env(safe-area-inset-top)) 18px calc(12px + env(safe-area-inset-bottom));
   display:flex;flex-direction:column;align-items:center;
 }
 #home .clouds{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -112,21 +112,17 @@ body.force-portrait #rotateTip{display:flex}
   animation:drift linear infinite;
 }
 @keyframes drift{from{transform:translateX(-12vw)}to{transform:translateX(112vw)}}
-.brand{position:relative;text-align:center;margin:6px 0 14px}
+.brand{position:relative;text-align:center;margin:2px 0 6px}
 .back{position:fixed;left:14px;top:14px;z-index:20;width:38px;height:38px;border-radius:50%;
   display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#2C6E8E;
   background:rgba(255,255,255,.9);box-shadow:0 4px 12px rgba(16,70,100,.22);text-decoration:none}
 .back:active{transform:translateY(1px)}
-.brand h1{
-  font-size:clamp(30px,8vw,46px);font-weight:900;letter-spacing:.02em;color:#fff;
-  text-shadow:0 3px 0 #4FA3CE,0 6px 16px rgba(20,70,100,.35);
-}
-.brand h1 em{font-style:normal;color:#FFE17A}
-.brand p{margin-top:6px;font-size:13px;color:#F2FBFF;text-shadow:0 1px 2px rgba(20,70,100,.35)}
+.brandLogo{display:block;margin:0 auto;width:min(280px,34vw);height:auto}
+.brand p{margin-top:2px;font-size:12px;color:#F2FBFF;text-shadow:0 1px 2px rgba(20,70,100,.35)}
 .opts{position:relative;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 6px}
 .opts .lab{font-size:12.5px;font-weight:800;color:#EAF7FF;align-self:center;text-shadow:0 1px 2px rgba(20,70,100,.3)}
-.opts.card{display:block;max-width:560px;background:rgba(255,255,255,.92);border-radius:16px;padding:12px 14px;margin:12px 0 0;box-shadow:0 8px 20px rgba(16,70,100,.18)}
-.optstitle{font-size:13px;font-weight:900;color:#2C6E8E;margin-bottom:9px;text-align:center}
+.opts.card{display:block;width:100%;max-width:340px;background:rgba(255,255,255,.92);border-radius:16px;padding:10px 12px;margin:0;box-shadow:0 8px 20px rgba(16,70,100,.18);align-self:center}
+.optstitle{font-size:12px;font-weight:900;color:#2C6E8E;margin-bottom:7px;text-align:center}
 .optrow{display:flex;align-items:center;gap:8px;margin-top:8px}
 .optrow:first-of-type{margin-top:0}
 .optlab{font-size:12px;font-weight:800;color:#2C6E8E;flex:0 0 34px}
@@ -137,33 +133,35 @@ body.force-portrait #rotateTip{display:flex}
   background:rgba(255,255,255,.8);border-radius:999px;padding:8px 16px;transition:.12s
 }
 .chip.on{background:#FFD24A;color:#6B4300;box-shadow:0 2px 0 #D9A521}
-.meta{position:relative;text-align:center;font-size:12.5px;color:#EAF7FF;margin-top:10px;text-shadow:0 1px 2px rgba(20,70,100,.3)}
+.meta{position:relative;text-align:center;font-size:12px;color:#EAF7FF;margin:0;align-self:center;text-shadow:0 1px 2px rgba(20,70,100,.3)}
 .meta b{color:#FFE17A}
 .tips{position:relative;margin-top:14px;max-width:560px;text-align:center;font-size:12px;color:#F2FBFF;line-height:1.7;
   background:rgba(20,70,100,.16);border-radius:14px;padding:10px 14px}
 .tips kbd{background:rgba(255,255,255,.85);border-radius:5px;padding:1px 6px;color:#365;font-weight:800;font-size:11.5px}
 
 /* 一页玩法教程 */
-.howto{position:relative;width:100%;max-width:560px;display:flex;flex-direction:column;gap:10px;margin-top:6px}
-.hgroup{background:rgba(255,255,255,.92);border-radius:16px;padding:10px 12px;box-shadow:0 8px 20px rgba(16,70,100,.18)}
-.htitle{font-size:13px;font-weight:900;color:#2C6E8E;margin-bottom:6px}
-.hitem{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
+.homeMain{flex:1;min-height:0;width:100%;max-width:1160px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px}
+.homeLeft{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding-right:2px}
+.homeRight{min-height:0;display:flex;flex-direction:column;gap:12px;justify-content:space-evenly}
+.howto{position:relative;display:flex;flex-direction:column;gap:5px}
+.hgroup{background:rgba(255,255,255,.92);border-radius:13px;padding:5px 9px;box-shadow:0 8px 20px rgba(16,70,100,.18)}
+.htitle{font-size:11.5px;font-weight:900;color:#2C6E8E;margin-bottom:3px}
+.hitem{display:flex;gap:8px;align-items:flex-start;padding:2px 0}
 .hitem+.hitem{border-top:1px dashed rgba(44,110,142,.18)}
-.hitem .ic{font-size:20px;line-height:1.2;flex:0 0 26px;text-align:center}
-.hitem b{font-size:13.5px;color:#23404F}
-.hitem p{font-size:12px;color:var(--ink2);line-height:1.55;margin-top:2px}
-.hitem kbd{background:rgba(44,110,142,.12);border-radius:5px;padding:1px 6px;color:#2C6E8E;font-weight:800;font-size:11.5px}
-.startbig{position:relative;margin-top:16px;width:100%;max-width:380px;border:0;cursor:pointer;font-family:inherit;
-  font-size:18px;font-weight:900;color:#fff;padding:15px;border-radius:18px;
+.hitem .ic{font-size:16px;line-height:1.2;flex:0 0 20px;text-align:center}
+.hitem b{font-size:12px;color:#23404F}
+.hitem p{font-size:10.5px;color:var(--ink2);line-height:1.3;margin-top:1px}
+.hitem kbd{background:rgba(44,110,142,.12);border-radius:5px;padding:1px 6px;color:#2C6E8E;font-weight:800;font-size:11px}
+.startbig{position:relative;margin-top:2px;width:100%;max-width:340px;align-self:center;border:0;cursor:pointer;font-family:inherit;
+  font-size:18px;font-weight:900;color:#fff;padding:14px;border-radius:18px;
   background:linear-gradient(180deg,#6FCB4E,#4C9F36);box-shadow:0 5px 0 #3B7E29,0 12px 24px rgba(60,120,40,.3)}
 .startbig:active{transform:translateY(2px);box-shadow:0 3px 0 #3B7E29}
 
 /* ===================== 英雄名册 ===================== */
-.herobar{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;width:100%;max-width:380px}
-.heroEntry{flex:1;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:900;color:#2C6E8E;background:#fff;border-radius:14px;padding:11px 12px;box-shadow:0 3px 0 rgba(44,110,142,.18)}
+.herobar{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;width:100%;max-width:340px;align-self:center}
+.heroEntry{width:100%;border:0;cursor:pointer;font-family:inherit;font-size:14px;font-weight:900;color:#2C6E8E;background:#fff;border-radius:14px;padding:10px 12px;box-shadow:0 3px 0 rgba(44,110,142,.18);text-align:left}
 .heroEntry .activeName{display:block;font-size:12px;color:var(--ink2);font-weight:800;margin-top:2px}
-/* 英雄系统暂未完成，入口按钮先隐藏（面板与名册代码休眠保留） */
-#heroBtn{display:none}
+.herobar .wallet{align-self:center}
 .wallet{font-size:13px;font-weight:900;color:#5A3D99;background:#EFE3FF;border-radius:999px;padding:6px 12px;white-space:nowrap}
 .wallet b{color:#7A4FD1}
 .heroPanel{max-width:620px;width:100%;max-height:86vh;display:flex;flex-direction:column}
@@ -218,7 +216,13 @@ body.force-portrait #rotateTip{display:flex}
 .pbtn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 .prow.claimed{opacity:.55}
 .prow.ready{border-color:#FFD24A;box-shadow:0 0 0 2px #FFD24A}
-.herobar{flex-wrap:wrap}
+/* 窄窗口回退单列：教程与入口上下排，左栏可滚动 */
+@media (max-width:820px){
+  .homeMain{grid-template-columns:minmax(0,1fr)}
+  .homeLeft{overflow-y:auto}
+  .homeRight{gap:10px}
+  .brandLogo{width:min(300px,60vw)}
+}
 
 /* ===================== 答题 ===================== */
 #quiz{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;padding:14px;
@@ -339,43 +343,41 @@ body.force-portrait #rotateTip{display:flex}
     <i style="left:-20%;top:4%;width:40px;height:14px;animation-duration:54s;animation-delay:-30s"></i>
   </div>
   <div class="brand">
-    <h1>学跑<em>校园</em></h1>
+    <img class="brandLogo" src="art/title.webp" alt="学跑校园">
     <p>跳进圆环 → 限时答题 → 答对冲刺，答错摔跤</p>
   </div>
 
-  <div class="howto">
+  <div class="homeMain">
+  <div class="howto homeLeft">
     <div class="hgroup">
-      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>屏幕右下「跳跃 / 滑铲」按键点按触发；键盘 <kbd>↑</kbd>/<kbd>空格</kbd> 跳、<kbd>↓</kbd> 铲；离地后可再跳一次（二段跳）</p></div></div>
+      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>右下「跳跃 / 滑铲」按键触发；键盘 <kbd>↑</kbd>/<kbd>空格</kbd> 跳、<kbd>↓</kbd> 铲；离地可再跳一次（二段跳）</p></div></div>
     </div>
     <div class="hgroup">
       <div class="htitle">🚧 躲开障碍</div>
       <div class="hitem"><span class="ic">🦘</span><div><b>低位·跳过去</b><p>路障 · 凳子 · 篮球 · 香蕉皮 · 易拉罐，起跳越过</p></div></div>
-      <div class="hitem"><span class="ic">🚪</span><div><b>高位·钻过去</b><p>警示牌 · 栏杆 · 桌子 · 横幅，滑铲从下面钻过</p></div></div>
+      <div class="hitem"><span class="ic">🚪</span><div><b>高位·钻过去</b><p>警示牌 · 栏杆 · 桌子 · 横幅，滑铲从下方钻过</p></div></div>
     </div>
     <div class="hgroup">
       <div class="htitle">🐾 踩怪得金币</div>
-      <div class="hitem"><span class="ic">🐱</span><div><b>踩上去会反弹</b><p>小猫 · 小狗 · 乌龟 · 蜗牛 · 书本堆 · 纸箱堆，踩到弹起并 +2 金币</p></div></div>
+      <div class="hitem"><span class="ic">🐱</span><div><b>踩上去会反弹</b><p>小猫 · 小狗 · 乌龟 · 蜗牛 · 书本堆 · 纸箱堆，踩到弹起 +2 金币</p></div></div>
     </div>
     <div class="hgroup">
       <div class="htitle">🎁 道具奖励</div>
-      <div class="hitem"><span class="ic">🪙</span><div><b>金币 · 星星 · 磁铁 · 爱心</b><p>金币攒分、星星加分；磁铁吸附附近金币；爱心 +1 生命</p></div></div>
-      <div class="hitem"><span class="ic">👊</span><div><b>巨人 · 火箭 · 双倍金币 · 复活</b><p>巨人撞碎障碍；火箭腾空飞行无敌；双倍金币期金币 ×2；复活心用完时自动救场再战</p></div></div>
-      <div class="hitem"><span class="ic">🎒</span><div><b>道具铺 · 背包装配</b><p>金币可在「道具铺」购入道具存入背包；点「带上」最多装配 3 件随身道具，开局自动生效并各消耗一件</p></div></div>
+      <div class="hitem"><span class="ic">🪙</span><div><b>金币·星星·磁铁·爱心·巨人·火箭·双倍·复活</b><p>金币星星加分、磁铁吸币、爱心续命；巨人碎障碍、火箭无敌飞行、双倍币×2、复活自动救场</p></div></div>
+      <div class="hitem"><span class="ic">🎒</span><div><b>道具铺 · 背包装配</b><p>道具铺购入存入背包，「带上」最多装配 3 件，开局自动生效各耗一件</p></div></div>
     </div>
     <div class="hgroup">
-      <div class="htitle">⚡ 能量槽 · 超级奖励关</div>
-      <div class="hitem"><span class="ic">🪙</span><div><b>吃金币充能</b><p>金币分铜 · 银 · 金 · 粉色星币四种，价值越高加分越多；顶部能量槽随吃币涨满</p></div></div>
-      <div class="hitem"><span class="ic">✨</span><div><b>满槽进入超级奖励关</b><p>能量槽满后飞入一段无障碍奖励关，满屏高分星币串，速度固定、撞碎障碍，结束回到跑道；吃完一整串金币还有额外 Bonus</p></div></div>
+      <div class="htitle">⚡ 能量槽 · 奖励关</div>
+      <div class="hitem"><span class="ic">✨</span><div><b>吃币充能，满槽进奖励关</b><p>金币分铜·银·金·粉星币，价值越高分越多；满槽飞入无障碍奖励关，满屏高分星币串，结束回跑道</p></div></div>
     </div>
     <div class="hgroup">
-      <div class="htitle">⭕ 金色圆环答题</div>
+      <div class="htitle">⭕ 圆环答题 · 三颗心</div>
       <div class="hitem"><span class="ic">💡</span><div><b>跳进圆环再答题</b><p>慢动作四选一、限时 15 秒：答对冲刺加速 + 磁铁 + 护盾；答错摔一跤减速</p></div></div>
-    </div>
-    <div class="hgroup">
-      <div class="hitem"><span class="ic">❤️</span><div><b>三颗心 · 无尽跑</b><p>撞障碍、答错、超时都会掉一颗心，用完结束；没有终点，跑得越远分越高</p></div></div>
+      <div class="hitem"><span class="ic">❤️</span><div><b>三颗心 · 无尽跑</b><p>撞障碍、答错、超时掉一颗心，用完结束；没有终点，跑得越远分越高</p></div></div>
     </div>
   </div>
 
+  <div class="homeRight">
   <div class="opts card">
     <div class="optstitle">📚 出题范围（开局前先选）</div>
     <div class="optrow">
@@ -408,6 +410,8 @@ body.force-portrait #rotateTip{display:flex}
   <div class="meta" id="metaBest">最高纪录：横屏 <b>0</b> 分</div>
 
   <button class="startbig" id="startBtn">▶ 开始游戏</button>
+  </div><!-- /homeRight -->
+  </div><!-- /homeMain -->
 </section>
 
 <!-- ===================== 英雄选择 / 图鉴 ===================== -->
