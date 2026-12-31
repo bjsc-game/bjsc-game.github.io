@@ -1769,14 +1769,61 @@ function saveQuiz(){
 /* 题库筛选：同科目 + 同年级；难度不够就退回整个年级，再不够退回整个科目 */
 function buildPool(){
   var all = window.ESCAPE_QUESTIONS || [];
-  var pool = all.filter(function(q){ return q.s === QUIZ.s && q.g.indexOf(QUIZ.g) === 0; });
+  var matchS = function(q){ return QUIZ.s === 'all' || q.s === QUIZ.s; };
+  var matchG = function(q){ return QUIZ.g === 'all' || q.g.indexOf(QUIZ.g) === 0; };
+  var pool = all.filter(function(q){ return matchS(q) && matchG(q); });
   if(QUIZ.lv !== 'all'){
     var t = pool.filter(function(q){ return q.lv === QUIZ.lv; });
     if(t.length >= 20) pool = t;
   }
-  if(pool.length < 20) pool = all.filter(function(q){ return q.s === QUIZ.s; });
+  /* 题量不够就一层层放宽：先放年级，再放科目，最后整本题库 */
+  if(pool.length < 20) pool = all.filter(matchS);
+  if(pool.length < 20) pool = all;
   QUIZ.pool = pool;
   return pool.length;
+}
+
+/* 出题选项按题库真实内容生成：题库里多一个年级或科目，开局页就多一个按钮 */
+function buildSetupOptions(){
+  var all = window.ESCAPE_QUESTIONS || [];
+  var subs = [], grds = [];
+  for(var i = 0; i < all.length; i++){
+    var q = all[i];
+    if(q.s && subs.indexOf(q.s) < 0) subs.push(q.s);
+    if(q.g){
+      var gi = q.g.indexOf('年级');
+      var gn = gi > 0 ? q.g.slice(0, gi + 2) : q.g;
+      if(grds.indexOf(gn) < 0) grds.push(gn);
+    }
+  }
+  /* 排序按人熟悉的顺序，不按字符码：语文/数学/英语，四→五→六年级 */
+  var SUNIT = ['语文', '数学', '英语'];
+  var GUNIT = { '一':1, '二':2, '三':3, '四':4, '五':5, '六':6, '七':7, '八':8, '九':9 };
+  var gRank = function(n){ return GUNIT[n.charAt(0)] || 99; };
+  subs.sort(function(a, b){
+    var ia = SUNIT.indexOf(a), ib = SUNIT.indexOf(b);
+    if(ia < 0) ia = 90; if(ib < 0) ib = 90;
+    return ia - ib || (a < b ? -1 : 1);
+  });
+  grds.sort(function(a, b){ return gRank(a) - gRank(b); });
+  function fill(field, list, attr, title){
+    var row = document.querySelector('.srow[data-field="' + field + '"]');
+    if(!row) return;
+    var lab = document.createElement('span');
+    lab.className = 'slabel'; lab.textContent = title;
+    row.innerHTML = '';
+    row.appendChild(lab);
+    var mk = function(v, txt){
+      var b = document.createElement('button');
+      b.className = 'pick'; b.textContent = txt;
+      b.setAttribute(attr, v);
+      row.appendChild(b);
+    };
+    mk('all', '不限');
+    for(var j = 0; j < list.length; j++) mk(list[j], list[j]);
+  }
+  fill('s', subs, 'data-s', '科目');
+  fill('g', grds, 'data-g', '年级');
 }
 function drawQuestions(n){
   var out = [], guard = 0;
@@ -1912,7 +1959,9 @@ function endQuiz(ok){
 /* 出题设定面板的按钮 */
 function bindSetup(){
   loadQuiz();
+  buildSetupOptions();
   buildPool();
+  if(!QUIZ.pool.length){ QUIZ.s = 'all'; QUIZ.g = 'all'; buildPool(); }
   var picks = document.querySelectorAll('.pick');
   Array.prototype.forEach.call(picks, function(b){
     b.addEventListener('click', function(){
@@ -1936,7 +1985,8 @@ function refreshSetup(){
     b.classList.toggle('on', on);
   });
   if(el.poolInfo){
-    el.poolInfo.textContent = '题库 ' + QUIZ.pool.length + ' 道 · 每道锁 ' + QUIZ.n + ' 题';
+    var scope = (QUIZ.s === 'all' ? '全科目' : QUIZ.s) + ' · ' + (QUIZ.g === 'all' ? '全年级' : QUIZ.g);
+    el.poolInfo.textContent = scope + ' 共 ' + QUIZ.pool.length + ' 道 · 每道锁 ' + QUIZ.n + ' 题';
   }
 }
 
