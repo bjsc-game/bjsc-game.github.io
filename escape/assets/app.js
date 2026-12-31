@@ -4784,6 +4784,62 @@ function drawGhost(ctx, k, o){
   ctx.beginPath(); ctx.moveTo(-6.6, -63.4); ctx.quadraticCurveTo(-7.4, -58, -6.6, -52.2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(6.4, -63.6); ctx.quadraticCurveTo(7.4, -57.6, 6.6, -52.0); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-3.6, -64.6); ctx.quadraticCurveTo(0, -65.8, 3.8, -64.4); ctx.stroke();
+  /* 刘海：贞子式——一片黑压到眉毛，偏分往右扫，下沿参差、被风吹得往一边飘 */
+  var fsw = Math.sin(t * 1.15) * 0.95 + (ch ? Math.sin(t * 4.4) * 0.5 : 0);
+  var rootY = hy2 - 6.6;
+  var fg2 = ctx.createLinearGradient(0, rootY - 1.6, 0, rootY + 5.2);
+  fg2.addColorStop(0, '#0A1017'); fg2.addColorStop(0.28, '#06090F');
+  fg2.addColorStop(0.62, '#04070B'); fg2.addColorStop(1, '#020405');
+  ctx.fillStyle = fg2;
+  /* 主体：从发际线垂下来，左边长右边短，底边是往右扫的一道弧 */
+  ctx.beginPath();
+  ctx.moveTo(-7.1, rootY - 0.8);
+  ctx.quadraticCurveTo(0, rootY - 2.0, 7.1, rootY - 0.8);
+  ctx.quadraticCurveTo(6.85, rootY + 2.0, 6.7, rootY + 2.35);
+  ctx.quadraticCurveTo(2.6, rootY + 3.25, 0.2, rootY + 3.05);
+  ctx.quadraticCurveTo(-3.2, rootY + 2.95, -6.6, rootY + 3.75);
+  ctx.quadraticCurveTo(-7.0, rootY + 2.6, -7.1, rootY - 0.8);
+  ctx.closePath(); ctx.fill();
+  /* 下沿的尖：长短不一、尖头还带钩，一绺一绺压在眉骨上 */
+  var locks = [[-6.28,6.35,0,0.95],[-5.3,3.4,1,0.6],[-3.72,4.5,2,1.05],[-2.6,3.15,3,0.55],[-1.4,4.9,4,0.78],[-0.3,5.05,5,0.5],[0.92,4.6,6,0.95],[2.12,3.3,7,0.58],[3.32,4.8,8,0.82],[4.5,4.9,9,0.62],[5.52,6.1,10,0.88]];
+  for(var li5 = 0; li5 < locks.length; li5++){
+    var lk = locks[li5];
+    var xl = lk[0], bh = lk[1], ph = lk[2], hw = lk[3];
+    var sw = fsw * (0.68 + 0.62 * Math.sin(ph * 1.37)) + (ph > 5 ? 0.45 : -0.35);
+    var ty = rootY + bh + Math.sin(t * 1.55 + ph * 0.9) * 0.3;
+    var tx = xl + sw;
+    ctx.beginPath();
+    ctx.moveTo(xl - hw, rootY + 1.4);
+    ctx.quadraticCurveTo(xl - hw * 0.88 + sw * 0.3, rootY + bh * 0.72, tx - 0.22, ty - 0.5);
+    ctx.quadraticCurveTo(tx + 0.2, ty + 0.1, tx + 0.22, ty - 0.35);
+    ctx.quadraticCurveTo(xl + hw * 0.6 + sw * 0.4, rootY + bh * 0.62, xl + hw, rootY + 1.4);
+    ctx.closePath(); ctx.fill();
+  }
+  /* 每绺上一道细光：发丝才有顺下来又飘起来的走向 */
+  for(var li3 = 0; li3 < locks.length; li3++){
+    var lk3 = locks[li3];
+    var sw3 = fsw * (0.5 + 0.5 * Math.sin(lk3[2] * 1.37));
+    ctx.strokeStyle = li3 % 2 ? 'rgba(118,148,176,.22)' : 'rgba(88,116,142,.15)';
+    ctx.lineWidth = 0.4; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(lk3[0] * 0.93, rootY - 0.4);
+    ctx.quadraticCurveTo(lk3[0] * 0.99 + sw3 * 0.4, rootY + lk3[1] * 0.55, lk3[0] + sw3, rootY + lk3[1] - 0.5);
+    ctx.stroke();
+  }
+  /* 三根飘起来的细发：一根垂到左脸颊，一根扫过鼻梁（半透，不糊五官），一根贴右鬓角 */
+  var wisps = [[-5.62,4.7,0,.85],[-0.35,3.2,1.6,.5],[5.66,4.3,3.2,.7]];
+  for(var wi = 0; wi < wisps.length; wi++){
+    var wp = wisps[wi];
+    var wx = wp[0], wl3 = wp[1], wph = wp[2], wa = wp[3];
+    var wob = Math.sin(t * 1.35 + wph) * 0.55 + fsw * 0.5;
+    ctx.strokeStyle = 'rgba(4,7,11,' + wa + ')';
+    ctx.lineWidth = 0.42 + 0.1 * Math.sin(wph * 2.0);
+    ctx.beginPath();
+    ctx.moveTo(wx + wob * 0.1, rootY - 0.6);
+    ctx.bezierCurveTo(wx + wob * 0.35, rootY + wl3 * 0.35, wx + wob * 0.9 - 0.25, rootY + wl3 * 0.75, wx + wob, hy2 + wl3 - 3.2);
+    ctx.stroke();
+  }
+
   /* 两侧垂到胸前的长发：把脸“框”住 */
   for(var sl = 0; sl < 2; sl++){
     var sdir = sl ? 1 : -1;
