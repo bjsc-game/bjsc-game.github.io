@@ -1925,7 +1925,10 @@ function step(dt){
           if (o.special) val = Math.round(val * hc.specialMult);   // 专属高分币倍率
           if (S.inBonus) val = Math.round(val * hc.bonusMult);    // 奖励关累积倍率
           if (S.soulT > 0) val = Math.round(val * hc.soulMult);  // 帕拉莎：损心收集加成
+          var base = COIN_VALUE[tier] || 5;
           var gain = S.double > 0 ? val * 2 : val;
+          var mult = base > 0 ? gain / base : 1;
+          var multTxt = Math.abs(mult - 1) > 0.05 ? ' ×' + (Math.round(mult * 10) / 10) : '';
           o.hit = true; S.coins += gain;
           var fcx = sideX(o.z) + o.px, fcy = GEO.sideGround - GEO.playerH * 1.02 + o.py;
           // 折枝：攒够 6 枚桃花得 6 秒巨大化
@@ -1946,7 +1949,7 @@ function step(dt){
             }
           }
           sfxCoin();
-          spawnFloat(fcx, fcy, '+' + gain, ['', '#E8A86A', '#C9D4E0', '#FFD24A', '#FF9ECF', '#B98CFF'][tier] || '#FFE17A');
+          spawnFloat(fcx, fcy, '+' + gain + multTxt, ['', '#E8A86A', '#C9D4E0', '#FFD24A', '#FF9ECF', '#B98CFF'][tier] || '#FFE17A');
           spawnSparkle(fcx, fcy, 5);
           updateHud();
           S.objs.splice(i, 1);
@@ -1959,14 +1962,15 @@ function step(dt){
           if (o.pkind === 'magnet'){ S.magnet = 6; toast('磁铁生效 · 吸附金币！', '#FF8A5C'); sfxPower(); }
           else if (o.pkind === 'shield'){ S.shield = 1; toast('护盾就绪！', '#7CC7FF'); sfxShield(); }
           else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A'); updateHud(); sfxHeart(); }
-          else if (o.pkind === 'star'){ var sv = Math.round(5 * activeHero().starMult); S.coins += sv; toast('+' + sv + ' 分', '#FFD24A'); updateHud(); sfxCoin(); }
+          else if (o.pkind === 'star'){ var sm = activeHero().starMult; var sv = Math.round(5 * sm); S.coins += sv; toast('+' + sv + ' 分', '#FFD24A'); updateHud(); sfxCoin(); }
           else if (o.pkind === 'giant'){ S.giant = 8; toast('巨人化 · 撞碎障碍！', '#FFB14A'); sfxPower(); }
           else if (o.pkind === 'rocket'){ S.rocket = 5; toast('火箭升空 · 无敌飞行！', '#7CC7FF'); sfxDash(); }
           else if (o.pkind === 'double'){ S.double = 10; toast('双倍金币 · 10 秒！', '#FFD24A'); sfxPower(); }
           else if (o.pkind === 'revive'){ S.revive = 1; toast('复活机会已储备！', '#6FCB4E'); sfxHeart(); }
           S.props = (S.props || 0) + 1;
           var PLAB = { magnet:'磁铁', shield:'护盾', heart:'爱心', star:'星星', giant:'巨人', rocket:'火箭', double:'双倍', revive:'复活' };
-          spawnFloat(pxp, pyp - 16, o.pkind === 'star' ? ('+' + sv) : PLAB[o.pkind], o.pkind === 'star' ? '#FFD24A' : '#7CC7FF');
+          var starTxt = '+' + sv + (sm > 1.05 ? ' ×' + sm : '');
+          spawnFloat(pxp, pyp - 16, o.pkind === 'star' ? starTxt : PLAB[o.pkind], o.pkind === 'star' ? '#FFD24A' : '#7CC7FF');
           spawnSparkle(pxp, pyp, 8);
           S.objs.splice(i, 1);
         }
