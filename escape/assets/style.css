@@ -26,7 +26,6 @@ body{
   user-select:none;-webkit-user-select:none;
 }
 #app{position:fixed;inset:0;overflow:hidden}
-#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 
 /* ---------------- 顶栏 / HUD ---------------- */
@@ -47,8 +46,6 @@ body{
   text-shadow:0 1px 0 rgba(0,0,0,.55);
   transition:transform .06s ease, box-shadow .06s ease;
 }
-.icon-btn.mute{font-size:19px;color:#8fd0ff;border-color:#2d5674}
-.icon-btn.mute.off{color:#5a6b7a;border-color:#26343f}
 .icon-btn:active{
   transform:translateY(2px);
   box-shadow:0 0 0 rgba(3,6,9,.9), 0 1px 4px rgba(0,0,0,.5),
@@ -258,7 +255,7 @@ body{
 }
 
 /* ---------------- 宽屏 ---------------- */
-@media (min-width:720px) and (pointer:fine){
+@media (min-width:720px){
   .touch{display:none}
   .bottom{bottom:40px}
   .sheet{padding:32px 30px 26px}
@@ -348,70 +345,3 @@ body{
 .qfeed.ok{color:#8FE8C2}
 .qfeed.bad{color:#FFB2A4}
 .qtip{margin-top:8px;font-size:11px;color:#6C8193;border-top:1px dashed rgba(120,150,175,.2);padding-top:8px}
-
-/* ---------------- 横屏锁定提示 ---------------- */
-.rotate{
-  position:fixed;inset:0;z-index:60;display:none;
-  flex-direction:column;align-items:center;justify-content:center;gap:14px;
-  background:radial-gradient(circle at 50% 40%,#0d1620,#04070b 70%);
-  text-align:center;padding:24px;
-}
-body.rot .rotate{display:flex}
-.rot-phone{
-  width:74px;height:124px;border:2px solid rgba(150,180,205,.55);border-radius:14px;
-  position:relative;
-  background-image:linear-gradient(180deg,rgba(30,44,58,.9),rgba(10,16,22,.95));
-  box-shadow:0 10px 30px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.15);
-  animation:rotspin 2.6s ease-in-out infinite;
-}
-.rot-phone i{
-  position:absolute;left:50%;bottom:7px;width:8px;height:8px;margin-left:-4px;border-radius:50%;
-  background:rgba(150,180,205,.6);
-}
-@keyframes rotspin{
-  0%,18%{transform:rotate(0deg)}
-  46%,78%{transform:rotate(-90deg)}
-  100%{transform:rotate(0deg)}
-}
-.rot-t{font-size:19px;font-weight:900;color:#E4EFF8;letter-spacing:.04em;text-shadow:0 2px 10px rgba(0,0,0,.7)}
-.rot-s{font-size:12.5px;color:#7E93A5;line-height:1.7}
-
-/* ---------------- 横屏布局：机身矮，按钮缩小、面板变宽 ---------------- */
-@media (orientation:landscape){
-  .topbar{padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top))}
-  .icon-btn{height:30px;min-width:30px;padding:0 8px;font-size:13.5px;border-radius:10px}
-  .icon-btn.mute{font-size:16px}
-  .meters{top:calc(40px + env(safe-area-inset-top));gap:5px}
-  .bottom{bottom:auto;top:calc(58px + env(safe-area-inset-top))}
-  .meter{width:82px;height:7px}
-  .chalk-num{font-size:10.5px}
-  .joy{
-    width:112px;height:112px;left:14px;
-    bottom:calc(14px + env(safe-area-inset-bottom));
-  }
-  .joy::after{width:74px;height:74px;margin:-37px 0 0 -37px}
-  .joy .knob{width:44px;height:44px;margin:-22px 0 0 -22px}
-  .tbtns{
-    right:12px;bottom:calc(12px + env(safe-area-inset-bottom));
-    grid-template-columns:repeat(2,52px);gap:7px;
-  }
-  .tbtn{height:50px;font-size:11.5px;border-radius:14px}
-  .tbtn.big{height:66px;font-size:12px}
-  .overlay{padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
-  .sheet{max-width:600px;padding:16px 20px 16px;border-radius:18px}
-  .sheet h1{font-size:clamp(20px,4.4vw,26px);margin:6px 0 8px}
-  .sheet h1.small{font-size:18px;margin:4px 0 8px}
-  .sheet h1.chicken{font-size:clamp(22px,5vw,30px)}
-  .sheet .lead{font-size:11.5px;line-height:1.6}
-  .setup{margin:10px 0 12px;padding:10px 12px}
-  .srow{margin-bottom:7px}
-  .btn{height:40px;font-size:13px}
-  .sheet.quiz{max-width:620px}
-  .qtext{font-size:14px;margin-bottom:10px}
-  .opt{padding:9px 10px;font-size:12.5px}
-  .keys{grid-template-columns:1fr 1fr;gap:6px 18px}
-  .keys div{font-size:11.5px}
-}
-@media (orientation:portrait){
-  body:not(.rot) .tbtns{bottom:calc(20px + env(safe-area-inset-bottom))}
-}

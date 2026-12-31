@@ -9,11 +9,10 @@
 <title>逃离自习室 · 潜行逃脱</title>
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=7">
+<link rel="stylesheet" href="assets/style.css?v=104">
 </head>
 <body>
 <div id="app">
-  <canvas id="gl"></canvas>
   <canvas id="game"></canvas>
 
   <!-- ============ HUD ============ -->
@@ -25,7 +24,6 @@
         <span class="chip" id="chipKey">校门钥匙</span>
       </div>
       <span class="clock" id="clock">00:00</span>
-      <button class="icon-btn mute" id="btnMute" title="声音">♪</button>
       <button class="icon-btn" id="btnHelp" title="玩法">?</button>
     </div>
 
@@ -47,17 +45,8 @@
       <button class="tbtn" id="bChalk" title="扔粉笔">粉笔</button>
       <button class="tbtn" id="bLight" title="开关手电">手电</button>
       <button class="tbtn big" id="bAct" title="互动">互动</button>
-      <button class="tbtn" id="bCrouch" title="蹲伏潜行">蹲</button>
-      <button class="tbtn" id="bCrawl" title="趴下爬行">爬</button>
       <button class="tbtn run" id="bRun" title="按住跑">跑</button>
     </div>
-  </div>
-
-  <!-- 竖屏时挡住，让人把手机横过来 -->
-  <div class="rotate" id="rotate">
-    <div class="rot-phone"><i></i></div>
-    <p class="rot-t">把手机横过来</p>
-    <p class="rot-s">横屏才看得清走廊两端。这里只认横屏。</p>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -156,7 +145,6 @@
         <div><b>F</b><span>手电开关（亮着更容易被看见）</span></div>
         <div><b>E</b><span>拾取 / 答题开锁 / 躲起来 / 开门</span></div>
         <div><b>Q</b><span>扔粉笔，把脚步声引开</span></div>
-        <div><b>K</b><span>闪一下：站着侧闪，跑着滑铲（掉 8 点体力）</span></div>
         <div><b>1-4</b><span>答题时选选项</span></div>
         <div><b>Esc</b><span>暂停</span></div>
       </div>
@@ -181,11 +169,7 @@
     </div>
   </section>
 </div>
-<script>window.CHARTEX_V='6';window.ENV_V='3';</script>
-<script src="assets/questions.js?v=1"></script>
-<script src="assets/models/m_ghost.js?v=955"></script>
-<script src="assets/models/m_student.js?v=706"></script>
-<script src="assets/engine3d.js?v=55"></script>
-  <script src="assets/app.js?v=38"></script>
+<script src="assets/questions.js?v=101"></script>
+<script src="assets/app.js?v=107"></script>
 </body>
 </html>

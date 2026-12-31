@@ -125,27 +125,6 @@ var solidGrid = new Uint8Array(W * H);
   }
 })();
 
-/* 女鬼是飘的：课桌、长椅这类矮家具她从上面过去，不再被挡住穿模；
-   书架、立柜、黑板这些比她高的还是实心。 */
-var tallGrid = new Uint8Array(W * H);
-(function buildTall(){
-  var LOW = { desk:1, bench:1, plant:1 };
-  for(var i = 0; i < FURN.length; i++){
-    var f = FURN[i];
-    if(!f.s) continue;
-    if(LOW[f.t]) continue;
-    for(var y = f.y; y < f.y + f.h; y++){
-      for(var x = f.x; x < f.x + f.w; x++){ tallGrid[y * W + x] = 1; }
-    }
-  }
-})();
-function ghostBlocked(tx, ty){
-  var ch = charAt(tx, ty);
-  if(ch === '#') return true;
-  if(ch === 'L' && !G.doorOpen) return true;
-  return !!tallGrid[ty * W + tx];
-}
-
 function charAt(tx, ty){
   if(tx < 0 || ty < 0 || tx >= W || ty >= H) return '#';
   return MAP[ty].charAt(tx);
@@ -199,11 +178,6 @@ var figure = null;
 var cam = {x:0, y:0};
 
 var lastT = 0, dpr = 1, vw = 0, vh = 0;
-/* ---- 真 3D 渲染层（assets/engine3d.js）----
-   3D 打开时画面由 WebGL 画，2D canvas 只负责暗角/调色/处决动画这些覆盖层。
-   URL 加 ?r=2d 可以退回旧的俯视伪 3D。 */
-var use3D = false, glCanvas = null;
-var cam3 = {x:3.5, z:2.5, look:null, yaw:Math.PI - 0.22, pitch:0.45, dist:2.90};
 var worldCv = null, exploredCv = null, exploredCx = null, lightCv = null, lightCx = null;
 var mainCtx = null;
 
@@ -223,12 +197,7 @@ var SND = {
       var AC = window.AudioContext || window.webkitAudioContext;
       if(!AC) return;
       var c = new AC(); this.ctx = c;
-      var m = c.createGain(); m.gain.value = 0.62; this.master = m;
-      /* 干声 + 走廊混响：一句 impulse 响应的噪声尾巴，让所有声音都像在空教室里 */
-      var dry = c.createGain(); dry.gain.value = 0.88; m.connect(dry); dry.connect(c.destination);
-      var conv = c.createConvolver();
-      try{ conv.buffer = this.makeIR(c, 3.2, 2.4); }catch(e){}
-      var wet = c.createGain(); wet.gain.value = 0.26; m.connect(conv); conv.connect(wet); wet.connect(c.destination);
+      var m = c.createGain(); m.gain.value = 0.6; m.connect(c.destination); this.master = m;
 
       var len = Math.floor(c.sampleRate * 2);
       var buf = c.createBuffer(1, len, c.sampleRate);
@@ -263,180 +232,9 @@ var SND = {
       this.ready = true;
     }catch(e){ /* 没声也能玩 */ }
   },
-  makeIR:function(c, dur, decay){
-    var len = Math.floor(c.sampleRate * dur);
-    var ir = c.createBuffer(2, len, c.sampleRate);
-    for(var ch = 0; ch < 2; ch++){
-      var d = ir.getChannelData(ch);
-      for(var i = 0; i < len; i++){
-        var k = i / len;
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, decay) * (k < 0.004 ? k / 0.004 : 1);
-      }
-    }
-    return ir;
-  },
-  /* ---------------- 环境 BGM：阴森那一套 ----------------
-     五层叠在一起：地底的低鸣、走调的合唱团、耳鸣、呼吸、心跳；
-     再随机撒音乐盒（小二度，走调）、下课铃、椅子拖地、耳语、门轴。
-     全走 master（含走廊混响），所以听起来像在空教学楼里。 */
-  ambient:function(on){
-    if(!this.ready) return;
-    var self = this, c = this.ctx, t0 = c.currentTime;
-    if(on){
-      if(this.ambOn) return;
-      this.ambOn = true;
-      var nodes = [];
-      try{
-        /* —— 总轨：一个慢速的音量起伏，像整栋楼在喘 —— */
-        var bus = c.createGain(); bus.gain.value = 0.0001; bus.connect(this.master);
-        var busLfo = c.createOscillator(); busLfo.type = 'sine'; busLfo.frequency.value = 0.037;
-        var busLfoG = c.createGain(); busLfoG.gain.value = 0.028;
-        busLfo.connect(busLfoG); busLfoG.connect(bus.gain); busLfo.start();
-        nodes.push(busLfo);
-
-        /* 1) 地底：36.7Hz + 55Hz，过低通，慢慢涌上来 */
-        var subF = c.createBiquadFilter(); subF.type = 'lowpass'; subF.frequency.value = 165; subF.Q.value = 2.2;
-        subF.connect(bus);
-        [[36.71, 0.055, 'sawtooth'], [55, 0.030, 'triangle'], [36.95, 0.045, 'sawtooth']].forEach(function(o){
-          var os = c.createOscillator(); os.type = o[2]; os.frequency.value = o[0];
-          var g = c.createGain(); g.gain.value = o[1];
-          os.connect(g); g.connect(subF); os.start(); nodes.push(os);
-        });
-        var subLfo = c.createOscillator(); subLfo.type = 'sine'; subLfo.frequency.value = 0.061;
-        var subLfoG = c.createGain(); subLfoG.gain.value = 42;
-        subLfo.connect(subLfoG); subLfoG.connect(subF.frequency); subLfo.start(); nodes.push(subLfo);
-
-        /* 2) 走调的合唱：小三度 + 增四度，两个滤波器像元音一样缓慢开合 */
-        var choir = c.createGain(); choir.gain.value = 0.020; choir.connect(bus);
-        var formant = c.createBiquadFilter(); formant.type = 'bandpass'; formant.frequency.value = 470; formant.Q.value = 3.2;
-        formant.connect(choir);
-        [146.83, 155.56, 207.65, 220.0, 233.08].forEach(function(fr, i){
-          var os = c.createOscillator(); os.type = i % 2 ? 'triangle' : 'sine';
-          os.frequency.value = fr; os.detune.value = (i % 2 ? 11 : -9) + i * 2;
-          var g = c.createGain(); g.gain.value = i < 2 ? 0.5 : 0.28;
-          os.connect(g); g.connect(formant); os.start(); nodes.push(os);
-        });
-        var fLfo = c.createOscillator(); fLfo.type = 'sine'; fLfo.frequency.value = 0.048;
-        var fLfoG = c.createGain(); fLfoG.gain.value = 210;
-        fLfo.connect(fLfoG); fLfoG.connect(formant.frequency); fLfo.start(); nodes.push(fLfo);
-
-        /* 3) 耳鸣：极轻的一根 7.4kHz，偶尔抖一下 */
-        var tin = c.createOscillator(); tin.type = 'sine'; tin.frequency.value = 7420;
-        var tinG = c.createGain(); tinG.gain.value = 0.0035;
-        var tinLfo = c.createOscillator(); tinLfo.type = 'sine'; tinLfo.frequency.value = 0.19;
-        var tinLfoG = c.createGain(); tinLfoG.gain.value = 0.0022;
-        tinLfo.connect(tinLfoG); tinLfoG.connect(tinG.gain); tinLfo.start();
-        tin.connect(tinG); tinG.connect(this.master); tin.start();
-        nodes.push(tin, tinLfo);
-
-        /* 4) 呼吸：白噪过 420Hz 带通，被 0.055Hz 推着走 */
-        var brN = c.createBufferSource(); brN.buffer = this.noiseBuf; brN.loop = true;
-        var brF = c.createBiquadFilter(); brF.type = 'bandpass'; brF.frequency.value = 380; brF.Q.value = 0.9;
-        var brG = c.createGain(); brG.gain.value = 0.0001;
-        brN.connect(brF); brF.connect(brG); brG.connect(bus); brN.start();
-        var brL = c.createOscillator(); brL.type = 'sine'; brL.frequency.value = 0.055;
-        var brLG = c.createGain(); brLG.gain.value = 0.017;
-        brL.connect(brLG); brLG.connect(brG.gain); brL.start();
-        nodes.push(brN, brL);
-
-        this.pad = { bus: bus, subF: subF, formant: formant, brG: brG, tinG: tinG, nodes: nodes };
-        bus.gain.setTargetAtTime(0.095, t0, 3.0);
-        brG.gain.setTargetAtTime(0.018, t0, 3.4);
-      }catch(e){}
-
-      /* 心跳：一开始慢，被追的时候才急 */
-      var beat = function(){
-        if(!self.ambOn) return;
-        var tens = (typeof G !== 'undefined' && G.tension) ? G.tension : 0;
-        self.thump(0.22 + 0.55 * tens);
-        setTimeout(function(){ if(self.ambOn) self.thump(0.10 + 0.30 * tens); }, 240);
-        self.beatTimer = setTimeout(beat, 1900 - 900 * tens + Math.random() * 260);
-      };
-      this.beatTimer = setTimeout(beat, 2600);
-
-      /* 随机事件：远处的学校 + 偶尔一段走调的音乐盒 */
-      var tick = function(){
-        if(!self.ambOn) return;
-        var r = Math.random();
-        if(r < 0.16) self.musicBox();
-        else if(r < 0.30) self.bell();
-        else if(r < 0.46) self.chairScrape();
-        else if(r < 0.60) self.paper();
-        else if(r < 0.72) self.pipe();
-        else if(r < 0.86) self.whisper();
-        else self.creak();
-        self.ambTimer = setTimeout(tick, 6000 + Math.random() * 12000);
-      };
-      this.ambTimer = setTimeout(tick, 3200);
-    }else{
-      this.ambOn = false;
-      clearTimeout(this.ambTimer); clearTimeout(this.beatTimer);
-      try{
-        if(this.pad){
-          var pad = this.pad;
-          pad.bus.gain.setTargetAtTime(0.0001, c.currentTime, 0.6);
-          setTimeout(function(){
-            pad.nodes.forEach(function(nd){ try{ nd.stop(); }catch(e){} });
-            try{ pad.bus.disconnect(); }catch(e){}
-          }, 1800);
-          this.pad = null;
-        }
-      }catch(e){}
-    }
-  },
-  /* 走调的音乐盒：一个四音动机，小节间换，最后一个音永远差半度 */
-  musicBox:function(){
-    if(!this.ready) return;
-    var self = this, c = this.ctx;
-    var scales = [[587.33, 698.46, 622.25, 554.37], [523.25, 466.16, 554.37, 493.88],
-                  [659.25, 587.33, 698.46, 622.25]];
-    var seq = scales[Math.floor(Math.random() * scales.length)];
-    var t = c.currentTime + 0.05, step = 0.52 + Math.random() * 0.22;
-    seq.forEach(function(f, i){
-      var when = t + i * step;
-      try{
-        var o = c.createOscillator(), g = c.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(f * (1 + (Math.random() - 0.5) * 0.004), when);
-        g.gain.setValueAtTime(0, when);
-        g.gain.linearRampToValueAtTime(0.028, when + 0.006);
-        g.gain.exponentialRampToValueAtTime(0.0006, when + 1.5);
-        o.connect(g); g.connect(self.master);
-        o.start(when); o.stop(when + 1.6);
-      }catch(e){}
-    });
-  },
-
-  /* 下课铃（远处的、走调的） */
-  bell:function(){
-    if(!this.ready) return;
-    var self = this;
-    [0, 300].forEach(function(d, i){
-      setTimeout(function(){
-        self.tone(i ? 523 : 659, 2.6, 'sine', 0.035, i ? 494 : 622);
-        self.tone(i ? 263 : 330, 2.2, 'triangle', 0.018);
-      }, d);
-    });
-  },
-  chairScrape:function(){ this.noise(0.55, 'bandpass', 1250, 1.1, 0.045, 620); },
-  paper:function(){ this.noise(0.42, 'highpass', 2600, 0.6, 0.035, 3800); },
-  pipe:function(){ this.tone(96, 0.5, 'square', 0.030, 62); this.noise(0.3, 'lowpass', 380, 0.8, 0.02); },
-  wrongBuzz:function(){ this.tone(148, 0.34, 'square', 0.055, 96); this.noise(0.2, 'bandpass', 900, 2, 0.03); },
-  lockClick:function(){ this.tone(1800, 0.05, 'square', 0.05); this.tone(720, 0.12, 'triangle', 0.035, 300); },
   setTension:function(v){
     if(!this.ready) return;
-    try{
-      var c = this.ctx, now = c.currentTime;
-      this.droneGain.gain.setTargetAtTime(0.02 + 0.11 * v, now, 0.5);
-      /* 越紧张：合唱的元音更尖、地底更低、耳鸣更亮 */
-      if(this.pad){
-        this.pad.formant.frequency.setTargetAtTime(470 + 560 * v, now, 0.7);
-        this.pad.subF.frequency.setTargetAtTime(165 - 60 * v, now, 0.9);
-        /* 她越近，耳鸣越尖、呼吸越粗：这两层是"贴着后颈"的感觉来源 */
-        if(this.pad.tinG) this.pad.tinG.gain.setTargetAtTime(0.0035 + 0.011 * v, now, 0.8);
-        if(this.pad.brG)  this.pad.brG.gain.setTargetAtTime(0.018 + 0.072 * v, now, 0.7);
-      }
-    }catch(e){}
+    try{ this.droneGain.gain.setTargetAtTime(0.02 + 0.11 * v, this.ctx.currentTime, 0.5); }catch(e){}
   },
   tone:function(freq, dur, type, vol, slideTo){
     if(!this.ready) return;
@@ -470,93 +268,6 @@ var SND = {
   },
   step:function(run){
     this.noise(run ? 0.09 : 0.07, 'lowpass', run ? 1100 : 780, 0.8, run ? 0.10 : 0.055);
-  },
-  /* 她的脚：不是走路，是鞋底拖着地。方位走 StereoPanner，音量按距离平方衰减，
-     所以闭着眼也能听出她在左还是右、还有多远。 */
-  ghostStep:function(dist, pan, run){
-    if(!this.ready) return;
-    try{
-      var c = this.ctx, t = c.currentTime;
-      var near = Math.max(0, 1 - dist / 9.0);
-      var vol = (run ? 0.22 : 0.14) * (0.05 + 0.95 * near * near);
-      if(vol < 0.004) return;
-      var s = c.createBufferSource(); s.buffer = this.noiseBuf;
-      var f = c.createBiquadFilter(); f.type = 'lowpass';
-      f.frequency.setValueAtTime(run ? 640 : 420, t);
-      f.frequency.exponentialRampToValueAtTime(150, t + 0.30);
-      f.Q.value = 1.15;
-      var g = c.createGain();
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.035);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + (run ? 0.26 : 0.44));
-      var pn = c.createStereoPanner ? c.createStereoPanner() : null;
-      s.connect(f); f.connect(g);
-      if(pn){ pn.pan.value = Math.max(-1, Math.min(1, pan || 0)); g.connect(pn); pn.connect(this.master); }
-      else g.connect(this.master);
-      s.start(t); s.stop(t + 0.55);
-      /* 拖地的低频摩擦：让它听着重，不是飘 */
-      var o = c.createOscillator(); o.type = 'sine';
-      o.frequency.setValueAtTime(66, t); o.frequency.exponentialRampToValueAtTime(41, t + 0.3);
-      var og = c.createGain(); og.gain.setValueAtTime(0, t);
-      og.gain.linearRampToValueAtTime(vol * 0.5, t + 0.03);
-      og.gain.exponentialRampToValueAtTime(0.0008, t + 0.36);
-      o.connect(og); og.connect(this.master); o.start(t); o.stop(t + 0.42);
-    }catch(e){}
-  },
-  /* 她注意到你：一口被咽回去的吸气 */
-  huff:function(){
-    this.noise(0.30, 'bandpass', 1500, 2.6, 0.075, 2700);
-    this.tone(190, 0.22, 'sine', 0.05, 120);
-  },
-  /* 走廊另一头的声音：跟你没关系，但会把你吓一跳。
-     kind: 'door' 关门 / 'scrape' 拖桌椅 / 'whisper' 低语 */
-  farEvent:function(kind, pan){
-    if(!this.ready) return;
-    try{
-      var c = this.ctx, t = c.currentTime;
-      var pn = c.createStereoPanner ? c.createStereoPanner() : null;
-      if(pn) pn.pan.value = Math.max(-1, Math.min(1, pan || 0));
-      var out = pn || this.master;
-      if(pn) pn.connect(this.master);
-      if(kind === 'door'){
-        var o = c.createOscillator(); o.type = 'sine';
-        o.frequency.setValueAtTime(92, t); o.frequency.exponentialRampToValueAtTime(46, t + 0.28);
-        var g = c.createGain(); g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(0.075, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.5);
-        o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.55);
-        var sh = c.createBufferSource(); sh.buffer = this.noiseBuf;
-        var sf = c.createBiquadFilter(); sf.type = 'bandpass';
-        sf.frequency.value = 1800; sf.Q.value = 3;
-        var sg = c.createGain(); sg.gain.setValueAtTime(0, t);
-        sg.gain.linearRampToValueAtTime(0.045, t + 0.01);
-        sg.gain.exponentialRampToValueAtTime(0.0008, t + 0.16);
-        sh.connect(sf); sf.connect(sg); sg.connect(out); sh.start(t); sh.stop(t + 0.2);
-      }else if(kind === 'scrape'){
-        var s2 = c.createBufferSource(); s2.buffer = this.noiseBuf;
-        var f2 = c.createBiquadFilter(); f2.type = 'bandpass';
-        f2.frequency.setValueAtTime(820, t); f2.frequency.linearRampToValueAtTime(430, t + 0.55);
-        f2.Q.value = 2.2;
-        var g2 = c.createGain(); g2.gain.setValueAtTime(0, t);
-        g2.gain.linearRampToValueAtTime(0.055, t + 0.08);
-        g2.gain.linearRampToValueAtTime(0.03, t + 0.45);
-        g2.gain.exponentialRampToValueAtTime(0.0008, t + 0.7);
-        s2.connect(f2); f2.connect(g2); g2.connect(out); s2.start(t); s2.stop(t + 0.75);
-      }else{
-        var s3 = c.createBufferSource(); s3.buffer = this.noiseBuf;
-        var f3 = c.createBiquadFilter(); f3.type = 'bandpass';
-        f3.frequency.setValueAtTime(620, t); f3.frequency.linearRampToValueAtTime(1500, t + 0.9);
-        f3.Q.value = 5;
-        var g3 = c.createGain(); g3.gain.setValueAtTime(0, t);
-        g3.gain.linearRampToValueAtTime(0.05, t + 0.15);
-        g3.gain.exponentialRampToValueAtTime(0.0008, t + 1.1);
-        s3.connect(f3); f3.connect(g3); g3.connect(out); s3.start(t); s3.stop(t + 1.15);
-      }
-    }catch(e){}
-  },
-  /* 手电快没电时的接触不良：一声极轻的电流轻响 */
-  zzt:function(v){
-    this.tone(2100 + Math.random() * 900, 0.025, 'square', 0.010 + 0.018 * (v || 0), 900);
   },
   thump:function(v){
     this.tone(44, 0.20, 'sine', 0.10 + 0.12 * v);
@@ -677,17 +388,14 @@ function record(kind){
 function boot(){
   el.canvas = $('game');
   mainCtx = el.canvas.getContext('2d');
-  glCanvas = $('gl');
   ['hud','touch','chipCard','chipKey','clock','barBat','barSta','chalkNum','hint','toast','flash',
-   'joy','joyKnob','bChalk','bLight','bAct','bRun','bCrouch','bCrawl','btnBack','btnHelp','btnStart','btnAgain',
+   'joy','joyKnob','bChalk','bLight','bAct','bRun','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
-   'qOpts','qFeed','poolInfo','btnRules','btnMute','rotate'].forEach(function(k){ el[k] = $(k); });
+   'qOpts','qFeed','poolInfo','btnRules'].forEach(function(k){ el[k] = $(k); });
 
   resize();
   buildWorld();
-  init3D();
-  loadScareFace();
   resetGame();
   bindInput();
   bindDom();
@@ -704,15 +412,11 @@ function boot(){
 
 function resize(){
   vw = window.innerWidth; vh = window.innerHeight;
-  dpr = Math.min(1.5, window.devicePixelRatio || 1);   /* 上限压到 1.5：暗场遮罩是逐像素的重活，2 倍画布在手机上白烧一半像素 */
+  dpr = Math.min(2, window.devicePixelRatio || 1);
   el.canvas.width = Math.floor(vw * dpr);
   el.canvas.height = Math.floor(vh * dpr);
   mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  if(use3D && glCanvas){
-    var r3 = Math.min(1.25, dpr);
-    ENG3D.resize(vw, vh, r3);
-  }
   lightCv = lightCv || document.createElement('canvas');
   lightCv.width = Math.floor(vw * dpr); lightCv.height = Math.floor(vh * dpr);
   lightCx = lightCv.getContext('2d');
@@ -720,9 +424,6 @@ function resize(){
   /* 触屏设备才显示虚拟摇杆，桌面用键盘 */
   var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   el.touch.hidden = !coarse;
-  /* 手机竖着就拿不到操作空间：直接挡住，让人横过来（桌面窗口竖着不算） */
-  var portrait = vh > vw;
-  document.body.classList.toggle('rot', !!coarse && portrait);
 }
 
 /* ================= 预渲染整栋楼（俯视伪 3D） =================
@@ -1373,7 +1074,6 @@ function resetGame(){
   P.x = (START.x + 0.5) * TILE; P.y = (START.y + 0.5) * TILE;
   P.face = Math.PI / 2; P.light = true; P.bat = 70; P.sta = 100;
   P.noise = 0; P.moving = false; P.run = false; P.stepAcc = 0; P.hideSpot = null;
-  P.act = null; P.stairs = 0; P.upStairs = false; P.backing = false;
 
   AI.x = (HUNTER_START.x + 0.5) * TILE; AI.y = (HUNTER_START.y + 0.5) * TILE;
   AI.face = Math.PI; AI.state = 'patrol'; AI.path = []; AI.target = null;
@@ -1388,7 +1088,7 @@ function resetGame(){
   G.elapsed = 0; G.hasCard = false; G.hasKey = false; G.doorOpen = false;
   G.chalk = 0; G.hiding = false; G.seen = {}; G.tension = 0; G.hint = ''; G.climbing = false;
   G.hideKind = ''; G.hideSafe = 30; G.solved = {}; G.jam = {}; G.usedQ = {}; G.hiddenCaught = false;
-  G.hallucT = 24; G.tripCool = 0; G.grabT = 0;
+  G.hallucT = 24;
   G.exec = null;
 
   /* 探索记忆：一张透明画布，走亮过的地方往上叠白，叠得越多越"记得"，用于把黑暗抬亮一档 */
@@ -1402,7 +1102,7 @@ function resetGame(){
 }
 
 /* ================= 输入 ================= */
-var input = {up:0, down:0, left:0, right:0, run:false, crouch:false, crawl:false, jx:0, jy:0, joyActive:false};
+var input = {up:0, down:0, left:0, right:0, run:false, jx:0, jy:0, joyActive:false};
 
 function bindInput(){
   window.addEventListener('keydown', function(e){
@@ -1413,12 +1113,9 @@ function bindInput(){
     if(k === 'a' || k === 'A' || k === 'ArrowLeft') input.left = 1;
     if(k === 'd' || k === 'D' || k === 'ArrowRight') input.right = 1;
     if(k === 'Shift') input.run = true;
-    if(k === 'c' || k === 'C' || k === 'Control') input.crouch = true;
-    if(k === 'x' || k === 'X') input.crawl = true;
     if(k === 'f' || k === 'F') toggleLight();
     if(k === 'e' || k === 'E' || k === ' ') interact();
     if(k === 'q' || k === 'Q') throwChalk();
-    if(k === 'k' || k === 'K') dodgeNow();
     if(k === 'Escape'){ if(G.state === 'play') pauseGame(); else if(G.state === 'paused') resumeGame(); }
     if(G.state === 'quiz'){
       if(k === '1' || k === '2' || k === '3' || k === '4'){
@@ -1434,8 +1131,6 @@ function bindInput(){
     if(k === 'a' || k === 'A' || k === 'ArrowLeft') input.left = 0;
     if(k === 'd' || k === 'D' || k === 'ArrowRight') input.right = 0;
     if(k === 'Shift') input.run = false;
-    if(k === 'c' || k === 'C' || k === 'Control') input.crouch = false;
-    if(k === 'x' || k === 'X') input.crawl = false;
   });
 
   /* 虚拟摇杆：按下即以按下点为中心 */
@@ -1479,34 +1174,12 @@ function bindInput(){
     btn.addEventListener('touchcancel', function(){ on(false); btn.classList.remove('down'); });
   }
   hold(el.bRun, function(v){ input.run = v; });
-  /* 手机端也要能蹲能爬：蹲是切换，爬是按住，两个互斥 */
-  if(el.bCrouch) el.bCrouch.addEventListener('click', function(e){
-    e.preventDefault(); input.crouch = !input.crouch; if(input.crouch) input.crawl = false;
-    el.bCrouch.classList.toggle('on', input.crouch);
-    if(el.bCrawl) el.bCrawl.classList.remove('on');
-  });
-  if(el.bCrawl) el.bCrawl.addEventListener('click', function(e){
-    e.preventDefault(); input.crawl = !input.crawl; if(input.crawl) input.crouch = false;
-    el.bCrawl.classList.toggle('on', input.crawl);
-    if(el.bCrouch) el.bCrouch.classList.remove('on');
-  });
   el.bLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
   el.bAct.addEventListener('click', function(e){ e.preventDefault(); interact(); });
   el.bChalk.addEventListener('click', function(e){ e.preventDefault(); throwChalk(); });
 }
 
 function bindDom(){
-  if(el.btnMute){
-    el.btnMute.addEventListener('click', function(){
-      SND.init();
-      SND.muted = !SND.muted;
-      try{ SND.master.gain.setTargetAtTime(SND.muted ? 0.0001 : 0.62, SND.ctx.currentTime, 0.12); }catch(e){}
-      el.btnMute.textContent = SND.muted ? '\u2715' : '\u266a';
-      el.btnMute.classList.toggle('off', !!SND.muted);
-      if(!SND.muted && !SND.ambOn && G.state === 'play') SND.ambient(true);
-    });
-  }
-
   el.btnBack.addEventListener('click', function(){ location.href = '../'; });
   el.btnStart.addEventListener('click', startGame);
   el.btnHelp.addEventListener('click', function(){ G.state === 'play' ? (pauseGame(), showOverlay('ovHelp')) : showOverlay('ovHelp'); });
@@ -1527,32 +1200,14 @@ function showOverlay(id){
 }
 
 /* ================= 开局 / 暂停 / 结算 ================= */
-/* 手机横屏：全屏 + 方向锁。锁不上就算了，至少把提示挡住 */
-function lockLandscape(){
-  try{
-    var d = document.documentElement;
-    if(!document.fullscreenElement && d.requestFullscreen){
-      var p = d.requestFullscreen({ navigationUI: 'hide' });
-      if(p && p.catch) p.catch(function(){});
-    }
-  }catch(e){}
-  try{
-    if(screen.orientation && screen.orientation.lock){
-      var q = screen.orientation.lock('landscape');
-      if(q && q.catch) q.catch(function(){});
-    }
-  }catch(e){}
-}
-
 function startGame(){
-  lockLandscape();
   resetGame();
   if(!QUIZ.pool.length){ buildPool(); refreshSetup(); }
   showOverlay(null);
   el.hud.hidden = false;
   el.touch.hidden = !coarsePointer();
   G.state = 'play';
-  SND.init(); SND.setTension(0); SND.ambient(true);
+  SND.init(); SND.setTension(0);
   toast('熄灯了。走廊尽头有人在等你抬头。', 4.2);
   if(window.__esc) window.__esc.state = G;
 }
@@ -1570,7 +1225,6 @@ function resumeGame(){
 
 function winGame(){
   if(G.state === 'win' || G.state === 'lose') return;
-  SND.ambient(false);
   G.state = 'win';
   SND.win();
   var s = record('win');
@@ -1584,7 +1238,6 @@ function winGame(){
 
 function loseGame(force){
   if(G.state !== 'play' && !force) return;
-  SND.ambient(false);
   G.state = 'lose';
   SND.lose();
   var s = record('lose');
@@ -1685,7 +1338,7 @@ function interact(){
   if(pz){ openQuiz(pz.id); return; }
   if(nearLockedDoor() && !G.doorOpen){
     if(G.hasCard){
-      G.doorOpen = true; playAct('open'); SND.click(); SND.creak();
+      G.doorOpen = true; SND.click(); SND.creak();
       toast('「咔哒。」门开了。声音在走廊里传得有点远。', 3);
       noiseAt(P.x, P.y, 280);
     }else{
@@ -1732,83 +1385,10 @@ function toggleLight(){
   SND.click();
 }
 
-/* ---------- 一次性动作：播一段、锁一下、到点自动回走路 ----------
-   dur 是游戏里实际占用的秒数，rate 是把原生片段压到这么久的速度倍率。 */
-var ACT_DEF = {
-  throw:{dur:0.92, rate:2.40, lock:1},  open:{dur:1.70, rate:3.80, lock:1},
-  hit:{dur:1.25, rate:2.10, lock:1},    fall:{dur:1.55, rate:1.60, lock:1},
-  dodge:{dur:1.00, rate:1.43, lock:1},  slide:{dur:1.20, rate:1.28, lock:1},
-  stun:{dur:1.40, rate:1.52, lock:1},   react:{dur:0.90, rate:1.11, lock:0},
-  react_s:{dur:0.70, rate:1.16, lock:0},trip:{dur:1.70, rate:1.63, lock:1},
-  crouch_in:{dur:0.55, rate:1.00, lock:0}, crouch_out:{dur:0.45, rate:1.00, lock:0}
-};
-function playAct(name, dur){
-  var d = ACT_DEF[name];
-  if(!d) return false;
-  if(P.act && P.act.lock && P.act.t < P.act.dur * 0.65) return false;   /* 手上的动作没做完，别硬切 */
-  P.act = {mode:name, t:0, dur:dur || d.dur, rate:d.rate, lock:d.lock};
-  return true;
-}
-function actLock(){ return !!(P.act && P.act.lock); }
-function tickAct(dt){
-  if(!P.act) return;
-  P.act.t += dt;
-  if(P.act.t >= P.act.dur) P.act = null;
-}
-/* 站/走/跑/蹲/爬/上楼/后退/一次性动作 → 引擎要的姿态名 */
-function playerMode(){
-  if(P.act) return P.act.mode;
-  if(P.stance === 'crawl') return 'crawl';
-  if(P.stance === 'crouch') return 'crouch';
-  if(P.stairs && P.moving) return P.upStairs ? 'stairs_up' : 'stairs_down';
-  if(P.backing && P.moving) return 'back';
-  if(P.moving) return P.run ? 'run' : 'walk';
-  return 'idle';
-}
-function inFeat(kind){
-  var tx = Math.floor(P.x / TILE), ty = Math.floor(P.y / TILE);
-  for(var i = 0; i < FURN.length; i++){
-    var f = FURN[i];
-    if(f.t !== kind) continue;
-    if(tx >= f.x && tx < f.x + f.w && ty >= f.y && ty < f.y + f.h) return true;
-  }
-  return false;
-}
-function onStairs(up){
-  P.stairs = inFeat('stairs') ? 1 : 0;
-  if(P.stairs) P.upStairs = !!up;
-  return P.stairs;
-}
-/* 闪避：跑动时是滑铲，站着是侧闪，都往右手边挪一小步 */
-function dodgeNow(){
-  if(G.state !== 'play' || G.hiding || G.grabT) return;
-  if(actLock()) return;
-  var run = P.run;
-  if(!playAct(run ? 'slide' : 'dodge')) return;
-  var side = P.face + Math.PI / 2, step = run ? 46 : 30;
-  slide(P, Math.cos(side) * step, Math.sin(side) * step);
-  P.sta = Math.max(0, P.sta - 8);
-  SND.step(true);
-  SND.noise(0.2, 'bandpass', 900, 1.6, 0.05, 400);
-}
-/* 被追上：跑着被扑倒，站着被掐住——先播 3D 动作，再进第一人称处决 */
-function grabPlayer(){
-  if(G.grabT) return;
-  var run = P.run;
-  G.grabT = 1;
-  playAct(run ? 'fall' : 'hit', run ? 1.50 : 1.20);
-  P.moving = false; P.run = false;
-  SND.stinger(); SND.growl();
-  setTimeout(function(){
-    if(G.state === 'play' || G.state === 'winning') startExec();
-  }, run ? 1500 : 1200);
-}
-
 function throwChalk(){
   if(G.state !== 'play') return;
   if(G.chalk <= 0){ toast('口袋里没有粉笔了。', 1.6); return; }
   G.chalk--;
-  playAct('throw');                    /* 抬手把粉笔甩出去 */
   var tx = P.x + Math.cos(P.face) * 150, ty = P.y + Math.sin(P.face) * 150;
   puffs.push({x:tx, y:ty, t:0, life:1.6});
   noiseAt(tx, ty, 340);
@@ -1844,61 +1424,14 @@ function saveQuiz(){
 /* 题库筛选：同科目 + 同年级；难度不够就退回整个年级，再不够退回整个科目 */
 function buildPool(){
   var all = window.ESCAPE_QUESTIONS || [];
-  var matchS = function(q){ return QUIZ.s === 'all' || q.s === QUIZ.s; };
-  var matchG = function(q){ return QUIZ.g === 'all' || q.g.indexOf(QUIZ.g) === 0; };
-  var pool = all.filter(function(q){ return matchS(q) && matchG(q); });
+  var pool = all.filter(function(q){ return q.s === QUIZ.s && q.g.indexOf(QUIZ.g) === 0; });
   if(QUIZ.lv !== 'all'){
     var t = pool.filter(function(q){ return q.lv === QUIZ.lv; });
     if(t.length >= 20) pool = t;
   }
-  /* 题量不够就一层层放宽：先放年级，再放科目，最后整本题库 */
-  if(pool.length < 20) pool = all.filter(matchS);
-  if(pool.length < 20) pool = all;
+  if(pool.length < 20) pool = all.filter(function(q){ return q.s === QUIZ.s; });
   QUIZ.pool = pool;
   return pool.length;
-}
-
-/* 出题选项按题库真实内容生成：题库里多一个年级或科目，开局页就多一个按钮 */
-function buildSetupOptions(){
-  var all = window.ESCAPE_QUESTIONS || [];
-  var subs = [], grds = [];
-  for(var i = 0; i < all.length; i++){
-    var q = all[i];
-    if(q.s && subs.indexOf(q.s) < 0) subs.push(q.s);
-    if(q.g){
-      var gi = q.g.indexOf('年级');
-      var gn = gi > 0 ? q.g.slice(0, gi + 2) : q.g;
-      if(grds.indexOf(gn) < 0) grds.push(gn);
-    }
-  }
-  /* 排序按人熟悉的顺序，不按字符码：语文/数学/英语，四→五→六年级 */
-  var SUNIT = ['语文', '数学', '英语'];
-  var GUNIT = { '一':1, '二':2, '三':3, '四':4, '五':5, '六':6, '七':7, '八':8, '九':9 };
-  var gRank = function(n){ return GUNIT[n.charAt(0)] || 99; };
-  subs.sort(function(a, b){
-    var ia = SUNIT.indexOf(a), ib = SUNIT.indexOf(b);
-    if(ia < 0) ia = 90; if(ib < 0) ib = 90;
-    return ia - ib || (a < b ? -1 : 1);
-  });
-  grds.sort(function(a, b){ return gRank(a) - gRank(b); });
-  function fill(field, list, attr, title){
-    var row = document.querySelector('.srow[data-field="' + field + '"]');
-    if(!row) return;
-    var lab = document.createElement('span');
-    lab.className = 'slabel'; lab.textContent = title;
-    row.innerHTML = '';
-    row.appendChild(lab);
-    var mk = function(v, txt){
-      var b = document.createElement('button');
-      b.className = 'pick'; b.textContent = txt;
-      b.setAttribute(attr, v);
-      row.appendChild(b);
-    };
-    mk('all', '不限');
-    for(var j = 0; j < list.length; j++) mk(list[j], list[j]);
-  }
-  fill('s', subs, 'data-s', '科目');
-  fill('g', grds, 'data-g', '年级');
 }
 function drawQuestions(n){
   var out = [], guard = 0;
@@ -1974,8 +1507,6 @@ function answerQ(letter){
     el.qFeed.textContent = '对了。' + (q.e ? ' ' + q.e : '');
   }else{
     run.strikes++;
-    SND.wrongBuzz();
-    SND.paper();
     SND.noise(0.3, 'bandpass', 900, 1.6, 0.16, 500);
     el.qFeed.className = 'qfeed bad';
     el.qFeed.textContent = '错了，正确的是 ' + q.k + '。' + (q.e ? ' ' + q.e : '') + '（声音已经出去了。）';
@@ -2034,9 +1565,7 @@ function endQuiz(ok){
 /* 出题设定面板的按钮 */
 function bindSetup(){
   loadQuiz();
-  buildSetupOptions();
   buildPool();
-  if(!QUIZ.pool.length){ QUIZ.s = 'all'; QUIZ.g = 'all'; buildPool(); }
   var picks = document.querySelectorAll('.pick');
   Array.prototype.forEach.call(picks, function(b){
     b.addEventListener('click', function(){
@@ -2060,8 +1589,7 @@ function refreshSetup(){
     b.classList.toggle('on', on);
   });
   if(el.poolInfo){
-    var scope = (QUIZ.s === 'all' ? '全科目' : QUIZ.s) + ' · ' + (QUIZ.g === 'all' ? '全年级' : QUIZ.g);
-    el.poolInfo.textContent = scope + ' 共 ' + QUIZ.pool.length + ' 道 · 每道锁 ' + QUIZ.n + ' 题';
+    el.poolInfo.textContent = '题库 ' + QUIZ.pool.length + ' 道 · 每道锁 ' + QUIZ.n + ' 题';
   }
 }
 
@@ -2084,25 +1612,15 @@ function loop(ts){
   lastT = ts;
   if(G.state === 'play' || G.state === 'winning') update(dt);
   else if(G.state === 'exec') updateExec(dt);
-  if(SCARE.t >= 0){ SCARE.t += dt; if(SCARE.t > SCARE.len) SCARE.t = -1; }
-  if(SCARE.cool > 0) SCARE.cool = Math.max(0, SCARE.cool - dt);
   render();
   requestAnimationFrame(loop);
 }
 
 function update(dt){
   G.elapsed += dt;
-  /* 贴脸惊吓：追到 0.35 米以内先闪一张脸，40 秒内只来一次 */
-  if(JUMPSCARE && AI.state === 'chase' && !G.hiding && SCARE.cool <= 0 && SCARE.t < 0 &&
-     Math.hypot(AI.x - P.x, AI.y - P.y) < 0.95 * TILE) startScare();
-  /* 闪脸这 0.36 秒里时间停住：她被自己的脸定住，你也动不了。
-     不然 26px 的抓人判定会先把这段动画切掉，只剩两帧。 */
-  if(SCARE.t >= 0 && SCARE.t < 0.36) return;
   for(var jk in G.jam){ if(G.jam[jk] > 0) G.jam[jk] = Math.max(0, G.jam[jk] - dt); }
-  G.probeShake = Math.max(0, (G.probeShake || 0) - dt * 2.6);
   updatePlayer(dt);
   updateHunter(dt);
-  updateAmbientEvents(dt);
   updatePuffs(dt);
   updateTriggers();
   updateHorror(dt);
@@ -2131,36 +1649,16 @@ function slide(e, dx, dy){
 
 function updatePlayer(dt){
   if(G.climbing) return;
-  var ix = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.jx;
-  var iy = (input.down ? 1 : 0) - (input.up ? 1 : 0) + input.jy;
-  var ilen = Math.hypot(ix, iy);
-  if(ilen > 1){ ix /= ilen; iy /= ilen; ilen = 1; }
-
-  /* 屏幕方向 → 世界方向：镜头转到哪，按键就跟着转，按上永远是"往屏幕里走" */
-  var ax = ix, ay = iy;
-  if(use3D){
-    var cy = cam3.yawS || 0, c1 = Math.cos(cy), s1 = Math.sin(cy);
-    var up = -iy, rt = ix;
-    ax = up * s1 + rt * c1;
-    ay = up * c1 - rt * s1;
-  }
-  var len = ilen;
+  var ax = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.jx;
+  var ay = (input.down ? 1 : 0) - (input.up ? 1 : 0) + input.jy;
+  var len = Math.hypot(ax, ay);
+  if(len > 1){ ax /= len; ay /= len; len = 1; }
 
   P.moving = len > 0.14 && !G.hiding;
   if(P.moving) P.face = Math.atan2(ay, ax);
 
-  var nst = input.crawl ? 'crawl' : (input.crouch ? 'crouch' : 'stand');
-  if(nst !== P.stance){
-    if(nst === 'crouch' && P.stance === 'stand') playAct('crouch_in');
-    else if(P.stance === 'crouch' && nst === 'stand') playAct('crouch_out');
-    tickAct(0);                          /* 让蹲下的过渡立刻接管这一帧 */
-    P.stance = nst;
-  }
-  tickAct(dt);
-  P.backing = !!(input.down && !input.up && P.stance === 'stand' && !P.run && P.moving);
-  onStairs(ay < 0);
-  P.run = input.run && P.sta > 2 && P.moving && P.stance === 'stand' && !actLock();
-  var speed = (G.hiding || actLock()) ? 0 : (P.run ? 176 : (P.stance === 'crawl' ? 46 : (P.stance === 'crouch' ? 62 : 100)));
+  P.run = input.run && P.sta > 2 && P.moving;
+  var speed = G.hiding ? 0 : (P.run ? 176 : 100);
   if(P.moving && speed > 0){
     slide(P, ax * speed * dt, ay * speed * dt);
     P.stepAcc += speed * dt;
@@ -2173,25 +1671,10 @@ function updatePlayer(dt){
   if(P.run) P.sta = Math.max(0, P.sta - 27 * dt);
   else P.sta = Math.min(100, P.sta + (P.moving ? 9 : 20) * dt);
 
-  P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : (P.stance === 'crawl' ? 26 : (P.stance === 'crouch' ? 58 : 120))) : 0);
-
-  /* 地面积水的房间：冲刺时踩上去会打滑摔一跤，动静很大 */
-  G.tripCool = Math.max(0, (G.tripCool || 0) - dt);
-  if(P.run && !P.act && G.tripCool <= 0 && inFeat('puddle') && Math.random() < dt * 1.1){
-    if(playAct('trip')){
-      G.tripCool = 15;
-      noiseAt(P.x, P.y, 330);
-      SND.step(true);
-      toast('鞋底在水上打了个滑。', 1.6);
-    }
-  }
+  P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : 120) : 0);
 
   if(P.light && P.bat > 0) P.bat = Math.max(0, P.bat - 1.05 * dt);
   if(P.bat <= 0 && P.light){ P.light = false; toast('手电灭了。', 1.8); }
-  if(P.light && P.bat < 20){
-    G.zztT = (G.zztT || 0) - dt;
-    if(G.zztT <= 0){ G.zztT = 0.9 + Math.random() * 2.6; SND.zzt(1 - P.bat / 20); }
-  }
 
   /* 记忆光：把走过的地方烤进探索图——暗，但不是纯黑。限频，否则几帧就全亮 */
   G.markT = (G.markT || 0) - dt;
@@ -2216,7 +1699,7 @@ function tileOf(e){ return {tx:Math.floor(e.x / TILE), ty:Math.floor(e.y / TILE)
 function findPath(from, to){
   if(!from || !to) return [];
   var start = from.ty * W + from.tx, goal = to.ty * W + to.tx;
-  if(ghostBlocked(to.tx, to.ty)) return [];
+  if(blocked(to.tx, to.ty)) return [];
   if(start === goal) return [];
   var prev = new Int32Array(W * H).fill(-1);
   var seen = new Uint8Array(W * H);
@@ -2231,7 +1714,7 @@ function findPath(from, to){
       var ny = cy + (d === 2 ? 1 : d === 3 ? -1 : 0);
       if(nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       var ni = ny * W + nx;
-      if(seen[ni] || ghostBlocked(nx, ny)) continue;
+      if(seen[ni] || blocked(nx, ny)) continue;
       seen[ni] = 1; prev[ni] = cur; q[qt++] = ni;
     }
   }
@@ -2253,30 +1736,10 @@ function hasLOS(ax, ay, bx, by){
   return true;
 }
 
-/* 远处走廊的动静：不指向危险，只让你确定这栋楼还有别的东西在动 */
-function updateAmbientEvents(dt){
-  G.ambT = (G.ambT || 0) - dt;
-  if(G.ambT > 0) return;
-  G.ambT = 18 + Math.random() * 26;
-  var a = Math.random() * 6.283, r = (7 + Math.random() * 9) * TILE;
-  var sx = P.x + Math.cos(a) * r, sy = P.y + Math.sin(a) * r;
-  var pick = Math.random();
-  SND.farEvent(pick < 0.42 ? 'door' : (pick < 0.78 ? 'scrape' : 'whisper'), ghostPan(sx, sy));
-}
-
-/* 目标在听者的左还是右：投影到镜头右向量，归一化到 [-1,1] */
-function ghostPan(ax, az){
-  var rxv = Math.cos(cam3.yaw), rzv = -Math.sin(cam3.yaw);
-  var dx = ax - P.x, dz = az - P.y, l = Math.hypot(dx, dz) || 1;
-  var c = (dx * rxv + dz * rzv) / l;          /* 与镜头右向的夹角余弦 */
-  var amp = 1 / (1 + l / 420);                 /* 越远越听不出左右，只剩一层闷响 */
-  return Math.max(-1, Math.min(1, c * amp * 1.7));
-}
-
 function updateHunter(dt){
   var d = Math.hypot(P.x - AI.x, P.y - AI.y);
   var lit = P.light && P.bat > 0;
-  var range = G.hiding ? (G.hideSafe || 30) : (lit ? 470 : 150);
+  var range = G.hiding ? (G.hideSafe || 30) : (lit ? 470 : 235);
 
   /* 躲在里面也会被掀开：它贴到这个距离就完了 */
   if(G.hiding && d < (G.hideSafe || 30)){
@@ -2291,12 +1754,6 @@ function updateHunter(dt){
 
   if(sees){
     AI.sight += dt * (2.4 - 1.2 * Math.min(1, d / 520)) * (G.hiding ? 0.5 : 1);
-    /* 锁定之前的那一两秒：她先停住、头转过来对着你，吸气声一下一下的 */
-    if(AI.state !== 'chase' && AI.sight > 0.22){
-      AI.face = Math.atan2(P.y - AI.y, P.x - AI.x);
-      AI.noticeT = (AI.noticeT || 0) - dt;
-      if(AI.noticeT <= 0){ AI.noticeT = 0.5; SND.huff(); }
-    }
   }else{
     AI.sight -= dt * 0.9;
   }
@@ -2320,13 +1777,12 @@ function updateHunter(dt){
   }
 
   var speed = 92;
-  if(AI.state !== 'chase' && AI.sight > 0.22) speed = 34;   /* 盯着你的时候反而慢下来 */
   if(AI.state === 'chase'){
     speed = 168;
     if(sees){ AI.lostT = 0; AI.lastSeen = {x:P.x, y:P.y}; AI.sight = 1.2; }
     else { AI.lostT += dt; }
     if(AI.lostT > 2.3){
-      AI.state = 'search'; AI.target = AI.lastSeen ? {x:AI.lastSeen.x, y:AI.lastSeen.y} : {x:P.x, y:P.y}; AI.path = []; AI.waitT = 1.1; AI.probes = null;
+      AI.state = 'search'; AI.target = AI.lastSeen ? {x:AI.lastSeen.x, y:AI.lastSeen.y} : {x:P.x, y:P.y}; AI.path = []; AI.waitT = 3.5;
     }
     AI.think -= dt;
     if(AI.think <= 0 && AI.lastSeen){
@@ -2336,55 +1792,12 @@ function updateHunter(dt){
   }else if(AI.state === 'investigate'){
     speed = 126;
     if(!AI.path.length && AI.target) AI.path = findPath(tileOf(AI), {tx:Math.floor(AI.target.x / TILE), ty:Math.floor(AI.target.y / TILE)});
-    if(AI.target && Math.hypot(AI.x - AI.target.x, AI.y - AI.target.y) < 26){ AI.state = 'search'; AI.waitT = 1.1; AI.path = []; AI.probes = null; }
+    if(AI.target && Math.hypot(AI.x - AI.target.x, AI.y - AI.target.y) < 26){ AI.state = 'search'; AI.waitT = 2.6; AI.path = []; }
   }else if(AI.state === 'search'){
-    /* 搜索：她不会一站没找到就回去。先在你最后被看见的地方周围撒三个点，
-       一个一个走过去、站住、转头扫，顺手把附近的柜门拉开看一眼。 */
-    speed = 112;
-    if(!AI.probes || !AI.probes.length){
-      AI.probes = [];
-      var bx = AI.lastSeen ? AI.lastSeen.x : P.x, by = AI.lastSeen ? AI.lastSeen.y : P.y;
-      for(var pi = 0; pi < 3; pi++){
-        /* 撒点得落在能站的地方：抽到墙里/家具里就重抽，最多八次 */
-        for(var ta = 0; ta < 8; ta++){
-          var pa = Math.random() * 6.283, pr2 = (0.8 + Math.random() * 2.4) * TILE;
-          var px2 = bx + Math.cos(pa) * pr2, py2 = by + Math.sin(pa) * pr2;
-          var tx3 = Math.floor(px2 / TILE), ty3 = Math.floor(py2 / TILE);
-          if(!ghostBlocked(tx3, ty3)){
-            AI.probes.push({ x: px2, y: py2, tx: tx3, ty: ty3, pulled: false });
-            break;
-          }
-        }
-      }
-      AI.probeI = 0; AI.path = []; AI.waitT = 1.1;
-    }
-    var pv = AI.probes[AI.probeI];
-    if(pv){
-      var pd = Math.hypot(pv.x - AI.x, pv.y - AI.y);
-      if(pd > 26 && !AI.path.length){
-        AI.path = findPath(tileOf(AI), { tx: pv.tx, ty: pv.ty });
-        if(!AI.path.length) AI.probeI++;          /* 那个点进不去，换下一个 */
-        AI.waitT = 1.1;
-      }else if(pd <= 26){
-        /* 站住转头扫视 */
-        AI.waitT -= dt;
-        AI.face += dt * 2.6 * Math.sin(G.elapsed * 1.9 + AI.probeI * 1.7);
-        if(!pv.pulled){
-          pv.pulled = true;
-          /* 她离你藏的地方够近：拉一下门/掀一下桌板，你就藏在里面 */
-          if(d < 3.4 * TILE){
-            SND.creak();
-            G.probeShake = 1;
-            if(d < 2.2 * TILE) SND.whisper();
-            if(G.hiding) G.hideSafe = Math.max(18, (G.hideSafe || 30) - 6);
-          }
-        }
-        if(AI.waitT <= 0){ AI.probeI++; AI.waitT = 1.1; AI.path = []; }
-      }
-    }
-    if(AI.probeI >= AI.probes.length){
-      AI.state = 'patrol'; AI.probes = null; AI.path = []; AI.sight = 0; AI.target = null; AI.noticeT = 0;
-    }
+    speed = 118;
+    AI.waitT -= dt;
+    if(AI.waitT <= 0){ AI.state = 'patrol'; AI.path = []; AI.sight = 0; AI.target = null; }
+    AI.face += dt * 1.5 * Math.sin(G.elapsed * 1.7);
   }else{
     /* 巡逻：沿走廊来回，到点停一下，原地转头看 */
     if(AI.path.length){
@@ -2402,19 +1815,12 @@ function updateHunter(dt){
 
   /* 沿路径走 */
   if(AI.path.length){
-    AI.stepAcc = (AI.stepAcc || 0);
     var node = AI.path[0];
     var tx2 = (node[0] + 0.5) * TILE, ty2 = (node[1] + 0.5) * TILE;
     var vx = tx2 - AI.x, vy = ty2 - AI.y, l = Math.hypot(vx, vy) || 1;
     var stepLen = Math.min(l, speed * dt);
     AI.x += vx / l * stepLen; AI.y += vy / l * stepLen;
     AI.face = Math.atan2(vy, vx);
-    /* 她每挪一段就出一声拖地的响，按左右声道分开：关灯闭眼也能听方位 */
-    AI.stepAcc += stepLen;
-    if(AI.stepAcc > (AI.state === 'chase' ? 24 : 32)){
-      AI.stepAcc = 0;
-      SND.ghostStep(Math.hypot(P.x - AI.x, P.y - AI.y) / TILE, ghostPan(AI.x, AI.y), AI.state === 'chase');
-    }
     if(l < 5){
       AI.path.shift();
       if(!AI.path.length){
@@ -2426,11 +1832,10 @@ function updateHunter(dt){
 
   /* 抓到你 */
   var d2 = Math.hypot(P.x - AI.x, P.y - AI.y);
-  if(d2 < 26 && !G.climbing && G.state === 'play') grabPlayer();
+  if(d2 < 26 && !G.climbing && G.state === 'play') startExec();
 }
 
 function onSpotted(){
-  playAct('react_s');                   /* 眼角扫到她的那一激灵 */
   SND.stinger();
   el.flash.classList.remove('hit');
   void el.flash.offsetWidth;
@@ -2517,272 +1922,13 @@ function updateTension(dt){
   }
 }
 
-
-/* 3D 起不来（老浏览器 / 关了硬件加速 / 显卡被拒）就退回 2D 俯视角。
-   以前是静默降级：所有 3D 美术（阴影、体积光、第三人称）全没了，玩家还以为是"就长这样"。
-   这里给一次性说明，localStorage 记账，同一个人同一种原因只提醒一次。 */
-function fallbackNote(reason){
-  try{
-    var key = 'esc2d_' + reason;
-    if(localStorage.getItem(key)) return;
-    localStorage.setItem(key, '1');
-  }catch(e){}
-  var txt = reason === 'fail'
-    ? '这台设备没跑起 WebGL，已切到俯视角 2D 模式。画面会比 3D 简单，玩法一样。'
-    : '当前是俯视角 2D 模式（地址里带了 r=2d）。去掉参数可回到 3D。';
-  setTimeout(function(){ try{ toast(txt, 6.5); }catch(e){} }, 600);
-}
-
 /* ================= 绘制 ================= */
-
-/* ================= 真 3D 渲染层 ================= */
-function init3D(){
-  var q = (location.search + '').toLowerCase();
-  if(q.indexOf('r=2d') >= 0 || !glCanvas){ use3D = false; fallbackNote('r2d'); return; }
-  use3D = ENG3D.init(glCanvas);
-  if(!use3D){ fallbackNote('fail'); return; }
-  var doors = [], gate = null;
-  for(var z = 0; z < H; z++){
-    for(var x = 0; x < W; x++){
-      var ch = MAP[z].charAt(x);
-      if(ch === 'D' || ch === 'L') doors.push({ x:x, z:z, t:ch });
-      if(ch === 'E'){
-        if(!gate) gate = { x0:x, x1:x, z:z };
-        else gate.x1 = Math.max(gate.x1, x);
-      }
-    }
-  }
-  ENG3D.buildWorld({ W:W, H:H, MAP:MAP, FURN:FURN, ROOMS:ROOMS, DOORS:doors, GATE:gate, solid:solidGrid });
-  ENG3D.resize(vw, vh, Math.min(1.25, dpr));
-}
-
-/* 只把墙当相机障碍：桌子柜子都矮，镜头在天花板高度不会被它们挡住 */
-function isSolidTile(tx, tz){
-  if(tx < 0 || tz < 0 || tx >= W || tz >= H) return true;
-  return charAt(tx, tz) === '#';
-}
-
-/* 第三人称相机：吊在人物后上方，跟着走；镜头撞墙就自动收短，避免糊在墙里 */
-/* 一条射线能走多远（撞墙就停）：给镜头判断背后还有多少空间 */
-function freeAlong(cx, cz, ux, uz, maxD){
-  var steps = 10;
-  for(var i = 1; i <= steps; i++){
-    var d = maxD * i / steps;
-    if(isSolidTile(Math.floor(cx + ux * d), Math.floor(cz + uz * d))) return Math.max(0.55, maxD * (i - 1) / steps - 0.05);
-  }
-  return maxD;
-}
-
-/* 第三人称：镜头在人物背后，方向会自动挑"背后最空"的那一面旋转过去；
-   输入是屏幕相对的（按上就是往屏幕里走），所以镜头转了手感也不变。 */
-function updateCam3(dt){
-
-  var px = P.x / TILE, pz = P.y / TILE;
-  if(cam3.look === null){ cam3.x = px; cam3.z = pz; cam3.yawS = cam3.yaw; }
-  var k = 1 - Math.pow(0.0016, dt);         /* 帧率无关的跟随插值 */
-  cam3.x += (px - cam3.x) * k;
-  cam3.z += (pz - cam3.z) * k;
-  cam3.yawS = cam3.yaw;
-
-  /* 固定的第三人称吊臂：身后 2.3 格、高出头顶约 1.3 格，朝北俯角 34°。
-     方向固定 = 按键方向永远跟屏幕一致；躲进柜子时镜头拉近、视野收窄。 */
-  var yaw = cam3.yaw, pitch = cam3.pitch;
-  var want = G.hiding ? 1.55 : cam3.dist;
-  var ux = Math.sin(yaw), uz = Math.cos(yaw);
-  /* 背后贴着墙时：镜头不缩到墙里，而是抬到墙顶上方，从墙头上俯看过来 */
-  var free = freeAlong(cam3.x, cam3.z, -ux, -uz, want);
-  var dist = want;
-  var eyeY = 0.58 + Math.sin(pitch) * dist + (G.hiding ? 0.30 : 0);
-  if(free < want - 0.08){
-    eyeY = Math.max(eyeY, Math.min(2.75, 1.98 + (want - free) * 0.22));
-  }
-  var ex = cam3.x - ux * Math.cos(pitch) * dist;
-  var ez = cam3.z - uz * Math.cos(pitch) * dist;
-
-  /* 被追时的轻微手持感 */
-  var sh = (AI.state === 'chase' ? 0.014 : 0) + G.tension * 0.006 + (G.probeShake || 0) * 0.024;
-  if(sh > 0.001){
-    ex += (Math.random() - 0.5) * sh; ez += (Math.random() - 0.5) * sh;
-    eyeY += (Math.random() - 0.5) * sh;
-  }
-  cam3.dbg = { dist: dist, free: free, eyeY: eyeY };
-  return {
-    dbg: cam3.dbg,
-    eye:[ex, eyeY, ez],
-    /* 对准人物上半身：镜头再近也不会把人顶出画面下沿 */
-    target:[cam3.x + ux * (dist > 1.6 ? 0.22 : 0), 0.56, cam3.z + uz * (dist > 1.6 ? 0.22 : 0)],
-    /* 贴脸那一瞬间视野收到 40°，脸才显得"占满屏" */
-    fov: (SCARE.t >= 0 && SCARE.t < 0.30) ? 0.70 : (G.hiding ? 0.95 : (1.06 + (AI.state === 'chase' ? 0.05 : 0)))
-  };
-}
-
-function buildLights(){
-  var out = [];
-  var px = P.x / TILE, pz = P.y / TILE;
-  /* 手电（或摸黑时的一点微光） */
-  if(P.light && P.bat > 0.5 && !G.hiding){
-    var b = 0.42 + 0.58 * Math.min(1, P.bat / 45);
-    /* 灯泡的呼吸 + 电量见底时的接触不良式抖动 */
-    var breathe = 0.94 + Math.sin(G.elapsed * 2.3) * 0.035 + Math.sin(G.elapsed * 11.7) * 0.02;
-    var brown = P.bat < 22 ? (0.45 + Math.random() * 0.55) : 1;
-    b *= breathe * brown;
-    out.push({ x:px + Math.sin(-P.face) * 0.5, y:0.62, z:pz + Math.cos(-P.face) * 0.5,
-      r:1.55 * b, g:1.26 * b, b:0.94 * b, range:4.9 + 3.1 * b });
-  }else{
-    out.push({ x:px, y:0.55, z:pz, r:0.16, g:0.20, b:0.28, range:1.7 });
-  }
-  /* 躲起来时也留一线光：柜门缝/桌板底下那点可怜的亮 */
-  if(G.hiding){
-    out.push({ x:px, y:0.45, z:pz, r:0.26, g:0.30, b:0.40, range:2.2 });
-  }
-  /* 走廊灯：只有靠近的几盏进场 */
-  for(var i = 0; i < LAMPS.length; i++){
-    var L = LAMPS[i];
-    var d = Math.hypot(L.x - px, L.y - pz);
-    if(d > 11) continue;
-    var flick = 0.82 + Math.sin(G.elapsed * 7.3 + i * 2.1) * 0.10 + Math.sin(G.elapsed * 23 + i) * 0.05;
-    out.push({ x:L.x + 0.5, y:1.14, z:L.y + 0.5, r:0.42 * flick, g:0.55 * flick, b:0.80 * flick, range:5.0 });
-  }
-  /* 鬼身上的一盏冷光：让惨白的脸和红裙在黑暗里立起来 */
-  out.push({ x:AI.x / TILE, y:0.80, z:AI.y / TILE, r:0.55, g:0.58, b:0.72, range:2.1 });
-  /* 鬼自带的一点红光，让黑暗里先看到一团红 */
-  if(AI.state === 'chase' || AI.state === 'search' || true){
-    out.push({ x:AI.x / TILE, y:0.72, z:AI.y / TILE, r:0.42, g:0.05, b:0.04, range:1.7 });
-  }
-  return out;
-}
-
-function buildAmbientLights(camObj){
-  /* 贴在镜头上的弱补光：不照亮地面，只把墙的转折勾出来 */
-  return { x:camObj.eye[0], y:camObj.eye[1], z:camObj.eye[2], r:0.17, g:0.20, b:0.30, range:3.6 };
-}
-
-/* ---------- 胶片颗粒：每帧换一张噪点、随机位移，画面就一直"在抖" ---------- */
-var grainTiles = [], grainPats = [];
-function buildGrainTiles(){
-  if(grainTiles.length) return;
-  for(var k = 0; k < 3; k++){
-    var cv = document.createElement('canvas');
-    cv.width = cv.height = 128;
-    var g = cv.getContext('2d');
-    var im = g.createImageData(128, 128);
-    for(var i = 0; i < im.data.length; i += 4){
-      var v = 96 + Math.random() * 128;
-      im.data[i] = im.data[i + 1] = im.data[i + 2] = v;
-      im.data[i + 3] = 255;
-    }
-    g.putImageData(im, 0, 0);
-    grainTiles.push(cv);
-  }
-}
-function drawFilmGrain(ctx){
-  buildGrainTiles();
-  if(!grainPats.length){
-    for(var k = 0; k < grainTiles.length; k++) grainPats.push(ctx.createPattern(grainTiles[k], 'repeat'));
-  }
-  var idx = (G.elapsed * 11 | 0) % grainPats.length;
-  var ox = (Math.random() * 128) | 0, oy = (Math.random() * 128) | 0;
-  ctx.save();
-  ctx.globalCompositeOperation = 'overlay';
-  ctx.globalAlpha = 0.10;
-  ctx.translate(-ox, -oy);
-  ctx.fillStyle = grainPats[idx];
-  ctx.fillRect(0, 0, vw + 128, vh + 128);
-  ctx.restore();
-}
-
-/* ---------- 浮尘：只有手电亮着才看得见的空气颗粒 ---------- */
-var dustPts = null;
-function drawDust(ctx){
-  if(!dustPts){
-    dustPts = [];
-    for(var i = 0; i < 36; i++){
-      dustPts.push({ x:Math.random(), y:Math.random(), z:0.3 + Math.random() * 0.7,
-                     sp:0.35 + Math.random() * 0.8, ph:Math.random() * 6.283 });
-    }
-  }
-  if(!(P.light && P.bat > 0.5) || G.hiding) return;
-  var t = G.elapsed;
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  for(var d, i2 = 0; i2 < dustPts.length; i2++){
-    d = dustPts[i2];
-    var x = ((d.x + t * 0.012 * d.sp) % 1) * vw;
-    var y = ((d.y + Math.sin(t * d.sp * 0.7 + d.ph) * 0.03 + t * 0.005) % 1) * vh;
-    var a = 0.09 * d.z * (0.55 + 0.45 * Math.sin(t * 2.6 + d.ph));
-    ctx.fillStyle = 'rgba(226,220,204,' + a.toFixed(3) + ')';
-    ctx.beginPath(); ctx.arc(x, y, 0.7 + d.z * 1.5, 0, 6.283); ctx.fill();
-  }
-  ctx.restore();
-}
-
-function render3D(){
-  var ctx = mainCtx;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, vw, vh);
-
-  var camObj = updateCam3(1 / 60);
-  var scene = {
-    cam: camObj,
-    lights: buildLights().concat([buildAmbientLights(camObj)]),
-    time: G.elapsed,
-    amb: [0.052, 0.056, 0.052],
-    /* 雾色比环境亮一截：墙越远越发灰，走廊尽头就是一片雾 */
-    fogCol: [0.052, 0.057, 0.049],
-    fogNear: G.hiding ? 1.4 : 2.30, fogFar: G.hiding ? 5.6 : 12.0,
-    player: G.hiding ? null : { x:P.x / TILE, z:P.y / TILE, ang:Math.PI / 2 - P.face, moving:P.moving,
-                                run:P.run, mode:playerMode(),
-                                once:(P.act ? {mode:P.act.mode, t:P.act.t, rate:P.act.rate} : null) },
-    ghost: (AI.state === 'patrol' && Math.hypot(AI.x - P.x, AI.y - P.y) > 15 * TILE) ? null :
-           { x:AI.x / TILE, z:AI.y / TILE, ang:Math.PI / 2 - AI.face, chase:AI.state === 'chase' },
-    items: []
-  };
-  for(var i = 0; i < items.length; i++){
-    var it = items[i];
-    if(it.taken) continue;
-    scene.items.push({ x:it.x / TILE, z:it.y / TILE, t:it.t });
-  }
-  if(window.__esc && window.__dbgLight){ for(var dk in window.__dbgLight) scene[dk] = window.__dbgLight[dk]; }
-  var anchors = ENG3D.draw(scene);
-  if(window.__esc){ window.__last3d = anchors; window.__lastScene = scene; }
-
-  /* 覆盖层：暗角 / 冷调 / 躲藏时收窄的视野 / 被发现的红色 */
-  /* 冷调：一层很轻的蓝，用来把 3D 的灰压到夜色里；暗角再收一次边 */
-  ctx.save();
-  ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = 'rgba(86,96,84,0.26)';
-  ctx.fillRect(0, 0, vw, vh);
-  ctx.restore();
-  drawVignette(ctx);
-  drawFilmGrain(ctx);
-  drawDust(ctx);
-  if(G.hiding){
-    var g2 = ctx.createLinearGradient(0, 0, 0, vh);
-    g2.addColorStop(0, 'rgba(0,0,0,.92)');
-    g2.addColorStop(0.32, 'rgba(0,0,0,.35)');
-    g2.addColorStop(0.68, 'rgba(0,0,0,.35)');
-    g2.addColorStop(1, 'rgba(0,0,0,.92)');
-    ctx.fillStyle = g2; ctx.fillRect(0, 0, vw, vh);
-    ctx.fillStyle = 'rgba(4,6,8,.55)';
-    ctx.fillRect(vw * 0.5 - Math.min(150, vw * 0.2), 0, Math.min(300, vw * 0.4), vh * 0.14);
-    ctx.fillRect(vw * 0.5 - Math.min(190, vw * 0.26), vh * 0.86, Math.min(380, vw * 0.52), vh * 0.14);
-  }
-}
-
 function render(){
   var ctx = mainCtx;
   if(G.state === 'exec'){
-    if(glCanvas) glCanvas.style.display = 'none';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, vw, vh);
     drawExec(ctx);
-    drawScare(ctx);
-    return;
-  }
-  if(use3D){
-    if(glCanvas && glCanvas.style.display === 'none') glCanvas.style.display = 'block';
-    render3D();
-    drawScare(ctx);
     return;
   }
   /* 允许相机略微越界：地图边缘的房间（尤其校门）不会顶到屏幕最底、被触屏按钮挡住 */
@@ -3352,107 +2498,6 @@ function drawHunter(ctx){
     ctx.beginPath(); ctx.arc(AI.x, AI.y - 16, 58, 0, 6.3); ctx.fill();
     ctx.restore();
   }
-  drawScare(ctx);
-}
-
-/* ---------- 贴脸惊吓：全屏 2D billboard ----------
-   ｜  0→0.12s  推近（1.55→1.0）+ 视野收到 40°
-   ｜  0.12→0.30s 定格抖动 ±3px、scale 1.0→1.06、RGB 色差 2px、四倍暗角
-   ｜  0.30→0.36s 闪黑两帧
-   ｜  0.36→0.45s 抽回、留残影
-   素材是深底的鬼脸，用 screen 混合画上去，黑色的底自然就消失了，
-   不用抠图也不会看到一块"照片"。 */
-/* 贴脸惊吓：用户说太吓人、不要跳脸，这里关掉。想恢复改 true。 */
-var JUMPSCARE = false;
-var SCARE = { t:-1, len:0.45, cool:0, img:null, red:null, cyan:null, tried:false };
-
-function loadScareFace(){
-  if(SCARE.tried) return;
-  SCARE.tried = true;
-  var im = new Image();
-  im.onload = function(){
-    SCARE.img = im;
-    /* 色差用的两张染色副本：一次做完，触发时不用现生成 */
-    function tint(col){
-      var c = document.createElement('canvas');
-      c.width = 1024; c.height = 1024;
-      var g = c.getContext('2d');
-      g.drawImage(im, 0, 0, 1024, 1024);
-      g.globalCompositeOperation = 'multiply';
-      g.fillStyle = col; g.fillRect(0, 0, 1024, 1024);
-      return c;
-    }
-    SCARE.red = tint('#ff4038');
-    SCARE.cyan = tint('#38e0ff');
-  };
-  im.src = 'art/scare_face.webp';
-}
-
-function startScare(){
-  if(SCARE.t >= 0) return;
-  SCARE.t = 0; SCARE.cool = 40;
-  SND.stinger(); SND.growl();
-}
-
-function drawScare(ctx){
-  var t = SCARE.t;
-  if(t < 0 || !SCARE.img) return;
-  ctx.save();
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.globalCompositeOperation = 'screen';
-
-  var sc = 1, alpha = 1, sh = 0, ab = 0;
-  if(t < 0.12){                          /* 推近：脸从小往画面上撞 */
-    sc = 0.88 + 0.12 * (t / 0.12);
-  }else if(t < 0.30){                    /* 定格、抖动、胀、色差 */
-    var p2 = (t - 0.12) / 0.18;
-    sc = 1.0 + 0.06 * p2;
-    sh = 3; ab = 2;
-  }else if(t < 0.36){                    /* 闪黑两帧 */
-    ctx.restore();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, vw, vh);
-    return;
-  }else{                                 /* 抽回，留残影 */
-    var p3 = (t - 0.36) / 0.09;
-    sc = 1.06 - 0.22 * p3;
-    alpha = 1 - p3;
-    ab = 2 * (1 - p3);
-  }
-
-  /* 先把世界压黑：手机横屏是 2.16:1，一张方脸铺满是看不全的，
-     压黑之后脸在中间、四周是黑，才是"她挡住了所有光" */
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = 0.90 * alpha;
-  ctx.fillStyle = '#050406';
-  ctx.fillRect(0, 0, vw, vh);
-
-  ctx.globalCompositeOperation = 'screen';
-  /* 脸按高度取基准（宽屏上略过一点，正好裁掉头顶和下巴，只剩眼睛和嘴） */
-  var S = Math.max(vw * 0.80, vh * 1.18) * sc;
-  var x = (vw - S) / 2 + (sh ? (Math.random() - 0.5) * 2 * sh : 0);
-  var y = (vh - S) / 2 + (sh ? (Math.random() - 0.5) * 2 * sh : 0);
-
-  if(ab > 0 && SCARE.red && SCARE.cyan){
-    ctx.globalAlpha = 0.55 * alpha;
-    ctx.drawImage(SCARE.red, x - ab, y, S, S);
-    ctx.drawImage(SCARE.cyan, x + ab, y, S, S);
-  }
-  ctx.globalAlpha = alpha;
-  ctx.drawImage(SCARE.img, x, y, S, S);
-
-  /* 四倍暗角：只留中间那张脸 */
-  ctx.globalCompositeOperation = 'source-over';
-  var vg = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.16,
-                                    vw / 2, vh / 2, Math.max(vw, vh) * 0.62);
-  vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(0.55, 'rgba(0,0,0,0.45)');
-  vg.addColorStop(1, 'rgba(0,0,0,0.95)');
-  ctx.globalAlpha = Math.min(1, alpha + 0.15);
-  ctx.fillStyle = vg;
-  ctx.fillRect(0, 0, vw, vh);
-  ctx.restore();
 }
 
 /* ---------- 处决：第一人称，她按住你，戒尺一下一下落下来 ---------- */
@@ -3464,9 +2509,6 @@ function startExec(){
   P.moving = false;
   SND.stinger();
   SND.growl();
-  /* 贴脸已关掉（JUMPSCARE=false），处决直接从戒尺那段开始 */
-  if(JUMPSCARE){ SCARE.t = 0; SCARE.cool = 40; }
-  try{ showOverlay(null); }catch(e){}        /* 被抓的一瞬间，答题面板也要收掉 */
   try{ el.hud.hidden = true; }catch(e){}
   try{ el.touch.hidden = true; }catch(e){}
   try{ el.toast.classList.remove('show'); el.toast.textContent = ''; }catch(e){}
@@ -3508,11 +2550,7 @@ function drawExec(ctx){
   var shx = Math.sin(t * 93) * shk, shy = Math.cos(t * 77) * shk;
 
   ctx.save();
-  ctx.translate(w * 0.5, h * 0.5);
-  /* 贴着你的呼吸：画面跟着她的喘气一涨一缩 */
-  var br = 1 + Math.sin(t * 1.9) * 0.006 + Math.sin(t * 0.7) * 0.004;
-  ctx.scale(br, br);
-  ctx.translate(-w * 0.5 + shx, -h * 0.5 + shy);
+  ctx.translate(shx, shy);
 
   /* 教室，从地板上看过去 */
   var bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -3563,9 +2601,7 @@ function drawExec(ctx){
   /* 她是主角：从走廊那头扑到镜头前 */
   var ap = clamp((t - 0.1) / 1.1, 0, 1);
   var ez = 1 - Math.pow(1 - ap, 3);
-  /* 舞台高度不同，人也要跟着缩：横屏时不然她的脸会糊满整块屏幕 */
-  var kScale = Math.max(0.46, Math.min(1.0, h / 780));
-  var k = (2.55 + 4.35 * ez + (x.strikes >= 4 ? 0.55 : 0)) * kScale;
+  var k = 2.55 + 4.35 * ez + (x.strikes >= 4 ? 0.55 : 0);
   var feetY = h * (0.86 - 0.05 * ez) + Math.sin(t * 2.1) * 3;
   /* 每一鞭的摆动 */
   var since = t - (x.next - 0.42);
@@ -3692,9 +2728,9 @@ function drawExec(ctx){
     ctx.save();
     ctx.globalAlpha = said * (0.86 + 0.14 * Math.sin(t * 22));
     ctx.textAlign = 'center';
-    var fs = Math.round(Math.min(w * 0.108, h * 0.108, 42));
+    var fs = Math.round(Math.min(w * 0.108, 42));
     ctx.font = '900 ' + fs + 'px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif';
-    var ty = h * (h < 560 ? 0.60 : 0.665);
+    var ty = h * 0.665;
     var l1 = '做不完试卷，', l2 = '不准回家！';
     ctx.fillStyle = 'rgba(110,8,8,.6)';
     ctx.fillText(l1, w * 0.5 + 3 + jit * 0.4, ty + 3);
@@ -3721,22 +2757,6 @@ function drawExec(ctx){
     ctx.fillRect(-40, -40, w + 80, h + 80);
   }
   ctx.restore();
-
-  /* 最后 0.6 秒她的脸从正中胀满画面，然后一刀黑掉 */
-  if(SCARE.img && t > 4.9){
-    var zk = clamp((t - 4.9) / 0.7, 0, 1);
-    var S2 = Math.max(w, h) * (0.34 + 3.4 * zk * zk);
-    ctx.save();
-    /* 先把底下那间教室压进黑里，再用 screen 把脸叠上去：
-       这张图的底是纯黑，滤色之后黑边自动消失，额发边缘还留着锯齿的糙劲 */
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(2,3,4,' + (0.92 * zk) + ')';
-    ctx.fillRect(0, 0, w, h);
-    ctx.globalCompositeOperation = 'screen';
-    ctx.drawImage(SCARE.img, w * 0.5 - S2 / 2, h * 0.5 - S2 / 2, S2, S2);
-    ctx.restore();
-  }
 
   /* 结尾压暗，交给结算面板 */
   if(t > 5.4){
@@ -3910,60 +2930,12 @@ function drawFigure(ctx, cxx, cyy){
 }
 
 function drawVignette(ctx){
-  var g = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.22, vw / 2, vh / 2, Math.max(vw, vh) * 0.70);
+  var g = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.28, vw / 2, vh / 2, Math.max(vw, vh) * 0.72);
   g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(0,0,0,.76)');
+  g.addColorStop(1, 'rgba(0,0,0,.62)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
-  /* 一层极淡的灰绿雾膜，把画面压成老录像带的颜色 */
-  ctx.save();
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = 'rgba(96,105,86,.04)';
-  ctx.fillRect(0, 0, vw, vh);
-  ctx.restore();
-  /* 熄灯之后你呼出的白气：一团一团往上飘，跟着喘气的节奏 */
-  if(!(P.light && P.bat > 0) && G.state === 'play'){
-    var lit2 = 0;
-    for(var pi2 = 0; pi2 < 2; pi2++){
-      var ph2 = (G.elapsed * 0.42 + pi2 * 0.55) % 1;         /* 一团飘完再来一团 */
-      var pa2 = (0.10 + 0.09 * G.tension) * Math.sin(ph2 * Math.PI);
-      if(pa2 <= 0.001) continue;
-      var cxp = vw * (0.46 + 0.10 * (pi2 ? 1 : -1) + 0.03 * Math.sin(G.elapsed * 0.8 + pi2));
-      var cyp = vh * (0.92 - 0.34 * ph2);
-      var rr2 = Math.min(vw, vh) * (0.16 + 0.22 * ph2);
-      var pg2 = ctx.createRadialGradient(cxp, cyp, 0, cxp, cyp, rr2);
-      pg2.addColorStop(0, 'rgba(190,206,214,' + pa2 + ')');
-      pg2.addColorStop(0.55, 'rgba(176,194,204,' + (pa2 * 0.45) + ')');
-      pg2.addColorStop(1, 'rgba(176,194,204,0)');
-      ctx.fillStyle = pg2; ctx.fillRect(0, 0, vw, vh);
-      lit2 = 1;
-    }
-  }
-  if(G.tension > 0.18){
-    var tg = Math.min(1, (G.tension - 0.18) / 0.62);
-    /* 视野被挤成一条缝：暗角内径收、外径收，四周先黑掉 */
-    var g2 = ctx.createRadialGradient(vw / 2, vh / 2,
-                 Math.min(vw, vh) * (0.30 - 0.17 * tg), vw / 2, vh / 2,
-                 Math.max(vw, vh) * (0.74 - 0.24 * tg));
-    g2.addColorStop(0, 'rgba(0,0,0,0)');
-    g2.addColorStop(1, 'rgba(0,0,0,' + (0.52 + 0.34 * tg) + ')');
-    ctx.fillStyle = g2; ctx.fillRect(0, 0, vw, vh);
-    /* 粗噪点：像老录像带被磁头刮过，越近越密 */
-    ctx.save();
-    ctx.globalAlpha = 0.05 + 0.15 * tg;
-    var lines = 24 + Math.floor(54 * tg);
-    for(var i2 = 0; i2 < lines; i2++){
-      var yy = Math.random() * vh;
-      ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.07)';
-      ctx.fillRect(0, yy, vw, 1 + Math.random() * 1.6);
-    }
-    ctx.restore();
-  }
   if(G.tension > 0.35){
-    ctx.fillStyle = 'rgba(120,24,16,' + (G.tension - 0.35) * 0.26 + ')';
-    ctx.fillRect(0, 0, vw, vh);
-    /* 心跳的搏动：红光跟着一下一下压上来 */
-    var beat = (Math.sin(G.elapsed * (5.4 + 4.2 * G.tension)) * 0.5 + 0.5);
-    ctx.fillStyle = 'rgba(96,10,6,' + (0.05 + 0.10 * G.tension) * beat + ')';
+    ctx.fillStyle = 'rgba(120,24,16,' + (G.tension - 0.35) * 0.22 + ')';
     ctx.fillRect(0, 0, vw, vh);
   }
 }
@@ -4055,7 +3027,6 @@ if(document.readyState === 'loading'){
 if(/[?&]dev/.test(location.search)){
   window.__esc = {
     G:G, P:P, AI:AI, QUIZ:QUIZ, PUZZLES:PUZZLES, HIDE:HIDE, SND:SND,
-    grid:solidGrid, eng:typeof ENG3D !== 'undefined' ? ENG3D : null, SCARE:SCARE, use3D:function(){ return use3D; }, cam3:cam3,
     tp:function(tx, ty){ P.x = (tx + 0.5) * TILE; P.y = (ty + 0.5) * TILE; },
     card:function(){ G.hasCard = true; G.doorOpen = true; updateHud(); },
     key:function(){ G.hasKey = true; updateHud(); },
@@ -4069,7 +3040,6 @@ if(/[?&]dev/.test(location.search)){
       return false; },
     gate:function(){ G.state = 'play'; G.hasKey = true; P.x = 35.5 * TILE; P.y = 24.6 * TILE; openQuiz('gate'); },
     start:startGame,
-    act:playAct, pmode:playerMode, grab:grabPlayer,
     exec:startExec
   };
 }
