@@ -8,8 +8,8 @@
 <meta http-equiv="Pragma" content="no-cache">
 <title>百卡乱斗 · 回合卡牌</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=56">
-<link rel="stylesheet" href="assets/duel.css?v=56">
+<link rel="stylesheet" href="assets/style.css?v=57">
+<link rel="stylesheet" href="assets/duel.css?v=57">
 </head>
 <body>
 <div id="app">
@@ -96,7 +96,7 @@
 <div id="toast"></div>
 
 <div id="shell" class="shell">
-  <div class="sh-bg"><img src="assets/art/battle-bg.webp" alt="" aria-hidden="true"></div>
+  <div class="sh-bg"><img src="art/cover.jpg" alt="" aria-hidden="true"></div>
   <div class="sh-veil"></div>
   <div class="sh-orb o1"></div><div class="sh-orb o2"></div><div class="sh-orb o3"></div>
 
@@ -112,7 +112,7 @@
   <div class="sh-stage">
     <div class="sh-fan" id="shFan"></div>
     <div class="sh-titles">
-      <h1>百卡乱斗</h1>
+      <h1 class="sh-logo"><img src="art/title.webp" alt="百卡乱斗"></h1>
       <p>七元素 · <b id="shCount">111</b> 张英雄卡 · 三英雄元素骰对战</p>
     </div>
     <button class="sh-play" id="shPlay">
@@ -128,10 +128,10 @@
       </button>
     </div>
     <div class="sh-entries">
-      <button class="sh-entry" data-go="pack"><span class="ei">包</span><b>卡包</b><i id="shPackN">0 包</i><em id="shPackDot"></em></button>
-      <button class="sh-entry" data-go="shop"><span class="ei">店</span><b>商城</b><i>买卡包</i></button>
-      <button class="sh-entry" data-go="coll"><span class="ei">册</span><b>图鉴</b><i id="shCollN">0/111</i></button>
-      <button class="sh-entry" data-go="deck"><span class="ei">组</span><b>组卡</b><i id="shDeckN">0 张</i></button>
+      <button class="sh-entry" data-go="pack"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6.4" y="3.4" width="11.2" height="17.2" rx="2.2"/><path d="M6.4 7.6h11.2" stroke-dasharray="1.8 1.7"/><path d="M12 11.6l1.2 2.4 2.6.4-1.9 1.9.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.9 2.6-.4z" stroke-width="1.5"/></svg></span><b>卡包</b><i id="shPackN">0 包</i><em id="shPackDot"></em></button>
+      <button class="sh-entry" data-go="shop"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 9h14.8l-1.2 9.7a2 2 0 0 1-2 1.8H7.8a2 2 0 0 1-2-1.8L4.6 9z"/><path d="M8.6 9V6.9a3.4 3.4 0 0 1 6.8 0V9"/></svg></span><b>商城</b><i>买卡包</i></button>
+      <button class="sh-entry" data-go="coll"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.4C10.3 5 8.2 4.4 5.6 4.4v13.2c2.6 0 4.7.6 6.4 2 1.7-1.4 3.8-2 6.4-2V4.4c-2.6 0-4.7.6-6.4 2z"/><path d="M12 6.4v13.2"/></svg></span><b>图鉴</b><i id="shCollN">0/111</i></button>
+      <button class="sh-entry" data-go="deck"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 4.4h7.6a2 2 0 0 1 2 2v8.2"/><rect x="4.4" y="7.6" width="11.2" height="13" rx="2.2"/><path d="M7.4 12h5.2M7.4 15.4h3.2"/></svg></span><b>组卡</b><i id="shDeckN">0 张</i></button>
     </div>
     <p class="sh-prog" id="shProg">胜 0 场 · 收藏 0/111</p>
   </div>
@@ -148,9 +148,9 @@
   <div class="sh-detail hide" id="shDetail"></div>
 </div>
 
-<script src="assets/quiz-bank.js?v=56"></script>
-<script src="assets/app.js?v=56"></script>
-<script src="assets/meta.js?v=56"></script>
-<script src="assets/duel.js?v=56"></script>
+<script src="assets/quiz-bank.js?v=57"></script>
+<script src="assets/app.js?v=57"></script>
+<script src="assets/meta.js?v=57"></script>
+<script src="assets/duel.js?v=57"></script>
 </body>
 </html>

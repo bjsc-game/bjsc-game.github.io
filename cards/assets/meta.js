@@ -184,7 +184,7 @@ function renderHeroPicker(){
           (cur && cur.id === h.id ? '<span class="hc-badge">使用中</span>' : '') +
         '</div>';
     }).join("") + '</div>' +
-    '<p class="sh-note">选好就开始对战。对局里每张角色牌都有普通攻击、元素战技、元素爆发三档，效果跟着它的元素走。</p>';
+    '<p class="sh-note">选好就开始对战。对局里每张角色牌有普通攻击和一个技能（充能满自动强化），效果跟着它的元素走。</p>';
   Array.prototype.forEach.call(document.querySelectorAll("[data-elf]"), function(el){
     el.onclick = function(){ heroFilter = el.dataset.elf; renderHeroPicker(); };
   });
@@ -399,7 +399,7 @@ function renderShop(){
   $("shSheetBody").innerHTML =
     '<p class="sh-note">金币靠打对局赚：胜 <b>+90</b>、负 <b>+30</b>、平 <b>+45</b>，每天首胜额外 <b>+60</b>。当前 <b>' + S.gold + '</b> 金币。</p>' +
     '<div class="shop-grid">' + shopTile("normal") + shopTile("epic") + '</div>' +
-    '<div class="shop-foot">星尘熔铸在图鉴里：点开任意一张卡，就能用星尘把它熔出来。</div>';
+    '<div class="shop-foot">买到的卡包不会在这里开 —— 回首页点「卡包」再撕包装。星尘熔铸在图鉴里：点开任意一张卡就能熔。</div>';
   Array.prototype.forEach.call(document.querySelectorAll("[data-buy]"), function(el){
     el.onclick = function(){
       const kind = el.dataset.buy, p = PRICE[kind];
@@ -407,7 +407,8 @@ function renderShop(){
       S.gold -= p;
       S.packs[kind] = (S.packs[kind]|0) + 1;
       save(); renderHome();
-      openPackFlow(kind);            // 买完直接开
+      renderShop();                  // 留在商城，开包统一去「卡包」
+      toast("买到" + (kind === "epic" ? "精英卡包" : "基础卡包") + "，去「卡包」里开");
     };
   });
 }
@@ -521,7 +522,7 @@ function showReveal(results, kind, tier){
   els.forEach(function(el){ el.style.opacity = "0"; });
 
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const T0 = 1150;                     /* 撕开 + 光爆之后卡片才开始飘（v56 放慢） */
+  const T0 = 1650;                     /* 撕开 + 光爆之后卡片才开始飘（v57 再放慢） */
   let started = false, landed = 0, startAt = 0;
   function land(i){
     slots[i].classList.add("on");
@@ -537,14 +538,14 @@ function showReveal(results, kind, tier){
     started = true;
   }
   function start(){
-    if(started){ if(Date.now() - startAt < 1000) return; settle(); return; }
+    if(started){ if(Date.now() - startAt < 1400) return; settle(); return; }
     started = true; startAt = Date.now();
     stage.classList.add("go");
     hint.classList.add("off");
     try{ PK_SND.play("rip"); }catch(e){}
     if(calm){ setTimeout(settle, 700); return; }
-    revealTimer.push(setTimeout(function(){ try{ PK_SND.play("swoosh", { gain:.85 }); }catch(e){} }, 1020));
-    revealTimer.push(setTimeout(function(){ try{ PK_SND.play(t); }catch(e){} }, 1090));
+    revealTimer.push(setTimeout(function(){ try{ PK_SND.play("swoosh", { gain:.85 }); }catch(e){} }, 1250));
+    revealTimer.push(setTimeout(function(){ try{ PK_SND.play(t); }catch(e){} }, 1330));
     els.forEach(function(el, i){
       el.style.opacity = "1";
       const g = geo[i];
@@ -555,15 +556,15 @@ function showReveal(results, kind, tier){
         { transform:"translate(" + (g.dx * .22) + "px," + (g.dy * .22 - 34) + "px) scale(.9) rotate(" + (rot * .24) + "deg)", offset:.68 },
         { transform:"translate(" + (g.dx * -.03) + "px," + (g.dy * -.03 - 7) + "px) scale(1.05) rotate(0deg)", opacity:1, offset:.86 },
         { transform:"translate(0,0) scale(1) rotate(0deg)", opacity:1, filter:"none" }
-      ], { duration:1100, delay:T0 + i * 160, easing:"cubic-bezier(.18,.88,.22,1)", fill:"backwards" });
+      ], { duration:1250, delay:T0 + i * 200, easing:"cubic-bezier(.16,.9,.2,1)", fill:"backwards" });
       revealAnim.push(a);
-      revealTimer.push(setTimeout(function(){ land(i); }, T0 + i * 160 + 1085));
+      revealTimer.push(setTimeout(function(){ land(i); }, T0 + i * 200 + 1235));
     });
   }
   stage.onclick = start;
   $("shReveal").onclick = function(e){ if(e.target === $("shReveal")) start(); };
   /* v56：不点也自己开 —— 先给 1.5 秒看卡包，再自动撕开，避免玩家以为「没动画」 */
-  revealTimer.push(setTimeout(function(){ if(!started) start(); }, 1500));
+  revealTimer.push(setTimeout(function(){ if(!started) start(); }, 1600));
 
   $("rvAgain").onclick = function(){
     closeReveal();

@@ -1406,3 +1406,33 @@ body.tb-on .turn-tip{opacity:0}
 .pk-stage.go .pk-burst{animation:pkBurstOpen 1.7s cubic-bezier(.2,.8,.3,1) 1.02s forwards}
 .pk-stage.go .pk-tier{animation:pkTier 1.9s ease-out 1.18s forwards}
 .rv-slot.on .pk-burst-card{animation-duration:1.2s}
+
+/* ===== v57 · 首页用大厅预览图与大标题，入口按钮加图标 ===== */
+.sh-bg img{filter:brightness(.98) saturate(1.08) contrast(1.02);transform:scale(1.02)}
+.sh-veil{background:
+  radial-gradient(64% 42% at 50% 58%, rgba(120,180,240,.14), rgba(6,16,28,0) 72%),
+  radial-gradient(120% 76% at 50% -6%, rgba(18,42,74,.10), rgba(6,16,28,.42) 76%),
+  radial-gradient(76% 32% at 50% 34%, rgba(8,26,54,.30), rgba(6,16,28,0) 72%),
+  linear-gradient(180deg, rgba(6,16,28,.46) 0%, rgba(8,22,38,.14) 42%, rgba(5,13,24,.56) 100%)}
+.sh-titles h1.sh-logo{background:none;-webkit-background-clip:initial;background-clip:initial;color:initial;filter:none;
+  display:flex;justify-content:center;margin:0;letter-spacing:0;text-indent:0}
+.sh-titles h1.sh-logo img{width:min(258px,64vw);height:auto;display:block;
+  filter:drop-shadow(0 10px 26px rgba(6,26,54,.6)) drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.sh-titles p{margin-top:8px;color:rgba(232,242,252,.86);font-weight:700;text-shadow:0 1px 4px rgba(0,10,24,.8)}
+.sh-entry .ei{width:28px;height:28px;border-radius:9px;color:#0f2942;
+  background:linear-gradient(180deg,#f2f8ff,#c8ddf3);box-shadow:0 5px 12px -7px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.75)}
+.sh-entry .ei svg{width:16px;height:16px;display:block}
+.sh-entry{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.34);box-shadow:0 10px 22px -14px rgba(2,12,26,.9)}
+.sh-entry b{text-shadow:0 1px 3px rgba(0,10,24,.7)}
+.sh-prog{color:rgba(216,232,246,.75)}
+
+/* ===== v57 · 开包再放慢：光环看得清 ===== */
+.pk-stage.go .pk-bag{animation:pkShake .95s cubic-bezier(.36,.07,.19,.97) both}
+.pk-stage.go .pk-tear{animation:pkTear .95s cubic-bezier(.3,.7,.3,1) .06s forwards,pkTearFade .4s ease-in 1.28s forwards}
+.pk-stage.go .pk-flash{animation:pkFlash 1.05s ease-out .24s forwards}
+.pk-stage.go .pk-face{animation:pkFade .6s ease-in .22s forwards}
+.pk-stage.go .pk-half.l{animation:pkHalfL 1.75s cubic-bezier(.22,.78,.24,1) .85s forwards}
+.pk-stage.go .pk-half.r{animation:pkHalfR 1.75s cubic-bezier(.22,.78,.24,1) .85s forwards}
+.pk-stage.go .pk-burst{animation:pkBurstOpen 2.6s cubic-bezier(.16,.82,.26,1) .9s forwards}
+.pk-stage.go .pk-tier{animation:pkTier 2.9s ease-out 1.35s forwards}
+.pk-stage[data-tier] .pk-burst{filter:saturate(1.1)}
