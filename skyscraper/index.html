@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=43 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=44 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -179,12 +179,30 @@ body{
 .btn[disabled]{opacity:.45;pointer-events:none}
 .btn.sm{flex:0 0 auto;font-size:12.5px;padding:7px 10px;border-radius:10px}
 /* 商城：一行一件货，右边三个小键（买1/买3/答题免），手机也放得下 */
-.mklist{max-height:46vh;overflow:auto;margin-top:6px;-webkit-overflow-scrolling:touch}
+.mklist{max-height:52vh;overflow:auto;margin-top:6px;-webkit-overflow-scrolling:touch}
 .mkb{margin:8px 0 2px}
-.mkbt{font-size:12.5px;font-weight:900;color:var(--ink2);margin:6px 0 4px}
-.mki{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)}
-.mki .mkn{flex:1;min-width:0;font-size:13.5px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mki .mks{flex:0 0 auto;font-size:11.5px;font-weight:900;color:var(--jade)}
+.mkbt{font-size:12.5px;font-weight:900;color:var(--ink2);margin:8px 0 4px;letter-spacing:.3px}
+/* 一件货一行：像素图标 34 + 名字/库存 + 两个买键和答题键（窄屏自动换行） */
+.mki{display:grid;grid-template-columns:34px 1fr;gap:4px 9px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
+.mki .pxi{width:34px;height:34px;background-size:100% 100%;image-rendering:pixelated;border-radius:8px;
+  background-color:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
+.mki .mkn{font-size:14px;font-weight:900;color:var(--ink);display:flex;align-items:baseline;gap:7px}
+.mki .mkn i{font-style:normal;font-size:11.5px;font-weight:900;color:var(--jade);opacity:.95}
+.mki .mkb2{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.mki .mkfull{font-size:11.5px;font-weight:900;color:var(--ink2);padding:7px 4px}
+/* 桌面（面板够宽）就压成一行：图标 + 名字/库存 + 三个键全在一行，一屏能看十件 */
+@media (min-width:900px){
+  .mki{grid-template-columns:34px 1fr auto;gap:9px}
+  .mki .mkb2{grid-column:auto;flex-wrap:nowrap}
+}
+/* 手机上三个键平分一行，别挤到滚动条外面去 */
+@media (max-width:520px){
+  .btn.sm{font-size:12px;padding:6px 6px}
+  .mki{padding:6px 0;grid-template-columns:30px 1fr}
+  .mki .pxi{width:30px;height:30px}
+  .mki .mkb2{justify-content:flex-start;gap:5px}
+  .mki .mkb2 .btn{flex:1 1 0;min-width:0}
+}
 
 /* 业态选择 */
 .bizgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:2px 0 4px}
@@ -337,91 +355,91 @@ var BIZ = {
   hair: {
     key:'hair', name:'小剪理发', short:'理发', sw:'#FF8A65', sign:'#FF7E5F',
     em:'💈',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
-    items:[{k:'shampoo',n:'洗发水',p:10,ic:'bottle'},
-           {k:'shear',  n:'剪发刀',p:20,ic:'tool'},
-           {k:'dryer',  n:'吹风机',p:34,ic:'dryer'},
-           {k:'wax',    n:'造型发蜡',p:48,ic:'jar'}],
+    items:[{k:'shampoo',e:'🧴',n:'洗发水',p:10,ic:'bottle'},
+           {k:'shear',e:'✂️',  n:'剪发刀',p:20,ic:'tool'},
+           {k:'dryer',e:'💨',  n:'吹风机',p:34,ic:'dryer'},
+           {k:'wax',e:'🫙',    n:'造型发蜡',p:48,ic:'jar'}],
     seatName:'理发椅', floorTint:'#3A2B33', tip:'客人一坐下就得递洗发水'
   },
   cake: {
     key:'cake', name:'甜心蛋糕', short:'蛋糕', sw:'#FFB3C7', sign:'#FF9BBB',
     em:'🎂',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
-    items:[{k:'egg',   n:'鸡蛋',p:10,ic:'egg'},
-           {k:'flour', n:'面粉',p:22,ic:'bag'},
-           {k:'cream', n:'奶油',p:36,ic:'cone'},
-           {k:'berry', n:'草莓',p:50,ic:'berry'}],
+    items:[{k:'egg',e:'🥚',   n:'鸡蛋',p:10,ic:'egg'},
+           {k:'flour',e:'🌾', n:'面粉',p:22,ic:'bag'},
+           {k:'cream',e:'🍦', n:'奶油',p:36,ic:'cone'},
+           {k:'berry',e:'🍓', n:'草莓',p:50,ic:'berry'}],
     seatName:'蛋糕桌', floorTint:'#3A3230', tip:'奶油要现打，客人等得起就多给小费'
   },
   spa: {
     key:'spa', name:'慢活SPA', short:'SPA', sw:'#7FD8C6', sign:'#5FCFB8',
     em:'💆',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
-    items:[{k:'oil',    n:'精油',p:18,ic:'bottle'},
-           {k:'towel',  n:'热毛巾',p:32,ic:'towel'},
-           {k:'petal',  n:'花瓣',p:46,ic:'petal'},
-           {k:'disc',   n:'音乐碟',p:60,ic:'disc'}],
+    items:[{k:'oil',e:'🧴',    n:'精油',p:18,ic:'bottle'},
+           {k:'towel',e:'🧻',  n:'热毛巾',p:32,ic:'towel'},
+           {k:'petal',e:'🌸',  n:'花瓣',p:46,ic:'petal'},
+           {k:'disc',e:'💿',   n:'音乐碟',p:60,ic:'disc'}],
     seatName:'按摩床', floorTint:'#26343A', tip:'精油一滴，心情回得快'
   },
   yoga: {
     key:'yoga', name:'静心瑜伽', short:'瑜伽', sw:'#A6C8FF', sign:'#8FB6FF',
     em:'🧘',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
-    items:[{k:'mat',    n:'瑜伽垫',p:20,ic:'mat'},
-           {k:'incense',n:'香薰',p:34,ic:'candle'},
-           {k:'band',   n:'拉伸带',p:46,ic:'towel'},
-           {k:'bell',   n:'冥想钟',p:62,ic:'bell'}],
+    items:[{k:'mat',e:'🧘',    n:'瑜伽垫',p:20,ic:'mat'},
+           {k:'incense',e:'🕯️',n:'香薰',p:34,ic:'candle'},
+           {k:'band',e:'🎗️',   n:'拉伸带',p:46,ic:'towel'},
+           {k:'bell',e:'🔔',   n:'冥想钟',p:62,ic:'bell'}],
     seatName:'瑜伽垫', floorTint:'#28324C', tip:'先把垫子铺好，别让人干站着'
   },
   study: {
     key:'study', name:'安静自习室', short:'自习', sw:'#BBA8FF', sign:'#A98CFF',
     em:'📚',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
-    items:[{k:'lamp', n:'小台灯',p:14,ic:'lamp'},
-           {k:'note', n:'错题本',p:26,ic:'notes'},
-           {k:'work', n:'练习册',p:40,ic:'book'},
-           {k:'milk', n:'热牛奶',p:54,ic:'milk'}],
+    items:[{k:'lamp',e:'💡', n:'小台灯',p:14,ic:'lamp'},
+           {k:'note',e:'📓', n:'错题本',p:26,ic:'notes'},
+           {k:'work',e:'📕', n:'练习册',p:40,ic:'book'},
+           {k:'milk',e:'🥛', n:'热牛奶',p:54,ic:'milk'}],
     seatName:'自习桌', floorTint:'#2C2A45', tip:'灯先给开，本子摊好他才肯写'
   },
   stationery: {
     key:'stationery', name:'同学文具店', short:'文具', sw:'#FFE07A', sign:'#FFD24D',
     em:'✏️',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
-    items:[{k:'pencil', n:'铅笔',  p:8, ic:'pencil'},
-           {k:'eraser', n:'橡皮',  p:18,ic:'eraser'},
-           {k:'ruler',  n:'直尺',  p:32,ic:'ruler'},
-           {k:'copybook',n:'作业本',p:46,ic:'notes'}],
+    items:[{k:'pencil',e:'✏️', n:'铅笔',  p:8, ic:'pencil'},
+           {k:'eraser',e:'🧽', n:'橡皮',  p:18,ic:'eraser'},
+           {k:'ruler',e:'📏',  n:'直尺',  p:32,ic:'ruler'},
+           {k:'copybook',e:'📒',n:'作业本',p:46,ic:'notes'}],
     seatName:'文具台', floorTint:'#3B3524', tip:'开学前最忙，一节课能卖十支笔'
   },
   chicken: {
     key:'chicken', name:'深夜炸鸡', short:'炸鸡', sw:'#FFB067', sign:'#FF9C4A',
     em:'🍗',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
-    items:[{k:'drum',  n:'鸡腿',  p:16,ic:'chicken'},
-           {k:'cola',  n:'可乐',  p:28,ic:'cola'},
-           {k:'fries', n:'薯条',  p:42,ic:'fries'},
-           {k:'sauce', n:'番茄酱',p:56,ic:'sauce'}],
+    items:[{k:'drum',e:'🍗',  n:'鸡腿',  p:16,ic:'chicken'},
+           {k:'cola',e:'🥤',  n:'可乐',  p:28,ic:'cola'},
+           {k:'fries',e:'🍟', n:'薯条',  p:42,ic:'fries'},
+           {k:'sauce',e:'🍅', n:'番茄酱',p:56,ic:'sauce'}],
     seatName:'炸鸡桌', floorTint:'#3A2A22', tip:'油温够，鸡腿才脆；客人闻着味就来'
   },
   milktea: {
     key:'milktea', name:'一颗奶盖茶', short:'奶茶', sw:'#FFC1D9', sign:'#FF9FC4',
     em:'🧋',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
-    items:[{k:'tea',    n:'奶茶',  p:12,ic:'cup'},
-           {k:'pearl',  n:'珍珠',  p:24,ic:'boba'},
-           {k:'pudding',n:'布丁',  p:36,ic:'pudding'},
-           {k:'foam',   n:'奶盖',  p:50,ic:'cream'}],
+    items:[{k:'tea',e:'🧋',    n:'奶茶',  p:12,ic:'cup'},
+           {k:'pearl',e:'⚫',  n:'珍珠',  p:24,ic:'boba'},
+           {k:'pudding',e:'🍮',n:'布丁',  p:36,ic:'pudding'},
+           {k:'foam',e:'🍶',   n:'奶盖',  p:50,ic:'cream'}],
     seatName:'奶茶凳', floorTint:'#3A2C39', tip:'先给茶，珍珠后加才不沉底'
   },
   flower: {
     key:'flower', name:'一朵花店', short:'花店', sw:'#C7F0A8', sign:'#A8E07E',
     em:'💐',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
-    items:[{k:'bouquet',n:'花束',  p:14,ic:'flower'},
-           {k:'wrap',   n:'包装纸',p:26,ic:'wrap'},
-           {k:'card',   n:'贺卡',  p:38,ic:'card'},
-           {k:'vase',   n:'花瓶',  p:52,ic:'vase'}],
+    items:[{k:'bouquet',e:'💐',n:'花束',  p:14,ic:'flower'},
+           {k:'wrap',e:'🎁',   n:'包装纸',p:26,ic:'wrap'},
+           {k:'card',e:'💌',   n:'贺卡',  p:38,ic:'card'},
+           {k:'vase',e:'🏺',   n:'花瓶',  p:52,ic:'vase'}],
     seatName:'花台', floorTint:'#2F3A2E', tip:'花要先包好再递，散着给会挨说'
   },
   pet: {
     key:'pet', name:'毛球宠物店', short:'宠物', sw:'#FFD79B', sign:'#FFC46B',
     em:'🐾',  /* 店招图标：emoji 比纯色块好认，一层一店一眼分得清 */
-    items:[{k:'brush', n:'毛刷',   p:16,ic:'brush'},
-           {k:'bath',  n:'洗澡泡泡',p:28,ic:'bubble'},
-           {k:'nail',  n:'指甲剪',  p:42,ic:'claw'},
-           {k:'treat', n:'小零食',  p:56,ic:'bone'}],
+    items:[{k:'brush',e:'🪥', n:'毛刷',   p:16,ic:'brush'},
+           {k:'bath',e:'🫧',  n:'洗澡泡泡',p:28,ic:'bubble'},
+           {k:'nail',e:'💅',  n:'指甲剪',  p:42,ic:'claw'},
+           {k:'treat',e:'🦴', n:'小零食',  p:56,ic:'bone'}],
     seatName:'宠物台', floorTint:'#3A3026', tip:'先梳毛，不然一屋子都是毛'
   }
 };
@@ -5398,6 +5416,29 @@ $('menuBtn').addEventListener('click', openMenu);
    原版是"客人要什么当场花钱买"，玩到第三层就变成一路弹窗。
    这里把进货拆出去：大楼里点 🛒 一次性备货（还能答题白拿），店里只管用库存，
    店里的点击就永远只有两个语义——"上工"和"收钱"。 */
+
+/* ---------- 像素风道具图标 ----------
+   仓库有容量压力，一张 PNG 都不能进；这里把 emoji 先画到 64px 再降采样到 16px，
+   浏览器放大时 image-rendering:pixelated 一挡就成了"像素图标"。
+   好处：40 件货共用一套代码，改配色/加货都不用找素材，单文件也没变大。 */
+var PXI = {};
+var ICON_CACHE = {};
+function pxIcon(ch){
+  if (!ch) return '';
+  if (ICON_CACHE[ch]) return ICON_CACHE[ch];
+  var big = document.createElement('canvas'); big.width = big.height = 64;
+  var b = big.getContext('2d');
+  b.font = '54px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  b.textAlign = 'center'; b.textBaseline = 'middle';
+  b.fillText(ch, 32, 34);
+  var sm = document.createElement('canvas'); sm.width = sm.height = 16;
+  var s2 = sm.getContext('2d');
+  s2.imageSmoothingEnabled = true;
+  s2.drawImage(big, 0, 0, 16, 16);
+  ICON_CACHE[ch] = sm.toDataURL();
+  return ICON_CACHE[ch];
+}
+
 $('shopBtn').addEventListener('click', openMarketSheet);
 
 function marketBizList(){
@@ -5424,14 +5465,18 @@ function openMarketSheet(){
     html += '<div class="mkb"><div class="mkbt">' + (biz.em || '') + ' ' + biz.name + '</div>';
     (biz.items || []).forEach(function(it){
       var own = ownsItem(it.k);
-      html += '<div class="mki"><span class="mkn">' + it.n + '</span>' +
-              '<span class="mks">' + own + '/' + STOCK_MAX + '</span>';
+      html += '<div class="mki">' +
+              '<span class="pxi" style="background-image:url(' + pxIcon(it.e || (BIZ[b].em || '')) + ')"></span>' +
+              '<span class="mkn">' + it.n + '<i>' + own + '/' + STOCK_MAX + '</i></span>';
+      html += '<span class="mkb2">';
       if (own < STOCK_MAX){
         var pl = buyPlan(it);
-        html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="1">买1·' + it.p + 'G</button>';
-        if (pl[1]) html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="3">买3·' + pl[1].cost + 'G</button>';
+        html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="1">买1 · ' + it.p + 'G</button>';
+        if (pl[1]) html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="3">买3 · ' + pl[1].cost + 'G</button>';
+      } else {
+        html += '<span class="mkfull">已囤满</span>';
       }
-      html += '<button class="btn jade sm" data-act="mkquiz" data-k="' + it.k + '">答题免</button></div>';
+      html += '<button class="btn jade sm" data-act="mkquiz" data-k="' + it.k + '">答题免</button></span></div>';
     });
     html += '</div>';
   });
