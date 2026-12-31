@@ -339,7 +339,8 @@ function renderFan(){
   /* v67：首页摆出来的预览卡只挑「真有立绘」的，避免正中间摆一张只有大字占位的卡 */
   const avail = function(id){ return !!(B.ART_NUM && B.ART_NUM[id]); };
   const mine = Object.keys(S.coll).filter(function(id){ return S.coll[id] > 0 && avail(id); });
-  const n = window.innerWidth < 560 ? 3 : 5;
+  /* v68：横屏高度不足时不摆 5 张，摆 3 张免得两边被裁 */
+  const n = (window.innerWidth < 560 || window.innerHeight <= 560) ? 3 : 5;
   const all = CARDS.map(function(h){ return h.id; }).filter(avail);
   const src = mine.length >= n ? mine : (all.length >= n ? all : CARDS.map(function(h){ return h.id; }));
   const pool = shuffle(src.slice());
@@ -351,6 +352,14 @@ function renderFan(){
     return '<div class="fan-item" style="transform:translateY(' + ty + 'px) rotate(' + rot + 'deg);z-index:' + z + '">' + face(HERO[id], { cw: 96 }) + '</div>';
   }).join("");
 }
+/* v68：横竖屏切换时首页预览卡张数要跟着重排 */
+let fanTimer = 0;
+window.addEventListener('resize', function(){
+  clearTimeout(fanTimer);
+  fanTimer = setTimeout(function(){
+    try{ if(typeof renderFan === 'function' && !document.getElementById('shell').classList.contains('hide')) renderFan(); }catch(e){}
+  }, 160);
+});
 
 /* ---------- 面板 ---------- */
 const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法", quiz:"知识练习范围", hero:"选择英雄", setup:"开打前" };

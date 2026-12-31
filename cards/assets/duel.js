@@ -1225,11 +1225,41 @@
     const el = $('dlHand'); if(!el) return;
     const n = Math.max(1, S.sides[0].hand.length);
     const avail = (el.clientWidth || (window.innerWidth - 24));
-    const gap = n >= 7 ? 3 : 6;
-    let w = Math.floor((avail - gap * (n - 1) - 3) / n);
-    w = Math.max(44, Math.min(84, w));
+    const gap = n >= 7 ? 3 : (n >= 5 ? 4 : 6);
+    let w = Math.floor((avail - gap * (n - 1) - 8) / n);
+    w = Math.max(40, Math.min(84, w));
     el.style.setProperty('--dcw', w + 'px');
     el.style.setProperty('--gap', gap + 'px');
+  }
+
+  /* v68：按可用高度反算角色卡宽度 —— 横屏、小屏、平板都能一屏放下，不再靠写死断点 */
+  function fitArena(){
+    const arena = document.querySelector('.dl-arena');
+    if(!arena) return;
+    const cs = getComputedStyle(arena);
+    const topEl = document.querySelector('.dl-top');
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const availH = window.innerHeight - (topEl ? topEl.getBoundingClientRect().height : 0) - padY;
+    const h = function(sel){ const e = document.querySelector(sel); return e ? e.getBoundingClientRect().height : 0; };
+    const band1 = h('.dl-side.foe .dl-band'), band2 = h('.dl-side.mine .dl-band');
+    const dice = h('.dl-dicewrap'), foot = h('.dl-foot'), tools = h('.dl-tools'), hand = h('#dlHand');
+    const fixed = cs.display === 'grid'
+      ? Math.max(band1, dice) + Math.max(band2, foot) + tools + 16
+      : h('.dl-mid') + band1 + band2 + dice + hand + foot + tools + 36;
+    const byH = ((availH - fixed) / 2) * 0.74;
+    const byW = (arena.clientWidth - padX - 16) / 3;
+    let w = Math.round(Math.max(52, Math.min(190, Math.min(byH, byW))));
+    arena.style.setProperty('--dlc-w', w + 'px');
+    /* 估算有误差时按实际溢出再收一轮，保证底部按钮不出屏 */
+    for(let i = 0; i < 2; i++){
+      const tl = document.querySelector('.dl-tools');
+      if(!tl) break;
+      const over = tl.getBoundingClientRect().bottom - window.innerHeight + 6;
+      if(over <= 0) break;
+      w = Math.max(52, Math.round(w - over * 0.74 / 2) - 1);
+      arena.style.setProperty('--dlc-w', w + 'px');
+    }
   }
 
   function renderAll(){
@@ -1244,6 +1274,7 @@
     $('dlFoeMeta').innerHTML = '手牌 ' + S.sides[1].hand.length + ' · 牌库 ' + S.sides[1].deck.length;
     $('dlMyMeta').innerHTML = '手牌 ' + S.sides[0].hand.length + ' · 牌库 ' + S.sides[0].deck.length;
     fitHand();
+    fitArena();
     const pkHost = $('dcPeekHost');
     if(pkHost){
       if(peekHand >= 0 && S.sides[0].hand[peekHand]){ pkHost.innerHTML = peekHtml(); }
@@ -1399,6 +1430,9 @@
   }
 
   function bind(){
+    const relayout = function(){ try{ fitHand(); fitArena(); renderAll(); }catch(e){} };
+    window.addEventListener('resize', function(){ relayout(); });
+    window.addEventListener('orientationchange', function(){ setTimeout(relayout, 160); });
     $('dlBack').onclick = function(){ location.href = '../'; };
     $('dlRestart').onclick = function(){ B.startBattle(PLAYER_LIST, false, PLAYER_HERO_ID); };
     $('dlHelp').onclick = showHelp;
