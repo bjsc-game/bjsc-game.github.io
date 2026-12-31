@@ -2609,6 +2609,7 @@ function spawnGuest(){
   g.hx = SHOP.benchX[slot]; g.hy = GEO.waitY;
   SHOP.guests.push(g);
   sayPick(g, SAY.hello);
+  if (typeof sfx === 'function') sfx('bell');
   if (waitingCount() >= SHOP.benchSlots) toast('等位区满了 · 快点招呼', '');
 }
 
@@ -2790,6 +2791,7 @@ function leaveAngry(g){
   var ANG = ['哼，再也不来了！', '这家店真慢', '我要打差评！', '等半天没人管', '下次不来了'];
   var line = ANG[Math.floor(Math.random() * ANG.length)];
   floater('「' + line + '」', g.x, g.y - 92, PAL.red);
+  if (typeof sfx === 'function') sfx('angry');
   SHOP.shake = 0.5;
   /* 差评会在街上留一段时间的坏名声：这段时间来客明显变慢，
      让"别让客人等"这件事有真实代价，而不只是掉一个数字 */
@@ -2925,6 +2927,7 @@ function collectCash(k){
   /* 只有亲手收进兜里的钱才计入当天营业额，倒地没点的不算 —— 顺手强化"点钱"这件事 */
   SAVE.day.earned += k.amt;
   floater('+' + k.amt + 'G', k.x, k.y - 18, PAL.gold);
+  if (typeof sfx === 'function') sfx('coin');
   markDirty();
   if (SAVE.tut === 3){ SAVE.tut = 4; setTimeout(function(){ hint('钱进账了。攒够就去 2F 再开一家，底部“快速租房”'); }, 500); }
 }
@@ -3003,6 +3006,7 @@ function tryServe(g, k, free){
     g.mood = Math.min(100, g.mood + 18);
   }
   floater('开做', g.x, g.y - 76, PAL.warm2);
+  if (typeof sfx === 'function') sfx('serve');
   if (SAVE.tut === 1){ SAVE.tut = 2; setTimeout(function(){ hint('等进度条走完，客人起身会往地上扔钱'); }, 500); }
 }
 function itemByKey(k){
@@ -5734,6 +5738,87 @@ window.addEventListener('contextmenu', function(e){ e.preventDefault(); });
    UI：HUD、提示、弹层、答题、主循环、启动
    ========================================================================= */
 
+/* =========================================================================
+   声音：全部用 Web Audio 现场合，不引任何音频文件
+   为什么不用网上的素材包：Kenney / mixkit / HorizonX 都要会员或被拦，
+   OpenGameArt 的 CC0 包整包 60 秒都拉不下来；合成版体积为零、离线也能响，
+   音色是 8-bit 方波，跟像素图标和糖果配色不打架。
+   想要真录音就换 8-bit 采样：把 wav 放 skyscraper/audio/ 再把 SFX 指过去即可。
+   ========================================================================= */
+var AUD = { ctx: null, on: true, bgm: true, bgmTimer: null, step: 0 };
+function audInit(){
+  if (AUD.ctx) return AUD.ctx;
+  try { AUD.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AUD.ctx = null; }
+  return AUD.ctx;
+}
+/* 一个音：波形、起始频率、终止频率、时长、音量、延迟 */
+function beep(wave, f0, f1, dur, vol, delay){
+  var c = audInit(); if (!c || !AUD.on) return;
+  var t0 = c.currentTime + (delay || 0);
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = wave;
+  o.frequency.setValueAtTime(f0, t0);
+  if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+var SFX = {
+  click:  function(){ beep('square', 520, 620, 0.06, 0.10); },
+  coin:   function(){ beep('square', 988, 988, 0.07, 0.14); beep('square', 1319, 1319, 0.10, 0.13, 0.07); },
+  bell:   function(){ beep('sine', 1568, 1568, 0.28, 0.07); beep('sine', 2093, 2093, 0.22, 0.04, 0.02); },
+  ok:     function(){ beep('square', 659, 659, 0.08, 0.12); beep('square', 880, 880, 0.08, 0.12, 0.08); beep('square', 1175, 1175, 0.14, 0.11, 0.16); },
+  bad:    function(){ beep('square', 330, 180, 0.22, 0.12); },
+  serve:  function(){ beep('triangle', 784, 1047, 0.10, 0.09); },
+  level:  function(){ [523,659,784,1047].forEach(function(f,i){ beep('square', f, f, 0.12, 0.10, i*0.09); }); },
+  angry:  function(){ beep('sawtooth', 220, 110, 0.24, 0.10); }
+};
+function sfx(n){ try { (SFX[n] || SFX.click)(); } catch (e) {} }
+
+/* BGM：八小节 8-bit 循环，方波主旋律 + 三角波低音，音量压得很低，
+   只在第一下触摸后起播（浏览器策略要求） */
+var BGM_MEL = [523,0,659,0,784,0,659,0,587,0,698,0,880,0,698,0,
+               523,0,659,0,784,0,1047,0,880,0,784,0,659,0,587,0];
+var BGM_BASS = [131,0,0,0,196,0,0,0,147,0,0,0,175,0,0,0,
+                131,0,0,0,196,0,0,0,147,0,0,0,175,0,0,0];
+function bgmTick(){
+  if (!AUD.bgm || !AUD.ctx) return;
+  var i = AUD.step % BGM_MEL.length;
+  var c = AUD.ctx, t0 = c.currentTime + 0.02;
+  function note(type, f, dur, vol){
+    if (!f) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  note('square', BGM_MEL[i], 0.16, 0.035);
+  note('triangle', BGM_BASS[i], 0.22, 0.045);
+  AUD.step++;
+}
+function bgmStart(){
+  if (AUD.bgmTimer || !AUD.bgm) return;
+  AUD.bgmTimer = setInterval(bgmTick, 210);
+}
+function bgmStop(){ clearInterval(AUD.bgmTimer); AUD.bgmTimer = null; }
+/* 第一次交互才允许出声：浏览器不给没触摸过的页面放音 */
+function audKick(){
+  audInit();
+  if (AUD.ctx && AUD.ctx.state === 'suspended') AUD.ctx.resume();
+  if (AUD.bgm) bgmStart();
+  document.removeEventListener('pointerdown', audKick);
+}
+document.addEventListener('pointerdown', audKick);
+/* 弹层按钮的轻响：只在 #panel / #sheet / #market 里触发，画布点击不响 */
+document.addEventListener('click', function(e){
+  if (!AUD.on) return;
+  if (e.target.closest('#panel button, #sheet button, #market button, #hud button')) sfx('click');
+}, true);
+
 /* ---------- 提示 ---------- */
 var hintTimer = 0;
 function hint(text){
@@ -6158,6 +6243,7 @@ function answerQuiz(k){
   if (q[6]) $('qExp').className = 'qexp on';
   SAVE.stat.quiz++;
   if (right) SAVE.stat.quizOk++;
+  sfx(right ? 'ok' : 'bad');
   setTimeout(function(){ closeQuiz(right); }, right ? 850 : 1150);
 }
 function timeoutQuiz(){
@@ -6169,6 +6255,7 @@ function timeoutQuiz(){
   for (var i = 0; i < nodes.length; i++) if (nodes[i].dataset.k === q[5]) nodes[i].classList.add('ok');
   $('qExp').className = 'qexp on';
   $('qExp').textContent = '时间到 · ' + (q[6] ? '解析：' + q[6] : '正确答案是 ' + q[5]);
+  sfx('bad');
   setTimeout(function(){ closeQuiz(false); }, 1200);
 }
 function closeQuiz(right){
@@ -6570,10 +6657,24 @@ function openMenu(){
       '<button class="btn jade" data-act="up">店面升级（星级 / 招牌 / 清洁）</button>' +
       '<button class="btn" data-act="nb">👥 邻居街（拉客 / 帮扫垃圾）</button>' +
       '<button class="btn" data-act="dex">📖 客人图鉴（熟客 / 谢礼）</button>' +
+      '<div class="btns">' +
+        '<button class="btn ghost sm" data-act="sfx">' + (AUD.on ? '🔊 音效：开' : '🔇 音效：关') + '</button>' +
+        '<button class="btn ghost sm" data-act="bgm">' + (AUD.bgm ? '🎵 BGM：开' : '🎵 BGM：关') + '</button>' +
+      '</div>' +
       '<a class="btn ghost" href="../index.html" style="text-decoration:none;text-align:center;display:block;line-height:1.4">回大厅</a>' +
       '<button class="btn ghost" data-act="reset">清档重来（不可恢复）</button>' +
     '</div>';
   openSheet(html, true);
+  var sfxB = $('panel').querySelector('[data-act="sfx"]');
+  if (sfxB) sfxB.addEventListener('click', function(){
+    AUD.on = !AUD.on; toast(AUD.on ? '音效已开' : '音效已关'); openMenu();
+  });
+  var bgmB = $('panel').querySelector('[data-act="bgm"]');
+  if (bgmB) bgmB.addEventListener('click', function(){
+    AUD.bgm = !AUD.bgm;
+    if (AUD.bgm) bgmStart(); else bgmStop();
+    toast(AUD.bgm ? 'BGM 已开' : 'BGM 已停'); openMenu();
+  });
   var dexB = $('panel').querySelector('[data-act="dex"]');
   if (dexB) dexB.addEventListener('click', function(){ openDexSheet(); });
   var nbBtn = $('panel').querySelector('[data-act="nb"]');
