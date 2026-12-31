@@ -53,12 +53,30 @@ def scene_tree(scene):
 
 
 def unrot(M):
-    """去掉缩放/剪切，只留旋转（含轻微重正交化）"""
+    """去掉缩放/剪切，只留纯旋转（Gram-Schmidt 真正交化）。
+    只按行列式缩放不够：节点矩阵带剪切时 R 非正交，欧拉分解会炸出 ry≈±3.1、
+    rz≈±3.0 这种假旋转，膝盖被甩 177°，小腿连着脚整段翻过来——这正是"脚是反的"。
+    正交化后膝只剩 rx（弯膝），脚跟着父骨走。"""
     R = M[:3, :3].copy()
     d = np.linalg.det(R)
-    if abs(d) > 1e-9:
-        R = R / (abs(d) ** (1.0 / 3.0))   # 去缩放，别用 SVD：SVD 在轻微非正交时会翻出镜像
-    return R
+    x = R[:, 0]
+    nx = np.linalg.norm(x)
+    if nx < 1e-9:
+        return np.eye(3)
+    x = x / nx
+    y = R[:, 1] - x * np.dot(x, R[:, 1])
+    ny = np.linalg.norm(y)
+    if ny < 1e-9:
+        y = np.cross(x, np.array([0.0, 0.0, 1.0]))
+        ny = np.linalg.norm(y)
+        if ny < 1e-9:
+            y = np.cross(x, np.array([0.0, 1.0, 0.0]))
+            ny = np.linalg.norm(y)
+    y = y / ny
+    z = np.cross(x, y)
+    if d < 0:
+        z = -z
+    return np.column_stack([x, y, z])
 
 
 def read_channels(root):
@@ -92,7 +110,7 @@ def read_channels(root):
     return out
 
 
-def bake(dae, fps=24, max_frames=48, abs_mode=False, bind_mode=False):
+def bake(dae, fps=24, max_frames=48, abs_mode=False, bind_mode=False, ref=None):
     root = ET.parse(dae).getroot()
     vs = [e for e in root.iter() if L(e) == 'visual_scene']
     if not vs:
@@ -145,8 +163,27 @@ def bake(dae, fps=24, max_frames=48, abs_mode=False, bind_mode=False):
         if b not in rep or key > rkey[b]:
             rep[b] = s
             rkey[b] = key
+    # 基准姿态必须取「模型文件」的 bind，不是动画文件自己的静态值：
+    # Mixamo 导出的动作 dae 里节点静态值就是某一帧姿势（腿抬着、脚歪着），
+    # 拿它当 bind，每条增量旋转都带一个固定偏移，整条腿会歪十几厘米——脚看起来是反的。
+    Wref = None
+    if ref:
+        try:
+            r2 = ET.parse(ref).getroot()
+            v2 = [e for e in r2.iter() if L(e) == 'visual_scene']
+            if v2:
+                rest2, par2, dep2 = scene_tree(v2[0])
+                Wref = {}
+                for s in sorted(rest2, key=lambda s: dep2.get(s, 0)):
+                    pp = par2.get(s)
+                    Wref[s] = (Wref[pp] @ rest2[s]) if (pp and pp in Wref) else rest2[s]
+        except Exception as e:
+            print('  --ref 读取失败:', e)
     A0 = {}
-    if bind_mode:
+    if bind_mode and Wref is not None:
+        for b, s in rep.items():
+            A0[b] = unrot(Wref[s] if s in Wref else Wb[s])
+    elif bind_mode:
         # 引擎的"零姿态"是骨架 bind（T-pose），所以基准必须取 bind 世界旋转，
         # 不能取第 0 帧：取第 0 帧会把"这一段一直保持的姿势"（比如手臂垂下）压成 0，
         # 于是角色永远横举双臂。
@@ -197,11 +234,12 @@ def main():
     ap.add_argument('--merge', default='')
     ap.add_argument('--abs', action='store_true', help='输出绝对姿态（第0帧即真实姿势），不是相对第0帧')
     ap.add_argument('--bind', action='store_true', help='以骨架 bind(T-pose) 为基准，静态姿势（垂手）才不会被抹掉')
+    ap.add_argument('--ref', default='', help='模型 dae：用它折算 bind 基准，动画文件自带的静态姿态不可信')
     a = ap.parse_args()
     tracks = {}
     for kv in [x for x in a.map.split(',') if x]:
         f, name = kv.rsplit(':', 1)
-        r = bake(f, a.fps, a.max, a.abs, a.bind)
+        r = bake(f, a.fps, a.max, a.abs, a.bind, a.ref)
         if r:
             tracks[name] = r['frames']
             print('  %-8s %-22s %.2fs %d 帧 %d 骨' % (name, os.path.basename(f), r['dur'], len(r['frames']), r['bones']))

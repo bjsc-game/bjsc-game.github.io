@@ -237,6 +237,7 @@ def main():
     ap.add_argument('--tex-size', type=int, default=640)
     ap.add_argument('--softskin', dest='soft', action='store_true', default=True)
     ap.add_argument('--no-softskin', dest='soft', action='store_false')
+    ap.add_argument('--lock-foot', action='store_true', help='鞋/脚掌整块硬绑到脚踝骨，避免硬底鞋被拉成尖角')
     ap.add_argument('--no-tex', action='store_true')
     ap.add_argument('--flip', type=float, default=0.0)
     ap.add_argument('--anims', default='')
@@ -472,6 +473,17 @@ def main():
     if a.soft:
         SK = softskin(P, F.astype(np.int64), SK)
         print('  软权重已平滑')
+    if a.lock_foot:
+        # 鞋和脚掌整块硬绑到脚踝骨（13 左 / 16 右）：低模鞋是硬底，混权重一抬脚就被拉成尖角，
+        # 无论 Mixamo 原始权重还是平滑过的权重都会撕。脚踝以上（袜子/小腿）不碰，过渡还在。
+        lo = int(np.argwhere(P[:, 1] < 0.095).shape[0])
+        for i in range(len(P)):
+            if P[i, 1] < 0.095:
+                b = 13 if P[i, 0] > 0.0 else 16
+                SK[i, 0] = b; SK[i, 4] = 255
+                SK[i, 1] = SK[i, 2] = SK[i, 3] = 0
+                SK[i, 5] = SK[i, 6] = SK[i, 7] = 0
+        print('  脚部硬绑到脚踝骨：%d 个顶点' % lo)
 
     # 法线
     fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])

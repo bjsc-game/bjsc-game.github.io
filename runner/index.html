@@ -3545,7 +3545,8 @@ function legSide(swing, dark, airborne, rising){
 /* 滑铲姿态：身体压低、腿往前伸 */
 function drawSideSlide(y){
   var ph = GEO.playerH, gy = GEO.sideGround;
-  var dSlide = activeHero().id === 'detective' ? IMG.dslide0 : IMG.slide0;
+  var dSlideArr = activeHero().id === 'detective' ? [IMG.dslide0, IMG.dslide1, IMG.dslide2].filter(spriteReady) : [IMG.slide0];
+  var dSlide = dSlideArr.length ? dSlideArr[Math.floor(performance.now() / 130) % dSlideArr.length] : IMG.slide0;
   var slideSpr = spriteReady(dSlide) ? dSlide : IMG.player_run;
   if (spriteReady(slideSpr)){
     ctx.save();
@@ -3677,7 +3678,7 @@ loadAsset('run3', 'art/player_run_3.webp');
 loadAsset('jump0', 'art/player_jump_0.webp');
 loadAsset('jump1', 'art/player_jump_1.webp');
 loadAsset('slide0', 'art/player_slide_0.webp');
-// 侦探专属动作帧（试点：跑 4 / 跳 2 / 铲 1）
+// 侦探专属动作帧（跑 4 / 跳 2 / 铲 3）
 loadAsset('drun0', 'art/detective_run_0.webp');
 loadAsset('drun1', 'art/detective_run_1.webp');
 loadAsset('drun2', 'art/detective_run_2.webp');
@@ -3685,6 +3686,8 @@ loadAsset('drun3', 'art/detective_run_3.webp');
 loadAsset('djump0', 'art/detective_jump_0.webp');
 loadAsset('djump1', 'art/detective_jump_1.webp');
 loadAsset('dslide0', 'art/detective_slide_0.webp');
+loadAsset('dslide1', 'art/detective_slide_1.webp');
+loadAsset('dslide2', 'art/detective_slide_2.webp');
 // 障碍精灵：低位
 loadAsset('turtle', 'art/turtle.webp');
 loadAsset('snail', 'art/snail.webp');

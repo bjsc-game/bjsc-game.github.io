@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=38 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=39 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -60,6 +60,12 @@ body{
 }
 @media (min-width:520px){
   #cv{box-shadow:0 0 0 1px rgba(123,106,153,.16), 0 26px 70px rgba(43,46,78,.18)}
+}
+/* 宽屏：整块画布铺满，HUD 收进左侧游戏区 —— 右边 330px 是操作栏，
+   楼不再被挤在中间一条、两侧也不再空着 */
+@media (min-width:900px){
+  #cv{width:100vw;box-shadow:none}
+  #hud{width:calc(100vw - 330px);left:0;transform:none}
 }
 
 /* 探针：读出安全区底部高度，canvas 布局按它留白 */
@@ -789,18 +795,8 @@ function buildSky(){
   }
 }
 function drawSky(){
-  var g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, PAL.night); g.addColorStop(0.55, PAL.night2); g.addColorStop(1, '#FFFFFF');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-
+  /* 底色交给 drawSkyGrad（天空要能随高度分三层），这里只画云和泡泡 */
   var t = Date.now() / 1000, i;
-  /* 远一点的浅色小楼，给天际线一点层次，但不抢楼卡片 */
-  for (i = 0; i < FARTOWN.length; i++){
-    var f = FARTOWN[i];
-    ctx.fillStyle = PAL.BUBS[f.c]; ctx.globalAlpha = 0.22;
-    fillRR(f.x, H * 0.62 - f.h * 0.2, f.w, f.h, 10, PAL.BUBS[f.c]);
-    ctx.globalAlpha = 1;
-  }
   /* 云：两三团白球叠起来，边缘不加描边 */
   for (i = 0; i < CLOUDS.length; i++){
     var c = CLOUDS[i], cx = c.x * W, cy = c.y * H, r = 26 * c.s;
@@ -966,16 +962,103 @@ function drawSideWall(x, y, w, h, dark){
   ctx.fillRect(dark ? x + w - 1.2 : x, y, 1.2, h);
 }
 
+
+/* ---------- 城市背景：宽屏上楼的左右和上下都是空蓝，必须要有"城" ---------- */
+function drawSkyGrad(){
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#D6E9FF');
+  g.addColorStop(0.4, '#E8F3FF');
+  g.addColorStop(0.72, '#F8FBFF');
+  g.addColorStop(1, '#E7F0FA');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function drawCity(){
+  var gy = H * 0.76;
+  var t = Date.now() / 1000;
+  /* 云：三团，慢慢往右飘，靠 t 取模，不存状态 */
+  ctx.globalAlpha = 0.85;
+  for (var ci = 0; ci < 4; ci++){
+    var cw = 120 + ci * 34, cx = ((ci * 313 + t * 9) % (W + 260)) - 130, cy = 90 + ci * 62;
+    var cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, cw * 0.6);
+    cg.addColorStop(0, 'rgba(255,255,255,.95)');
+    cg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.ellipse(cx, cy, cw * 0.6, cw * 0.24, 0, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  /* 远景楼群：两层，后面的淡、前面的实一点，压在地平线上。楼体画在后面会盖住它 */
+  var rows = [
+    { n: 11, hmin: 90, hmax: 190, col: 'rgba(166,190,224,.42)', w: 0.9 },
+    { n: 9, hmin: 60, hmax: 130, col: 'rgba(146,172,212,.34)', w: 1.15 }
+  ];
+  for (var r = 0; r < rows.length; r++){
+    var R = rows[r], bw0 = W / R.n;
+    for (var i = 0; i < R.n; i++){
+      var seed = Math.sin(i * 12.9898 + r * 78.233) * 43758.5453;
+      var fr = seed - Math.floor(seed);
+      var bw1 = bw0 * (0.62 + fr * 0.34), bh1 = R.hmin + fr * (R.hmax - R.hmin);
+      var bx1 = i * bw0 + bw0 * 0.06, by1 = gy - bh1;
+      ctx.fillStyle = R.col;
+      ctx.fillRect(bx1, by1, bw1, bh1 + 4);
+      /* 窗格：稀疏点状，远看才有"城市"的感觉，密了像噪点 */
+      ctx.fillStyle = 'rgba(255,246,214,.55)';
+      for (var wy = by1 + 12; wy < gy - 10; wy += 14){
+        for (var wx = bx1 + 6; wx < bx1 + bw1 - 8; wx += 13){
+          if ((Math.floor(wx) + Math.floor(wy) + i) % 7 === 0) ctx.fillRect(wx, wy, 3, 5);
+        }
+      }
+      /* 楼顶小装饰：几栋有天线，剪影才有高低 */
+      if (fr > 0.7){ ctx.fillStyle = R.col; ctx.fillRect(bx1 + bw1 * 0.5, by1 - 14, 1.6, 14); }
+    }
+  }
+  /* 地平线绿化带：城市和广场之间要有一条过渡，不然楼像插在天空里 */
+  ctx.fillStyle = 'rgba(150,196,168,.30)';
+  ctx.fillRect(0, gy - 6, W, 26);
+  ctx.fillStyle = 'rgba(122,170,146,.18)';
+  ctx.fillRect(0, gy + 20, W, 10);
+}
+/* 右栏面板：宽屏时统计和说明都住这儿，别压在楼上 */
+function drawSidePanel(){
+  if (!GEO.sideW) return;
+  var x = GEO.stageW + 14, w = GEO.sideW - 28;
+  var y = Math.max(16, GEO.viewTop - 34), h = GEO.barY - y - 12;
+  fillRR(x, y, w, h, 20, 'rgba(255,255,255,.88)');
+  strokeRR(x, y, w, h, 20, 'rgba(150,170,205,.30)', 1.4);
+  var cx = x + 20, cy = y + 30;
+  txt('摩天大楼', cx, cy, 19, '#2B2E4E', 900, 'left');
+  txt('已开 ' + SAVE.floors.length + '/' + MAXF + ' 层', cx, cy + 22, 12, '#6B7A92', 700, 'left');
+  cy += 54;
+  ctx.fillStyle = 'rgba(150,170,205,.28)'; ctx.fillRect(x + 16, cy - 12, w - 32, 1);
+  var rows2 = [
+    ['G 币', String(Math.floor(SAVE.g)), '#E8912A'],
+    ['等级', 'Lv.' + SAVE.lv, '#4C6EA8'],
+    ['星级', '★ ' + (SAVE.star || 0) + ' 星', '#8A6B36'],
+    ['口碑', String(SAVE.rep || 0), '#3F8F6B']
+  ];
+  for (var i = 0; i < rows2.length; i++){
+    txt(rows2[i][0], cx, cy + i * 26, 12, '#6B7A92', 700, 'left');
+    txt(rows2[i][1], x + w - 20, cy + i * 26, 13, rows2[i][2], 900, 'right');
+  }
+  cy += rows2.length * 26 + 10;
+  txt('点楼层进店 · 拖客入座 · 拖物给客', cx, cy, 11, '#7C8AA0', 600, 'left');
+  txt('答对题免单，客人更满意', cx, cy + 17, 11, '#7C8AA0', 600, 'left');
+}
+
 function drawTower(){
   /* 每帧开头强制把透明度归 1：上一帧谁把 globalAlpha 留在中间值，会把这一帧最上面那层画淡 */
   ctx.globalAlpha = 1;
+  drawSkyGrad();
   drawSky();
+  drawCity();
 
-  var mx = 10, bw = W - 20;
-  /* 楼体直接顶满屏宽：左右各留 26px 当侧面，中间才是正面。
-     一个"盒子"得看得见左右两个侧壁 —— 只做一侧（之前那样）永远是贴图式展开；
+  /* 楼宽封顶 620：宽屏上让楼按屏宽铺满，卡片会被拉成一条横幅（"压扁"），
+     而且两侧一点空都没有，城市背景无处可画。左区居中、城市留在两边 */
+  var SW = GEO.stageW || W;
+  var TW = Math.min(468, SW - 24);
+  var mx = (SW - TW) / 2, bw = TW - 20;
+  /* 一个"盒子"得看得见左右两个侧壁 —— 只做一侧永远是贴图式展开；
      两侧都有、且一明一暗，才是三个面围出来的体积 */
-  var sw = 24, tw = bw;
+  var sw = GEO.sideW ? 40 : 28, tw = bw;
   var imx = mx + sw, ibw = bw - sw * 2;
   /* 楼体比视口矮 9px：下面留出地方给"接地阴影"。楼一直顶到底栏时，
      无论加多少侧墙都像贴在屏幕上的一块板，有影子才"站"在画面里 */
@@ -1147,10 +1230,22 @@ function drawTower(){
     bg.addColorStop(0.45, '#CFDBEC');
     bg.addColorStop(1, '#AEBFD8');
     ctx.fillStyle = bg;
-    rr(bx0, bty, tw + 12, BH, 3); ctx.fill();
+    /* 板子两端斜切 45°，板就"转"过去了，不是一个直角的横杠 */
+    var sk = 7;
+    ctx.beginPath();
+    ctx.moveTo(bx0 + sk, bty);
+    ctx.lineTo(bx1 - sk, bty);
+    ctx.lineTo(bx1, bty + sk);
+    ctx.lineTo(bx1, bty + BH);
+    ctx.lineTo(bx0, bty + BH);
+    ctx.lineTo(bx0, bty + sk);
+    ctx.closePath(); ctx.fill();
     /* 板顶一条白高光：凸出的板才有"上面" */
     ctx.fillStyle = 'rgba(255,255,255,.94)';
-    rr(bx0, bty, tw + 12, 2, 1); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(bx0 + sk, bty); ctx.lineTo(bx1 - sk, bty);
+    ctx.lineTo(bx1 - sk + 1.4, bty + 2); ctx.lineTo(bx0 + sk - 1.4, bty + 2);
+    ctx.closePath(); ctx.fill();
     /* 两端各画一块端面（板的截面）：没有端面，凸出来的板就是一根"被裁断的横条" */
     ctx.fillStyle = 'rgba(148,166,194,.92)';
     rr(bx0, bty + 2, 5, BH - 2.6, 1.6); ctx.fill();
@@ -1658,7 +1753,7 @@ function drawTower(){
   /* 不再画上下渐隐：楼层现在已经按整层吸附，最上面那层就贴在视口顶边，
      再叠一层白渐变会把它的状态和店招糊成半透明，看着像没画完。 */
   /* 标题（大厅里不放说明文字，说明放游戏里） */
-  txt('摩天大楼', 14, GEO.viewTop - 32, 18, PAL.ink, 900, 'left');
+  txt('摩天大楼', Math.max(14, mx - 4), GEO.viewTop - 32, 18, PAL.ink, 900, 'left');
   var st2 = autoGainPerSec() > 0
     ? '· ' + autoGainPerSec().toFixed(2) + 'G/s'
     : (SAVE.floors.length < AGENT_MIN ? '· 开满 ' + AGENT_MIN + ' 间解锁代理' : '');
@@ -1667,12 +1762,13 @@ function drawTower(){
   ctx.font = '800 11px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
   var head = '已开' + SAVE.floors.length + '/' + MAXF + ' · 口碑' + repN;
   var headW = ctx.measureText(head).width;
-  txt(head, 14, GEO.viewTop - 13, 11,
+  txt(head, Math.max(14, mx - 4), GEO.viewTop - 13, 11,
       repN >= 75 ? PAL.jade2 : repN >= 45 ? PAL.ink2 : PAL.red, 800, 'left');
-  txt(st2, 18 + headW, GEO.viewTop - 13, 11, autoGainPerSec() > 0 ? PAL.jade2 : PAL.ink2, 800, 'left');
+  txt(st2, Math.max(14, mx - 4) + 4 + headW, GEO.viewTop - 13, 11, autoGainPerSec() > 0 ? PAL.jade2 : PAL.ink2, 800, 'left');
 
   /* 亮底上必须用亮色版底栏：深色版是给夜色外壳准备的，现在外壳已经变白了 */
   drawBottomBar(true);
+  drawSidePanel();
 }
 
 function drawFloorRow(i, top, mx, bw){
@@ -1841,16 +1937,28 @@ function drawFloorRow(i, top, mx, bw){
 var BTN_MAIN = {}, BTN_RENT = {}, BTN_NB = {};
 function barGeom(){
   var h = 46, gap = 8, y = H - SAFE_B - 10 - h;
+  /* 桌面：三个键竖排进右栏，楼脚和广场让出来 */
+  if (GEO.sideW) return { y: H - SAFE_B - 22 - h * 3 - 16, h: h };
   return { y: y, h: h };
 }
 function drawBottomBar(light){
   var b = barGeom(), y = b.y, h = b.h;
   /* 三个按钮：大楼 / 邻居 / 快速租房。中间那个是社交入口，390 宽也塞得下 */
-  var wMain = Math.min(96, W * 0.25);
-  var wNb = Math.min(84, W * 0.22);
-  BTN_MAIN = { x: 10, y: y, w: wMain, h: h };
-  BTN_NB = { x: 10 + wMain + 8, y: y, w: wNb, h: h };
-  BTN_RENT = { x: 10 + wMain + wNb + 16, y: y, w: W - 20 - wMain - wNb - 16, h: h };
+  var SW = GEO.stageW || W;
+  var wMain, wNb;
+  if (GEO.sideW){
+    /* 竖排：三个键同宽同高，右边一列，不压楼 */
+    var px = GEO.stageW + 24, pw = GEO.sideW - 48;
+    BTN_MAIN = { x: px, y: y, w: pw, h: h };
+    BTN_NB   = { x: px, y: y + h + 8, w: pw, h: h };
+    BTN_RENT = { x: px, y: y + (h + 8) * 2, w: pw, h: h };
+  } else {
+    wMain = Math.min(96, SW * 0.25);
+    wNb = Math.min(84, SW * 0.22);
+    BTN_MAIN = { x: 10, y: y, w: wMain, h: h };
+    BTN_NB = { x: 10 + wMain + 8, y: y, w: wNb, h: h };
+    BTN_RENT = { x: 10 + wMain + wNb + 16, y: y, w: SW - 20 - wMain - wNb - 16, h: h };
+  }
 
   /* 店里底色是亮的，按钮就得换成奶油块 + 粗描边，不然像对话框贴上去的 */
   var face = light ? PAL.card : 'rgba(255,255,255,.08)';
@@ -1859,31 +1967,31 @@ function drawBottomBar(light){
   var lw = light ? 2.5 : 1;
 
   /* 大楼 */
-  fillRR(BTN_MAIN.x, y, BTN_MAIN.w, h, 13, face);
-  strokeRR(BTN_MAIN.x, y, BTN_MAIN.w, h, 13, edge, lw);
+  fillRR(BTN_MAIN.x, BTN_MAIN.y, BTN_MAIN.w, h, 13, face);
+  strokeRR(BTN_MAIN.x, BTN_MAIN.y, BTN_MAIN.w, h, 13, edge, lw);
   var inTower = UI.view === 'tower';
   /* 亮底上 0.5 透明会像坏掉，0.78 才是「你已经在这」的弱化 */
   ctx.globalAlpha = inTower ? 0.78 : 1;
-  txt('🏢 大楼', BTN_MAIN.x + BTN_MAIN.w / 2, y + h / 2 + 1, 14, inkc, 900, 'center');
+  txt('🏢 大楼', BTN_MAIN.x + BTN_MAIN.w / 2, BTN_MAIN.y + h / 2 + 1, 14, inkc, 900, 'center');
   ctx.globalAlpha = 1;
 
   /* 邻居街：有"能拉/能扫"的东西就亮，右上挂一个小红点提醒别忘 */
   var nbOn = nbrTodo() > 0;
   var nbBg = light ? (nbOn ? '#FFE9F3' : PAL.waitbg) : (nbOn ? 'rgba(255,120,180,.20)' : 'rgba(255,255,255,.06)');
-  fillRR(BTN_NB.x, y, BTN_NB.w, h, 13, nbBg);
-  strokeRR(BTN_NB.x, y, BTN_NB.w, h, 13, nbOn ? (light ? PAL.pink : 'rgba(255,120,180,.6)') : edge, lw);
-  txt('👥 邻居', BTN_NB.x + BTN_NB.w / 2, y + h / 2 + 1, 13, nbOn ? (light ? PAL.pink : PAL.pink) : (light ? PAL.brd : PAL.ink2), 900, 'center');
+  fillRR(BTN_NB.x, BTN_NB.y, BTN_NB.w, h, 13, nbBg);
+  strokeRR(BTN_NB.x, BTN_NB.y, BTN_NB.w, h, 13, nbOn ? (light ? PAL.pink : 'rgba(255,120,180,.6)') : edge, lw);
+  txt('👥 邻居', BTN_NB.x + BTN_NB.w / 2, BTN_NB.y + h / 2 + 1, 13, nbOn ? (light ? PAL.pink : PAL.pink) : (light ? PAL.brd : PAL.ink2), 900, 'center');
   if (nbOn){
     ctx.fillStyle = light ? '#FF4E88' : PAL.pink;
-    ctx.beginPath(); ctx.arc(BTN_NB.x + BTN_NB.w - 7, y + 8, 4.5, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(BTN_NB.x + BTN_NB.w - 7, BTN_NB.y + 8, 4.5, 0, 6.2832); ctx.fill();
   }
 
   /* 快速租房：能租就亮起来 */
   var canAny = nextUnlockable();
   var rentOn = canAny >= 0;
-  fillRR(BTN_RENT.x, y, BTN_RENT.w, h, 13, light ? (rentOn ? '#FDEFC8' : PAL.waitbg) : (rentOn ? 'rgba(255,197,61,.16)' : 'rgba(255,255,255,.06)'));
-  strokeRR(BTN_RENT.x, y, BTN_RENT.w, h, 13, rentOn ? (light ? PAL.amber : 'rgba(255,197,61,.5)') : edge, lw);
-  txt('＋ 快速租房', BTN_RENT.x + BTN_RENT.w / 2, y + h / 2 + 1, 14, rentOn ? (light ? PAL.amber : PAL.gold) : (light ? PAL.brd : PAL.ink2), 900, 'center');
+  fillRR(BTN_RENT.x, BTN_RENT.y, BTN_RENT.w, h, 13, light ? (rentOn ? '#FDEFC8' : PAL.waitbg) : (rentOn ? 'rgba(255,197,61,.16)' : 'rgba(255,255,255,.06)'));
+  strokeRR(BTN_RENT.x, BTN_RENT.y, BTN_RENT.w, h, 13, rentOn ? (light ? PAL.amber : 'rgba(255,197,61,.5)') : edge, lw);
+  txt('＋ 快速租房', BTN_RENT.x + BTN_RENT.w / 2, BTN_RENT.y + h / 2 + 1, 14, rentOn ? (light ? PAL.amber : PAL.gold) : (light ? PAL.brd : PAL.ink2), 900, 'center');
 }
 
 /* 下一个能租的层：条件够就返回层号，不够返回 -1 */
@@ -1922,6 +2030,11 @@ function layout(){
   /* 提示条是 fixed 在 80px 处（天条下面）、最高 58：#npc 底边在 138，
      所以内容必须从 140 起，否则店招永远被那条提示压掉半行 */
   GEO.contentTop = Math.max(GEO.tipTop + GEO.tipH + 2, 140);
+
+  /* 桌面宽屏（>=900）把操作栏整体挪到右边：宽屏上按钮横在楼脚会压住广场，
+     楼也永远只能占中间一条，两侧全是空蓝 —— 这就是"被压扁、左右是空的" */
+  GEO.sideW = (W >= 900 && UI.view === 'tower') ? 330 : 0;
+  GEO.stageW = W - GEO.sideW;
 
   var bar = barGeom();
   GEO.barY = bar.y; GEO.barH = bar.h;

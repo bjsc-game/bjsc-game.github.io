@@ -728,12 +728,38 @@ var ENG3D = (function(){
   /* 骨架 = 层级。每根骨的角度是「相对父骨」的局部角，世界变换按父子链累积：
      Wb = Wp ∘ Lb（Lb 是绕自己枢轴 p_b 的旋转）。
      膝一弯，小腿和脚整段跟着走，脚不会被撕成尖楔；臂只在肩/肘各折一次，不绕世界轴卷成扇面。 */
+  /* 四元数 [w,x,y,z] → 3x3 行主序；slerp 走最短弧，帧间不会扫过 360° */
+  function q2m(q){
+    var w = q[0], x = q[1], y = q[2], z = q[3];
+    return [1 - 2*(y*y + z*z), 2*(x*y - z*w),     2*(x*z + y*w),
+            2*(x*y + z*w),     1 - 2*(x*x + z*z), 2*(y*z - x*w),
+            2*(x*z - y*w),     2*(y*z + x*w),     1 - 2*(x*x + y*y)];
+  }
+  function slerp(a, b, u){
+    var d = a[0]*b[0] + a[1]*b[1] + a[2]*b[2] + a[3]*b[3];
+    var sg = 1;
+    if(d < 0){ d = -d; sg = -1; }
+    if(d > 0.9995){
+      var o = [a[0] + (sg*b[0]-a[0])*u, a[1] + (sg*b[1]-a[1])*u,
+               a[2] + (sg*b[2]-a[2])*u, a[3] + (sg*b[3]-a[3])*u];
+    }else{
+      var th = Math.acos(d), s = Math.sin(th);
+      var w0 = Math.sin((1-u)*th)/s, w1 = Math.sin(u*th)/s;
+      var o = [a[0]*w0 + sg*b[0]*w1, a[1]*w0 + sg*b[1]*w1,
+               a[2]*w0 + sg*b[2]*w1, a[3]*w0 + sg*b[3]*w1];
+    }
+    var n = Math.sqrt(o[0]*o[0] + o[1]*o[1] + o[2]*o[2] + o[3]*o[3]) || 1;
+    return [o[0]/n, o[1]/n, o[2]/n, o[3]/n];
+  }
+
   function skinMats(bones, pose){
     if(!bones || !pose || !pose.ang) return null;
     var n = bones.length, M = new Float32Array(n * 12), loc = [], dirs = pose.bdir || null;
     for(var b = 0; b < n; b++){
       var a = pose.ang[b] || [0, 0, 0];
       if(a.length === 9){ loc[b] = a; continue; }   /* 直接给矩阵，跳过欧拉 */
+      if(a.length === 4){ loc[b] = q2m(a); continue; }   /* 四元数：帧间 slerp，跨 ±180° 不会乱翻 */
+
       var rx = a[0] || 0, ry = a[1] || 0, rz = a[2] || 0;
       var cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz);
       var m0 = cy * cz + sy * sx * sz, m1 = -cy * sz + sy * sx * cz, m2 = sy * cx;
@@ -1950,7 +1976,9 @@ var ENG3D = (function(){
     var n = cl.length, sec = n / 24, x = (((t * (rate || 1) / sec) % 1) + 1) % 1 * n;
     var i = Math.floor(x), u = x - i;
     var f0 = cl[i % n], f1 = cl[(i + 1) % n], out = [];
+    var quat = f0[0] && f0[0].length === 4;
     for(var b = 0; b < f0.length; b++){
+      if(quat){ out.push(slerp(f0[b], f1[b], u)); continue; }
       out.push([f0[b][0] + (f1[b][0] - f0[b][0]) * u,
                 f0[b][1] + (f1[b][1] - f0[b][1]) * u,
                 f0[b][2] + (f1[b][2] - f0[b][2]) * u]);
@@ -1965,7 +1993,9 @@ var ENG3D = (function(){
     if(x < 0) x = 0;
     var i = Math.floor(x), u = x - i;
     var f0 = cl[i], f1 = cl[Math.min(i + 1, n - 1)], out = [];
+    var quat = f0[0] && f0[0].length === 4;
     for(var b = 0; b < f0.length; b++){
+      if(quat){ out.push(slerp(f0[b], f1[b], u)); continue; }
       out.push([f0[b][0] + (f1[b][0] - f0[b][0]) * u,
                 f0[b][1] + (f1[b][1] - f0[b][1]) * u,
                 f0[b][2] + (f1[b][2] - f0[b][2]) * u]);
@@ -2081,7 +2111,7 @@ var ENG3D = (function(){
       A = clipSample(bones.anim[mode], t, 1.0);
       /* 片段里的手臂角度是相对源模型的 A-pose 记的，采样会盖掉上面的内收，
          这里补一次，否则人物一直张着手臂。 */
-      if(!noIn){ A[BONE.SHL][1] -= 0.55; A[BONE.SHR][1] += 0.55; }
+      if(!noIn && A[BONE.SHL].length === 3){ A[BONE.SHL][1] -= 0.55; A[BONE.SHR][1] += 0.55; }
       if(DYPOSE[mode] !== undefined) dy = hips * DYPOSE[mode];
     }
     return { ang: A, dy: dy, gx: gx, gy: gy };

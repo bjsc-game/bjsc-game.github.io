@@ -73,6 +73,9 @@ runner/
   art/player_run_0..3.webp  AI 主角奔跑循环 4 帧序列（透明底，512）
   art/player_jump_0/1.webp   AI 主角腾空：起跳 / 空中下落（透明底，512）
   art/player_slide_0.webp    AI 主角滑铲压低姿态（透明底，512）
+  art/detective_run_0..3.webp  侦探奔跑循环 4 帧（接触/下压/交错/蹬伸，透明底，512）
+  art/detective_jump_0/1.webp  侦探腾空：上升收腿 / 落地缓冲（透明底，512）
+  art/detective_slide_0..2.webp 侦探滑铲 3 帧（进入滑行/滑行保持/收腿起身，透明底）
   art/hero/*.webp        英雄立绘 14 张（复用 bjsc/art 编号，960×1280 / 720×960），图鉴面板裁剪展示
   audio/bgm.ogg         CC0 复古街机芯片风无缝循环 BGM（单声道，6.32s，~100KB）
 ```
