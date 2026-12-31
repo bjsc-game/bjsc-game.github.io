@@ -4,16 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=47 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=48 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
-<meta name="description" content="摩天大楼：一层一店，理发、奶茶、花店任选，进货、雇店员、打烊结算，答对题还能免单赚更多的模拟经营网页游戏，点开即玩。">
-<meta name="keywords" content="摩天大楼,模拟经营,开店经营,店铺经营,答题免单,网页游戏,在线小游戏">
-<link rel="canonical" href="https://bjsc-game.github.io/skyscraper/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="摩天大楼 · 边境游戏站">
-<meta property="og:description" content="摩天大楼：一层一店，理发、奶茶、花店任选，进货、雇店员、打烊结算，答对题还能免单赚更多的模拟经营网页游戏，点开即玩。">
-<meta property="og:url" content="https://bjsc-game.github.io/skyscraper/">
 <style>
 /* 配色只在 :root 定义一次；canvas 里的颜色全部从这些变量读，改主题不用改 JS */
 :root{
@@ -2181,13 +2174,23 @@ function layout(){
       GEO.rowY = [GEO.floorY + GEO.groundH * 0.94];
     } else {
       /* 地面够高：等位靠墙脚，两排工位在下面 */
-      GEO.rowY = [GEO.floorY + GEO.groundH * 0.66, GEO.floorY + GEO.groundH * 0.96];
+      /* 两排靠拢：宽屏地面高，原来 0.66 / 0.96 也是各站一头 */
+      GEO.rowY = [GEO.floorY + GEO.groundH * 0.56, GEO.floorY + GEO.groundH * 0.80];
     }
   } else {
     /* 竖屏：地面顶上一条给等位（靠墙站），下面两排工位 */
     GEO.waitTop = GEO.floorY + 8;
-    GEO.rowY = [GEO.floorY + Math.max(GEO.waitH + 26, GEO.groundH * 0.42),
-                GEO.floorY + GEO.groundH * 0.92];
+    /* 两排工位别拉太开：原来是 0.42 / 0.92，中间空出一大片地砖，
+       椅子像被扔在操场两头；改成紧挨着的一排 + 一排，间隔约一个椅背高 */
+    /* 第一排要压到等位墩"下游"：椅背从 seat.sy−63 往上长，所以起点得留出
+       等位区高度 + 一个椅背，不然人和椅子会叠成一坨（+34 那版就是这样） */
+    var r0m = GEO.waitTop + GEO.waitH + 106;   /* 再让开一截：等位客人坐着，脚还垂到墩沿外 */
+    /* 两排靠拢之后，下方会空出一大片地砖；把这一整组在"等位底 → 按钮上沿"里居中，
+       上下留白才均匀，不会看着像椅子全堆在屏幕上半截 */
+    var aTop = GEO.waitTop + GEO.waitH + 18, aBot = GEO.barY - 14;
+    var blockH = 155 + 86;
+    r0m += Math.max(0, (aBot - aTop - blockH) * 0.5);
+    GEO.rowY = [r0m, Math.min(GEO.barY - 96, r0m + 155)];
   }
 
   /* 左侧竖排物品栏：原版就在左边，客人要什么这边会亮 */
@@ -4950,8 +4953,10 @@ function drawWaitStrip(){
   var y = GEO.waitTop, h = GEO.waitH, n = SHOP.benchSlots;
   var cnt = waitingCount();
 
-  txt('等位', 12, y + 14, 10, PAL.deep, 900, 'left');
-  txt(cnt + '/' + n, 12, y + 30, 10, cnt >= n ? PAL.red : PAL.amber, 900, 'left');
+  /* 等位计数挪到物品栏右边：写在 x=12 会被物品栏那张卡压掉一半 */
+  var lx0 = GEO.stripX + GEO.stripW + 10;
+  txt('等位', lx0, y + 14, 10, PAL.deep, 900, 'left');
+  txt(cnt + '/' + n, lx0, y + 30, 10, cnt >= n ? PAL.red : PAL.amber, 900, 'left');
 
   for (var i = 0; i < n; i++){
     var x = SHOP.benchX[i] != null ? SHOP.benchX[i] : 0;
