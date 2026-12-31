@@ -3592,6 +3592,14 @@ function drawPlayer(ctx){
   ctx.translate(P.x, P.y);
   ctx.scale(1.2, 1.2);
 
+  /* 走动时用侧身（profile），停下转回正面；上下走仍是正面 */
+  var sideMode = moving && Math.abs(fx) >= Math.abs(fy) * 0.85;
+  if(sideMode){
+    drawPlayerSide(ctx, fx >= 0 ? 1 : -1, ph, P.run, P.crouch);
+    ctx.restore();
+    return;
+  }
+
   if(G.hiding){
     drawShadow(ctx, 0, 1.2, 12, 5, 0.5);
     var cg = ctx.createLinearGradient(-12, -24, 12, 0);
@@ -3857,6 +3865,179 @@ function drawPlayer(ctx){
   ctx.restore();
 }
 
+/* 两段骨 IK：从 (ax,ay) 到 (bx,by)，两段长 L1/L2，bend 决定膝盖往哪边拐 */
+function ik2(ax, ay, bx, by, L1, L2, bend){
+  var dx = bx - ax, dy = by - ay;
+  var d = Math.hypot(dx, dy) || 0.001;
+  if(d > L1 + L2 - 0.05) d = L1 + L2 - 0.05;
+  var a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+  var hh = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+  var ux = dx / (Math.hypot(dx, dy) || 0.001), uy = dy / (Math.hypot(dx, dy) || 0.001);
+  var mx = ax + ux * a, my = ay + uy * a;
+  return [mx - uy * hh * bend, my + ux * hh * bend];
+}
+
+/* 侧身（profile）主角：走路/跑动时用这一套，停下再转回正面 */
+function drawPlayerSide(ctx, dir, ph, run, crouch){
+  var t = G.elapsed;
+  var stride = Math.sin(ph);
+  var bob = Math.abs(Math.sin(ph)) * (crouch ? 0.7 : 1.15);
+  var hipY = (crouch ? -15.6 : -21.4) + bob * 0.9;
+  var shY = (crouch ? -28.4 : -37.2) + bob * 0.9;
+  var headY = (crouch ? -35.6 : -45.4) + bob * 0.8;
+  var strideLen = crouch ? 4.6 : 7.6;
+
+  ctx.save();
+  ctx.scale(dir, 1);
+  drawShadow(ctx, 0, 1.2, 12.6, 4.8, 0.55);
+
+  /* ---- 一条腿：髋→膝→踝，脚跟着 stride 前后迈 ---- */
+  function leg(phase, near){
+    var fw = strideLen * Math.sin(phase);
+    var lift = Math.max(0, Math.cos(phase)) * (crouch ? 1.6 : 3.4);
+    var footX = fw, footY = -1.6 - lift;
+    var kn = ik2(0, hipY, footX, footY, 11.4, 11.6, -1);
+    var colT = crouch ? (near ? '#4E5E6D' : '#313C48') : (near ? '#41505F' : '#232D39');
+    var colS = crouch ? (near ? '#3E4B58' : '#2A333E') : (near ? '#364350' : '#1F2833');
+    seg(ctx, 0, hipY + 1.2, kn[0], kn[1], 3.5, 2.8, colT);
+    seg(ctx, kn[0], kn[1] - 0.4, footX, footY, 2.6, 2.0, colS);
+    /* 膝盖的折面 */
+    ctx.fillStyle = crouch ? 'rgba(186,214,238,.26)' : 'rgba(168,200,228,.16)';
+    poly(ctx, [[kn[0] + 2.6, kn[1] - 0.5], [kn[0] + 0.4, kn[1] - 0.7], [kn[0] + 0.6, kn[1] + 2.4], [kn[0] + 2.8, kn[1] + 2.0]]);
+    ctx.fill();
+    /* 鞋：鞋头朝前 */
+    var toe = lift > 0.2 ? 0.9 : 0.0;
+    ctx.fillStyle = '#161B22';
+    poly(ctx, [[footX - 3.0, footY - 0.2], [footX + 2.4, footY - 1.0], [footX + 5.4, footY + 0.2 + toe],
+               [footX + 4.8, footY + 2.0 + toe], [footX - 3.2, footY + 2.2]]);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(180,204,226,.14)';
+    poly(ctx, [[footX - 2.8, footY + 0.9], [footX + 4.6, footY + 1.1], [footX + 4.4, footY + 1.7], [footX - 2.9, footY + 1.6]]);
+    ctx.fill();
+  }
+
+  /* ---- 一条手臂：肩→肘→手，前后摆 ---- */
+  function arm(phase, near, swingScale){
+    var handX = clamp((crouch ? -2.2 : -3.4) * Math.sin(phase) * (swingScale || 1), -3.6, 3.8);
+    var handY = shY + 14.6 - Math.abs(Math.sin(phase)) * 0.8;
+    var el = ik2(1.2, shY + 1.0, handX, handY, 9.4, 9.0, 1);
+    var colA = near ? '#445C72' : '#33485D';
+    var colB = near ? '#3A505F' : '#2C3E51';
+    seg(ctx, 1.0, shY + 1.0, el[0], el[1], 2.8, 2.2, 'rgba(9,14,20,.72)');
+    seg(ctx, el[0], el[1] - 0.3, handX, handY, 2.2, 1.7, 'rgba(9,14,20,.72)');
+    seg(ctx, 1.0, shY + 1.0, el[0], el[1], 2.2, 1.75, colA);
+    seg(ctx, el[0], el[1] - 0.3, handX, handY, 1.75, 1.45, colB);
+    ctx.fillStyle = '#C39C75';
+    ngon(ctx, handX, handY + 0.9, 1.7, 2.0, 7, 0.3, 0.06); ctx.fill();
+    ctx.strokeStyle = 'rgba(96,64,44,.45)'; ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.moveTo(handX - 1.2, handY + 1.8); ctx.lineTo(handX + 1.2, handY + 1.6); ctx.stroke();
+  }
+
+  leg(ph + Math.PI, false);
+  ctx.fillStyle = '#2C3F4F';
+  poly(ctx, [[-3.6, shY + 1.4], [2.6, shY + 0.6], [3.2, shY + 4.2], [-3.2, shY + 4.6]]); ctx.fill();
+  arm(ph, false, 1);
+
+  /* ---- 躯干：胸口在前、后背带弧，收腰 ---- */
+  var bg = ctx.createLinearGradient(6, shY, -5, hipY);
+  bg.addColorStop(0, '#7E9CB6'); bg.addColorStop(0.34, '#55708A'); bg.addColorStop(0.72, '#2E4150'); bg.addColorStop(1, '#16202A');
+  ctx.fillStyle = bg;
+  poly(ctx, [[-4.4, shY + 0.6], [3.8, shY + 0.2], [5.6, shY + 6.0], [4.8, hipY - 3.4], [3.6, hipY + 1.2],
+             [-3.4, hipY + 1.6], [-4.6, hipY - 2.6], [-5.3, shY + 9.0]]);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(176,208,234,.24)'; ctx.lineWidth = 1.1; ctx.stroke();
+  /* 前襟：领口 + 翻领三角 + 一排扣子 */
+  ctx.fillStyle = 'rgba(14,22,30,.5)';
+  poly(ctx, [[3.2, shY + 0.6], [5.4, shY + 5.4], [2.2, shY + 7.4], [1.4, shY + 1.6]]); ctx.fill();
+  ctx.fillStyle = 'rgba(238,244,250,.66)';
+  poly(ctx, [[2.6, shY + 0.4], [4.4, shY + 3.0], [2.0, shY + 3.4]]); ctx.fill();
+  /* 腰带 */
+  ctx.fillStyle = 'rgba(12,18,26,.62)';
+  poly(ctx, [[-3.6, hipY - 3.2], [4.8, hipY - 3.8], [4.2, hipY - 1.2], [-3.4, hipY - 0.6]]); ctx.fill();
+  /* 衣摆的折面 */
+  ctx.fillStyle = 'rgba(0,0,0,.26)';
+  poly(ctx, [[-3.4, hipY + 1.6], [3.6, hipY + 1.2], [3.0, hipY - 0.4], [-2.8, hipY - 0.2]]); ctx.fill();
+
+  /* ---- 脖子 + 头（侧脸：鼻子、下巴、后脑与发尾）---- */
+  seg(ctx, 1.0, shY - 0.2, 2.0, headY + 6.2, 2.3, 2.5, '#8F6A4A');
+  ctx.fillStyle = 'rgba(24,18,14,.28)';
+  poly(ctx, [[0.6, shY + 1.2], [3.4, shY + 0.8], [3.0, shY - 0.6], [0.2, shY - 0.2]]); ctx.fill();
+  var hx = 1.8, hy = headY;
+  var hg = ctx.createRadialGradient(hx - 2.4, hy - 3.0, 1.2, hx, hy, 9.2);
+  hg.addColorStop(0, '#FAE6CE'); hg.addColorStop(0.46, '#D3A87F'); hg.addColorStop(1, '#6B4E37');
+  ctx.fillStyle = hg;
+  poly(ctx, [[hx - 5.8, hy - 4.6], [hx - 6.4, hy + 0.4], [hx - 4.4, hy + 4.0], [hx - 1.4, hy + 5.8],
+             [hx + 1.8, hy + 5.4], [hx + 4.4, hy + 4.2], [hx + 5.2, hy + 2.6], [hx + 6.8, hy + 0.8],
+             [hx + 5.6, hy - 0.4], [hx + 5.8, hy - 2.6], [hx + 3.6, hy - 5.4], [hx - 0.2, hy - 6.6], [hx - 3.6, hy - 6.2]]);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(120,88,62,.42)'; ctx.lineWidth = 0.7; ctx.stroke();
+  /* 耳朵 */
+  ctx.fillStyle = '#BE9270';
+  poly(ctx, [[hx - 3.2, hy + 0.4], [hx - 4.1, hy + 0.8], [hx - 3.9, hy + 2.3], [hx - 3.0, hy + 2.0]]); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,80,58,.5)'; ctx.lineWidth = 0.6;
+  ctx.beginPath(); ctx.moveTo(hx - 3.4, hy + 1.0); ctx.lineTo(hx - 3.4, hy + 1.9); ctx.stroke();
+  /* 头发：从额头往后压，后脑一撮，短发 */
+  var hair = ctx.createLinearGradient(hx, hy - 9, hx, hy + 4);
+  hair.addColorStop(0, '#4C5966'); hair.addColorStop(0.55, '#242E39'); hair.addColorStop(1, '#0D131B');
+  ctx.fillStyle = hair;
+  poly(ctx, [[hx - 5.9, hy + 1.4], [hx - 6.8, hy - 2.0], [hx - 5.0, hy - 6.0], [hx - 0.6, hy - 7.4],
+             [hx + 3.2, hy - 6.2], [hx + 5.0, hy - 3.6], [hx + 3.4, hy - 4.4], [hx + 1.8, hy - 2.0],
+             [hx - 0.6, hy - 3.0], [hx - 2.8, hy - 1.4], [hx - 4.2, hy + 1.0]]);
+  ctx.fill();
+  /* 后颈的发尾 */
+  poly(ctx, [[hx - 6.0, hy - 0.4], [hx - 7.6, hy + 3.4], [hx - 6.2, hy + 3.8], [hx - 4.8, hy + 1.2]]);
+  ctx.fill();
+  /* 翘起来的一撮 */
+  poly(ctx, [[hx + 0.6, hy - 7.2], [hx + 3.0, hy - 9.6], [hx + 3.8, hy - 6.4]]);
+  ctx.fill();
+  /* 眉、眼、嘴 */
+  ctx.strokeStyle = 'rgba(70,48,34,.62)'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(hx + 1.6, hy - 2.2); ctx.lineTo(hx + 4.6, hy - 2.6); ctx.stroke();
+  ctx.fillStyle = 'rgba(236,230,218,.85)';
+  poly(ctx, [[hx + 2.6, hy - 0.2], [hx + 3.4, hy - 0.8], [hx + 4.6, hy - 0.5], [hx + 4.4, hy + 0.7], [hx + 2.7, hy + 0.6]]); ctx.fill();
+  ctx.fillStyle = 'rgba(26,20,16,.95)';
+  ctx.beginPath(); ctx.arc(hx + 3.7, hy + 0.0, 0.85, 0, 6.3); ctx.fill();
+  ctx.fillStyle = 'rgba(255,252,244,.55)';
+  ctx.beginPath(); ctx.arc(hx + 3.45, hy - 0.32, 0.28, 0, 6.3); ctx.fill();
+  ctx.strokeStyle = 'rgba(58,38,26,.6)'; ctx.lineWidth = 0.65;
+  ctx.beginPath(); ctx.moveTo(hx + 2.5, hy - 0.5); ctx.lineTo(hx + 4.6, hy - 0.9); ctx.stroke();
+  ctx.strokeStyle = 'rgba(92,58,42,.72)'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(hx + 3.2, hy + 3.3); ctx.quadraticCurveTo(hx + 4.1, hy + 3.7, hx + 5.0, hy + 3.0); ctx.stroke();
+  /* 鼻梁与鼻头：侧面最吃这个 */
+  ctx.fillStyle = 'rgba(226,186,152,.9)';
+  poly(ctx, [[hx + 5.2, hy - 1.4], [hx + 6.9, hy + 0.5], [hx + 6.2, hy + 1.5], [hx + 5.1, hy + 1.2]]); ctx.fill();
+  ctx.strokeStyle = 'rgba(96,66,48,.5)'; ctx.lineWidth = 0.7;
+  ctx.beginPath(); ctx.moveTo(hx + 6.6, hy + 0.9); ctx.lineTo(hx + 6.0, hy + 1.5); ctx.stroke();
+  ctx.fillStyle = 'rgba(120,86,60,.30)';
+  poly(ctx, [[hx + 4.9, hy + 1.4], [hx + 6.1, hy + 1.7], [hx + 5.6, hy + 2.3], [hx + 4.8, hy + 2.1]]); ctx.fill();
+  /* 受光的一侧 */
+  ctx.fillStyle = 'rgba(255,246,230,.16)';
+  poly(ctx, [[hx - 4.2, hy - 4.2], [hx - 0.6, hy - 6.0], [hx - 0.2, hy - 3.2], [hx - 3.6, hy - 1.6]]); ctx.fill();
+
+  leg(ph, true);
+  arm(ph + Math.PI, true, 1);
+
+  if(P.light && P.bat > 0){
+    ctx.save();
+    var hxp = 8.4 + 2.6, hyp = shY + 12.4;
+    ctx.fillStyle = '#1A222C';
+    poly(ctx, [[hxp - 2.4, hyp - 1.6], [hxp + 3.0, hyp - 1.6], [hxp + 3.0, hyp + 1.6], [hxp - 2.4, hyp + 1.6]]);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,247,216,.95)';
+    ctx.beginPath(); ctx.arc(hxp + 3.4, hyp, 1.9, 0, 6.3); ctx.fill();
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var fl = ctx.createRadialGradient(hxp + 4, hyp, 2, hxp + 4, hyp, 26);
+    fl.addColorStop(0, 'rgba(255,228,180,.16)'); fl.addColorStop(1, 'rgba(255,210,150,0)');
+    ctx.fillStyle = fl;
+    ctx.beginPath(); ctx.arc(hxp + 4, hyp, 26, 0, 6.3); ctx.fill();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
 /* 单条手臂：上臂 + 前臂 + 多边形手；swing 是这一步抬起的高度 */
 function drawArm(ctx, side, shY, swing, fx, fy){
   var sg = side ? 1 : -1;
@@ -3960,6 +4141,7 @@ function drawGhost(ctx, k, o){
   o = o || {};
   var t = o.t || 0, ch = o.chase, sw = o.sway || 0;
   var st = (o.strike == null) ? -1 : o.strike;
+  var mo = o.mouth || 0;   /* 0=闭嘴 1=张开说话 */
   ctx.save();
   ctx.scale(k, k);
 
@@ -4255,8 +4437,9 @@ function drawGhost(ctx, k, o){
   ctx.fillStyle = mg;
   ctx.beginPath();
   ctx.moveTo(-6.6, my - 2.2);
-  ctx.quadraticCurveTo(0, my + 5.6, 6.6, my - 2.6);
-  ctx.quadraticCurveTo(0, my + 0.9, -6.6, my - 2.2);
+  ctx.quadraticCurveTo(-2.0, my + 4.4 + mo * 3.0, 0, my + 5.6 + mo * 3.4);
+  ctx.quadraticCurveTo(3.0, my + 4.2 + mo * 2.6, 6.6, my - 2.6);
+  ctx.quadraticCurveTo(0, my + 0.9 + mo * 1.4, -6.6, my - 2.2);
   ctx.closePath(); ctx.fill();
   /* 裂口两端的黑线，撕到颊上 */
   ctx.strokeStyle = 'rgba(4,4,6,.85)'; ctx.lineWidth = 0.7;
@@ -4268,12 +4451,21 @@ function drawGhost(ctx, k, o){
     ctx.beginPath();
     ctx.moveTo(tx, my - 0.7);
     ctx.lineTo(tx + 1.28, my - 0.5);
-    ctx.lineTo(tx + 0.54, my + 1.7 + Math.abs(ti - 2.5) * 0.30);
+    ctx.lineTo(tx + 0.54, my + 1.7 + Math.abs(ti - 2.5) * 0.30 + mo * 2.2);
     ctx.closePath(); ctx.fill();
   }
   /* 上下唇之间的一道暗线 */
   ctx.strokeStyle = 'rgba(10,4,5,.9)'; ctx.lineWidth = 0.7;
-  ctx.beginPath(); ctx.moveTo(-5.6, my - 0.5); ctx.quadraticCurveTo(0, my + 1.4, 5.6, my - 0.9); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-5.6, my - 0.5); ctx.quadraticCurveTo(0, my + 1.4 + mo * 1.2, 5.6, my - 0.9); ctx.stroke();
+  /* 张嘴时舌尖与口腔的暗色 */
+  if(mo > 0.05){
+    ctx.fillStyle = 'rgba(58,10,14,' + (0.55 * mo) + ')';
+    ctx.beginPath();
+    ctx.moveTo(-3.6, my + 1.2 + mo * 1.2);
+    ctx.quadraticCurveTo(0, my + 3.0 + mo * 2.4, 3.6, my + 1.0 + mo * 1.2);
+    ctx.quadraticCurveTo(0, my + 2.0, -3.6, my + 1.2 + mo * 1.2);
+    ctx.closePath(); ctx.fill();
+  }
   ctx.fillStyle = 'rgba(210,214,200,.85)';
   ctx.beginPath();
   ctx.moveTo(-3.4, my + 4.2); ctx.lineTo(-1.6, my + 3.2); ctx.lineTo(0, my + 4.6);
@@ -4539,8 +4731,10 @@ function drawExec(ctx){
   /* 她是主角：从走廊那头扑到镜头前 */
   var ap = clamp((t - 0.1) / 1.1, 0, 1);
   var ez = 1 - Math.pow(1 - ap, 3);
-  var k = 2.55 + 4.35 * ez + (x.strikes >= 4 ? 0.55 : 0);
-  var feetY = h * (0.86 - 0.05 * ez) + Math.sin(t * 2.1) * 3;
+  /* 镜头停在她整个上半身都进画的位置：脸始终看得见，但不是糊满屏幕的贴脸 */
+  var k = 2.2 + 3.60 * ez + 0.10 * Math.sin(t * 1.6);
+  var feetY = h * (1.06 - 0.11 * ez) + Math.sin(t * 2.1) * 2.2;
+  var gx0 = w * (0.66 - 0.05 * ez);
   /* 每一鞭的摆动 */
   var since = t - (x.next - 0.42);
   var ph = clamp(since / 0.42, 0, 1);
@@ -4548,12 +4742,20 @@ function drawExec(ctx){
   if(x.strikes === 0) strike = 0.1;
   ctx.save();
   ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = 'rgba(0,0,0,.55)';
-  ctx.beginPath(); ctx.ellipse(w * 0.5, feetY + 2, 26 * k / 2.6, 7 * k / 2.6, 0, 0, 6.3); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.50)';
+  ctx.beginPath(); ctx.ellipse(gx0, feetY + 2, 26 * k / 2.6, 7 * k / 2.6, 0, 0, 6.3); ctx.fill();
   ctx.restore();
   ctx.save();
-  ctx.translate(w * 0.5 + Math.sin(t * 1.7) * 6 - shx * 1.6, feetY);
-  drawGhost(ctx, k, {t:t * 1.6, chase:true, sway:Math.sin(t * 4) * 2, strike:strike, smear:ph > 0.34 && ph < 0.62});
+  /* 每抽一下，她整个人往前压一点、往下沉一点，像真的俯身压过来 */
+  var lean = x.strikes ? 0.045 * Math.max(0, 1 - ph) : 0;
+  var sink = 3 + Math.sin(t * 1.9) * 1.6 + (x.strikes ? 4 * Math.max(0, 1 - ph) : 0);
+  ctx.translate(gx0 + Math.sin(t * 1.7) * 5 - shx * 1.5, feetY + sink);
+  ctx.rotate(lean * 0.6);
+  drawGhost(ctx, k, {
+    t: t * 1.6, chase: true, sway: Math.sin(t * 4) * 2,
+    strike: strike, smear: ph > 0.34 && ph < 0.62,
+    mouth: (x.said || t > 1.0) ? (0.45 + 0.55 * Math.abs(Math.sin(t * 3.1))) : 0
+  });
   ctx.restore();
 
   /* 打击的白色裂痕 + 红闪 */
@@ -4597,37 +4799,37 @@ function drawExec(ctx){
     ctx.beginPath(); ctx.arc(gx, gy, 1 + (gi2 % 3), 0, 6.3); ctx.fill();
   }
 
-  /* 那句台词 */
-  if(x.said || t > 1.0){
-    var said = clamp((t - 1.0) / 0.25, 0, 1);
-    var jit = x.shake * 6;
-    ctx.save();
-    ctx.globalAlpha = said * (0.86 + 0.14 * Math.sin(t * 22));
-    ctx.textAlign = 'center';
-    var fs = Math.round(Math.min(w * 0.108, 42));
-    ctx.font = '900 ' + fs + 'px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif';
-    var ty = h * 0.665;
-    var l1 = '做不完试卷，', l2 = '不准回家！';
-    ctx.fillStyle = 'rgba(110,8,8,.6)';
-    ctx.fillText(l1, w * 0.5 + 3 + jit * 0.4, ty + 3);
-    ctx.fillText(l2, w * 0.5 + 3 + jit * 0.4, ty + fs * 1.12);
-    ctx.fillStyle = '#F6EAE1';
-    ctx.shadowColor = 'rgba(190,24,20,.65)'; ctx.shadowBlur = 12;
-    ctx.fillText(l1, w * 0.5 + (Math.random() - 0.5) * jit, ty);
-    ctx.fillText(l2, w * 0.5 + (Math.random() - 0.5) * jit, ty + fs * 1.12);
-    ctx.shadowBlur = 0;
-    ctx.font = '700 11.5px -apple-system,"PingFang SC",sans-serif';
-    ctx.fillStyle = 'rgba(238,196,186,.62)';
-    ctx.fillText('——是你班主任的声音，但比人低了两个八度', w * 0.5, ty + fs * 1.12 + 28);
-    ctx.restore();
-  }
-
   /* 边缘压黑 + 红晕 */
   var vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.16, w * 0.5, h * 0.5, h * 0.72);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
   vg.addColorStop(1, 'rgba(2,3,5,.94)');
   ctx.fillStyle = vg;
   ctx.fillRect(-40, -40, w + 80, h + 80);
+  /* 那句台词 */
+  if(x.said || t > 1.0){
+    var said = clamp((t - 1.0) / 0.25, 0, 1);
+    var jit = x.shake * 6;
+    ctx.save();
+    ctx.globalAlpha = said * (0.86 + 0.14 * Math.sin(t * 22));
+    ctx.textAlign = 'left';
+    var fs = Math.round(Math.min(w * 0.092, 38));
+    ctx.font = '900 ' + fs + 'px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif';
+    var tx0 = w * 0.055, ty = h * 0.58;
+    var l1 = '做不完试卷，', l2 = '不准回家！';
+    ctx.fillStyle = 'rgba(110,8,8,.6)';
+    ctx.fillText(l1, tx0 + 3 + jit * 0.4, ty + 3);
+    ctx.fillText(l2, tx0 + 3 + jit * 0.4, ty + fs * 1.16);
+    ctx.fillStyle = '#F6EAE1';
+    ctx.shadowColor = 'rgba(190,24,20,.65)'; ctx.shadowBlur = 12;
+    ctx.fillText(l1, tx0 + (Math.random() - 0.5) * jit, ty);
+    ctx.fillText(l2, tx0 + (Math.random() - 0.5) * jit, ty + fs * 1.16);
+    ctx.shadowBlur = 0;
+    ctx.font = '700 11.5px -apple-system,"PingFang SC",sans-serif';
+    ctx.fillStyle = 'rgba(238,196,186,.62)';
+    ctx.fillText('——是你班主任的声音，但比人低了两个八度', tx0, ty + fs * 1.16 + 30);
+    ctx.restore();
+  }
+
   if(x.shake > 0.05){
     ctx.fillStyle = 'rgba(150,12,10,' + (0.10 * x.shake) + ')';
     ctx.fillRect(-40, -40, w + 80, h + 80);
