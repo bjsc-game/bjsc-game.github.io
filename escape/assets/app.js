@@ -4220,13 +4220,17 @@ function drawVisionCones(ctx){
 function drawGhost(ctx, k, o){
   o = o || {};
   var t = o.t || 0, ch = o.chase, sw = o.sway || 0;
+  /* 头发被'风'推着走：fTr 是往哪边飘（局部单位，越大越偏），fSp 是跑起来的强度 */
+  var fTr = o.trail || 0, fSp = o.speed || 0;
+  var fFlut = fSp * 0.85;   /* 跑动时在飘动上叠一层细快的抖动 */
   var st = (o.strike == null) ? -1 : o.strike;
   var mo = o.mouth || 0;   /* 0=闭嘴 1=张开说话 */
   ctx.save();
   ctx.scale(k, k);
 
   /* 身后拖到腰下的长发 */
-  var hs = Math.sin(t * 1.9) * 1.8 + (ch ? Math.sin(t * 8.5) * 1.2 : 0);
+  var hs = Math.sin(t * 1.9) * 1.8 * (1 + fSp * 0.8) + (ch ? Math.sin(t * 8.5) * 1.2 : 0)
+         + fTr * 1.35 + Math.sin(t * 6.4) * fFlut;
   var gb = ctx.createLinearGradient(-14, -62, 8, 0);
   gb.addColorStop(0, '#0B1016'); gb.addColorStop(0.55, '#05070B'); gb.addColorStop(1, '#010203');
   ctx.fillStyle = gb;
@@ -4794,7 +4798,8 @@ function drawGhost(ctx, k, o){
   ctx.lineTo(6.6, hy2 + 4.4); ctx.lineTo(-6.6, hy2 + 4.4);
   ctx.closePath(); ctx.fill();
   /* 刘海：又长又密，整张脸压在里面，只从缝里漏一点出来 */
-  var fsw = Math.sin(t * 1.15) * 0.85 + (ch ? Math.sin(t * 4.3) * 0.42 : 0);
+  var fsw = Math.sin(t * 1.15) * 0.85 * (1 + fSp * 0.9) + (ch ? Math.sin(t * 4.3) * 0.42 : 0)
+          + fTr * 0.5 + Math.sin(t * 7.2) * fFlut * 0.5;
   var rootY = hy2 - 6.9;
   var fg2 = ctx.createLinearGradient(0, rootY - 1.6, 0, rootY + 9.0);
   fg2.addColorStop(0, '#0A1017'); fg2.addColorStop(0.22, '#06090F');
@@ -4821,8 +4826,11 @@ function drawGhost(ctx, k, o){
   for(var li5 = 0; li5 < locks.length; li5++){
     var lk = locks[li5];
     var xl = lk[0], bh = lk[1], ph = lk[2], hw = lk[3];
-    var sw = fsw * (0.60 + 0.55 * Math.sin(ph * 1.37)) + (ph > 9 ? 0.30 : -0.22);
-    var ty = rootY + bh + Math.sin(t * 1.5 + ph * 0.9) * 0.32;
+    /* 一整片发帘跟着风走，每绺只做小幅抖动，免得散开露出空当 */
+    var sw = fsw * 0.92 + fTr * (0.45 + bh * 0.012)
+           + Math.sin(t * 1.45 + ph * 0.7) * 0.16 * (1 + fSp * 1.5)
+           + Math.sin(t * 8.2 + ph * 1.7) * fFlut * 0.16;
+    var ty = rootY + bh + Math.sin(t * 1.5 + ph * 0.9) * 0.22*(1 + fSp) + fTr * 0.03;
     var tx = xl + sw;
     ctx.beginPath();
     ctx.moveTo(xl - hw, rootY + 1.2);
@@ -4850,7 +4858,8 @@ function drawGhost(ctx, k, o){
   for(var vi = 0; vi < veil.length; vi++){
     var vp = veil[vi];
     var vx = vp[0], vh = vp[1], vph = vp[2], va = vp[3], vw = vp[4];
-    var vo = Math.sin(t * 1.25 + vph) * 0.55 + fsw * 0.5;
+    var vo = Math.sin(t * 1.25 + vph) * 0.34 * (1 + fSp * 1.2) + fsw * 0.78
+           + fTr * 0.62 + Math.sin(t * 8.8 + vph * 1.3) * fFlut * 0.26;
     var vtip = hy2 - 6.9 + vh + Math.sin(t * 1.6 + vph * 1.7) * 0.4;
     var vg = ctx.createLinearGradient(0, rootY + 1.0, 0, vtip);
     vg.addColorStop(0, 'rgba(3,6,10,' + Math.min(0.95, va + 0.12) + ')');
@@ -4868,7 +4877,8 @@ function drawGhost(ctx, k, o){
   /* 两侧各垂一片长发盖住脸颊：露出来的只剩鼻子和嘴中间那一条 */
   for(var cc = 0; cc < 2; cc++){
     var sd = cc ? 1 : -1;
-    var csw2 = Math.sin(t * 1.05 + cc * 1.7) * 0.35 + fsw * 0.35;
+    var csw2 = Math.sin(t * 1.05 + cc * 1.7) * (0.35 + fSp * 0.55) + fsw * 0.35
+             + fTr * 0.65 + Math.sin(t * 7.6 + cc) * fFlut * 0.4;
     var cg2 = ctx.createLinearGradient(0, rootY + 2, 0, hy2 + 10);
     cg2.addColorStop(0, 'rgba(3,6,10,.94)'); cg2.addColorStop(0.5, 'rgba(3,6,10,.9)');
     cg2.addColorStop(0.86, 'rgba(4,7,11,.72)'); cg2.addColorStop(1, 'rgba(4,7,11,0)');
@@ -4891,7 +4901,7 @@ function drawGhost(ctx, k, o){
   for(var ci = 0; ci < 2; ci++){
     var cdir = ci ? 1 : -1;
     var cx0 = cdir * 6.2, cx1 = cdir * 1.6;
-    var csw = Math.sin(t * 1.1 + ci * 1.6) * 0.5 + fsw * 0.4;
+    var csw = Math.sin(t * 1.1 + ci * 1.6) * (0.5 + fSp * 0.7) + fsw * 0.4 + fTr * 0.6;
     ctx.strokeStyle = 'rgba(3,6,10,.55)';
     ctx.lineWidth = ci ? 0.75 : 0.6;
     ctx.beginPath();
@@ -4919,7 +4929,8 @@ function drawGhost(ctx, k, o){
   /* 两侧垂到胸前的长发：把脸“框”住 */
   for(var sl = 0; sl < 2; sl++){
     var sdir = sl ? 1 : -1;
-    var fl = Math.sin(t * 1.7 + sl * 2.2) * 1.2;
+    var fl = Math.sin(t * 1.7 + sl * 2.2) * 1.2 * (1 + fSp * 1.1)
+           + fTr * 0.95 + Math.sin(t * 6.9 + sl * 1.4) * fFlut;
     var lk = ctx.createLinearGradient(sdir * 7, -60, sdir * 10, -30);
     lk.addColorStop(0, '#0D131A'); lk.addColorStop(1, '#020304');
     ctx.fillStyle = lk;
@@ -5008,10 +5019,18 @@ function drawHunter(ctx){
   var t = G.elapsed * (chase ? 7 : 2.6);
   var d = Math.hypot(P.x - AI.x, P.y - AI.y);
 
+  /* 头发跟人走：用她这一帧的实际位移算速度和方向 */
+  var dxh = (AI._hx == null) ? 0 : (AI.x - AI._hx);
+  AI._hx = AI.x;
+  AI._hv = (AI._hv || 0) * 0.80 + dxh * 0.20;
+  var hsp = Math.min(1, Math.abs(AI._hv) * 0.55);
+  var htr = Math.max(-3.4, Math.min(3.4, -AI._hv * 0.55));
+
   ctx.save();
   ctx.translate(AI.x, AI.y + Math.sin(t * 0.8) * 1.4);
   drawShadow(ctx, 0, 6.5, 17, 6.8, chase ? 0.6 : 0.44);
-  drawGhost(ctx, 1.05, {t:t, chase:chase, sway:Math.sin(t) * (chase ? 2.6 : 1.2)});
+  drawGhost(ctx, 1.05, {t:t, chase:chase, sway:Math.sin(t) * (chase ? 2.6 : 1.2),
+                        speed:hsp, trail:htr});
   ctx.restore();
 
   if(d < 520){
@@ -5196,6 +5215,8 @@ function drawExec(ctx){
   ctx.rotate(lean * 0.6);
   drawGhost(ctx, k, {
     t: t * 1.6, chase: true, sway: Math.sin(t * 4) * 2,
+    speed: 0.45 + 0.35 * Math.abs(Math.sin(t * 2.4)) + (x.strikes ? 0.25 * Math.max(0, 1 - ph) : 0),
+    trail: Math.sin(t * 2.1) * 1.1 - shx * 0.35,
     strike: strike, smear: ph > 0.34 && ph < 0.62,
     mouth: (x.said || t > 1.0) ? (0.45 + 0.55 * Math.abs(Math.sin(t * 3.1))) : 0
   });
