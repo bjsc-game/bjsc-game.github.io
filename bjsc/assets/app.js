@@ -299,7 +299,7 @@ function buildGeom(rs){
   });
 }
 function initRoutes(mapId){
-  ROUTES = (MAP_ROUTES_RAW[mapId] || MAP_ROUTES_RAW.desert);
+  ROUTES = (MAP_ROUTES_RAW[mapId] || EVENT_ROUTES[mapId] || MAP_ROUTES_RAW.desert);
   ROUTES = ROUTES.map(r=>r.map(p=>[Math.min(0.945, Math.max(0.105, p[0])), Math.min(0.865, Math.max(0.135, p[1]))]));
   ROUTE_GEOM = buildGeom(ROUTES);
 }
@@ -384,7 +384,7 @@ function nearestRoute(x, y){
   return {lane:bl, p:bp, dist:bd};
 }
 function routeInfo(id){
-  const rs = MAP_ROUTES_ONE[id] || MAP_ROUTES_ONE.desert;
+  const rs = MAP_ROUTES_ONE[id] || EVENT_ROUTES[id] || MAP_ROUTES_ONE.desert;
   const g = buildGeom(rs);
   const bends = rs.reduce((a,r)=>a+Math.max(0, r.length-2), 0);
   const len = g.reduce((a,x)=>a+x.len, 0) / g.length;
@@ -912,7 +912,7 @@ function baseImage(){
 }
 const IMG_MAP = {};
 function mapImage(id){
-  if(!ART_MAP[id]) return null;
+  if(!ART_MAP[id]){ if(EVENT_MAPS.some(m=>m.id===id)) return mapImage('wulin'); return null; }
   if(!IMG_MAP[id]){ const im=new Image(); im.src=ART_MAP[id]; IMG_MAP[id]=im; }
   return IMG_MAP[id];
 }
@@ -2206,6 +2206,7 @@ function freshSaveData(name){
     codexKill: {}, codexMap: {}, codexFarm: {}, seals: {},   // 收藏：击败过的敌人 / 通关过的区域 / 收获过的作物动物 / 已解锁纪念章
     killStat: {normal:0, elite:0, boss:0},
     flags: {ruibaoPending:false},
+    story: {progress:{}},   // 剧情故事：{nodeId:{done:1, claimed:1}} 章节节点通关/领奖进度
     ageMode: 'minor',   // 游玩模式：'adult' 成年（免答题直接战斗） / 'minor' 未成年（答题驱动战斗，纯答题也能过关）
   };
 }
@@ -2216,7 +2217,7 @@ function sanitizeSave(raw){
   const d = raw && typeof raw === 'object' ? Object.assign({}, def, raw) : Object.assign({}, def);
   // 数组/对象字段类型校验，缺失或类型错就补默认值
   const arr = ['heroes','team','treasures','recruitRecords','invitedHistory','wrongBook','mail','teams','qRecent','weapons','lightCones'];
-  const obj = ['shards','skillLv','heroLv','heroLvExp','heroLvBreak','attrPts','pity','pityUp','mats','pet','cloud','home','mine','workshop','question','heroUse','equip','equipCone','heroLevels','breaks','codexKill','codexMap','codexFarm','seals','killStat','skins','checkin','flags'];
+  const obj = ['shards','skillLv','heroLv','heroLvExp','heroLvBreak','attrPts','pity','pityUp','mats','pet','cloud','home','mine','workshop','question','heroUse','equip','equipCone','heroLevels','breaks','codexKill','codexMap','codexFarm','seals','killStat','skins','checkin','flags','story'];
   // 旧档里 skins 曾按数组存过，这里转成对象（{英雄id:true} 表示穿着这套皮肤）
   if(Array.isArray(d.skins)){ const _so={}; d.skins.forEach(function(k){ if(typeof k==='string') _so[k]=true; }); d.skins=_so; }
   arr.forEach(k=>{ if(!Array.isArray(d[k])) d[k] = Array.isArray(def[k])? def[k].slice() : []; });
@@ -2843,10 +2844,287 @@ function pickQuestion(d){
   return currentQuestion;
 }
 
+/* ================= 剧情故事系统 ================= */
+/* 活动/剧情地图：独立于推层层序，复用守城战斗框架，不参与层数推进与图鉴计数 */
+const EVENT_MAPS = [
+  {id:'evt_cny1', name:'长街初雪', buffName:'瑞雪兆年', buffIcon:'❄️', buffDesc:'新岁初雪，路面微滑；敌人移速 −5%，考验开局布防。'},
+  {id:'evt_cny2', name:'灯市灯谜', buffName:'灯火迷离', buffIcon:'🏮', buffDesc:'双路灯市，敌人分兵而行；多路同时压境。'},
+  {id:'evt_cny3', name:'桃符朱门', buffName:'朱门春帖', buffIcon:'🀧', buffDesc:'沿巷折行而入，路线迂回，给我方留足输出时间。'},
+  {id:'evt_cny4', name:'桥畔烟花', buffName:'烟花映水', buffIcon:'🎆', buffDesc:'双路交叉，烟花升空时敌人短暂提速。'},
+  {id:'evt_cny5', name:'暗香梅坞', buffName:'梅影横斜', buffIcon:'🌸', buffDesc:'蛇形长路，穿行梅坞；敌人生命 +10%。'},
+  {id:'evt_cny6', name:'酒肆高朋', buffName:'高朋满座', buffIcon:'🍶', buffDesc:'三路来客齐聚城门，波次更密，考验驻守密度。'},
+  {id:'evt_cny7', name:'诗剑留痕', buffName:'剑走诗行', buffIcon:'🗡️', buffDesc:'双路折回，剑气所至敌人移速 +10%。'},
+  {id:'evt_cny8', name:'岁守归人', buffName:'岁夜守关', buffIcon:'🏮', buffDesc:'终局三路汇合，强敌压境；守住这一关，便是团圆。'},
+];
+const EVENT_ROUTES = {
+  evt_cny1: [[[0.95,0.50],[0.10,0.50]]],
+  evt_cny2: [[[0.95,0.26],[0.10,0.26]],[[0.95,0.74],[0.10,0.74]]],
+  evt_cny3: [[[0.95,0.20],[0.64,0.20],[0.50,0.42],[0.34,0.42],[0.22,0.64],[0.10,0.64]]],
+  evt_cny4: [[[0.95,0.22],[0.62,0.22],[0.48,0.46],[0.10,0.46]],[[0.95,0.78],[0.66,0.78],[0.52,0.54],[0.10,0.54]]],
+  evt_cny5: [[[0.95,0.16],[0.60,0.16],[0.46,0.36],[0.26,0.36],[0.26,0.58],[0.52,0.58],[0.52,0.80],[0.14,0.80]]],
+  evt_cny6: [[[0.95,0.16],[0.60,0.16],[0.46,0.34],[0.14,0.34]],[[0.95,0.52],[0.64,0.52],[0.50,0.52],[0.14,0.52]],[[0.95,0.88],[0.60,0.88],[0.46,0.66],[0.14,0.66]]],
+  evt_cny7: [[[0.95,0.24],[0.60,0.24],[0.44,0.44],[0.66,0.64],[0.30,0.64],[0.12,0.44]],[[0.95,0.78],[0.62,0.78],[0.48,0.58],[0.12,0.58]]],
+  evt_cny8: [[[0.95,0.14],[0.58,0.14],[0.44,0.34],[0.13,0.50]],[[0.95,0.50],[0.60,0.50],[0.46,0.50],[0.13,0.50]],[[0.95,0.86],[0.58,0.86],[0.44,0.66],[0.13,0.50]]],
+};
+/* 章节：type=main 主线（默认开放） / event 限时活动（按 s/e 日期窗口）。
+   节点 node：{id,title,mapId,intro:[{who,text}],outro:[{who,text}],reward:{items,shards}}
+   who 为英雄 id；'narr' 为旁白。 */
+const STORY_CHAPTERS = [
+  {
+    id:'main_prologue', type:'main', title:'序章 · 城门初开', subtitle:'故事从这座边境小城的城墙下开始',
+    nodes:[
+      {
+        id:'main_p1', title:'城门初开', mapId:'grassland',
+        intro:[
+          {who:'narr', text:'北风卷着沙粒掠过城墙，边境小城的清晨，比往常更安静一些。'},
+          {who:'detective', text:'城墙还在，城门也还在。可城外那条商道，今天一个人影都没有。'},
+          {who:'ruibao', text:'喵！瑞宝闻到了……不对劲的味道，像是有队伍正从远处往这边来。'},
+          {who:'detective', text:'既然来了，就不能放他们撞开城门。整编队伍，先守住这第一道关。'},
+        ],
+        outro:[
+          {who:'narr', text:'一波进犯被挡在城外，商道重新安静下来。'},
+          {who:'ruibao', text:'守住了喵！城门没动一块砖。'},
+          {who:'detective', text:'这只是开始。往后的路，会有更多伙伴站到这面城墙下。'},
+        ],
+        reward:{items:{gem:60, scroll:3}, shards:{detective:5}},
+      },
+    ],
+  },
+  {
+    id:'evt_cny2027', type:'event', title:'瑞雪迎春 · 诗剑贺岁', subtitle:'2027 新年活动 · 与李白共赴一场国风诗宴', s:'2027-01-01', e:'2027-01-16',
+    nodes:[
+      {
+        id:'cny1', title:'第一幕 · 长街初雪', mapId:'evt_cny1',
+        intro:[
+          {who:'narr', text:'新岁将至，城里张灯结彩，长街上落了一层薄薄的雪。'},
+          {who:'bamboo', text:'竹青把最后一盏灯笼挂上檐角：年年岁岁，就盼这一夜的灯火。'},
+          {who:'ruibao', text:'瑞宝踩出一串小梅花印！听说今晚酒肆要摆诗宴，远道的客人都在路上啦。'},
+          {who:'bamboo', text:'只是城外风急，先把来路守稳，才好安心过节。'},
+        ],
+        outro:[
+          {who:'narr', text:'初雪长街守住了，檐下的灯笼一盏盏亮起来。'},
+          {who:'bamboo', text:'开了个好头。走，往灯市看看去。'},
+        ],
+        reward:{items:{gem:80, scroll:3, tea:1}, shards:{libai:2}},
+      },
+      {
+        id:'cny2', title:'第二幕 · 灯市灯谜', mapId:'evt_cny2',
+        intro:[
+          {who:'qinglong', text:'长街尽头便是灯市，青龙提灯而立，灯下挂满了猜不完的谜签。'},
+          {who:'ruibao', text:'两边都有客人往这边来喵！灯谜还没猜完，可不能让他们冲散了灯队。'},
+          {who:'qinglong', text:'双路皆需有人盯防。守到灯市散场，这一年的福气才算接住。'},
+        ],
+        outro:[
+          {who:'narr', text:'灯市安稳如常，谜签在风里轻轻摇晃。'},
+          {who:'qinglong', text:'谜底暂且记下。前头朱门贴了新桃符，去那边看看。'},
+        ],
+        reward:{items:{gem:90, scroll:3, sweep:2}, shards:{libai:2}},
+      },
+      {
+        id:'cny3', title:'第三幕 · 桃符朱门', mapId:'evt_cny3',
+        intro:[
+          {who:'qingdeng', text:'青灯夫人倚在朱门边，门上新贴的春帖墨迹未干。'},
+          {who:'qingdeng', text:'入巷的路绕了三道弯，来的人若心不静，便容易在这巷子里迷失方向。'},
+          {who:'ruibao', text:'那就把巷子守住，让该进来的人顺顺当当进门。'},
+        ],
+        outro:[
+          {who:'narr', text:'朱门内烟火气渐起，一桌好菜正等着开席。'},
+          {who:'qingdeng', text:'过了这道弯，便是桥畔烟花了。'},
+        ],
+        reward:{items:{gem:100, scroll:4, tea:1}, shards:{libai:3}},
+      },
+      {
+        id:'cny4', title:'第四幕 · 桥畔烟花', mapId:'evt_cny4',
+        intro:[
+          {who:'baihe', text:'白鹤立在石桥栏旁，抬头望第一朵在夜空绽开的烟花。'},
+          {who:'baihe', text:'烟花起时，桥下人流加快；两路客人隔着水相望，都往城门这边来。'},
+          {who:'ruibao', text:'好看是好看，可路不能乱！'},
+        ],
+        outro:[
+          {who:'narr', text:'一河烟花映着水面，桥畔始终有序。'},
+          {who:'baihe', text:'梅坞在桥那头，暗香已经飘过来了。'},
+        ],
+        reward:{items:{gem:110, scroll:4, sweep:2}, shards:{libai:3}},
+      },
+      {
+        id:'cny5', title:'第五幕 · 暗香梅坞', mapId:'evt_cny5',
+        intro:[
+          {who:'feixian', text:'绯弦拨弦入梅坞，风声裹着花瓣，一路穿林而过。'},
+          {who:'feixian', text:'梅坞这条路七弯八绕，来人体力不弱，走得也慢。正好，让箭弦与花瓣一道候着。'},
+          {who:'ruibao', text:'花瓣落满一身也不慌，守住这条蛇形小路就好。'},
+        ],
+        outro:[
+          {who:'narr', text:'梅坞风定，落英铺满长径。'},
+          {who:'feixian', text:'出了梅坞便是酒肆，高朋快到齐了。'},
+        ],
+        reward:{items:{gem:120, scroll:5, tea:1}, shards:{libai:3}},
+      },
+      {
+        id:'cny6', title:'第六幕 · 酒肆高朋', mapId:'evt_cny6',
+        intro:[
+          {who:'shopkeeper', text:'小掌柜把酒旗一挑，满堂宾客的喧闹扑面而来。'},
+          {who:'shopkeeper', text:'三路来客同时到了门口！座位够、酒够，就怕队伍挤乱了门槛。'},
+          {who:'ruibao', text:'瑞宝去守中间那条路，两边拜托各位啦！'},
+        ],
+        outro:[
+          {who:'narr', text:'酒肆内觥筹交错，门口的秩序井井有条。'},
+          {who:'shopkeeper', text:'好菜上桌前，还差最后两关。'},
+        ],
+        reward:{items:{gem:130, scroll:5, sweep:3}, shards:{libai:4}},
+      },
+      {
+        id:'cny7', title:'第七幕 · 诗剑留痕', mapId:'evt_cny7',
+        intro:[
+          {who:'libai', text:'一袭白衣自酒肆长桌起身，剑光随诗行起落，檐下积雪簌簌而落。'},
+          {who:'libai', text:'将进酒，杯莫停。今晚要守的，是这满城灯火与满堂归人。'},
+          {who:'ruibao', text:'诗剑一起，路都变得更快了喵！'},
+        ],
+        outro:[
+          {who:'narr', text:'剑痕落在雪地上，随最后一片烟花散去。'},
+          {who:'libai', text:'最后一关，守到岁夜平安。'},
+        ],
+        reward:{items:{gem:150, scroll:6, tea:1}, shards:{libai:4}},
+      },
+      {
+        id:'cny8', title:'终幕 · 岁守归人', mapId:'evt_cny8',
+        intro:[
+          {who:'narr', text:'岁夜将尽，三路来人汇向城门——这是今晚最后、也是最紧的一关。'},
+          {who:'libai', text:'城门之后，是团圆的酒、未落的棋，和等了一年的人。'},
+          {who:'ruibao', text:'守住这一关，大家就能热热闹闹过年啦！'},
+          {who:'libai', text:'列阵。灯火不熄，城门不开。'},
+        ],
+        outro:[
+          {who:'narr', text:'晨鼓未响，城外已无来犯之人。长街灯火通明，新岁正踏雪而来。'},
+          {who:'libai', text:'岁守归人，此夜不虚。愿来年仍有诗酒，仍有同守一城的人。'},
+          {who:'ruibao', text:'新年快乐，喵！'},
+        ],
+        reward:{items:{gem:200, scroll:8, tea:2, sweep:3}, shards:{libai:8}},
+      },
+    ],
+  },
+];
+
+/* ---- 剧情进度与开放判定 ---- */
+function storyProgress(){ const s=D&&D.story; if(!s){D.story={progress:{}};} if(!s.progress||typeof s.progress!=='object')s.progress={}; return s.progress; }
+function storyNodeState(nodeId){ return storyProgress()[nodeId]||{}; }
+function storyNodeDone(nodeId){ return !!storyNodeState(nodeId).done; }
+function eventDateOpen(evt){ if(!evt.s||!evt.e) return true; const t=new Date(); t.setHours(0,0,0,0); return t>=_limD(evt.s)&&t<=_limD(evt.e); }
+function storyChapterOpen(ch){ return ch.type==='event' ? eventDateOpen(ch) : true; }
+function storyNodeUnlocked(ch, idx){ if(idx<=0) return true; return storyNodeDone(ch.nodes[idx-1].id); }
+function storyChapterDone(ch){ return ch.nodes.every(n=>storyNodeDone(n.id)); }
+function storyRewardText(rw){ const parts=[]; if(rw.items) Object.keys(rw.items).forEach(k=>{ const n=rw.items[k]; if(n) parts.push(`${(ITEM_BY_KEY[k]||{}).name||(k==='gem'?'点券':k)}×${n}`); }); if(rw.shards) Object.keys(rw.shards).forEach(k=>{ const n=rw.shards[k]; if(n){ const h=HERO_MAP[k]; parts.push(`${h?h.name:k} 碎片×${n}`); } }); return parts.join(' · '); }
+function grantStoryReward(rw){ let note=''; if(!rw) return ''; if(rw.items){ note=grantPack(rw.items); } if(rw.shards){ Object.keys(rw.shards).forEach(k=>{ const n=rw.shards[k]; if(n) shardAdd(k,n); }); } return note; }
+
+/* ---- 对话演出层 ---- */
+let STORY_DLG = null;
+function storyAva(who){ if(who==='narr') return '<span class="story-ava fa">◆</span>'; const h=HERO_MAP[who]; return h? heroMini(h,'story-ava'):'<span class="story-ava fa">◆</span>'; }
+function storyAvaName(who){ if(who==='narr') return '旁白'; return (HERO_MAP[who]||{}).name||'?'; }
+function showStoryDialog(lines, onDone){
+  let i=0;
+  const render=()=>{
+    const L=lines[i];
+    modal(`<div class="story-dlg">
+      <div class="story-dlg-head">${storyAva(L.who)}<b>${storyAvaName(L.who)}</b></div>
+      <div class="story-dlg-text">${L.text}</div>
+      <div class="row mt12">${i>0?'<button class="btn secondary" id="sdPrev">上一句</button>':''}<button class="btn" id="sdNext" style="flex:1">${i===lines.length-1?'继续':'下一句'}</button></div>
+    </div>`);
+    const prev=document.getElementById('sdPrev'), next=document.getElementById('sdNext');
+    if(prev) prev.onclick=()=>{ if(i>0){ i--; render(); } };
+    next.onclick=()=>{ if(i<lines.length-1){ i++; render(); } else { closeModal(); if(typeof onDone==='function') onDone(); } };
+  };
+  STORY_DLG={lines,index:i};
+  render();
+}
+
+/* ---- 节点执行器 ---- */
+let STORY_RUNTIME=null;
+function storyMapById(id){ return EVENT_MAPS.find(m=>m.id===id) || MAPS.find(m=>m.id===id); }
+function enterStoryNode(chId, idx){
+  const ch=STORY_CHAPTERS.find(c=>c.id===chId); if(!ch) return;
+  const node=ch.nodes[idx]; if(!node) return;
+  if(!storyChapterOpen(ch)){ toast('活动尚未开放，留意开启时间'); return; }
+  if(!storyNodeUnlocked(ch, idx)){ toast('先通关上一幕再继续'); return; }
+  STORY_RUNTIME={chapterId:chId, nodeId:node.id, idx};
+  showStoryDialog(node.intro, ()=>{
+    closeModal();
+    window.__storyCtx={chapterId:chId, nodeId:node.id};
+    startBattle(node.mapId, false, false);
+  });
+}
+function storyEndBattle(win){
+  const ctx=B.storyCtx; if(!ctx){ return; }
+  B.running=false; stopBattle();
+  const ch=STORY_CHAPTERS.find(c=>c.id===ctx.chapterId);
+  const node=ch&&ch.nodes.find(n=>n.id===ctx.nodeId);
+  const st=storyNodeState(ctx.nodeId);
+  let rewardNote='';
+  if(win && !st.done){
+    const p=storyProgress(); p[ctx.nodeId]={done:1, claimed:1};
+    rewardNote=grantStoryReward(node.reward);
+    writeSaveData(currentSaveId(), D);
+    try{ renderRes(); }catch(e){}
+  }
+  const outro=win? (node.outro||[]).slice() : (node.defeat||[{who:'narr',text:'城墙暂退一步，休整后再整队再战。'}]);
+  const renderEnd=()=>{
+    const title=win?'本幕通关':'城墙失守';
+    modal(`<div class="story-dlg">
+      <h2 style="margin-bottom:6px">${title}</h2>
+      ${win&&rewardNote?`<p class="small mt8" style="color:#2f8f57">🎁 首通奖励：${rewardNote}</p>`:''}
+      ${win?'':'<p class="small mt8" style="color:#8b8069">本次未获得首通奖励，通关后可再次挑战。</p>'}
+      <div class="row mt12">${!win?'<button class="btn secondary" id="stRetry">再战一局</button>':''}<button class="btn" id="stBack" style="flex:1">${win?'回到剧情':'返回剧情'}</button></div>
+    </div>`);
+    const rt=document.getElementById('stRetry'), bk=document.getElementById('stBack');
+    if(rt) rt.onclick=()=>{ closeModal(); window.__storyCtx={chapterId:ctx.chapterId,nodeId:ctx.nodeId}; startBattle(node.mapId,false,false); };
+    bk.onclick=()=>{
+      closeModal();
+      if(win && outro.length){ showStoryDialog(outro, ()=>go('story')); }
+      else go('story');
+    };
+  };
+  renderEnd();
+}
+/* 章节/列表页 */
+function renderStoryList(){
+  const host=document.getElementById('page_story'); if(!host) return;
+  const cards=STORY_CHAPTERS.map(ch=>{
+    const open=storyChapterOpen(ch);
+    const done=storyChapterDone(ch);
+    const doneN=ch.nodes.filter(n=>storyNodeDone(n.id)).length;
+    const nodes=ch.nodes.map((n,i)=>{
+      const st=storyNodeState(n.id); const unlocked=storyNodeUnlocked(ch,i);
+      const map=storyMapById(n.mapId);
+      const state=st.done?'✅':(!unlocked?'🔒':'▶');
+      const sub=st.done?'已通关':(unlocked?'点击出战':'通关上一幕解锁');
+      return `<button class="story-node${st.done?' done':''}" data-story-node="${ch.id}:${i}" ${(!open||!unlocked)?'disabled':''}>
+        <span class="sn-state">${state}</span>
+        <span class="sn-main"><span class="sn-title">${n.title}</span><span class="sn-sub">${map?map.name:''} · ${sub}</span></span>
+        ${st.done?`<span class="sn-rw">${storyRewardText(n.reward)}</span>`:''}
+      </button>`;
+    }).join('');
+    const tag=ch.type==='event'?`<span class="tag" style="color:#c07a1e">限时活动</span>`:`<span class="tag">主线</span>`;
+    const win=ch.type==='event'? `开放窗口：${fmtMD(limWindow({s:ch.s,e:ch.e}).start)} – ${fmtMD(limWindow({s:ch.s,e:ch.e}).end)}`:'主线章节';
+    return `<div class="card mt8">
+      <div class="story-ch-head">
+        <div><div style="font-weight:800;font-size:16px">${tag} ${ch.title}</div>
+        <div class="small mt4" style="color:#8b8069">${ch.subtitle||''} · ${win} · ${doneN}/${ch.nodes.length}</div></div>
+        ${done?'<span class="tag" style="color:#2f8f57">已完结</span>':''}
+      </div>
+      <div class="story-nodes mt12">${nodes}</div>
+    </div>`;
+  }).join('');
+  host.innerHTML=`<div class="card"><b>📖 剧情故事</b><div class="small mt8" style="color:#8b8069">主线推进英雄们的成长故事；限时活动配合角色 UP 开启，首通可得英雄碎片与养成素材。</div></div>${cards}`;
+  host.querySelectorAll('[data-story-node]').forEach(b=>b.onclick=()=>{
+    const [cid,idx]=b.dataset.storyNode.split(':');
+    enterStoryNode(cid, Number(idx));
+  });
+}
+function storyPage(){ renderTop('剧情故事', true); renderStoryList(); }
+
 /* ---------- 渲染层：页面路由 ---------- */
 const app = document.getElementById('app');
 let D = null; // 当前存档数据
 const PAGES = {};
+PAGES.story = storyPage;
 let LOGI_TAB = 'heroes';
 const TEAM_PRESET_MAX = 10;   // 常用编队方案上限
 const TEAM_MAX = 8;            // 出战英雄上限（高难关卡可能限制携带数量）
@@ -3810,6 +4088,7 @@ function buildShell(){
     <div class="page" id="page_profile"></div>
     <div class="page" id="page_farm"></div>
     <div class="page" id="page_hs"></div>
+    <div class="page" id="page_story"></div>
     <div class="page" id="page_battle" style="padding:0"></div>
   </div>
   <div id="petFloat"></div>`;
@@ -5222,6 +5501,7 @@ PAGES.home = function(){
     ['shop','🛒','王城商城',`啤酒 ${matHave('beer')} · 红酒 ${matHave('wine')}`,'orange'],
     ['codex','🗂️','图鉴收藏',`英雄 ${D.heroes.length} · 宝物 ${gotT} · 区域 ${MAPS.length}`,'blue'],
     ['wrong','📕','错题整理', unWrong? `待复习 ${unWrong} 题 · 听讲解换素材` : '答错自动收录 · 听讲解','green'],
+    ['story','📖','剧情故事', (()=>{ const evt=STORY_CHAPTERS.find(c=>c.type==='event'); return evt&&eventDateOpen(evt)? '🎆 瑞雪迎春活动进行中':'主线章节 · 限时活动'; })(),'orange'],
     ['tier','📖','攻略排行','英雄强度榜 · 强队排行榜','gold','wide'],
   ];
   const mainTiles = tiles.filter(t=>t[0]!=='quests');
@@ -9155,17 +9435,19 @@ function startBattle(mapId, hard, endless){
   const team = D.team.map(id=>HERO_MAP[id]).filter(Boolean);   // 过滤掉已不存在的英雄 id，避免队伍出现空位导致报错
   if(!team.length) team.push(HERO_MAP['detective'] || HEROES[0]);
   // 玩家选定的地图优先；未选则按层数顺序推进（越往后越难），不再随机跳图
+  const ALL_MAPS = MAPS.concat(EVENT_MAPS);
   const bmap = endless
-    ? (MAPS.find(m=>m.id===mapId) || MAPS[Math.floor(Math.random()*MAPS.length)])
-    : (MAPS.find(m=>m.id===(mapId||D.curMap)) || MAPS[(layer-1)%MAPS.length] || MAPS[0]);
+    ? (ALL_MAPS.find(m=>m.id===mapId) || MAPS[Math.floor(Math.random()*MAPS.length)])
+    : (ALL_MAPS.find(m=>m.id===(mapId||D.curMap)) || MAPS[(layer-1)%MAPS.length] || MAPS[0]);
   D.curMap = bmap.id;
-  const mapIdx = Math.max(0, MAPS.findIndex(m=>m.id===bmap.id));
+  const mapIdx = Math.max(0, ALL_MAPS.findIndex(m=>m.id===bmap.id));
+  const evtIdx = EVENT_MAPS.findIndex(m=>m.id===bmap.id);
   initRoutes(bmap.id); syncCvSize();
   const _grid = rasterizeRoutes();
   const _obs = buildObstacles(_grid, new Set());
   const _slots = makeSlots(_grid, _obs);
   B = {
-    layer, wave: 1, wavesPerLayer: 3,
+    layer: evtIdx>=0?1:layer, wave: 1, wavesPerLayer: 3,
     hearts: wallHearts(D.wallLv||1), heartsCap: wallHearts(D.wallLv||1),
     gold: ECO.startCost,   // 方舟式：开局初始费用，随时间回复，部署/专精消耗
     monsters: [], towers: [], slots: _slots, grid: _grid, obstacles: _obs, selectedSlot: null, towerLost: 0,
@@ -9176,7 +9458,8 @@ function startBattle(mapId, hard, endless){
     fx: [], sparks: [], pulses: [], banner: null, storms: [], shield: 0, goldWind: null, cdSpeed: null,
     stacks: {}, emberNext: 0,
     team, time: 0, lastSpawn: 0, waveSpawned: 0, waveTotal: 0,
-    map: bmap, mapIdx, diff: endless ? 1.32 : (1 + mapIdx*0.03),
+    map: bmap, mapIdx, storyCtx: window.__storyCtx||null,
+    diff: endless ? 1.32 : (evtIdx>=0 ? (1.05+evtIdx*0.02) : (1 + mapIdx*0.03)),
     endless: !!endless, hard: false,
     adult: isAdultMode(),   // 成年模式：免答题，英雄常驻满火力、能量自回
     minor: isMinorMode(),   // 未成年模式：战斗很简单（敌人偏弱、随便摆塔），但答题才是关键，不答/乱答过不了
@@ -12558,6 +12841,7 @@ function drawBattle(){
 /* ---------- 结算 ---------- */
 function endBattle(win){
   if(B && B.rogue){ rogueEndBattle(win); return; }
+  if(B && B.storyCtx){ storyEndBattle(win); return; }
   B.running = false;
   stopBattle();
   addExp(D, B.expGain + (win?30:10));
@@ -14681,7 +14965,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '136';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '137';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
