@@ -5118,14 +5118,14 @@ function drawGhost(ctx, k, o){
   ctx.save(); skirtPath(); ctx.clip();
   /* 1) 横向圆柱明暗：两侧边缘收进暗里，正中对光 */
   var wrp = ctx.createLinearGradient(-17.6, 0, 17.6, 0);
-  wrp.addColorStop(0.00, 'rgba(8,0,4,.86)');
-  wrp.addColorStop(0.09, 'rgba(10,0,4,.58)');
-  wrp.addColorStop(0.24, 'rgba(12,0,4,.20)');
-  wrp.addColorStop(0.42, 'rgba(255,216,202,.11)');
-  wrp.addColorStop(0.58, 'rgba(255,214,200,.06)');
-  wrp.addColorStop(0.76, 'rgba(12,0,4,.24)');
-  wrp.addColorStop(0.91, 'rgba(10,0,4,.60)');
-  wrp.addColorStop(1.00, 'rgba(8,0,4,.88)');
+  wrp.addColorStop(0.00, 'rgba(10,0,4,.60)');
+  wrp.addColorStop(0.10, 'rgba(12,0,4,.40)');
+  wrp.addColorStop(0.28, 'rgba(14,0,4,.14)');
+  wrp.addColorStop(0.44, 'rgba(255,216,202,.10)');
+  wrp.addColorStop(0.58, 'rgba(255,214,200,.05)');
+  wrp.addColorStop(0.74, 'rgba(14,0,4,.16)');
+  wrp.addColorStop(0.90, 'rgba(12,0,4,.42)');
+  wrp.addColorStop(1.00, 'rgba(10,0,4,.62)');
   ctx.fillStyle = wrp; ctx.fillRect(-18, -46, 36, 52);
   /* 2) 纵向纵深：腰上被上身压出阴影，往下越走越暗 */
   var dep = ctx.createLinearGradient(0, -41, 0, hemY + 2);
@@ -5135,14 +5135,20 @@ function drawGhost(ctx, k, o){
   dep.addColorStop(1, 'rgba(6,0,2,.52)');
   ctx.fillStyle = dep; ctx.fillRect(-18, -46, 36, 52);
   /* 3) 布势：腰上起几道大褶，往下散开、越靠边越斜 */
-  var sweeps = [[-6.4, -15.0, 0.20], [1.8, 12.2, 0.16], [-1.2, -8.0, 0.13], [7.0, 15.4, 0.18]];
+  var sweeps = [[-6.4, -15.0, 0.17], [1.8, 12.2, 0.14], [-1.2, -8.0, 0.11], [7.0, 15.4, 0.15]];
   for(var sj = 0; sj < sweeps.length; sj++){
     var sx0 = sweeps[sj][0], sx1 = sweeps[sj][1], sal = sweeps[sj][2];
-    ctx.fillStyle = 'rgba(10,0,3,' + sal + ')';
+    var stp = sx1 / 17.4;
+    var sg2 = ctx.createLinearGradient(sx1 - 3.4, 0, sx1 + 3.4, 0);
+    sg2.addColorStop(0.00, 'rgba(10,0,3,0)');
+    sg2.addColorStop(0.42, 'rgba(10,0,3,' + sal + ')');
+    sg2.addColorStop(0.58, 'rgba(10,0,3,' + (sal * 0.85).toFixed(3) + ')');
+    sg2.addColorStop(1.00, 'rgba(10,0,3,0)');
+    ctx.fillStyle = sg2;
     ctx.beginPath();
     ctx.moveTo(sx0 * 0.42, -23.0);
     ctx.quadraticCurveTo(sx0 * 1.5 + sx1 * 0.2, -12.0, sx1, hemAt(sx1));
-    ctx.quadraticCurveTo(sx1 + (sx1 > 0 ? 2.6 : -2.6), hemAt(sx1) - 0.4, sx1 + (sx1 > 0 ? 1.4 : -1.4), hemAt(sx1) - 1.0);
+    ctx.quadraticCurveTo(sx1 + 3.2, hemAt(sx1) - 0.4, sx1 + 2.0, hemAt(sx1) - 1.0);
     ctx.quadraticCurveTo(sx0 * 1.2 + sx1 * 0.3, -12.4, sx0 * 0.42 + (sx0 > 0 ? 2.2 : -2.2), -23.2);
     ctx.closePath(); ctx.fill();
   }
