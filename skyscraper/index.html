@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=50 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=51 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2539,8 +2539,10 @@ function shopStep(dt){
   /* 店员：花钱雇的，会替你招呼客人，但要消耗库存，还有概率搞砸 */
   staffStep(dt);
 
-  /* 进客节奏：星级高、座位多 → 来得更勤 */
-  SHOP.spawnT -= dt;
+  /* 进客节奏：星级高、座位多 → 来得更勤。
+     等位满员时把计时停住：既不在门外攒一队"欠着的客人"，也不会白走一圈空转，
+     等有人上工位腾出位子，再接着从停下的地方倒数 */
+  if (waitingCount() < SHOP.benchSlots) SHOP.spawnT -= dt;
   if (SHOP.spawnT <= 0){
     /* 招牌每级 -12% 间隔，口碑再从 1.35x 拉到 0.85x —— 两笔投资叠在同一个节奏上 */
     var bannerMul = 1 - 0.12 * ((f.banner || 1) - 1);
