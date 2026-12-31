@@ -691,8 +691,8 @@ function mats(){ D.mats = D.mats || {}; return D.mats; }
 /* 未成年模式：木材/矿石/结晶统一折算为「万能素材」，成年模式保留原素材分类 */
 const UNIFY_MATS=['wood','stone','iron','copper','mithril','cryE','cryR','cryM'];
 function unifyMat(k){ if(isMinorMode && isMinorMode() && UNIFY_MATS.includes(k)) return 'gemstone'; return k; }
-function matHave(k){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem') return D.gems; return m[k]||0; }
-function matAdd(k,n){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem'){ D.gems+=n; return; } m[k]=(m[k]||0)+n; }
+function matHave(k){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem') return D.gems; if(k==='crystal' && isTeacherName(D.name)) return 999999; return m[k]||0; }
+function matAdd(k,n){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem'){ D.gems+=n; return; } if(k==='crystal' && isTeacherName(D.name)) return; m[k]=(m[k]||0)+n; }
 function matSpend(cost){ // 返回 true 表示扣除成功
   if(isMinorMode && isMinorMode()){
     const unified={};
@@ -14564,7 +14564,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '128';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '129';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
