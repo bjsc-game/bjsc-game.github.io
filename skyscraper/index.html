@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=42 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=43 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -109,12 +109,12 @@ body{
 }
 .pill .ebar u{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,var(--warm),var(--gold));transition:width .25s}
 .pill.star{color:var(--gold)}
-#menuBtn{
+#menuBtn,#shopBtn{
   pointer-events:auto;flex:0 0 auto;width:36px;height:36px;border:1px solid var(--line);border-radius:12px;
   background:var(--hudbg);color:var(--ink);font-size:15px;font-weight:900;backdrop-filter:blur(8px);cursor:pointer;
   box-shadow:0 4px 12px rgba(43,46,78,.10)
 }
-#menuBtn:active{transform:translateY(1px)}
+#menuBtn:active,#shopBtn:active{transform:translateY(1px)}
 
 #toast{
   position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);
@@ -177,6 +177,14 @@ body{
 .btn.ghost{background:rgba(43,46,78,.05);color:var(--ink);border:1px solid var(--line)}
 .btn.dim{background:rgba(43,46,78,.03);color:var(--ink2);border:1px dashed var(--line)}
 .btn[disabled]{opacity:.45;pointer-events:none}
+.btn.sm{flex:0 0 auto;font-size:12.5px;padding:7px 10px;border-radius:10px}
+/* 商城：一行一件货，右边三个小键（买1/买3/答题免），手机也放得下 */
+.mklist{max-height:46vh;overflow:auto;margin-top:6px;-webkit-overflow-scrolling:touch}
+.mkb{margin:8px 0 2px}
+.mkbt{font-size:12.5px;font-weight:900;color:var(--ink2);margin:6px 0 4px}
+.mki{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.mki .mkn{flex:1;min-width:0;font-size:13.5px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mki .mks{flex:0 0 auto;font-size:11.5px;font-weight:900;color:var(--jade)}
 
 /* 业态选择 */
 .bizgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:2px 0 4px}
@@ -251,6 +259,7 @@ body{
     <div class="pill"><span class="ic">◆</span><b id="hudG">0</b><small>G</small></div>
     <div class="pill grow"><span id="hudLv">Lv 1</span><i class="ebar"><u id="hudExp"></u></i></div>
     <div class="pill star"><span id="hudStar">★1</span></div>
+    <button id="shopBtn" aria-label="商城">🛒</button>
     <button id="menuBtn" aria-label="菜单">☰</button>
   </div>
   <div id="dayRow" class="dayrow off">
@@ -278,7 +287,7 @@ body{
     <div class="qbody" id="qStem"></div>
     <div class="qopts" id="qOpts"></div>
     <div class="qexp" id="qExp"></div>
-    <div class="qfoot">答对免单，客人更满意（这单多赚 28%）· 答错就只能掏 G 币</div>
+    <div class="qfoot">答对免单，客人更满意（这单多赚 28%）· 答错就得等有库存，去 🛒 商城囤</div>
   </div>
 </div>
 
@@ -2744,7 +2753,7 @@ function tryServe(g, k, free){
     floater('-15 心情', g.x, g.y - 70, PAL.red);
     return;
   }
-  if (!ownsItem(k)){ openItemSheet(g, it); return; }
+  if (!ownsItem(k)){ openQuickSolve(g, it); return; }
   if (!useItem(k)) return;
   g.st = 'serve'; g.prog = 0;
   /* 答题答对拿来的物品 = 客人被哄高兴了：心情拉一档 + 这单单价加成
@@ -5249,7 +5258,7 @@ function onUp(e){
       var it = SHOP.biz.items[g.need];
       /* 点客人就等于"我要伺候他"：有货直接上，没货当场开进货面板，买完自动递过去 */
       if (ownsItem(it.k)) tryServe(g, it.k);
-      else openItemSheet(g, it);
+      else openQuickSolve(g, it);   /* 没货就现场答一题，别再弹购买面板 */
     }
     return;
   }
@@ -5385,6 +5394,85 @@ $('sheet').addEventListener('click', function(e){
   if (e.target === $('sheet') && Date.now() - sheetAt > 350) closeSheet();
 });
 $('menuBtn').addEventListener('click', openMenu);
+/* ---------- 商城：进店之前先把货备齐 ----------
+   原版是"客人要什么当场花钱买"，玩到第三层就变成一路弹窗。
+   这里把进货拆出去：大楼里点 🛒 一次性备货（还能答题白拿），店里只管用库存，
+   店里的点击就永远只有两个语义——"上工"和"收钱"。 */
+$('shopBtn').addEventListener('click', openMarketSheet);
+
+function marketBizList(){
+  var seen = {}, out = [];
+  for (var i = 0; i < SAVE.floors.length; i++){
+    var b = SAVE.floors[i].biz;
+    if (!seen[b]){ seen[b] = 1; out.push(b); }
+  }
+  if (!out.length) out = BIZ_ORDER.slice(0, 1);
+  return out;
+}
+function itOfKey(k){
+  for (var b in BIZ){
+    var list = BIZ[b].items || [];
+    for (var i = 0; i < list.length; i++) if (list[i].k === k) return list[i];
+  }
+  return null;
+}
+function openMarketSheet(){
+  var html = '<h2>🛒 商城 · 提前备货</h2>' +
+    '<div class="sub">囤满一柜子，进店点客人就直接开做；没货时现场答题也能白拿一份</div><div class="mklist">';
+  marketBizList().forEach(function(b){
+    var biz = BIZ[b];
+    html += '<div class="mkb"><div class="mkbt">' + (biz.em || '') + ' ' + biz.name + '</div>';
+    (biz.items || []).forEach(function(it){
+      var own = ownsItem(it.k);
+      html += '<div class="mki"><span class="mkn">' + it.n + '</span>' +
+              '<span class="mks">' + own + '/' + STOCK_MAX + '</span>';
+      if (own < STOCK_MAX){
+        var pl = buyPlan(it);
+        html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="1">买1·' + it.p + 'G</button>';
+        if (pl[1]) html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="3">买3·' + pl[1].cost + 'G</button>';
+      }
+      html += '<button class="btn jade sm" data-act="mkquiz" data-k="' + it.k + '">答题免</button></div>';
+    });
+    html += '</div>';
+  });
+  html += '</div><div class="btns"><button class="btn ghost" data-act="cancel">关上</button></div>';
+  openSheet(html, true);
+  $('panel').querySelectorAll('button').forEach(function(b){
+    b.addEventListener('click', function(){
+      var act = b.dataset.act;
+      if (act === 'cancel'){ closeSheet(); return; }
+      var it = itOfKey(b.dataset.k);
+      if (!it) return;
+      if (act === 'mkbuy'){ doBuyItem(it, parseInt(b.dataset.q, 10) || 1); openMarketSheet(); return; }
+      if (act === 'mkquiz'){
+        closeSheet();
+        setTimeout(function(){
+          openQuiz(function(ok){
+            if (ok){ giveItem(it.k, 1); toast('答对 ·「' + it.n + '」免单', 'gold'); }
+            else toast('答错了 · 那就花 G 币买吧');
+            setTimeout(openMarketSheet, 260);
+          });
+        }, 80);
+        return;
+      }
+    });
+  });
+}
+/* 店里没货：不弹购买面板，改成一题定生死 —— 答对白拿一份并且客人更满意 */
+function openQuickSolve(g, it){
+  var gl = g || null;
+  openQuiz(function(ok){
+    if (ok){
+      giveItem(it.k, 1);
+      toast('答对 ·「' + it.n + '」免单，客人更满意', 'gold');
+      if (gl && SHOP && SHOP.guests.indexOf(gl) >= 0 && gl.st === 'sit') tryServe(gl, it.k, true);
+    } else {
+      toast('答错了 · 这单只能等有货');
+      hint('点右上角 🛒 可以提前囤货，进店就不被打断了');
+    }
+  });
+}
+
 
 /* ---------- 答题 ---------- */
 var QST = { active:null };
@@ -5531,8 +5619,8 @@ function afterQuiz(ok, it){
     toast('答对了 · ' + it.n + ' 免单，客人更满意', 'gold');
     resumePending();
   } else {
-    toast('答错了 · 只能花钱买');
-    if (PENDING) setTimeout(function(){ openItemSheet(PENDING.g, it); }, 140);
+    toast('答错了 · 没库存，去 🛒 商城提前备货吧');
+    PENDING = null;
   }
 }
 /* 现在有没有客人正等着这件东西（只用来决定要不要提示一句） */
