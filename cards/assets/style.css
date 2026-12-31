@@ -1436,3 +1436,17 @@ body.tb-on .turn-tip{opacity:0}
 .pk-stage.go .pk-burst{animation:pkBurstOpen 2.6s cubic-bezier(.16,.82,.26,1) .9s forwards}
 .pk-stage.go .pk-tier{animation:pkTier 2.9s ease-out 1.35s forwards}
 .pk-stage[data-tier] .pk-burst{filter:saturate(1.1)}
+
+/* ===== v58 · 首页「怎么玩」入口 ===== */
+.sh-prog{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+.sh-howto{border:0;background:none;padding:2px 4px;font:inherit;font-weight:800;font-size:11px;letter-spacing:.5px;
+  color:#ffe1a3;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;cursor:pointer}
+.sh-howto:hover{color:#fff}
+
+/* ===== v58 · 玩法页反应表列宽（原来按卡面关键词三列排的，太窄） ===== */
+.sh-tb.react .tb-row{gap:6px}
+.sh-tb.react .tb-el{width:52px}
+.sh-tb.react .tb-kw{width:78px;font-weight:800;color:#13243c;white-space:nowrap;font-size:11px}
+.sh-tb.react .tb-head .tb-kw{color:#2f7fd1}
+.sh-tb.react .tb-head .tb-el,.sh-tb.react .tb-head .tb-kw{background:none;color:#5b7288;font-weight:800}
+.sh-tb.react .tb-tx{font-size:11px}

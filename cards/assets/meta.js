@@ -727,17 +727,17 @@ function dropFromDeck(id){
 /* --- 玩法 --- */
 function renderPlay(){
   $("shSheetBody").innerHTML =
-    '<p class="sh-lead"><b>三张角色牌，带谁打谁</b>：你和对手各出 3 张角色牌，每张 10~11 点生命，只有「出战」的那张能出手，也只能被打。单张被击倒不算输，<b>三张全倒才算输</b>。</p>' +
-    '<p class="sh-lead"><b>唯一资源是元素骰</b>：每回合投 8 枚（七元素 + 万能），可以重投一次；投出什么就付什么，回合结束不保留。普通攻击 1 枚同色 + 2 枚任意，元素战技 3 枚同色，元素爆发 3 枚同色且充能满。骰子不够就把手牌弃一张做「元素调和」，换成 1 枚出战元素的骰子。</p>' +
-    '<p class="sh-lead"><b>出手是轮流来的</b>：打技能、换人算「战斗行动」，做完就轮到对手；打事件牌、支援牌、元素调和算「快速行动」，还能接着动。切换出战角色花 1 枚任意骰；先宣布结束回合的一方下回合先手，每回合结束双方各抽 2 张。</p>' +
-    '<p class="sh-lead"><b>元素附着与反应</b>：火焰、冰霜、机械、雷电、自然这五元素的攻击会给目标挂上同元素附着，换另一种元素打上去就触发反应。神圣与暗影不附着，但打在有附着的目标上同样能触发。完整反应表在对局里点右上角「?」。</p>' +
-    '<div class="sh-tb">' +
-      EL_ORDER.map(function(el){
-        const kw = B.KW[B.EL_KW[el]];
-        return '<div class="tb-row"><span class="tb-el el-' + el + '">' + EL_CN[el] + '</span><span class="tb-kw">' + kw.name + '</span><span class="tb-tx">' + kw.text + '</span></div>';
-      }).join("") +
+    '<p class="sh-lead"><b>三张角色牌，三张全倒才算输</b>：你和对手各出 3 张角色牌，每张 10~11 点生命。只有「出战」的那张能出手，也只能被打；单张被击倒不算输，换人接着打。</p>' +
+    '<p class="sh-lead"><b>唯一资源是元素骰</b>：每回合投 <b>3 枚</b>（保底至少 1 枚与出战同色），可以重投一次，回合结束不保留。投骰阶段点「答题」还能加骰：最多答 3 题，答对 1 题多拿 1 枚<b>万能骰</b>，答错不给；万能骰能当任何元素用。</p>' +
+    '<p class="sh-lead"><b>三种花法</b>：普通攻击 1 枚同色 + 2 枚任意（伤害 2）；技能 3 枚同色（伤害 3，5★ 4）；切换出战 1 枚任意骰。骰子不够，可以弃一张手牌做「元素调和」，换成 1 枚出战元素的骰子。</p>' +
+    '<p class="sh-lead"><b>只有一个技能键，靠充能升级</b>：普攻或技能各攒 1 点充能，满 2 点（5★ 3 点）后同一个键自动变强化版 —— 伤害 6（5★ 7），充能清零，同时打出这元素的强化效果。技能栏右上角一直显示充能进度。</p>' +
+    '<p class="sh-lead"><b>出手是轮流来的</b>：技能、换人算「战斗行动」，做完就轮到对手；打行动牌、元素调和算「快速行动」，还能接着动。先宣布结束回合的一方下回合先手，每回合结束双方各抽 2 张。</p>' +
+    '<p class="sh-lead"><b>附着与反应</b>：火焰、冰霜、雷电、自然这四种攻击会给目标挂上同元素附着，换成另一种元素打上去就触发反应；机械不附着、也不参与反应，任何元素打它都是平伤；神圣与暗影不附着，但打在已有附着的目标上照样触发反应。</p>' +
+    '<div class="sh-tb react">' +
+      reactTable() +
     '</div>' +
-    '<p class="sh-note">每个元素的战技与爆发还各带一招：火焰打后台、冰霜冻住、机械加盾、雷电穿透、自然治疗、神圣护盾、暗影穿盾。</p>' +
+    '<p class="sh-note"><b>元素克制</b>（单向环）：火焰 → 自然 → 冰霜 → 雷电 → 机械 → 火焰，神圣 ⇄ 暗影互克。克制伤害 +2，被克伤害 −1。</p>' +
+    '<p class="sh-note"><b>元素技能各带一招</b>：火焰、雷电技能追 1 点伤害，冰霜让对方下回合伤害 −1，机械与神圣各加 1 护盾，自然回 1 点生命，暗影无视护盾。强化版更狠：火焰烧后台 2 点、冰霜直接冻住、雷电穿透后台、机械 2 护盾、自然全队回 3、神圣回 4 再加盾。</p>' +
     '<div class="sh-rows">' +
       '<button class="sh-btn" id="playTut">看一遍新手教学</button>' +
       '<button class="sh-btn ghost" id="playReset">重置存档</button>' +
@@ -752,6 +752,21 @@ function renderPlay(){
     S = starter(); save(); closeSheet(); show();
     toast("存档已重置，已重新发放新手礼包");
   };
+}
+
+/* 反应表（与 duel.js 的 REACT 保持同一口径） */
+const PLAY_REACT = [
+  ["汽化", "火焰 + 冰霜", "伤害 +2，目标下回合受到的伤害 −1"],
+  ["爆燃", "火焰 + 雷电", "伤害 +2，强制对方换人"],
+  ["燎原", "火焰 + 自然", "伤害 +1，附上燃烧烈焰"],
+  ["降阻", "冰霜 + 雷电", "伤害 +1，对方后台各 1 点穿透"],
+  ["明蚀", "神圣 + 暗影", "伤害 +2，无视护盾"]
+];
+function reactTable(){
+  return '<div class="tb-row tb-head"><span class="tb-el">反应</span><span class="tb-kw">元素组合</span><span class="tb-tx">效果</span></div>' +
+    PLAY_REACT.map(function(r){
+      return '<div class="tb-row"><span class="tb-el">' + r[0] + '</span><span class="tb-kw">' + r[1] + '</span><span class="tb-tx">' + r[2] + '</span></div>';
+    }).join("");
 }
 
 /* ---------- 对局 ---------- */
@@ -814,13 +829,13 @@ function renderSetup(){
     return '<button class="qz-chip' + (on ? ' on' : '') + '" data-k="' + kind + '" data-v="' + val + '">' + txt + '</button>';
   };
   $("shSheetBody").innerHTML =
-    '<p class="sh-lead">对局靠投元素骰付费用，不再答题换行动力。下面这份科目与年级留给「知识练习」用，不影响对战结果。</p>' +
+    '<p class="sh-lead">这里选的就是对局里「答题」用的题库：每回合投骰时最多答 3 题，<b>答对 1 题多拿 1 枚万能骰</b>，所以范围和你的水平越贴，起手越宽裕。</p>' +
     '<div class="sh-sub">科目</div>' +
     '<div class="qz-chips" id="suSubs">' + Bk.subs.map(function(x){ return chip(sc.subs.indexOf(x) >= 0, x, "sub", x); }).join("") + '</div>' +
     '<div class="sh-sub">年级</div>' +
     '<div class="qz-chips" id="suGrades">' + Bk.grades.map(function(x){ return chip(sc.grades.indexOf(x) >= 0, x, "grade", x); }).join("") + '</div>' +
     '<p class="sh-hint">范围内共 <b>' + quizCount(sc) + '</b> 道题（题库总计 ' + Bk.items.length + ' 道，来自《边境守城》）；科目和年级各至少留一项。</p>' +
-    '<p class="sh-note">换牌页里还能再改；进了对局也能从右上角「?」里改，下一回合生效。</p>';
+    '<p class="sh-note">选了就按这个范围出题；对局中途不能改，想换范围回首页重新选，下一局生效。</p>';
   $("shSheetFoot").innerHTML =
     '<button class="sh-btn" id="suGo">开打</button>' +
     '<button class="sh-btn ghost" id="suCancel">再想想</button>';
@@ -897,6 +912,8 @@ function wire(){
   Array.prototype.forEach.call(document.querySelectorAll(".sh-entry"), function(el){
     el.onclick = function(){ openSheet(el.dataset.go); };
   });
+  const how = $("shHowto");
+  if(how) how.onclick = function(){ openSheet("play"); };
   $("shSheetClose").onclick = closeSheet;
   $("shSheet").onclick = function(e){ if(e.target === $("shSheet")) closeSheet(); };
   $("shDetail").onclick = function(e){ if(e.target === $("shDetail")) closeDetail(); };
