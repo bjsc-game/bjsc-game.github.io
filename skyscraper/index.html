@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=52 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=53 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2371,6 +2371,25 @@ function newGuest(skipSpecial){
     need: base, mood: 100, prog: 0, t: 0, pay: 0, exp: 0,
     bob: Math.random() * 6.28, flip: 1
   };
+  /* 名字：街坊感比"客人1/客人2"强得多，也让回头客能被认出来。
+     头衔决定长相（发型/体型/配色），不然标了"刘大爷"还是一张小学生的脸 */
+  var NAMEPOOL = {
+    uncle:[['马大叔',0],['周大叔',0],['刘大爷',0],['陈大爷',1],['老吴',0]],
+    aunt:[['张大姨',1],['李阿姨',1],['王婶',1],['赵大妈',0],['孙大姐',0]],
+    kid:[['小明',0],['小芳',1],['小雨',1],['阿宝',0],['点点',1]],
+    teen:[['小林',0],['阿杰',0],['婷婷',1],['小美',1],['陈晨',0]],
+    lady:[['林小姐',1],['苏女士',1],['安然',1],['小鹿',1]],
+    guy:[['黄先生',0],['阿凯',0],['大力',0],['韩哥',0]]
+  };
+  var kk = pick(['uncle','aunt','kid','kid','teen','teen','lady','guy','aunt','uncle']);
+  var np = pick(NAMEPOOL[kk]);
+  g.name = np[0]; g.female = np[1]; g.kind = kk;
+  /* 小孩矮一截、老人微驼、青年挺一点 —— 只有名字没有身形差，站一排还是像复制粘贴 */
+  g.bodyH = kk === 'kid' ? 0.84 : (kk === 'uncle' && np[1] === 0 && Math.random() < 0.5 ? 0.94 : 1);
+  if (kk === 'uncle') { g.hair = Math.random() < 0.5 ? 0 : 5; g.acc = 1; }        /* 大叔不是光头就是短寸，常见老花镜 */
+  else if (kk === 'aunt') { g.hair = pick([1, 4, 5]); g.acc = pick([0, 0, 1]); }   /* 大姨丸子头/大波浪 */
+  else if (kk === 'kid') { g.hair = pick([1, 2, 3]); g.acc = pick([2, 3]); }
+  else if (kk === 'teen') { g.hair = pick([0, 2, 3, 4]); g.acc = pick([0, 2]); }
   /* 多点订单：一单要 1~3 件东西，必须按顺序给。
      为什么：只有一件物品时"给对"是唯一答案，没有取舍；有顺序才有"先做哪件"的决策 */
   var cnt = tier <= 1 ? 1 : (tier === 2 ? (Math.random() < 0.5 ? 2 : 1)
@@ -4357,12 +4376,30 @@ function guestDress(g, x, top, bh, bw, hy, hr, k, stand){
   ctx.restore();
 }
 
+/* 名字牌：白底胶囊 + 细描边，压在客人脚前。放头顶会和需求气泡打架 */
+function drawNameTag(name, x, y, sc, alpha){
+  if (!name) return;
+  var k = Math.max(0.7, sc / 78);
+  ctx.save();
+  if (alpha != null) ctx.globalAlpha = alpha;
+  ctx.font = '600 ' + (10.5 * k).toFixed(1) + 'px system-ui,-apple-system,"PingFang SC",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  var tw = ctx.measureText(name).width + 9 * k, th = 15 * k;
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  rr(x - tw / 2, y - th / 2, tw, th, th / 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,96,140,.35)'; ctx.lineWidth = 1 * k; ctx.stroke();
+  ctx.fillStyle = '#4A3B58'; ctx.fillText(name, x, y + 0.5 * k);
+  ctx.restore();
+}
+
 function drawGuest(g, x, y, sc, opts){
   opts = opts || {};
   var k = sc / 78;
   /* 体型全部走表，加新体型只改 SHAPE_DIM，不用再在这里堆三元表达式 */
   var dim = SHAPE_DIM[g.shape] || SHAPE_DIM.round;
   var bw = dim.bw * k, bh = dim.bh * k, hr = dim.hr * k;
+  /* 小孩整体矮一截：身高只压躯干和头，宽度不动，不然变瘦竹竿 */
+  if (g.bodyH && g.bodyH !== 1){ bh *= g.bodyH; hr *= (0.92 + 0.08 * g.bodyH); bw *= 0.96; }
   var stand = !!opts.stand;
   var sit = !!opts.sit;
   var legLen = (stand ? 40 : 20) * k;
@@ -4550,6 +4587,9 @@ function drawGuest(g, x, y, sc, opts){
      一落到工位立刻套上围布/围裙，动作反馈才看得见 */
   if (!opts.ghost && (g.st === 'sit' || g.st === 'serve'))
     guestDress(g, x, bodyTop, bh, bw, hy, hr, k, stand);
+  /* 名字在衣服之后画，避免被围布盖住；坐姿时贴在椅子前沿 */
+  if (!opts.ghost && opts.name)
+    drawNameTag(opts.name, x, (sit ? y + legLen + 13 * k : feet + 15 * k), sc, opts.alpha);
 
   /* 脖子：没脖子时头像是直接插在肩膀上，坐姿尤其明显 */
   ctx.fillStyle = mixDark(g.skin, 0.16);
@@ -5152,7 +5192,7 @@ function drawShop(){
     var gy = g.y - up;
     drawGuest(g, g.x, gy, sc, {
       angry: g.mood < 25, happy: g.st === 'serve',
-      sit: g.st !== 'leave', stand: g.st === 'leave', outline: true,
+      sit: g.st !== 'leave', stand: g.st === 'leave', outline: true, name: g.name,
       alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
     });
     if (g.st === 'sit' || g.st === 'serve') drawNeedBubble(g);
@@ -5161,7 +5201,7 @@ function drawShop(){
   /* 手里拖着的客人画在最上层 + 落点高亮 */
   var d = SHOP.drag;
   if (d && d.kind === 'guest'){
-    drawGuest(d.g, d.x, d.y + 14, 78, { ghost: false, outline: true });
+    drawGuest(d.g, d.x, d.y + 14, 78, { ghost: false, outline: true, name: d.g.name });
     SHOP.seats.forEach(function(s){
       if (!s.g){
         ctx.save();
