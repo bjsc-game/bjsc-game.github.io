@@ -6186,11 +6186,23 @@ function drawGhostSide(ctx, k, o, dir){
     var fx = ahead ? (4.4 + step * 2.6) : (-2.2 + step * 2.6);
     var fy = ahead ? (-0.2) : (-0.6);
     var fk = ahead ? 1 : 0.86;
-    ctx.fillStyle = ahead ? '#C9C2B4' : '#8F8A7E';
+    /* 黑皮鞋：跟在前、脚尖朝前，别露成两颗白蛋 */
+    var sgr = ctx.createLinearGradient(fx - 2.0, fy - 1.0, fx + 2.2, fy + 0.9);
+    sgr.addColorStop(0, ahead ? '#2B2624' : '#1C1918');
+    sgr.addColorStop(0.6, ahead ? '#151312' : '#0E0C0C');
+    sgr.addColorStop(1, '#050404');
+    ctx.fillStyle = sgr;
     ctx.beginPath();
-    ctx.ellipse(fx, fy, 2.4 * fk, 1.15 * fk, 0, 0, 6.3); ctx.fill();
-    ctx.fillStyle = 'rgba(20,6,6,.55)';
-    ctx.beginPath(); ctx.ellipse(fx, fy + 0.7, 2.2 * fk, 0.5, 0, 0, 6.3); ctx.fill();
+    ctx.moveTo(fx - 2.3 * fk, fy + 0.2);
+    ctx.quadraticCurveTo(fx - 1.6 * fk, fy - 1.5 * fk, fx + 0.6 * fk, fy - 1.35 * fk);
+    ctx.quadraticCurveTo(fx + 2.5 * fk, fy - 1.2 * fk, fx + 2.6 * fk, fy - 0.1);
+    ctx.quadraticCurveTo(fx + 1.2 * fk, fy + 0.9, fx - 1.0 * fk, fy + 0.9);
+    ctx.closePath(); ctx.fill();
+    /* 鞋口一点受光 + 鞋跟 */
+    ctx.strokeStyle = 'rgba(255,244,230,.16)'; ctx.lineWidth = 0.4;
+    ctx.beginPath(); ctx.moveTo(fx - 1.4 * fk, fy - 0.9 * fk); ctx.quadraticCurveTo(fx + 0.6 * fk, fy - 1.3 * fk, fx + 2.2 * fk, fy - 0.5 * fk); ctx.stroke();
+    ctx.fillStyle = 'rgba(4,3,3,.9)';
+    poly(ctx, [[fx - 2.4 * fk, fy + 0.4], [fx - 1.5 * fk, fy + 0.3], [fx - 1.5 * fk, fy + 1.0], [fx - 2.5 * fk, fy + 0.9]]); ctx.fill();
   }
 
   /* ---------- 4) 腰臀与上身：侧面 S 线，前胸凸、后背弧 ---------- */
