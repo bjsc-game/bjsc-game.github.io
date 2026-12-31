@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '181';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '182';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16770,7 +16770,7 @@ const SUBMAPS = {
         '晷座侧面刻着刻度，最末一格被人磨平了，磨得很用力。' ] }
     ],
     people:[
-      { id:'zhushi', name:'逐时者', sub:'数着漏沙的人 · 常驻', x:51, y:66, h:126, show:'always', lines:[
+      { id:'zhushi', name:'逐时者', sub:'数着漏沙的人 · 常驻', x:51, y:67, h:150, show:'always', lines:[
         { who:'zhushi', text:'别在这儿算时间。这里的时间不按天走，按粒走。' },
         { who:'zhushi', text:'我数过一整柱的沙。数到一半就明白，漏下去的不是沙，是别人欠下的日子。' } ] }
     ]
@@ -16788,7 +16788,7 @@ const SUBMAPS = {
         '往洞里看，深处有反光，不是水。' ] }
     ],
     people:[
-      { id:'shiyiren', name:'拾遗人', sub:'捡旧物的人 · 常驻', x:47, y:74, h:124, show:'always', lines:[
+      { id:'shiyiren', name:'拾遗人', sub:'捡旧物的人 · 常驻', x:47, y:74, h:146, show:'always', lines:[
         { who:'shiyiren', text:'这墓里的东西，一半是死人的，一半是活人扔下的。我只捡后一半。' },
         { who:'shiyiren', text:'碑上没字不是没有故事，是故事太重，刻不上去。' } ] }
     ]
@@ -16806,7 +16806,7 @@ const SUBMAPS = {
         '灶还在，灰是冷的，但底下的土是热的。' ] }
     ],
     people:[
-      { id:'yanshang', name:'盐商', sub:'走盐路的行商 · 常驻', x:43, y:76, h:122, show:'always', lines:[
+      { id:'yanshang', name:'盐商', sub:'走盐路的行商 · 常驻', x:43, y:76, h:140, show:'always', lines:[
         { who:'yanshang', text:'盐这东西，看得见吃不着，看不见也吃不着。走这条路的人，卖的都是命。' },
         { who:'yanshang', text:'我担子里这半担盐，够换一支队伍一个月的粮。你要不要，先说清楚拿什么换。' } ] }
     ]
