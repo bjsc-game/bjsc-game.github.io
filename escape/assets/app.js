@@ -4420,28 +4420,34 @@ function drawBeam(ctx){
 /* 视野锥：她扫到哪儿、幽灵看到哪儿，都画在地上，方便你算身位 */
 function drawVisionCone(ctx, x, y, face, dist, half, hot){
   if(dist < 40) return;
+  var vc = hot ? '232,96,78' : '166,196,222';
+  /* 视野也按墙裁：扇形每一角都打一条射线，到墙就停 */
+  var pts = fanPoints(x, y, face, half, dist, 56);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  var vc = hot ? '232,96,78' : '166,196,222';
   var g = ctx.createRadialGradient(x, y, 8, x, y, dist);
   g.addColorStop(0, 'rgba(' + vc + ',' + (hot ? 0.155 : 0.10) + ')');
   g.addColorStop(0.62, 'rgba(' + vc + ',' + (hot ? 0.095 : 0.055) + ')');
   g.addColorStop(1, 'rgba(' + vc + ',0)');
   ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.arc(x, y, dist, face - half, face + half);
-  ctx.closePath(); ctx.fill();
+  fanPath(ctx, x, y, pts);
+  ctx.fill();
   ctx.globalCompositeOperation = 'source-over';
   ctx.strokeStyle = 'rgba(' + vc + ',' + (hot ? 0.52 : 0.34) + ')';
   ctx.lineWidth = 1.2;
+  /* 两侧的那两条边光，跟着射线打到的地方收住 */
+  var a0 = pts[0], a1 = pts[pts.length - 1];
   ctx.beginPath();
-  ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(face - half) * dist, y + Math.sin(face - half) * dist);
-  ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(face + half) * dist, y + Math.sin(face + half) * dist);
+  ctx.moveTo(x, y); ctx.lineTo(a0[0], a0[1]);
+  ctx.moveTo(x, y); ctx.lineTo(a1[0], a1[1]);
   ctx.stroke();
-  ctx.globalAlpha = 0.55;
+  /* 外沿只铺一层很淡的收边，不描硬线，免得把墙壁的锯齿显出来 */
+  ctx.globalAlpha = 0.16;
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(' + vc + ',1)';
   ctx.beginPath();
-  ctx.arc(x, y, dist, face - half, face + half);
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for(var vi = 1; vi < pts.length; vi++) ctx.lineTo(pts[vi][0], pts[vi][1]);
   ctx.stroke();
   ctx.restore();
 }
