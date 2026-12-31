@@ -853,22 +853,22 @@ var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:
 
 /* 程序化 Q 版小人外观表：按立绘提取发色/肤色/主服/辅色/点缀/版型/配饰/翅膀；缺省走默认校园跑者 */
 var HERO_LOOK = {
-  detective:  { hair:'#3A2E28', skin:'#F2C9A0', main:'#4A4048', sub:'#F2F2F2', accent:'#2B2B30', style:'coat',    hat:'deer',    wing:null,  female:false },
-  alchemist:  { hair:'#2B2622', skin:'#F0BE93', main:'#6B4A2E', sub:'#F4EAD8', accent:'#8A6A3A', style:'apron',  hat:'goggles', wing:null,  female:false },
-  missionary: { hair:'#6B4A32', skin:'#F2C9A0', main:'#F2F0EC', sub:'#2E4A7A', accent:'#C9A24A', style:'robe',    hat:'cross',   wing:null,  female:false },
-  king:       { hair:'#E8C65A', skin:'#F2C9A0', main:'#4A2E63', sub:'#F2F2F2', accent:'#C9A24A', style:'longcoat',hat:'crown',   wing:'cape', female:false },
-  layi:       { hair:'#2A2624', skin:'#F2C9A0', main:'#3A3230', sub:'#C97A2E', accent:'#F2E6C8', style:'vest',    hat:null,      wing:'white',female:false },
-  poseidon:   { hair:'#F2F2F2', skin:'#EBB78F', main:'#F2F0EC', sub:'#D8C9B0', accent:'#C9A24A', style:'loin',    hat:null,      wing:null,  female:false },
-  dracula:    { hair:'#E8E8EC', skin:'#F0D9CE', main:'#2A262A', sub:'#7A2E36', accent:'#C9A24A', style:'coat',    hat:'collar',  wing:null,  ears:true },
-  wan:        { hair:'#F2F2F2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#2A262A', accent:'#C23A48', style:'longcoat',hat:null,      wing:null,  female:false },
-  libai:      { hair:'#2B2624', skin:'#F2C9A0', main:'#F2F0EC', sub:'#B03A42', accent:'#5A8A5A', style:'hanfu',   hat:'ponytail',wing:null,  female:false },
-  gauss:      { hair:'#D8DCE2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#3A5A9A', accent:'#C9A24A', style:'coat',    hat:'glasses', wing:null,  female:false },
-  luban:      { hair:'#D8DCE2', skin:'#F2C9A0', main:'#5A3E2E', sub:'#F4EAD8', accent:'#B03A42', style:'vest',    hat:null,      wing:'mech', female:false },
-  lumiere:    { hair:'#D8DCE2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#7A2E36', accent:'#2A262A', style:'cloak',   hat:'hood',    wing:null,  female:false },
-  parasha:    { hair:'#F2F2F2', skin:'#F6D6C0', main:'#F2F4F6', sub:'#BFE6E8', accent:'#EAF6F8', style:'dress',   hat:'crown',   wing:null,  female:true },
-  zhezhi:     { hair:'#2B2624', skin:'#F6D6C0', main:'#FBE4E6', sub:'#F2B8C2', accent:'#F2D2D6', style:'hanfu',   hat:'bun',     wing:null,  female:true }
+  detective:  { hair:'#3A2E28', skin:'#F2C9A0', main:'#4A4048', sub:'#F2F2F2', accent:'#2B2B30', style:'coat',    hat:'deer',    wing:null,  female:false, leg:'#2B2B30' },
+  alchemist:  { hair:'#2B2622', skin:'#F0BE93', main:'#6B4A2E', sub:'#F4EAD8', accent:'#8A6A3A', style:'apron',  hat:'goggles', wing:null,  female:false, leg:'#4A3A28' },
+  missionary: { hair:'#6B4A32', skin:'#F2C9A0', main:'#F2F0EC', sub:'#2E4A7A', accent:'#C9A24A', style:'robe',    hat:'cross',   wing:null,  female:false, leg:'#F2F0EC' },
+  king:       { hair:'#E8C65A', skin:'#F2C9A0', main:'#4A2E63', sub:'#F2F2F2', accent:'#C9A24A', style:'longcoat',hat:'crown',   wing:'cape', female:false, leg:'#2E1E40' },
+  layi:       { hair:'#2A2624', skin:'#F2C9A0', main:'#3A3230', sub:'#C97A2E', accent:'#F2E6C8', style:'vest',    hat:null,      wing:'white',female:false, leg:'#2A2624' },
+  poseidon:   { hair:'#F2F2F2', skin:'#EBB78F', main:'#F2F0EC', sub:'#D8C9B0', accent:'#C9A24A', style:'loin',    hat:null,      wing:null,  female:false, leg:'skin' },
+  dracula:    { hair:'#E8E8EC', skin:'#F0D9CE', main:'#2A262A', sub:'#7A2E36', accent:'#C9A24A', style:'coat',    hat:'collar',  wing:null,  ears:true, leg:'#2A262A' },
+  wan:        { hair:'#F2F2F2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#2A262A', accent:'#C23A48', style:'longcoat',hat:null,      wing:null,  female:false, leg:'#2A262A' },
+  libai:      { hair:'#2B2624', skin:'#F2C9A0', main:'#F2F0EC', sub:'#B03A42', accent:'#5A8A5A', style:'hanfu',   hat:'ponytail',wing:null,  female:false, leg:'#F2F0EC' },
+  gauss:      { hair:'#D8DCE2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#3A5A9A', accent:'#C9A24A', style:'coat',    hat:'glasses', wing:null,  female:false, leg:'#2E3648' },
+  luban:      { hair:'#D8DCE2', skin:'#F2C9A0', main:'#5A3E2E', sub:'#F4EAD8', accent:'#B03A42', style:'vest',    hat:null,      wing:'mech', female:false, leg:'#4A3426' },
+  lumiere:    { hair:'#D8DCE2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#7A2E36', accent:'#2A262A', style:'cloak',   hat:'hood',    wing:null,  female:false, leg:'#F0F0F2' },
+  parasha:    { hair:'#F2F2F2', skin:'#F6D6C0', main:'#F2F4F6', sub:'#BFE6E8', accent:'#EAF6F8', style:'dress',   hat:'crown',   wing:null,  female:true,  leg:'skin' },
+  zhezhi:     { hair:'#2B2624', skin:'#F6D6C0', main:'#FBE4E6', sub:'#F2B8C2', accent:'#F2D2D6', style:'hanfu',   hat:'bun',     wing:null,  female:true,  leg:'#FBE4E6' }
 };
-var DEFAULT_LOOK = { hair:'#3A2E28', skin:'#F2C9A0', main:'#4A8BE6', sub:'#2F63B0', accent:'#F2C14E', style:'coat', hat:null, wing:null, female:false };
+var DEFAULT_LOOK = { hair:'#3A2E28', skin:'#F2C9A0', main:'#4A8BE6', sub:'#2F63B0', accent:'#F2C14E', style:'coat', hat:null, wing:null, female:false, leg:'#2F3648' };
 function lookOf(id){ return HERO_LOOK[id] || DEFAULT_LOOK; }
 
 var HERO_STATE = { wallet: 0, ticket: 0, unlocked: ['detective'], active: 'detective', bag: {}, loadout: [] };
@@ -1921,8 +1921,8 @@ function step(dt){
     S.jumpV = 0;
   }
 
-  // 冲刺彗星：飘在半空高速前冲，冲刺结束后自然落回地面
-  if (S.dash > 0 || S.startDash > 0){
+  // 主动冲刺彗星：飘在半空高速前冲，冲刺结束后自然落回地面；开局助跑（startDash）保持地面
+  if (S.dash > 0){
     S.jump = Math.max(S.jump, 0.55);
     S.jumpV = 0;
   }
@@ -1971,12 +1971,12 @@ function step(dt){
   }
   passivePass(real);
 
-  // 冲刺彗星：身后拖蓝色火光彗尾；其余无敌段保留普通光粒
-  var cometOn = S.dash > 0 || S.startDash > 0;
+  // 主动冲刺彗星：身后拖蓝色火光彗尾；开局助跑/技能段保留普通光粒
+  var cometOn = S.dash > 0;
   if (cometOn){
     var trailY = GEO.sideGround - GEO.playerH * (0.90 + S.jump);
     if (Math.random() < 0.85) spawnComet(GEO.sideX - 12, trailY, 3);
-  } else if (S.skillActive > 0 || S.rocket > 0){
+  } else if (S.skillActive > 0 || S.rocket > 0 || S.startDash > 0){
     var trailY2 = GEO.sideGround - GEO.playerH * (0.90 + S.jump);
     if (Math.random() < 0.8) spawnTrail(GEO.sideX - 12, trailY2, 2);
   }
@@ -3303,29 +3303,55 @@ function drawChibiWing(look, ph){
 
 function drawChibiBody(look, ph){
   var st = look.style;
-  // 躯干主色轮廓（2.5 头身 Q 版）
-  var bodyTop = -ph * 0.66, bodyH = ph * 0.30;
+  var bodyTop = -ph * 0.66;
   ctx.fillStyle = look.main;
   ctx.strokeStyle = 'rgba(40,30,26,.8)'; ctx.lineWidth = ph * 0.018;
-  // 下摆长度按版型
+  var longHem = (st === 'robe' || st === 'longcoat' || st === 'hanfu' || st === 'cloak');
   var hem = 0.34;
-  if (st === 'robe' || st === 'hanfu' || st === 'longcoat') hem = 0.52;
-  if (st === 'dress') hem = 0.46;
-  if (st === 'cloak') hem = 0.50;
+  if (st === 'dress') hem = 0.44;
+  if (st === 'loin') hem = 0.30;
+  if (longHem) hem = 0.70;
   var bodyBot = -ph * (1 - hem);
-  roundRect(-ph * 0.15, bodyTop, ph * 0.30, bodyBot - bodyTop, ph * 0.09);
-  ctx.fill(); ctx.stroke();
-  // 辅色前襟 / 腰带
+  if (longHem){
+    // 梯形长袍/裙下摆，遮到小腿
+    ctx.beginPath();
+    ctx.moveTo(-ph * 0.15, bodyTop);
+    ctx.lineTo( ph * 0.15, bodyTop);
+    ctx.lineTo( ph * 0.20, bodyBot);
+    ctx.lineTo(-ph * 0.20, bodyBot);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else {
+    roundRect(-ph * 0.15, bodyTop, ph * 0.30, bodyBot - bodyTop, ph * 0.09);
+    ctx.fill(); ctx.stroke();
+  }
+  // 辅色前襟 / 裙片中线
   ctx.fillStyle = look.sub;
-  roundRect(-ph * 0.05, bodyTop + ph * 0.04, ph * 0.10, bodyH * 0.8, ph * 0.03); ctx.fill();
+  if (longHem || st === 'dress'){
+    ctx.beginPath();
+    ctx.moveTo(-ph * 0.05, bodyTop + ph * 0.04);
+    ctx.lineTo( ph * 0.05, bodyTop + ph * 0.04);
+    ctx.lineTo( ph * 0.05, bodyBot - ph * 0.02);
+    ctx.lineTo(-ph * 0.05, bodyBot - ph * 0.02);
+    ctx.closePath(); ctx.fill();
+  } else {
+    roundRect(-ph * 0.05, bodyTop + ph * 0.04, ph * 0.10, ph * 0.24, ph * 0.03); ctx.fill();
+  }
+  // 腰带
   ctx.fillStyle = look.accent;
   roundRect(-ph * 0.13, -ph * 0.42, ph * 0.26, ph * 0.05, ph * 0.02); ctx.fill();
-  // 裸上身（波塞冬）：胸口补肤色
+  // 裸上身（波塞冬）：胸口补肤色 + 围布到大腿 + 金腰带
   if (st === 'loin'){
     ctx.fillStyle = look.skin;
-    roundRect(-ph * 0.12, bodyTop + ph * 0.03, ph * 0.24, bodyH * 0.55, ph * 0.07); ctx.fill();
+    roundRect(-ph * 0.12, bodyTop + ph * 0.03, ph * 0.24, ph * 0.22, ph * 0.07); ctx.fill();
     ctx.fillStyle = look.main;
-    ctx.beginPath(); ctx.moveTo(-ph * 0.16, bodyBot); ctx.lineTo(ph * 0.16, bodyBot); ctx.lineTo(ph * 0.10, bodyBot + ph * 0.12); ctx.lineTo(-ph * 0.10, bodyBot + ph * 0.12); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-ph * 0.18, -ph * 0.34);
+    ctx.lineTo( ph * 0.18, -ph * 0.34);
+    ctx.lineTo( ph * 0.14, -ph * 0.06);
+    ctx.lineTo(-ph * 0.06, -ph * 0.10);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = look.accent;
+    roundRect(-ph * 0.13, -ph * 0.36, ph * 0.26, ph * 0.05, ph * 0.02); ctx.fill();
   }
 }
 
@@ -3346,6 +3372,7 @@ function drawChibiHead(look, ph){
   ctx.quadraticCurveTo(hx + hr * 0.9, hy - hr * 0.1, hx + hr * 0.75, hy + hr * 0.25);
   ctx.quadraticCurveTo(hx, hy + hr * 0.05, hx - hr * 0.8, hy + hr * 0.2);
   ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,30,26,.4)'; ctx.lineWidth = ph * 0.012; ctx.stroke();
   // 眼
   ctx.fillStyle = '#2B2B30';
   ctx.beginPath(); ctx.arc(hx + hr * 0.34, hy + hr * 0.05, hr * 0.10, 0, 6.2832); ctx.fill();
@@ -3380,9 +3407,12 @@ function drawChibiHat(look, hx, hy, hr, ph){
     ctx.strokeRect(hx - hr * 0.55, hy - hr * 0.12, hr * 1.1, hr * 0.34);
   } else if (hat === 'hood'){
     ctx.fillStyle = look.main;
-    ctx.beginPath(); ctx.arc(hx - hr * 0.1, hy, hr * 1.18, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx - hr * 0.05, hy, hr * 1.22, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,30,26,.4)'; ctx.lineWidth = ph * 0.012; ctx.stroke();
+    ctx.fillStyle = look.sub;
+    ctx.beginPath(); ctx.arc(hx, hy, hr * 0.96, 0, 6.2832); ctx.fill();
     ctx.fillStyle = look.skin;
-    ctx.beginPath(); ctx.arc(hx, hy, hr * 0.92, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(hx, hy, hr * 0.84, 0, 6.2832); ctx.fill();
   } else if (hat === 'bun' || hat === 'ponytail'){
     ctx.fillStyle = look.hair;
     ctx.beginPath(); ctx.arc(hx - hr * 0.8, hy - hr * 0.3, hr * 0.32, 0, 6.2832); ctx.fill();
@@ -3426,8 +3456,10 @@ function drawCometTrail(ph){
 function drawChibi(look, pose){
   var ph = GEO.playerH, P = chibiPose(pose);
   if (look.wing === 'white' || look.wing === 'mech') drawChibiWing(look, ph);
-  chibiLeg(P.legB, look.main, look.accent);
-  chibiLeg(P.legF, look.main, look.accent);
+  var legCloth = look.leg === 'skin' ? look.skin : (look.leg || look.main);
+  var shoeCloth = look.leg === 'skin' ? look.skin : look.accent;
+  chibiLeg(P.legB, legCloth, shoeCloth);
+  chibiLeg(P.legF, legCloth, shoeCloth);
   drawChibiBody(look, ph);
   chibiArm(P.armB, look.main, look.skin, true);
   chibiArm(P.armF, look.main, look.skin, false);
@@ -3473,7 +3505,7 @@ function drawPlayerSide(){
 
   // 程序化 Q 版小人：跑 / 跳 / 滑铲 / 滑翔 / 彗星冲刺
   var pose = S.glide ? 'glide' : (airborne ? 'jump' : 'run');
-  if (S.dash > 0 || S.startDash > 0) pose = 'comet';
+  if (S.dash > 0) pose = 'comet';
   var look = lookOf(activeHero().id);
   ctx.save();
   ctx.translate(GEO.sideX, y - runBob);
@@ -3516,8 +3548,6 @@ function drawSideSlide(y){
     ctx.beginPath(); ctx.arc(dx2, gy - 6 - (d2 % 2) * 4, 4 + (d2 % 2) * 3, 0, 6.2832); ctx.fill();
   }
   ctx.restore();
-  return;
-  // 身后尘土
   ctx.save();
   ctx.globalAlpha = 0.55; ctx.fillStyle = 'rgba(255,255,255,.9)';
   for (var d2 = 0; d2 < 5; d2++){
