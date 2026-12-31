@@ -521,8 +521,8 @@ function showReveal(results, kind, tier){
   els.forEach(function(el){ el.style.opacity = "0"; });
 
   const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const T0 = 620;                      /* 撕开 + 光爆之后卡片才开始飘 */
-  let started = false, landed = 0;
+  const T0 = 1150;                     /* 撕开 + 光爆之后卡片才开始飘（v56 放慢） */
+  let started = false, landed = 0, startAt = 0;
   function land(i){
     slots[i].classList.add("on");
     try{ B.SFX.play(i === 0 ? "pop" : "draw"); }catch(e){}
@@ -537,14 +537,14 @@ function showReveal(results, kind, tier){
     started = true;
   }
   function start(){
-    if(started){ settle(); return; }
-    started = true;
+    if(started){ if(Date.now() - startAt < 1000) return; settle(); return; }
+    started = true; startAt = Date.now();
     stage.classList.add("go");
     hint.classList.add("off");
     try{ PK_SND.play("rip"); }catch(e){}
-    if(calm){ setTimeout(settle, 80); return; }
-    revealTimer.push(setTimeout(function(){ try{ PK_SND.play("swoosh", { gain:.8 }); }catch(e){} }, 405));
-    revealTimer.push(setTimeout(function(){ try{ PK_SND.play(t); }catch(e){} }, 470));
+    if(calm){ setTimeout(settle, 700); return; }
+    revealTimer.push(setTimeout(function(){ try{ PK_SND.play("swoosh", { gain:.85 }); }catch(e){} }, 1020));
+    revealTimer.push(setTimeout(function(){ try{ PK_SND.play(t); }catch(e){} }, 1090));
     els.forEach(function(el, i){
       el.style.opacity = "1";
       const g = geo[i];
@@ -555,13 +555,15 @@ function showReveal(results, kind, tier){
         { transform:"translate(" + (g.dx * .22) + "px," + (g.dy * .22 - 34) + "px) scale(.9) rotate(" + (rot * .24) + "deg)", offset:.68 },
         { transform:"translate(" + (g.dx * -.03) + "px," + (g.dy * -.03 - 7) + "px) scale(1.05) rotate(0deg)", opacity:1, offset:.86 },
         { transform:"translate(0,0) scale(1) rotate(0deg)", opacity:1, filter:"none" }
-      ], { duration:780, delay:T0 + i * 95, easing:"cubic-bezier(.2,.86,.24,1)", fill:"backwards" });
+      ], { duration:1100, delay:T0 + i * 160, easing:"cubic-bezier(.18,.88,.22,1)", fill:"backwards" });
       revealAnim.push(a);
-      revealTimer.push(setTimeout(function(){ land(i); }, T0 + i * 95 + 770));
+      revealTimer.push(setTimeout(function(){ land(i); }, T0 + i * 160 + 1085));
     });
   }
   stage.onclick = start;
   $("shReveal").onclick = function(e){ if(e.target === $("shReveal")) start(); };
+  /* v56：不点也自己开 —— 先给 1.5 秒看卡包，再自动撕开，避免玩家以为「没动画」 */
+  revealTimer.push(setTimeout(function(){ if(!started) start(); }, 1500));
 
   $("rvAgain").onclick = function(){
     closeReveal();
