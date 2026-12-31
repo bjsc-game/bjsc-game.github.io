@@ -15664,7 +15664,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '151';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '152';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16302,21 +16302,22 @@ function wmFig(id){ return WM_FIG[id]||null; }
 const WM_MAP='art/wm/continent.webp';
 const WM_MAP_W=1881, WM_MAP_H=1254;
 const WM_TAGPOS={ /* 名牌锚点（底图像素） */
-  north:[250,150], sky:[880,130], star:[1500,120],
-  lava:[280,520], city:[1000,560], lake:[1520,520],
-  gate:[300,880], field:[960,980], wood:[1500,900]
+  north:[470,255], sky:[900,110], star:[1510,124],
+  lava:[300,570], city:[1040,600], lake:[1540,470],
+  gate:[320,940], field:[910,980], wood:[1520,940]
 };
 const WM_POLY={
-  north:[[51,39],[19,164],[30,334],[49,357],[110,393],[273,400],[477,389],[599,395],[643,341],[702,306],[703,284],[683,236],[703,198],[704,175],[668,119],[650,45],[638,34],[505,22],[272,15],[70,27]],
-  sky:[[668,41],[657,119],[692,181],[671,238],[691,294],[660,338],[659,350],[696,402],[847,424],[1042,413],[1110,401],[1198,343],[1182,301],[1193,235],[1165,191],[1194,129],[1174,34],[1092,19],[931,26],[786,19],[691,31]],
-  star:[[1809,59],[1796,46],[1677,26],[1521,19],[1202,36],[1193,55],[1186,118],[1152,182],[1182,246],[1173,301],[1289,335],[1430,304],[1672,323],[1733,323],[1797,305],[1785,240],[1836,188],[1838,177]],
-  lava:[[722,546],[690,537],[703,461],[599,395],[496,387],[270,391],[248,401],[46,410],[27,423],[19,500],[22,636],[108,666],[304,665],[478,643],[565,678],[679,675],[696,659],[696,649],[673,607],[694,589],[714,588]],
-  city:[[707,464],[704,524],[715,567],[672,605],[672,616],[706,693],[774,745],[830,768],[872,776],[901,772],[941,787],[959,781],[1068,781],[1092,767],[1164,752],[1202,730],[1187,680],[1217,657],[1230,626],[1203,599],[1209,564],[1204,500],[1170,451],[1125,447],[1085,428],[998,430],[931,421],[803,437]],
-  lake:[[1208,306],[1194,473],[1206,655],[1245,695],[1279,715],[1361,721],[1413,696],[1466,684],[1616,706],[1688,692],[1714,701],[1810,703],[1819,651],[1870,607],[1853,559],[1847,355],[1805,302],[1674,320],[1454,308],[1415,298],[1353,307],[1289,327],[1228,304]],
-  gate:[[685,668],[572,670],[539,653],[447,640],[343,658],[139,656],[39,676],[31,685],[21,737],[29,790],[24,867],[37,894],[46,956],[96,1085],[117,1104],[147,1110],[162,1141],[221,1173],[324,1213],[452,1210],[583,1190],[610,1177],[643,1129],[661,1125],[691,1101],[702,1040],[681,1017],[678,1001],[709,971],[728,933],[728,922],[689,905],[711,845],[711,812],[694,783],[705,757],[706,710]],
-  field:[[697,722],[682,789],[700,819],[701,835],[676,911],[713,932],[701,955],[669,985],[668,1026],[691,1052],[687,1082],[655,1117],[685,1182],[727,1199],[804,1187],[833,1190],[864,1206],[968,1216],[1018,1211],[1071,1184],[1140,1167],[1212,1090],[1221,1024],[1200,967],[1228,907],[1207,871],[1223,791],[1207,730],[1197,730],[1179,750],[1119,749],[1083,758],[1057,774],[896,776],[798,746],[760,725]],
-  wood:[[1211,698],[1200,741],[1212,786],[1195,877],[1215,915],[1194,942],[1189,967],[1207,1045],[1202,1077],[1175,1105],[1175,1115],[1247,1138],[1276,1161],[1326,1184],[1354,1187],[1432,1221],[1478,1220],[1499,1228],[1542,1208],[1642,1202],[1765,1129],[1787,1075],[1800,1064],[1801,1044],[1831,977],[1854,871],[1855,755],[1811,701],[1768,687],[1684,684],[1668,694],[1597,698],[1485,680],[1403,687],[1355,713],[1305,711],[1254,688]]
+  north:[[48,120],[120,52],[240,20],[400,20],[500,50],[576,124],[536,192],[576,264],[524,344],[456,392],[120,356],[48,296]],
+  sky:[[600,20],[760,20],[900,30],[1040,20],[1156,52],[1200,124],[1160,200],[1200,264],[1152,332],[1200,384],[1120,412],[1000,400],[860,412],[740,400],[644,380],[584,316],[612,256],[572,200],[600,140]],
+  star:[[1240,30],[1380,20],[1520,40],[1656,28],[1780,68],[1810,160],[1780,220],[1810,284],[1740,332],[1600,352],[1460,340],[1324,320],[1244,300],[1220,220],[1260,140]],
+  lava:[[36,430],[160,420],[300,430],[420,452],[524,480],[600,512],[636,580],[608,640],[640,692],[580,720],[480,700],[360,688],[240,700],[140,688],[40,668]],
+  city:[[660,480],[780,448],[904,460],[1160,500],[1200,572],[1180,632],[1208,680],[1160,728],[1060,756],[940,764],[820,748],[720,708],[660,648],[680,580]],
+  lake:[[1240,372],[1360,348],[1480,360],[1600,360],[1716,348],[1808,300],[1836,380],[1820,480],[1836,568],[1800,620],[1820,680],[1740,708],[1520,688],[1400,700],[1300,700],[1240,660],[1228,580],[1240,480]],
+  gate:[[36,720],[140,704],[380,700],[600,732],[640,780],[600,820],[644,860],[600,940],[640,1000],[580,1080],[500,1112],[240,1112],[120,1088],[76,1000],[76,880]],
+  field:[[600,820],[640,780],[660,792],[780,764],[900,772],[1040,764],[1160,736],[1200,800],[1180,860],[1216,920],[1180,980],[1200,1040],[1148,1108],[1040,1168],[900,1184],[760,1176],[680,1136],[600,1080],[644,1000],[600,940],[644,860]],
+  wood:[[1200,1080],[1220,1020],[1188,980],[1216,920],[1180,860],[1220,712],[1520,696],[1744,712],[1800,760],[1824,840],[1816,940],[1760,1028],[1700,1088],[1600,1140],[1480,1156],[1360,1156],[1260,1128]]
 };
+
 const WM_ISLANDS = [
   { id:'gate', name:'城门区', tag:'迷雾古城', pos:[20,56], size:[28,21], open:true, c:['#d3cab2','#8b8068'],
     places:[
@@ -16401,6 +16402,65 @@ function wmNpcShow(n){
   return true;
 }
 
+let WM_FIT_BOUND=false;
+const WM_PAN={x:0,y:0,w:0,h:0,W:0,H:0,moved:false,inited:false};
+function wmApplyPan(){
+  const st=document.getElementById('wmStage'); if(!st) return;
+  const {w,h,W,H}=WM_PAN;
+  const minX=Math.min(0,w-W), minY=Math.min(0,h-H);
+  WM_PAN.x=Math.min(0,Math.max(minX,WM_PAN.x));
+  WM_PAN.y=Math.min(0,Math.max(minY,WM_PAN.y));
+  const cx=(W<=w)?(w-W)/2:WM_PAN.x;
+  const cy=(H<=h)?(h-H)/2:WM_PAN.y;
+  st.style.width=W+'px'; st.style.height=H+'px';
+  st.style.left=cx+'px'; st.style.top=cy+'px';
+}
+function wmFit(){
+  const map=document.getElementById('wmMap'), st=document.getElementById('wmStage');
+  if(!map||!st) return;
+  const w=map.clientWidth, h=map.clientHeight;
+  if(!w||!h) return;
+  const k=Math.max(w/WM_MAP_W, h/WM_MAP_H);   // 铺满屏幕
+  WM_PAN.w=w; WM_PAN.h=h; WM_PAN.W=WM_MAP_W*k; WM_PAN.H=WM_MAP_H*k;
+  if(!WM_PAN.inited){
+    WM_PAN.inited=true;
+    // 竖向被裁得多时，初始视野偏向大陆中下（城楼与已开辟区块在这一带）
+    WM_PAN.x=(w-WM_PAN.W)/2;
+    WM_PAN.y=(h-WM_PAN.H)*(WM_PAN.H>h*1.15?0.70:0.5);
+  }
+  wmApplyPan();
+  if(WM_PAN.W>w+2||WM_PAN.H>h+2){
+    const sub=document.querySelector('#wmMap ~ .wm-head .wm-sub, .wm-head .wm-sub');
+    if(sub&&!sub.dataset.panHint){ sub.dataset.panHint='1'; sub.textContent+=' · 可拖动查看全图'; }
+  }
+  if(!WM_FIT_BOUND){
+    WM_FIT_BOUND=true;
+    window.addEventListener('resize',()=>{ try{ wmFit(); }catch(e){} });
+    window.addEventListener('orientationchange',()=>{ setTimeout(()=>{try{wmFit()}catch(e){}},260); });
+  }
+}
+function wmBindPan(){
+  const map=document.getElementById('wmMap'); if(!map||map.dataset.pan) return;
+  map.dataset.pan='1';
+  let sx=0, sy=0, ox=0, oy=0, drag=false;
+  map.addEventListener('pointerdown',e=>{
+    if(e.button&&e.button!==0) return;
+    drag=true; WM_PAN.moved=false; sx=e.clientX; sy=e.clientY; ox=WM_PAN.x; oy=WM_PAN.y;
+  });
+  map.addEventListener('pointermove',e=>{
+    if(!drag) return;
+    const dx=e.clientX-sx, dy=e.clientY-sy;
+    if(!WM_PAN.moved && Math.hypot(dx,dy)>7) WM_PAN.moved=true;
+    if(!WM_PAN.moved) return;
+    map.classList.add('dragging');
+    WM_PAN.x=ox+dx; WM_PAN.y=oy+dy;
+    wmApplyPan();
+  });
+  const end=()=>{ drag=false; map.classList.remove('dragging'); setTimeout(()=>{WM_PAN.moved=false;},60); };
+  map.addEventListener('pointerup',end);
+  map.addEventListener('pointercancel',end);
+  map.addEventListener('pointerleave',end);
+}
 function worldMapPage(){
   renderTop('探索边境', true);
   const host=document.getElementById('page_worldmap'); if(!host) return;
@@ -16412,39 +16472,56 @@ function worldMapPage(){
       <div class="wm-title">边境大陆</div>
       <div class="wm-sub">已开辟 ${opened} / ${total} 块 · 点大陆上的区块查看地点与人物</div>
     </div>
-    <div class="wm-map">
-      <img class="wm-base" src="${WM_MAP}" alt="">
-      ${WM_ISLANDS.map((i,idx)=>{
-        const pts=WM_POLY[i.id]||[[0,0],[WM_MAP_W,0],[WM_MAP_W,WM_MAP_H],[0,WM_MAP_H]];
-        const clip='polygon('+pts.map(p=>`${(p[0]/WM_MAP_W*100).toFixed(2)}% ${(p[1]/WM_MAP_H*100).toFixed(2)}%`).join(',')+')';
-        return `
-      <button class="wm-piece ${wmIslandOpen(i)?'on':'off'}" data-wm="${idx}"
-              style="clip-path:${clip};background-image:url(${WM_MAP})">
-        <span class="wm-glow"></span>
-      </button>`;}).join('')}
-      <div class="wm-veil" aria-hidden="true"></div>
-      ${WM_ISLANDS.map((i,idx)=>{
-        const t=WM_TAGPOS[i.id]||[WM_MAP_W/2,WM_MAP_H/2];
-        return `<button class="wm-tag ${wmIslandOpen(i)?'on':'off'}" data-tag="${idx}"
-                 style="left:${t[0]/WM_MAP_W*100}%;top:${t[1]/WM_MAP_H*100}%">${i.name}</button>`;}).join('')}
+    <div class="wm-map" id="wmMap">
+      <div class="wm-stage" id="wmStage">
+        <img class="wm-base" src="${WM_MAP}" alt="">
+        <svg class="wm-out" viewBox="0 0 ${WM_MAP_W} ${WM_MAP_H}" preserveAspectRatio="none">
+          <defs>
+            <filter id="wmGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#ffc762" flood-opacity="0.95"/>
+            </filter>
+          </defs>
+          ${WM_ISLANDS.map((i,idx)=>{
+            const pts=(WM_POLY[i.id]||[]).map(p=>p[0]+','+p[1]).join(' ');
+            return `
+          <g class="wm-reg ${wmIslandOpen(i)?'on':'off'}" data-reg="${idx}">
+            <polygon class="wm-fill" points="${pts}"/>
+            <polygon class="wm-line" points="${pts}"/>
+            <polygon class="wm-hit" points="${pts}"/>
+          </g>`;}).join('')}
+        </svg>
+        ${WM_ISLANDS.map((i,idx)=>{
+          const t=WM_TAGPOS[i.id]||[WM_MAP_W/2,WM_MAP_H/2];
+          return `<button class="wm-tag ${wmIslandOpen(i)?'on':'off'}" data-tag="${idx}"
+                   style="left:${t[0]/WM_MAP_W*100}%;top:${t[1]/WM_MAP_H*100}%">${i.name}</button>`;}).join('')}
+      </div>
     </div>
-    <div class="wm-foot">整片大陆被旧年的界石一线切开，九块接壤处都留着过道；未开辟的区块要等主线推进到这里。</div>
+    <div class="wm-foot">九块地貌顺着山脊与河道自然过渡；点任意区块看地点与人物，未开辟的要等主线推进。</div>
   </div>`;
   const map=host.querySelector('.wm-map');
-  const nodeOf=idx=>host.querySelector(`[data-wm="${idx}"]`);
+  const regOf=idx=>host.querySelector(`g[data-reg="${idx}"]`);
   const tagOf=idx=>host.querySelector(`[data-tag="${idx}"]`);
+  const paint=()=>{ if(map) map.classList.toggle('is-hot',!!host.querySelector('g.wm-reg.hot')); };
+  const setHot=(idx,on)=>{
+    const g=regOf(idx), t=tagOf(idx);
+    if(g) g.classList.toggle('hot',on);
+    if(t) t.classList.toggle('hot',on);
+    paint();
+  };
+  const go=isl=>{ if(!wmIslandOpen(isl)){ toast(`${isl.name}还没开辟，要让主线先推进到那里`); return; } wmOpenDetail(isl); };
   host.querySelectorAll('[data-tag]').forEach(t=>{
     const idx=Number(t.dataset.tag), isl=WM_ISLANDS[idx];
-    t.onmouseenter=()=>{ const n=nodeOf(idx); if(n) n.classList.add('hot'); t.classList.add('hot'); };
-    t.onmouseleave=()=>{ const n=nodeOf(idx); if(n) n.classList.remove('hot'); t.classList.remove('hot'); };
-    t.onclick=()=>{ if(!wmIslandOpen(isl)){ toast(`${isl.name}还没开辟，要让主线先推进到那里`); return; } wmOpenDetail(isl); };
+    t.onmouseenter=()=>setHot(idx,true);
+    t.onmouseleave=()=>setHot(idx,false);
+    t.onclick=()=>go(isl);
   });
-  host.querySelectorAll('[data-wm]').forEach(b=>{
-    const isl=WM_ISLANDS[Number(b.dataset.wm)];
-    b.onclick=()=>{ if(!wmIslandOpen(isl)){ toast(`${isl.name}还没开辟，要让主线先推进到那里`); return; } wmOpenDetail(isl); };
-    b.onmouseenter=()=>{ b.classList.add('hot'); const t=tagOf(Number(b.dataset.wm)); if(t) t.classList.add('hot'); };
-    b.onmouseleave=()=>{ b.classList.remove('hot'); const t=tagOf(Number(b.dataset.wm)); if(t) t.classList.remove('hot'); };
+  host.querySelectorAll('g.wm-reg').forEach(g=>{
+    const idx=Number(g.dataset.reg), isl=WM_ISLANDS[idx];
+    g.onmouseenter=()=>setHot(idx,true);
+    g.onmouseleave=()=>setHot(idx,false);
+    g.onclick=()=>{ if(WM_PAN.moved) return; go(isl); };
   });
+  wmFit(); wmBindPan();
 }
 
 function wmPickLines(item){
