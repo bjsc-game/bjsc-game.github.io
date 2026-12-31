@@ -642,7 +642,7 @@ dt-skill{}
   .dl-charge i{width:6px;height:6px}
   .dl-band{font-size:10px;gap:5px}
   .dl-log{font-size:10.5px;line-height:1.35}
-  .dcard{width:58px;height:72px;border-radius:9px}
+  .dcard{border-radius:9px}   /* v70：宽度交给 fitHand 的 --dcw，别写死 */
   .dcard .dc-name{font-size:10px}
   .dcard .dc-type{font-size:8.5px}
   .dcard b{font-size:10.5px}
@@ -696,7 +696,7 @@ dt-skill{}
   .dd{width:26px;height:26px;border-radius:8px}
   .dd .dd-ico{width:16px;height:16px}
   .dl-mini{font-size:10.5px;padding:5px 8px;border-radius:8px}
-  .dcard{width:58px;height:70px;border-radius:9px}
+  .dcard{border-radius:9px}
   .dcard .dc-name{font-size:9.5px;margin-top:3px}
   .dcard .dc-type{font-size:8px}
   .dl-skills{gap:4px}
@@ -748,4 +748,14 @@ dt-skill{}
 @media (orientation:landscape) and (max-height:560px){
   .dl-hint{display:none}
   .dl-tools{justify-content:flex-end;gap:8px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  .dl-top{flex:0 0 auto}
+  .dl-side .dl-band{flex:0 0 auto}
+  .dl-chars{flex:0 0 auto}
+  .dl-end:disabled{opacity:.55;color:#fff}
+}
+@media (max-height:640px) and (orientation:portrait){
+  .dl-hint{display:none}
+  .dl-tools{justify-content:flex-end}
 }

@@ -1226,8 +1226,9 @@
     const n = Math.max(1, S.sides[0].hand.length);
     const avail = (el.clientWidth || (window.innerWidth - 24));
     const gap = n >= 7 ? 3 : (n >= 5 ? 4 : 6);
-    let w = Math.floor((avail - gap * (n - 1) - 8) / n);
-    w = Math.max(40, Math.min(84, w));
+    /* v70：留 15px 容差，320 窄屏 5 张也能一屏放下不横向滚 */
+    let w = Math.floor((avail - gap * (n - 1) - 15) / n);
+    w = Math.max(38, Math.min(84, w));
     el.style.setProperty('--dcw', w + 'px');
     el.style.setProperty('--gap', gap + 'px');
   }
@@ -1244,11 +1245,19 @@
     const h = function(sel){ const e = document.querySelector(sel); return e ? e.getBoundingClientRect().height : 0; };
     const band1 = h('.dl-side.foe .dl-band'), band2 = h('.dl-side.mine .dl-band');
     const dice = h('.dl-dicewrap'), foot = h('.dl-foot'), tools = h('.dl-tools'), hand = h('#dlHand');
-    const fixed = cs.display === 'grid'
-      ? Math.max(band1, dice) + Math.max(band2, foot) + tools + 16
+    const isGrid = cs.display === 'grid';
+    /* 横屏双栏：左列只有两排角色 + 两条窄带，中间的骰子/手牌/按钮都挪到右列了，
+       所以可用高度不该再扣它们，卡片能比单栏模式大一圈 */
+    const fixed = isGrid
+      ? Math.max(band1, band2) * 2 + 22
       : h('.dl-mid') + band1 + band2 + dice + hand + foot + tools + 36;
     const byH = ((availH - fixed) / 2) * 0.74;
-    const byW = (arena.clientWidth - padX - 16) / 3;
+    const colW = (function(){
+      if(!isGrid) return arena.clientWidth - padX;
+      const fc = document.querySelector('.dl-side.foe #dlFoeChars') || document.querySelector('#dlFoeChars');
+      return fc ? fc.clientWidth : arena.clientWidth / 2;
+    })();
+    const byW = (colW - 14) / 3;
     let w = Math.round(Math.max(52, Math.min(190, Math.min(byH, byW))));
     arena.style.setProperty('--dlc-w', w + 'px');
     /* 估算有误差时按实际溢出再收一轮，保证底部按钮不出屏 */
