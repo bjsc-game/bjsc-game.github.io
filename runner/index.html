@@ -3295,22 +3295,43 @@ function chibiPose(pose){
   }
 }
 
+/* 骨骼段多边形块面：给端点 a→b 一段有厚度的四边形，替代火柴棍线条 */
+function limbBlock(ax, ay, bx, by, w, col){
+  var dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1;
+  var nx = -dy / len * w / 2, ny = dx / len * w / 2;
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(ax + nx, ay + ny);
+  ctx.lineTo(bx + nx, by + ny);
+  ctx.lineTo(bx - nx, by - ny);
+  ctx.lineTo(ax - nx, ay - ny);
+  ctx.closePath(); ctx.fill();
+}
+
 function chibiLeg(leg, cloth, shoe){
   var ph = GEO.playerH, hipY = -ph * 0.36;
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = cloth; ctx.lineWidth = ph * 0.085;
-  ctx.beginPath(); ctx.moveTo(0, hipY); ctx.quadraticCurveTo(leg.kx * ph, leg.ky * ph, leg.fx * ph, leg.fy * ph); ctx.stroke();
+  var kx = leg.kx * ph, ky = leg.ky * ph, fx = leg.fx * ph, fy = leg.fy * ph;
+  // 大腿 + 小腿两段块面，粗裤腿，不再是细线
+  limbBlock(0, hipY, kx, ky, ph * 0.115, cloth);
+  limbBlock(kx, ky, fx, fy, ph * 0.10, cloth);
+  // 鞋：前冲多边形（五边）
   ctx.fillStyle = shoe;
-  ctx.beginPath(); ctx.ellipse(leg.fx * ph + ph * 0.03, leg.fy * ph, ph * 0.075, ph * 0.034, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(fx - ph * 0.06, fy + ph * 0.010);
+  ctx.lineTo(fx + ph * 0.065, fy + ph * 0.010);
+  ctx.lineTo(fx + ph * 0.085, fy + ph * 0.038);
+  ctx.lineTo(fx + ph * 0.03, fy + ph * 0.050);
+  ctx.lineTo(fx - ph * 0.05, fy + ph * 0.044);
+  ctx.closePath(); ctx.fill();
 }
 
 function chibiArm(arm, sleeve, skin, back){
   var ph = GEO.playerH, sx = (back ? -0.13 : 0.13) * ph, sy = -ph * 0.60;
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = sleeve; ctx.lineWidth = ph * 0.075;
-  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + arm.hx * ph) / 2, (sy + arm.hy * ph) / 2, arm.hx * ph, arm.hy * ph); ctx.stroke();
+  // 袖子块面，粗手臂，不再是细线
+  limbBlock(sx, sy, arm.hx * ph, arm.hy * ph, ph * 0.095, sleeve);
   ctx.fillStyle = skin;
-  ctx.beginPath(); ctx.arc(arm.hx * ph, arm.hy * ph, ph * 0.032, 0, 6.2832); ctx.fill();
+  ctx.beginPath();
+  ctx.arc(arm.hx * ph, arm.hy * ph, ph * 0.046, 0, 6.2832); ctx.fill();
 }
 
 function drawChibiWing(look, ph){
@@ -3339,18 +3360,21 @@ function drawChibiBody(look, ph){
   if (st === 'loin') hem = 0.30;
   if (longHem) hem = 0.70;
   var bodyBot = -ph * (1 - hem);
+  // 肩部斜切的多边形躯干：上窄下宽，肩线展开，块面感而非窄长条
+  var shoulderY = bodyTop + ph * 0.10;
+  ctx.beginPath();
+  ctx.moveTo(-ph * 0.14, bodyTop);
+  ctx.lineTo(-ph * 0.18, shoulderY);
+  ctx.lineTo( ph * 0.18, shoulderY);
+  ctx.lineTo( ph * 0.14, bodyTop);
   if (longHem){
-    // 梯形长袍/裙下摆，遮到小腿
-    ctx.beginPath();
-    ctx.moveTo(-ph * 0.15, bodyTop);
-    ctx.lineTo( ph * 0.15, bodyTop);
     ctx.lineTo( ph * 0.20, bodyBot);
     ctx.lineTo(-ph * 0.20, bodyBot);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
   } else {
-    roundRect(-ph * 0.15, bodyTop, ph * 0.30, bodyBot - bodyTop, ph * 0.09);
-    ctx.fill(); ctx.stroke();
+    ctx.lineTo( ph * 0.15, bodyBot);
+    ctx.lineTo(-ph * 0.15, bodyBot);
   }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
   // 辅色前襟 / 裙片中线
   ctx.fillStyle = look.sub;
   if (longHem || st === 'dress'){
@@ -3384,6 +3408,14 @@ function drawChibiBody(look, ph){
 
 function drawChibiHead(look, ph){
   var hx = ph * 0.03, hy = -ph * 0.80, hr = ph * 0.16;
+  // 脖子小块，衔接头与躯干
+  ctx.fillStyle = look.skin;
+  ctx.beginPath();
+  ctx.moveTo(hx - ph * 0.05, -ph * 0.66);
+  ctx.lineTo(hx + ph * 0.05, -ph * 0.66);
+  ctx.lineTo(hx + ph * 0.04, -ph * 0.58);
+  ctx.lineTo(hx - ph * 0.04, -ph * 0.58);
+  ctx.closePath(); ctx.fill();
   // 耳
   ctx.fillStyle = look.skin;
   ctx.beginPath(); ctx.arc(hx - hr * 0.7, hy, hr * 0.20, 0, 6.2832); ctx.fill();
