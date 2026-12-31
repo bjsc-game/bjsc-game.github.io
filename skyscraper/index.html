@@ -116,6 +116,22 @@ body{
 }
 #menuBtn:active,#shopBtn:active{transform:translateY(1px)}
 
+
+/* ---- 商城：独立整页，不是弹层。两个子页各占一页，互不混在一起 ---- */
+#market{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;
+  background:linear-gradient(180deg,var(--paper) 0%,#F4EFFF 100%)}
+#market.on{display:flex}
+.mktHead{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
+.mktHead h2{margin:0;font-size:18px;color:var(--ink)}
+.mktHead .mktClose{margin-left:auto;width:34px;height:34px;border-radius:11px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);font-weight:900;font-size:15px;cursor:pointer}
+.mktTabs{display:flex;gap:8px;padding:4px 14px 10px}
+.mktTab{flex:1;padding:10px 0;text-align:center;border-radius:12px;border:1px solid var(--line);
+  background:#fff;color:#6B6788;font-weight:800;font-size:13px;cursor:pointer}
+.mktTab.on{background:var(--jade);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(63,193,160,.32)}
+#mktBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 28px}
+#mktBody .mktEmpty{padding:28px 6px;color:#8A85A6;font-size:13px;line-height:1.7;text-align:center}
+
 #toast{
   position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);
   padding:9px 18px;border-radius:14px;background:rgba(255,255,255,.99);border:1.5px solid rgba(43,46,78,.16);
@@ -286,6 +302,15 @@ body{
     <small id="hudDayTxt">0/1G</small>
     <span id="hudDayLeft">100s</span>
   </div>
+</div>
+
+<div id="market" aria-hidden="true">
+    <div class="mktHead"><h2>🛒 商城</h2><button class="mktClose" id="mktClose">✕</button></div>
+    <div class="mktTabs">
+      <button class="mktTab on" data-mk="goods">🧴 进货</button>
+      <button class="mktTab" data-mk="staff">🏛 人才市场</button>
+    </div>
+    <div id="mktBody"></div>
 </div>
 
 <div id="toast"></div>
@@ -5782,7 +5807,8 @@ function pxIcon(ch){
   return ICON_CACHE[ch];
 }
 
-$('shopBtn').addEventListener('click', openMarketSheet);
+$('shopBtn').addEventListener('click', function(){ openMarketPage(MKT.tab || 'goods'); });
+bindMarket();
 
 function marketBizList(){
   var seen = {}, out = [];
@@ -5857,12 +5883,110 @@ function openDexSheet(){
   });
 }
 
+/* 进货页：按已开的业态分组列货 */
+function marketGoodsHtml(){
+  var html = '<div class="mklist">';
+  marketBizList().forEach(function(b){
+    var biz = BIZ[b];
+    html += '<div class="mkb"><div class="mkbt">' + (biz.em || '') + ' ' + biz.name + '</div>';
+    (biz.items || []).forEach(function(it){
+      var own = ownsItem(it.k);
+      html += '<div class="mki">' +
+              '<span class="pxi" style="background-image:url(' + pxIcon(it.e || (BIZ[b].em || '')) + ')"></span>' +
+              '<span class="mkn">' + it.n + '<i>' + own + '/' + STOCK_MAX + '</i></span>' +
+              '<span class="mkb2">';
+      if (own < STOCK_MAX){
+        var pl = buyPlan(it);
+        html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="1">买1 · ' + it.p + 'G</button>';
+        if (pl[1]) html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="3">买3 · ' + pl[1].cost + 'G</button>';
+      } else {
+        html += '<span class="mkfull">已囤满</span>';
+      }
+      html += '<button class="btn jade sm" data-act="mkquiz" data-k="' + it.k + '">答题免</button></span></div>';
+    });
+    html += '</div>';
+  });
+  return html + '</div>';
+}
+
+/* 商城整页：进货 / 人才市场 两个子页，各画各的，不挤在一个弹窗里 */
+var MKT = { tab: 'goods', open: false };
+function openMarketPage(tab){
+  MKT.open = true;
+  if (tab) MKT.tab = tab;
+  $('market').classList.add('on');
+  $('market').setAttribute('aria-hidden', 'false');
+  renderMarket();
+}
+function closeMarketPage(){
+  MKT.open = false;
+  $('market').classList.remove('on');
+  $('market').setAttribute('aria-hidden', 'true');
+}
+function renderMarket(){
+  document.querySelectorAll('.mktTab').forEach(function(b){
+    b.classList.toggle('on', b.dataset.mk === MKT.tab);
+  });
+  var body = $('mktBody');
+  if (MKT.tab === 'staff'){
+    body.innerHTML = SHOP ? staffMarketHtml()
+      : '<div class="mktEmpty">人才市场要站到某一层店里才能进<br>先回大楼点一间店，再回来雇人</div>';
+  } else {
+    body.innerHTML = SHOP ? marketGoodsHtml()
+      : '<div class="mktEmpty">进货要先进到某一层店里<br>这样才知道给哪家店囤货</div>';
+  }
+  body.scrollTop = 0;
+}
+function bindMarket(){
+  $('mktClose').addEventListener('click', closeMarketPage);
+  document.querySelectorAll('.mktTab').forEach(function(b){
+    b.addEventListener('click', function(){ MKT.tab = b.dataset.mk; renderMarket(); });
+  });
+  $('mktBody').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    var act = b.dataset.act;
+    if (act === 'mkbuy'){
+      var it = itOfKey(b.dataset.k); if (!it) return;
+      doBuyItem(it, parseInt(b.dataset.q, 10) || 1); renderMarket(); return;
+    }
+    if (act === 'mkquiz'){
+      var it2 = itOfKey(b.dataset.k); if (!it2) return;
+      closeMarketPage();
+      setTimeout(function(){
+        openQuiz(function(ok){
+          if (ok){ giveItem(it2.k, 1); toast('答对 ·「' + it2.n + '」免单', 'gold'); }
+          else toast('答错了 · 那就花 G 币买吧');
+          openMarketPage('goods');
+        });
+      }, 80);
+      return;
+    }
+    if (act === 'role'){
+      if (!SHOP) return;
+      SHOP.f.role = (b.dataset.r === 'cash' ? 'cash' : 'serve');
+      toast(SHOP.f.role === 'cash' ? '店员改去收银台了' : '店员回去招呼客人了');
+      markDirty(); saveNow(); renderMarket(); return;
+    }
+    if (act === 'hire'){
+      if (!SHOP) return;
+      var ff = SHOP.f, sn = ff.staff || 0, ssl = staffSlots(ff);
+      if (!staffUnlocked()){ toast('手上要有 ' + STAFF_OPEN_FLOORS + ' 家店才能雇人'); return; }
+      if (sn >= ssl){ toast('员工位满了 · 升店铺等级能多开一个位'); return; }
+      var hc = 120 * (sn + 1);
+      if (SAVE.g < hc){ toast('雇人要 ' + hc + 'G，先攒钱'); return; }
+      SAVE.g -= hc; ff.staff = sn + 1;
+      toast('雇到一位店员 · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
+      markDirty(); saveNow(); renderMarket(); return;
+    }
+  });
+}
+
 /* 人才市场：只在这里雇人，雇之前先看"店够不够多 / 员工位够不够" */
 function staffMarketHtml(){
-  if (!SHOP) return '<div class="mkb"><div class="mkbt">🏛 人才市场</div>' +
-    '<div class="sub" style="margin:6px 0 0">要站到某一层店里才能雇人</div></div>';
+  if (!SHOP) return '<div class="mktEmpty">人才市场要站到某一层店里才能进</div>';
   var f = SHOP.f, n = f.staff || 0, slots = staffSlots(f);
-  var html = '<div class="mkb"><div class="mkbt">🏛 人才市场 · ' + BIZ[f.biz].name + '</div>';
+  var html = '<div class="mkb"><div class="mkbt">🏛 ' + BIZ[f.biz].name + ' · 人才市场</div>';
   if (!staffUnlocked()){
     html += '<div class="sub" style="margin:6px 0 0">手上要有 ' + STAFF_OPEN_FLOORS + ' 家店才开放雇佣（现在 ' +
             (SAVE.floors || []).length + '/' + STAFF_OPEN_FLOORS + '）</div>';
