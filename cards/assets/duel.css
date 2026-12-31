@@ -534,3 +534,59 @@ dt-skill{}
 @media(min-width:760px){
   .dcard .dc-name{font-size:11.5px}
 }
+
+/* ===== v64 对局音效开关 ===== */
+.dl-top .dl-icon svg{width:18px;height:18px;display:block}
+#dlSfx{padding:0;display:flex;align-items:center;justify-content:center}
+#dlSfx .slash{display:none}
+#dlSfx.off .wv,#dlSfx.off .wv2{display:none}
+#dlSfx.off .slash{display:block}
+#dlSfx.off{opacity:.55}
+
+/* ===== v64 功能牌图鉴卡面 ===== */
+.func-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;margin-top:10px}
+.fc-item{cursor:pointer}
+.fc{position:relative;width:100%;aspect-ratio:86/118;border-radius:11px;overflow:hidden;background:#fff;
+  border:1.5px solid rgba(112,158,212,.6);box-shadow:0 6px 14px -10px rgba(20,44,80,.55);
+  display:flex;flex-direction:column;transition:transform .12s ease}
+.fc-item:active .fc{transform:scale(.97)}
+.fc-art{width:100%;flex:1 1 auto;min-height:0;object-fit:cover;display:block}
+.fc-name{display:block;font-size:10.5px;font-weight:800;color:#10203a;text-align:center;padding:2px 3px 0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(180deg,#ffffff,#e7f0fc)}
+.fc-type{display:block;font-size:8.5px;font-style:normal;font-weight:800;letter-spacing:.4px;color:#5a7ba4;
+  text-align:center;padding-bottom:3px;background:linear-gradient(180deg,#e7f0fc,#dceaf8)}
+.fc.t-support .fc-type{color:#2a7f62;background:linear-gradient(180deg,#e7f0fc,#daf0e7)}
+.fc.t-support{border-color:rgba(58,166,128,.7)}
+.fc-cost{position:absolute;left:-1px;top:-1px;z-index:2;width:18px;height:18px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;color:#5a3d00;
+  background:radial-gradient(circle at 32% 26%,#fff7dd,#ffd166 55%,#dfa11b);border:1.5px solid #fff}
+.fdt-face{position:relative;width:172px;border-radius:14px;overflow:hidden;border:2px solid rgba(112,158,212,.6);
+  box-shadow:0 12px 30px -14px rgba(16,40,74,.7)}
+.fdt-face img{width:100%;display:block}
+.fdt-cost{position:absolute;left:8px;top:8px;font-size:12px;font-weight:900;color:#5a3d00;padding:3px 9px;border-radius:10px;
+  background:radial-gradient(circle at 32% 26%,#fff7dd,#ffd166 55%,#dfa11b);border:1.5px solid #fff}
+.dt-note2{font-size:11.5px;line-height:1.5;color:#4f6d90;margin:8px 0 0;font-weight:600}
+
+/* ===== v64 手牌说明浮层 ===== */
+.dc-peek{position:fixed;left:50%;transform:translateX(-50%);z-index:70;width:min(90vw,352px);
+  background:linear-gradient(180deg,#ffffff 0%,#edf4fd 100%);border:1.5px solid rgba(112,158,212,.62);
+  border-radius:15px;box-shadow:0 20px 44px -20px rgba(14,38,70,.8);padding:11px 13px 10px;color:#13243c;
+  animation:pkIn .15s ease-out}
+@keyframes pkIn{from{opacity:0;transform:translateX(-50%) translateY(9px)}to{opacity:1;transform:translateX(-50%)}}
+.pk-head{display:flex;align-items:center;gap:8px}
+.pk-head b{font-size:15px;font-weight:900}
+.pk-cost{margin-left:auto;font-size:11px;font-weight:800;color:#5a3d00;padding:2px 9px;border-radius:9px;
+  background:radial-gradient(circle at 32% 26%,#fff7dd,#ffd166 55%,#dfa11b)}
+.pk-type{font-size:10.5px;font-weight:800;color:#4f6d90;margin-top:3px}
+.pk-desc{margin:7px 0 0;font-size:12.5px;line-height:1.55;color:#1c3352;font-weight:700}
+.pk-why{margin-top:7px;font-size:11.5px;font-weight:800;color:#b4451f;background:#fff3e9;
+  border:1px solid #f3d0b8;border-radius:9px;padding:5px 8px}
+.pk-btns{display:flex;gap:8px;margin-top:9px}
+.pk-btns button{flex:1;height:36px;border-radius:11px;border:0;font-size:13.5px;font-weight:900;font-family:inherit}
+.pk-ok{background:linear-gradient(180deg,#37c583,#17a266);color:#fff;box-shadow:0 6px 14px -8px rgba(20,140,90,.9)}
+.pk-ok.off{background:#e6ecf4;color:#8fa0b6;box-shadow:none}
+.pk-no{background:#f2f6fc;color:#3b5478;border:1px solid rgba(112,158,212,.5)}
+.pk-tip{margin-top:7px;font-size:10px;color:#7d90a8;text-align:center}
+
+/* 图鉴 tab 允许换行，事件/支援入口不会被挤到滚动区外 */
+.sh-tabs.wrap{flex-wrap:wrap;overflow-x:visible}

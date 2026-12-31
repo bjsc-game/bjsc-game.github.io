@@ -589,7 +589,11 @@ function renderColl(){
   const tabs = ['<button class="sh-tab' + (collEl === "all" ? " on" : "") + '" data-el="all">全部</button>']
     .concat(EL_ORDER.map(function(el){
       return '<button class="sh-tab' + (collEl === el ? " on" : "") + '" data-el="' + el + '">' + EL_CN[el] + '</button>';
-    })).join("");
+    }))
+    .concat([
+      '<button class="sh-tab' + (collEl === "event" ? " on" : "") + '" data-el="event">事件牌</button>',
+      '<button class="sh-tab' + (collEl === "support" ? " on" : "") + '" data-el="support">支援牌</button>'
+    ]).join("");
   const list = CARDS.filter(function(h){ return collEl === "all" || h.el === collEl; })
     .slice().sort(function(a, b){
       const oa = owned(a.id) > 0 ? 1 : 0, ob = owned(b.id) > 0 ? 1 : 0;
@@ -597,8 +601,22 @@ function renderColl(){
       if(a.star !== b.star) return b.star - a.star;
       return costOf(a) - costOf(b);
     });
+  if(collEl === "event" || collEl === "support"){
+    const fns = funcList().filter(function(c){ return c.type === collEl; });
+    $("shSheetBody").innerHTML =
+      '<div class="sh-tabs wrap">' + tabs + '</div>' +
+      '<p class="sh-note">事件牌 <b>18</b> 张、支援牌 <b>12</b> 张。开局会随机混进你的牌组，用骰子打出；都是快速行动，打出后不换手。点一张看效果。</p>' +
+      '<div class="func-grid">' + fns.map(fcardHtml).join('') + '</div>';
+    Array.prototype.forEach.call(document.querySelectorAll("[data-el]"), function(el){
+      el.onclick = function(){ collEl = el.dataset.el; renderColl(); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".fc-item"), function(el){
+      el.onclick = function(){ openFunc(el.dataset.fid); };
+    });
+    return;
+  }
   $("shSheetBody").innerHTML =
-    '<div class="sh-tabs">' + tabs + '</div>' +
+    '<div class="sh-tabs wrap">' + tabs + '</div>' +
     '<p class="sh-note">已收集 <b>' + ownedN + '</b> / ' + CARDS.length + ' 张。灰色的还没抽到，点开可以看效果、也能用星尘熔铸。</p>' +
     '<div class="coll-grid">' + list.map(function(h){
       const n = owned(h.id);
@@ -610,6 +628,43 @@ function renderColl(){
   Array.prototype.forEach.call(document.querySelectorAll(".coll-item .minion"), function(el){
     el.onclick = function(){ openDetail(el.dataset.hid); };
   });
+}
+
+/* --- 功能牌（事件 / 支援）：图鉴里可查 --- */
+function funcList(){
+  const d = window.__DUEL;
+  return (d && d.cards) ? d.cards : [];
+}
+function fcardHtml(c){
+  return '<div class="fc-item" data-fid="' + c.id + '">' +
+    '<div class="fc t-' + c.type + '">' +
+      '<b class="fc-cost">' + c.cost + '</b>' +
+      '<img class="fc-art" src="assets/cardart/' + c.id + '.webp" alt="' + c.name + '" loading="lazy">' +
+      '<span class="fc-name">' + c.name + '</span>' +
+      '<i class="fc-type">' + (c.type === "support" ? "支援" : "事件") + '</i>' +
+    '</div></div>';
+}
+function openFunc(id){
+  const c = funcList().filter(function(x){ return x.id === id; })[0];
+  if(!c) return;
+  detailId = id;
+  $("shDetail").innerHTML =
+    '<div class="dt-wrap">' +
+      '<div class="dt-card"><div class="fdt-face"><img src="assets/cardart/' + c.id + '.webp" alt="' + c.name + '">' +
+        '<b class="fdt-cost">' + c.cost + ' 骰</b></div></div>' +
+      '<div class="dt-info">' +
+        '<h3>' + c.name + '</h3>' +
+        '<p class="dt-meta">' + (c.type === "support" ? "支援牌 · 留在支援区" : "事件牌 · 快速行动") + '</p>' +
+        '<div class="dt-skill"><b class="dt-sk-name">效果</b><p class="dt-sk-t">' + c.desc + '</p></div>' +
+        '<p class="dt-note2">' + (c.type === "support"
+          ? "打出后留在支援区（最多 4 张），持续生效；被清掉才失效。"
+          : "打出后立刻结算，然后进弃牌堆；事件牌不换手，可以接着打别的。") + '</p>' +
+        '<p class="dt-note2">功能牌不进卡包、不用收集：每局按牌组规模随机混入，骰子够就能打。</p>' +
+      '</div>' +
+      '<button class="sh-x dt-x" id="dtClose">×</button>' +
+    '</div>';
+  $("shDetail").classList.remove("hide");
+  $("dtClose").onclick = closeDetail;
 }
 
 /* --- 单卡详情 / 星尘熔铸 --- */
@@ -694,7 +749,7 @@ function renderDeck(){
             return '<span class="dk-chip el-' + h.el + '" data-drop="' + id + '"><i>' + costOf(h) + '</i>' + h.name + '</span>';
           }).join("")
       : '<span class="dk-empty">牌组是空的，点下面的卡加入</span>') + '</div>' +
-    '<div class="sh-tabs">' + tabs + '</div>' +
+    '<div class="sh-tabs wrap">' + tabs + '</div>' +
     '<div class="deck-grid">' + list.map(function(id){
       const h = HERO[id], inDeck = deckCount(id);
       return '<div class="deck-item' + (inDeck ? ' picked' : '') + '">' +

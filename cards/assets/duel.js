@@ -15,7 +15,44 @@
   const SK = window.BC_SKILLS || {};                 // 每张英雄卡自己的技能（由 skills.js 生成）
   const ROLL_N = 3, QUIZ_MAX = 3;	// 每回合基础骰 3 枚；答题最多再拿 3 枚万能骰
 
-  function snd(k){ try{ if(SFX) SFX.play(k); }catch(e){} }
+  /* 对局音效：开源 CC0 音效文件（assets/snd/*.ogg）。文件缺失时回退 app.js 的合成音，保证不出错 */
+  const DSFX = (function(){
+    const KNOWN = ['roll','draw','play','swing','hit','boom','skill','heal','chime','pop','sparkle','pick','turn','warn','death','win','lose'];
+    const VOL = { roll:.5, draw:.45, play:.5, swing:.6, hit:.62, boom:.6, skill:.55, heal:.5, chime:.5,
+                  pop:.45, sparkle:.5, pick:.4, turn:.5, warn:.5, death:.55, win:.5, lose:.45 };
+    const pools = {}, idx = {};
+    let on = true;
+    try{ if(localStorage.getItem('bc_snd_duel') === '0') on = false; }catch(e){}
+    function make(k){
+      const arr = [];
+      for(let i = 0; i < 2; i++){
+        const a = new Audio('assets/snd/' + k + '.ogg');
+        a.preload = 'auto'; a.volume = VOL[k] || .55;
+        arr.push(a);
+      }
+      pools[k] = arr; idx[k] = 0; return arr;
+    }
+    function play(k){
+      if(!on || !k || KNOWN.indexOf(k) < 0) return false;
+      try{
+        const arr = pools[k] || make(k);
+        idx[k] = (idx[k] + 1) % arr.length;
+        const a = arr[idx[k]];
+        try{ a.currentTime = 0; }catch(e){}
+        const r = a.play();
+        if(r && r.catch) r.catch(function(){});
+        return true;
+      }catch(e){ return false; }
+    }
+    function warm(){ KNOWN.forEach(function(k){ try{ (pools[k] || make(k)).forEach(function(a){ a.load(); }); }catch(e){} }); }
+    function toggle(){
+      on = !on;
+      try{ localStorage.setItem('bc_snd_duel', on ? '1' : '0'); }catch(e){}
+      return on;
+    }
+    return { play: play, warm: warm, toggle: toggle, isOn: function(){ return on; } };
+  })();
+  function snd(k){ try{ if(DSFX.play(k)) return; }catch(e){} try{ if(SFX) SFX.play(k); }catch(e){} }
 
   /* ---------------- 元素反应 ---------------- */
   // 只有四条「可附着元素」之间两两反应（6 条），加神圣⇄暗影一条；机械不参与任何反应
@@ -138,6 +175,7 @@
 
   /* ---------------- 对战状态 ---------------- */
   let S = null;
+  let peekHand = -1;                                  // 手牌先看说明再打出：记录正在看的是第几张
   let HOST = null;
 
   function mkChar(h, side){
@@ -193,6 +231,7 @@
 
   /* ---------------- 骰子 ---------------- */
   function rollDice(side){
+    snd('roll');
     const s = S.sides[side];
     const n = ROLL_N - (s.less || 0);
     s.less = 0;
@@ -963,6 +1002,7 @@
 
   /* ---------------- 出牌 ---------------- */
   function playCard(side, idx){
+    if(side === 0) peekHand = -1;
     if(S.over || S.phase !== 'act' || S.turn !== side) return false;
     const s = S.sides[side], c = s.hand[idx];
     if(!c) return false;
@@ -1106,6 +1146,29 @@
     }).join('');
   }
 
+  /* 手牌说明浮层：触屏没有 hover，点一下先看效果，再点「打出」 */
+  function peekHtml(){
+    const s = S.sides[0], c = s.hand[peekHand];
+    if(!c) return '';
+    const zoneFull = c.type === 'support' && s.support.length >= 4;
+    const enough = s.dice.length >= c.cost;
+    const myTurn = S.phase === 'act' && S.turn === 0;
+    const ok = zoneFull ? false : (enough && myTurn);
+    const why = !myTurn ? '现在不是你的行动回合（先「开始行动」）'
+      : zoneFull ? '支援区已满（最多 4 张）'
+      : !enough ? '骰子不够，这张要 ' + c.cost + ' 枚，你还有 ' + s.dice.length + ' 枚'
+      : '';
+    return '<div class="dc-peek on" id="dcPeek">' +
+      '<div class="pk-head"><b>' + esc(c.name) + '</b><span class="pk-cost">' + c.cost + ' 骰</span></div>' +
+      '<div class="pk-type">' + (c.type === 'support' ? '支援牌' : '事件牌') + ' · 快速行动（不换手）</div>' +
+      '<p class="pk-desc">' + esc(c.desc) + '</p>' +
+      (why ? '<div class="pk-why">' + esc(why) + '</div>' : '') +
+      '<div class="pk-btns"><button class="pk-ok' + (ok ? '' : ' off') + '" data-i="' + peekHand + '">' + (ok ? '打出' : '打不出') + '</button>' +
+        '<button class="pk-no">收起</button></div>' +
+      '<div class="pk-tip">再点一次这张牌也能直接打出</div>' +
+    '</div>';
+  }
+
   function supHtml(side){
     return S.sides[side].support.map(function(c){ return '<span class="sup" title="' + esc(c.desc) + '"><img src="assets/cardart/' + c.id + '.webp" alt="" loading="lazy" draggable="false"><b>' + c.name + '</b></span>'; }).join('') || '<span class="sup none">空</span>';
   }
@@ -1149,6 +1212,19 @@
     $('dlFoeMeta').innerHTML = '手牌 ' + S.sides[1].hand.length + ' · 牌库 ' + S.sides[1].deck.length;
     $('dlMyMeta').innerHTML = '手牌 ' + S.sides[0].hand.length + ' · 牌库 ' + S.sides[0].deck.length;
     fitHand();
+    const pkHost = $('dcPeekHost');
+    if(pkHost){
+      if(peekHand >= 0 && S.sides[0].hand[peekHand]){ pkHost.innerHTML = peekHtml(); }
+      else { pkHost.innerHTML = ''; peekHand = -1; }
+      const pk = $('dcPeek');
+      if(pk){
+        const hb = $('dlHand').getBoundingClientRect();
+        const room = hb.top - 54;
+        pk.style.bottom = (window.innerHeight - hb.top + 8) + 'px';
+        pk.style.maxHeight = Math.max(150, room) + 'px';
+        pk.style.overflowY = 'auto';
+      }
+    }
     $('dlRound').textContent = '第 ' + S.round + ' 回合';
     $('dlCoreRound').textContent = S.round;
     $('dlCoreDeck').textContent = '牌库 ' + S.sides[0].deck.length + ' · ' + S.sides[1].deck.length;
@@ -1247,6 +1323,11 @@
         '<button class="dl-icon" id="dlBack" title="返回大厅">←</button>',
         '<div class="dl-title"><b>百卡乱斗</b><i id="dlRound">第 1 回合</i></div>',
         '<span class="dl-phase" id="dlPhase">投掷阶段</span>',
+        '<button class="dl-icon" id="dlSfx" title="音效：开"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+          '<path d="M4 9.2h2.8L11 5.6v12.8L6.8 14.8H4z" fill="currentColor"/>' +
+          '<path class="wv" d="M14.4 8.6c1.5 1.2 1.5 5.2 0 6.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' +
+          '<path class="wv2" d="M17.2 6.5c2.6 2 2.6 9 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' +
+          '<path class="slash" d="M5.5 18.5L18.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>',
         '<button class="dl-icon" id="dlHelp" title="规则">?</button>',
         '<button class="dl-icon wide" id="dlRestart">重开</button>',
       '</header>',
@@ -1275,6 +1356,7 @@
         '<div class="dl-mask" id="dlMask"><span>对手行动中…</span></div>',
       '</div>',
       '<div class="dl-banner" id="dlBanner"></div>',
+      '<div id="dcPeekHost"></div>',
       '<div class="dl-toast" id="dlToast"></div>',
       '<div class="dl-over" id="dlOver"></div>'
     ].join('');
@@ -1288,6 +1370,17 @@
     $('dlBack').onclick = function(){ location.href = '../'; };
     $('dlRestart').onclick = function(){ B.startBattle(PLAYER_LIST, false, PLAYER_HERO_ID); };
     $('dlHelp').onclick = showHelp;
+    const sfxBtn = $('dlSfx');
+    if(sfxBtn){
+      sfxBtn.classList.toggle('off', !DSFX.isOn());
+      sfxBtn.title = DSFX.isOn() ? '音效：开' : '音效：关';
+      sfxBtn.onclick = function(){
+        const on = DSFX.toggle();
+        sfxBtn.classList.toggle('off', !on);
+        sfxBtn.title = on ? '音效：开' : '音效：关';
+        if(on) DSFX.play('pop');
+      };
+    }
     $('dlEnd').onclick = function(){
       if(S.over || S.phase !== 'act' || S.turn !== 0) return;
       endRound(0);
@@ -1299,7 +1392,7 @@
       S.selDice.sort(function(a, b){ return b - a; }).forEach(function(i){ if(s.dice[i] && s.dice[i].el !== 'omni') s.dice[i] = { el: ELS[Math.floor(Math.random() * ELS.length)] }; });
       S.selDice = [];
       S.rerolled = true;
-      snd('draw');
+      snd('roll');
       renderAll();
     };
     $('dlGo').onclick = function(){ if(S.phase === 'roll') beginAct(); };
@@ -1340,11 +1433,25 @@
     };
     $('dlHand').onclick = function(e){
       const t = e.target.closest('.dcard'); if(!t) return;
-      if(S.phase !== 'act' || S.turn !== 0) return;
       const i = +t.dataset.i;
-      if(S.meld){ S.meld = false; meldCard(0, i); return; }
-      playCard(0, i);
+      if(S.meld){ S.meld = false; peekHand = -1; meldCard(0, i); return; }
+      if(peekHand === i){ peekHand = -1; playCard(0, i); return; }
+      peekHand = i; snd('pick'); renderAll();
     };
+    $('dcPeekHost').onclick = function(e){
+      if(e.target.closest('.pk-ok')){
+        const b = e.target.closest('.pk-ok');
+        if(b.classList.contains('off')) return;
+        const i = +b.dataset.i; peekHand = -1; playCard(0, i); return;
+      }
+      if(e.target.closest('.pk-no')){ peekHand = -1; renderAll(); }
+    };
+    // 点别处收起说明
+    HOST.addEventListener('click', function(e){
+      if(peekHand < 0) return;
+      if(e.target.closest('.dc-peek') || e.target.closest('.dcard')) return;
+      peekHand = -1; renderAll();
+    }, true);
   }
 
   function showSkill(side, idx){
@@ -1466,6 +1573,7 @@
   let PLAYER_LIST = null, PLAYER_HERO_ID = null;
 
   function startDuel(list, tut, heroId){
+    try{ DSFX.warm(); }catch(e){}
     PLAYER_LIST = list || null;
     PLAYER_HERO_ID = heroId || null;
     const app = document.getElementById('app');
