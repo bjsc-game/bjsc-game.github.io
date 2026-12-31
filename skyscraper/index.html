@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=33 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=34 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -906,7 +906,9 @@ function drawSideWall(x, y, w, h, dark){
   if (!dark){
     g.addColorStop(0, '#F6FAFF'); g.addColorStop(0.55, '#E1EAF7'); g.addColorStop(1, '#CBD8EA');
   } else {
-    g.addColorStop(0, '#C8D6E9'); g.addColorStop(0.5, '#B3C4DB'); g.addColorStop(1, '#9DAFC9');
+    /* 侧面比正面整体暗一档：两个面朝向不同，亮度必须差出来，
+       一样亮的话不论怎么描边都还是"一块板" */
+    g.addColorStop(0, '#AFC0D9'); g.addColorStop(0.45, '#9BB0CD'); g.addColorStop(1, '#849BBD');
   }
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
   /* 窗按楼层对齐：固定 30px 步进会跟卡片错开，侧墙看着像贴了条黄胶带。
@@ -1005,8 +1007,15 @@ function drawTower(){
   drawSideWall(mx + bw, btop, sw, bh, true);
   /* 转角棱：正面和侧面的交界处压一条亮棱 + 一条暗线，面才折得起来 */
   var cnx = mx + bw;
-  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(cnx - 1.6, btop, 1.6, bh);
-  ctx.fillStyle = 'rgba(96,118,152,.20)'; ctx.fillRect(cnx, btop, 1.4, bh);
+  /* 折角三件套：正面右缘一道亮棱（转角的棱受光）→ 侧面靠转角一段遮挡阴影
+     （侧面被正面挡住的那几像素）→ 阴影外侧再提一条窄亮线。
+     只有明暗差、没有这条"遮挡影"，两个面就还是一条平涂上的两块色 */
+  ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fillRect(cnx - 1.8, btop, 1.8, bh);
+  var cng = ctx.createLinearGradient(cnx, 0, cnx + 8, 0);
+  cng.addColorStop(0, 'rgba(52,70,104,.34)');
+  cng.addColorStop(1, 'rgba(52,70,104,0)');
+  ctx.fillStyle = cng; ctx.fillRect(cnx, btop, 8, bh);
+  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(cnx + 8, btop, 1.2, bh);
   ctx.restore();
 
   /* 楼顶小招牌 */
@@ -1129,8 +1138,8 @@ function drawTower(){
     rr(bx0, bty, tw + 12, 1.8, .9); ctx.fill();
     /* 两端各画一块端面（板的截面）：没有端面，凸出来的板就是一根"被裁断的横条" */
     ctx.fillStyle = 'rgba(148,166,194,.90)';
-    rr(bx0, bty + 1.6, 4, 5.4, 1.6); ctx.fill();
-    rr(bx1 - 4, bty + 1.6, 4, 5.4, 1.6); ctx.fill();
+    rr(bx0, bty + 1.6, 5, 5.4, 1.6); ctx.fill();
+    rr(bx1 - 6, bty + 1.2, 6, 5.8, 1.8); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.55)';
     ctx.fillRect(bx0 + 0.6, bty + 2, 1, 4.4);
     ctx.fillRect(bx1 - 1.6, bty + 2, 1, 4.4);
@@ -1341,91 +1350,133 @@ function drawTower(){
       ctx.fillRect(mx + 7 - sOut, sy3, bw - 14 + sOut * 2, 1.2);
     }
 
-    /* 楼前广场：楼得"站"在地上。只铺一片灰地砖的话，多出来的那两百多 px
-       就是一块没画完的停车场 —— 于是配齐：台阶、小径、花坛、长椅、行道树、路灯 */
+    /* 楼前广场：纯正交正投影里，地面和墙面都是"竖直的板"，永远看不出垂直关系。
+       唯一的办法是给地面做一点透视：所有铺装线朝楼底正上方一个远点收敛，
+       近处被拉宽、横缝越往下越疏 —— 地面就"躺"下去了，楼才"立"在上面。
+       透视故意做得很弱（远点在 pTop 上方 800px），不然会跟正交的楼体打架 */
     if (plazaH > 14){
-      var pTop = ly0 + lh, pBot = ly0 + lhAll;
-      var pg2 = ctx.createLinearGradient(0, pTop, 0, pBot);
-      pg2.addColorStop(0, 'rgba(210,221,238,.97)');
-      pg2.addColorStop(1, 'rgba(170,187,214,.97)');
-      /* 广场比楼体左右各出挑 12px：地是铺在楼"外面"的，
-         跟楼体同宽的话，两侧那 30px 侧墙会一直插到画面底，像楼长在水泥槽里 */
+      var pTop = ly0 + lh;
+      /* 地面至少铺到视口底：只铺到楼框底边的话，楼框圆角会在最底下露出一条白，
+         看着像广场"没铺满" */
+      var pBot = Math.max(ly0 + lhAll, GEO.viewTop + GEO.viewH);
       var pgx = imx - 12, pgw = ibw + 24;
-      ctx.fillStyle = pg2;
-      ctx.fillRect(pgx, pTop, pgw, plazaH);
+      var VPx = lcx, VPy = pTop - 620;
+      var sxAt = function (x0, y){ return VPx + (x0 - VPx) * ((y - VPy) / (pTop - VPy)); };
+      var wideR = sxAt(pgx + pgw, pBot), wideL = sxAt(pgx, pBot);
 
-      /* 铺装：横缝 + 错缝竖缝。只有横线像塑料地板，加了错缝才"铺"得平 */
-      for (var pv = 1; pv * 18 < plazaH; pv++){
-        ctx.fillStyle = 'rgba(255,255,255,.28)';
-        ctx.fillRect(pgx, pTop + pv * 18, pgw, 1);
-        ctx.fillStyle = 'rgba(255,255,255,.14)';
-        var offP = (pv % 2) ? 17 : 0;
-        for (var ph = 0; ph * 34 + offP < pgw; ph++)
-          ctx.fillRect(pgx + ph * 34 + offP, pTop + (pv - 1) * 18 + 1, 1, 17);
+      /* 地面：梯形（近端比楼宽），从墙脚一直铺到视口底，两侧自然荡出画面 */
+      var pg2 = ctx.createLinearGradient(0, pTop, 0, pBot);
+      pg2.addColorStop(0, 'rgba(214,224,240,.99)');
+      pg2.addColorStop(0.55, 'rgba(196,209,231,.99)');
+      pg2.addColorStop(1, 'rgba(174,190,217,.99)');
+      ctx.beginPath();
+      ctx.moveTo(pgx, pTop); ctx.lineTo(pgx + pgw, pTop);
+      ctx.lineTo(wideR, pBot); ctx.lineTo(wideL, pBot);
+      ctx.closePath();
+      ctx.fillStyle = pg2; ctx.fill();
+
+      /* 铺装：竖线全部朝远点发散（等距起点 + 透视放大），横缝越近越疏 */
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pgx, pTop); ctx.lineTo(pgx + pgw, pTop);
+      ctx.lineTo(wideR, pBot); ctx.lineTo(wideL, pBot);
+      ctx.closePath(); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 1;
+      for (var gx0 = pgx - 320; gx0 <= pgx + pgw + 320; gx0 += 24){
+        ctx.beginPath();
+        ctx.moveTo(gx0, pTop); ctx.lineTo(sxAt(gx0, pBot), pBot);
+        ctx.stroke();
       }
-      /* 底部路缘：广场得有个尽头，否则它一直铺到按钮栏底下 */
-      var kyg = ctx.createLinearGradient(0, pBot - 12, 0, pBot);
-      kyg.addColorStop(0, 'rgba(120,140,176,0)');
-      kyg.addColorStop(1, 'rgba(120,140,176,.38)');
-      ctx.fillStyle = kyg;
-      ctx.fillRect(pgx, pBot - 12, pgw, 12);
+      var gyy = pTop, gdh = 9;
+      while (gyy < pBot){
+        gyy += gdh; gdh *= 1.24;
+        if (gyy > pBot) break;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.30 - (gyy - pTop) / plazaH * 0.10).toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.moveTo(sxAt(pgx - 6, gyy), gyy); ctx.lineTo(sxAt(pgx + pgw + 6, gyy), gyy);
+        ctx.stroke();
+      }
+      ctx.restore();
 
-      /* 中轴小径：从台阶通到广场底。没有它，人从门里出来像是掉在一块空地上 */
-      var pathW = 46, pathX = lcx - pathW / 2;
-      ctx.fillStyle = 'rgba(240,246,253,.72)';
-      ctx.fillRect(pathX, pTop + 22, pathW, Math.max(0, plazaH - 22));
-      ctx.fillStyle = 'rgba(255,255,255,.55)';
-      ctx.fillRect(pathX, pTop + 22, 1.6, Math.max(0, plazaH - 22));
-      ctx.fillRect(pathX + pathW - 1.6, pTop + 22, 1.6, Math.max(0, plazaH - 22));
-      /* 径上三道横缝 */
-      ctx.fillStyle = 'rgba(180,196,219,.30)';
-      for (var pq = 1; pq * 22 + 22 < plazaH; pq++)
-        ctx.fillRect(pathX + 2, pTop + 22 + pq * 22, pathW - 4, 1);
+      /* 楼投在地上的影子：紧贴墙脚、往右偏、越远越淡。
+         有这一块，楼才是"站在地上"而不是"贴在墙面上的画" */
+      var shg2 = ctx.createLinearGradient(0, pTop, 0, pTop + 34);
+      shg2.addColorStop(0, 'rgba(56,76,112,.26)');
+      shg2.addColorStop(1, 'rgba(56,76,112,0)');
+      ctx.fillStyle = shg2;
+      ctx.beginPath();
+      ctx.moveTo(pgx - 4, pTop); ctx.lineTo(pgx + pgw + 10, pTop);
+      ctx.lineTo(sxAt(pgx + pgw + 10, pTop + 34), pTop + 34);
+      ctx.lineTo(sxAt(pgx - 4, pTop + 34), pTop + 34);
+      ctx.closePath(); ctx.fill();
 
-      /* 台阶：三级，越往下越宽（往街面展开） */
+      /* 墙脚：一条暗线压住交界，再来一条亮线（地面反光打到墙上）。
+         楼底如果没有这两条线，墙和地就是同一张纸上的两块颜色 */
+      ctx.fillStyle = 'rgba(64,84,120,.42)'; ctx.fillRect(pgx, pTop - 1.6, pgw, 2.6);
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(pgx, pTop + 1, pgw, 1.6);
+
+      /* 倒影：墙脚下面那 24px 里，楼体在湿地面上一小段反光。
+         没有它，墙和地只是上下两块颜色；有一点反光，地就"有表面"了 */
+      var rfg = ctx.createLinearGradient(0, pTop + 2, 0, pTop + 26);
+      rfg.addColorStop(0, 'rgba(255,255,255,.42)');
+      rfg.addColorStop(0.55, 'rgba(226,236,250,.20)');
+      rfg.addColorStop(1, 'rgba(226,236,250,0)');
+      ctx.fillStyle = rfg;
+      ctx.beginPath();
+      ctx.moveTo(pgx + 3, pTop + 2); ctx.lineTo(pgx + pgw - 3, pTop + 2);
+      ctx.lineTo(sxAt(pgx + pgw - 8, pTop + 26), pTop + 26);
+      ctx.lineTo(sxAt(pgx + 8, pTop + 26), pTop + 26);
+      ctx.closePath(); ctx.fill();
+
+      /* 中轴小径：梯形（近端更宽），从台阶通到广场底 */
+      var pw0 = 44, pwl = lcx - pw0 / 2, pwr = lcx + pw0 / 2;
+      ctx.beginPath();
+      ctx.moveTo(pwl, pTop + 20); ctx.lineTo(pwr, pTop + 20);
+      ctx.lineTo(sxAt(pwr, pBot), pBot); ctx.lineTo(sxAt(pwl, pBot), pBot);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(244,249,255,.66)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.70)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      /* 台阶：三级，每级比上一级宽 —— 往观众这边展开 */
       for (var pz = 0; pz < 3; pz++){
-        var sy3 = pTop + 4 + pz * 5;
+        var sy3 = pTop + 2 + pz * 6, sOut2 = pz * 12;
         if (sy3 > pBot - 6) break;
-        var sOut2 = pz * 7;
-        ctx.fillStyle = pz === 0 ? 'rgba(196,208,228,.98)'
-                    : pz === 1 ? 'rgba(182,196,220,.98)' : 'rgba(163,179,208,.98)';
-        rr(lcx - 30 - sOut2, sy3, 60 + sOut2 * 2, 5, 1.8); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.72)';
-        ctx.fillRect(lcx - 29 - sOut2, sy3, 58 + sOut2 * 2, 1.2);
+        ctx.fillStyle = pz === 0 ? 'rgba(206,217,234,.99)'
+                    : pz === 1 ? 'rgba(188,201,224,.99)' : 'rgba(169,184,211,.99)';
+        rr(lcx - 24 - sOut2, sy3, 48 + sOut2 * 2, 6, 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.75)';
+        ctx.fillRect(lcx - 23 - sOut2, sy3, 46 + sOut2 * 2, 1.4);
       }
 
-      /* 花坛：白框 + 灌木 + 小花。贴在广场两侧靠楼的位置 */
+      /* 花坛 */
       for (var fb = 0; fb < 2; fb++){
         var fbx = fb ? imx + ibw - 42 : imx + 14;
         var fbh2 = Math.min(Math.max(plazaH - 30, 16), 30);
-        fillRR(fbx, pTop + 9, 28, fbh2, 4, 'rgba(238,244,252,.97)');
+        fillRR(fbx, pTop + 16, 28, fbh2, 4, 'rgba(240,245,252,.98)');
         ctx.fillStyle = 'rgba(255,255,255,.70)';
-        ctx.fillRect(fbx + 2, pTop + 9, 24, 1.6);
+        ctx.fillRect(fbx + 2, pTop + 16, 24, 1.6);
         for (var bs = 0; bs < 3; bs++){
           ctx.fillStyle = bs === 1 ? '#6FBB78' : '#8AD293';
           ctx.beginPath();
-          ctx.arc(fbx + 8 + bs * 6, pTop + 15 + (bs === 1 ? -1.5 : 1.5), 4.6, 0, 6.283);
+          ctx.arc(fbx + 8 + bs * 6, pTop + 22 + (bs === 1 ? -1.5 : 1.5), 4.6, 0, 6.283);
           ctx.fill();
         }
         ctx.fillStyle = '#FFB1A0';
-        ctx.beginPath(); ctx.arc(fbx + 10, pTop + 23, 2.1, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.arc(fbx + 10, pTop + 30, 2.1, 0, 6.283); ctx.fill();
         ctx.fillStyle = '#FFD86B';
-        ctx.beginPath(); ctx.arc(fbx + 19, pTop + 20, 1.9, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.arc(fbx + 19, pTop + 27, 1.9, 0, 6.283); ctx.fill();
       }
 
-      /* 长椅：木条椅面 + 两条腿 + 椅背。广场上有座位才像"给人待的地方" */
+      /* 长椅 */
       if (plazaH > 96){
         for (var bn = 0; bn < 2; bn++){
-          var bkx = bn ? imx + ibw - 78 : imx + 40, bky = pTop + 62;
-          ctx.fillStyle = 'rgba(66,88,128,.16)';
-          ctx.beginPath(); ctx.ellipse(bkx + 17, bky + 13, 19, 3.4, 0, 0, 6.283); ctx.fill();
+          var bkx = bn ? imx + ibw - 78 : imx + 40, bky = pTop + 66;
+          ctx.fillStyle = 'rgba(56,76,112,.18)';
+          ctx.beginPath(); ctx.ellipse(bkx + 17, bky + 14, 20, 4, 0, 0, 6.283); ctx.fill();
           ctx.fillStyle = '#B98A5E';
           ctx.fillRect(bkx + 2, bky + 7, 3, 7);
           ctx.fillRect(bkx + 29, bky + 7, 3, 7);
-          ctx.fillStyle = '#D8A876';
           fillRR(bkx, bky + 3, 34, 5, 1.6, '#D8A876');
-          /* 靠背：两根竖条把椅面和椅背连起来，不然只是一块横躺的木板 */
-          ctx.fillStyle = '#C79A6C';
           fillRR(bkx + 1, bky - 5, 32, 4.5, 1.5, '#C79A6C');
           ctx.fillStyle = '#B98A5E';
           ctx.fillRect(bkx + 4, bky - 5, 2, 5);
@@ -1437,15 +1488,13 @@ function drawTower(){
         }
       }
 
-      /* 行道树：树干 + 三球树冠 + 树坑。广场越往下越空，就靠树把纵深撑起来 */
+      /* 行道树 */
       if (plazaH > 150){
         for (var tn = 0; tn < 2; tn++){
-          var ttx = tn ? imx + ibw - 62 : imx + 26, tty = pTop + plazaH - 46;
-          ctx.fillStyle = 'rgba(66,88,128,.14)';
-          ctx.beginPath(); ctx.ellipse(ttx + 9, tty + 33, 13, 3.6, 0, 0, 6.283); ctx.fill();
-          ctx.fillStyle = 'rgba(150,168,196,.55)';
+          var ttx = tn ? imx + ibw - 62 : imx + 26, tty = pTop + plazaH - 52;
+          ctx.fillStyle = 'rgba(56,76,112,.16)';
+          ctx.beginPath(); ctx.ellipse(ttx + 9, tty + 34, 14, 4, 0, 0, 6.283); ctx.fill();
           fillRR(ttx + 1, tty + 28, 16, 4, 1.6, 'rgba(150,168,196,.55)');
-          ctx.fillStyle = '#A57A56';
           fillRR(ttx + 6.5, tty + 10, 5, 20, 2, '#A57A56');
           ctx.fillStyle = '#5FA86B';
           ctx.beginPath(); ctx.arc(ttx + 3, tty + 10, 10, 0, 6.283); ctx.fill();
@@ -1455,22 +1504,20 @@ function drawTower(){
           ctx.fillStyle = '#93D3A0';
           ctx.beginPath(); ctx.arc(ttx + 5, tty - 3, 5.4, 0, 6.283); ctx.fill();
           ctx.fillStyle = 'rgba(255,255,255,.30)';
-          ctx.beginPath(); ctx.arc(ttx + 5.6, tty + 3, 3, 0, 6.283); ctx.fill();
+          ctx.beginPath(); ctx.arc(ttx + 4.6, tty - 4.6, 3, 0, 6.283); ctx.fill();
         }
       }
 
-      /* 喷泉：广场正中偏下一个圆池 + 水柱。广场空着的时候靠它当焦点 */
+      /* 喷泉：椭圆池（侧面看是扁的），水柱往上 */
       if (plazaH > 210){
         var fqx = lcx, fqy = pTop + plazaH * 0.66;
-        ctx.fillStyle = 'rgba(66,88,128,.16)';
+        ctx.fillStyle = 'rgba(56,76,112,.18)';
         ctx.beginPath(); ctx.ellipse(fqx, fqy + 11, 33, 7.5, 0, 0, 6.283); ctx.fill();
-        fillRR(fqx - 29, fqy - 4, 58, 15, 7, 'rgba(206,220,240,.98)');
+        fillRR(fqx - 29, fqy - 6, 58, 15, 7, 'rgba(212,225,243,.99)');
         ctx.fillStyle = 'rgba(150,180,220,.55)';
-        ctx.beginPath(); ctx.ellipse(fqx, fqy - 1.5, 23, 7, 0, 0, 6.283); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.55)';
-        ctx.beginPath(); ctx.ellipse(fqx - 5, fqy - 2.6, 6, 1.8, 0, 0, 6.283); ctx.fill();
-        /* 水柱：三层圆头 + 顶上水花 */
-        ctx.fillStyle = 'rgba(190,222,252,.92)';
+        ctx.beginPath(); ctx.ellipse(fqx, fqy - 3, 23, 7, 0, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.60)';
+        ctx.beginPath(); ctx.ellipse(fqx - 7, fqy - 4.6, 8, 2.4, 0, 0, 6.283); ctx.fill();
         fillRR(fqx - 3, fqy - 22, 6, 21, 3, 'rgba(190,222,252,.92)');
         ctx.beginPath(); ctx.arc(fqx, fqy - 23, 6, 0, 6.283); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,.80)';
@@ -1478,30 +1525,32 @@ function drawTower(){
         ctx.fillStyle = 'rgba(190,222,252,.75)';
         ctx.beginPath(); ctx.arc(fqx - 9, fqy - 11, 3.4, 0, 6.283); ctx.fill();
         ctx.beginPath(); ctx.arc(fqx + 9, fqy - 11, 3.4, 0, 6.283); ctx.fill();
-        ctx.fillStyle = 'rgba(206,220,240,.98)';
-        ctx.fillRect(fqx - 29, fqy + 8, 58, 3.6);
+        ctx.fillStyle = 'rgba(212,225,243,.99)';
+        ctx.fillRect(fqx - 29, fqy + 6, 58, 3.6);
       }
 
-      /* 行人剪影：广场上有两个人在走，这块地才不是一张无人使用的地贴 */
+      /* 行人：越靠下（离观众越近）画得越大，跟地面透视一起走 */
       if (plazaH > 120){
-        var ppl = [[0.26, 0.42], [0.72, 0.80]];
+        var ppl = [[0.26, 0.44], [0.72, 0.82]];
         for (var pp = 0; pp < 2; pp++){
           var px3 = imx + ibw * ppl[pp][0], py3 = pTop + plazaH * ppl[pp][1];
-          ctx.fillStyle = 'rgba(70,92,132,.30)';
-          ctx.beginPath(); ctx.ellipse(px3, py3 + 2, 7, 2.4, 0, 0, 6.283); ctx.fill();
-          ctx.fillStyle = pp ? 'rgba(94,120,168,.60)' : 'rgba(120,146,196,.60)';
-          ctx.beginPath(); ctx.arc(px3, py3 - 16, 4.4, 0, 6.283); ctx.fill();
-          fillRR(px3 - 4.4, py3 - 12, 8.8, 10, 3.6, pp ? 'rgba(94,120,168,.62)' : 'rgba(120,146,196,.62)');
-          ctx.fillRect(px3 - 3.6, py3 - 2.6, 2.6, 4);
-          ctx.fillRect(px3 + 1, py3 - 2.6, 2.6, 4);
+          var kz = 0.86 + (py3 - pTop) / plazaH * 0.42;
+          var pcol = pp ? 'rgba(86,112,162,.66)' : 'rgba(112,140,192,.66)';
+          ctx.fillStyle = 'rgba(56,76,112,.22)';
+          ctx.beginPath(); ctx.ellipse(px3, py3 + 2 * kz, 7 * kz, 2.4 * kz, 0, 0, 6.283); ctx.fill();
+          ctx.fillStyle = pcol;
+          ctx.beginPath(); ctx.arc(px3, py3 - 16 * kz, 4.4 * kz, 0, 6.283); ctx.fill();
+          fillRR(px3 - 4.4 * kz, py3 - 12 * kz, 8.8 * kz, 10 * kz, 3.6 * kz, pcol);
+          ctx.fillRect(px3 - 3.6 * kz, py3 - 2.6 * kz, 2.6 * kz, 4 * kz);
+          ctx.fillRect(px3 + 1 * kz, py3 - 2.6 * kz, 2.6 * kz, 4 * kz);
         }
       }
 
-      /* 路灯：两盏，灯头朝小径 */
+      /* 路灯 */
       for (var lp3 = 0; lp3 < 2; lp3++){
         var lx3 = lp3 ? imx + ibw - 96 : imx + 66;
         var lh3 = Math.min(Math.max(plazaH - 26, 20), 34);
-        var ly3 = pTop + 10;
+        var ly3 = pTop + 14;
         fillRR(lx3, ly3 + 4, 3, lh3, 1.5, 'rgba(150,168,196,.95)');
         ctx.fillStyle = 'rgba(255,255,255,.6)';
         ctx.fillRect(lx3 + 0.6, ly3 + 5, 0.9, lh3 - 2);
