@@ -1067,13 +1067,26 @@
     $('dlMyChars').innerHTML = S.sides[0].chars.map(function(_, i){ return charHtml(0, i); }).join('');
   }
 
+
+  /* ---------- v61 骰子图标（内联 SVG，保证离线与线上一致） ---------- */
+  const DICE_SVG = {
+    fire:'<path d="M12 2.2c3 4.7 6.2 6.5 6.2 10.3a6.2 6.2 0 1 1-12.4 0c0-2 1-3.7 2.4-5.2.1 1.9 1 2.9 2 3.4C9.9 7.8 11 5.2 12 2.2z"/>',
+    water:'<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.6v18.8M3.9 7.3l16.2 9.4M20.1 7.3L3.9 16.7"/></g>',
+    nature:'<path d="M20 4C11 4 5 8 5 14.5 5 18 7.6 20.5 11 20.5c6 0 9-6.5 9-16.5z"/><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".55"><path d="M20 4C15 8 11 12.5 8 18"/></g>',
+    mech:'<circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 2.4v3.2M12 18.4v3.2M2.4 12h3.2M18.4 12h3.2M5.2 5.2l2.3 2.3M16.5 16.5l2.3 2.3M18.8 5.2l-2.3 2.3M7.5 16.5l-2.3 2.3"/></g>',
+    lightning:'<path d="M13.6 2 4.4 13.4h5.5L8.9 22l9.3-11.6h-5.6z"/>',
+    heaven:'<path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',
+    dream:'<path d="M15.4 2.6A9.4 9.4 0 1 0 21.5 16 7.6 7.6 0 0 1 15.4 2.6z"/><circle cx="18.4" cy="6.2" r="1.3" opacity=".65"/>',
+    omni:'<path d="M12 1.6l2.9 6.4 6.4 2.9-6.4 2.9L12 22.4l-2.9-6.6L2.7 12.9l6.4-2.9z"/><circle cx="5.4" cy="5" r="1.5" opacity=".6"/><circle cx="19" cy="19.2" r="1.9" opacity=".5"/>'
+  };
+
   function diceHtml(side, small){
     const s = S.sides[side];
     return s.dice.map(function(d, i){
       const sel = side === 0 && S.phase === 'roll' && S.selDice.indexOf(i) >= 0;
       const el = d.el === 'omni' ? 'omni' : d.el;
-      return '<div class="dd ' + (small ? 'sm ' : '') + (sel ? 'sel ' : '') + 'el-' + el + '" data-i="' + i + '" style="--c:' + (EL_DOT[el] || '#caa14a') + '">' +
-        '<span>' + (d.el === 'omni' ? '万' : EL[d.el].slice(0, 1)) + '</span></div>';
+      return '<div class="dd ' + (small ? 'sm ' : '') + (sel ? 'sel ' : '') + 'el-' + el + '" data-i="' + i + '" style="--c:' + (EL_DOT[el] || '#caa14a') + '" title="' + (d.el === 'omni' ? '万能骰' : EL[d.el] + '骰') + '">' +
+        '<svg class="dd-ico" viewBox="0 0 24 24" aria-hidden="true">' + (DICE_SVG[el] || DICE_SVG.omni) + '</svg></div>';
     }).join('');
   }
 
@@ -1083,15 +1096,18 @@
       const zoneFull = c.type === 'support' && s.support.length >= 4;
       const can = s.dice.length >= c.cost && !zoneFull && S.phase === 'act' && S.turn === 0;
       return '<div class="dcard ' + (can ? 'can ' : '') + (S.meld ? 'meld ' : '') + 't-' + c.type + '" data-i="' + i + '" title="' + esc(c.desc) + '">' +
-        '<b>' + c.cost + '</b>' +
-        '<span class="dc-name">' + esc(c.name) + '</span>' +
-        '<i class="dc-type">' + (c.type === 'event' ? '事件' : (zoneFull ? '支援·区满' : '支援')) + '</i>' +
+        '<b class="dc-cost">' + c.cost + '</b>' +
+        '<div class="dc-art"><img src="assets/cardart/' + c.id + '.webp" alt="' + esc(c.name) + '" loading="lazy" draggable="false"></div>' +
+        '<div class="dc-foot">' +
+          '<span class="dc-name">' + esc(c.name) + '</span>' +
+          '<i class="dc-type">' + (c.type === 'event' ? '事件' : (zoneFull ? '支援·区满' : '支援')) + '</i>' +
+        '</div>' +
       '</div>';
     }).join('');
   }
 
   function supHtml(side){
-    return S.sides[side].support.map(function(c){ return '<span class="sup" title="' + esc(c.desc) + '">' + c.name + '</span>'; }).join('') || '<span class="sup none">空</span>';
+    return S.sides[side].support.map(function(c){ return '<span class="sup" title="' + esc(c.desc) + '"><img src="assets/cardart/' + c.id + '.webp" alt="" loading="lazy" draggable="false"><b>' + c.name + '</b></span>'; }).join('') || '<span class="sup none">空</span>';
   }
 
   function skillBtns(){
