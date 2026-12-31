@@ -108,6 +108,10 @@ var PUZZLES = [
     done:'门闩弹开了。' }
 ];
 (function(){ for(var i=0;i<PUZZLES.length;i++){ var p=PUZZLES[i]; p.px=(p.tx+0.5)*TILE; p.py=(p.ty+0.5)*TILE; } })();
+/* ================= 总闸：楼梯间墙上的配电箱，拉一次整层顶灯全灭 ================= */
+var FUSE = {tx:12, ty:22, r:60};
+FUSE.px = (FUSE.tx + 0.5) * TILE; FUSE.py = (FUSE.ty + 0.5) * TILE;
+
 function puzzleById(id){ for(var i=0;i<PUZZLES.length;i++) if(PUZZLES[i].id===id) return PUZZLES[i]; return null; }
 
 var W = MAP[0].length, H = MAP.length;
@@ -168,10 +172,21 @@ var G = {
   hallucT:22,
   climbing:false,
   exec:null,
-  touchHiddenAt:0
+  touchHiddenAt:0,
+  powerOff:false,
+  fused:false,
+  spotted:0,
+  peeks:{},
+  hard:'std'
 };
-var P = {x:0, y:0, face:-Math.PI/2, light:true, bat:70, sta:100, noise:0, moving:false, run:false, stepAcc:0, hideSpot:null};
+var P = {x:0, y:0, face:-Math.PI/2, light:true, bat:70, sta:100, noise:0, moving:false, run:false, crouch:false, stepAcc:0, hideSpot:null};
 var AI = {x:0, y:0, face:Math.PI, state:'patrol', path:[], target:null, think:0, sight:0, lastSeen:null, lostT:0, waitT:0, patrolI:0, hearT:0};
+/* ================= 追捕强度：她的视距 / 听觉 / 步速 / 掀柜狠劲 ================= */
+var DIFF = {
+  easy:{ label:'宽松', sight:0.84, hear:0.80, spd:0.92, peek:0.55 },
+  std :{ label:'标准', sight:1.00, hear:1.00, spd:1.00, peek:1.00 },
+  hard:{ label:'噩梦', sight:1.18, hear:1.32, spd:1.12, peek:1.45 }
+};
 var items = [];
 var puffs = [];
 var figure = null;
@@ -388,7 +403,7 @@ function record(kind){
 function boot(){
   el.canvas = $('game');
   mainCtx = el.canvas.getContext('2d');
-  ['hud','touch','chipCard','chipKey','clock','barBat','barSta','chalkNum','hint','toast','flash',
+  ['hud','touch','chipCard','chipKey','chipAI','barSight','clock','barBat','barSta','chalkNum','hint','toast','flash',
    'joy','joyKnob','bChalk','bLight','bAct','bRun','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
@@ -1031,7 +1046,8 @@ function drawLampGlow(ctx){
     var L = LAMPS[i];
     var x = (L.x + 0.5) * TILE, y = (L.y + 0.5) * TILE;
     if(x < cam.x - 200 || y < cam.y - 200 || x > cam.x + vw + 200 || y > cam.y + vh + 200) continue;
-    var flick = 0.85 + Math.sin(G.elapsed * (1.6 + i * 0.5) + i) * 0.12;
+    var dimK = G.powerOff ? 0.34 : 1;
+    var flick = (0.85 + Math.sin(G.elapsed * (1.6 + i * 0.5) + i) * 0.12) * dimK;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     var g = ctx.createRadialGradient(x, y, 4, x, y, 132);
@@ -1089,6 +1105,9 @@ function resetGame(){
   G.chalk = 0; G.hiding = false; G.seen = {}; G.tension = 0; G.hint = ''; G.climbing = false;
   G.hideKind = ''; G.hideSafe = 30; G.solved = {}; G.jam = {}; G.usedQ = {}; G.hiddenCaught = false;
   G.hallucT = 24;
+  G.powerOff = false; G.fused = false; G.spotted = 0; G.peeks = {};
+  G.hard = QUIZ.hard || 'std';
+  P.crouch = false;
   G.exec = null;
 
   /* 探索记忆：一张透明画布，走亮过的地方往上叠白，叠得越多越"记得"，用于把黑暗抬亮一档 */
@@ -1102,7 +1121,7 @@ function resetGame(){
 }
 
 /* ================= 输入 ================= */
-var input = {up:0, down:0, left:0, right:0, run:false, jx:0, jy:0, joyActive:false};
+var input = {up:0, down:0, left:0, right:0, run:false, crouch:false, jx:0, jy:0, joyActive:false};
 
 function bindInput(){
   window.addEventListener('keydown', function(e){
@@ -1113,6 +1132,7 @@ function bindInput(){
     if(k === 'a' || k === 'A' || k === 'ArrowLeft') input.left = 1;
     if(k === 'd' || k === 'D' || k === 'ArrowRight') input.right = 1;
     if(k === 'Shift') input.run = true;
+    if(k === 'Control' || k === 'c' || k === 'C'){ input.crouch = true; e.preventDefault(); }
     if(k === 'f' || k === 'F') toggleLight();
     if(k === 'e' || k === 'E' || k === ' ') interact();
     if(k === 'q' || k === 'Q') throwChalk();
@@ -1131,6 +1151,7 @@ function bindInput(){
     if(k === 'a' || k === 'A' || k === 'ArrowLeft') input.left = 0;
     if(k === 'd' || k === 'D' || k === 'ArrowRight') input.right = 0;
     if(k === 'Shift') input.run = false;
+    if(k === 'Control' || k === 'c' || k === 'C') input.crouch = false;
   });
 
   /* 虚拟摇杆：按下即以按下点为中心 */
@@ -1228,7 +1249,14 @@ function winGame(){
   G.state = 'win';
   SND.win();
   var s = record('win');
+  /* 评级：快、没被盯上、没乱扔粉笔，三条都占才给 S */
+  var rate = 'C';
+  if(G.spotted === 0 && G.elapsed < 330) rate = 'S';
+  else if(G.spotted <= 1 && G.elapsed < 450) rate = 'A';
+  else if(G.elapsed < 660) rate = 'B';
+  var dLab = (DIFF[G.hard] || DIFF.std).label;
   el.winStats.innerHTML =
+    '<div><b>' + rate + '</b>评级（追捕' + dLab + ' · 被盯上 ' + G.spotted + ' 次）</div>' +
     '<div><b>' + fmtTime(G.elapsed) + '</b>这一趟用时</div>' +
     '<div><b>' + (s.escapes || 1) + '</b>累计逃出</div>' +
     '<div><b>' + fmtTime(s.bestTime || G.elapsed) + '</b>最快一次</div>';
@@ -1328,6 +1356,15 @@ function interact(){
     return;
   }
 
+  if(!G.fused && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
+    G.fused = true; G.powerOff = true;
+    SND.click(); SND.creak();
+    noiseAt(P.x, P.y, 260);
+    toast('闸刀一扳到底，整层的顶灯「啪」地全灭。走廊只剩你手里这一束光——她看不清了，可这束光也藏不住。', 4.2);
+    updateHud();
+    return;
+  }
+
   if(onGate()){
     if(!G.hasKey){ toast('铁栅栏落着。门内侧的密码键盘亮绿灯——要钥匙，也要题。', 3.4); SND.creak(); return; }
     openQuiz('gate');
@@ -1389,9 +1426,9 @@ function throwChalk(){
   if(G.state !== 'play') return;
   if(G.chalk <= 0){ toast('口袋里没有粉笔了。', 1.6); return; }
   G.chalk--;
-  var tx = P.x + Math.cos(P.face) * 150, ty = P.y + Math.sin(P.face) * 150;
+  var tx = P.x + Math.cos(P.face) * 240, ty = P.y + Math.sin(P.face) * 240;
   puffs.push({x:tx, y:ty, t:0, life:1.6});
-  noiseAt(tx, ty, 340);
+  noiseAt(tx, ty, 430);
   SND.noise(0.18, 'bandpass', 1600, 2, 0.09, 700);
   updateHud();
 }
@@ -1407,7 +1444,7 @@ function noiseAt(x, y, r){
 
 /* ================= 出题设定（复用守城题库） ================= */
 var QUIZ_KEY = 'escape_v1_quiz';
-var QUIZ = { s:'数学', g:'五年级', lv:'all', n:3, pool:[], run:null };
+var QUIZ = { s:'数学', g:'五年级', lv:'all', n:3, hard:'std', pool:[], run:null };
 
 function loadQuiz(){
   try{
@@ -1416,10 +1453,11 @@ function loadQuiz(){
     if(o.g) QUIZ.g = o.g;
     if(o.lv) QUIZ.lv = o.lv;
     if(o.n) QUIZ.n = o.n;
+    if(o.hard) QUIZ.hard = o.hard;
   }catch(e){}
 }
 function saveQuiz(){
-  try{ localStorage.setItem(QUIZ_KEY, JSON.stringify({s:QUIZ.s, g:QUIZ.g, lv:QUIZ.lv, n:QUIZ.n})); }catch(e){}
+  try{ localStorage.setItem(QUIZ_KEY, JSON.stringify({s:QUIZ.s, g:QUIZ.g, lv:QUIZ.lv, n:QUIZ.n, hard:QUIZ.hard})); }catch(e){}
 }
 /* 题库筛选：同科目 + 同年级；难度不够就退回整个年级，再不够退回整个科目 */
 function buildPool(){
@@ -1573,6 +1611,7 @@ function bindSetup(){
       else if(b.dataset.g) QUIZ.g = b.dataset.g;
       else if(b.dataset.lv) QUIZ.lv = b.dataset.lv;
       else if(b.dataset.n) QUIZ.n = parseInt(b.dataset.n, 10) || 3;
+      else if(b.dataset.h) QUIZ.hard = b.dataset.h;
       saveQuiz(); buildPool(); refreshSetup();
       SND.click();
     });
@@ -1586,10 +1625,11 @@ function refreshSetup(){
     else if(b.dataset.g) on = b.dataset.g === QUIZ.g;
     else if(b.dataset.lv) on = b.dataset.lv === QUIZ.lv;
     else if(b.dataset.n) on = parseInt(b.dataset.n, 10) === QUIZ.n;
+    else if(b.dataset.h) on = b.dataset.h === QUIZ.hard;
     b.classList.toggle('on', on);
   });
   if(el.poolInfo){
-    el.poolInfo.textContent = '题库 ' + QUIZ.pool.length + ' 道 · 每道锁 ' + QUIZ.n + ' 题';
+    el.poolInfo.textContent = '题库 ' + QUIZ.pool.length + ' 道 · 每道锁 ' + QUIZ.n + ' 题 · 追捕' + (DIFF[QUIZ.hard] || DIFF.std).label;
   }
 }
 
@@ -1657,8 +1697,9 @@ function updatePlayer(dt){
   P.moving = len > 0.14 && !G.hiding;
   if(P.moving) P.face = Math.atan2(ay, ax);
 
-  P.run = input.run && P.sta > 2 && P.moving;
-  var speed = G.hiding ? 0 : (P.run ? 176 : 100);
+  P.crouch = !!input.crouch && P.moving && !input.run;
+  P.run = input.run && P.sta > 2 && P.moving && !P.crouch;
+  var speed = G.hiding ? 0 : (P.run ? 176 : (P.crouch ? 56 : 100));
   if(P.moving && speed > 0){
     slide(P, ax * speed * dt, ay * speed * dt);
     P.stepAcc += speed * dt;
@@ -1669,9 +1710,10 @@ function updatePlayer(dt){
   }
 
   if(P.run) P.sta = Math.max(0, P.sta - 27 * dt);
-  else P.sta = Math.min(100, P.sta + (P.moving ? 9 : 20) * dt);
+  else P.sta = Math.min(100, P.sta + (P.moving ? (P.crouch ? 16 : 9) : 20) * dt);
 
-  P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : 120) : 0);
+  /* 蹲着走是静步：鞋底蹭地，她基本听不见；站着 120、跑起来 300 */
+  P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : (P.crouch ? 0 : 120)) : 0);
 
   if(P.light && P.bat > 0) P.bat = Math.max(0, P.bat - 1.05 * dt);
   if(P.bat <= 0 && P.light){ P.light = false; toast('手电灭了。', 1.8); }
@@ -1736,10 +1778,41 @@ function hasLOS(ax, ay, bx, by){
   return true;
 }
 
+/* 搜索时挑一件她还没翻过的家具，走到它外沿去掀 */
+function frontNode(f){
+  var cands = [[f.x + (f.w >> 1), f.y + f.h], [f.x + (f.w >> 1), f.y - 1],
+               [f.x + f.w, f.y + (f.h >> 1)], [f.x - 1, f.y + (f.h >> 1)],
+               [f.x + f.w + 1, f.y + f.h], [f.x - 1, f.y + f.h]];
+  for(var i = 0; i < cands.length; i++){
+    var c = cands[i];
+    if(c[0] < 0 || c[1] < 0 || c[0] >= W || c[1] >= H) continue;
+    if(!blocked(c[0], c[1])) return {tx:c[0], ty:c[1]};
+  }
+  return null;
+}
+function nearestHideFurn(){
+  var best = null, bd = 230;
+  for(var i = 0; i < FURN.length; i++){
+    var f = FURN[i];
+    if(!f.s || !HIDE[f.t]) continue;
+    var key = f.t + '@' + f.x + ',' + f.y;
+    if(G.peeks[key]) continue;
+    var cx = (f.x + f.w / 2) * TILE, cy = (f.y + f.h / 2) * TILE;
+    var d = Math.hypot(cx - AI.x, cy - AI.y);
+    if(d < bd){ bd = d; best = {kind:f.t, x:cx, y:cy, key:key, node:frontNode(f)}; }
+  }
+  return best;
+}
+
 function updateHunter(dt){
+  var D = DIFF[G.hard] || DIFF.std;
   var d = Math.hypot(P.x - AI.x, P.y - AI.y);
   var lit = P.light && P.bat > 0;
-  var range = G.hiding ? (G.hideSafe || 30) : (lit ? 470 : 235);
+  var sightMul = D.sight;
+  if(G.powerOff) sightMul *= 0.62;
+  if(P.crouch) sightMul *= 0.88;
+  if(lit && G.powerOff) sightMul *= 1.22;
+  var range = G.hiding ? (G.hideSafe || 30) : (lit ? 470 * sightMul : 235 * sightMul);
 
   /* 躲在里面也会被掀开：它贴到这个距离就完了 */
   if(G.hiding && d < (G.hideSafe || 30)){
@@ -1769,16 +1842,16 @@ function updateHunter(dt){
   AI.hearT -= dt;
   if(AI.hearT <= 0 && P.noise > 0 && AI.state !== 'chase'){
     AI.hearT = 0.42;
-    if(d < P.noise * 1.1){
+    if(d < P.noise * 1.1 * D.hear){
       AI.state = 'investigate';
       AI.target = {x:P.x + (Math.random() - 0.5) * 60, y:P.y + (Math.random() - 0.5) * 60};
       AI.path = [];
     }
   }
 
-  var speed = 92;
+  var speed = 92 * D.spd;
   if(AI.state === 'chase'){
-    speed = 168;
+    speed = 168 * (0.94 + 0.10 * D.spd);
     if(sees){ AI.lostT = 0; AI.lastSeen = {x:P.x, y:P.y}; AI.sight = 1.2; }
     else { AI.lostT += dt; }
     if(AI.lostT > 2.3){
@@ -1790,14 +1863,46 @@ function updateHunter(dt){
       AI.path = findPath(tileOf(AI), {tx:Math.floor(AI.lastSeen.x / TILE), ty:Math.floor(AI.lastSeen.y / TILE)});
     }
   }else if(AI.state === 'investigate'){
-    speed = 126;
+    speed = 126 * D.spd;
     if(!AI.path.length && AI.target) AI.path = findPath(tileOf(AI), {tx:Math.floor(AI.target.x / TILE), ty:Math.floor(AI.target.y / TILE)});
     if(AI.target && Math.hypot(AI.x - AI.target.x, AI.y - AI.target.y) < 26){ AI.state = 'search'; AI.waitT = 2.6; AI.path = []; }
   }else if(AI.state === 'search'){
-    speed = 118;
-    AI.waitT -= dt;
-    if(AI.waitT <= 0){ AI.state = 'patrol'; AI.path = []; AI.sight = 0; AI.target = null; }
-    AI.face += dt * 1.5 * Math.sin(G.elapsed * 1.7);
+    speed = 118 * D.spd;
+    if(AI.peeking){
+      /* 她不信"没人"：挨个掀开柜子和桌面看一眼才肯走 */
+      if(AI.peekT < 0){
+        if(!AI.path.length) AI.peekT = 0.85;
+      }else{
+        AI.peekT -= dt;
+        AI.face += dt * 1.9;
+        if(AI.peekT <= 0){
+          if(G.hiding && G.hideKind === AI.peeking && AI.peekAt &&
+             Math.hypot(P.x - AI.peekAt.x, P.y - AI.peekAt.y) < 56){
+            G.hiddenCaught = true; G.touchHiddenAt = 1; startExec(); return;
+          }
+          if(AI.peekKey) G.peeks[AI.peekKey] = 1;
+          AI.peeking = null; AI.peekAt = null; AI.peekKey = null;
+          AI.waitT = 0.7 + Math.random() * 1.1;
+        }
+      }
+    }else{
+      AI.waitT -= dt;
+      if(AI.waitT <= 0){
+        var cab = nearestHideFurn();
+        if(cab && Math.random() < 0.8 * D.peek){
+          AI.peeking = cab.kind; AI.peekAt = {x:cab.x, y:cab.y}; AI.peekKey = cab.key;
+          AI.peekT = -1;
+          AI.path = cab.node ? findPath(tileOf(AI), cab.node) : [];
+          if(!AI.path.length){
+            AI.peeking = null; AI.peekAt = null; AI.peekKey = null;
+            AI.state = 'patrol'; AI.path = []; AI.sight = 0; AI.target = null;
+          }
+        }else{
+          AI.state = 'patrol'; AI.path = []; AI.sight = 0; AI.target = null;
+        }
+      }
+      AI.face += dt * 1.5 * Math.sin(G.elapsed * 1.7);
+    }
   }else{
     /* 巡逻：沿走廊来回，到点停一下，原地转头看 */
     if(AI.path.length){
@@ -2037,14 +2142,16 @@ function drawItem(ctx, it){
 
 function drawPlayer(ctx){
   var moving = P.moving && !G.hiding;
-  var spd = P.run ? 13 : 9;
+  var spd = P.run ? 13 : (P.crouch ? 6 : 9);
   var swing = moving ? Math.sin(G.elapsed * spd) : 0;
   var bob = moving ? Math.abs(Math.sin(G.elapsed * spd)) * 1.6 : Math.sin(G.elapsed * 1.5) * 0.5;
   var fx = Math.cos(P.face), fy = Math.sin(P.face);
 
   ctx.save();
   ctx.translate(P.x, P.y);
-  ctx.scale(1.2, 1.2);
+  /* 蹲行：整个人压低、肩膀趴开一点，暗场里一眼能看出他在猫着走 */
+  if(P.crouch) ctx.scale(1.2 * 1.08, 1.2 * 0.78);
+  else ctx.scale(1.2, 1.2);
 
   if(G.hiding){
     /* 缩成一团：抱着膝盖蹲下，从上面只看得到背和头顶 */
@@ -2777,6 +2884,28 @@ function drawPuffs(ctx){
 }
 
 function drawPuzzles(ctx){
+  /* 总闸箱：还亮着一颗红灯，凑近才能看清「总闸」两个字 */
+  if(!G.fused){
+    var blink = 0.42 + Math.sin(G.elapsed * 3.4) * 0.28;
+    ctx.save();
+    ctx.translate(FUSE.px, FUSE.py);
+    ctx.fillStyle = 'rgba(17,23,30,.94)';
+    ctx.strokeStyle = 'rgba(150,178,200,.6)';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-15, -15, 30, 32);
+    ctx.strokeRect(-15, -15, 30, 32);
+    ctx.fillStyle = 'rgba(232,78,58,' + blink.toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(0, -8, 3, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = 'rgba(150,178,200,.75)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-9, 5); ctx.lineTo(9, 5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(0, 12); ctx.stroke();
+    ctx.font = 'bold 9px -apple-system,"PingFang SC",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(198,214,230,.85)';
+    ctx.fillText('总闸', 0, -20);
+    ctx.restore();
+  }
   var sp = (G.state === 'play' && !G.hiding) ? hideSpot() : null;
   if(sp){
     ctx.save();
@@ -2958,6 +3087,13 @@ function updateHud(){
   el.chipCard.classList.toggle('on', G.hasCard);
   el.chipKey.classList.toggle('on', G.hasKey);
   el.clock.textContent = fmtTime(G.elapsed);
+  if(el.chipAI){
+    var stTxt = {patrol:'巡逻', investigate:'循声', search:'搜索', chase:'追你'}[AI.state] || '巡逻';
+    el.chipAI.textContent = '她：' + stTxt;
+    el.chipAI.classList.toggle('chase', AI.state === 'chase');
+    el.chipAI.classList.toggle('alert', AI.state === 'investigate' || AI.state === 'search');
+  }
+  if(el.barSight) el.barSight.style.transform = 'scaleX(' + clamp(AI.sight, 0, 1) + ')';
 
   var h = '', pz = null, sp = null;
   if(G.state === 'play' || G.state === 'winning'){
@@ -2977,6 +3113,8 @@ function updateHud(){
         if(!G.seen['ask:' + pz.id]){ G.seen['ask:' + pz.id] = 1; toast(pz.ask, 4.4); }
       }
     }
+    if(!h && !G.fused && nearPoint(FUSE.px, FUSE.py, FUSE.r)) h = 'E 拉总闸：全层灯灭，她看不清，你的手电也更扎眼';
+    if(!h && P.crouch) h = '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
     if(!h && nearLockedDoor() && !G.doorOpen) h = G.hasCard ? 'E 刷卡开门' : '门锁着，先找门禁卡';
     if(!h){
       var it = nearestItem();
@@ -3039,6 +3177,10 @@ if(/[?&]dev/.test(location.search)){
       for(var i = 0; i < 4; i++){ if(ks[i] !== q.k){ answerQ(ks[i]); return true; } }
       return false; },
     gate:function(){ G.state = 'play'; G.hasKey = true; P.x = 35.5 * TILE; P.y = 24.6 * TILE; openQuiz('gate'); },
+    fuse:function(){ G.fused = true; G.powerOff = true; updateHud(); },
+    diff:function(k){ QUIZ.hard = k; G.hard = k; },
+    ai:function(st){ AI.state = st; AI.peeking = null; AI.peekT = 0; AI.path = []; AI.sight = 0; AI.lostT = 0; if(st === 'search') AI.waitT = 0.12; },
+    info:function(){ return { ai:AI.state, sight:+AI.sight.toFixed(2), peeking:AI.peeking, power:G.powerOff, crouch:P.crouch, noise:P.noise, spotted:G.spotted, peeks:Object.keys(G.peeks).length }; },
     start:startGame,
     exec:startExec
   };

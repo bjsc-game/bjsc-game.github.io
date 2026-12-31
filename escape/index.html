@@ -9,7 +9,7 @@
 <title>逃离自习室 · 潜行逃脱</title>
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=104">
+<link rel="stylesheet" href="assets/style.css?v=106">
 </head>
 <body>
 <div id="app">
@@ -22,6 +22,7 @@
       <div class="objs">
         <span class="chip" id="chipCard">门禁卡</span>
         <span class="chip" id="chipKey">校门钥匙</span>
+        <span class="chip ai" id="chipAI">她：巡逻</span>
       </div>
       <span class="clock" id="clock">00:00</span>
       <button class="icon-btn" id="btnHelp" title="玩法">?</button>
@@ -30,6 +31,7 @@
     <div class="meters">
       <div class="meter" title="手电电量"><i id="barBat" class="bat"></i><b>灯</b></div>
       <div class="meter" title="体力：跑动消耗"><i id="barSta" class="sta"></i><b>力</b></div>
+      <div class="meter sight" title="她的警觉：条满了她就追你"><i id="barSight" class="sight"></i><b>觉</b></div>
       <div class="chalk-num" id="chalkNum" title="粉笔：扔出去制造声响">粉笔 ×0</div>
     </div>
 
@@ -81,18 +83,24 @@
           <button class="pick" data-lv="容易">容易</button>
           <button class="pick" data-lv="中等">中等</button>
         </div>
+        <div class="srow" data-field="h">
+          <span class="slabel">追捕</span>
+          <button class="pick" data-h="easy">宽松</button>
+          <button class="pick on" data-h="std">标准</button>
+          <button class="pick" data-h="hard">噩梦</button>
+        </div>
         <div class="srow" data-field="n">
           <span class="slabel">每道锁</span>
           <button class="pick" data-n="2">2 题</button>
           <button class="pick on" data-n="3">3 题</button>
           <button class="pick" data-n="5">5 题</button>
         </div>
-        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各要答对一组题。答错会出声，它会顺着声音过来。</p>
+        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各要答对一组题。答错会出声，它会顺着声音过来。<br>蹲着走（Ctrl / C）没声音，但慢；扔粉笔能把它的耳朵引开。</p>
       </div>
 
       <button class="btn primary" id="btnStart">进楼</button>
       <button class="btn" id="btnRules">先看怎么玩</button>
-      <p class="tiny">没有血，没有断肢。只有一张脸会贴到你眼前、一沓永远批不完的卷子，<br>和一根戒尺。建议戴耳机，关灯玩。</p>
+      <p class="tiny">没有血，没有断肢。只有走廊尽头站着的那个人影、一沓永远批不完的卷子，<br>和一根戒尺。没有贴脸，没有跳吓——但被追上的时候，它会把你留下来补课。建议戴耳机，关灯玩。</p>
     </div>
   </section>
 
@@ -169,7 +177,7 @@
     </div>
   </section>
 </div>
-<script src="assets/questions.js?v=101"></script>
-<script src="assets/app.js?v=107"></script>
+<script src="assets/questions.js?v=102"></script>
+<script src="assets/app.js?v=108"></script>
 </body>
 </html>

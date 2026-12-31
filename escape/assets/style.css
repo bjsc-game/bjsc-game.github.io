@@ -87,6 +87,24 @@ body{
   background-image:linear-gradient(180deg,#FFD48A,#F2A93B 55%,#B87718);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 0 8px rgba(242,169,59,.5);
 }
+.meter i.sight{
+  background-image:linear-gradient(180deg,#FF9C86,#E2513C 55%,#8C2A18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 8px rgba(226,81,60,.55);
+}
+.chip.ai{
+  border-color:rgba(120,150,175,.34);
+  color:#9FB3C4;
+}
+.chip.ai.alert{
+  border-color:rgba(242,169,59,.55); color:#F2C36B;
+  box-shadow:0 0 10px rgba(242,169,59,.28) inset;
+}
+.chip.ai.chase{
+  border-color:rgba(224,90,69,.65); color:#FF8F7A;
+  box-shadow:0 0 12px rgba(224,90,69,.35) inset;
+  animation:aiPulse .7s ease-in-out infinite alternate;
+}
+@keyframes aiPulse{ from{opacity:.72} to{opacity:1} }
 .meter i.sta{
   background-image:linear-gradient(180deg,#8BE9C5,#3DC98A 55%,#1E8A5E);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 8px rgba(61,201,138,.45);
