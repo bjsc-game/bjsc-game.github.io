@@ -3417,7 +3417,8 @@ function renderLogin(){
       <p class="small" id="loginErr" style="color:#c2571f;min-height:18px;margin:8px 2px 0"></p>
       <button class="btn" style="width:100%;margin-top:10px" id="loginGo">登 录</button>
       <button class="btn secondary mt12" style="width:100%" data-act="new">注册新账号</button>
-      <p class="small center mt12" style="opacity:.75;line-height:1.7">账号名和密码是你的钥匙，别人看不到你的进度；忘记密码请找老师重置</p>
+      <button class="btn secondary mt12" style="width:100%;opacity:.85" data-act="forgot">忘记密码？用管理员密码重置</button>
+      <p class="small center mt12" style="opacity:.75;line-height:1.7">账号名和密码是你的钥匙，别人看不到你的进度；忘记密码可凭管理员密码自助重置</p>
     </div>
   </div>
   <button data-act="teahidden" title="教师入口" style="position:fixed;left:10px;bottom:10px;z-index:30;width:36px;height:30px;opacity:0;pointer-events:auto;background:transparent;border:0;color:transparent;padding:0;cursor:default;border-radius:999px">师</button>`;
@@ -3450,6 +3451,7 @@ function renderLogin(){
     e.stopPropagation();
     const act = b.dataset.act;
     if(act==='new'){ openRegAcc(); return; }
+    if(act==='forgot'){ openForgotPwd(nameEl.value); return; }
     if(act==='teahidden'){ ensureTeacherAccount(); gateEnter('teacher'); return; }
   }));
   setTimeout(function(){ try{ nameEl.focus(); }catch(e){} }, 60);
@@ -3457,11 +3459,13 @@ function renderLogin(){
 
 /* ---------- 账号密码：注册 / 登录 / 改密 / 老师重置 ---------- */
 const TEACHER_NAME = '龙龙老师';
+const TEACHER_PWD = '3205862';
 function isTeacherName(n){ return String(n||'') === TEACHER_NAME; }
+function isTeacherPwd(v){ return accHash(String(v||'')) === accHash(TEACHER_PWD); }
 function ensureTeacherAccount(){
   try{
     const list = saveList();
-    const TEA_PWD = accHash('3205862');
+    const TEA_PWD = accHash(TEACHER_PWD);
     let t = list.find(function(x){ return x.id==='teacher'; });
     if(!t){
       // 兼容历史上用别的 id / 别名存下的教师记录：按名字找回并归正
@@ -3582,7 +3586,7 @@ function gateEnter(id){
       <button class="btn secondary" style="flex:1" onclick="closeModal()">取消</button>
       <button class="btn" style="flex:1" id="pwdGo">进入</button>
     </div>
-    <p class="small center mt8" style="opacity:.7">忘了密码找老师重置</p>`);
+    <p class="small center mt8" style="opacity:.7">忘了密码？<a href="javascript:void(0)" id="fpLink" style="color:#5FA83A">用管理员密码重置</a></p>`);
   const go1 = function(){
     const v = document.getElementById('pwdIn').value || '';
     const e = document.getElementById('pwdErr');
@@ -3591,6 +3595,8 @@ function gateEnter(id){
     accBoot(id);
   };
   document.getElementById('pwdGo').onclick = go1;
+  const fpLink = document.getElementById('fpLink');
+  if(fpLink) fpLink.onclick = function(){ openForgotPwd(m.name); };
   document.getElementById('pwdIn').onkeydown = function(ev){ if(ev.key==='Enter') go1(); };
   setTimeout(function(){ const el=document.getElementById('pwdIn'); if(el&&el.focus) el.focus(); }, 80);
 }
@@ -3717,6 +3723,60 @@ function openTeacherReset(id){
     if(d && d.pwd){ delete d.pwd; Storage.set('save_'+id, d); }
     closeModal(); PAGES.saves();
     toast('密码已重置，学生下次进来会要求设新的');
+  };
+}
+
+/* 忘记密码：先输账号名 + 管理员密码核验，通过后再设新密码 */
+function openForgotPwd(presetName){
+  modal(`<h2>🔓 忘记密码</h2>
+    <p class="small">忘记自己的密码时，输入账号名和管理员密码，核验通过后即可重置。</p>
+    <label>账号名</label>
+    <input id="fpName" maxlength="10" placeholder="请输入账号名" style="margin-top:6px" value="${escT(presetName||'')}">
+    <label style="margin-top:10px">管理员密码</label>
+    <input id="fpAdmin" type="password" inputmode="numeric" maxlength="8" placeholder="管理员密码" style="margin-top:6px">
+    <p class="small" id="fpErr" style="color:#c2571f;min-height:17px;margin-top:6px"></p>
+    <div class="row" style="gap:8px">
+      <button class="btn secondary" style="flex:1" onclick="closeModal()">取消</button>
+      <button class="btn" style="flex:1" id="fpNext">下一步</button>
+    </div>`);
+  document.getElementById('fpNext').onclick = function(){
+    const name = (document.getElementById('fpName').value||'').trim();
+    const admin = (document.getElementById('fpAdmin').value||'').trim();
+    const e = document.getElementById('fpErr');
+    const m = saveList().find(function(s){ return s.name===name; });
+    if(!m){ e.textContent='找不到这个账号，请核对账号名'; return; }
+    if(isTeacherName(m.name)){ e.textContent='管理员账号请走教师入口'; return; }
+    if(!isTeacherPwd(admin)){ e.textContent='管理员密码不正确'; document.getElementById('fpAdmin').value=''; return; }
+    openResetPwdByAdmin(m.id);
+  };
+  setTimeout(function(){ try{ document.getElementById('fpAdmin').focus(); }catch(_){} }, 80);
+}
+/* 管理员核验通过后：为该账号设置新密码 */
+function openResetPwdByAdmin(id){
+  const m = accMetaOf(id) || {};
+  modal(`<h2>🔑 重置密码</h2>
+    <p class="small">账号：<b>${escT(m.name||'')}</b> · 管理员身份已核验，设一个新密码。</p>
+    <input id="rp1" type="password" inputmode="numeric" maxlength="8" placeholder="新密码（4~8 位数字）" style="margin-top:12px">
+    <input id="rp2" type="password" inputmode="numeric" maxlength="8" placeholder="再输一次" style="margin-top:8px">
+    <p class="small" id="rpErr" style="color:#c2571f;min-height:17px;margin-top:6px"></p>
+    <div class="row" style="gap:8px">
+      <button class="btn secondary" style="flex:1" onclick="closeModal()">取消</button>
+      <button class="btn" style="flex:1" id="rpGo">设好并返回登录</button>
+    </div>`);
+  document.getElementById('rpGo').onclick = function(){
+    const a = (document.getElementById('rp1').value||'').trim();
+    const b = (document.getElementById('rp2').value||'').trim();
+    const e = document.getElementById('rpErr');
+    if(!pwdOk(a)){ e.textContent='密码要 4~8 位数字'; return; }
+    if(a !== b){ e.textContent='两次输入不一样'; return; }
+    const list = saveList(); const mm = list.find(function(s){ return s.id===id; });
+    if(!mm){ e.textContent='找不到这个账号'; return; }
+    mm.pwd = accHash(a); Storage.set('saves', list);
+    const d = Storage.get('save_'+id, null);
+    if(d){ d.pwd = accHash(a); Storage.set('save_'+id, d); }
+    closeModal();
+    toast('密码已重置，可用新密码登录');
+    renderLogin();
   };
 }
 
@@ -14621,7 +14681,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '135';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '136';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
