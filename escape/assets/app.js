@@ -91,7 +91,7 @@ var FLOORS = [
   {t:'chalk',x:34,y:22},
   {t:'plan',x:27,y:17}
 ],
-    lamps:[{x:4,y:10},{x:12,y:10},{x:20,y:10},{x:28,y:10},{x:36,y:10},{x:35,y:23}],
+    lamps:[{x:4,y:10},{x:12,y:10},{x:20,y:10},{x:28,y:10},{x:36,y:10},{x:35,y:23},{x:11,y:17}],
     patrol:[[33,10],[36,14],[36,22],[33,17],[24,10],[16,10],[12,10],[4,10],[28,10],[20,10]],
     start:{x:3,y:2}, hunter:{x:30,y:10}, stair:{x:11,y:22}, gpatrol:[[20,10]]
   },
@@ -1490,7 +1490,7 @@ function drawLampGlow(ctx){
     var L = LAMPS[i];
     var x = (L.x + 0.5) * TILE, y = (L.y + 0.5) * TILE;
     if(x < cam.x - 200 || y < cam.y - 200 || x > cam.x + vw + 200 || y > cam.y + vh + 200) continue;
-    var dimK = G.powerOff ? 0.34 : 1;
+    var dimK = 0.30 + 0.85 * (G.powerK == null ? 1 : G.powerK);
     var flick = (0.85 + Math.sin(G.elapsed * (1.6 + i * 0.5) + i) * 0.12) * dimK;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -2736,6 +2736,10 @@ function update(dt){
     if(G.radioT === 0 && AI.floor === G.floor && (AI.state === 'investigate' || AI.state === 'search')){ AI.state = 'patrol'; AI.path = []; AI.target = null; }
   }
   if(G.alarm > 0) G.alarm = Math.max(0, G.alarm - dt);
+  /* 拉闸的明暗过渡：1 = 有电，0 = 全黑；断电瞬间灯是一点点暗下去的 */
+  var pkTgt = G.powerOff ? 0 : 1;
+  if(G.powerK == null) G.powerK = pkTgt;
+  G.powerK += (pkTgt - G.powerK) * Math.min(1, dt * 1.7);
   if(G.iframes > 0){
     G.iframes = Math.max(0, G.iframes - dt);
     if(G.iframes === 0 && G.hurtPulse) G.hurtPulse = 0;
@@ -3443,6 +3447,7 @@ function render(){
   ctx.restore();
 
   drawDarkness(ctx);
+  drawPowerHaze(ctx, cx, cy);
   /* 视野锥画在暗场之上：它是给玩家读的信息，不该被压黑 */
   ctx.save();
   ctx.translate(-cx, -cy);
@@ -4692,7 +4697,10 @@ function drawDarkness(ctx){
   var lx = lightCx;
   lx.setTransform(dpr, 0, 0, dpr, 0, 0);
   lx.clearRect(0, 0, vw, vh);
-  lx.fillStyle = 'rgba(3,6,10,0.90)';
+  var pk = (G.powerK == null ? 1 : G.powerK);
+  /* 有电时楼道的顶灯还亮着：整屏压暗得浅；拉闸后掉到 0.90（原来的暗度） */
+  var darkA = 0.90 - 0.32 * pk;
+  lx.fillStyle = 'rgba(3,6,10,' + darkA.toFixed(3) + ')';
   lx.fillRect(0, 0, vw, vh);
   lx.globalCompositeOperation = 'destination-out';
 
@@ -4738,11 +4746,12 @@ function drawDarkness(ctx){
     var flick = 0.7 + Math.sin(G.elapsed * (1.7 + i * 0.4) + i) * 0.22 + (Math.random() < 0.03 ? -0.35 : 0);
     var lxp = (L.x + 0.5) * TILE - cam.x, lyp = (L.y + 0.5) * TILE - cam.y;
     if(lxp < -140 || lyp < -140 || lxp > vw + 140 || lyp > vh + 140) continue;
-    var gg = lx.createRadialGradient(lxp, lyp, 2, lxp, lyp, 132);
-    gg.addColorStop(0, 'rgba(0,0,0,' + clamp(flick, 0, 1) * 0.9 + ')');
+    var lr = 96 + 46 * pk;
+    var gg = lx.createRadialGradient(lxp, lyp, 2, lxp, lyp, lr + 22);
+    gg.addColorStop(0, 'rgba(0,0,0,' + clamp(flick, 0, 1) * (0.52 + 0.46 * pk) + ')');
     gg.addColorStop(1, 'rgba(0,0,0,0)');
     lx.fillStyle = gg;
-    lx.beginPath(); lx.arc(lxp, lyp, 110, 0, 6.3); lx.fill();
+    lx.beginPath(); lx.arc(lxp, lyp, lr, 0, 6.3); lx.fill();
   }
 
   /* 它自带一小圈光，你才能在黑里认出它 */
@@ -4761,11 +4770,37 @@ function drawDarkness(ctx){
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+/* 有电时头顶那排灯是亮的：整屏一层很淡的暖光雾，灯下再亮一圈 */
+function drawPowerHaze(ctx, cxx, cyy){
+  var pk = (G.powerK == null ? 1 : G.powerK);
+  if(pk <= 0.02) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  var g = ctx.createLinearGradient(0, 0, 0, vh);
+  g.addColorStop(0, 'rgba(255,240,216,' + (0.062 * pk).toFixed(3) + ')');
+  g.addColorStop(0.55, 'rgba(255,236,212,' + (0.040 * pk).toFixed(3) + ')');
+  g.addColorStop(1, 'rgba(206,222,240,' + (0.022 * pk).toFixed(3) + ')');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
+  for(var i = 0; i < LAMPS.length; i++){
+    var L = LAMPS[i];
+    var x = (L.x + 0.5) * TILE - cxx, y = (L.y + 0.5) * TILE - cyy;
+    if(x < -200 || y < -200 || x > vw + 200 || y > vh + 200) continue;
+    var rg = ctx.createRadialGradient(x, y, 8, x, y, 200);
+    rg.addColorStop(0, 'rgba(255,242,214,' + (0.10 * pk).toFixed(3) + ')');
+    rg.addColorStop(1, 'rgba(255,240,210,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.ellipse(x, y + 10, 200, 150, 0, 0, 6.3); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawWarm(ctx, cxx, cyy){
   var px = P.x - cxx, py = P.y - cyy;
   var lit = P.light && P.bat > 0;
+  var pk2 = (G.powerK == null ? 1 : G.powerK);
   var g = ctx.createRadialGradient(px, py, 6, px, py, lit ? 250 : 90);
-  g.addColorStop(0, lit ? 'rgba(255,222,168,.055)' : 'rgba(150,175,200,.03)');
+  g.addColorStop(0, lit ? ('rgba(255,222,168,' + (0.055 + 0.03 * pk2).toFixed(3) + ')')
+                        : ('rgba(150,175,200,' + (0.03 + 0.02 * pk2).toFixed(3) + ')'));
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
