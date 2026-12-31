@@ -1734,6 +1734,7 @@ function throwChalk(){
   if(G.state !== 'play') return;
   if(G.chalk <= 0){ toast('口袋里没有粉笔了。', 1.6); return; }
   G.chalk--;
+  P.atkT = 0.62;                       /* 挥一下手：男主有攻击动作了 */
   var tx = P.x + Math.cos(P.face) * 150, ty = P.y + Math.sin(P.face) * 150;
   puffs.push({x:tx, y:ty, t:0, life:1.6});
   noiseAt(tx, ty, 340);
@@ -2075,8 +2076,9 @@ function updatePlayer(dt){
   if(P.moving) P.face = Math.atan2(ay, ax);
 
   P.stance = input.crawl ? 'crawl' : (input.crouch ? 'crouch' : 'stand');
-  P.run = input.run && P.sta > 2 && P.moving && P.stance === 'stand';
-  var speed = G.hiding ? 0 : (P.run ? 176 : (P.stance === 'crawl' ? 46 : (P.stance === 'crouch' ? 62 : 100)));
+  if(P.atkT > 0) P.atkT = Math.max(0, P.atkT - dt);
+  P.run = input.run && P.sta > 2 && P.moving && P.stance === 'stand' && !(P.atkT > 0);
+  var speed = (G.hiding || P.atkT > 0) ? 0 : (P.run ? 176 : (P.stance === 'crawl' ? 46 : (P.stance === 'crouch' ? 62 : 100)));
   if(P.moving && speed > 0){
     slide(P, ax * speed * dt, ay * speed * dt);
     P.stepAcc += speed * dt;
@@ -2635,7 +2637,7 @@ function render3D(){
     fogCol: [0.052, 0.057, 0.049],
     fogNear: G.hiding ? 1.4 : 2.30, fogFar: G.hiding ? 5.6 : 12.0,
     player: G.hiding ? null : { x:P.x / TILE, z:P.y / TILE, ang:Math.PI / 2 - P.face, moving:P.moving,
-                                run:P.run, mode:(P.moving ? (P.run ? 'run' : (P.stance === 'crawl' ? 'crawl' : (P.stance === 'crouch' ? 'crouch' : 'walk'))) : 'idle') },
+                                run:P.run, mode:(P.atkT > 0 ? 'attack' : (P.moving ? (P.run ? 'run' : (P.stance === 'crawl' ? 'crawl' : (P.stance === 'crouch' ? 'crouch' : 'walk'))) : 'idle')) },
     ghost: (AI.state === 'patrol' && Math.hypot(AI.x - P.x, AI.y - P.y) > 15 * TILE) ? null :
            { x:AI.x / TILE, z:AI.y / TILE, ang:Math.PI / 2 - AI.face, chase:AI.state === 'chase' },
     items: []
