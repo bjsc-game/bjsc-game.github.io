@@ -144,7 +144,7 @@
     const star = h.star | 0;
     return {
       hero: h, name: h.name, el: h.el, art: (h.art || (B.ART_NUM && B.ART_NUM[h.id]) || 0), star: star,
-      maxHp: star >= 5 ? 14 : 13, hp: star >= 5 ? 14 : 13,
+      maxHp: star >= 5 ? 18 : 16, hp: star >= 5 ? 18 : 16,
       max: star >= 5 ? 3 : 2, charge: 0,
       shield: 0, attached: null, frozen: false, burn: false, buff: 0, dmgDown: 0, down: false,
       sk: SK[h.id] || null, vuln: 0, vulnN: 0
@@ -199,6 +199,7 @@
     s.dice = [];
     for(let i = 0; i < n; i++) s.dice.push({ el: ELS[Math.floor(Math.random() * ELS.length)] });
     s.support.forEach(function(c){ if(c.dice) s.dice.push({ el: c.dice }); });
+    if(s.nextDice){ for(let i = 0; i < s.nextDice; i++) s.dice.push({ el:'omni' }); log('神祠·额外获得 ' + s.nextDice + ' 枚万能骰'); s.nextDice = 0; }
     const a = s.chars[s.active];
     if(a){
       let have = s.dice.filter(function(d){ return d.el === a.el; }).length;
@@ -250,8 +251,11 @@
     opt = opt || {};
     const s = S.sides[toSide], ch = s.chars[idx];
     if(!ch || ch.down) return 0;
+    if((ch.banish || ch.halt) && !opt.chain){ log(ch.name + ' 被封印着，打不到'); return 0; }
+    let hsBreak = false;
     let dmg = amount;
-    if(!opt.pierce && !opt.plain) dmg += damageBuff(fromSide) + (S.sides[fromSide].aura || 0);
+    if(!opt.pierce && !opt.plain) dmg += damageBuff(fromSide) + (S.sides[fromSide].aura || 0) + (S.sides[fromSide].auraP || 0)
+      + (S.sides[fromSide].mark || 0) + (S.sides[toSide].hitUp || 0) + (ch.charm || 0);
     const attacker = active(fromSide);
     if(attacker && !opt.plain) dmg += (attacker.buff || 0);
     let react = null, counter = 0;
@@ -265,6 +269,8 @@
     if(react) dmg += react.dmg;
     if(counter) dmg += counter;
     if(ch.vuln > 0 && !opt.plain){ dmg += ch.vuln; ch.vulnN -= 1; if(ch.vulnN <= 0){ ch.vuln = 0; ch.vulnN = 0; } }
+    if(ch.res > 0 && !opt.plain){ dmg *= 2; ch.res -= 1; if(ch.res <= 0) ch.res = 0; log('共鸣 · ' + ch.name + ' 受到双倍伤害'); }
+    if(ch.hs > 0 && !opt.plain){ dmg = Math.max(1, Math.ceil(dmg / 2)); ch.hs -= 1; if(ch.hs <= 0){ ch.hs = 0; hsBreak = true; } }
     if(!react && el && ch.dmgDown && !opt.plain) dmg -= ch.dmgDown;
     if(dmg < 1) dmg = 1;
     if(!opt.pierce && !(react && react.ignore)){
@@ -278,6 +284,8 @@
       else if(ATTACH[el] && !ch.attached) ch.attached = el;
     }
     ch.hp -= dmg;
+    ch.taken = (ch.taken || 0) + dmg;
+    if(ch.petrify && !opt.plain && dmg > 0){ ch.petrify = 0; ch.frozen = false; log(ch.name + ' 的石像被打碎'); }
     num(toSide, idx, '-' + dmg, dmg >= 4 ? 'big' : '');
     if(counter > 0) log('元素克制 · ' + EL[el] + ' 克 ' + EL[ch.el] + '（伤害 +' + COUNTER_DMG + '）');
     else if(counter < 0) log('被克制 · ' + EL[ch.el] + ' 克 ' + EL[el] + '（伤害 ' + COUNTERED_DMG + '）');
@@ -295,6 +303,24 @@
     lunge(fromSide);
     shake(toSide, idx);
     if(ch.hp <= 0) kill(toSide, idx);
+    if(!ch.down && !opt.chain){
+      if(el === 'fire' && ch.ember > 0){
+        ch.ember += 1;
+        if(ch.ember >= 3){ ch.ember = 0; log('余烬引爆 · ' + ch.name); hit(fromSide, toSide, idx, 3, 'fire', { pierce:true, chain:true }); }
+      }
+      if(ch.mark > 0){
+        ch.mark += 1;
+        if(ch.mark >= 3){ ch.mark = 0; log('星痕引爆 · ' + ch.name); hit(fromSide, toSide, idx, 4, 'lightning', { pierce:true, chain:true }); }
+      }
+      if(S.sides[fromSide].pi > 0){
+        ch.rep = (ch.rep || 0) + 1;
+        if(ch.rep > 1){
+          const ex = Math.min(4, (ch.rep - 1) * S.sides[fromSide].pi);
+          if(ex > 0){ log('割圆 · ' + ch.name + ' 连续受击额外 ' + ex + ' 点'); hit(fromSide, toSide, idx, ex, null, { plain:true, pierce:true, chain:true }); }
+        }
+      }
+    }
+    if(hsBreak){ log('圣盾碎裂 · 反击 3 点'); hit(toSide, fromSide, S.sides[fromSide].active, 3, null, { plain:true, pierce:true, chain:true }); }
 
     renderAll();
     checkOver();
@@ -373,6 +399,252 @@
   }
 
   /* ---------------- 技能 ---------------- */
+  /* ---------- v60 专属机制表：5★ 34 张各一个，4★ 人气卡 10 张 ---------- */
+  function aliveIdx(side, except){
+    const out = [];
+    S.sides[side].chars.forEach(function(c, i){ if(!c.down && i !== except) out.push(i); });
+    return out;
+  }
+  function pickOne(a){ return a[Math.floor(Math.random() * a.length)]; }
+  const MECH = {
+    /* —— 暗影 —— */
+    vamp:function(x){
+      const n = Math.min(x.kind === 'burst' ? 4 : 3, Math.ceil((x.dealt || 0) / 2));
+      if(n > 0){ heal(x.side, x.my, n); log('吸血 · ' + x.ch.name + ' 回复 ' + n + ' 点'); }
+    },
+    meteor:function(x){
+      if(!x.t || x.t.down) return;
+      x.t.meteor = 2; x.t.meteorDmg = x.v;
+      log('天罚 · ' + x.t.name + ' 头顶悬着流星，2 回合');
+    },
+    dreamspread:function(x){
+      const asleep = x.t && (x.t.frozen || x.t.petrify || x.t.halt);
+      if(!asleep){
+        if(x.t && !x.t.down){ x.t.frozen = true; log('彻夜 · 目标还不困，直接把它按进梦里（定身 1 回合）'); }
+        return;
+      }
+      S.sides[x.foeSide].chars.forEach(function(c, i){ if(!c.down && i !== x.idx) hit(x.side, x.foeSide, i, x.v, x.ch.el, { pierce:true }); });
+      x.t.frozen = true;
+      log('彻夜 · 睡意蔓延到后台全体，并再困住 ' + x.t.name + ' 一回合');
+    },
+    silence:function(x){ S.sides[x.foeSide].silence = 1; log('狂欢 · 对方下回合只能用普通攻击'); },
+    devour:function(x){
+      if(x.t && x.t.down){
+        x.ch.maxHp += 2;
+        x.ch.hp = Math.min(x.ch.maxHp, x.ch.hp + 6);
+        log('吞噬 · ' + x.ch.name + ' 吞下对手，生命上限 +2 并回复生命');
+      }
+    },
+    /* —— 火焰 —— */
+    pull:function(x){
+      const foe = S.sides[x.foeSide], n = firstAlive(x.foeSide, x.idx);
+      if(n < 0) return;
+      foe.active = n; renderAll();
+      log('抛物线 · 目标被抛回后排，' + foe.chars[n].name + ' 被顶到前台');
+      hit(x.side, x.foeSide, n, x.v, x.ch.el, { pierce:true });
+      const nt = foe.chars[n];
+      if(nt && !nt.down){ nt.vuln = Math.max(nt.vuln || 0, 1); nt.vulnN = 2; }
+    },
+    wine:function(x){
+      const cap = x.kind === 'burst' ? 8 : 6;
+      x.ch.wine = Math.min(cap, (x.ch.wine || 0) + 1);
+      log('酒意 · ' + x.ch.wine + ' 层（技能伤害 +' + x.ch.wine + '）');
+      if(x.ch.wine >= cap){
+        x.ch.wine = 0;
+        S.sides[x.foeSide].chars.forEach(function(c){ if(!c.down) hit(x.side, x.foeSide, S.sides[x.foeSide].chars.indexOf(c), x.kind === 'burst' ? 4 : 3, x.ch.el, { pierce:true }); });
+        log('将进酒 · 酒意满溢，全场震荡');
+      }
+    },
+    fear:function(x){
+      const foe = S.sides[x.foeSide];
+      foe.chars.forEach(function(c){ if(!c.down) c.dmgDown = Math.max(c.dmgDown, 1); });
+      const n = firstAlive(x.foeSide, x.idx);
+      if(n >= 0){ foe.active = n; log('惊惧 · ' + (x.t ? x.t.name : '目标') + ' 退到后排，换上 ' + foe.chars[n].name); }
+      renderAll();
+    },
+    ember:function(x){
+      const foe = S.sides[x.foeSide];
+      foe.chars.forEach(function(c){ if(!c.down) c.ember = (c.ember || 0) + x.v; });
+      log('余烬 · 对方全体 +' + x.v + ' 层余烬');
+      foe.chars.forEach(function(c, i){
+        if(!c.down && c.ember >= 3){ c.ember = 0; log('余烬引爆 · ' + c.name); hit(x.side, x.foeSide, i, 3, 'fire', { pierce:true, chain:true }); }
+      });
+    },
+    /* —— 神圣 —— */
+    banish:function(x){
+      if(!x.t || x.t.down) return;
+      x.t.banish = 2; x.t.banishRate = x.kind === 'burst' ? 80 : 50; x.t.frozen = true;
+      log('深海封印 · ' + x.t.name + ' 被拖入深海 2 回合，不能被攻击也不能行动');
+      if(x.idx === S.sides[x.foeSide].active){
+        const n = firstAlive(x.foeSide, x.idx);
+        if(n >= 0){ S.sides[x.foeSide].active = n; log('对方换上 ' + S.sides[x.foeSide].chars[n].name); }
+      }
+      renderAll();
+    },
+    aura:function(x){ S.sides[x.side].auraP = (S.sides[x.side].auraP || 0) + x.v; log('圣光 · 我方之后造成的伤害永久 +' + x.v); },
+    massfreeze:function(x){
+      S.sides[x.foeSide].chars.forEach(function(c){ if(!c.down) c.frozen = true; });
+      if(x.kind === 'burst') shieldUp(x.side, x.my, 1);
+      log('支点 · 对方全体下回合不能行动');
+    },
+    crown:function(x){ x.ch.crown = (x.ch.crown || 0) + x.v; shieldUp(x.side, x.my, x.kind === 'burst' ? 3 : 2); log('龙冕 · 自身技能伤害永久 +' + x.ch.crown); },
+    holyshield:function(x){ x.ch.hs = x.v; log('炽天之盾 · 圣盾 ' + x.v + ' 层：受击伤害减半，盾碎反击'); },
+    shrine:function(x){
+      S.sides[x.side].nextDice = (S.sides[x.side].nextDice || 0) + x.v;
+      if(x.kind === 'burst') drawN(x.side, 1);
+      log('神祠 · 下回合额外 ' + x.v + ' 枚万能骰');
+    },
+    liberate:function(x){
+      const sh = x.ch.shield || 0;
+      x.ch.shield = 0;
+      if(sh > 0){ hit(x.side, x.foeSide, x.idx, sh * (x.kind === 'burst' ? 3 : 2), x.ch.el, { pierce:true }); log('圣痕解放 · ' + sh + ' 点护盾全部化作伤害'); }
+      else { x.ch.shield = 2; hit(x.side, x.foeSide, x.idx, x.kind === 'burst' ? 6 : 4, x.ch.el, { pierce:true }); log('圣痕解放 · 身上没盾，先凝出 2 点圣痕再爆开'); }
+    },
+    /* —— 雷电 —— */
+    stargaze:function(x){ S.sides[x.side].mark = Math.max(S.sides[x.side].mark || 0, x.v); log('观星 · 本回合我方每次命中额外 +' + x.v); },
+    replay:function(x){
+      const last = S.lastMech;
+      if(!last || !MECH[last.m] || last.m === 'replay'){
+        S.sides[x.foeSide].chars.forEach(function(c, i){ if(!c.down && i !== x.idx) hit(x.side, x.foeSide, i, 2, x.ch.el, { pierce:true, chain:true }); });
+        log('重演 · 还没有能重放的技能，先把旧影像投到后台');
+        return;
+      }
+      const fx = Math.max(1, Math.round((last.v || 2) * x.v / 100));
+      log('重演 · 上次的「' + last.n + '」再度上演');
+      S.lastMech = null;
+      MECH[last.m]({ side:x.side, foeSide:x.foeSide, idx:x.idx, ch:x.ch, my:x.my,
+                     t:S.sides[x.foeSide].chars[x.idx], v:fx, dealt:x.dealt, kind:'skill' });
+    },
+    echo:function(x){
+      if(!x.t || x.t.down) return;
+      const cap = x.v >= 30 ? 6 : 4;
+      const n = Math.min(cap, Math.floor((x.t.taken || 0) * x.v / 100));
+      if(n > 0){ hit(x.side, x.foeSide, x.idx, n, x.ch.el, { pierce:true, chain:true }); log('回响 · 追加 ' + n + ' 点旧日伤害'); }
+      else log('回响 · 目标还没挨够打，没有回响');
+    },
+    sword:function(x){
+      x.ch.sword = Math.min(5, (x.ch.sword || 0) + 1);
+      log('剑意 · ' + x.ch.sword + ' 层');
+      if(x.t && x.t.down){ x.ch.charge = x.ch.max; if(x.kind === 'burst') drawN(x.side, 1); log('居合 · 斩杀，充能回满'); }
+    },
+    starmark:function(x){
+      if(!x.t || x.t.down) return;
+      x.t.mark = (x.t.mark || 0) + x.v;
+      log('七星 · ' + x.t.name + ' 星痕 ' + x.t.mark + ' 层');
+      if(x.t.mark >= 3){ x.t.mark = 0; log('星痕引爆 · ' + x.t.name); hit(x.side, x.foeSide, x.idx, x.kind === 'burst' ? 6 : 4, 'lightning', { pierce:true, chain:true }); }
+    },
+    /* —— 机械 —— */
+    upgrade:function(x){
+      S.sides[x.side].chars.forEach(function(c, i){ if(!c.down && i !== x.my) c.up = (c.up || 0) + x.v; });
+      S.sides[x.side].chars.forEach(function(c){ if(!c.down) c.shield += (x.kind === 'burst' ? 2 : 1); });
+      log('机变 · 后台角色各永久 +' + x.v + ' 技能伤害，全体 +' + (x.kind === 'burst' ? 2 : 1) + ' 护盾');
+    },
+    /* —— 自然 —— */
+    array:function(x){
+      S.sides[x.foeSide].chars.forEach(function(c){ c.shield = 0; });
+      S.sides[x.foeSide].hitUp = Math.max(S.sides[x.foeSide].hitUp || 0, x.v);
+      log('阵法 · 对方护甲清零，本回合每次受击 +' + x.v);
+    },
+    knockback:function(x){
+      const foe = S.sides[x.foeSide], n = firstAlive(x.foeSide, x.idx);
+      if(n < 0) return;
+      foe.active = n; renderAll();
+      hit(x.side, x.foeSide, n, x.v, x.ch.el, { pierce:true });
+      const nt = foe.chars[n];
+      if(x.kind === 'burst' && nt && !nt.down){ nt.frozen = true; log('狂风 · ' + nt.name + ' 被定住'); }
+      log('狂风 · ' + (x.t ? x.t.name : '目标') + ' 被击退，' + nt.name + ' 顶到前台');
+    },
+    petal:function(x){
+      const cand = aliveIdx(x.foeSide, x.idx), picks = [];
+      const cnt = x.kind === 'burst' ? 3 : 2;
+      for(let k = 0; k < cnt && cand.length; k++) picks.push(cand.splice(Math.floor(Math.random() * cand.length), 1)[0]);
+      picks.forEach(function(i){ hit(x.side, x.foeSide, i, 2, x.ch.el, { pierce:true, chain:true }); });
+      if(x.t && !x.t.down){
+        x.t.petal = (x.t.petal || 0) + 1;
+        if(x.t.petal >= 2){ x.t.petal = 0; x.t.frozen = true; log('花瓣 · ' + x.t.name + ' 被花瓣缠住，定身'); }
+      }
+      log('花瓣 · 随机 ' + picks.length + ' 名角色各受 2 点');
+    },
+    /* —— 冰霜 —— */
+    purge:function(x){
+      S.sides[x.foeSide].chars.forEach(function(c){ c.shield = 0; c.attached = null; });
+      S.sides[x.side].chars.forEach(function(c){ c.dmgDown = 0; c.vuln = 0; c.vulnN = 0; c.frozen = false; c.petrify = 0; });
+      if(x.kind === 'burst') heal(x.side, x.my, 2);
+      log('净化 · 清空对方护盾与附着，解除我方全部减益');
+    },
+    zone:function(x){ S.sides[x.foeSide].zone = { n:2, dmg:x.v, from:x.side }; log('霜域 · 对方后台结霜 2 回合（每回合各 ' + x.v + ' 点）'); },
+    resonance:function(x){
+      if(!x.t || x.t.down) return;
+      x.t.res = (x.t.res || 0) + (x.kind === 'burst' ? 2 : 1);
+      log('共鸣 · ' + x.t.name + ' 接下来 ' + x.t.res + ' 次受到的伤害翻倍');
+    },
+    oracle:function(x){
+      const n = x.v > 1 ? 2 : 1;
+      S.sides[0].oracle = (S.sides[0].oracle || 0) + n;
+      drawN(x.side, n);
+      log('玉衡 · 接下来 ' + n + ' 次答题直接算对');
+    },
+    shatter:function(x){
+      if(!x.t || x.t.down) return;
+      if(x.t.frozen){ hit(x.side, x.foeSide, x.idx, 3, x.ch.el, { pierce:true, chain:true }); log('霜棺 · 冰棺碎裂，额外 3 点'); }
+      else x.t.frozen = true;
+    },
+    tidal:function(x){
+      const foe = S.sides[x.foeSide], n = firstAlive(x.foeSide, x.idx);
+      if(n >= 0){ foe.active = n; renderAll(); log('潮涌 · ' + (x.t ? x.t.name : '目标') + ' 被冲回后排'); }
+      let lost = 0;
+      for(let k = 0; k < x.v && foe.hand.length; k++){ foe.hand.splice(Math.floor(Math.random() * foe.hand.length), 1); lost++; }
+      if(lost) log('潮涌 · 冲走了对方 ' + lost + ' 张手牌');
+    },
+    sacrifice:function(x){
+      if(x.ch.hp > 2) hit(x.side, x.side, x.my, 2, null, { plain:true, pierce:true, chain:true });
+      const add = x.kind === 'burst' ? 3 : 2;
+      S.sides[x.side].auraP = (S.sides[x.side].auraP || 0) + add;
+      log('碎心 · 我方本局造成的伤害永久 +' + add);
+    },
+    vortex:function(x){
+      if(!x.t || x.t.down) return;
+      x.t.vortex = 2; x.t.vortexDmg = x.v; x.t.vortexFrom = x.side;
+      log('海龙卷 · ' + x.t.name + ' 被卷住 2 回合（每回合 ' + x.v + ' 点，换不下来）');
+    },
+    /* —— 4★ 人气卡 —— */
+    hellfire:function(x){ S.sides[x.foeSide].chars.forEach(function(c){ if(!c.down) c.hellfire = (c.hellfire || 0) + x.v; }); log('黑焰 · 对方全体 +' + x.v + ' 层'); },
+    charm:function(x){
+      if(!x.t || x.t.down) return;
+      x.t.charm = Math.max(x.t.charm || 0, x.v);
+      x.t.dmgDown = Math.max(x.t.dmgDown, x.v);
+      log('狐魅 · ' + x.t.name + ' 被魅惑：我方对它伤害 +' + x.v + '，它下回合伤害 -' + x.v);
+    },
+    wish:function(x){ drawN(x.side, x.kind === 'burst' ? 3 : 2); heal(x.side, x.my, x.kind === 'burst' ? 4 : 3); log('灯神 · 愿望兑现'); },
+    petrify:function(x){ S.sides[x.foeSide].chars.forEach(function(c){ if(!c.down){ c.petrify = 1; c.frozen = true; } }); log('石化 · 对方全体化为石像（受伤即碎）'); },
+    pi:function(x){ S.sides[x.side].pi = (S.sides[x.side].pi || 0) + x.v; log('割圆 · 我方对同一目标连续命中伤害递增 ' + x.v); },
+    windzone:function(x){ S.sides[x.foeSide].wind = { n:2, dmg:x.v, from:x.side }; log('风域 · 对方后台起风 2 回合'); },
+    bless:function(x){
+      S.sides[x.side].chars.forEach(function(c){ if(!c.down) c.shield += x.v; });
+      heal(x.side, x.my, x.kind === 'burst' ? 3 : 2);
+      log('虹彩 · 我方全体 +' + x.v + ' 护盾并回复');
+    },
+    halt:function(x){
+      if(!x.t || x.t.down) return;
+      x.t.halt = 2; x.t.frozen = true;
+      if(x.kind === 'burst') drawN(x.side, 1);
+      log('停机 · ' + x.t.name + ' 死锁 2 回合，不能行动也不能被攻击');
+    },
+    combo:function(x){
+      const a = S.sides[x.side].acts || 0;
+      log(a ? ('蓄势 · 本回合已行动 ' + a + ' 次，这一枪伤害 +' + Math.min(4, a)) : '蓄势 · 这一枪是先手，没有蓄势加成');
+    },
+    lightburst:function(x){
+      const n = x.preCharge || 0;
+      log(n ? ('光爆 · 借了 ' + n + ' 点充能，伤害额外 +' + (n * 3)) : '光爆 · 没有充能可借，只打出基础伤害');
+    },
+    thunder:function(x){
+      if(x.t && !x.t.down) x.t.frozen = true;
+      S.sides[x.foeSide].chars.forEach(function(c, i){ if(!c.down && i !== x.idx) hit(x.side, x.foeSide, i, x.v, 'lightning', { pierce:true, chain:true }); });
+      log('贯枪 · 眩晕目标并溅射后台');
+    }
+  };
+
   function costOfSkill(kind, ch){
     if(kind === 'atk') return { own:ch.el, n1:1, nAny:2 };
     if(kind === 'skill') return { own:ch.el, n1:3, nAny:0 };
@@ -412,18 +684,26 @@
     renderAll();
   }
 
-  function skillDmg(ch, kind){
+  function skillDmg(ch, kind, side){
     if(kind === 'atk') return 2;
-    if(ch.sk) return kind === 'skill' ? ch.sk.d : ch.sk.bd;
-    if(kind === 'skill') return ch.star >= 5 ? 4 : 3;
-    return ch.star >= 5 ? 7 : 6;
+    const sk = ch.sk;
+    if(!sk) return kind === 'skill' ? (ch.star >= 5 ? 4 : 3) : (ch.star >= 5 ? 7 : 6);
+    let d = kind === 'skill' ? sk.d : (sk.bd || sk.d + 2);
+    d += (ch.up || 0) + (ch.crown || 0);
+    const m = sk.m;
+    if(m === 'wine') d += Math.min(6, ch.wine || 0);
+    else if(m === 'sword') d += Math.min(5, ch.sword || 0);
+    else if(m === 'combo' && side != null) d += Math.min(4, S.sides[side].acts || 0);
+    else if(m === 'lightburst') d += (ch.charge || 0) * (kind === 'skill' ? 2 : 3);
+    return d;
   }
 
   function canUse(side, idx, kind){
     const s = S.sides[side], ch = s.chars[idx];
     if(!ch || ch.down || S.over) return false;
     if(S.phase !== 'act' || S.turn !== side || side !== 0) return false;
-    if(ch.frozen) return false;
+    if(ch.frozen || ch.banish || ch.halt) return false;
+    if(s.silence && kind !== 'atk') return false;
     if(kind === 'burst' && ch.charge < ch.max) return false;
     const c = costOfSkill(kind, ch);
     return canPay(side, c.own, c.n1, c.nAny);
@@ -441,15 +721,23 @@
     pay(side, c.own, c.n1, c.nAny);
     const skfx = ch.sk ? (kind === 'burst' ? (ch.sk.bfx || []) : (ch.sk.fx || [])) : null;
     const pierce = !!(skfx && skfx.some(function(f){ return f[0] === 'pierce'; }));
-    const dmg = skillDmg(ch, kind);
+    const preCharge = ch.charge || 0;
+    let dmg = skillDmg(ch, kind, side);
+    const foeCh0 = S.sides[1 - side].chars[S.sides[1 - side].active];
+    if(ch.sk && ch.sk.m === 'shatter' && foeCh0 && foeCh0.frozen) dmg = Math.round(dmg * 1.5);
     ch.charge = kind === 'atk' || kind === 'skill' ? Math.min(ch.max, ch.charge + 1) : 0;
     snd(kind === 'burst' ? 'boom' : 'swing');
     log((side ? '对手' : '你') + '的' + ch.name + '用' + (kind === 'atk' ? '普通攻击' : kind === 'skill' ? ('技能「' + (ch.sk ? ch.sk.n : '技能') + '」') : ('强化「' + (ch.sk ? ch.sk.n : '技能') + '」')));
-    hit(side, 1 - side, S.sides[1 - side].active, dmg, ch.el, { kind:kind, pierce:pierce });
+    const tIdx = S.sides[1 - side].active;
+    const dealt = hit(side, 1 - side, tIdx, dmg, ch.el, { kind:kind, pierce:pierce });
+    if(ch.sk && ch.sk.m) S.lastMech = { m:ch.sk.m, v:ch.sk.v || 2, n:ch.sk.n };
     if(S.over) return true;
-    // 英雄独有技能效果（每张卡的技能都不一样）
-    if(!S.over && ch.sk && kind !== 'atk'){
-      applySkillFx(side, 1 - side, S.sides[1 - side].active, skfx, ch);
+    // v60：5★ 各带专属机制；3★/4★ 仍走通用效果
+    if(!S.over && ch.sk && kind !== 'atk' && ch.sk.m && MECH[ch.sk.m]){
+      MECH[ch.sk.m]({ side:side, foeSide:1 - side, idx:tIdx, ch:ch, my:s.active, preCharge:preCharge,
+                      t:S.sides[1 - side].chars[tIdx], v:ch.sk.v || 0, dealt:dealt, kind:kind });
+    } else if(!S.over && ch.sk && kind !== 'atk'){
+      applySkillFx(side, 1 - side, tIdx, skfx, ch);
     } else if(!S.over){
       // 兜底：没有技能数据的卡沿用元素效果
       const foeSide = 1 - side, foe = S.sides[foeSide], t = foe.chars[foe.active];
@@ -480,6 +768,7 @@
   function switchActive(side, idx){
     const s = S.sides[side], ch = s.chars[idx];
     if(!ch || ch.down || idx === s.active) return false;
+    if(s.chars[s.active] && s.chars[s.active].vortex){ toast('被海龙卷卷住，这回合换不下来'); return false; }
     if(S.phase !== 'act' || S.turn !== side) return false;
     if(!payAny(side, 1)){ toast('切换需要 1 枚任意骰'); return false; }
     s.active = idx; snd('pop');
@@ -490,6 +779,7 @@
   }
 
   function afterAction(side){
+    S.sides[side].acts = (S.sides[side].acts || 0) + 1;
     if(S.over) return;
     if(S.phase !== 'act') return;
     switchTurn(side);
@@ -536,11 +826,56 @@
       if(c && !c.down && c.burn){ hit(side === 0 ? 1 : 0, side, s.active, 1, 'fire', { pierce:true, plain:true }); c.burn = false; }
     });
     if(S.over) return;
+    // v60 跨回合机制：黑焰 / 天罚 / 海龙卷 / 霜域 / 风域 / 深海封印 / 死锁
+    [0, 1].forEach(function(side){
+      const s = S.sides[side], opp = 1 - side;
+      s.chars.forEach(function(c, i){
+        if(c.down) return;
+        if(c.hellfire){ const n = c.hellfire; c.hellfire = 0; log('黑焰 · ' + c.name + ' 被烧 ' + n + ' 点'); hit(opp, side, i, n, 'dream', { pierce:true, plain:true }); }
+        if(c.meteor && c.meteor > 0){
+          c.meteor -= 1;
+          const tg = aliveIdx(opp);
+          if(tg.length){ const ti = pickOne(tg); log('天罚 · 流星砸向 ' + S.sides[opp].chars[ti].name); hit(side, opp, ti, c.meteorDmg || 2, 'dream', { pierce:true }); }
+          if(c.meteor <= 0) c.meteor = 0;
+        }
+        if(c.vortex && c.vortex > 0){
+          c.vortex -= 1;
+          c.frozen = true;
+          log('海龙卷 · ' + c.name + ' 仍被卷在漩涡里');
+          hit(c.vortexFrom, side, i, c.vortexDmg || 2, 'water', { pierce:true, plain:true });
+          if(c.vortex <= 0) c.vortex = 0;
+        }
+        if(c.banish && c.banish > 0){
+          c.banish -= 1;
+          if(c.banish <= 0){
+            c.banish = 0;
+            const lost = Math.max(0, c.maxHp - c.hp);
+            const d = Math.max(1, Math.round(lost * (c.banishRate || 50) / 100));
+            log('深海封印解除 · ' + c.name + ' 归位，受 ' + d + ' 点');
+            hit(opp, side, i, d, null, { plain:true, pierce:true, chain:true });
+          }
+        }
+        if(c.halt && c.halt > 0){ c.halt -= 1; if(c.halt <= 0) c.halt = 0; }
+      });
+      if(s.zone && s.zone.n > 0){
+        s.zone.n -= 1;
+        s.chars.forEach(function(c, i){ if(!c.down && i !== s.active) hit(s.zone.from, side, i, s.zone.dmg || 1, 'water', { pierce:true }); });
+        log('霜域 · 后台各受 ' + (s.zone.dmg || 1) + ' 点');
+        if(s.zone.n <= 0) s.zone = null;
+      }
+      if(s.wind && s.wind.n > 0){
+        s.wind.n -= 1;
+        s.chars.forEach(function(c, i){ if(!c.down && i !== s.active){ hit(s.wind.from, side, i, s.wind.dmg || 1, 'nature', { pierce:true }); c.vuln = Math.max(c.vuln || 0, 1); c.vulnN = 2; } });
+        log('风域 · 后台受风，破防 +1');
+        if(s.wind.n <= 0) s.wind = null;
+      }
+    });
+    if(S.over) return;
     drawN(0, 2); drawN(1, 2);
     [0, 1].forEach(function(side){
       const s = S.sides[side];
-      s.chars.forEach(function(c){ c.frozen = false; c.dmgDown = 0; c.buff = 0; });
-      s.aura = 0; s.ended = false;
+      s.chars.forEach(function(c){ c.frozen = false; c.dmgDown = 0; c.buff = 0; c.petrify = 0; c.charm = 0; c.rep = 0; });
+      s.aura = 0; s.ended = false; s.silence = 0; s.mark = 0; s.hitUp = 0; s.acts = 0;
     });
     S.round++;
     S.firstSide = (S.firstToEnd === 0 || S.firstToEnd === 1) ? S.firstToEnd : 0;
@@ -606,7 +941,7 @@
     const t = foe.chars[foe.active];
     if(!ch || ch.down){ endRound(1); return; }
     const foeAttached = t && t.attached;
-    const canSkill = !ch.frozen && canPay(1, ch.el, 3, 0);
+    const canSkill = !ch.frozen && !me.silence && !ch.banish && !ch.halt && canPay(1, ch.el, 3, 0);
     const canBurst = canSkill && ch.charge >= ch.max;
     const canAtk = !ch.frozen && canPay(1, ch.el, 1, 2);
     const reactBonus = foeAttached ? (reactOf(ch.el, foeAttached) || null) : null;
@@ -694,6 +1029,18 @@
     if(c.burn) badges.push('<i class="bg bn">燃烧</i>');
     if(c.buff) badges.push('<i class="bg bf">+ ' + c.buff + '</i>');
     if(c.dmgDown) badges.push('<i class="bg dn">- ' + c.dmgDown + '</i>');
+    if(c.hs) badges.push('<i class="bg bf">圣盾 ' + c.hs + '</i>');
+    if(c.res) badges.push('<i class="bg bn">共鸣</i>');
+    if(c.petrify) badges.push('<i class="bg fz">石化</i>');
+    if(c.banish) badges.push('<i class="bg fz">封印 ' + c.banish + '</i>');
+    if(c.halt) badges.push('<i class="bg fz">死锁 ' + c.halt + '</i>');
+    if(c.vortex) badges.push('<i class="bg sh">漩涡</i>');
+    if(c.ember) badges.push('<i class="bg bn">余烬 ' + c.ember + '</i>');
+    if(c.mark) badges.push('<i class="bg at">星痕 ' + c.mark + '</i>');
+    if(c.hellfire) badges.push('<i class="bg bn">黑焰 ' + c.hellfire + '</i>');
+    if(c.wine) badges.push('<i class="bg bf">酒意 ' + c.wine + '</i>');
+    if(c.sword) badges.push('<i class="bg bf">剑意 ' + c.sword + '</i>');
+    if(c.charm) badges.push('<i class="bg at">魅惑</i>');
     const pips = [];
     for(let i = 0; i < c.max; i++) pips.push('<i class="' + (i < c.charge ? 'on' : '') + '"></i>');
     return '<div class="' + cls + '" data-side="' + side + '" data-i="' + idx + '">' +
@@ -982,7 +1329,7 @@
       '<div class="skc-head"><b class="tt">' + esc(c.name) + '</b>' +
         '<span class="skc-el el-' + c.el + '">' + EL[c.el] + '</span><span class="skc-star">' + c.star + '★</span>' +
         '<span class="skc-owner">' + (side ? '对手' : '我方') + '</span></div>' +
-      '<div class="skc-name">技能 · ' + esc(sk ? sk.n : '通用') + '</div>' +
+      '<div class="skc-name">技能 · ' + esc(sk ? sk.n : '通用') + (sk && sk.mn && sk.mn !== sk.n ? '<i class="skc-mn">' + esc(sk.mn) + '</i>' : '') + '</div>' +
       '<p class="skc-tx">' + esc(sk ? sk.t : '造成元素伤害，附带本元素效果') + '</p>' +
       '<p class="skc-boost">强化（充能 ' + c.max + ' 点满后同一个键）：' + esc(sk ? sk.bt : '伤害翻倍') + '</p>' +
       '<p class="skc-note">技能固定 3 枚同色骰；每打一次普攻或技能攒 1 点充能。</p>' +
@@ -1030,7 +1377,9 @@
     $('dlQuizClose').onclick = function(){ m.className = 'dl-over'; m.innerHTML = ''; renderAll(); };
     m.querySelectorAll('.qz-opt').forEach(function(btn){
       btn.onclick = function(){
-        const pick = +btn.dataset.k, ok = pick === q[5];
+        const pick = +btn.dataset.k;
+        let ok = pick === q[5];
+        if(!ok && S.sides[0].oracle > 0){ S.sides[0].oracle -= 1; ok = true; log('玉衡 · 预知改判为答对'); }
         if(ok){
           QI.right++; QI.asked++;
           S.sides[0].dice.push({ el: 'omni' });
@@ -1069,8 +1418,9 @@
       '<li>双方各 3 张角色牌，只有「出战」的那张能出手，也只能被打；单张被击倒不算输，三张全倒才算输。<b>点任意一张角色牌（敌我都行）能看它的技能全文。</b></li>' +
       '<li>每回合先投 <b>3 枚</b>元素骰（至少 1 枚与出战同色），可重投一次；骰子回合结束不保留。</li>' +
       '<li>投骰阶段点「答题」：最多答 <b>3 题</b>，答对 1 题多拿 <b>1 枚万能骰</b>，答错不给。万能骰能当任何元素用，凑「3 同色」就靠它。</li>' +
-      '<li>普通攻击 1 同色 + 2 任意（伤害 2）；技能 3 同色（伤害 3，5★ 4）；切换出战 1 枚任意骰。</li>' +
-      '<li>每张英雄卡的技能都不一样（技能键上写的就是它的名字）：伤害、定身、护盾、抽牌、破防、处决……同星级也各有各的打法。普攻或技能各攒 1 点充能，满 2 点（5★ 3 点）后<b>同一个技能键自动变强化版</b>，充能清零。</li>' +
+      '<li>普通攻击 1 同色 + 2 任意（伤害 2）；技能 3 同色（伤害 3~5，星级越高越疼）；切换出战 1 枚任意骰。</li>' +
+      '<li><b>5★ 的 34 张各带一个专属机制，没有两张是同一套打法</b>：吸血回血、流星天罚、拖进深海、海龙卷卷人、酒意层数、剑意斩杀、星痕引爆、割圆叠伤、共鸣翻倍、玉衡预知、圣盾反击、护盾化作伤害、余烬引爆、偷弃手牌……4★ 里撒旦、樱花九尾、神灯、美杜莎、祖冲之、青龙、独角兽、图灵、伊卡洛斯、雷鸣骑士也各有专属；其余 3★／4★ 是「伤害 + 本元素效果」的通用招式。普攻或技能各攒 1 点充能，满 2 点（5★ 3 点）后<b>同一个技能键自动变强化版</b>。</li>' +
+      '<li>带专属机制的效果会在战报里写明（吸血、天罚、封印、断弦、停机……），卡面上也会挂状态角标（酒意、剑意、余烬、星痕、圣盾、石化、封印、漩涡）。</li>' +
       '<li>附着：火焰、冰霜、雷电、自然的攻击会给目标挂上同元素附着，换成另一种元素打上去就触发反应；机械不附着也不参与反应；神圣与暗影不附着，但打在已有附着的目标上照样触发。</li>' +
       '<li>元素克制（单向环）：火焰克自然、自然克冰霜、冰霜克雷电、雷电克机械、机械克火焰，神圣与暗影互克；克制伤害 +2，被克伤害 −1。</li>' +
       '<li>机械牌任何元素打它都是平伤，也不会被挂附着，只算克制与护盾。</li>' +
@@ -1131,6 +1481,9 @@
     window.__DUEL = {
       get state(){ return S; },
       startDuel: startDuel,
+      useSkill: useSkill,
+      render: renderAll,
+      mech: MECH,
       react: REACT,
       reactOf: reactOf,
       cards: DECK_CARDS
