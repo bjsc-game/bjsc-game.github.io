@@ -4917,7 +4917,7 @@ function drawGuest(g, x, y, sc, opts){
   if (opts.alpha != null) ctx.globalAlpha = opts.alpha;
 
   /* 影子：坐着的踩在凳面上，不投影到地上，免得凳面一团黑 */
-  if (!opts.ghost && !sit){
+  if (!opts.ghost && !sit && !opts.lie){
     ctx.save();
     ctx.globalAlpha = (opts.alpha != null ? opts.alpha : 1) * 0.34;
     ctx.fillStyle = '#000';
@@ -5128,6 +5128,16 @@ function drawGuest(g, x, y, sc, opts){
   /* 五官交给 guestFace：心情驱动眉毛/眼睛/嘴，玩家不读数字也能看出谁要炸了 */
   var ex = hr * 0.36;          /* 配件（眼镜等）也要用到这个眼距 */
   guestFace(g, x, hy, hr, k, opts);
+  /* 躺着做脸：两片黄瓜盖住眼睛，一眼知道这是"在做护理"而不是"晕倒了" */
+  if (opts.lie){
+    for (var cu = -1; cu <= 1; cu += 2){
+      ctx.fillStyle = '#9BD46B';
+      ctx.beginPath(); ctx.ellipse(x + cu * hr * 0.30, hy + hr * 0.04, hr * 0.19, hr * 0.17, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(58,120,40,.55)'; ctx.lineWidth = 1 * k; ctx.stroke();
+      ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = '#E9F7CE'; ctx.lineWidth = 0.9 * k;
+      ctx.beginPath(); ctx.arc(x + cu * hr * 0.30, hy + hr * 0.04, hr * 0.10, 3.5, 5.2); ctx.stroke(); ctx.restore();
+    }
+  }
 
   /* 客人层次：配饰区分消费档 */
   if (g.tier >= 3){
@@ -5193,7 +5203,7 @@ function drawGuest(g, x, y, sc, opts){
 
   /* 大客户：脚下一圈金光 + 头左侧一顶皇冠。
      皇冠必须放左侧：右侧是需求气泡和"1/3"徽章，之前放右边整个被盖住 */
-  if (g.vip && !opts.ghost){
+  if (g.vip && !opts.ghost && !opts.lie){
     var glow = 0.34 + 0.14 * Math.sin((SHOP.t || 0) * 2.8 + g.x * 0.05);
     ctx.save();
     ctx.globalAlpha = glow;
@@ -5203,16 +5213,16 @@ function drawGuest(g, x, y, sc, opts){
     emoji('👑', x - hr * 1.55, hy - hr * 1.02, Math.round(15 * k));
   }
   /* 回头客：一颗小爱心，和皇冠同一位置（两者互斥，不会叠） */
-  if (g.loyal && !opts.ghost){
+  if (g.loyal && !opts.ghost && !opts.lie){
     emoji('💗', x - hr * 1.55, hy - hr * 1.02, Math.round(14 * k));
   }
   /* 从邻居家拉来的客人：棒棒糖标记，一眼知道"这是社交来的"。
      等位区比工位小一圈，标记得比爱心/皇冠再大一点才认得出 */
-  if (g.nbr && !opts.ghost){
+  if (g.nbr && !opts.ghost && !opts.lie){
     emoji('🍭', x - hr * 1.5, hy - hr * 1.16, Math.round(15 * k));
   }
   /* 心情条 */
-  if (!opts.ghost && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
+  if (!opts.ghost && !opts.lie && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
     var mw = 24 * k, mx = x - mw / 2, my = hy - hr - 6 * k;
     fillRR(mx, my, mw, 3.4 * k, 2 * k, 'rgba(0,0,0,.45)');
     var mc = g.mood > 70 ? PAL.jade : g.mood > 35 ? PAL.warm : PAL.red;
@@ -5224,7 +5234,7 @@ function drawGuest(g, x, y, sc, opts){
   }
 
   /* 服务进度：头顶细条 + 身边圆弧 */
-  if (g.st === 'serve'){
+  if (g.st === 'serve' && !opts.lie){
     var pw = 40 * k, px = x - pw / 2, py = hy - hr - 9 * k;
     fillRR(px, py, pw, 4.5 * k, 2.5 * k, 'rgba(0,0,0,.4)');
     fillRR(px, py, pw * g.prog, 4.5 * k, 2.5 * k, PAL.warm2);
@@ -5542,6 +5552,131 @@ function drawDiningSeat(seat, x, w, sy, idx){
   if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
 }
 
+
+/* 躺着的客人整条被转了 90°，心情条和进度条得单独按屏幕坐标重画一遍，
+   不然会横在脸上 */
+function drawGuestBars(g, cx, topY, sc){
+  if (!g) return;
+  var k = Math.max(0.7, sc / 78);
+  var mw = 24 * k, mx = cx - mw / 2, my = topY;
+  fillRR(mx, my, mw, 3.4 * k, 2 * k, 'rgba(0,0,0,.45)');
+  var mc = g.mood > 70 ? PAL.jade : g.mood > 35 ? PAL.warm : PAL.red;
+  ctx.save();
+  if (g.mood <= 35) ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(SHOP.t * 5 + g.x));
+  fillRR(mx, my, Math.max(0.5, mw * (g.mood / 100)), 3.4 * k, 2 * k, mc);
+  ctx.restore();
+  if (g.st === 'serve'){
+    var pw = 40 * k, px = cx - pw / 2, py = my - 6 * k;
+    fillRR(px, py, pw, 4.5 * k, 2.5 * k, 'rgba(0,0,0,.4)');
+    fillRR(px, py, pw * g.prog, 4.5 * k, 2.5 * k, PAL.warm2);
+    if (g.sat) txt('★', px + pw + 8 * k, py + 3.2 * k, 11 * k, PAL.gold, 900, 'center');
+  }
+}
+
+/* SPA：美容床。客人是躺着做脸的，不能再让他坐椅子上 */
+function drawSpaBed(seat, x, w, sy, idx){
+  var sw = shopSw();
+  var bw = w * 0.98, topY = sy - 10;
+  /* 地上的影子：床比人宽，影子顺着床走 */
+  ctx.fillStyle = 'rgba(74,61,99,.13)';
+  ctx.beginPath(); ctx.ellipse(x, sy + 24, bw * 0.46, 6.5, 0, 0, 6.283); ctx.fill();
+  /* 四条床腿 */
+  ctx.fillStyle = 'rgba(74,61,99,.34)';
+  ctx.fillRect(x - bw * 0.40, topY + 20, 4.5, 15);
+  ctx.fillRect(x + bw * 0.40 - 4.5, topY + 20, 4.5, 15);
+  /* 床架：先画深色进深，再压一层浅色，才有厚度 */
+  fillRR(x - bw / 2, topY + 3, bw, 19, 7, '#E7D6BF');
+  fillRR(x - bw / 2, topY, bw, 18, 8, '#FFFCF4');
+  /* 床面边沿一道业态色：白床单太素，全白会跟地板糊在一起 */
+  fillRR(x - bw / 2 + 1.5, topY + 13, bw - 3, 3.2, 1.6, mixLight(sw, 0.12));
+  fillRR(x - bw / 2 + 2, topY + 1, bw - 4, 3.4, 1.7, 'rgba(255,255,255,.9)');
+  strokeRR(x - bw / 2, topY, bw, 18, 8, 'rgba(74,61,99,.28)', 1.3, null);
+  /* 两条床单褶皱，别做成一整块白板 */
+  ctx.save(); ctx.globalAlpha = 0.20; ctx.strokeStyle = '#B79E86'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x - bw * 0.06, topY + 4); ctx.quadraticCurveTo(x - bw * 0.02, topY + 9, x - bw * 0.08, topY + 13);
+  ctx.moveTo(x + bw * 0.14, topY + 4); ctx.quadraticCurveTo(x + bw * 0.18, topY + 9, x + bw * 0.12, topY + 13);
+  ctx.stroke(); ctx.restore();
+  /* 床头枕：客人脑袋就搁这儿，画在床面之上一点点 */
+  ctx.fillStyle = 'rgba(74,61,99,.10)';
+  ctx.beginPath(); ctx.ellipse(x - bw * 0.39, topY - 2, bw * 0.18, 8, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.ellipse(x - bw * 0.39, topY - 5, bw * 0.18, 8, 0, 0, 6.283); ctx.fill();
+  strokeRR(x - bw * 0.39 - bw * 0.18, topY - 13, bw * 0.36, 16, 8, 'rgba(74,61,99,.24)', 1.2, null);
+  /* 床尾叠好的毛巾 + 一瓶精油 */
+  fillRR(x + bw * 0.22, topY - 6, bw * 0.20, 7, 3, '#FFFFFF');
+  strokeRR(x + bw * 0.22, topY - 6, bw * 0.20, 7, 3, 'rgba(74,61,99,.22)', 1, null);
+  fillRR(x + bw * 0.22 + 2, topY - 4.4, bw * 0.20 - 4, 1.8, 0.9, mixLight(sw, 0.2));
+  if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
+}
+
+/* 自习室：书桌。桌面要在人身上盖住大腿，所以整张桌子走"前景"那一道，
+   这里只留一个空座提示与地面影子 */
+function drawStudySeat(seat, x, w, sy, idx){
+  var sw = shopSw();
+  ctx.fillStyle = 'rgba(74,61,99,.10)';
+  ctx.beginPath(); ctx.ellipse(x, sy + 22, w * 0.44, 6, 0, 0, 6.283); ctx.fill();
+  if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
+}
+
+/* 书桌（前景）：桌沿压在客人腿上，桌上摊书 + 台灯 + 笔筒 */
+function drawStudyDesk(seat){
+  var x = seat.x, w = seat.cw || 96, sy = seat.sy;
+  var dw = w * 0.94, topY = sy + 10;
+  /* 桌腿 */
+  ctx.fillStyle = 'rgba(74,61,99,.30)';
+  ctx.fillRect(x - dw * 0.44, topY + 18, 5, 16);
+  ctx.fillRect(x + dw * 0.44 - 5, topY + 18, 5, 16);
+  /* 桌面：上表面 + 前立面，前立面要深一档，不然桌子像一张纸 */
+  fillRR(x - dw / 2, topY, dw, 7, 3, '#F0DDBE');
+  fillRR(x - dw / 2, topY + 5, dw, 13, 3.2, '#C9A87F');
+  fillRR(x - dw / 2, topY + 5, dw, 2.6, 1.4, 'rgba(255,255,255,.35)');
+  strokeRR(x - dw / 2, topY, dw, 18, 3.4, 'rgba(74,61,99,.30)', 1.3, null);
+  /* 前立面一道抽屉缝 + 小把手 */
+  ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = '#8E6F4C'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x - dw * 0.30, topY + 11); ctx.lineTo(x + dw * 0.30, topY + 11); ctx.stroke();
+  ctx.restore();
+  fillRR(x - 5, topY + 12.6, 10, 2.4, 1.2, '#8E6F4C');
+  /* 摊开的书：左右两页 + 中缝 + 几行字 */
+  var bx = x + 3, by = topY - 1.5;
+  ctx.fillStyle = '#FFFDF6';
+  ctx.beginPath(); ctx.moveTo(bx - 15, by); ctx.quadraticCurveTo(bx - 8, by - 4.5, bx, by - 1.5);
+  ctx.quadraticCurveTo(bx + 8, by - 4.5, bx + 15, by); ctx.quadraticCurveTo(bx, by + 4.4, bx - 15, by); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,61,99,.28)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.save(); ctx.globalAlpha = 0.30; ctx.strokeStyle = '#8B7BA8'; ctx.lineWidth = 0.9;
+  for (var lt = 0; lt < 3; lt++){
+    var ly = by - 0.4 + lt * 1.6;
+    ctx.beginPath();
+    ctx.moveTo(bx - 11.5, ly); ctx.quadraticCurveTo(bx - 8, ly - 1.4, bx - 3, ly);
+    ctx.moveTo(bx + 3, ly); ctx.quadraticCurveTo(bx + 8, ly - 1.4, bx + 11.5, ly);
+    ctx.stroke();
+  }
+  ctx.restore();
+  /* 书旁边一支斜搭的铅笔 */
+  ctx.strokeStyle = '#E8A03C'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(bx + 11, by + 1.5); ctx.lineTo(bx + 19, by - 1.5); ctx.stroke();
+  ctx.fillStyle = '#3A3A46';
+  ctx.beginPath(); ctx.moveTo(bx + 19, by - 1.5); ctx.lineTo(bx + 21, by - 0.6); ctx.lineTo(bx + 18.4, by - 0.4); ctx.closePath(); ctx.fill();
+  /* 左边一摞书（压在桌沿，不挡客人） */
+  [[-26, 0, '#8FB4DE'], [-26, -3.4, '#F0A6B8'], [-27, -6.6, '#A8D8B9']].forEach(function(bk){
+    fillRR(x + bk[0], topY - 3.5 + bk[1], 22, 3.4, 1.4, bk[2]);
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.fillRect(x + bk[0] + 2, topY - 3.5 + bk[1] + 0.9, 18, 1);
+  });
+  /* 台灯：底座 + 弯臂 + 灯罩，灯口朝桌面 */
+  fillRR(x - 36, topY - 3, 12, 4.5, 2, '#6E7FA8');
+  ctx.strokeStyle = '#6E7FA8'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 30, topY - 3); ctx.quadraticCurveTo(x - 33, topY - 16, x - 25, topY - 17); ctx.stroke();
+  ctx.fillStyle = '#FFD98A';
+  ctx.beginPath(); ctx.moveTo(x - 29, topY - 20); ctx.lineTo(x - 18, topY - 20);
+  ctx.lineTo(x - 15, topY - 13); ctx.lineTo(x - 32, topY - 13); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,61,99,.28)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.save(); ctx.globalAlpha = 0.30; ctx.fillStyle = '#FFE9A8';
+  ctx.beginPath(); ctx.moveTo(x - 31, topY - 13); ctx.lineTo(x - 16, topY - 13);
+  ctx.lineTo(x - 12, topY - 2); ctx.lineTo(x - 34, topY - 2); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
 function drawSeat(seat, idx){
   var x = seat.x, w = seat.cw || 96, sy = seat.sy;
   var cab = w * 0.62;
@@ -5550,6 +5685,8 @@ function drawSeat(seat, idx){
   if (bk0 === 'yoga'){ drawYogaSeat(seat, x, w, sy, idx); return; }
   if (bk0 === 'pet'){ drawPetSeat(seat, x, w, sy, idx); return; }
   if (DINING_KEYS[bk0]){ drawDiningSeat(seat, x, w, sy, idx); return; }
+  if (bk0 === 'spa'){ drawSpaBed(seat, x, w, sy, idx); return; }
+  if (bk0 === 'study'){ drawStudySeat(seat, x, w, sy, idx); return; }
 
   /* 地上的一圈光：空座画成虚线圆环 + 座位号，既提示"这里能拖人过来"，
      也把椅子下面那片空地收住；坐人时收成一层淡影，别跟客人抢眼 */
@@ -6298,6 +6435,24 @@ function drawShop(){
     var baseY = seatObj ? seatObj.sy : g.y;
     var up = onSeat ? 14 : ((g.st === 'wait' || g.st === 'enter') ? 24 : 0);
     var gy = baseY - up;
+    /* SPA 的客人是躺着的：整个人转 90°，头朝左枕在枕头上，脚朝右。
+       表情、装扮、脸都跟着转过去才自然；心情条与需求气泡要单独按屏幕坐标补画 */
+    if (onSeat && SHOP.biz && SHOP.biz.key === 'spa' && seatObj){
+      var bedTop2 = seatObj.sy - 10, bwid2 = (seatObj.cw || 96) * 0.98;
+      ctx.save();
+      ctx.translate(seatObj.x + bwid2 * 0.44, bedTop2 - 11);
+      ctx.rotate(-Math.PI / 2);
+      drawGuest(g, 0, 0, 80, {
+        lie: true, outline: true, angry: g.mood < 25, happy: g.st === 'serve',
+        alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
+      });
+      ctx.restore();
+      drawNameTag(g.name, seatObj.x, bedTop2 + 27, 66, 1);
+      drawGuestBars(g, seatObj.x - 2, bedTop2 - 25, 68);
+      drawSayBubble(g, seatObj.x, bedTop2 - 34, 66);
+      drawNeedBubble(g);
+      return;
+    }
     drawGuest(g, g.x, gy, sc, {
       angry: g.mood < 25, happy: g.st === 'serve',
       sit: g.st !== 'leave', stand: g.st === 'leave', outline: true, name: g.name,
@@ -6308,6 +6463,10 @@ function drawShop(){
     drawSayBubble(g, g.x, bubY, sc);
     if (g.st === 'sit' || g.st === 'serve') drawNeedBubble(g);
   });
+
+  /* 前景道具：自习室的书桌要压住客人大腿，"坐在桌后"才有桌子的感觉。
+     必须排在客人之后、店员之前 —— 店员在店里走动，是从桌子前面过去的 */
+  if (SHOP.biz && SHOP.biz.key === 'study') SHOP.seats.forEach(function(s){ drawStudyDesk(s); });
 
   drawCrew();
 
