@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=39 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=40 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -1044,6 +1044,31 @@ function drawSidePanel(){
   txt('答对题免单，客人更满意', cx, cy + 17, 11, '#7C8AA0', 600, 'left');
 }
 
+
+/* ---------- 等角 45° 投影 ----------
+   整栋楼（含楼板、屋顶、广场）在一个 X 方向剪切里画：每往右 1px，y 抬 k px。
+   一个 shear 就把正面、侧面、楼板、屋顶全变成平行四边形 —— 比逐个重算路径稳，
+   卡片和文字跟着一起斜（等角游戏本来就这样）。HUD、按钮、弹出面板在变换外画，保持正的。 */
+var ISO_K = 0.34;
+/* 目前关掉：单向剪切只能把楼"斜"过去，地面跟着剪会变成一堵斜墙。
+   等角要一次做对，得把地面换成菱形网格、物件换 iso 坐标、卡片画成平行四边形、
+   命中检测反算 —— 那是下一版整块重写，这里先把开关留在这儿，不半吊子开着 */
+function isoK(){ return 0; }
+function isoOn(xc, dy, k){
+  k = (k === undefined) ? isoK() : k;
+  GEO.isoXC = xc;
+  /* 必须 save/restore 配对：主循环外面已经有一层 dpr 的 scale，
+     setTransform 会把那层也冲掉，整栋楼就会画出两份错位 */
+  ctx.save();
+  ctx.transform(1, -k, 0, 1, 0, k * xc + (dy || 0));
+}
+function isoOff(){ ctx.restore(); }
+/* 命中：屏幕点反算回楼的逻辑坐标（只有 y 被剪切过） */
+function isoUnY(x, y){
+  var xc = (typeof GEO !== 'undefined' && GEO.isoXC) ? GEO.isoXC : 0;
+  return y + isoK() * (x - xc);
+}
+
 function drawTower(){
   /* 每帧开头强制把透明度归 1：上一帧谁把 globalAlpha 留在中间值，会把这一帧最上面那层画淡 */
   ctx.globalAlpha = 1;
@@ -1065,6 +1090,10 @@ function drawTower(){
   var vh = GEO.viewH - 9, bh = vh + 8, btop = GEO.viewTop - 4;
 
   /* 接地阴影：先画影子再画楼，楼的底边自然把影子切一半 */
+  /* 从这里开始画楼：进剪切空间 */
+  /* dy 把整栋楼在斜空间里往下压半格宽度：不然右上角会顶进 HUD，屋顶永远露不出来 */
+  var kk = isoK();
+  isoOn(mx + tw / 2, kk * tw * 0.5, kk);
   var shg = ctx.createRadialGradient(mx + tw / 2, btop + bh + 2, tw * 0.08, mx + tw / 2, btop + bh + 2, tw * 0.62);
   shg.addColorStop(0, 'rgba(66,88,132,.30)');
   shg.addColorStop(1, 'rgba(66,88,132,0)');
@@ -1483,19 +1512,36 @@ function drawTower(){
       var pTop = ly0 + lh;
       /* 地面至少铺到视口底：只铺到楼框底边的话，楼框圆角会在最底下露出一条白，
          看着像广场"没铺满" */
-      var pBot = Math.max(ly0 + lhAll, GEO.viewTop + GEO.viewH);
+      /* 等角：地面压成一条"带"，宽度拉出画面 —— 竖直方向撑满会变成一堵墙 */
+      var pBot = (kk > 0) ? pTop + 124 : Math.max(ly0 + lhAll, GEO.viewTop + GEO.viewH);
       /* 地面在墙脚处就要比楼宽：跟楼同宽时，楼体两侧那 9px 侧影会露在地面外面，
          看着像楼悬空、影子掉在地上 */
-      var pgx = mx - 24, pgw = tw + 48;
+      var pgx = (kk > 0) ? -900 : mx - 24, pgw = (kk > 0) ? W + 1800 : tw + 48;
       var VPx = lcx, VPy = pTop - 620;
-      var sxAt = function (x0, y){ return VPx + (x0 - VPx) * ((y - VPy) / (pTop - VPy)); };
+      /* 等角模式（kk>0）下地面不能做近大远小：整块广场已经在剪切里了，
+         再叠一层透视会把它拧成一堵斜墙。等角里地面本来就是平行网格，
+         竖线不收敛、横缝等距，剪切一过正好变成菱形地砖 */
+      var sxAt = (kk > 0)
+        ? function (x0, y){ return x0; }
+        : function (x0, y){ return VPx + (x0 - VPx) * ((y - VPy) / (pTop - VPy)); };
       var wideR = sxAt(pgx + pgw, pBot), wideL = sxAt(pgx, pBot);
+      /* 等角：地盘的两条"深度边"在剪切空间里要给 2k 斜率，剪切完才落到 +k，
+         和楼底那条 -k 斜线对称 —— 这样才是一块躺在地上的菱形地，而不是斜墙 */
+      var pd = (kk > 0) ? (pBot - pTop) * kk * 2 : 0;
+      if (pd){ wideL += pd; wideR += pd; }
 
       /* 地面：梯形（近端比楼宽），从墙脚一直铺到视口底，两侧自然荡出画面 */
       var pg2 = ctx.createLinearGradient(0, pTop, 0, pBot);
-      pg2.addColorStop(0, 'rgba(214,224,240,.99)');
-      pg2.addColorStop(0.55, 'rgba(196,209,231,.99)');
-      pg2.addColorStop(1, 'rgba(174,190,217,.99)');
+      if (kk > 0){
+        /* 等角里地面和楼板都是同一族浅蓝，不压深就分不清"躺着的面"和"立着的面" */
+        pg2.addColorStop(0, 'rgba(186,200,226,.99)');
+        pg2.addColorStop(0.5, 'rgba(168,184,214,.99)');
+        pg2.addColorStop(1, 'rgba(150,168,201,.99)');
+      } else {
+        pg2.addColorStop(0, 'rgba(214,224,240,.99)');
+        pg2.addColorStop(0.55, 'rgba(196,209,231,.99)');
+        pg2.addColorStop(1, 'rgba(174,190,217,.99)');
+      }
       ctx.beginPath();
       ctx.moveTo(pgx, pTop); ctx.lineTo(pgx + pgw, pTop);
       ctx.lineTo(wideR, pBot); ctx.lineTo(wideL, pBot);
@@ -1511,12 +1557,13 @@ function drawTower(){
       ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 1;
       for (var gx0 = pgx - 320; gx0 <= pgx + pgw + 320; gx0 += 24){
         ctx.beginPath();
-        ctx.moveTo(gx0, pTop); ctx.lineTo(sxAt(gx0, pBot), pBot);
+        if (pd){ ctx.moveTo(gx0, pTop); ctx.lineTo(gx0 + pd, pBot); }
+        else { ctx.moveTo(gx0, pTop); ctx.lineTo(sxAt(gx0, pBot), pBot); }
         ctx.stroke();
       }
-      var gyy = pTop, gdh = 9;
+      var gyy = pTop, gdh = (kk > 0) ? 26 : 9;
       while (gyy < pBot){
-        gyy += gdh; gdh *= 1.24;
+        gyy += gdh; gdh *= (kk > 0) ? 1 : 1.24;
         if (gyy > pBot) break;
         ctx.strokeStyle = 'rgba(255,255,255,' + (0.30 - (gyy - pTop) / plazaH * 0.10).toFixed(2) + ')';
         ctx.beginPath();
@@ -1753,6 +1800,7 @@ function drawTower(){
   /* 不再画上下渐隐：楼层现在已经按整层吸附，最上面那层就贴在视口顶边，
      再叠一层白渐变会把它的状态和店招糊成半透明，看着像没画完。 */
   /* 标题（大厅里不放说明文字，说明放游戏里） */
+  isoOff();
   txt('摩天大楼', Math.max(14, mx - 4), GEO.viewTop - 32, 18, PAL.ink, 900, 'left');
   var st2 = autoGainPerSec() > 0
     ? '· ' + autoGainPerSec().toFixed(2) + 'G/s'
@@ -2050,7 +2098,7 @@ function layout(){
      一楼门厅被压成 60px，玻璃幕墙和台阶全挤成一团 */
   /* 比楼层多留一大截：一楼下面要放得下楼前广场（台阶、铺装、花坛、长椅、行道树），
      只留 122px 的时候广场根本滚不出来，楼看着是浮在空中的 */
-  GEO.contentH = MAXF * GEO.rowH + 330;
+  GEO.contentH = MAXF * GEO.rowH + 330 + 90;
 
   /* 店内自上下：招牌行 → 等位格 → 墙面 → 地面（两排工位） */
   GEO.headTop = GEO.contentTop;
