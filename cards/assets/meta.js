@@ -336,9 +336,13 @@ function renderHome(){
 function renderFan(){
   const box = $("shFan");
   if(!box) return;
-  const mine = Object.keys(S.coll).filter(function(id){ return S.coll[id] > 0; });
+  /* v67：首页摆出来的预览卡只挑「真有立绘」的，避免正中间摆一张只有大字占位的卡 */
+  const avail = function(id){ return !!(B.ART_NUM && B.ART_NUM[id]); };
+  const mine = Object.keys(S.coll).filter(function(id){ return S.coll[id] > 0 && avail(id); });
   const n = window.innerWidth < 560 ? 3 : 5;
-  const pool = shuffle((mine.length >= n ? mine : CARDS.map(function(h){ return h.id; })).slice());
+  const all = CARDS.map(function(h){ return h.id; }).filter(avail);
+  const src = mine.length >= n ? mine : (all.length >= n ? all : CARDS.map(function(h){ return h.id; }));
+  const pool = shuffle(src.slice());
   const picks = pool.slice(0, n);
   const mid = (picks.length - 1) / 2;
   box.innerHTML = picks.map(function(id, i){
