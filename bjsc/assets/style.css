@@ -58,10 +58,15 @@ h2{font-size:17px;margin:12px 0 8px}
 .ck-cell.today{outline:2px solid #f0b93f}
 .ck-dn{font-weight:700;color:#3B2F26}
 .ck-beer{font-size:11px}
+.ck-beer img{width:15px;height:15px;object-fit:contain;vertical-align:-3px}
 .ck-ok{color:#5a9e6f;font-weight:900}
 .ck-makeup{font-size:9px;color:#b57a2e;line-height:1.1;text-align:center}
 .ck-today{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
 .ck-chip{font-size:11.5px;background:#f6f1e6;border-radius:8px;padding:3px 7px;color:#5a4a35}
+.ck-chip img{width:15px;height:15px;object-fit:contain;vertical-align:-3px;margin-right:2px}
+.ck-makeup img{width:12px;height:12px;object-fit:contain;vertical-align:-2px;margin-left:2px}
+.grtag img{width:14px;height:14px;object-fit:contain;vertical-align:-3px;margin-right:2px}
+.qrw img,.actrw img{width:15px;height:15px;object-fit:contain;vertical-align:-3px;margin-right:2px}
 .ck-monthly{margin-top:12px;border-top:1px dashed #efe6d3;padding-top:10px}
 .ck-monthly-info{display:flex;justify-content:space-between;align-items:center;font-size:13.5px}
 .topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line);flex-shrink:0}
@@ -1576,6 +1581,7 @@ img.frframe{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
 .fgplot.ready{border-color:#8CC46B;box-shadow:0 0 0 3px rgba(140,196,107,.16)}
 .fgplot.empty{border-style:dashed;opacity:.92}
 .fgi{font-size:26px;line-height:1.1}
+.fgi-ic{width:30px;height:30px;object-fit:contain}
 .fgnm{font-size:11px;font-weight:900;color:#3B2F26;margin-top:2px}
 .fgbar{height:6px;background:#F0E7D6;border-radius:5px;overflow:hidden;margin:6px 4px 3px}
 .fgbar i{display:block;height:100%;background:linear-gradient(90deg,#A9DA8A,#5FA24C);border-radius:5px}

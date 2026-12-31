@@ -453,7 +453,7 @@ function makeSlots(grid, obs){
   return out;
 }
 const ART_ELEM={emotion:"@@A765@@", reason:"@@A766@@", memory:"@@A767@@"};
-const ART_ITEM={ "01":"@@A241@@","02":"@@A242@@","03":"@@A243@@","04":"@@A244@@","05":"@@A245@@","06":"@@A246@@","07":"@@A247@@","08":"@@A248@@","09":"@@A249@@","10":"@@A250@@","11":"@@A251@@","12":"@@A18@@","13":"@@A19@@","14":"@@A20@@","15":"@@A21@@","16":"@@A22@@","17":"@@A23@@" ,"18":"@@A253@@","19":"@@A685@@","20":"@@A686@@","21":"@@A687@@","22":"@@A18@@" };
+const ART_ITEM={ "01":"@@A241@@","02":"@@A242@@","03":"@@A243@@","04":"@@A244@@","05":"@@A245@@","06":"@@A246@@","07":"@@A247@@","08":"@@A248@@","09":"@@A249@@","10":"@@A250@@","11":"@@A251@@","12":"@@A18@@","13":"@@A19@@","14":"@@A20@@","15":"@@A21@@","16":"@@A22@@","17":"@@A23@@" ,"18":"@@A253@@","19":"@@A685@@","20":"@@A686@@","21":"@@A687@@","22":"@@A18@@","23":"@@A19@@" };
 const ITEMS=[
  {id:'01',key:'coin', name:'金币', kind:'货币', desc:'局内货币，战斗中提升英雄实力用。'},
  {id:'02',key:'gem',  name:'点券', kind:'货币', desc:'通用货币，可在商城购买券与材料。'},
@@ -3787,7 +3787,7 @@ function staminaSpend(n, label){
       <p>等不及可以先做不耗体力的：<b>错题整理</b>把错题听一遍，也算练。</p>
     </div>
     <div class="row mt16">
-      ${matHave('tea')>0?`<button class="btn orange" style="flex:1" id="stTea2">🍵 喝绿茶 +${TEA_HEAL}</button>`:''}
+      ${matHave('tea')>0?`<button class="btn orange" style="flex:1" id="stTea2">${matIc('tea')} 喝绿茶 +${TEA_HEAL}</button>`:''}
       <button class="btn" style="flex:1" id="stGoWrong2">去错题整理</button>
       <button class="btn secondary" style="flex:1" id="stOk">知道了</button>
     </div>
@@ -3813,7 +3813,7 @@ function showStaminaPanel(){
     <p>推层守城 <b>${STAMINA_COST.battle}</b> 点一局 · 轻松学 <b>${STAMINA_COST.play}</b> 点一局 · 错题整理和教学层<b>不耗体力</b></p>
     <p style="color:#8b8069">体力是防止连刷太久的护栏，玩累了就先歇一会，恢复是自动的。</p>
     <div class="tealine">
-      <span>🍵 绿茶 ×${matHave('tea')}</span>
+      <span>${matIc('tea')} 绿茶 ×${matHave('tea')}</span>
       <span class="small" style="color:#8b8069">一杯 +${TEA_HEAL} 体力</span>
       <button class="btn orange sm" id="stTea" ${matHave('tea')>0?'':'disabled'}>喝一杯</button>
     </div>
@@ -3994,7 +3994,7 @@ function ckActStatus(a){
 }
 function ckPackIcons(rw){
   return Object.keys(rw||{}).filter(k=>rw[k]).map(k=>{
-    const it=ITEM_BY_KEY[k]; const ic=CHECKIN_EMOJI[k]||(it&&it.emoji)||'🎁';
+    const it=ITEM_BY_KEY[k]; const ic=matIc(k,'ck-chip-ic') || (it&&it.emoji) || '🎁';
     return `<span class="ck-chip">${ic} ${(it&&it.name)||k}×${rw[k]}</span>`;
   }).join('');
 }
@@ -4030,8 +4030,8 @@ function openCheckin(){
     const dow=dt.getDay();
     let cls='ck-cell'; if(signed)cls+=' got'; if(isToday)cls+=' today'; if(future)cls+=' fut';
     let inner=`<span class="ck-dn">${d}</span>`;
-    if(dow===1) inner+='<span class="ck-beer">🍺</span>';
-    if(!signed && past) inner+=`<span class="ck-makeup">补签 ${CHECKIN_MAKEUP_COST}💎</span>`;
+    if(dow===1) inner+=`<span class="ck-beer">${matIc('beer')}</span>`;
+    if(!signed && past) inner+=`<span class="ck-makeup">补签 ${CHECKIN_MAKEUP_COST}${matIc('gem')}</span>`;
     else if(signed) inner+='<span class="ck-ok">✓</span>';
     cells+=`<div class="${cls}" ${(!signed&&past)?`data-ckmakeup="${key}"`:''}>${inner}</div>`;
   }
@@ -4137,7 +4137,11 @@ function checkinTileSub(){
 }
 
 function rwText(rw){
-  return Object.keys(rw || {}).filter(k=>rw[k]).map(k=>`${(ITEM_BY_KEY[k] || {}).name || (k === 'gem' ? '点券' : k)}×${rw[k]}`).join(' · ');
+  return Object.keys(rw || {}).filter(k=>rw[k]).map(k=>{
+    const it=ITEM_BY_KEY[k]; const nm=(it&&it.name)||(k === 'gem' ? '点券' : k);
+    const ic=(typeof matIc==='function'?matIc(k):'')||'';
+    return `${ic} ${nm}×${rw[k]}`;
+  }).join(' · ');
 }
 /* ---------- 每日 / 每周活跃度 ---------- */
 const ACT_DAY_MARKS=[20,40,60,80,100];
@@ -4548,7 +4552,7 @@ PAGES.quests = function(g){
     ${(QUEST_TAB === 'd' || QUEST_TAB === 'w') && actClaimableMark(QUEST_TAB) ? `<button class="btn orange" style="flex:1" id="qAllAct">🎁 领活跃宝箱（${actClaimableMark(QUEST_TAB)}）</button>` : ''}
   </div>` : ''}
   <div class="card" style="margin-top:10px">
-    <div style="font-weight:800;font-size:14px">🍵 绿茶：一杯回 ${TEA_HEAL} 点体力</div>
+    <div style="font-weight:800;font-size:14px">${matIc('tea')} 绿茶：一杯回 ${TEA_HEAL} 点体力</div>
     <div class="small mt8">做任务、收班级邮件都能拿到绿茶和养成素材。<b>每日任务每天 0 点刷新，每周任务周一刷新。</b></div>
   </div>
   <div style="height:20px"></div>`;
@@ -4621,6 +4625,7 @@ function itemIc(id, emoji, cls){
   const src = (typeof ART_ITEM!=='undefined') && ART_ITEM[id];
   return src ? `<img class="${cls||'ic16'}" src="${src}" alt="">` : (emoji||'');
 }
+function matIc(key, cls){ const it=ITEM_BY_KEY[key]; return it?itemIc(it.id, it.emoji, cls):''; }
 function _activePageEl(){ return document.querySelector('.page.active'); }
 /* 横屏部分页面（如商城）.page 自身 overflow:hidden，真实滚动容器是内部 .shop-main；
    取可纵向滚动的最内层元素，避免 scrollTop 恒 0 导致重渲染后弹回顶部（规则13）。 */
@@ -5806,7 +5811,7 @@ const _shopRender = function(){
       </div>`;}).join('')}</div>
     <div class="recordcard"><b>💡 说明</b>${isMinorMode()
       ?`<p class="small mt8">万能素材用来升级和突破英雄；点券可以直接在这里招募。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
-      :`<p class="small mt8">啤酒招募普通池（常规 / 特邀），红酒招募限定池（按排期窗口开放，起止日期见各限定卡公示）。<b>点券只在这两件事上花：商城购物、招募</b>。招募道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>🍺 招募券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多招募，只能往前打或认真答题。</p>`}</div>`;
+      :`<p class="small mt8">啤酒招募普通池（常规 / 特邀），红酒招募限定池（按排期窗口开放，起止日期见各限定卡公示）。<b>点券只在这两件事上花：商城购物、招募</b>。招募道具主要来自<b>通关新关卡首通</b>（每层 +1 啤酒，高难首通再 +1），商店只是补充购买。木材和石矿主要喂城墙，木材也是英雄两种突破的硬需求；经验卷轴是英雄历练升级的核心材料；碎片管技能升级，结晶管每 20 级的突破。</p><p class="small mt8" style="color:#8b6b3a"><b>${matIc('beer')} 招募券怎么来：</b>推层<b>首通新层</b>（每层 1 瓶）、<b>高难首通</b>（1 瓶）、做题类任务与活跃度宝箱。<b>重复刷已通关的同一层不产券</b>，家园产出的也只是建材；商城每周最多补 2 瓶啤酒 / 1 瓶红酒——想多招募，只能往前打或认真答题。</p>`}</div>`;
     document.querySelectorAll('[data-shoptab]').forEach(b=>b.onclick=()=>{SHOP_TAB=b.dataset.shoptab;PAGES.shop();});
     document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{
       const k=b.dataset.buy,n=+b.dataset.n,price=+b.dataset.price;
@@ -6070,7 +6075,7 @@ function renderShopCone(tabBar){
   <img class="cone-banner" src="${ART_UI.coneBanner}" alt="契印铭刻">
   <div class="walletbar"><span class="witem"><em class="wn">${itemIc('22','🔮')}契印晶石</em><b class="wv">${crystal}</b></span><span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span></div>
   <div class="recordcard" style="margin-top:10px">
-    <b>🔮 契印铭刻 · 概率与保底</b>
+    <b>${matIc('crystal')} 契印铭刻 · 概率与保底</b>
     <p class="small mt8" style="line-height:1.8">
     <b style="color:#E8A33C">金（专属 / 通用金契印）</b> 1.6% · <b style="color:#9b6bd6">紫</b> 5.5% · <b style="color:#3f7fd0">蓝</b> 20.9% · <b style="color:#8b93a8">绿</b> 72.0%<br>
     · 金契印保底：${CONE_GACHA.goldHard} 发必出金，${CONE_GACHA.goldSoft} 发起概率逐发递增；当前金保底 ${pity}/${CONE_GACHA.goldHard}。<br>
@@ -6079,8 +6084,8 @@ function renderShopCone(tabBar){
     · 专属契印仅对应英雄可装备，通用契印仅同职能英雄可装备。家园锻造武器为通用底装，与契印各占一槽。</p>
   </div>
   <div class="row mt12" style="gap:10px">
-    <button class="btn orange" style="flex:1" data-cone-draw="1" ${crystal<1?'disabled':''}>单抽 · 🔮1</button>
-    <button class="btn secondary" style="flex:1" data-cone-draw="10" ${crystal<9?'disabled':''}>十连 · 🔮9</button>
+    <button class="btn orange" style="flex:1" data-cone-draw="1" ${crystal<1?'disabled':''}>单抽 · ${matIc('crystal')}1</button>
+    <button class="btn secondary" style="flex:1" data-cone-draw="10" ${crystal<9?'disabled':''}>十连 · ${matIc('crystal')}9</button>
   </div>
   <div class="recordcard mt12"><b>我的契印（${cones.length}）</b>
     ${cones.length?groupsHtml:'<p class="small mt8">还没有契印，铭刻一次试试。</p>'}
@@ -8820,8 +8825,10 @@ PAGES.farm = function(){
   const mhome = mineInit();
   const mineHtml = MINE_SPOTS.map((sp,i)=>{
     const s = mhome.spots[i];
+    const outKey=Object.keys(sp.out||{})[0];
+    const fgi=matIc(outKey,'fgi-ic')||(sp.nm||'?').slice(0,1);
     if(!s.miner){
-      return `<div class="fgplot empty"><div class="fgi">${(sp.nm||'?').slice(0,1)}</div><div class="fgnm">${sp.nm}</div>
+      return `<div class="fgplot empty"><div class="fgi">${fgi}</div><div class="fgnm">${sp.nm}</div>
         <div class="fgleft" style="margin-top:2px">${sp.desc}</div>
         <button class="btn sm mt6" data-mine="${i}">派遣</button></div>`;
     }
@@ -8830,7 +8837,7 @@ PAGES.farm = function(){
     const pct = Math.min(100, Math.round((Date.now() - s.t) / sp.ms * 100));
     const hn = HERO_MAP[s.miner] ? HERO_MAP[s.miner].name : '英雄';
     return `<div class="fgplot ${done?'ready':''}">
-      <div class="fgi">${(sp.nm||'?').slice(0,1)}</div><div class="fgnm">${sp.nm}</div>
+      <div class="fgi">${fgi}</div><div class="fgnm">${sp.nm}</div>
       <div class="fgleft" style="margin-top:0;color:#8B7A66">${hn}</div>
       ${done ? `<button class="btn orange sm mt6" data-mcollect="${i}">收取</button>`
         : `<div class="fgbar"><i style="width:${pct}%"></i></div>
@@ -8939,7 +8946,7 @@ PAGES.farm = function(){
     </div>
   </div>
   <div class="row mt8">
-    <button class="btn secondary sm" data-pet-feed="1">🥣 喂食</button>
+    <button class="btn secondary sm" data-pet-feed="1">${matIc('feed')} 喂食</button>
     <button class="btn secondary sm" data-pet-pat="1">✋ 摸摸</button>
     <button class="btn ghost sm" data-gofarmpet="1">更多状态 ›</button>
   </div>
@@ -11385,7 +11392,7 @@ function renderModes(){
     body = `<div class="card learnhead">
       <div style="font-weight:800;font-size:15px">🎯 素材关 · 只养两样东西</div>
       <div class="small mt8"><b>口算冲刺</b>喂英雄历练等级（经验卷轴）；<b>单词斩</b>喂每 20 级的突破（万象结晶）。</div>
-      <div class="small mt8" style="color:#8b8069">每关每天 2 次 · 木材和矿石在「家园」种田挖矿拿 · 🎫 扫荡券可直接代刷</div>
+      <div class="small mt8" style="color:#8b8069">每关每天 2 次 · 木材和矿石在「家园」种田挖矿拿 · ${matIc('sweep')} 扫荡券可直接代刷</div>
     </div>
     <div class="secttitle mt8">经验卷轴关（口算冲刺）</div>
     ${PLAY_STAGES.filter(st=>st.grp==='scroll').map(playStageRow).join('')}
@@ -11516,7 +11523,7 @@ function playStageRow(st){
       <div style="flex:1;min-width:0">
         <div class="row" style="align-items:baseline;gap:6px">
           <div style="font-weight:800;font-size:15px">${st.nm}</div>
-          <span class="grtag">${st.grp==='scroll'?'📜 经验':'💠 结晶'}</span>
+          <span class="grtag">${st.grp==='scroll'?matIc('scroll')+' 经验':matIc('cryM')+' 结晶'}</span>
           <div class="small" style="color:#a89b84;font-size:12px">剩 ${left} 次</div>
         </div>
         <div class="small" style="margin-top:1px;color:#8b8069">过关给 <b>${playRewardTxt(st.k)}</b> · ${playHaveTxt(st.k)}</div>
@@ -11524,7 +11531,7 @@ function playStageRow(st){
       </div>
       <div style="flex:0 0 auto;display:flex;flex-direction:column;gap:6px">
         <button class="btn ${left?'orange':'secondary'}" style="padding:8px 14px;font-size:13px;white-space:nowrap" data-play="${st.k}" ${left?'':'disabled'}>${left? '开始' : '用完'}</button>
-        <button class="btn secondary" style="padding:7px 10px;font-size:12px;white-space:nowrap;${(left&&matHave('sweep')>0)?'':'opacity:.5'}" data-sweep="${st.k}" ${(left&&matHave('sweep')>0)?'':'disabled'}>🎫 扫荡 ${matHave('sweep')}</button>
+        <button class="btn secondary" style="padding:7px 10px;font-size:12px;white-space:nowrap;${(left&&matHave('sweep')>0)?'':'opacity:.5'}" data-sweep="${st.k}" ${(left&&matHave('sweep')>0)?'':'disabled'}>${matIc('sweep')} 扫荡 ${matHave('sweep')}</button>
       </div>
     </div>
   </div>`;
@@ -11533,7 +11540,7 @@ function sweepStage(k){
   const st = playStage(k);
   if(playLeft(st.k) <= 0){ toast('这一关今天的次数用完了，明天再来'); return; }
   if(matHave('sweep') < 1){ toast('扫荡券不够：每天送 1 张，商城也能买（150 点券 / 1 张）'); return; }
-  modal(`<h2>🎫 扫荡 · ${st.nm}</h2><div class="card mt8 small">
+  modal(`<h2>${matIc('sweep')} 扫荡 · ${st.nm}</h2><div class="card mt8 small">
     <p>花 <b>1 张扫荡券</b>跳过小游戏，直接领这一关的奖励。</p>
     <p>获得：<b>${playRewardTxt(st.k)}</b></p>
     <p style="color:#8b8069">消耗：扫荡券 1 · 体力 ${STAMINA_COST.play} · 今日次数 1（这一关还剩 ${playLeft(st.k)} 次）</p>
@@ -11551,7 +11558,7 @@ function sweepStage(k){
     playUse(st.k);
     const txt = playGrant(st.k);
     renderRes();
-    modal(`<h2>🎫 扫荡完成</h2><div class="card mt8 small">
+    modal(`<h2>${matIc('sweep')} 扫荡完成</h2><div class="card mt8 small">
       <p>${st.nm}：<b>${txt}</b></p>
       <p style="color:#8b8069">这一关今天还剩 ${playLeft(st.k)} 次 · 扫荡券剩 ${matHave('sweep')} 张</p>
     </div><div class="row mt16"><button class="btn" style="flex:1" id="swOk">好</button></div>`);
@@ -14564,7 +14571,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '129';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '130';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
