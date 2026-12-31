@@ -415,6 +415,7 @@ function floorLoad(f){
 var GHOSTS = [];
 function makeGhosts(F){
   GHOSTS = [];
+  CONEFAN = {};   /* 换层后锥子的历史长度作废，免得从上一层的位置插值过来 */
   var gp = F.gpatrol || [];
   for(var i = 0; i < gp.length; i++){
     GHOSTS.push({ x:(gp[i][0] + 0.5) * TILE, y:(gp[i][1] + 0.5) * TILE, face:0,
@@ -563,6 +564,29 @@ function fanPath(ctx, ox, oy, pts){
   ctx.closePath();
 }
 var BEAMCACHE = null;   /* 每帧在 drawBeam 里算一次，drawDarkness 直接复用 */
+
+/* 视野锥专用取样：先按角度打射线，再把"单根漏过去"的尖刺压掉，最后跟上一帧插值。
+   不这么做的话，锥子贴墙时端点会在格子边界上一格一格地跳，看起来整块锥子都在抖。 */
+var CONEFAN = {};
+function coneFan(id, ox, oy, face, half, reach, n){
+  var raw = fanPoints(ox, oy, face, half, reach, n);
+  var k = raw.length, i, a0 = face - half, step = (2 * half) / n;
+  var r = new Array(k), prev = CONEFAN[id];
+  for(i = 0; i < k; i++) r[i] = Math.hypot(raw[i][0] - ox, raw[i][1] - oy);
+  /* 孤立尖刺：比两边都长出很多的那种，多是射线正好从门缝里溜出去的误差，按邻居收回来 */
+  for(i = 1; i < k - 1; i++){
+    var nb = Math.min(r[i - 1], r[i + 1]);
+    if(r[i] > nb * 1.9 && r[i] - nb > 26) r[i] = nb + 6;
+  }
+  if(!prev || prev.length !== k){ prev = CONEFAN[id] = r.slice(); }
+  else { for(i = 0; i < k; i++) prev[i] += (r[i] - prev[i]) * 0.55; }   /* 0.55 跟手，剩下的留给上一帧 */
+  var out = [];
+  for(i = 0; i < k; i++){
+    var a = a0 + step * i, rr = prev[i];
+    out.push([ox + Math.cos(a) * rr, oy + Math.sin(a) * rr]);
+  }
+  return out;
+}
 
 /* ================= 状态 ================= */
 var G = {
@@ -1615,6 +1639,7 @@ function resetGame(){
   G.hideKind = ''; G.hideSafe = 30; G.solved = {}; G.jam = {}; G.usedQ = {}; G.hiddenCaught = false;
   G.hallucT = 24;
   G.powerOff = false; G.fused = false; G.spotted = 0; G.peeks = {};
+  buildSafeSpots();
   G.hard = QUIZ.hard || 'std';
   P.crouch = false;
   G.exec = null;
@@ -2953,6 +2978,36 @@ function hasLOS(ax, ay, bx, by){
   return true;
 }
 
+/* ===== 死点：她这一局永远不会掀的那几个躲藏点 =====
+   每个房间随机留一两个，规则上完全不掀——玩家只能靠自己摸出来哪个柜子是稳的。
+   其余的点她照旧会查，所以"躲进去就安全"这件事只在这些点上成立。 */
+var SAFE_SPOT = {};
+function hideKey(o){ return o.t + '@' + o.x + ',' + o.y; }
+function buildSafeSpots(){
+  SAFE_SPOT = {};
+  for(var f = 0; f < FLOORS.length; f++){
+    var F = FLOORS[f], rooms = F.rooms || [], furn = F.furn || [];
+    for(var r = 0; r < rooms.length; r++){
+      var room = rooms[r], list = [];
+      for(var i = 0; i < furn.length; i++){
+        var o = furn[i];
+        if(!o.s || !HIDE[o.t]) continue;
+        if(o.x < room.x || o.y < room.y || o.x + o.w > room.x + room.w || o.y + o.h > room.y + room.h) continue;
+        var k = hideKey(o);
+        if(list.indexOf(k) < 0) list.push(k);
+      }
+      if(!list.length) continue;
+      var keep = Math.max(1, Math.round(list.length * 0.34));
+      if(list.length > 1) keep = Math.min(keep, list.length - 1);
+      /* 洗牌后取前 keep 个当死点 */
+      for(var s = list.length - 1; s > 0; s--){
+        var j = Math.floor(Math.random() * (s + 1)), t = list[s]; list[s] = list[j]; list[j] = t;
+      }
+      for(var m = 0; m < keep; m++) SAFE_SPOT[f + '|' + list[m]] = 1;
+    }
+  }
+}
+
 /* 搜索时挑一件她还没翻过的家具，走到它外沿去掀 */
 function frontNode(f){
   var cands = [[f.x + (f.w >> 1), f.y + f.h], [f.x + (f.w >> 1), f.y - 1],
@@ -2972,6 +3027,7 @@ function nearestHideFurn(){
     if(!f.s || !HIDE[f.t]) continue;
     var key = f.t + '@' + f.x + ',' + f.y;
     if(G.peeks[key]) continue;
+    if(SAFE_SPOT[G.floor + '|' + key]) continue;   /* 死点：这一局她压根不会掀 */
     var cx = (f.x + f.w / 2) * TILE, cy = (f.y + f.h / 2) * TILE;
     var d = Math.hypot(cx - AI.x, cy - AI.y);
     if(d < bd){ bd = d; best = {kind:f.t, x:cx, y:cy, key:key, node:frontNode(f)}; }
@@ -3067,6 +3123,53 @@ function sweepLeaveFloor(){
   updateHud();
 }
 
+/* 幽灵走路也吃寻路：直线怼墙会原地磨，看起来整只鬼都在抖 */
+function freeTileNear(tx, ty, maxR){
+  tx = Math.max(0, Math.min(W - 1, tx | 0)); ty = Math.max(0, Math.min(H - 1, ty | 0));
+  if(!blocked(tx, ty)) return { tx:tx, ty:ty };
+  var R = maxR || 4;
+  for(var r = 1; r <= R; r++){
+    for(var dy = -r; dy <= r; dy++){
+      for(var dx = -r; dx <= r; dx++){
+        var nx = tx + dx, ny = ty + dy;
+        if(nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        if(!blocked(nx, ny)) return { tx:nx, ty:ny };
+      }
+    }
+  }
+  return null;
+}
+/* 沿 BFS 路线飘向格子 (ttx,tty)：1=到了 0=在路上 -1=到不了/卡住，放弃这个目标 */
+function ghostFollow(g, dt, spd, ttx, tty){
+  var cx = (ttx + 0.5) * TILE, cy = (tty + 0.5) * TILE;
+  if(Math.hypot(cx - g.x, cy - g.y) < 12) return 1;
+  var goalKey = ttx + ',' + tty;
+  if(g.routeGoal !== goalKey){
+    var from = { tx: Math.floor(g.x / TILE), ty: Math.floor(g.y / TILE) };
+    g.route = findPath(from, { tx:ttx, ty:tty });
+    g.routeGoal = goalKey; g.ri = 0; g.progT = 0; g.lastD = null; g.stuck = 0;
+  }
+  if(!g.route || !g.route.length) return -1;      /* 走不过去就放弃，绝不贴着墙磨 */
+  if(g.ri >= g.route.length) return 1;
+  var node = g.route[g.ri];
+  var nx = (node[0] + 0.5) * TILE, ny = (node[1] + 0.5) * TILE;
+  var nd = Math.hypot(nx - g.x, ny - g.y) || 1;
+  if(nd < 5){ g.ri++; return 0; }
+  turnToward(g, Math.atan2(ny - g.y, nx - g.x), 2.6, dt);
+  slide(g, (nx - g.x) / nd * spd * dt, (ny - g.y) / nd * spd * dt);
+  /* 卡住检测：0.8 秒没更靠近这个节点就算撞墙，重新算路；连卡两次就放弃目标 */
+  g.progT = (g.progT || 0) + dt;
+  if(g.progT > 0.8){
+    if(g.lastD != null && Math.abs(g.lastD - nd) < 1.2){
+      g.stuck = (g.stuck || 0) + 1;
+      g.routeGoal = null; g.route = null;
+      if(g.stuck >= 2){ g.stuck = 0; return -1; }
+    }else{ g.stuck = 0; }
+    g.progT = 0; g.lastD = nd;
+  }
+  return 0;
+}
+
 function updateGhosts(dt){
   var D = DIFF[G.hard] || DIFF.std;
   for(var i = 0; i < GHOSTS.length; i++){
@@ -3074,18 +3177,23 @@ function updateGhosts(dt){
     g.bob += dt * 1.5;
     if(g.warm > 0) g.warm = Math.max(0, g.warm - dt);
     if(g.alert > 0){ g.alert = Math.max(0, g.alert - dt); continue; }
-    /* 被粉笔引开：飘过去看，这段时间它压根不理你 */
+    /* 被粉笔引开：沿路线飘过去看，这段时间它压根不理你 */
     if(g.lookT > 0 && g.look){
       g.lookT -= dt;
       var lx = g.look.x, ly = g.look.y;
       var ld = Math.hypot(lx - g.x, ly - g.y);
       if(ld > 24){
-        g.face = Math.atan2(ly - g.y, lx - g.x);
-        slide(g, Math.cos(g.face) * (g.spd + 26) * dt, Math.sin(g.face) * (g.spd + 26) * dt);
+        var lt = freeTileNear(Math.floor(lx / TILE), Math.floor(ly / TILE), 3);
+        var lr = lt ? ghostFollow(g, dt, g.spd + 26, lt.tx, lt.ty) : -1;
+        if(lr === 1 || lr === -1){
+          /* 到了、或者根本过不去：就在那儿转着看，别贴着墙抖 */
+          g.lookT = Math.min(g.lookT, 1.4);
+          g.face += dt * 1.05;
+        }
       }else{
         g.face += dt * 1.05;   /* 到了就在那儿转着看 */
       }
-      if(g.lookT <= 0){ g.look = null; }
+      if(g.lookT <= 0){ g.look = null; g.routeGoal = null; g.route = null; }
       continue;
     }
     /* 视野：窄，而且短——贴得走近它才看得见 */
@@ -3099,7 +3207,7 @@ function updateGhosts(dt){
     /* 巡逻：慢，飘 */
     var tgt = g.path[g.pi];
     var tx = (tgt[0] + 0.5) * TILE, ty = (tgt[1] + 0.5) * TILE;
-    var ax = tx - g.x, ay = ty - g.y, ad = Math.hypot(ax, ay) || 1;
+    var ad = Math.hypot(tx - g.x, ty - g.y) || 1;
     if(ad < 14){
       /* 到观察点：停住、左右各扫两次，扫完才转身飘向下一个点 */
       if(g.pause > 0){
@@ -3111,11 +3219,15 @@ function updateGhosts(dt){
         }
       } else {
         g.pi = (g.pi + 1) % g.path.length;
-        g.pause = 30; g.scanStep = 0; g.scanHold = 0; g.scanBase = g.face;
+        g.pause = 16; g.scanStep = 0; g.scanHold = 0; g.scanBase = g.face;
       }
     } else {
-      turnToward(g, Math.atan2(ay / ad, ax / ad), 2.4, dt);
-      slide(g, (ax / ad) * g.spd * dt, (ay / ad) * g.spd * dt);
+      var mv = ghostFollow(g, dt, g.spd, tgt[0], tgt[1]);
+      if(mv === -1){
+        /* 这个观察点走不到（被家具或墙挡死）：直接换下一个，不在原地挣扎 */
+        g.pi = (g.pi + 1) % g.path.length;
+        g.pause = 0; g.scanStep = null;
+      }
     }
   }
 }
@@ -4428,11 +4540,11 @@ function drawBeam(ctx){
 
 /* ---------- 鬼老师：黑发、红裙、一手试卷一手戒尺 ---------- */
 /* 视野锥：她扫到哪儿、幽灵看到哪儿，都画在地上，方便你算身位 */
-function drawVisionCone(ctx, x, y, face, dist, half, hot){
+function drawVisionCone(ctx, x, y, face, dist, half, hot, id){
   if(dist < 40) return;
   var vc = hot ? '232,96,78' : '166,196,222';
-  /* 视野也按墙裁：扇形每一角都打一条射线，到墙就停 */
-  var pts = fanPoints(x, y, face, half, dist, 56);
+  /* 视野也按墙裁：扇形每一角都打一条射线，到墙就停；再压尖刺+跟上一帧插值，免得端点乱跳 */
+  var pts = coneFan(id || 'cone', x, y, face, half, dist, 56);
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   var g = ctx.createRadialGradient(x, y, 8, x, y, dist);
@@ -4465,11 +4577,11 @@ function drawVisionCones(ctx){
   for(var i = 0; i < GHOSTS.length; i++){
     var g = GHOSTS[i];
     if(g.lookT > 0) continue;                       /* 被引开时它谁也不看 */
-    drawVisionCone(ctx, g.x, g.y, g.face, Math.min(g.range || 96, 200), 0.62, g.alert > 0);
+    drawVisionCone(ctx, g.x, g.y, g.face, Math.min(g.range || 96, 200), 0.62, g.alert > 0, 'g' + i);
   }
   if(AI.floor === G.floor && (G.state === 'play' || G.state === 'winning')){
     var hot = AI.state === 'chase';
-    drawVisionCone(ctx, AI.x, AI.y, AI.face, Math.min(AI.range || 240, 430), 0.62, hot);
+    drawVisionCone(ctx, AI.x, AI.y, AI.face, Math.min(AI.range || 240, 430), 0.62, hot, 'ai');
   }
 }
 
@@ -6383,8 +6495,9 @@ if(/[?&]dev/.test(location.search)){
     diff:function(k){ QUIZ.hard = k; G.hard = k; },
     ai:function(st){ AI.state = st; AI.peeking = null; AI.peekT = 0; AI.path = []; AI.sight = 0; AI.lostT = 0; if(st === 'search') AI.waitT = 0.12; },
     ghosts:function(){ return GHOSTS; },
+    safe:function(){ return SAFE_SPOT; },
     reveal:function(){ exploredCx.fillStyle = 'rgba(236,244,252,0.46)'; exploredCx.fillRect(0, 0, WW, WH); },
-    info:function(){ return { ai:AI.state, sight:+AI.sight.toFixed(2), peeking:AI.peeking, power:G.powerOff, crouch:P.crouch, noise:P.noise, spotted:G.spotted, peeks:Object.keys(G.peeks).length }; },
+    info:function(){ return { ai:AI.state, sight:+AI.sight.toFixed(2), peeking:AI.peeking, peekKey:AI.peekKey, power:G.powerOff, crouch:P.crouch, noise:P.noise, spotted:G.spotted, peeks:Object.keys(G.peeks).length }; },
     start:startGame,
     exec:startExec,
     /* 首页 / 存档 / 胜利：给自动化测试留的口子 */
