@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '158';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '161';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16506,14 +16506,11 @@ function wmFit(){
   if(!map||!st) return;
   const w=map.clientWidth, h=map.clientHeight;
   if(!w||!h) return;
-  const k=Math.max(w/WM_MAP_W, h/WM_MAP_H);   // 铺满屏幕
+  // 整图入屏：宽高都装得下（不裁切、不放大超过原图像素），四周留深空底
+  const k=Math.min(w/WM_MAP_W, h/WM_MAP_H, 1);
   WM_PAN.w=w; WM_PAN.h=h; WM_PAN.W=WM_MAP_W*k; WM_PAN.H=WM_MAP_H*k;
-  if(!WM_PAN.inited){
-    WM_PAN.inited=true;
-    // 竖向被裁得多时，初始视野偏向大陆中下（城楼与已开辟区块在这一带）
-    WM_PAN.x=(w-WM_PAN.W)/2;
-    WM_PAN.y=(h-WM_PAN.H)*(WM_PAN.H>h*1.15?0.70:0.5);
-  }
+  WM_PAN.x=0; WM_PAN.y=0;
+  if(!WM_PAN.inited){ WM_PAN.inited=true; }
   wmApplyPan();
   if(WM_PAN.W>w+2||WM_PAN.H>h+2){
     const sub=document.querySelector('#wmMap ~ .wm-head .wm-sub, .wm-head .wm-sub');
@@ -16742,18 +16739,18 @@ function subMapPage(){
   const host=document.getElementById('page_submap'); if(!host) return;
   host.innerHTML=`
   <div class="sm-wrap">
-    <div class="sm-bg" style="background-image:url('${m.isle}')"></div>
-    <div class="sm-veil"></div>
     <div class="sm-head">
       <div class="sm-title">${m.block}</div>
       <div class="sm-sub">${m.name} · 小地图 ${m.code} · 点岛块进入实景</div>
     </div>
-    <button class="sm-isle" data-isle="${m.id}" title="${m.name}">
-      <img src="${m.isle}" alt="${m.name}">
-      <span class="sm-name">${m.name}<i>${m.code}</i></span>
-      <span class="sm-enter">进 城</span>
-    </button>
-    <div class="sm-foot">岛式地图块 · 雾从岛缘往外淌，脚下是空的。</div>
+    <div class="sm-stage">
+      <button class="sm-isle" data-isle="${m.id}" title="${m.name}">
+        <img src="${m.isle}" alt="${m.name}">
+        <span class="sm-enter">进 城</span>
+        <span class="sm-name">${m.name}<i>${m.code}</i></span>
+      </button>
+    </div>
+    <div class="sm-foot">点地图块进入实景</div>
   </div>`;
   const b=host.querySelector('[data-isle]');
   if(b) b.onclick=()=>openScene(m.id);
