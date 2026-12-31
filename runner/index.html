@@ -1771,7 +1771,10 @@ function spawnRow(){
       if (Math.random() < 0.5) addObj({ type: 'power', lane: 1, pkind: ['magnet','shield','heart','star','magnet','shield','heart','star','giant','rocket','double','revive'][ri(12)], py: GEO.playerH * 0.27, zOff: 0.16 });
     } else if (r < 0.50){
       addObj({ type: 'spring', lane: 1 });
-    } else if (r < 0.84){
+    } else if (r < 0.56){
+      // 施工坑：贴地踩入直接出局，必须跳过
+      addObj({ type: 'pit', lane: 1 });
+    } else if (r < 0.86){
       coinRun(8, { pattern: pickPat(), arch: arch });
     } else {
       addObj({ type: 'power', lane: 1, pkind: ['magnet','shield','heart','star','magnet','shield','heart','star','giant','rocket','double','revive'][ri(12)] });
