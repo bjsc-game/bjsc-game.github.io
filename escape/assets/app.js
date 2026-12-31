@@ -4004,10 +4004,10 @@ function drawPlayerSide(ctx, dir, ph, run, crouch){
     var lift = Math.max(0, Math.cos(ph2)) * (crouch ? 1.5 : (run ? 3.2 : 2.0));
     var footX = fw, footY = -1.9 - lift;
     var kn = ik2(0, hipY + 0.8, footX, footY - 2.0, 10.9, 11.1, -1);
-    var thighL = near ? '#5B6F85' : '#33414F';
-    var thighD = near ? '#3C4D60' : '#232E3B';
-    var calfL  = near ? '#51647A' : '#2D3947';
-    var calfD  = near ? '#37495C' : '#1F2A36';
+    var thighL = near ? '#485A6C' : '#2F3B48';
+    var thighD = near ? '#354556' : '#232E3A';
+    var calfL  = near ? '#425467' : '#2A3641';
+    var calfD  = near ? '#2E3D4B' : '#1E2832';
     var hipP = [0, hipY + 1.4];
     var knP = [kn[0], kn[1]];
     var ax = footX, ay = footY - 2.2;
@@ -4018,7 +4018,7 @@ function drawPlayerSide(ctx, dir, ph, run, crouch){
     ctx.strokeStyle = 'rgba(196,220,242,.22)'; ctx.lineWidth = 0.7;
     ctx.beginPath(); ctx.moveTo(hipP[0] + 2.2, hipP[1] + 0.6); ctx.lineTo(knP[0] + 1.6, knP[1] - 0.4); ctx.stroke();
     /* 膝盖：一块朝外的折面棱 + 一道压下去的暗边 */
-    ctx.fillStyle = near ? '#6C8298' : '#313D4B';
+    ctx.fillStyle = near ? '#54687C' : '#2E3A47';
     poly(ctx, [[knP[0] + 2.6, knP[1] - 1.9], [knP[0] - 1.6, knP[1] - 2.2],
                [knP[0] - 1.9, knP[1] + 1.9], [knP[0] + 2.3, knP[1] + 1.6]]); ctx.fill();
     ctx.fillStyle = 'rgba(206,228,246,.18)';
