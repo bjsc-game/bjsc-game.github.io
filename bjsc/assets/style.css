@@ -1688,8 +1688,9 @@ body.land #page_fort .skcell img{height:88px}
 @media (min-width:900px){
   body.land #page_fort.active{display:grid!important;grid-template-columns:clamp(260px,26vw,330px) minmax(0,1fr);
     grid-template-rows:auto auto auto;gap:12px;align-content:start;padding-bottom:96px}
-  body.land #page_fort .forttop{grid-column:1/-1;grid-row:1;margin-bottom:0}
-  body.land #page_fort .skinpanel{grid-column:1;grid-row:2;margin:0;align-self:start}
+  body.land #page_fort .logitabs{grid-column:1/-1;grid-row:1}
+  body.land #page_fort .forttop{grid-column:1/-1;grid-row:2;margin-bottom:0}
+  body.land #page_fort .skinpanel{grid-column:1;grid-row:3;margin:0;align-self:start}
   body.land #page_fort .skinhead{display:block;line-height:1.45}
   body.land #page_fort .skinhead .small{display:block;margin-top:2px}
   body.land #page_fort .skinrow{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
