@@ -185,8 +185,8 @@ body{
 .tbtns{
   position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));
   transition:left .18s ease, right .18s ease, bottom .18s ease;
-  display:grid;grid-template-columns:repeat(3,var(--tb));grid-template-rows:repeat(2,var(--tb));
-  gap:8px;pointer-events:auto;
+  display:grid;grid-template-columns:repeat(3,auto);grid-template-rows:1fr;
+  align-items:end;gap:8px;pointer-events:auto;
 }
 .tbtn{
   display:flex;align-items:center;justify-content:center;
@@ -233,7 +233,7 @@ body{
   box-shadow:0 0 0 #070C11, inset 0 3px 8px rgba(0,0,0,.55), inset 0 0 12px rgba(140,210,245,.35);
 }
 .tbtn.act{
-  grid-column:2/4;grid-row:2;width:auto;
+  grid-column:auto;grid-row:auto;width:calc(var(--tb) * 1.18);
   border-color:rgba(242,169,59,.6);color:#FFE6BF;
   background-image:radial-gradient(120% 70% at 50% 0%,rgba(255,214,150,.22),rgba(255,255,255,0) 62%),
                    linear-gradient(180deg,#6A4B22,#3A2712 58%,#1E1409);
@@ -625,13 +625,13 @@ body{
   content:'';position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19% 0 0 -19%;border-radius:50%;
   background-image:radial-gradient(circle at 36% 28%,rgba(255,255,255,.8),rgba(150,175,195,.5) 46%,rgba(60,80,98,.6));
 }
-.pv-btns{position:absolute;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:4px}
+.pv-btns{position:absolute;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr;gap:4px;align-items:end}
 .pv-btns i{
   border-radius:5px;border:1px solid rgba(160,192,215,.35);
   background-image:linear-gradient(180deg,#31465A,#16202B);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
 }
-.pv-btns i.act{grid-column:2/4;grid-row:2;border-color:rgba(242,169,59,.55);background-image:linear-gradient(180deg,#60451F,#22160A)}
+.pv-btns i.act{grid-column:auto;grid-row:auto;border-color:rgba(242,169,59,.55);background-image:linear-gradient(180deg,#60451F,#22160A)}
 .pv-tip{
   position:absolute;left:0;right:0;bottom:6px;text-align:center;font-style:normal;
   font-size:10.5px;letter-spacing:.06em;color:rgba(170,192,210,.6);
@@ -727,4 +727,33 @@ body{
 @media (max-height:470px){
   .mm{width:112px;top:calc(46px + env(safe-area-inset-top))}
   .meters{top:calc(152px + env(safe-area-inset-top))}
+}
+
+/* ---------------- 步态键（走 / 跑 / 蹲 合一） ---------------- */
+.tbtn.stance{position:relative}
+.tbtn.stance .st{display:none}
+.tbtn.stance[data-st="walk"] .s-walk,
+.tbtn.stance[data-st="run"] .s-run,
+.tbtn.stance[data-st="crouch"] .s-crouch{display:block}
+.tbtn.stance .st-tag{
+  position:absolute;right:4px;bottom:2px;
+  font-size:9px;font-weight:800;letter-spacing:.06em;
+  color:#D8E6F2;text-shadow:0 1px 0 rgba(0,0,0,.6);opacity:.9;
+}
+.tbtn.stance[data-st="run"]{
+  border-color:rgba(242,169,59,.62);
+  background-image:linear-gradient(180deg,#4B3718,#1C1306 70%);
+}
+.tbtn.stance[data-st="run"] .st-tag{color:#FFCE7A}
+.tbtn.stance[data-st="crouch"]{border-color:rgba(61,201,138,.5)}
+.tbtn.stance[data-st="crouch"] .st-tag{color:#8FE3B8}
+
+/* 顶栏手电开关（从拇指区搬上来的那个键） */
+.icon-btn.light{color:#8FA5B8}
+.icon-btn.light svg{width:19px;height:19px;display:block}
+.icon-btn.light.on{
+  color:#FFD98E;
+  border-color:rgba(242,169,59,.6);
+  background-image:linear-gradient(180deg,rgba(96,69,31,.9),rgba(34,22,10,.95));
+  box-shadow:0 2px 0 rgba(3,6,9,.9), 0 0 12px rgba(242,169,59,.28), inset 0 1px 0 rgba(255,255,255,.2);
 }

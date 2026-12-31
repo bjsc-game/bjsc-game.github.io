@@ -808,7 +808,7 @@ function boot(){
   el.canvas = $('game');
   mainCtx = el.canvas.getContext('2d');
   ['hud','touch','chipFloor','chipCard','chipKey','chipAI','barSight','clock','barBat','chalkNum','mm','mmCv','mmFloor','hint','toast','flash',
-   'joy','joyKnob','bChalk','bLight','bAct','bRun','bCrouch','rotHint','guide','guideI','guideK','guideT','guideSkip',
+   'joy','joyKnob','bChalk','bAct','bStance','stTag','btnLight','rotHint','guide','guideI','guideK','guideT','guideSkip',
    'btnKeys','btnKeysClose','ovKeys','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
@@ -1660,16 +1660,38 @@ function bindInput(){
     btn.addEventListener('pointercancel', off);
     btn.addEventListener('pointerleave', function(){ if(btn.classList.contains('down')) off(); });
   }
-  hold(el.bRun, function(v){ input.run = v; });
-  /* 蹲是开关：手机没有 Ctrl，点一下蹲着（静步），再点一下起身 */
-  el.bCrouch.addEventListener('click', function(e){
-    e.preventDefault();
-    input.crouch = !input.crouch;
-    el.bCrouch.classList.toggle('on', !!input.crouch);
-  });
-  el.bLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
+  /* 手机上「跑」和「蹲」合成一个步态键：点一下 走→跑→蹲→走
+     键盘和手柄还是各按各的（Shift 按住跑、Ctrl 蹲），互不影响 */
+  if(el.bStance) el.bStance.addEventListener('click', function(e){ e.preventDefault(); cycleStance(); });
+  el.btnLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
   el.bAct.addEventListener('click', function(e){ e.preventDefault(); interact(); });
   el.bChalk.addEventListener('click', function(e){ e.preventDefault(); throwChalk(); });
+}
+
+/* 步态：走 → 跑 → 蹲 → 走。蹲压过跑（蹲着不能跑），跟键盘的语义一致 */
+function cycleStance(){
+  var now = stanceName();
+  if(now === 'walk'){ input.crouch = false; input.autoRun = true; }
+  else if(now === 'run'){ input.autoRun = false; input.crouch = true; }
+  else { input.crouch = false; input.autoRun = false; }
+  syncStance();
+  var st = stanceName();
+  if(st === 'run') toast('' + '跑起来：快，但走廊里全是你的脚步声。', 1.8);
+  else if(st === 'crouch') toast('蹲下：脚步没声了，就是慢。', 1.8);
+  else toast('正常走。', 1.4);
+}
+function stanceName(){
+  if(input.crouch) return 'crouch';
+  if(input.autoRun || input.run || input.padrun) return 'run';
+  return 'walk';
+}
+function syncStance(){
+  if(!el.bStance) return;
+  var st = stanceName();
+  el.bStance.setAttribute('data-st', st);
+  el.bStance.classList.toggle('on', st !== 'walk');
+  if(el.stTag) el.stTag.textContent = st === 'run' ? '跑' : st === 'crouch' ? '蹲' : '走';
+  if(el.btnLight) el.btnLight.classList.toggle('on', !!P.light);
 }
 
 function bindDom(){
@@ -1687,7 +1709,7 @@ function bindDom(){
   });
   window.addEventListener('gamepadconnected', function(e){
     PAD.id = (e.gamepad && e.gamepad.id) || '手柄';
-    toast('手柄接上了：A 互动 · B 手电 · X 粉笔 · Y 蹲 · RT 跑 · Back 键位', 4.2);
+    toast('手柄接上了：A 互动 · B 手电 · X 粉笔 · Y 步态（走/跑/蹲）· RT 跑 · Back 键位', 4.2);
   });
   el.btnResume.addEventListener('click', resumeGame);
   el.btnQuit.addEventListener('click', function(){ goHome(); });
@@ -1790,11 +1812,7 @@ function pollGamepad(){
     edge('a', padPressed(gp, 0), function(){ interact(); });
     edge('b', padPressed(gp, 1), function(){ toggleLight(); });
     edge('x', padPressed(gp, 2), function(){ throwChalk(); });
-    edge('y', padPressed(gp, 3), function(){
-      input.crouch = !input.crouch;
-      el.bCrouch.classList.toggle('on', !!input.crouch);
-      toast(input.crouch ? '蹲下：脚步没声了。' : '起身。', 1.4);
-    });
+    edge('y', padPressed(gp, 3), function(){ cycleStance(); });
     edge('start', padPressed(gp, 9), function(){ pauseGame(); });
     edge('back', padPressed(gp, 8), function(){ toggleKeys(); });
   }else if(G.state === 'paused'){
@@ -1823,7 +1841,7 @@ var GUIDE_STEPS = [
   { need:function(){ return !!G.gact; },
     kb:{k:'E', t:'走到发光的东西旁边按 E：捡东西、开门、答题都靠它。'}, pad:{k:'A', t:'走到发光的东西旁边按 A：捡东西、开门、答题都靠它。'}, touch:{k:'门', t:'走到发光的东西旁边，点右下角的门。'}},
   { need:function(){ return !!G.gcrouch; },
-    kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 蹲下：脚步没声，但走得慢。'}, touch:{k:'蹲', t:'点蹲键蹲下：脚步没声，但走得慢，再点一下起身。'}},
+    kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 切步态，按到「蹲」就行：脚步没声，但走得慢。'}, touch:{k:'步态', t:'点一下步态键，从「走」切到「跑」再切到「蹲」。蹲着没声音。'}},
   { need:function(){ return !!G.gchalk; },
     kb:{k:'Q', t:'按 Q 扔粉笔。声音会把它引走，走廊就空出来了。'}, pad:{k:'X', t:'按 X 扔粉笔。声音会把它引走，走廊就空出来了。'}, touch:{k:'粉笔', t:'点粉笔键扔出去。声音会把它引走，走廊就空出来了。'}},
   { need:function(){ return !!G.ghide; },
@@ -2765,9 +2783,9 @@ function updatePlayer(dt){
   P.moving = len > 0.14 && !G.hiding;
   if(P.moving) P.face = Math.atan2(ay, ax);
 
-  P.crouch = !!input.crouch && !input.run;   /* 原地也能蹲：蹲姿是身体动作，不是走得慢 */
+  P.crouch = !!input.crouch && !(input.run || input.autoRun || input.padrun);   /* 原地也能蹲：蹲姿是身体动作，不是走得慢 */
   if(P.crouch) G.gcrouch = true;
-  P.run = (input.run || input.padrun) && P.sta > 2 && P.moving && !P.crouch;
+  P.run = (input.run || input.padrun || input.autoRun) && P.sta > 2 && P.moving && !P.crouch;
   var speed = G.hiding ? 0 : (P.run ? 176 : (P.crouch ? 56 : 100));
   if(P.moving && speed > 0){
     slide(P, ax * speed * dt, ay * speed * dt);
@@ -4648,6 +4666,7 @@ function updateHud(){
   }
   if(el.barSight) el.barSight.style.transform = 'scaleX(' + clamp(away ? 0 : AI.sight, 0, 1) + ')';
   drawMinimap();
+  syncStance();
 
   var h = '', pz = null, sp = null;
   if(G.state === 'play' || G.state === 'winning'){
@@ -4678,7 +4697,7 @@ function updateHud(){
     if(!h && !G.fused && G.floor === 0 && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
       h = G.hasFuse ? 'E 装上保险丝、拉总闸：全楼灭灯，校门通电' : '闸刀箱缺一根保险丝——二楼档案室的配电柜';
     }
-    if(!h && P.crouch) h = coarsePointer() ? '蹲行：脚步没声，但走得慢（再点一次蹲键起身）' : '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
+    if(!h && P.crouch) h = coarsePointer() ? '蹲行：脚步没声，但走得慢（再点两下步态键起身）' : '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
     if(!h){
       for(var hi = 0; hi < GHOSTS.length; hi++){
         if(GHOSTS[hi].lookT > 0){ h = '它被声音引走了 —— 趁现在过走廊'; break; }
@@ -4792,7 +4811,7 @@ function refreshCtrlPanel(){
   if(el.pvBtns){
     var b = Math.round(CTRL.btn * sc);
     el.pvBtns.style.gridTemplateColumns = 'repeat(3,' + b + 'px)';
-    el.pvBtns.style.gridTemplateRows = 'repeat(2,' + b + 'px)';
+    el.pvBtns.style.gridTemplateRows = b + 'px';
     el.pvBtns.style.left = CTRL.lefty ? Math.round(CTRL.bx * 0.7) + 'px' : 'auto';
     el.pvBtns.style.right = CTRL.lefty ? 'auto' : Math.round(CTRL.bx * 0.7) + 'px';
     el.pvBtns.style.bottom = Math.round(CTRL.by * 0.5 + 14) + 'px';
