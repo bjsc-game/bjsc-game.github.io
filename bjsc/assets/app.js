@@ -2893,6 +2893,107 @@ const STORY_CHAPTERS = [
     ],
   },
   {
+    id:'main_ch1', type:'main', title:'第一章 · 郊野风烟', subtitle:'守住城门之后，侦探沿商道一路摸清来犯者的来路',
+    nodes:[
+      {
+        id:'ch1_1', title:'第一幕 · 郊野哨探', mapId:'grassland',
+        intro:[
+          {who:'narr', text:'守住城门之后，侦探没有放松——城外商道宽阔，来犯者未必只走正门。'},
+          {who:'ranger', text:'暗夜游侠伏在草坡后，把远处几处异动一一记下：雾里有影子，脚步比商队轻得多。'},
+          {who:'navigator', text:'航海士登高瞭望，风向与水色都在报信：东面林道，有一队人正往这边摸。'},
+          {who:'detective', text:'既摸清了来路，就先在郊野把他们截住，别放近城墙。'},
+        ],
+        outro:[
+          {who:'narr', text:'郊野这一波来人退走，草坡上只留下几道脚印。'},
+          {who:'ranger', text:'林子那边还有动静，换条路接着盯。'},
+          {who:'detective', text:'下一步，林道。'},
+        ],
+        reward:{items:{gem:70, scroll:3, wood:2}, shards:{ranger:4}},
+      },
+      {
+        id:'ch1_2', title:'第二幕 · 林道截击', mapId:'forest',
+        intro:[
+          {who:'archer', text:'神射手在林道张弓，枝桠间漏下的光落在箭簇上。'},
+          {who:'falconer', text:'驭鹰人抬手放出猎鹰，盘旋一圈，回来报出林中伏兵的位置。'},
+          {who:'ruibao', text:'瑞宝钻到树后头探脑袋！林子里岔路多，可不能让人绕到背后去。'},
+          {who:'archer', text:'守好这条林道，箭不等人。'},
+        ],
+        outro:[
+          {who:'narr', text:'林道恢复安静，落叶盖过了脚步声。'},
+          {who:'falconer', text:'前头便是桥头，过河的路只剩那一条。'},
+          {who:'detective', text:'去桥头，把最后一段路堵死。'},
+        ],
+        reward:{items:{gem:80, scroll:3, stone:2}, shards:{archer:4}},
+      },
+      {
+        id:'ch1_3', title:'第三幕 · 桥头阻截', mapId:'bridge',
+        intro:[
+          {who:'swordsman', text:'夜明按剑立于桥头，雷光在刃口一闪而过。'},
+          {who:'bellona', text:'贝洛娜横盾挡住桥心，身后便是进城的水道。'},
+          {who:'swordsman', text:'要过桥，先问过我手里这柄剑。'},
+          {who:'detective', text:'桥头一破，城里就难守。这一关，全员压上。'},
+        ],
+        outro:[
+          {who:'narr', text:'桥头守住，河面重新归于平静。'},
+          {who:'bellona', text:'郊野三关都过了，城里也该把城防重新捋一遍。'},
+          {who:'detective', text:'回城，布防。'},
+        ],
+        reward:{items:{gem:90, scroll:4, iron:2}, shards:{swordsman:5}},
+      },
+    ],
+  },
+  {
+    id:'main_ch2', type:'main', title:'第二章 · 城防列阵', subtitle:'加固城垣、衔接补给，各路伙伴在城门下列成阵势',
+    nodes:[
+      {
+        id:'ch2_1', title:'第一幕 · 城关列阵', mapId:'wulin',
+        intro:[
+          {who:'bulwark', text:'坚垒立在城关道上，盾面厚重，一步便把去路堵得严实。'},
+          {who:'luban', text:'鲁班丈量着城垣与垛口，把缺口、拐角一一记在册上，手里的工具停不下来。'},
+          {who:'luban', text:'城墙吃木材和石矿，先把薄弱处补上，才谈得上守城。'},
+          {who:'detective', text:'城垣加固交给你们，路口的防守我们来接。'},
+        ],
+        outro:[
+          {who:'narr', text:'城关道上，新补的砖石还带着潮气。'},
+          {who:'bulwark', text:'城门之外能挡，巷子里头也得有人守。'},
+          {who:'detective', text:'走，去隘口看看联防。'},
+        ],
+        reward:{items:{gem:100, scroll:4, wood:3, stone:3}, shards:{bulwark:5}},
+      },
+      {
+        id:'ch2_2', title:'第二幕 · 隘口联防', mapId:'tundra',
+        intro:[
+          {who:'shiyiren', text:'拾遗人沿隘口一路清点守备，散落的器械、可用的物料都收归一处。'},
+          {who:'yaolishi', text:'药理师在后方支起药炉，伤药与凉茶已备好，守关的人轮流下来歇口气。'},
+          {who:'ruibao', text:'守关的人换班休息，才有体力接着打喵！'},
+          {who:'yaolishi', text:'前方稳住，后方有我。'},
+        ],
+        outro:[
+          {who:'narr', text:'隘口前后衔接妥当，补给与救治都接上了线。'},
+          {who:'shiyiren', text:'城防已成阵势，只差一位领头的把队伍拢起来。'},
+          {who:'detective', text:'回城门，面见统帅。'},
+        ],
+        reward:{items:{gem:110, scroll:4, tea:1}, shards:{yaolishi:5}},
+      },
+      {
+        id:'ch2_3', title:'终幕 · 城门云集', mapId:'fogcity',
+        intro:[
+          {who:'king', text:'国王立于城门高台，目光扫过列阵的众人。'},
+          {who:'gauss', text:'高斯侍立一侧，阵中各队的站位与衔接早已在心中推演完毕。'},
+          {who:'king', text:'郊野、林道、桥头、城关——一路守到此处，诸位都立了功。'},
+          {who:'king', text:'真正的强敌还在后头。把阵脚稳住，这座城便丢不了。'},
+          {who:'detective', text:'伙伴已经站到城墙下。剩下的，一仗一仗打下去。'},
+        ],
+        outro:[
+          {who:'narr', text:'城头上旌旗猎猎，守军各就各位，只待下一道来犯的消息。'},
+          {who:'gauss', text:'阵势已成。后续来多少路，都有对应的守法。'},
+          {who:'detective', text:'序章到此为止，守城的故事，还长着呢。'},
+        ],
+        reward:{items:{gem:130, scroll:6, sweep:2}, shards:{king:6}},
+      },
+    ],
+  },
+  {
     id:'evt_cny2027', type:'event', title:'瑞雪迎春 · 诗剑贺岁', subtitle:'2027 新年活动 · 与李白共赴一场国风诗宴', s:'2027-01-01', e:'2027-01-16',
     nodes:[
       {
@@ -14967,7 +15068,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '138';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '139';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
