@@ -3885,7 +3885,7 @@ function drawPlayerSide(ctx, dir, ph, run, crouch){
   var hipY = (crouch ? -15.6 : -21.4) + bob * 0.9;
   var shY = (crouch ? -28.4 : -37.2) + bob * 0.9;
   var headY = (crouch ? -35.6 : -45.4) + bob * 0.8;
-  var strideLen = crouch ? 4.6 : 7.6;
+  var strideLen = crouch ? 5.4 : (run ? 9.8 : 8.4);
 
   ctx.save();
   ctx.scale(dir, 1);
@@ -3894,9 +3894,9 @@ function drawPlayerSide(ctx, dir, ph, run, crouch){
   /* ---- 一条腿：髋→膝→踝，脚跟着 stride 前后迈 ---- */
   function leg(phase, near){
     var fw = strideLen * Math.sin(phase);
-    var lift = Math.max(0, Math.cos(phase)) * (crouch ? 1.6 : 3.4);
+    var lift = Math.max(0, Math.cos(phase)) * (crouch ? 1.6 : (run ? 3.4 : 2.1));
     var footX = fw, footY = -1.6 - lift;
-    var kn = ik2(0, hipY, footX, footY, 11.4, 11.6, -1);
+    var kn = ik2(0, hipY, footX, footY, 11.0, 11.2, -1);
     var colT = crouch ? (near ? '#4E5E6D' : '#313C48') : (near ? '#41505F' : '#232D39');
     var colS = crouch ? (near ? '#3E4B58' : '#2A333E') : (near ? '#364350' : '#1F2833');
     seg(ctx, 0, hipY + 1.2, kn[0], kn[1], 3.5, 2.8, colT);
@@ -3918,7 +3918,7 @@ function drawPlayerSide(ctx, dir, ph, run, crouch){
 
   /* ---- 一条手臂：肩→肘→手，前后摆 ---- */
   function arm(phase, near, swingScale){
-    var handX = clamp((crouch ? -2.2 : -3.4) * Math.sin(phase) * (swingScale || 1), -3.6, 3.8);
+    var handX = clamp((crouch ? -2.6 : -4.6) * Math.sin(phase) * (swingScale || 1), -4.8, 5.0);
     var handY = shY + 14.6 - Math.abs(Math.sin(phase)) * 0.8;
     var el = ik2(1.2, shY + 1.0, handX, handY, 9.4, 9.0, 1);
     var colA = near ? '#445C72' : '#33485D';
@@ -3962,7 +3962,7 @@ function drawPlayerSide(ctx, dir, ph, run, crouch){
   seg(ctx, 1.0, shY - 0.2, 2.0, headY + 6.2, 2.3, 2.5, '#8F6A4A');
   ctx.fillStyle = 'rgba(24,18,14,.28)';
   poly(ctx, [[0.6, shY + 1.2], [3.4, shY + 0.8], [3.0, shY - 0.6], [0.2, shY - 0.2]]); ctx.fill();
-  var hx = 1.8, hy = headY;
+  var hx = 1.1, hy = headY;
   var hg = ctx.createRadialGradient(hx - 2.4, hy - 3.0, 1.2, hx, hy, 9.2);
   hg.addColorStop(0, '#FAE6CE'); hg.addColorStop(0.46, '#D3A87F'); hg.addColorStop(1, '#6B4E37');
   ctx.fillStyle = hg;
