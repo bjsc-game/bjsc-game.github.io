@@ -3553,9 +3553,7 @@ var EMOJI = {
     roadblock:'🚧', stool:'🪑', ball:'🏀', banana:'🍌', can:'🥫',
     sign:'🚩', rail:'🚧', table:'🪵', banner:'🎏'
   },
-  power: { magnet:'🧲', shield:'🛡️', heart:'❤️', star:'⭐', giant:'🦍', rocket:'🚀', double:'✌️', revive:'💚' },
-  coinTier: ['', '🥉', '🥈', '🥇', '🌟', '✨'],
-  coinSpecial: { gear:'⚙️', ice:'🧊', peach:'🌸', petal:'🌸', film:'🎞️', goblet:'🍷' }
+  power: { magnet:'🧲', shield:'🛡️', heart:'❤️', star:'⭐', giant:'🦍', rocket:'🚀', double:'✌️', revive:'💚' }
 };
 /* 绘制 emoji：cx,cy 为中心，size 为字号；flip=true 水平翻转朝右 */
 function drawEmoji(e, cx, cy, size, flip){
@@ -3576,12 +3574,76 @@ var SPECIAL_COLOR = {
   goblet:['#B8793E','#E8C39A'], gear:['#7E93A1','#C3D2DB'], film:['#6E4A2A','#B98B5E'],
   ice:['#6FBFE8','#CDEEFF'], peach:['#FF8FC4','#FFD6EA'], petal:['#FF6FC9','#FFC2EC']
 };
+function shadeHex(hex){
+  var n = parseInt(hex.slice(1), 16);
+  var r = Math.round(((n >> 16) & 255) * 0.58);
+  var g = Math.round(((n >> 8) & 255) * 0.58);
+  var b = Math.round((n & 255) * 0.58);
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+
+/* ---------- 像素金币：程序化逐像素点绘，正反面绕垂直轴水平旋转 ---------- */
+var COIN_PAL = {
+  1:{K:'#7A4A1E',M:'#C98A4B',H:'#EBB57E',S:'#8A5527',C:'#FFE3C2'},
+  2:{K:'#6E7E8E',M:'#C7D2DC',H:'#F0F6FA',S:'#8A99A8',C:'#FFFFFF'},
+  3:{K:'#A87410',M:'#FFD24A',H:'#FFEC9E',S:'#C99216',C:'#FFF6D8'},
+  4:{K:'#9C3F86',M:'#FF7AD9',H:'#FFC2EC',S:'#C94FA8',C:'#FFF0FA'},
+  5:{K:'#6A58A8',M:'#B9A7FF',H:'#E6DEFF',S:'#7A68B8',C:'#FFFFFF'}
+};
+// 8×8 正面：外圈描边 + 中心亮色纹
+var COIN_FRONT = [
+  '.KKKKKK.',
+  'KHMMMMSK',
+  'KMMMMMMK',
+  'KMMCCMMK',
+  'KMMCCMMK',
+  'KMMMMMMK',
+  'KSMMMMHK',
+  '.KKKKKK.'
+];
+// 8×8 背面：光背内环纹
+var COIN_BACK = [
+  '.KKKKKK.',
+  'KMMMMMMK',
+  'KMSMMSMK',
+  'KMMKKMMK',
+  'KMMKKMMK',
+  'KMSMMSMK',
+  'KMMMMMMK',
+  '.KKKKKK.'
+];
+function coinPalette(tier, sp){
+  var pal = COIN_PAL[tier] || COIN_PAL[1];
+  if (tier === 5 && sp && SPECIAL_COLOR[sp]){
+    var sc = SPECIAL_COLOR[sp];
+    pal = { K: shadeHex(sc[0]), M: sc[0], H: sc[1], S: shadeHex(sc[0]), C: sc[1] };
+  }
+  return pal;
+}
 function drawCoin(cx, cy, cr, tier, ang, s, sp){
   tier = tier || 1; s = s || 1;
-  var e = (tier === 5 && sp && EMOJI.coinSpecial[sp]) || EMOJI.coinTier[tier] || '🪙';
+  var pal = coinPalette(tier, sp);
+  var N = 8, cell = (cr * 2) / N;
+  var sx = Math.cos(ang);                 // 绕垂直轴匀速水平旋转
+  var back = sx < 0;
+  var w = Math.min(1, Math.abs(sx));
+  if (w < 0.16) w = 0.16;                 // 最窄保留侧边厚度
+  var mat = back ? COIN_BACK : COIN_FRONT;
   ctx.save();
-  ctx.shadowColor = 'rgba(255,200,80,.6)'; ctx.shadowBlur = 10 * s;
-  drawEmoji(e, cx, cy, cr * 2.1, false);
+  ctx.translate(cx, cy);
+  ctx.shadowColor = 'rgba(255,200,80,.55)';
+  ctx.shadowBlur = 10 * s;
+  ctx.scale(w, 1);
+  if (back) ctx.scale(-1, 1);              // 背面镜像
+  for (var y = 0; y < N; y++){
+    var row = mat[y];
+    for (var x = 0; x < N; x++){
+      var ch = row[x];
+      if (ch === '.') continue;
+      ctx.fillStyle = pal[ch] || pal.M;
+      ctx.fillRect((x - N / 2) * cell, (y - N / 2) * cell, cell, cell);
+    }
+  }
   ctx.restore();
 }
 
