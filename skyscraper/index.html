@@ -5236,7 +5236,9 @@ function drawGuest(g, x, y, sc, opts){
   /* 服务进度：头顶细条 + 身边圆弧 */
   if (g.st === 'serve' && !opts.lie){
     var pw = 40 * k, px = x - pw / 2, py = hy - hr - 9 * k;
-    fillRR(px, py, pw, 4.5 * k, 2.5 * k, 'rgba(0,0,0,.4)');
+    fillRR(px - 1.2, py - 1.2, pw + 2.4, 6.9 * k, 3.4 * k, 'rgba(255,255,255,.9)');
+    strokeRR(px - 1.2, py - 1.2, pw + 2.4, 6.9 * k, 3.4 * k, 'rgba(120,96,140,.28)', 1, null);
+    fillRR(px, py, pw, 4.5 * k, 2.5 * k, 'rgba(74,61,99,.18)');
     fillRR(px, py, pw * g.prog, 4.5 * k, 2.5 * k, PAL.warm2);
     if (g.sat) txt('★', px + pw + 8 * k, py + 3.2 * k, 11 * k, PAL.gold, 900, 'center');
     /* 服务中的这点小火花比进度环更像个"正在干活"的动作 */
@@ -5559,7 +5561,11 @@ function drawGuestBars(g, cx, topY, sc){
   if (!g) return;
   var k = Math.max(0.7, sc / 78);
   var mw = 24 * k, mx = cx - mw / 2, my = topY;
-  fillRR(mx, my, mw, 3.4 * k, 2 * k, 'rgba(0,0,0,.45)');
+  /* 躺着的客人头顶就是白床单，黑条子浮在床边像根棍子，
+     改白底描边的胶囊，和名字牌一个语言 */
+  fillRR(mx - 1.2, my - 1.2, mw + 2.4, 5.8 * k, 3 * k, 'rgba(255,255,255,.9)');
+  strokeRR(mx - 1.2, my - 1.2, mw + 2.4, 5.8 * k, 3 * k, 'rgba(120,96,140,.28)', 1, null);
+  fillRR(mx, my, mw, 3.4 * k, 2 * k, 'rgba(74,61,99,.18)');
   var mc = g.mood > 70 ? PAL.jade : g.mood > 35 ? PAL.warm : PAL.red;
   ctx.save();
   if (g.mood <= 35) ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(SHOP.t * 5 + g.x));
@@ -5616,13 +5622,15 @@ function drawStudySeat(seat, x, w, sy, idx){
   var sw = shopSw();
   ctx.fillStyle = 'rgba(74,61,99,.10)';
   ctx.beginPath(); ctx.ellipse(x, sy + 22, w * 0.44, 6, 0, 0, 6.283); ctx.fill();
-  if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
+  /* 空座不画地上的虚线圈：桌子已经把它挡没了，座号另有桌面小牌，
+     两处都画会让桌子底下再多出一个紫色圈 */
 }
 
 /* 书桌（前景）：桌沿压在客人腿上，桌上摊书 + 台灯 + 笔筒 */
 function drawStudyDesk(seat, idx){
   var x = seat.x, w = seat.cw || 96, sy = seat.sy;
-  var dw = w * 0.94, topY = sy + 10;
+  /* 桌面抬到腰眼下：再低就让客人小腿从桌子前面露出来，像"站在桌后"而不是坐着 */
+  var dw = w * 0.94, topY = sy - 5;
   /* 桌腿 */
   ctx.fillStyle = 'rgba(74,61,99,.30)';
   ctx.fillRect(x - dw * 0.44, topY + 18, 5, 16);
@@ -6455,7 +6463,7 @@ function drawShop(){
       });
       ctx.restore();
       drawNameTag(g.name, seatObj.x, bedTop2 + 27, 66, 1);
-      drawGuestBars(g, seatObj.x - 2, bedTop2 - 25, 68);
+      drawGuestBars(g, seatObj.x - bwid2 * 0.30, bedTop2 - 31, 68);
       drawSayBubble(g, seatObj.x, bedTop2 - 34, 66);
       drawNeedBubble(g);
       return;
