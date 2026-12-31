@@ -4792,6 +4792,8 @@ function buildShell(){
     <div class="page" id="page_worldmap"></div>
     <div class="page" id="page_evtmap"></div>
     <div class="page" id="page_lvmap"></div>
+    <div class="page" id="page_submap"></div>
+    <div class="page" id="page_scene"></div>
     <div class="page" id="page_battle" style="padding:0"></div>
   </div>
   <div id="petFloat"></div>`;
@@ -15748,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '156';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '158';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16649,7 +16651,8 @@ function wmOpenDetail(isl){
       <div><div class="wm-p-name">${isl.name}</div><div class="wm-p-tag">${isl.tag}</div></div>
       <button class="wm-p-close" data-close="1">✕</button>
     </div>
-    <div class="wm-p-sec"><b>城楼</b>${fort}</div>
+    <div class="wm-p-sec"><b>城楼</b>${fort}${SUBMAPS[isl.id]?`<button class="wm-enter" data-submap="${isl.id}">
+        <span class="we-ic">🗺️</span><span class="we-main"><b>进入 ${SUBMAPS[isl.id].name}</b><i>岛式地图块 · 实景地图 · NPC 常驻</i></span><span class="we-go">进地图 ›</span></button>`:''}</div>
     <div class="wm-p-sec"><b>地点</b><div class="wm-chips">${places||'<span class="wm-chip off">暂无</span>'}</div></div>
     <div class="wm-p-sec"><b>人物</b><div class="wm-chips">${npcs||'<span class="wm-chip off">暂无</span>'}</div></div>
     ${cast?`<div class="wm-cast">${cast}</div>`:''}`;
@@ -16670,6 +16673,8 @@ function wmOpenDetail(isl){
     });
     showStoryDialog(lines, ()=>{});
   });
+  const sb=panel.querySelector('[data-submap]');
+  if(sb) sb.onclick=()=>{ panel.remove(); openSubMap(sb.dataset.submap); };
   const fb=panel.querySelector('[data-fort]');
   if(fb) fb.onclick=()=>{
     const mid=(isl.fort&&isl.fort.mapId)||D.curMap||MAPS[0].id;
@@ -16677,6 +16682,118 @@ function wmOpenDetail(isl){
     openLvMap(mid);
   };
 }
+
+/* ---------- 小地图层：岛式地图块（虚空背景）→ 全屏实景地图（NPC 进驻） ---------- */
+const SUBMAPS = {
+  gate: {
+    id:'gate', block:'城门区 · 迷雾古城', name:'迷雾古城', code:'MW',
+    isle:'art/wm/sub/mistcity_isle.webp',
+    scene:'art/wm/sub/mistcity_scene.webp',
+    desc:'雪水断流、城墙四修。城墙里侧挤着一条窄街，街上有几面墙，墙上贴满了历年告示。',
+    spots:[
+      { id:'tower', name:'城门楼', x:50, y:25, lines:[
+        '城楼上的旗是去年换的，布已经晒成灰白，边角剪开一道口子，风一过就响。',
+        '梁上刻着一行小字：此楼修于戊申，守者不详。字是匠人刻的，不是文书。' ] },
+      { id:'notice', name:'告示墙', x:78, y:43, lines:[
+        '一墙告示压着旧告示。最上面那张写着：北境流民不得入城，违者论处。',
+        '纸角被人用炭描过，"募壮丁三百"几个字被涂得最黑，黑得能看出笔尖在发抖。' ] },
+      { id:'gap', name:'城墙缺口', x:14, y:45, lines:[
+        '缺口的新石颜色比旁边浅，缝里还在渗水。砌石的人没留名，只留了尺寸。',
+        '往下看，护城河的水比上个月浅了一截——上游的雪还没化，水就先断了。' ] }
+    ],
+    people:[
+      { id:'oldchen', name:'老陈', sub:'守城老兵 · 常驻', x:30, y:79, show:'always', lines:[
+        { who:'oldchen', text:'新来的？城上缺口多，别往那儿站。风大，人也站不住。' },
+        { who:'oldchen', text:'我在这城上守了十七年，城墙修过四回，换过三拨长官。头一回修的时候我还数着，后来不数了。' } ] },
+      { id:'detective', name:'侦探', sub:'城里的眼睛 · 常驻', x:71, y:70, show:'always', lines:[
+        { who:'detective', text:'这张告示贴得比别的都正——正得不像给守城人看的。' },
+        { who:'detective', text:'浆糊有三层，最底下那层是新的。有人换过纸，却没换掉背面的字。' } ] },
+      { id:'ruibao', name:'瑞宝', sub:'黑猫 · 常驻', x:47, y:88, show:'always', small:true, lines:[
+        { who:'ruibao', text:'黑猫蹲在垛口上，尾巴一扫，扫掉了半片枯叶。' },
+        { who:'ruibao', text:'它盯着城外看了很久，回头冲你叫了一声，像在说：那边有人。' } ] },
+      { id:'herald', name:'信使', sub:'只在传令时出现', x:13, y:78, show:'quest', lines:[
+        { who:'herald', text:'信使把军令往你手里一塞："将军叫你登楼。"' },
+        { who:'herald', text:'"别多问。楼上有客，客是来要人的。"' } ] }
+    ]
+  }
+};
+function subShowOK(p){
+  if(!p || p.show==='always') return true;
+  if(p.show==='quest'){
+    const ch=STORY_CHAPTERS.find(c=>c.id==='main_ch3');
+    return !ch || !storyChapterDone(ch);
+  }
+  return true;
+}
+function subById(id){ return SUBMAPS[id] || null; }
+function openSubMap(id){
+  const m=subById(id); if(!m){ toast('这片区域的小地图还没开辟'); return; }
+  SUB_CUR=id; go('submap');
+}
+function openScene(id){
+  const m=subById(id); if(!m) return;
+  SUB_CUR=id; go('scene');
+}
+let SUB_CUR='gate';
+
+function subMapPage(){
+  const m=subById(SUB_CUR)||SUBMAPS.gate;
+  renderTop(m.block, true);
+  const host=document.getElementById('page_submap'); if(!host) return;
+  host.innerHTML=`
+  <div class="sm-wrap">
+    <div class="sm-bg" style="background-image:url('${m.isle}')"></div>
+    <div class="sm-veil"></div>
+    <div class="sm-head">
+      <div class="sm-title">${m.block}</div>
+      <div class="sm-sub">${m.name} · 小地图 ${m.code} · 点岛块进入实景</div>
+    </div>
+    <button class="sm-isle" data-isle="${m.id}" title="${m.name}">
+      <img src="${m.isle}" alt="${m.name}">
+      <span class="sm-name">${m.name}<i>${m.code}</i></span>
+      <span class="sm-enter">进 城</span>
+    </button>
+    <div class="sm-foot">岛式地图块 · 雾从岛缘往外淌，脚下是空的。</div>
+  </div>`;
+  const b=host.querySelector('[data-isle]');
+  if(b) b.onclick=()=>openScene(m.id);
+}
+PAGES.submap = subMapPage;
+
+function scenePage(){
+  const m=subById(SUB_CUR)||SUBMAPS.gate;
+  renderTop(m.name, true);
+  const host=document.getElementById('page_scene'); if(!host) return;
+  const people=(m.people||[]).filter(subShowOK);
+  host.innerHTML=`
+  <div class="sc-wrap">
+    <img class="sc-img" src="${m.scene}" alt="${m.name}">
+    <div class="sc-grain"></div>
+    ${(m.spots||[]).map((s,i)=>`<button class="sc-spot" data-spot="${i}" style="left:${s.x}%;top:${s.y}%">
+        <span class="sc-dot"></span><span class="sc-tag">${s.name}</span></button>`).join('')}
+    ${people.map(p=>`<button class="sc-npc ${p.small?'small':''}" data-npc="${p.id}" style="left:${p.x}%;top:${p.y}%">
+        <img src="${wmFig(p.id)}" alt="${p.name}">
+        <span class="sc-nn">${p.name}</span>
+      </button>`).join('')}
+    <div class="sc-head"><b>${m.name}</b><i>${m.block}</i><span>${m.desc}</span></div>
+    <div class="sc-foot">点人物对话 · 点闪动的地名查看地点</div>
+  </div>`;
+  host.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{
+    const s=m.spots[Number(b.dataset.spot)];
+    const lines=(s.lines||[]).map(t=>({who:'narr', text:`【${s.name}】${t}`}));
+    if(lines.length) showStoryDialog(lines, ()=>{});
+  });
+  host.querySelectorAll('[data-npc]').forEach(b=>b.onclick=()=>{
+    const p=people.find(x=>x.id===b.dataset.npc); if(!p) return;
+    const fig=wmFig(p.id);
+    const lines=(p.lines||[]).map(x=>{
+      if(x && typeof x==='object') return {who:x.who||'narr', text:x.text, fig, whoName:p.name};
+      return {who:'narr', text:`【${p.name}】${x}`, fig, whoName:p.name};
+    });
+    if(lines.length) showStoryDialog(lines, ()=>{});
+  });
+}
+PAGES.scene = scenePage;
 
 /* ---------- 瑞雪兆丰年：独立限时地图（一条长街 8 站） ---------- */
 function evtMapPage(){
