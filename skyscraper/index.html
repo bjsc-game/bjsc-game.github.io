@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=45 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=46 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2915,6 +2915,20 @@ function drawShopBg(){
 
   drawWallProps(top, wainY);
 
+  /* 宽屏墙面中段大多是空的（两件墙饰之间隔着一千多像素）：
+     挂一只钟 + 两幅小画填住，钟的指针按真实时间走，顺便能看着"还有多久打烊" */
+  if (W >= 900){
+    var midY2 = (top + wainY) / 2;
+    drawWallClock(W * 0.5, midY2 - 4, 23);
+    /* 两幅小画只在"墙面中段没被镜子/展柜占住"的店里挂：理发店的镜子铺到 0.64W，
+       画压上去就像贴在镜面上的贴纸，宁可空着也别贴歪 */
+    var bk = SHOP.biz.key;
+    if (bk !== 'hair' && bk !== 'cake'){
+      drawWallFrame(W * 0.5 - 78, midY2 - 2, 62, 44, SHOP.biz.sw);
+      drawWallFrame(W * 0.5 + 78, midY2 - 2, 62, 44, PAL.warm);
+    }
+  }
+
   /* 地面：奶油地砖 + 业态色隔格，钱和垃圾掉在上面看得清 */
   ctx.fillStyle = PAL.cream; ctx.fillRect(0, GEO.floorY, W, GEO.barY - GEO.floorY);
   var th = 30;
@@ -3031,6 +3045,66 @@ function drawCake(x, baseY, col){
 }
 
 /* 墙上的东西：四个业态各画几样，都是色块，不吃图 */
+
+/* 墙上的挂钟：指针按真实时间走。
+   为什么加：宽屏（>=900）店里两件墙饰之间能空出一千多像素，看着像"毛坯墙"；
+   钟是唯一既有形状又能给信息（营业还剩多久）的墙饰，顺手把空白填掉。 */
+function drawWallClock(cx, cy, R){
+  R = R || 23;
+  ctx.save();
+  /* 挂钩 + 钟体厚边：没有外圈厚边，白盘贴在墙上像贴纸 */
+  ctx.fillStyle = 'rgba(74,61,99,.28)';
+  ctx.fillRect(cx - 2, cy - R - 9, 4, 8);
+  ctx.beginPath(); ctx.arc(cx, cy, R + 3.5, 0, 6.283);
+  ctx.fillStyle = PAL.brd; ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283);
+  ctx.fillStyle = '#FFFDF8'; ctx.fill();
+  /* 12 个刻度：只点小圆点，画线会显得脏 */
+  ctx.fillStyle = 'rgba(74,61,99,.42)';
+  for (var i = 0; i < 12; i++){
+    var a = i * Math.PI / 6;
+    var rr2 = i % 3 === 0 ? 1.7 : 1.0;
+    ctx.beginPath();
+    ctx.arc(cx + Math.sin(a) * (R - 5), cy - Math.cos(a) * (R - 5), rr2, 0, 6.283);
+    ctx.fill();
+  }
+  var d = new Date();
+  var mA = (d.getMinutes() / 60) * 6.283 - Math.PI / 2;
+  var hA = ((d.getHours() % 12) / 12 + d.getMinutes() / 720) * 6.283 - Math.PI / 2;
+  /* 分针长、时针短而粗：两根等长会读成"一个叉" */
+  ctx.strokeStyle = 'rgba(74,61,99,.75)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(mA) * (R - 6), cy + Math.sin(mA) * (R - 6)); ctx.stroke();
+  ctx.lineWidth = 2.6; ctx.strokeStyle = PAL.ink;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hA) * (R - 11), cy + Math.sin(hA) * (R - 11)); ctx.stroke();
+  ctx.fillStyle = PAL.ink;
+  ctx.beginPath(); ctx.arc(cx, cy, 2, 0, 6.283); ctx.fill();
+  /* 玻璃反光：一道斜弧，钟面立刻变玻璃 */
+  ctx.globalAlpha = 0.30; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R - 3, Math.PI * 1.05, Math.PI * 1.55); ctx.stroke();
+  ctx.restore();
+}
+/* 墙上小画：外框 + 内衬 + 一幅抽象色块，三笔就够 */
+function drawWallFrame(cx, cy, fw, fh, col){
+  fillRR(cx - fw / 2, cy - fh / 2, fw, fh, 3, PAL.brd);
+  fillRR(cx - fw / 2 + 2.5, cy - fh / 2 + 2.5, fw - 5, fh - 5, 2, '#FFFDF8');
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cx - fw / 2 + 5, cy - fh / 2 + 5, fw - 10, fh - 10); ctx.clip();
+  ctx.globalAlpha = 0.55; ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(cx - fw / 2 + 5, cy + fh / 2 - 5);
+  ctx.lineTo(cx - fw / 2 + 5 + (fw - 10) * 0.55, cy + fh / 2 - 5);
+  ctx.lineTo(cx - fw / 2 + 5, cy - fh / 2 + 6);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.34;
+  ctx.beginPath(); ctx.arc(cx + fw * 0.16, cy - fh * 0.14, Math.min(fw, fh) * 0.17, 0, 6.283); ctx.fill();
+  ctx.restore();
+  ctx.globalAlpha = 0.5; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - fw / 2 + 4, cy + fh / 2 - 4); ctx.lineTo(cx + fw / 2 - 4, cy + fh / 2 - 4);
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+
 function drawWallProps(top, wainY){
   var k = SHOP.biz.key, midY = (top + wainY) / 2, h = wainY - top;
   if (k === 'hair'){
@@ -6008,10 +6082,6 @@ function openMenu(){
       '<button class="btn" data-act="nb">👥 邻居街（拉客 / 帮扫垃圾）</button>' +
       '<a class="btn ghost" href="../index.html" style="text-decoration:none;text-align:center;display:block;line-height:1.4">回大厅</a>' +
       '<button class="btn ghost" data-act="reset">清档重来（不可恢复）</button>' +
-    '</div>' +
-    '<div class="site-credit" style="margin-top:12px;padding:10px 12px;text-align:center;color:#777;font-size:11.5px;line-height:1.7;border:1px solid rgba(120,110,90,.18);border-radius:12px;background:rgba(255,255,255,.55);">' +
-      '<div>创作者联系：<a href="mailto:1694940527@qq.com" style="color:#555;text-decoration:underline;">1694940527@qq.com</a></div>' +
-      '<div>本作品全部内容由豆包 AI 协助生成，仅供班级教学使用，不用于商业用途；如存在雷同或涉嫌侵权，请联系管理员删除。</div>' +
     '</div>';
   openSheet(html, true);
   var nbBtn = $('panel').querySelector('[data-act="nb"]');
