@@ -190,25 +190,52 @@ body.force-portrait #rotateTip{display:flex}
 .heroHead h2{font-size:20px}
 .heroHeadRight{display:flex;align-items:center;gap:10px}
 .hClose{flex:0 0 auto;padding:8px 14px;font-size:13px}
-.heroGrid{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:184px;gap:14px;overflow-x:auto;overflow-y:hidden;margin-top:10px;padding:2px 2px 10px;scrollbar-width:thin}
-.hcard{position:relative;height:100%;display:flex;flex-direction:column;border-radius:16px;padding:8px;cursor:pointer;background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(250,244,232,.92));border:1px solid rgba(255,255,255,.6);text-align:center;transition:.12s;box-shadow:0 8px 20px rgba(22,58,92,.16),inset 0 1px 0 rgba(255,255,255,.85)}
+.heroGrid{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:200px;gap:14px;overflow-x:auto;overflow-y:hidden;margin-top:10px;padding:2px 2px 10px;scrollbar-width:thin}
+.hcard{position:relative;height:100%;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,#FFFDF7,#FCF4E6);border:1px solid rgba(255,255,255,.6);text-align:center;transition:.12s;box-shadow:0 8px 20px rgba(22,58,92,.16),inset 0 1px 0 rgba(255,255,255,.85)}
 .hcard.active{border-color:#6FCB4E;box-shadow:0 0 0 2px #6FCB4E,0 8px 18px rgba(80,160,60,.25)}
-.hcard .hface{position:relative;flex:1;min-height:0;width:100%;border-radius:12px;overflow:hidden;background:#DCEFFB}
-.hcard .hface img{width:100%;height:100%;object-fit:cover}
-.hcard .rtag{position:absolute;top:6px;left:6px;font-size:10.5px;font-weight:900;color:#fff;border-radius:999px;padding:2px 8px}
-.hcard .hname{font-size:13px;font-weight:900;color:#23404F;margin-top:7px}
-.hcard .hlevel{display:inline-block;font-size:10.5px;font-weight:900;color:#5A3D99;background:#EFE3FF;border-radius:999px;padding:1px 8px;margin-top:3px}
+.hcard .hface{position:relative;flex:1;min-height:0;width:100%;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.hcard .hface img{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.hcard.rar-R .hface{background:linear-gradient(180deg,#D6DFE6,#A7B8C4)}
+.hcard.rar-SR .hface{background:linear-gradient(180deg,#9FD2F2,#53A6DC)}
+.hcard.rar-SSR .hface{background:linear-gradient(180deg,#F8CE82,#E89A3A)}
+.hcard.rar-UR .hface{background:linear-gradient(180deg,#CE9FF2,#8A55D8)}
+.hcard .rtag{position:absolute;top:8px;left:8px;font-size:10.5px;font-weight:900;color:#fff;border-radius:999px;padding:2px 9px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.hcard .hname{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 7px;font-size:14px;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.42))}
+.hcard .hinfo{padding:8px 10px 10px}
+.hcard .hskill{font-size:11px;color:#2C6E8E;font-weight:800}
+.hcard .hsum{font-size:10.5px;color:var(--ink2);line-height:1.35;margin-top:2px}
+.hcard .hlevel{display:inline-block;font-size:10.5px;font-weight:900;color:#5A3D99;background:#EFE3FF;border-radius:999px;padding:1px 8px;margin-top:4px}
 .hcard .hexp{height:5px;border-radius:999px;background:#EFE7D5;overflow:hidden;margin:4px 6px 0}
 .hcard .hexp i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#B98CFF,#7CC7FF)}
-.hcard .awbadge{display:inline-block;font-size:10.5px;font-weight:900;color:#8A5A00;background:#FFE9B0;border-radius:999px;padding:1px 8px;margin-top:3px}
+.hcard .awbadge{display:inline-block;font-size:10.5px;font-weight:900;color:#8A5A00;background:#FFE9B0;border-radius:999px;padding:1px 8px;margin-top:4px}
 .hbtn.awake{background:linear-gradient(180deg,#FFB347,#F08A1D);color:#fff;box-shadow:0 2px 0 #C76E0F;margin-top:5px}
-.hcard .hskill{font-size:11px;color:#2C6E8E;font-weight:800;margin-top:1px}
-.hcard .hdesc{font-size:10.5px;color:var(--ink2);line-height:1.45;margin-top:3px;min-height:30px}
-.hcard .hbtn{margin-top:6px;border:0;border-radius:10px;padding:7px 10px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer}
+.hcard .hbtn{margin-top:6px;border:0;border-radius:10px;padding:7px 10px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;width:100%}
 .hbtn.main{background:linear-gradient(180deg,#6FCB4E,#4C9F36);color:#fff;box-shadow:0 2px 0 #3B7E29}
 .hbtn.ghost{background:#EFE7D5;color:#6C7C88}
+.hcard .hdetail{margin-top:5px;background:transparent;border:0;font-family:inherit;font-size:11px;font-weight:800;color:#2C6E8E;cursor:pointer;text-decoration:underline}
 .hcard.locked .hface{filter:grayscale(.35)}
 .hcard .cost{color:#B87A00}
+
+/* 英雄详情弹层 */
+#heroDetailSheet{z-index:30}
+.heroDetail{max-width:640px;text-align:left;position:relative}
+.hdClose{position:absolute;top:14px;right:14px;width:34px;height:34px;border:0;border-radius:50%;background:#EFE7D5;color:#6C7C88;font-size:15px;font-weight:900;cursor:pointer;z-index:2}
+.hdBody{display:flex;gap:18px;align-items:stretch}
+.hdFace{flex:0 0 200px;border-radius:16px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;min-height:264px}
+.hdFace img{width:100%;height:100%;object-fit:contain;object-position:bottom}
+.hdFace.rar-R{background:linear-gradient(180deg,#D6DFE6,#A7B8C4)}
+.hdFace.rar-SR{background:linear-gradient(180deg,#9FD2F2,#53A6DC)}
+.hdFace.rar-SSR{background:linear-gradient(180deg,#F8CE82,#E89A3A)}
+.hdFace.rar-UR{background:linear-gradient(180deg,#CE9FF2,#8A55D8)}
+.hdInfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.hdName{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:900;color:#23404F}
+.hdSkill{font-size:13px;color:#2C6E8E;font-weight:800}
+.hdDesc{font-size:12.5px;color:var(--ink2);line-height:1.55}
+.hdStats{display:flex;flex-wrap:wrap;gap:6px}
+.hdStats .st{font-size:11px;font-weight:800;background:#EFE7D5;color:#33505F;border-radius:8px;padding:3px 9px}
+.hdLv{font-size:12px;color:#5A3D99;font-weight:800}
+#hdBtn{margin-top:auto}
+.rtag{font-size:10.5px;font-weight:900;color:#fff;border-radius:999px;padding:2px 9px}
 
 /* ===================== 道具铺（背包 / 商店 / 装配） ===================== */
 .shopPanel{max-width:620px;width:100%;max-height:86vh;display:flex;flex-direction:column}
@@ -448,6 +475,24 @@ body.force-portrait #rotateTip{display:flex}
     </div>
     <div class="sub" id="heroSub">点选出战；未解锁英雄可用点券解锁</div>
     <div class="heroGrid" id="heroGrid"></div>
+  </div>
+</div>
+
+<!-- ===================== 英雄详情 ===================== -->
+<div class="sheet" id="heroDetailSheet">
+  <div class="panel heroDetail">
+    <button class="hdClose" id="heroDetailClose" aria-label="关闭">✕</button>
+    <div class="hdBody">
+      <div class="hdFace"><img id="hdImg" alt=""></div>
+      <div class="hdInfo">
+        <div class="hdName"><span id="hdName"></span><span class="rtag" id="hdRarity"></span></div>
+        <div class="hdSkill" id="hdSkill"></div>
+        <div class="hdDesc" id="hdDesc"></div>
+        <div class="hdStats" id="hdStats"></div>
+        <div class="hdLv" id="hdLv"></div>
+        <button class="hbtn main" id="hdBtn"></button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1031,6 +1076,15 @@ function paintWallet(){
   if ($('activeName')) $('activeName').textContent = h.name + ' · ' + RARITY_META[h.rarity].label;
   syncSkillBtn();
 }
+function heroSum(h){
+  var parts = ['得分 ×' + Number(h.mult).toFixed(2)];
+  if (h.coin) parts.push('金币 +' + h.coin);
+  if (h.magnet) parts.push('磁铁 ' + h.magnet + ' 秒');
+  if (h.jumps >= 3) parts.push('三段跳');
+  else if (h.glide) parts.push('滑翔');
+  if (h.revive) parts.push('复活 ×' + h.revive);
+  return parts.join(' · ');
+}
 function renderHeroGrid(){
   var grid = $('heroGrid'); if (!grid) return;
   grid.innerHTML = '';
@@ -1047,7 +1101,7 @@ function renderHeroGrid(){
     var awHtml = un && p.lv >= LEVEL_MAX
       ? '<div class="awbadge">✦ 觉醒 ' + p.aw + '/' + AWAKEN_MAX + '</div>' : '';
     var card = document.createElement('div');
-    card.className = 'hcard' + (active ? ' active' : '') + (un ? '' : ' locked');
+    card.className = 'hcard rar-' + h.rarity + (active ? ' active' : '') + (un ? '' : ' locked');
     var btnLabel, btnCls;
     if (active){ btnLabel = '出战中'; btnCls = 'hbtn main'; }
     else if (un){ btnLabel = '出战'; btnCls = 'hbtn main'; }
@@ -1055,17 +1109,24 @@ function renderHeroGrid(){
     var awakeBtn = awakeReady ? '<button class="hbtn awake">✨ 觉醒 🎫' + awakenCost(p.aw) + '</button>' : '';
     card.innerHTML =
       '<div class="hface"><img src="' + h.art + '" alt="' + h.name + '">' +
-      '<span class="rtag" style="background:' + meta.c + '">' + meta.label + '</span></div>' +
-      '<div class="hname">' + h.name + '</div>' + lvlHtml + awHtml +
-      '<div class="hskill">' + h.skill + '</div>' +
-      '<div class="hdesc">' + h.desc + '</div>' +
-      '<button class="' + btnCls + '">' + btnLabel + '</button>' + awakeBtn;
+      '<span class="rtag" style="background:' + meta.c + '">' + meta.label + '</span>' +
+      '<div class="hname">' + h.name + '</div></div>' +
+      '<div class="hinfo">' +
+        '<div class="hskill">' + h.skill + '</div>' +
+        '<div class="hsum">' + heroSum(h) + '</div>' + lvlHtml + awHtml +
+        '<button class="' + btnCls + '">' + btnLabel + '</button>' +
+        '<button class="hdetail">详情 ›</button>' + awakeBtn +
+      '</div>';
     var awakeEl = card.querySelector('.hbtn.awake');
     if (awakeEl) awakeEl.addEventListener('click', function(ev){
       ev.stopPropagation();
       var r = awaken(h.id);
       toast(r.msg, r.ok ? '#6FCB4E' : '#FF7A9A');
       if (r.ok){ renderHeroGrid(); paintWallet(); }
+    });
+    var detailEl = card.querySelector('.hdetail');
+    if (detailEl) detailEl.addEventListener('click', function(ev){
+      ev.stopPropagation(); openHeroDetail(h.id);
     });
     card.addEventListener('click', function(){
       if (un){
@@ -1084,6 +1145,53 @@ function renderHeroGrid(){
 }
 $('heroBtn').addEventListener('click', function(){ renderHeroGrid(); paintWallet(); $('heroSheet').classList.add('on'); });
 $('heroClose').addEventListener('click', function(){ $('heroSheet').classList.remove('on'); });
+
+/* 英雄详情弹层 */
+var DETAIL_ID = null;
+function openHeroDetail(id){
+  var h = heroById(id); DETAIL_ID = id;
+  var un = isUnlocked(id), active = HERO_STATE.active === id;
+  var meta = RARITY_META[h.rarity];
+  var p = heroProgress(id);
+  $('hdImg').src = h.art;
+  $('hdName').textContent = h.name;
+  var rtag = $('hdRarity'); rtag.textContent = meta.label; rtag.style.background = meta.c;
+  $('hdSkill').textContent = h.skill;
+  $('hdDesc').textContent = h.desc;
+  var stats = ['得分 ×' + Number(h.mult).toFixed(2)];
+  if (h.coin) stats.push('金币 +' + h.coin);
+  if (h.magnet) stats.push('磁铁 ' + h.magnet + ' 秒');
+  stats.push(h.jumps >= 3 ? '三段跳' : '二段跳');
+  if (h.glide) stats.push('滑翔');
+  if (h.revive) stats.push('复活 ×' + h.revive);
+  if (h.cd) stats.push('主动 CD ' + h.cd + ' 秒');
+  $('hdStats').innerHTML = stats.map(function(s){ return '<span class="st">' + s + '</span>'; }).join('');
+  $('hdLv').textContent = un
+    ? 'Lv.' + p.lv + (p.lv >= LEVEL_MAX ? ' MAX' : '') + (p.lv >= LEVEL_MAX ? ' · 觉醒 ' + p.aw + '/' + AWAKEN_MAX : '')
+    : '未解锁';
+  var btn = $('hdBtn');
+  if (active){ btn.textContent = '出战中'; btn.className = 'hbtn main'; }
+  else if (un){ btn.textContent = '出战'; btn.className = 'hbtn main'; }
+  else { btn.textContent = '🎫 ' + h.cost + ' 解锁'; btn.className = 'hbtn ghost'; }
+  $('heroDetailSheet').classList.add('on');
+}
+function heroDetailAction(){
+  var h = heroById(DETAIL_ID), un = isUnlocked(DETAIL_ID);
+  if (un){
+    HERO_STATE.active = h.id; saveHero(); renderHeroGrid(); paintWallet();
+    openHeroDetail(DETAIL_ID);
+  } else if (HERO_STATE.ticket >= h.cost){
+    HERO_STATE.ticket -= h.cost;
+    HERO_STATE.unlocked.push(h.id);
+    HERO_STATE.active = h.id; saveHero(); renderHeroGrid(); paintWallet();
+    toast('已解锁 ' + h.name, '#6FCB4E');
+    openHeroDetail(DETAIL_ID);
+  } else {
+    toast('点券不足，再去跑几局吧', '#FF7A9A');
+  }
+}
+$('hdBtn').addEventListener('click', heroDetailAction);
+$('heroDetailClose').addEventListener('click', function(){ $('heroDetailSheet').classList.remove('on'); });
 paintWallet();
 
 function bestKey(mode){ return 'xuepao_best_' + mode; }
