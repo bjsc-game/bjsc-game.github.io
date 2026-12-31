@@ -1016,12 +1016,12 @@ function buildWorld(){
       if(!isFloorChar(charAt(txB, tyB))) continue;
       var bxx = txB * TILE, byy = tyB * TILE;
       /* 砖缝：主缝压黑，缝口贴一线受光 */
-      c.fillStyle = 'rgba(0,0,0,.34)';
-      c.fillRect(bxx, byy, TILE, 1.6);
-      c.fillRect(bxx, byy, 1.6, TILE);
-      c.fillStyle = 'rgba(186,214,238,.055)';
-      c.fillRect(bxx, byy + 1.6, TILE - 1.6, 1.1);
-      c.fillRect(bxx + 1.6, byy, 1.1, TILE - 1.6);
+      c.fillStyle = 'rgba(0,0,0,.52)';
+      c.fillRect(bxx, byy, TILE, 2.0);
+      c.fillRect(bxx, byy, 2.0, TILE);
+      c.fillStyle = 'rgba(196,222,246,.10)';
+      c.fillRect(bxx, byy + 2.0, TILE - 2.0, 1.4);
+      c.fillRect(bxx + 2.0, byy, 1.4, TILE - 2.0);
       /* 每块砖自身的亮暗差：砖不是同一个颜色 */
       var bv = hash2(txB, tyB, 41);
       if(bv > 0.5){
@@ -1033,12 +1033,12 @@ function buildWorld(){
       /* 砖面四边的倒角：靠墙那侧压暗、无墙那侧提亮，砖就有了棱 */
       var groutL = charAt(txB - 1, tyB) === '#', groutT = charAt(txB, tyB - 1) === '#';
       if(!groutT){
-        c.fillStyle = 'rgba(196,222,246,.05)';
-        c.fillRect(bxx + 2.8, byy + 2.8, TILE - 5.6, 1.6);
+        c.fillStyle = 'rgba(206,230,250,.10)';
+        c.fillRect(bxx + 3.4, byy + 3.4, TILE - 6.8, 1.8);
       }
       if(!groutL){
-        c.fillStyle = 'rgba(196,222,246,.04)';
-        c.fillRect(bxx + 2.8, byy + 2.8, 1.6, TILE - 5.6);
+        c.fillStyle = 'rgba(206,230,250,.08)';
+        c.fillRect(bxx + 3.4, byy + 3.4, 1.8, TILE - 6.8);
       }
       /* 湿反光：少数几块地砖上蒙一层水，反一道竖向的冷光 */
       if(bv < 0.085){
@@ -1272,9 +1272,17 @@ function buildWorld(){
     roundRectPath(c, lxx - 15, lyy - 6, 30, 12, 2.4); c.fill();
     c.fillStyle = 'rgba(212,228,240,.30)';
     roundRectPath(c, lxx - 13, lyy - 4.4, 26, 8.8, 1.8); c.fill();
-    c.fillStyle = 'rgba(255,250,232,.62)';
-    c.fillRect(lxx - 11, lyy - 3.2, 22, 2.2);
-    c.fillRect(lxx - 11, lyy + 1.0, 22, 2.2);
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = 'rgba(255,250,232,.85)';
+    c.fillRect(lxx - 11, lyy - 3.2, 22, 2.4);
+    c.fillRect(lxx - 11, lyy + 1.0, 22, 2.4);
+    var lg2 = c.createRadialGradient(lxx, lyy, 2, lxx, lyy, 26);
+    lg2.addColorStop(0, 'rgba(255,238,200,.22)');
+    lg2.addColorStop(1, 'rgba(255,238,200,0)');
+    c.fillStyle = lg2;
+    c.beginPath(); c.ellipse(lxx, lyy, 26, 18, 0, 0, 6.3); c.fill();
+    c.restore();
     c.strokeStyle = 'rgba(20,28,36,.5)'; c.lineWidth = 1;
     roundRectPath(c, lxx - 15, lyy - 6, 30, 12, 2.4); c.stroke();
     c.restore();
