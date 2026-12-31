@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=41 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=42 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2126,7 +2126,15 @@ function layout(){
   if (wide){
     /* 地面分两段：上段靠墙站等位的，下段摆工位 */
     GEO.waitTop = GEO.floorY + 10;
-    GEO.rowY = [GEO.floorY + GEO.groundH * 0.66, GEO.floorY + GEO.groundH * 0.96];
+    if (GEO.groundH < 300){
+      /* 矮窗口（笔记本 599 高）地面只剩一条窄带：等位墩压矮，工位只留一排四座，
+         不然两排椅子会插进等位墩里，看着像挤成一坨 */
+      GEO.waitH = 64;
+      GEO.rowY = [GEO.floorY + GEO.groundH * 0.94];
+    } else {
+      /* 地面够高：等位靠墙脚，两排工位在下面 */
+      GEO.rowY = [GEO.floorY + GEO.groundH * 0.66, GEO.floorY + GEO.groundH * 0.96];
+    }
   } else {
     GEO.rowY = [GEO.floorY + GEO.groundH * 0.36, GEO.floorY + GEO.groundH * 0.90];
   }
@@ -2184,10 +2192,12 @@ function autoGainPerSec(){
 
 function relayoutShop(){
   var n = seatCountFor(SHOP.f);
-  var cols = n > 4 ? 3 : 2;         /* 1 级 2×2 四座，2 级扩建一列变 2×3 六座 */
+  var rows = GEO.rowY.length;
+  /* 一排时横向铺开（矮窗口），两排时仍是 2 列/3 列阵 */
+  var cols = rows === 1 ? Math.min(n, 4) : (n > 4 ? 3 : 2);
 
   var want = [];
-  for (var r = 0; r < 2; r++){
+  for (var r = 0; r < rows; r++){
     for (var c = 0; c < cols; c++){
       var base = GEO.rowY[r];
       want.push({ x: GEO.cx[c], y: base, sy: base - 24, cw: GEO.seatW });
@@ -5237,7 +5247,9 @@ function onUp(e){
     if (SHOP.selItem){ tryServe(g, SHOP.selItem); return; }
     if (g.st === 'sit'){
       var it = SHOP.biz.items[g.need];
-      hint('他现在要「' + it.n + '」，去左边物品栏拿');
+      /* 点客人就等于"我要伺候他"：有货直接上，没货当场开进货面板，买完自动递过去 */
+      if (ownsItem(it.k)) tryServe(g, it.k);
+      else openItemSheet(g, it);
     }
     return;
   }
@@ -5508,6 +5520,8 @@ function doBuyItem(it, qty){
   giveItem(it.k, qty);
   closeSheet();
   toast('进货 ' + qty + ' 份 ' + it.n + ' · 库存 ' + ownsItem(it.k));
+  /* 本来就是"点了某位客人"才开的进货面板：买完直接把货递给他，少点两次 */
+  if (PENDING && PENDING.g){ resumePending(); return; }
   if (gTarget(it)) hint('有货了：点左边「' + it.n + '」选中，再点客人递给他');
 }
 function afterQuiz(ok, it){
