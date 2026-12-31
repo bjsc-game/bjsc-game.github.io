@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=34 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=35 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -1359,7 +1359,9 @@ function drawTower(){
       /* 地面至少铺到视口底：只铺到楼框底边的话，楼框圆角会在最底下露出一条白，
          看着像广场"没铺满" */
       var pBot = Math.max(ly0 + lhAll, GEO.viewTop + GEO.viewH);
-      var pgx = imx - 12, pgw = ibw + 24;
+      /* 地面在墙脚处就要比楼宽：跟楼同宽时，楼体两侧那 9px 侧影会露在地面外面，
+         看着像楼悬空、影子掉在地上 */
+      var pgx = mx - 24, pgw = tw + 48;
       var VPx = lcx, VPy = pTop - 620;
       var sxAt = function (x0, y){ return VPx + (x0 - VPx) * ((y - VPy) / (pTop - VPy)); };
       var wideR = sxAt(pgx + pgw, pBot), wideL = sxAt(pgx, pBot);
