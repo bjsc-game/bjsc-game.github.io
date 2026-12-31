@@ -18,6 +18,7 @@ var TILE = 40;
 /* ================= 楼层 =================
    两层用同一套网格（40×26），楼梯间都在 x9..14 / y13..24，里面各有一部楼梯，
    是上下楼唯一的通道。一层是自习室校区（校门在 1F 最南），二层是档案层。 */
+var rotHintT = 0;
 var FLOORS = [
   { id:1, name:'一楼', tag:'1F',
     map:[
@@ -85,7 +86,8 @@ var FLOORS = [
   {t:'battery',x:13,y:10},
   {t:'battery',x:37,y:14},
   {t:'chalk',x:11,y:2},
-  {t:'chalk',x:6,y:2, box:true, rest:26},
+  {t:'chalk',x:6,y:2, box:true, rest:24},
+  {t:'chalk',x:37,y:4, box:true, rest:24},
   {t:'chalk',x:34,y:22}
 ],
     lamps:[{x:4,y:10},{x:12,y:10},{x:20,y:10},{x:28,y:10},{x:36,y:10},{x:35,y:23}],
@@ -151,7 +153,9 @@ var FLOORS = [
     ],
     items:[
       {t:'battery',x:4,y:7},{t:'battery',x:20,y:14},{t:'battery',x:36,y:20},
-      {t:'chalk',x:7,y:7},{t:'chalk',x:27,y:21}
+      {t:'chalk',x:7,y:7},{t:'chalk',x:27,y:21},
+      {t:'chalk',x:9,y:6, box:true, rest:24},
+      {t:'chalk',x:35,y:5, box:true, rest:24}
     ],
     lamps:[{x:12,y:10},{x:28,y:10},{x:33,y:22}],
     patrol:[[4,10],[12,10],[20,10],[28,10],[34,10],[33,17],[24,10],[16,10],[8,10]],
@@ -219,7 +223,9 @@ var FLOORS = [
       {t:'puddle',x:14,y:20,w:2,h:1,s:false}
     ],
     items:[
-      {t:'battery',x:5,y:9},{t:'chalk',x:19,y:22},{t:'chalk',x:36,y:8}
+      {t:'battery',x:5,y:9},{t:'chalk',x:19,y:22},{t:'chalk',x:36,y:8},
+      {t:'chalk',x:36,y:4, box:true, rest:24},
+      {t:'chalk',x:20,y:20, box:true, rest:24}
     ],
     lamps:[{x:6,y:12},{x:20,y:12},{x:34,y:12},{x:11,y:18}],
     patrol:[[4,12],[14,12],[24,12],[34,12],[30,20],[20,20],[10,20]],
@@ -282,7 +288,9 @@ var FLOORS = [
       {t:'puddle',x:20,y:20,w:2,h:1,s:false}
     ],
     items:[
-      {t:'battery',x:6,y:20},{t:'battery',x:34,y:23},{t:'chalk',x:16,y:9}
+      {t:'battery',x:6,y:20},{t:'battery',x:34,y:23},{t:'chalk',x:16,y:9},
+      {t:'chalk',x:20,y:3, box:true, rest:24},
+      {t:'chalk',x:31,y:21, box:true, rest:24}
     ],
     lamps:[{x:8,y:12},{x:28,y:12},{x:11,y:18}],
     patrol:[[4,12],[16,12],[30,12],[34,20],[24,18],[8,18]],
@@ -380,6 +388,7 @@ function floorLoad(f){
   if(!EXPLORED[f]) newExplored(f);
   else { exploredCv = EXPLORED[f]; exploredCx = exploredCv.getContext('2d'); }
   makeGhosts(F);
+  loadItems(f);
   G.floor = f;
 }
 /* ---------------- 楼道里的巡逻幽灵 ----------------
@@ -531,6 +540,22 @@ var DIFF = {
   hard:{ label:'噩梦', sight:1.18, hear:1.32, spd:1.12, peek:1.45 }
 };
 var items = [];
+var ITEM_STATE = [];   /* 每层地上东西的"拿没拿/回补进度"，换层再回来不会刷新 */
+
+/* 按层把 items 建成持久对象：taken 与 restT 记在 ITEM_STATE 里，跨层往返都保留 */
+function loadItems(f){
+  var src = FLOORS[f].items, st = ITEM_STATE[f];
+  if(!st) st = ITEM_STATE[f] = [];
+  while(st.length < src.length) st.push({ taken:false, restT:0 });
+  items = st.map(function(o, i){
+    var it = src[i];
+    o.t = it.t; o.x = (it.x + 0.5) * TILE; o.y = (it.y + 0.5) * TILE;
+    o.ph = (i * 1.7) % 6.3; o.box = !!it.box; o.rest = it.rest || 0;
+    if(o.rest && (o.restT === undefined || o.restT === null)) o.restT = o.rest;
+    return o;
+  });
+  return items;
+}
 var CHALK_MAX = 3;   /* 能带的粉笔上限；教室讲台那盒会慢慢补 */
 var puffs = [];
 var figure = null;
@@ -748,7 +773,7 @@ function boot(){
   el.canvas = $('game');
   mainCtx = el.canvas.getContext('2d');
   ['hud','touch','chipFloor','chipCard','chipKey','chipAI','barSight','clock','barBat','barSta','chalkNum','hint','toast','flash',
-   'joy','joyKnob','bChalk','bLight','bAct','bRun','btnBack','btnHelp','btnStart','btnAgain',
+   'joy','joyKnob','bChalk','bLight','bAct','bRun','bCrouch','rotHint','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
    'qOpts','qFeed','poolInfo','btnRules'].forEach(function(k){ el[k] = $(k); });
@@ -781,8 +806,12 @@ function resize(){
   lightCx = lightCv.getContext('2d');
 
   /* 触屏设备才显示虚拟摇杆，桌面用键盘 */
-  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  el.touch.hidden = !coarse;
+  el.touch.hidden = !coarsePointer();
+  /* 竖屏只给一句提示：横过来视野更宽（不挡操作，几秒后自己淡掉） */
+  try{
+    var portrait = vh > vw;
+    el.rotHint.classList.toggle('show', !el.touch.hidden && portrait && G.state === 'play');
+  }catch(e){}
 }
 
 /* ================= 预渲染整栋楼（俯视伪 3D） =================
@@ -1441,10 +1470,9 @@ function resetGame(){
   AI.patrolI = 0; AI.hearT = 0; AI.floor = 0; AI.followT = 0;
   P.x = (START.x + 0.5) * TILE; P.y = (START.y + 0.5) * TILE;
 
-  items = ITEMS.map(function(it){
-    return {t:it.t, x:(it.x + 0.5) * TILE, y:(it.y + 0.5) * TILE, taken:false, ph:Math.random() * 6.3,
-            box:!!it.box, rest:it.rest || 0, restT:it.rest || 0};
-  });
+  ITEM_STATE = [];
+  loadItems(G.floor);
+  items.forEach(function(it, i){ it.taken = false; it.ph = (i * 1.7) % 6.3; if(it.rest) it.restT = it.rest; });
   puffs = []; figure = null;
 
   G.elapsed = 0; G.hasCard = false; G.hasKey = false; G.doorOpen = false;
@@ -1499,47 +1527,53 @@ function bindInput(){
     if(k === 'Control' || k === 'c' || k === 'C') input.crouch = false;
   });
 
-  /* 虚拟摇杆：按下即以按下点为中心 */
-  var joy = el.joy, knob = el.joyKnob, joyId = null, ox = 0, oy = 0;
-  function joyStart(e){
-    var p = e.changedTouches ? e.changedTouches[0] : e;
-    joyId = p.identifier !== undefined ? p.identifier : 'm';
+  /* 虚拟摇杆：按下即以按下点为中心。用 pointer 事件，
+     手指、触控笔、鼠标、PC 触摸屏都走同一套 */
+  var joy = el.joy, knob = el.joyKnob, joyId = null, ox = 0, oy = 0, joyR = 132;
+  function joyDown(e){
+    joyId = e.pointerId;
     var r = joy.getBoundingClientRect();
-    ox = r.left + r.width / 2; oy = r.top + r.height / 2;
+    ox = r.left + r.width / 2; oy = r.top + r.height / 2; joyR = r.width || 132;
     input.joyActive = true;
+    try{ joy.setPointerCapture(e.pointerId); }catch(err){}
     joyMove(e);
     e.preventDefault();
   }
   function joyMove(e){
     if(!input.joyActive) return;
-    var p = null;
-    if(e.changedTouches){
-      for(var i = 0; i < e.changedTouches.length; i++) if(e.changedTouches[i].identifier === joyId) p = e.changedTouches[i];
-      if(!p) return;
-    }else{ p = e; }
-    var dx = p.clientX - ox, dy = p.clientY - oy;
-    var max = 52, d = Math.hypot(dx, dy) || 1;
+    if(joyId !== null && e.pointerId !== undefined && e.pointerId !== joyId) return;
+    var dx = e.clientX - ox, dy = e.clientY - oy;
+    var max = joyR * 0.39, d = Math.hypot(dx, dy) || 1;
     var k = Math.min(1, d / max);
     input.jx = dx / d * k; input.jy = dy / d * k;
-    knob.style.transform = 'translate(' + (dx / d * k * 34) + 'px,' + (dy / d * k * 34) + 'px)';
-    e.preventDefault();
+    var tr = joyR * 0.255 * k;
+    knob.style.transform = 'translate(' + (dx / d * tr) + 'px,' + (dy / d * tr) + 'px)';
+    if(e.cancelable) e.preventDefault();
   }
   function joyEnd(e){
-    input.joyActive = false; input.jx = 0; input.jy = 0;
+    input.joyActive = false; input.jx = 0; input.jy = 0; joyId = null;
     knob.style.transform = 'translate(0,0)';
   }
-  joy.addEventListener('touchstart', joyStart, {passive:false});
-  joy.addEventListener('touchmove', joyMove, {passive:false});
-  joy.addEventListener('touchend', joyEnd);
-  joy.addEventListener('touchcancel', joyEnd);
+  joy.addEventListener('pointerdown', joyDown, {passive:false});
+  joy.addEventListener('pointermove', joyMove, {passive:false});
+  joy.addEventListener('pointerup', joyEnd);
+  joy.addEventListener('pointercancel', joyEnd);
 
   /* 触屏按钮 */
   function hold(btn, on){
-    btn.addEventListener('touchstart', function(e){ on(true); btn.classList.add('down'); e.preventDefault(); }, {passive:false});
-    btn.addEventListener('touchend', function(e){ on(false); btn.classList.remove('down'); e.preventDefault(); }, {passive:false});
-    btn.addEventListener('touchcancel', function(){ on(false); btn.classList.remove('down'); });
+    function off(){ on(false); btn.classList.remove('down'); }
+    btn.addEventListener('pointerdown', function(e){ on(true); btn.classList.add('down'); e.preventDefault(); }, {passive:false});
+    btn.addEventListener('pointerup', off);
+    btn.addEventListener('pointercancel', off);
+    btn.addEventListener('pointerleave', function(){ if(btn.classList.contains('down')) off(); });
   }
   hold(el.bRun, function(v){ input.run = v; });
+  /* 蹲是开关：手机没有 Ctrl，点一下蹲着（静步），再点一下起身 */
+  el.bCrouch.addEventListener('click', function(e){
+    e.preventDefault();
+    input.crouch = !input.crouch;
+    el.bCrouch.classList.toggle('on', !!input.crouch);
+  });
   el.bLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
   el.bAct.addEventListener('click', function(e){ e.preventDefault(); interact(); });
   el.bChalk.addEventListener('click', function(e){ e.preventDefault(); throwChalk(); });
@@ -1572,6 +1606,11 @@ function startGame(){
   showOverlay(null);
   el.hud.hidden = false;
   el.touch.hidden = !coarsePointer();
+  try{
+    el.rotHint.classList.toggle('show', !el.touch.hidden && window.innerHeight > window.innerWidth);
+    clearTimeout(rotHintT);
+    rotHintT = setTimeout(function(){ try{ el.rotHint.classList.remove('show'); }catch(e){} }, 6500);
+  }catch(e){}
   G.state = 'play';
   SND.init(); SND.setTension(0);
   toast('熄灯了。走廊尽头有人在等你抬头。', 4.2);
@@ -1644,12 +1683,14 @@ function nearPoint(px, py, r){
   return Math.hypot(P.x - px, P.y - py) < r;
 }
 function nearestItem(){
-  var best = null, bd = 44;
+  /* 地上的小东西 44px 内能捡；粉笔盒摆在桌面上，给到 68px，伸手够得着 */
+  var best = null, bd = 1e9;
   for(var i = 0; i < items.length; i++){
     var it = items[i];
     if(it.taken) continue;
+    var lim = it.box ? 68 : 44;
     var d = Math.hypot(P.x - it.x, P.y - it.y);
-    if(d < bd){ bd = d; best = it; }
+    if(d < lim && d < bd){ bd = d; best = it; }
   }
   return best;
 }
@@ -3855,7 +3896,7 @@ function updateHud(){
     if(!h && !G.fused && G.floor === 0 && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
       h = G.hasFuse ? 'E 装上保险丝、拉总闸：全楼灭灯，校门通电' : '闸刀箱缺一根保险丝——二楼档案室的配电柜';
     }
-    if(!h && P.crouch) h = '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
+    if(!h && P.crouch) h = coarsePointer() ? '蹲行：脚步没声，但走得慢（再点一次蹲键起身）' : '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
     if(!h){
       for(var hi = 0; hi < GHOSTS.length; hi++){
         if(GHOSTS[hi].lookT > 0){ h = '它被声音引走了 —— 趁现在过走廊'; break; }
@@ -3894,7 +3935,17 @@ function toast(text, secs){
 }
 
 /* ================= 小工具 ================= */
-function coarsePointer(){ return window.matchMedia && window.matchMedia('(pointer: coarse)').matches; }
+function coarsePointer(){
+  /* 只在真正的手持设备上挂手柄：PC 有 hover + 精细指针，一律不显示 */
+  var q = (location.search || '');
+  if(/[?&]touch=1/.test(q)) return true;
+  if(/[?&]touch=0/.test(q)) return false;
+  var m = window.matchMedia;
+  if(!m) return false;
+  var coarse = m('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !m('(hover: hover)').matches);
+  var fine = m('(hover: hover) and (pointer: fine)').matches;
+  return !!coarse && !fine;
+}
 function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
 function angDiff(a, b){
   var d = a - b;
@@ -3915,6 +3966,9 @@ if(/[?&]dev/.test(location.search)){
   window.__esc = {
     G:G, P:P, AI:AI, QUIZ:QUIZ, PUZZLES:PUZZLES, HIDE:HIDE, SND:SND,
     in:function(k, v){ input[k] = v; }, inputRef:function(){ return input; },
+    solid:function(tx, ty){ return !!(solidGrid && solidGrid[ty * 40 + tx]); },
+    floor:function(f){ changeFloor(f); },
+    items:function(){ return items; },
     interact:function(){ interact(); },
     tp:function(tx, ty){ P.x = (tx + 0.5) * TILE; P.y = (ty + 0.5) * TILE; },
     card:function(){ G.hasCard = true; G.doorOpen = true; updateHud(); },
