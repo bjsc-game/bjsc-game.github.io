@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=92 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=93 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -3623,6 +3623,19 @@ function drawShopBg(){
   ctx.stroke();
   ctx.restore();
 
+  /* 每块砖自己的深浅：用坐标算，不用 Math.random —— 随机每帧都不一样，地面会"跳" */
+  ctx.save();
+  for (var vr = 0; vr < rows; vr++){
+    for (var vc = 0; vc < cols; vc++){
+      var vs = (vr * 5 + vc * 11) % 5;
+      if (!vs) continue;
+      ctx.globalAlpha = 0.028 + vs * 0.010;
+      ctx.fillStyle = (vs % 2) ? '#FFFFFF' : '#6D5E86';
+      ctx.fillRect(vc * th + 1, GEO.floorY + vr * th + 1, th - 2, th - 2);
+    }
+  }
+  ctx.restore();
+
   } else if (flType === 'wood'){
     /* 木地板：横向长条、错缝，每块板有自己的深浅，纹路用两三根短线暗示 */
     ctx.fillStyle = '#F0D5AE'; ctx.fillRect(0, GEO.floorY, W, GEO.barY - GEO.floorY);
@@ -3695,10 +3708,71 @@ function drawShopBg(){
   ctx.fillStyle = warmG;
   ctx.fillRect(0, GEO.floorY, W, GEO.barY - GEO.floorY);
 
-  /* 墙脚线 */
-  ctx.fillStyle = PAL.brd; ctx.globalAlpha = 0.45;
-  ctx.fillRect(0, GEO.floorY - 3, W, 3);
-  ctx.globalAlpha = 1;
+  /* 踢脚线：墙脚只有 3px 深线的时候，墙像直接插进地里。
+     改成一条 9px 的小木条：顶面高光、下沿暗、每隔 58px 一道竖缝，
+     店主一眼能看出"这里是墙，那里是地" */
+  var bbH = 9, bbY = GEO.floorY - bbH;
+  ctx.fillStyle = '#E8CBA2'; ctx.fillRect(0, bbY, W, bbH);
+  ctx.save();
+  var bgr = ctx.createLinearGradient(0, bbY, 0, GEO.floorY);
+  bgr.addColorStop(0, 'rgba(255,255,255,.55)');
+  bgr.addColorStop(0.38, 'rgba(255,255,255,.08)');
+  bgr.addColorStop(1, 'rgba(120,88,52,.34)');
+  ctx.fillStyle = bgr; ctx.fillRect(0, bbY, W, bbH);
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = 0.15; ctx.strokeStyle = '#8A6A45'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (var bxs = 26; bxs < W; bxs += 58){ ctx.moveTo(bxs + 0.5, bbY + 1.5); ctx.lineTo(bxs + 0.5, GEO.floorY - 1.5); }
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = 0.26; ctx.fillStyle = PAL.brd;
+  ctx.fillRect(0, bbY - 1.6, W, 1.6);
+  ctx.restore();
+
+  drawSeatMats();
+}
+
+/* 工位地垫：每把椅子脚下垫一块圆角软垫。
+   大片地砖上一个孤零零的椅子，看上去像"椅子漂在方砖上"；
+   垫一块带边的软垫，椅子就落地了，顺带给工位划出边界 */
+function drawSeatMats(){
+  var key = SHOP.biz && SHOP.biz.key;
+  if (!key || key === 'yoga') return;   /* 瑜伽的垫子本身就是家具，别再叠一层 */
+  var sw = shopSw(), pal = mixLight(sw, 0.80);
+  for (var r = 0; r < GEO.rowY.length; r++){
+    for (var c = 0; c < GEO.cx.length; c++){
+      var x = GEO.cx[c], sy = GEO.rowY[r] - 24;
+      /* 宽屏一排放 4 个工位，垫子再宽就首尾相连成一条粉带；窄屏留点富余才像软垫 */
+      var mw = GEO.seatW * (GEO.cols >= 4 ? 1.02 : 1.12), mh = 30;
+      var x0 = x - mw / 2, y0 = sy + 3;
+      ctx.save();
+      /* 垫脚底影：垫子自己也有厚度 */
+      ctx.globalAlpha = 0.10; ctx.fillStyle = PAL.brd;
+      rr(x0 + 1, y0 + 3, mw, mh, 12); ctx.fill();
+      ctx.globalAlpha = 0.90; ctx.fillStyle = pal;
+      rr(x0, y0, mw, mh, 12); ctx.fill();
+      /* 顶面受光：上半段一条白，垫子才不是一块平色 */
+      ctx.beginPath(); rr(x0, y0, mw, mh, 12); ctx.clip();
+      ctx.globalAlpha = 0.55;
+      var mg = ctx.createLinearGradient(0, y0, 0, y0 + mh);
+      mg.addColorStop(0, 'rgba(255,255,255,.85)');
+      mg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = mg; ctx.fillRect(x0, y0, mw, mh);
+      /* 编织纹：三道极淡的横纹，近看是布，远看是质感 */
+      ctx.globalAlpha = 0.09; ctx.strokeStyle = PAL.brd; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (var wl = 1; wl <= 3; wl++){ ctx.moveTo(x0, y0 + wl * 7); ctx.lineTo(x0 + mw, y0 + wl * 7); }
+      ctx.stroke();
+      ctx.restore();
+      /* 包边：一圈比底色深一点的线，再往里一道白内线，像滚过边的布垫 */
+      ctx.save();
+      ctx.globalAlpha = 0.50; strokeRR(x0, y0, mw, mh, 12, sw, 1.6);
+      ctx.globalAlpha = 0.45; strokeRR(x0 + 3, y0 + 3, mw - 6, mh - 6, 9, '#FFFFFF', 1.2);
+      ctx.restore();
+    }
+  }
 }
 
 /* 顶棚吊灯：三盏小罩灯 + 一束暖光落到地上。
