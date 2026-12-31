@@ -5692,6 +5692,220 @@ function drawStudyDesk(seat, idx){
   ctx.restore();
 }
 
+
+/* ---------- 四种"不是椅子"的工位家具：文具/药房/洗衣/花店 ---------- */
+
+/* 通用凳子：方凳、高脚凳、藤凳各一种型，家具本体不一样才叫分家 */
+function drawStool(cx, sy, wd, kind, sw){
+  if (kind === 'high'){
+    /* 高脚凳：细金属腿 + 圆形座面，药房用 */
+    ctx.strokeStyle = '#B9C2D8'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - wd * 0.26, sy + 1); ctx.lineTo(cx - wd * 0.34, sy + 22);
+    ctx.moveTo(cx + wd * 0.26, sy + 1); ctx.lineTo(cx + wd * 0.34, sy + 22);
+    ctx.moveTo(cx - wd * 0.30, sy + 12); ctx.lineTo(cx + wd * 0.30, sy + 12);
+    ctx.stroke();
+    /* 座面：白色软垫，边上压一道业态色 */
+    ctx.fillStyle = 'rgba(74,61,99,.12)';
+    ctx.beginPath(); ctx.ellipse(cx, sy + 4, wd * 0.32, 4.4, 0, 0, 6.283); ctx.fill();
+    fillRR(cx - wd * 0.30, sy - 5, wd * 0.60, 8.5, 4.2, '#FFFFFF');
+    fillRR(cx - wd * 0.30, sy - 5, wd * 0.60, 2.6, 1.4, mixLight(sw, 0.2));
+    strokeRR(cx - wd * 0.30, sy - 5, wd * 0.60, 8.5, 4.2, 'rgba(74,61,99,.26)', 1.2, null);
+  } else if (kind === 'wicker'){
+    /* 藤凳：圆座面 + 编织纹 + 一圈深色藤条，花店用 */
+    ctx.fillStyle = 'rgba(74,61,99,.12)';
+    ctx.beginPath(); ctx.ellipse(cx, sy + 15, wd * 0.30, 4.2, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = '#B98A5A'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - wd * 0.20, sy + 1); ctx.lineTo(cx - wd * 0.24, sy + 14);
+    ctx.moveTo(cx + wd * 0.20, sy + 1); ctx.lineTo(cx + wd * 0.24, sy + 14);
+    ctx.stroke();
+    ctx.fillStyle = '#D9A96F';
+    ctx.beginPath(); ctx.ellipse(cx, sy - 1, wd * 0.32, 6.4, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,90,58,.45)'; ctx.lineWidth = 1.2; ctx.stroke();
+    /* 编织：三道弧线，远看是藤条 */
+    ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = '#B08048'; ctx.lineWidth = 0.9;
+    for (var wv = 0; wv < 3; wv++){
+      ctx.beginPath(); ctx.ellipse(cx, sy - 1, wd * (0.13 + wv * 0.09), 2.6 + wv * 1.8, 0, 0.3, 2.9); ctx.stroke();
+    }
+    ctx.restore();
+  } else {
+    /* 方木凳：四条短腿 + 方座面，文具店用 */
+    ctx.fillStyle = 'rgba(74,61,99,.12)';
+    ctx.beginPath(); ctx.ellipse(cx, sy + 15, wd * 0.26, 4, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#B0895E';
+    ctx.fillRect(cx - wd * 0.20, sy + 1, 3.6, 13);
+    ctx.fillRect(cx + wd * 0.20 - 3.6, sy + 1, 3.6, 13);
+    fillRR(cx - wd * 0.27, sy - 5, wd * 0.54, 8, 2.4, '#D8B487');
+    fillRR(cx - wd * 0.27, sy - 5, wd * 0.54, 3, 1.6, 'rgba(255,255,255,.4)');
+    strokeRR(cx - wd * 0.27, sy - 5, wd * 0.54, 8, 2.4, 'rgba(74,61,99,.24)', 1.2, null);
+  }
+}
+
+/* 文具店：斜靠墙的方格展示板，摆着笔记本、笔筒、尺子 */
+function drawStationerySeat(seat, x, w, sy, idx){
+  var sw = shopSw();
+  drawStool(x, sy, w * 0.42, 'square', sw);
+  /* 展示板：木框 + 两块隔板，货品直接坐在板上。
+     上一版把三格填成浅色圆角块，远看像一块手机屏 —— 展示架要有"板"和"货"的层次 */
+  var px = x + w * 0.36, py = sy + 23;   /* 板脚落到地面，悬空会像浮在墙上的挂画 */
+  ctx.save();
+  ctx.translate(px, py); ctx.rotate(-0.08);
+  fillRR(-15, -52, 30, 52, 3.4, '#FBF0DC');
+  /* 木框：先深色外框，再压浅色内芯 */
+  strokeRR(-15, -52, 30, 52, 3.4, '#C9A87F', 2.4, null);
+  fillRR(-15, -52, 30, 3.6, 1.8, '#C9A87F');
+  fillRR(-15, -6, 30, 3.4, 1.7, '#C9A87F');
+  /* 两块隔板 */
+  fillRR(-13, -33, 26, 2.6, 1.2, '#D8B487');
+  fillRR(-13, -17, 26, 2.6, 1.2, '#D8B487');
+  /* 上层：三本笔记本并排立在隔板(-33)上，底边压板不能浮 */
+  [[-12.8, 13, '#8FB4DE'], [-8.8, 15, '#F0A6B8'], [-4.4, 11, '#A8D8B9']].forEach(function(bk){
+    fillRR(bk[0], -33 - bk[1], 3.6, bk[1], 1, bk[2]);
+    fillRR(bk[0] + 0.6, -33 - bk[1] + 1, 2.4, 1.2, 0.6, 'rgba(255,255,255,.75)');
+  });
+  /* 上层右边：一叠便签纸 */
+  fillRR(0.5, -47.5, 10, 14.5, 1.6, '#FFFDF6');
+  ctx.strokeStyle = 'rgba(120,96,140,.35)'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(2, -43); ctx.lineTo(9, -43); ctx.moveTo(2, -39); ctx.lineTo(9, -39); ctx.stroke();
+  /* 中层：一排彩色笔立着 */
+  for (var pn = 0; pn < 6; pn++){
+    ctx.strokeStyle = ['#E8503F','#F2B33F','#7FD8C6','#8E7FB8','#8FB4DE','#F2B8C8'][pn];
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-11 + pn * 3.6, -18.4); ctx.lineTo(-11.6 + pn * 3.6, -29.5); ctx.stroke();
+  }
+  /* 下层：笔筒 + 一块橡皮 */
+  fillRR(-11.5, -15.5, 7, 9.5, 2, '#B7A6D9');
+  ctx.fillStyle = 'rgba(255,255,255,.55)';
+  ctx.beginPath(); ctx.ellipse(-8, -15.2, 3.2, 1.3, 0, 0, 6.283); ctx.fill();
+  fillRR(1, -13, 8.5, 7, 1.8, '#F2B8C8');
+  ctx.restore();
+  if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
+}
+
+/* 药房：玻璃药柜 + 高脚凳。柜子在左边，脑袋在右边，互不遮挡 */
+function drawPharmacySeat(seat, x, w, sy, idx){
+  var sw = shopSw();
+  drawStool(x, sy, w * 0.44, 'high', sw);
+  var cw2 = 30, cx2 = x - w * 0.40, top2 = sy - 36;   /* 柜脚也踩地，别悬在半空 */
+  /* 柜体：白框 + 玻璃门，玻璃用浅蓝 + 斜向反光 */
+  fillRR(cx2 - cw2 / 2, top2, cw2, 56, 4, '#FFFFFF');
+  strokeRR(cx2 - cw2 / 2, top2, cw2, 56, 4, 'rgba(74,61,99,.28)', 1.3, null);
+  /* 柜顶十字：药房最好认的一个符号 */
+  fillRR(cx2 - 6, top2 - 9, 12, 4.6, 2, '#E8503F');
+  fillRR(cx2 - 2.3, top2 - 12.6, 4.6, 12, 2, '#E8503F');
+  /* 三层玻璃格 */
+  for (var sh = 0; sh < 3; sh++){
+    var gy2 = top2 + 4 + sh * 17;
+    fillRR(cx2 - cw2 / 2 + 3, gy2, cw2 - 6, 13, 2, 'rgba(180,225,255,.55)');
+    /* 药盒：每层两三个，颜色错开 */
+    var bx2 = cx2 - cw2 / 2 + 5;
+    fillRR(bx2, gy2 + 2.5, 6.5, 8, 1.2, ['#8FB4DE','#F0A6B8','#A8D8B9'][sh]);
+    fillRR(bx2 + 8, gy2 + 4, 5, 6.5, 1.2, ['#F2B33F','#B7A6D9','#7FD8C6'][sh]);
+    fillRR(bx2 + 15, gy2 + 3, 4, 7.5, 1.2, '#FFFFFF');
+  }
+  /* 玻璃反光：一道斜白条，不加就像一块塑料板 */
+  ctx.save(); ctx.globalAlpha = 0.42; ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.moveTo(cx2 - cw2 / 2 + 4, top2 + 8); ctx.lineTo(cx2 - cw2 / 2 + 12, top2 + 8);
+  ctx.lineTo(cx2 - cw2 / 2 + 4, top2 + 46); ctx.lineTo(cx2 - cw2 / 2 + 1, top2 + 46); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  /* 柜脚 */
+  ctx.fillStyle = 'rgba(74,61,99,.30)';
+  ctx.fillRect(cx2 - cw2 * 0.36, top2 + 55, 4, 5);
+  ctx.fillRect(cx2 + cw2 * 0.36 - 4, top2 + 55, 4, 5);
+  if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
+}
+
+/* 洗衣店：蓝白塑料连排椅。竖条靠背 + 粗管腿，和软包椅完全不同 */
+function drawLaundrySeat(seat, x, w, sy, idx){
+  var sw = shopSw();
+  var bw3 = w * 0.74;   /* 洗衣店是连排等候椅，比单人椅宽一截 */
+  /* 地面影子 */
+  ctx.fillStyle = 'rgba(74,61,99,.12)';
+  ctx.beginPath(); ctx.ellipse(x, sy + 22, bw3 * 0.52, 5.4, 0, 0, 6.283); ctx.fill();
+  /* 椅腿：一根斜管到前面 */
+  ctx.strokeStyle = '#9AA6BE'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - bw3 * 0.34, sy + 2); ctx.lineTo(x - bw3 * 0.46, sy + 24);
+  ctx.moveTo(x + bw3 * 0.34, sy + 2); ctx.lineTo(x + bw3 * 0.46, sy + 24);
+  ctx.stroke();
+  /* 座面：蓝色塑料，前缘一道亮边 */
+  fillRR(x - bw3 / 2, sy - 5, bw3, 9.5, 4, '#6FA8DC');
+  fillRR(x - bw3 / 2 + 1.5, sy - 5, bw3 - 3, 3, 1.6, 'rgba(255,255,255,.42)');
+  strokeRR(x - bw3 / 2, sy - 5, bw3, 9.5, 4, 'rgba(40,60,90,.32)', 1.2, null);
+  /* 靠背：五根竖条，背后衬一块深蓝 */
+  fillRR(x - bw3 * 0.40, sy - 32, bw3 * 0.80, 27, 5, 'rgba(111,168,220,.30)');
+  for (var sl = 0; sl < 5; sl++){
+    fillRR(x - bw3 * 0.34 + sl * bw3 * 0.17, sy - 30, bw3 * 0.10, 23, 2.4, '#7FB3E0');
+  }
+  strokeRR(x - bw3 * 0.40, sy - 32, bw3 * 0.80, 27, 5, 'rgba(40,60,90,.30)', 1.2, null);
+  /* 右边仍要一台滚筒洗衣机，不然洗衣店看不出在洗衣 */
+  drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
+  if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
+}
+
+/* 花店：藤凳（前景另有扎花桌） */
+function drawFlowerSeat(seat, x, w, sy, idx){
+  var sw = shopSw();
+  drawStool(x, sy, w * 0.46, 'wicker', sw);
+  if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
+}
+
+/* 扎花桌（前景）：桌面散着花材、剪刀、包装纸，桌上一束扎好的花 */
+function drawFlowerTable(seat, idx){
+  var x = seat.x, w = seat.cw || 96, sy = seat.sy;
+  var dw = w * 0.92, topY = sy - 4;
+  ctx.fillStyle = 'rgba(74,61,99,.12)';
+  ctx.beginPath(); ctx.ellipse(x, sy + 26, dw * 0.42, 5.6, 0, 0, 6.283); ctx.fill();
+  /* 桌腿：木色，前两后一 */
+  ctx.fillStyle = '#A9825B';
+  ctx.fillRect(x - dw * 0.42, topY + 20, 5, 14);
+  ctx.fillRect(x + dw * 0.42 - 5, topY + 20, 5, 14);
+  /* 桌板：上表面 + 前立面 */
+  fillRR(x - dw / 2, topY, dw, 8, 3, '#F1DFC4');
+  fillRR(x - dw / 2, topY + 6, dw, 14, 3, '#C9A87F');
+  fillRR(x - dw / 2, topY + 6, dw, 2.6, 1.4, 'rgba(255,255,255,.32)');
+  strokeRR(x - dw / 2, topY, dw, 20, 3.4, 'rgba(74,61,99,.28)', 1.3, null);
+  /* 桌面上：包装纸卷（右侧） */
+  fillRR(x + dw * 0.26, topY - 7, 8, 8, 4, '#FFFFFF');
+  fillRR(x + dw * 0.26 + 1, topY - 6, 6, 6, 3, '#F4C6D6');
+  /* 剪刀（左侧，斜放） */
+  ctx.strokeStyle = '#8E9AB4'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x - dw * 0.30, topY + 1); ctx.lineTo(x - dw * 0.18, topY - 3.5);
+  ctx.moveTo(x - dw * 0.29, topY - 3); ctx.lineTo(x - dw * 0.19, topY + 1.5);
+  ctx.stroke();
+  /* 散落的花枝：三支，花头 + 花茎 + 叶 */
+  [[-0.05, 0.02, '#FF8FB1'], [0.05, -0.02, '#FFD85E'], [-0.14, -0.02, '#B7A6D9']].forEach(function(fb){
+    var fx2 = x + dw * fb[0], fy2 = topY + fb[1] * 6;
+    ctx.strokeStyle = '#7FAF6C'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(fx2 - 7, fy2 + 3); ctx.lineTo(fx2 + 5, fy2 - 2); ctx.stroke();
+    ctx.fillStyle = '#8FC97A';
+    ctx.beginPath(); ctx.ellipse(fx2 - 3, fy2 + 2.4, 3.4, 1.8, -0.4, 0, 6.283); ctx.fill();
+    ctx.fillStyle = fb[2];
+    for (var pt = 0; pt < 5; pt++){
+      var an = pt * 1.257;
+      ctx.beginPath(); ctx.ellipse(fx2 + 6 + Math.cos(an) * 3, fy2 - 2.4 + Math.sin(an) * 3, 2.8, 2.4, an, 0, 6.283); ctx.fill();
+    }
+    ctx.fillStyle = '#FFF3B0';
+    ctx.beginPath(); ctx.arc(fx2 + 6, fy2 - 2.4, 1.5, 0, 6.283); ctx.fill();
+  });
+  /* 扎好的花束立在桌右后：锥形包装 + 探出的花 */
+  fillRR(x + dw * 0.10, topY - 13, 11, 14, 4, '#FBF3E4');
+  ctx.strokeStyle = 'rgba(120,96,140,.28)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x + dw * 0.10, topY - 13); ctx.lineTo(x + dw * 0.10 + 5.5, topY + 1); ctx.stroke();
+  [['#FF8FB1', -3, -17], ['#FFD85E', 3, -18], ['#B7A6D9', 0, -14]].forEach(function(bd){
+    ctx.fillStyle = bd[0];
+    ctx.beginPath(); ctx.arc(x + dw * 0.10 + 5.5 + bd[1], topY + bd[2], 2.8, 0, 6.283); ctx.fill();
+  });
+  /* 空座：桌角座号牌 */
+  if (!seat.g){
+    fillRR(x - dw * 0.40, topY - 9, 15, 9, 4, 'rgba(255,255,255,.95)');
+    strokeRR(x - dw * 0.40, topY - 9, 15, 9, 4, 'rgba(74,61,99,.30)', 1, null);
+    txt(String((idx || 0) + 1), x - dw * 0.40 + 7.5, topY - 4.4, 8.5, 'rgba(43,46,78,.55)', 900, 'center');
+  }
+}
+
 function drawSeat(seat, idx){
   var x = seat.x, w = seat.cw || 96, sy = seat.sy;
   var cab = w * 0.62;
@@ -5702,6 +5916,10 @@ function drawSeat(seat, idx){
   if (DINING_KEYS[bk0]){ drawDiningSeat(seat, x, w, sy, idx); return; }
   if (bk0 === 'spa'){ drawSpaBed(seat, x, w, sy, idx); return; }
   if (bk0 === 'study'){ drawStudySeat(seat, x, w, sy, idx); return; }
+  if (bk0 === 'stationery'){ drawStationerySeat(seat, x, w, sy, idx); return; }
+  if (bk0 === 'pharmacy'){ drawPharmacySeat(seat, x, w, sy, idx); return; }
+  if (bk0 === 'laundry'){ drawLaundrySeat(seat, x, w, sy, idx); return; }
+  if (bk0 === 'flower'){ drawFlowerSeat(seat, x, w, sy, idx); return; }
 
   /* 地上的一圈光：空座画成虚线圆环 + 座位号，既提示"这里能拖人过来"，
      也把椅子下面那片空地收住；坐人时收成一层淡影，别跟客人抢眼 */
@@ -6481,7 +6699,9 @@ function drawShop(){
 
   /* 前景道具：自习室的书桌要压住客人大腿，"坐在桌后"才有桌子的感觉。
      必须排在客人之后、店员之前 —— 店员在店里走动，是从桌子前面过去的 */
-  if (SHOP.biz && SHOP.biz.key === 'study') SHOP.seats.forEach(function(s, i){ drawStudyDesk(s, i); });
+  var fk0 = SHOP.biz && SHOP.biz.key;
+  if (fk0 === 'study') SHOP.seats.forEach(function(s, i){ drawStudyDesk(s, i); });
+  else if (fk0 === 'flower') SHOP.seats.forEach(function(s, i){ drawFlowerTable(s, i); });
 
   drawCrew();
 
