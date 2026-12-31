@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=55 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=56 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2435,6 +2435,7 @@ function newGuest(skipSpecial){
   g.vip = vip ? 1 : 0;
   g.loyal = loyal;
   g.order = ord;
+  g.done = [];     /* 已经做完的那几件：允许乱序给，所以得记住哪几件已完成 */
   g.step = 0;
   g.need = g.order[0];
   g.pay = Math.round(guestPay(g) * (1 + 0.32 * (g.order.length - 1)) * (vip ? 2.4 : 1) * (loyal ? 1.2 : 1));
@@ -2725,14 +2726,15 @@ function leaveAngry(g){
 
 /* 一单里的一步做完了：还有下一件就换需求继续坐着，没有就结账走人 */
 function serveStep(g){
-  var next = g.step + 1;
-  if (g.order && next < g.order.length){
-    g.step = next;
-    g.need = g.order[next];
+  if (!g.done) g.done = [];
+  if (g.done.indexOf(g.need) < 0) g.done.push(g.need);
+  var left = (g.order || []).filter(function(k){ return g.done.indexOf(k) < 0; });
+  if (left.length){
+    g.need = left[0];
     g.st = 'sit'; g.prog = 0;
     g.mood = Math.min(100, g.mood + 10);
     SHOP.combo = (SHOP.combo || 0) + 1;
-    floater('第 ' + (next + 1) + '/' + g.order.length + ' 件', g.x, g.y - 84, PAL.jade2);
+    floater('还剩 ' + left.length + ' 件 · 下一件「' + SHOP.biz.items[left[0]].n + '」', g.x, g.y - 84, PAL.jade2);
     if (SHOP.combo >= 3) floater('连对 ×' + SHOP.combo, g.x, g.y - 104, PAL.gold);
     return;
   }
@@ -2888,15 +2890,20 @@ function inferGuest(it){
 function tryServe(g, k, free){
   var it = itemByKey(k);
   if (!it) return;
-  if (g.need !== indexOfItem(it)) {
-    /* 给错东西不只是"没反应"：心情要掉，连对断掉，这样点错才有代价 */
+  /* 一单几件时不再卡顺序：这几样他已经点了，先给哪件都行。
+     还想"先难后易"的玩家有选择，点错（这件他根本没点）才罚 */
+  var idx = indexOfItem(it);
+  if (!g.done) g.done = [];
+  var leftList = g.order.filter(function(x){ return g.done.indexOf(x) < 0; });
+  if (leftList.indexOf(idx) < 0) {
     g.mood = Math.max(0, g.mood - 15);
     SHOP.combo = 0;
     g.shake = 0.5;
-    toast('顺序不对 · 他要的是「' + SHOP.biz.items[g.need].n + '」');
+    toast('这件他没点 · 他要的是「' + SHOP.biz.items[leftList[0]].n + '」这几样');
     floater('-15 心情', g.x, g.y - 70, PAL.red);
     return;
   }
+  g.need = idx;
   if (!ownsItem(k)){ openQuickSolve(g, it); return; }
   if (!useItem(k)) return;
   g.st = 'serve'; g.prog = 0;
@@ -4664,8 +4671,10 @@ function drawGuest(g, x, y, sc, opts){
   if (!opts.ghost && (g.st === 'sit' || g.st === 'serve'))
     guestDress(g, x, bodyTop, bh, bw, hy, hr, k, stand);
   /* 名字在衣服之后画，避免被围布盖住；坐姿时贴在椅子前沿 */
-  if (!opts.ghost && opts.name)
-    drawNameTag(opts.name, x, (sit ? y + legLen + 13 * k : feet + 15 * k), sc, opts.alpha);
+  if (!opts.ghost && opts.name){
+    var seatO = (sit && g.seat >= 0) ? SHOP.seats[g.seat] : null;
+    drawNameTag(opts.name, x, (sit ? (seatO ? seatO.y + 16 : y + 18 * k) : feet + 15 * k), sc, opts.alpha);
+  }
 
   /* 脖子：没脖子时头像是直接插在肩膀上，坐姿尤其明显 */
   ctx.fillStyle = mixDark(g.skin, 0.16);
@@ -4869,14 +4878,24 @@ function drawNeedBubble(g){
   ctx.beginPath(); ctx.moveTo(bx - s + 4, by + s - 1); ctx.lineTo(bx - s + 11, by + s - 1); ctx.lineTo(bx - s + 4, by + s + 6); ctx.closePath(); ctx.fill();
   var it = SHOP.biz.items[g.need];
   icon(it.ic, bx, by - 1, s * 0.62, mixDark(BIZ[SHOP.f.biz].sw, 0.52));
-  /* 一单好几件时，气泡下面点小圆点：绿的是已做完，黄的是现在这件 ——
-     不给这个提示，玩家看不出"这单还没完" */
+  /* 一单好几件：气泡旁边竖排小圆点，一件一个 —— 绿=已做完、黄=这件在手上、灰=还点了没给。
+     做成圆点而不是再加方块图标：几件叠字会糊，圆点一眼数得清还剩几件 */
   if (g.order && g.order.length > 1){
-    /* 右上角小徽章写第几件/共几件：比小圆点好读，也不会被椅子挡住 */
-    var lab = (g.step + 1) + '/' + g.order.length;
-    var pw = 22, ph = 11;
-    fillRR(bx + s - 4, by - s - 8, pw, ph, 5.5, SHOP.biz.sw);
-    txt(lab, bx + s - 4 + pw / 2, by - s - 8 + ph / 2, 8, '#FFFFFF', 900, 'center');
+    var n = g.order.length, done = g.done || [];
+    var dy0 = by - (n - 1) * 5.5;
+    for (var qi = 0; qi < n; qi++){
+      var key = g.order[qi];
+      var isDone = done.indexOf(key) >= 0, isCur = (g.st === 'serve' && key === g.need);
+      ctx.beginPath(); ctx.arc(bx + s + 7, dy0 + qi * 11, 3.4, 0, 6.283);
+      ctx.fillStyle = isDone ? PAL.jade2 : (isCur ? PAL.gold : 'rgba(255,255,255,.92)');
+      ctx.fill();
+      ctx.strokeStyle = isDone ? PAL.jade2 : (isCur ? PAL.gold : 'rgba(120,96,140,.45)');
+      ctx.lineWidth = 1.1; ctx.stroke();
+    }
+    var lab = done.length + '/' + n;
+    var pw = 20, ph = 11;
+    fillRR(bx - s - 2, by - s - 12, pw, ph, 5.5, SHOP.biz.sw);
+    txt(lab, bx - s - 2 + pw / 2, by - s - 12 + ph / 2, 8, '#FFFFFF', 900, 'center');
   }
 }
 
@@ -5297,16 +5316,20 @@ function drawShop(){
     /* 等位时也画 66：原来 44 太小，拖起来忽然变 78，像换了个客人 */
     var sc = (g.st === 'sit' || g.st === 'serve') ? 78 : 66;
     /* 坐着的往上抬 14px：不抬的话人整个盖住坐垫，看着像"站在椅子前" */
-    /* 等位墩高约 26：等位的客人要抬到墩面上坐下，抬不够就变成"站在墩子前面" */
-    var up = (g.st === 'wait' || g.st === 'enter') ? 24 : ((g.st === 'sit' || g.st === 'serve') ? 14 : 0);
-    var gy = g.y - up;
+    /* 坐姿基准是椅面（seat.sy），不是落脚点 seat.y ——
+       用落脚点会让人整体低 24px，屁股陷进椅子下沿、小腿戳到地砖上 */
+    var onSeat = (g.st === 'sit' || g.st === 'serve');
+    var seatObj = (onSeat && g.seat >= 0) ? SHOP.seats[g.seat] : null;
+    var baseY = seatObj ? seatObj.sy : g.y;
+    var up = onSeat ? 14 : ((g.st === 'wait' || g.st === 'enter') ? 24 : 0);
+    var gy = baseY - up;
     drawGuest(g, g.x, gy, sc, {
       angry: g.mood < 25, happy: g.st === 'serve',
       sit: g.st !== 'leave', stand: g.st === 'leave', outline: true, name: g.name,
       alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
     });
     /* 台词画在人之上、需求气泡之下：需求气泡才是玩家要读的，字不能压它 */
-    var bubY = (g.st === 'sit' || g.st === 'serve') ? g.y - sc * 1.55 : gy - sc * 1.12;
+    var bubY = (g.st === 'sit' || g.st === 'serve') ? gy - sc * 1.75 : gy - sc * 1.32;
     drawSayBubble(g, g.x, bubY, sc);
     if (g.st === 'sit' || g.st === 'serve') drawNeedBubble(g);
   });
