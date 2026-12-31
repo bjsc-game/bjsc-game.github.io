@@ -4784,6 +4784,15 @@ function drawGhost(ctx, k, o){
   ctx.beginPath(); ctx.moveTo(-6.6, -63.4); ctx.quadraticCurveTo(-7.4, -58, -6.6, -52.2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(6.4, -63.6); ctx.quadraticCurveTo(7.4, -57.6, 6.6, -52.0); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(-3.6, -64.6); ctx.quadraticCurveTo(0, -65.8, 3.8, -64.4); ctx.stroke();
+  /* 刘海压在额头上的一层投影：贴着头皮发下去，眉骨上方最暗 */
+  var shg = ctx.createLinearGradient(0, hy2 - 4.6, 0, hy2 + 0.4);
+  shg.addColorStop(0, 'rgba(6,8,12,.62)'); shg.addColorStop(0.45, 'rgba(6,8,12,.34)');
+  shg.addColorStop(1, 'rgba(6,8,12,0)');
+  ctx.fillStyle = shg;
+  ctx.beginPath();
+  ctx.moveTo(-6.6, hy2 - 4.8); ctx.lineTo(6.6, hy2 - 4.8);
+  ctx.lineTo(6.6, hy2 + 0.6); ctx.lineTo(-6.6, hy2 + 0.6);
+  ctx.closePath(); ctx.fill();
   /* 刘海：贞子式——一片黑压到眉毛，偏分往右扫，下沿参差、被风吹得往一边飘 */
   var fsw = Math.sin(t * 1.15) * 0.95 + (ch ? Math.sin(t * 4.4) * 0.5 : 0);
   var rootY = hy2 - 6.6;
@@ -4816,11 +4825,11 @@ function drawGhost(ctx, k, o){
     ctx.closePath(); ctx.fill();
   }
   /* 每绺上一道细光：发丝才有顺下来又飘起来的走向 */
-  for(var li3 = 0; li3 < locks.length; li3++){
+  for(var li3 = 0; li3 < locks.length; li3 += 2){
     var lk3 = locks[li3];
     var sw3 = fsw * (0.5 + 0.5 * Math.sin(lk3[2] * 1.37));
-    ctx.strokeStyle = li3 % 2 ? 'rgba(118,148,176,.22)' : 'rgba(88,116,142,.15)';
-    ctx.lineWidth = 0.4; ctx.lineCap = 'round';
+    ctx.strokeStyle = (li3 % 4) ? 'rgba(112,142,170,.16)' : 'rgba(84,112,138,.11)';
+    ctx.lineWidth = 0.34; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(lk3[0] * 0.93, rootY - 0.4);
     ctx.quadraticCurveTo(lk3[0] * 0.99 + sw3 * 0.4, rootY + lk3[1] * 0.55, lk3[0] + sw3, rootY + lk3[1] - 0.5);
