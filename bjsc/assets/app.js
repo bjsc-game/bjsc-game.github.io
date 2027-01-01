@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '182';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '183';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16383,7 +16383,10 @@ const WM_FIG={
   ruibao:'art/wm/ruibao.webp',  herald:'art/wm/herald.webp',
   shiyiren:'art/wm/shiyiren.webp',
   oldtuo:'art/wm/oldtuo.webp', cuifeng:'art/wm/cuifeng.webp',
-  zhushi:'art/wm/zhushi.webp', yanshang:'art/wm/yanshang.webp'
+  zhushi:'art/wm/zhushi.webp', yanshang:'art/wm/yanshang.webp',
+  yaoli:'art/wm/yaoli.webp', muheng:'art/wm/muheng.webp',
+  kuanggong:'art/wm/kuanggong.webp', penjing:'art/wm/penjing.webp',
+  shuijing:'art/wm/shuijing.webp'
 };
 function wmFig(id){ return WM_FIG[id]||null; }
 /* 整块大陆底图 + 九块拼图轮廓（像素坐标，沿白缝描边，拼图边缘不规整） */
@@ -16457,7 +16460,13 @@ const WM_ISLANDS = [
               { who:'shiyiren', text:'"雾来之前，这条道上一天过八趟车。后来一天三趟，再后来只剩我这趟。"' } ] } ] },
 
   { id:'wood', name:'密林深处', tag:'森林 · 荆棘迷宫 · 洞穴', pos:[74,56], size:[24,19], open:true, c:['#8fbf87','#3f6b48'],
-    places:['猎人小屋','苔井'], npcs:['药理师','驭鹰人','采药学徒'] },
+    places:[ { id:'well', name:'苔井', lines:['井沿的苔被踩出一圈浅痕，说明常有人来打水。',
+                                              '井绳换了新的，旧绳剪断后扔在一边，编法很讲究，不是本地人的手艺。'] },
+             { id:'hut', name:'猎人小屋', lines:['屋子只剩三面墙，屋顶塌了一半，梁上还挂着几张风干的兽皮。',
+                                                '墙角堆着柴，柴是新的。有人还在用这间屋子。'] } ],
+    npcs:[ { id:'yaoli', name:'药理师', sub:'林中采药人', lines:[
+              { who:'yaoli', text:'密林里最难的不是找药，是认药。分不清的那一丛，往往就要命。' },
+              { who:'yaoli', text:'药有药性，毒有毒理。两样都得懂，才敢伸手采。' } ] } ] },
 
   { id:'lake', name:'湖畔港', tag:'湖泊 · 潮汐港湾 · 海洋', pos:[62,37], size:[24,19], c:['#9ed0d8','#3f7d8c'],
     places:['栈桥','沉船残骸'], npcs:['航海士','美人鱼'] },
@@ -16810,6 +16819,96 @@ const SUBMAPS = {
         { who:'yanshang', text:'盐这东西，看得见吃不着，看不见也吃不着。走这条路的人，卖的都是命。' },
         { who:'yanshang', text:'我担子里这半担盐，够换一支队伍一个月的粮。你要不要，先说清楚拿什么换。' } ] }
     ]
+  },
+  forest: {
+    id:'forest', blockId:'wood', block:'密林深处 · 森林', name:'森林', code:'SL',
+    isle:'art/wm/sub/forest_isle.webp', scene:'art/wm/sub/forest_scene.webp',
+    desc:'树冠密得看不见天。苔从石缝里爬到井沿上，药与毒长在同一丛里，分不清就别碰。',
+    spots:[
+      { id:'well', name:'苔井', x:25, y:38, lines:[
+        '井沿上的苔厚得能按出指印。水面很静，映着上面一层树叶，看不出深浅。',
+        '井绳系在石桩上，绳头是新的——旧绳被人解走了，换了根细的。' ] },
+      { id:'path', name:'采药小径', x:62, y:46, lines:[
+        '石阶一级一级往坡上走，缝隙里长满草。走得多了，草就往两边分。',
+        '路边插着一排小木牌，牌上没写字，只刻了不同的叶形。采药的人靠这个认药。' ] }
+    ],
+    people:[
+      { id:'yaoli', name:'药理师', sub:'林中的采药人 · 常驻', x:52, y:80, h:150, show:'always', lines:[
+        { who:'yaoli', text:'这片林子里的草，一半能救命，一半能让人睡过去不再醒。长得几乎一样。' },
+        { who:'yaoli', text:'你采药别贪多。手里这一把够治三个人，多采的会烂，烂了就成了毒。' } ] }
+    ]
+  },
+  bramble: {
+    id:'bramble', blockId:'wood', block:'密林深处 · 荆棘迷宫', name:'荆棘迷宫', code:'JJ',
+    isle:'art/wm/sub/bramble_isle.webp', scene:'art/wm/sub/bramble_scene.webp',
+    desc:'藤蔓编成的门开着，里面全是岔路。走丢的人不一定死了，但大多不肯再出来。',
+    spots:[
+      { id:'gate', name:'藤门', x:42, y:32, lines:[
+        '藤门是活的，枝条还在往外抽新芽。门框上缠着一圈旧绳，绳结打得极紧。',
+        '门内地上有一道被踩出来的浅痕，只进去，没有出来的。' ] },
+      { id:'rope', name:'断向导绳', x:57, y:62, lines:[
+        '绳子断在中间，断面整齐，是被割的，不是磨断的。',
+        '断绳另一头还系在木桩上，桩上刻着三个字：别回头。' ] }
+    ],
+    people:[
+      { id:'muheng', name:'木蘅', sub:'守林人 · 常驻', x:52, y:75, h:146, show:'always', lines:[
+        { who:'muheng', text:'迷宫里住着一个不肯出去的人。他不害人，他只是把路记得太熟。' },
+        { who:'muheng', text:'你要进去，我不拦。但你得记着来时的方向，别记岔路——岔路会骗人。' } ] }
+    ]
+  },
+  cave: {
+    id:'cave', blockId:'wood', block:'密林深处 · 洞穴', name:'洞穴', code:'XD',
+    isle:'art/wm/sub/cave_isle.webp', scene:'art/wm/sub/cave_scene.webp',
+    desc:'洞口架着木梁，梁上还有灯。矿脉往下走三里，通着不该通的地方。',
+    spots:[
+      { id:'mouth', name:'矿脉口', x:68, y:26, lines:[
+        '洞口的木梁压得弯了，撑木上刻着每一班的日期，最后一格停在两个多月前。',
+        '往里喊一声，回声回来得比该有的晚。' ] },
+      { id:'rubble', name:'塌方堆', x:46, y:50, lines:[
+        '碎石堆里埋着半辆矿车，车斗还满着，像是逃的时候没顾上卸。',
+        '石头缝里插着一把镐，柄朝外——有人试过把它拔出来，没成功。' ] }
+    ],
+    people:[
+      { id:'kuanggong', name:'矿工头', sub:'带班的矿工 · 常驻', x:40, y:78, h:152, show:'always', dim:true, lines:[
+        { who:'kuanggong', text:'这洞挖着挖着就挖到别人的地道了。你说巧不巧——巧得让人后背发凉。' },
+        { who:'kuanggong', text:'我手底下的人还剩七个。你要是能让这洞口安稳，我这条命就跟你走。' } ] }
+    ]
+  },
+  roottree: {
+    id:'roottree', blockId:'wood', block:'密林深处 · 巨树根庭', name:'巨树根庭', code:'JS',
+    isle:'art/wm/sub/roottree_isle.webp', scene:'art/wm/sub/roottree_scene.webp',
+    desc:'一棵树的根把整片坡都攥住了。树比城老，城还没建的时候，它就在这儿数年头。',
+    spots:[
+      { id:'hollow', name:'树心空腔', x:18, y:36, lines:[
+        '树干整个空了，腔子能站下三个人。内壁有一层层旧刻痕，像谁在里面数日子。',
+        '腔底积着一层干叶，叶下面有东西，形状规整，不像石头。' ] },
+      { id:'ring', name:'年轮石台', x:46, y:66, lines:[
+        '石台是从树根里长出来的，台上磨得发亮。摸上去是温的。',
+        '台面刻着一圈圈同心纹，数到某一道就断了，断处被人凿掉一块。' ] }
+    ],
+    people:[
+      { id:'penjing', name:'盆景师', sub:'修树的老人 · 常驻', x:62, y:78, h:140, show:'always', lines:[
+        { who:'penjing', text:'树不急着长。急的是人。人一辈子想长成什么样，树用一根枝就长完了。' },
+        { who:'penjing', text:'这棵树的根底下压着东西。我修了四十年枝，也没敢动它的根。' } ] }
+    ]
+  },
+  crystal: {
+    id:'crystal', blockId:'wood', block:'密林深处 · 水晶洞窟', name:'水晶洞窟', code:'SJ',
+    isle:'art/wm/sub/crystal_isle.webp', scene:'art/wm/sub/crystal_scene.webp',
+    desc:'晶簇从洞顶垂下来，把光折成一层层的。运气好的时候，晶面里能看见旧年的影像。',
+    spots:[
+      { id:'hall', name:'晶簇厅', x:66, y:44, lines:[
+        '厅里的晶柱长得比人高，切面平滑。站在两柱之间说话，声音会被折回来两次。',
+        '有一根晶柱裂了，裂缝里封着一小片暗红，像旧血。' ] },
+      { id:'rack', name:'采晶架', x:12, y:30, lines:[
+        '木架搭在洞壁上，绳梯还挂着，木料半朽。架上留着几只空筐，筐底刻了编号。',
+        '架下的地面上画着白线，线内不许踩——输运时塌过一次。' ] }
+    ],
+    people:[
+      { id:'shuijing', name:'水晶匠', sub:'采晶的工匠 · 常驻', x:46, y:72, h:145, show:'always', dim:true, lines:[
+        { who:'shuijing', text:'晶子里有东西。不是鬼，是影像——往年发生过的事，被封在里面出不来。' },
+        { who:'shuijing', text:'敲晶要顺着纹走，逆着敲会裂一脸。我这条疤就是这么来的。' } ] }
+    ]
   }
 };
 function subShowOK(p){
@@ -16821,7 +16920,7 @@ function subShowOK(p){
   return true;
 }
 function subById(id){ return SUBMAPS[id] || null; }
-const SUB_BLOCK_ORDER=['desert','grass','hourglass','tomb','saltflat'];
+const SUB_BLOCK_ORDER=['desert','grass','hourglass','tomb','saltflat','forest','bramble','cave','roottree','crystal'];
 function subsOfBlock(blockId){
   const all=Object.values(SUBMAPS).filter(m=>m.blockId===blockId);
   return all.sort((a,b)=>{
