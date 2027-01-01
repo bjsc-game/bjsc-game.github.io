@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '186';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '187';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16520,21 +16520,73 @@ function wmApplyPan(){
   st.style.width=W+'px'; st.style.height=H+'px';
   st.style.left=cx+'px'; st.style.top=cy+'px';
 }
+/* ===== 地图全屏适配（v187）：任何屏幕都把整张图完整装进去，空出的边用图边平均色渐变补齐 ===== */
+const _imgCache={};
+function loadMapImage(url, cb){
+  if(!url){ cb(null); return; }
+  if(_imgCache[url] && _imgCache[url].complete && _imgCache[url].naturalWidth){ cb(_imgCache[url]); return; }
+  const im=new Image();
+  im.onload=function(){ cb(im); };
+  im.onerror=function(){ cb(null); };
+  im.src=url;
+  _imgCache[url]=im;
+}
+let _bgSeq=0;
+/* 地图 contain 完整入屏后，四周会空出一圈：用原图边缘那条像素向外「拉长」做底，
+   颜色和纹理跟图边接得上，不再是一圈死黑/生硬色块（同图虚化铺底那套不用） */
+function tintWrapBg(wrap, url, iw, ih){
+  if(!wrap) return;
+  const w=wrap.clientWidth, h=wrap.clientHeight;
+  if(!w||!h||!iw||!ih) return;
+  const seq=++_bgSeq;
+  loadMapImage(url, function(im){
+    if(!im||seq!==_bgSeq) return;
+    try{
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      const x=cv.getContext('2d');
+      // 底色：整图压成 1×1 的平均色，先铺满防露底
+      try{ x.drawImage(im,0,0,iw,ih,0,0,1,1); const px=x.getImageData(0,0,1,1).data; x.fillStyle='rgb('+px[0]+','+px[1]+','+px[2]+')'; x.fillRect(0,0,w,h); }catch(e){ x.fillStyle='#0a0d14'; x.fillRect(0,0,w,h); }
+      const box=containBox(w,h,iw,ih);
+      const bx=Math.round((w-box.w)/2), by=Math.round((h-box.h)/2);
+      const soft=(typeof x.filter==='string');
+      if(soft) x.filter='blur('+Math.max(6,Math.round(Math.min(w,h)/26))+'px)';
+      const pad=Math.max(24,Math.round(Math.min(w,h)/12));
+      const sw=Math.max(2,Math.round(iw*0.012)), sh=Math.max(2,Math.round(ih*0.012));
+      if(bx>0){ // 左右留边：把左右边缘竖条拉宽填满
+        x.drawImage(im, 0,0, sw, ih, -pad, -pad, bx+pad*2, h+pad*2);
+        x.drawImage(im, iw-sw,0, sw, ih, bx+box.w-pad, -pad, bx+pad*2, h+pad*2);
+      }
+      if(by>0){ // 上下留边：把上下边缘横条拉高填满
+        x.drawImage(im, 0,0, iw, sh, -pad, -pad, w+pad*2, by+pad*2);
+        x.drawImage(im, 0,ih-sh, iw, sh, -pad, by+box.h-pad, w+pad*2, by+pad*2);
+      }
+      if(soft) x.filter='none';
+      x.drawImage(im, bx, by, box.w, box.h);
+      wrap.style.background='#0a0d14 url('+cv.toDataURL('image/jpeg',0.84)+') center/100% 100% no-repeat';
+    }catch(e){
+      wrap.style.background='#0a0d14';
+    }
+  });
+}
+/* contain 计算：返回在 (w,h) 里等比完整显示 (iw,ih) 时的尺寸 */
+function containBox(w,h,iw,ih){
+  const k=Math.min(w/iw, h/ih);
+  return { w:Math.round(iw*k), h:Math.round(ih*k), k:k };
+}
+
 function wmFit(){
   const map=document.getElementById('wmMap'), st=document.getElementById('wmStage');
   if(!map||!st) return;
   const w=map.clientWidth, h=map.clientHeight;
   if(!w||!h) return;
-  // 铺满屏幕：按 cover 取较大缩放比，超出部分靠拖动查看，任何屏幕比例都不留深空边
-  const k=Math.max(w/WM_MAP_W, h/WM_MAP_H);
+  // 完整入屏：按 contain 取较小缩放比，整块大陆在任何比例屏幕上都完整可见、不被裁切
+  const k=Math.min(w/WM_MAP_W, h/WM_MAP_H);
   WM_PAN.w=w; WM_PAN.h=h; WM_PAN.W=Math.round(WM_MAP_W*k); WM_PAN.H=Math.round(WM_MAP_H*k);
   WM_PAN.x=Math.round((w-WM_PAN.W)/2); WM_PAN.y=Math.round((h-WM_PAN.H)/2);
   if(!WM_PAN.inited){ WM_PAN.inited=true; }
   wmApplyPan();
-  if(WM_PAN.W>w+2||WM_PAN.H>h+2){
-    const sub=document.querySelector('#wmMap ~ .wm-head .wm-sub, .wm-head .wm-sub');
-    if(sub&&!sub.dataset.panHint){ sub.dataset.panHint='1'; sub.textContent+=' · 可拖动查看全图'; }
-  }
+  const wrap=map.closest('.wm-wrap');
+  if(wrap) tintWrapBg(wrap, WM_MAP, WM_MAP_W, WM_MAP_H);
   if(!WM_FIT_BOUND){
     WM_FIT_BOUND=true;
     window.addEventListener('resize',()=>{ try{ wmFit(); }catch(e){} });
@@ -17020,6 +17072,22 @@ function openScene(id){
 }
 let SUB_CUR='gate';
 
+let SM_FIT_BOUND=false, SM_CUR_IMG=null;
+function smFit(){
+  const wrap=document.querySelector('.sm-wrap'); if(!wrap) return;
+  const btn=wrap.querySelector('.sm-isle'), img=btn&&btn.querySelector('img');
+  if(!btn||!img) return;
+  const w=wrap.clientWidth, h=wrap.clientHeight, iw=img.naturalWidth, ih=img.naturalHeight;
+  if(!w||!h) return;
+  if(!iw||!ih){ btn.style.cssText=''; return; }
+  // 岛块整图完整入屏：按 contain 居中，按钮盒与图同比例，底部「进入/地名」始终贴在图上
+  const box=containBox(w,h,iw,ih);
+  btn.style.inset='auto';
+  btn.style.left=Math.round((w-box.w)/2)+'px';
+  btn.style.top=Math.round((h-box.h)/2)+'px';
+  btn.style.width=box.w+'px'; btn.style.height=box.h+'px';
+  tintWrapBg(wrap, img.getAttribute('src'), iw, ih);
+}
 function subMapPage(){
   const m=subById(SUB_CUR)||SUBMAPS.gate;
   renderTop(m.block, true);
@@ -17039,11 +17107,39 @@ function subMapPage(){
       return subs.length?`<div class="sm-switch">${subs.map(x=>`<button data-jump="${x.id}">${x.name}<i>${x.code}</i></button>`).join('')}</div>`:'';})()}
   </div>`;
   const b=host.querySelector('[data-isle]');
-  if(b) b.onclick=()=>openScene(m.id);
+  if(b){
+    b.onclick=()=>openScene(m.id);
+    const img=b.querySelector('img');
+    if(img){ if(img.complete&&img.naturalWidth) requestAnimationFrame(smFit); img.addEventListener('load',smFit); }
+  }
+  if(!SM_FIT_BOUND){
+    SM_FIT_BOUND=true;
+    const re=()=>{ try{ smFit(); }catch(e){} };
+    window.addEventListener('resize',re);
+    window.addEventListener('orientationchange',()=>setTimeout(re,260));
+  }
+  smFit();
   host.querySelectorAll('[data-jump]').forEach(x=>x.onclick=e=>{ e.stopPropagation(); openSubMap(x.dataset.jump); });
 }
 PAGES.submap = subMapPage;
 
+let SC_FIT_BOUND=false;
+function scFit(){
+  const wrap=document.querySelector('.sc-wrap'); if(!wrap) return;
+  const stage=wrap.querySelector('.sc-stage'), img=wrap.querySelector('.sc-img');
+  if(!stage||!img) return;
+  const w=wrap.clientWidth, h=wrap.clientHeight, iw=img.naturalWidth, ih=img.naturalHeight;
+  if(!w||!h) return;
+  if(!iw||!ih){ stage.style.cssText=''; return; }
+  // 实景整图完整入屏：舞台盒与图同比例居中，NPC/地点按百分比落在图上，不会被裁掉也不会漂
+  const box=containBox(w,h,iw,ih);
+  stage.style.left=Math.round((w-box.w)/2)+'px';
+  stage.style.top=Math.round((h-box.h)/2)+'px';
+  stage.style.width=box.w+'px'; stage.style.height=box.h+'px';
+  // 人物基准：设计稿按 1920×1080，舞台高度 / 1080 即缩放系数
+  wrap.style.setProperty('--k', (box.h/1080).toFixed(4));
+  tintWrapBg(wrap, img.getAttribute('src'), iw, ih);
+}
 function scenePage(){
   const m=subById(SUB_CUR)||SUBMAPS.gate;
   renderTop(m.name, true);
@@ -17051,25 +17147,28 @@ function scenePage(){
   const people=(m.people||[]).filter(subShowOK);
   host.innerHTML=`
   <div class="sc-wrap">
-    <img class="sc-img" src="${m.scene}" alt="${m.name}">
-    <div class="sc-grain"></div>
-    ${(m.spots||[]).map((s,i)=>`<button class="sc-spot" data-spot="${i}" style="left:${s.x}%;top:${s.y}%">
-        <span class="sc-dot"></span><span class="sc-tag">${s.name}</span></button>`).join('')}
-    ${people.map(p=>`<button class="sc-npc${p.dim?' dim':''}" data-npc="${p.id}" style="left:${p.x}%;top:${p.y}%;--h:${p.h||120}">
-        <img src="${wmFig(p.id)}" alt="${p.name}">
-        <span class="sc-nn">${p.name}</span>
-      </button>`).join('')}
+    <div class="sc-stage">
+      <img class="sc-img" src="${m.scene}" alt="${m.name}">
+      ${(m.spots||[]).map((s,i)=>`<button class="sc-spot" data-spot="${i}" style="left:${s.x}%;top:${s.y}%">
+          <span class="sc-dot"></span><span class="sc-tag">${s.name}</span></button>`).join('')}
+      ${people.map(p=>`<button class="sc-npc${p.dim?' dim':''}" data-npc="${p.id}" style="left:${p.x}%;top:${p.y}%;--h:${p.h||120}">
+          <img src="${wmFig(p.id)}" alt="${p.name}">
+          <span class="sc-nn">${p.name}</span>
+        </button>`).join('')}
+    </div>
     <div class="sc-head"><b>${m.name}</b><i>${m.block}</i><span>${m.desc}</span></div>
     <div class="sc-foot">点人物对话 · 点闪动的地名查看地点</div>
   </div>`;
   const wrap=host.querySelector('.sc-wrap');
-  const setK=()=>{ if(!wrap) return; const k=Math.max(innerWidth/1920, innerHeight/1080);
-    wrap.style.setProperty('--k', k.toFixed(4)); wrap.style.setProperty('--kx', (innerWidth/Math.max(1,1920*k)).toFixed(4));
-    wrap.style.setProperty('--ky', (innerHeight/Math.max(1,1080*k)).toFixed(4)); };
-  setK();
-  if(!window.__scOnResize){ window.__scOnResize=()=>{ try{ const w=document.querySelector('.sc-wrap'); if(!w) return;
-    const k=Math.max(innerWidth/1920, innerHeight/1080); w.style.setProperty('--k',k.toFixed(4)); }catch(e){} };
-    window.addEventListener('resize', window.__scOnResize); }
+  const img=host.querySelector('.sc-img');
+  if(img){ if(img.complete&&img.naturalWidth) requestAnimationFrame(scFit); img.addEventListener('load',scFit); }
+  if(!SC_FIT_BOUND){
+    SC_FIT_BOUND=true;
+    const re=()=>{ try{ scFit(); }catch(e){} };
+    window.addEventListener('resize',re);
+    window.addEventListener('orientationchange',()=>setTimeout(re,260));
+  }
+  scFit();
   host.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{
     const s=m.spots[Number(b.dataset.spot)];
     const lines=(s.lines||[]).map(t=>({who:'narr', text:`【${s.name}】${t}`}));

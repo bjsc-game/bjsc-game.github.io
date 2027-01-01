@@ -2574,3 +2574,22 @@ body:has(#page_scene.active) .site-credit{display:none}
 /* 世界图页：去掉页内边距，地图真正铺满（此前 100vw + 负边距会多出 5px 横向溢出） */
 #page_worldmap.active{padding:0;max-width:none}
 #page_worldmap .wm-wrap{width:100%;max-width:none;margin-left:0;min-height:0;height:100%}
+
+/* ===== v187 全站屏幕适配：地图页「整张图完整入屏」 ===== */
+/* 地图页只占顶栏以下区域（原来是 fixed 盖到顶栏底下），再按 contain 完整显示，任何比例屏幕看到的都是同一张全图 */
+#page_submap.active,#page_scene.active{position:relative;overflow:hidden;padding:0;max-width:none;margin:0;width:100%}
+.sm-wrap,.sc-wrap{position:absolute;left:0;right:0;top:0;bottom:0;width:auto;max-width:none;height:auto;margin:0}
+/* 岛块页：按钮盒由 JS 按图片比例居中摆放，图与盒同比例铺满，不再裁切 */
+.sm-isle{inset:auto;left:0;top:0;width:100%;height:100%;overflow:hidden;padding:0;margin:0;border-radius:0}
+.sm-isle img{width:100%;height:100%;object-fit:fill}
+.sm-isle:hover img{transform:none}
+/* 实景页：舞台盒与实景图同比例，NPC/地点/阴影都在舞台里按百分比定位 */
+.sc-stage{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden}
+.sc-stage .sc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;object-position:center}
+/* 标题/说明浮在图上：相对地图容器重新贴顶（容器已从顶栏下方开始） */
+.sm-head{top:10px;left:14px}
+.sc-head{top:10px;left:12px}
+@media (max-height:620px){
+  .sm-head{top:6px;left:10px}
+  .sc-head{top:6px;left:10px}
+}
