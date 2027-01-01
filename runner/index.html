@@ -2355,13 +2355,374 @@ function drawFloats(){
 
 /* 场景轮换：按里程分段切换主题（天空 / 远山 / 草地 / 氛围色） */
 var THEMES = [
-  { name:'春日白昼', night:false, skyTop:'#7FC9F0', skyBot:'#E7F7FF', hillFar:'#C4E6B8', hillNear:'#A9D99A', grassFar:'#97D67F', grassNear:'#79BE63', glow:null },
-  { name:'黄昏暖橙', night:false, skyTop:'#FFB27A', skyBot:'#FFE3C2', hillFar:'#E8A98A', hillNear:'#D98E72', grassFar:'#B7C96A', grassNear:'#93AC55', glow:'rgba(255,150,80,.13)' },
-  { name:'星夜蓝紫', night:true,  skyTop:'#2B3A67', skyBot:'#5A6E9E', hillFar:'#3E4E7E', hillNear:'#4A5C8E', grassFar:'#4E7A5A', grassNear:'#3E6349', glow:'rgba(40,50,110,.22)' },
-  { name:'清晨粉霞', night:false, skyTop:'#FFC7D9', skyBot:'#E9F3FF', hillFar:'#EBC4D6', hillNear:'#D9B3CC', grassFar:'#A9D98F', grassNear:'#86BE72', glow:'rgba(255,180,210,.12)' }
+  { id:'spring', name:'春日白昼', night:false, skyTop:'#7FC9F0', skyBot:'#E7F7FF', hillFar:'#C4E6B8', hillNear:'#A9D99A', grassFar:'#97D67F', grassNear:'#79BE63', glow:null,
+    grade:{ r:255, g:244, b:210, a:0 }, ambient:'petal', ambCol:['#FFC3D6','#FFE0EC','#FFF3F8'],
+    pal:{ leaf:'#7CC25E', leafHi:'#A8DB80', leafLo:'#58A147', trunk:'#8B5E3C', bush:'#6DB356', lamp:'#FFF6D8', sign:'#F7F1E4', flower:['#FF9EB8','#FFE17A','#FFFFFF'] } },
+  { id:'dusk', name:'黄昏暖橙', night:false, skyTop:'#FFB27A', skyBot:'#FFE3C2', hillFar:'#E8A98A', hillNear:'#D98E72', grassFar:'#B7C96A', grassNear:'#93AC55', glow:'rgba(255,150,80,.13)',
+    grade:{ r:255, g:132, b:48, a:0.11 }, ambient:'leaf', ambCol:['#F2A24C','#E07B3C','#FFD08A'],
+    pal:{ leaf:'#D9923E', leafHi:'#F2B65C', leafLo:'#A8662B', trunk:'#6E4A32', bush:'#C4873C', lamp:'#FFF0B8', sign:'#FDEFD9', flower:['#FFB35C','#FFE08A','#FFF3D6'] } },
+  { id:'night', name:'星夜蓝紫', night:true,  skyTop:'#2B3A67', skyBot:'#5A6E9E', hillFar:'#3E4E7E', hillNear:'#4A5C8E', grassFar:'#4E7A5A', grassNear:'#3E6349', glow:'rgba(40,50,110,.22)',
+    grade:{ r:18, g:26, b:72, a:0.20 }, ambient:'firefly', ambCol:['#FFE98A','#B7E4FF','#D9C8FF'],
+    pal:{ leaf:'#3E6B5A', leafHi:'#5A8E76', leafLo:'#2C4F47', trunk:'#3E3242', bush:'#355C50', lamp:'#FFF3B0', sign:'#D9D8E8', flower:['#9CC8FF','#FFE17A','#D6B8FF'] } },
+  { id:'dawn', name:'清晨粉霞', night:false, skyTop:'#FFC7D9', skyBot:'#E9F3FF', hillFar:'#EBC4D6', hillNear:'#D9B3CC', grassFar:'#A9D98F', grassNear:'#86BE72', glow:'rgba(255,180,210,.12)',
+    grade:{ r:255, g:170, b:205, a:0.07 }, ambient:'motes', ambCol:['#FFD6E6','#FFF1D0','#E0F0FF'],
+    pal:{ leaf:'#8FC97E', leafHi:'#B9E0A2', leafLo:'#6AA35E', trunk:'#8A6650', bush:'#7DBE78', lamp:'#FFF7E6', sign:'#FBF3F4', flower:['#FFB3C7','#FFE6A8','#FFFFFF'] } }
 ];
 var THEME_LEN = 600;   // 每 600 米切换一套
 function curTheme(){ return THEMES[Math.floor(S.dist / THEME_LEN) % THEMES.length]; }
+// 主题平滑过渡：在 600m 分段边界前后各 7% 区间内，把前后两套主题的调色/氛围线性混合
+function themeMix(){
+  var x = S.dist / THEME_LEN, n = THEMES.length;
+  var i = Math.floor(x), f = x - i;
+  var ii = ((i % n) + n) % n;
+  var w = 0.07;
+  var a = THEMES[ii], b = a, t = 1;
+  if (f < w){ a = THEMES[(ii - 1 + n) % n]; b = THEMES[ii]; t = 0.5 + f / (2 * w); }
+  else if (f > 1 - w){ a = THEMES[ii]; b = THEMES[(ii + 1) % n]; t = (f - (1 - w)) / (2 * w); }
+  return { a: a, b: b, t: t, cur: THEMES[ii], f: f };
+}
+function tintHex(hex, f){
+  var n = parseInt(hex.slice(1), 16);
+  var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  if (f >= 0){ r = Math.round(r + (255 - r) * f); g = Math.round(g + (255 - g) * f); b = Math.round(b + (255 - b) * f); }
+  else { r = Math.round(r * (1 + f)); g = Math.round(g * (1 + f)); b = Math.round(b * (1 + f)); }
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+function drawThemeGrade(tm){
+  var a = tm.a.grade, b = tm.b.grade, t = tm.t;
+  var r = Math.round(a.r + (b.r - a.r) * t), g = Math.round(a.g + (b.g - a.g) * t), bl = Math.round(a.b + (b.b - a.b) * t);
+  var al = a.a + (b.a - a.a) * t;
+  if (al <= 0.012) return;
+  ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + bl + ',' + al.toFixed(3) + ')';
+  ctx.fillRect(0, 0, W, H);
+}
+
+/* ===================== 中景视差层：跑道边的校园景物（树/灌木/路灯/长椅/宣传栏/垃圾桶/篮球架/小旗/花坛） ===================== */
+function drawMidTree(x, by, h, pal, variant){
+  var tw = Math.max(4, h * 0.075), th = h * 0.36;
+  ctx.save();
+  ctx.fillStyle = pal.trunk;
+  roundRect(x - tw / 2, by - th, tw, th, tw * 0.4); ctx.fill();
+  var c1 = variant === 'blossom' ? pal.flower[0] : pal.leaf;
+  var c2 = variant === 'blossom' ? tintHex(pal.flower[0], -0.22) : pal.leafLo;
+  var c3 = variant === 'blossom' ? tintHex(pal.flower[0], 0.25) : pal.leafHi;
+  if (variant === 'tall'){
+    for (var l = 0; l < 3; l++){
+      var w = h * (0.46 - l * 0.10), yy = by - th - l * h * 0.19;
+      ctx.fillStyle = l === 2 ? c3 : (l === 1 ? c1 : c2);
+      ctx.beginPath();
+      ctx.moveTo(x, yy - h * 0.32);
+      ctx.lineTo(x + w * 0.62, yy);
+      ctx.lineTo(x - w * 0.62, yy);
+      ctx.closePath(); ctx.fill();
+    }
+  } else {
+    var cy = by - th - h * 0.20;
+    var rr = h * 0.27;
+    ctx.fillStyle = c2;
+    ctx.beginPath(); ctx.arc(x - rr * 0.55, cy + rr * 0.30, rr * 0.78, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + rr * 0.55, cy + rr * 0.28, rr * 0.78, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = c1;
+    ctx.beginPath(); ctx.arc(x, cy - rr * 0.15, rr, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(x - rr * 0.66, cy + rr * 0.10, rr * 0.72, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + rr * 0.66, cy + rr * 0.08, rr * 0.72, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = c3;
+    ctx.beginPath(); ctx.arc(x - rr * 0.28, cy - rr * 0.42, rr * 0.42, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + rr * 0.22, cy - rr * 0.30, rr * 0.26, 0, 6.2832); ctx.fill();
+    if (variant === 'blossom'){
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      for (var p = 0; p < 6; p++){
+        var px = x + (rhash(p, 1.7) - 0.5) * rr * 1.7, py = cy + (rhash(p, 5.3) - 0.4) * rr * 1.2;
+        ctx.beginPath(); ctx.arc(px, py, Math.max(1, rr * 0.07), 0, 6.2832); ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+function midBush(x, by, s, pal, k){
+  var r = 17 * s;
+  ctx.save();
+  ctx.fillStyle = pal.leafLo;
+  ctx.beginPath(); ctx.arc(x - r * 0.85, by, r * 0.75, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + r * 0.85, by, r * 0.72, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = pal.bush;
+  ctx.beginPath(); ctx.arc(x, by - r * 0.1, r, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x - r * 0.55, by, r * 0.7, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + r * 0.55, by, r * 0.7, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = pal.leafHi;
+  ctx.beginPath(); ctx.arc(x - r * 0.3, by - r * 0.45, r * 0.4, 0, 6.2832); ctx.fill();
+  for (var i = 0; i < 3; i++){
+    ctx.fillStyle = pal.flower[Math.floor(rhash(i, k) * 3) % 3];
+    ctx.beginPath(); ctx.arc(x + (rhash(i, k + 2.2) - 0.5) * r * 1.5, by - r * (0.25 + rhash(i + 3, k) * 0.55), r * 0.17, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
+function midFlowerbed(x, by, s, pal, k){
+  var w = 56 * s;
+  ctx.save();
+  // 砖围
+  ctx.fillStyle = '#C9A27C';
+  roundRect(x - w / 2, by - 11 * s, w, 11 * s, 2 * s); ctx.fill();
+  ctx.fillStyle = 'rgba(120,80,50,.35)';
+  ctx.fillRect(x - w / 2, by - 7 * s, w, 2 * s);
+  // 花丛
+  ctx.fillStyle = pal.bush;
+  ctx.beginPath(); ctx.ellipse(x, by - 11 * s, w * 0.44, 9 * s, 0, Math.PI, 0); ctx.fill();
+  for (var i = 0; i < 5; i++){
+    ctx.fillStyle = pal.flower[Math.floor(rhash(i, k + 4.4) * 3) % 3];
+    ctx.beginPath(); ctx.arc(x - w * 0.34 + i * w * 0.17, by - (12 + (i % 2) * 5) * s, 2.7 * s, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
+function midLamp(x, by, h, pal, glowOn){
+  var pw = Math.max(3, h * 0.055);
+  ctx.save();
+  ctx.fillStyle = '#5F6B7A';
+  roundRect(x - pw / 2, by - h, pw, h, pw * 0.4); ctx.fill();
+  ctx.strokeStyle = '#5F6B7A'; ctx.lineWidth = pw * 0.8; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, by - h);
+  ctx.quadraticCurveTo(x, by - h - h * 0.16, x + h * 0.16, by - h - h * 0.14); ctx.stroke();
+  var lx = x + h * 0.16, ly = by - h - h * 0.12;
+  ctx.fillStyle = '#3E4855';
+  roundRect(lx - h * 0.09, ly - h * 0.02, h * 0.18, h * 0.07, h * 0.03); ctx.fill();
+  ctx.fillStyle = glowOn ? pal.lamp : '#EDE9DD';
+  roundRect(lx - h * 0.06, ly + h * 0.05, h * 0.12, h * 0.035, h * 0.02); ctx.fill();
+  if (glowOn){
+    var g = ctx.createRadialGradient(lx, ly + h * 0.08, 2, lx, ly + h * 0.08, h * 0.55);
+    g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(lx, ly + h * 0.08, h * 0.55, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
+function midBench(x, by, s, pal){
+  var w = 62 * s, seatY = by - 15 * s, legH = 15 * s;
+  ctx.save();
+  ctx.fillStyle = '#4E5560';
+  ctx.fillRect(x - w * 0.40, seatY, 4 * s, legH);
+  ctx.fillRect(x + w * 0.36, seatY, 4 * s, legH);
+  ctx.fillStyle = tintHex(pal.trunk, 0.22);
+  roundRect(x - w / 2, seatY - 3 * s, w, 6 * s, 2 * s); ctx.fill();
+  ctx.fillStyle = tintHex(pal.trunk, 0.12);
+  roundRect(x - w / 2, seatY - 21 * s, w, 5 * s, 2 * s); ctx.fill();
+  roundRect(x - w / 2, seatY - 13 * s, w, 4 * s, 2 * s); ctx.fill();
+  ctx.fillStyle = '#4E5560';
+  ctx.fillRect(x - w * 0.42, seatY - 20 * s, 3 * s, 18 * s);
+  ctx.fillRect(x + w * 0.40, seatY - 20 * s, 3 * s, 18 * s);
+  ctx.restore();
+}
+function midBoard(x, by, s, pal, k){
+  var w = 66 * s, h = 46 * s, legH = 16 * s;
+  ctx.save();
+  ctx.fillStyle = '#6B5B4A';
+  ctx.fillRect(x - w * 0.38, by - legH, 4 * s, legH);
+  ctx.fillRect(x + w * 0.34, by - legH, 4 * s, legH);
+  ctx.fillStyle = '#8A7458';
+  roundRect(x - w / 2, by - legH - h, w, h, 3 * s); ctx.fill();
+  ctx.fillStyle = pal.sign;
+  roundRect(x - w / 2 + 4 * s, by - legH - h + 4 * s, w - 8 * s, h - 8 * s, 2 * s); ctx.fill();
+  var cols = ['#E4574C', '#4C8FE0', '#57B84A', '#F2C14E'];
+  for (var i = 0; i < 3; i++){
+    ctx.fillStyle = cols[Math.floor(rhash(i, k + 1.1) * 4) % 4];
+    ctx.fillRect(x - w / 2 + 8 * s + i * (w - 16 * s) / 3, by - legH - h + 9 * s, (w - 24 * s) / 3, h * 0.42);
+  }
+  ctx.fillStyle = '#6B5B4A';
+  roundRect(x - w / 2 - 3 * s, by - legH - h - 4 * s, w + 6 * s, 6 * s, 2 * s); ctx.fill();
+  ctx.restore();
+}
+function midBin(x, by, s){
+  var w = 18 * s, h = 26 * s;
+  ctx.save();
+  var g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
+  g.addColorStop(0, '#5FA5D8'); g.addColorStop(1, '#3E7FAE');
+  ctx.fillStyle = g;
+  roundRect(x - w / 2, by - h, w, h, 3 * s); ctx.fill();
+  ctx.fillStyle = '#2F5F86';
+  roundRect(x - w / 2 - 2 * s, by - h - 4 * s, w + 4 * s, 5 * s, 2 * s); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.28)';
+  ctx.fillRect(x - w * 0.28, by - h + 3 * s, 2.5 * s, h - 8 * s);
+  ctx.restore();
+}
+function midHoop(x, by, s){
+  ctx.save();
+  var poleH = 96 * s;
+  ctx.fillStyle = '#4E5A66';
+  ctx.fillRect(x - 3 * s, by - poleH, 6 * s, poleH);
+  ctx.fillStyle = '#F7F4EC';
+  roundRect(x - 30 * s, by - poleH - 4 * s, 34 * s, 24 * s, 3 * s); ctx.fill();
+  ctx.strokeStyle = '#D0553E'; ctx.lineWidth = Math.max(1.5, 2 * s);
+  roundRect(x - 30 * s, by - poleH - 4 * s, 34 * s, 24 * s, 3 * s); ctx.stroke();
+  ctx.strokeRect(x - 20 * s, by - poleH + 3 * s, 14 * s, 11 * s);
+  ctx.strokeStyle = '#E8623A'; ctx.lineWidth = Math.max(2, 2.6 * s);
+  ctx.beginPath();
+  ctx.moveTo(x - 26 * s, by - poleH + 4 * s); ctx.lineTo(x + 2 * s, by - poleH + 4 * s); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x - 12 * s, by - poleH + 5 * s, 14 * s, 4 * s, 0, 0, 6.2832); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(1, 1.2 * s);
+  for (var i = -2; i <= 2; i++){
+    ctx.beginPath(); ctx.moveTo(x - 12 * s + i * 6 * s, by - poleH + 6 * s); ctx.lineTo(x - 12 * s + i * 3.4 * s, by - poleH + 18 * s); ctx.stroke();
+  }
+  ctx.restore();
+}
+function midFlag(x, by, h, col){
+  var pw = Math.max(3, h * 0.04);
+  ctx.save();
+  ctx.fillStyle = '#8A93A0'; roundRect(x - pw / 2, by - h, pw, h, 1.5); ctx.fill();
+  var T = performance.now() / 600;
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(x + pw / 2, by - h + 2);
+  ctx.lineTo(x + pw / 2 + h * 0.24, by - h + 9 + Math.sin(T + x * 0.02) * 2);
+  ctx.lineTo(x + pw / 2, by - h + 17);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawMidScenery(theme, trackTop, sc2, ph){
+  var pal = theme.pal || THEMES[0].pal;
+  var PXM = 16 * sc2;
+  var scroll = S.dist * PXM;
+  var cellW = 258 * sc2;
+  var baseY = trackTop + 4;
+  var nightLamp = theme.night || theme.id === 'dusk';
+  var k0 = Math.floor(scroll / cellW);
+  var n = Math.ceil(W / cellW) + 2;
+  for (var m = 0; m <= n; m++){
+    var k = k0 + m;
+    var x = W + scroll - k * cellW;
+    var cx = x + (rhash(k, 1.3) - 0.5) * cellW * 0.34;
+    if (cx < -cellW || cx > W + cellW) continue;
+    var h1 = rhash(k, 7.7);
+    if (h1 < 0.26){
+      var hv = rhash(k, 13.1);
+      var variant = hv < 0.30 ? 'blossom' : (hv < 0.62 ? 'round' : 'tall');
+      var hh = (104 + rhash(k, 21.3) * 60) * sc2;
+      if (rhash(k, 31.1) < 0.55) midBush(cx + 30 * sc2, baseY + 2, sc2 * 1.05, pal, k);
+      drawMidTree(cx, baseY, hh, pal, variant);
+    } else if (h1 < 0.42){
+      if (rhash(k, 3.9) < 0.5) midFlowerbed(cx, baseY, sc2 * 1.25, pal, k);
+      else midBush(cx, baseY + 3, sc2 * 1.25, pal, k);
+    } else if (h1 < 0.54){
+      midLamp(cx, baseY, (112 + rhash(k, 17.1) * 24) * sc2, pal, nightLamp);
+    } else if (h1 < 0.64){
+      midBench(cx, baseY, sc2 * 1.25, pal);
+    } else if (h1 < 0.74){
+      midBoard(cx, baseY, sc2 * 1.22, pal, k);
+    } else if (h1 < 0.82){
+      midBin(cx, baseY, sc2 * 1.3);
+    } else if (h1 < 0.88){
+      midHoop(cx, baseY, sc2 * 1.3);
+    } else if (h1 < 0.94){
+      midFlag(cx, baseY, (86 + rhash(k, 5.1) * 30) * sc2, ['#FFB347', '#FF7A59', '#7CC7FF', '#6FCB4E'][Math.floor(rhash(k, 8.8) * 4) % 4]);
+    }
+  }
+}
+function drawMilestones(pal, trackTop, sc2){
+  var PXM = 16 * sc2;
+  var baseY = trackTop + 4;
+  var step = 100;
+  var kStart = Math.floor(S.dist / step);
+  var kEnd = kStart + Math.ceil((W / PXM) / step) + 1;
+  for (var k = kStart; k <= kEnd; k++){
+    var d = k * step;
+    if (d <= 0) continue;
+    var x = W - (d - S.dist) * PXM;
+    if (x < -90 || x > W + 90) continue;
+    var big = d % 500 === 0;
+    var s = sc2 * (big ? 1.25 : 1);
+    ctx.save();
+    var postH = 56 * s;
+    ctx.fillStyle = '#8A93A0';
+    ctx.fillRect(x - 2.4 * s, baseY - postH, 4.8 * s, postH);
+    var w = (big ? 68 : 54) * s, h = (big ? 28 : 24) * s;
+    ctx.fillStyle = big ? '#FFD24A' : '#FFFDF7';
+    roundRect(x - w / 2, baseY - postH - h, w, h, 5 * s); ctx.fill();
+    ctx.strokeStyle = big ? '#B8862A' : '#8A93A0';
+    ctx.lineWidth = Math.max(1.5, 2 * s);
+    roundRect(x - w / 2, baseY - postH - h, w, h, 5 * s); ctx.stroke();
+    ctx.fillStyle = big ? '#6B4300' : '#3E4A56';
+    ctx.font = '900 ' + Math.round(14 * s) + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(d + 'm', x, baseY - postH - h / 2 + 1);
+    ctx.restore();
+  }
+}
+/* ---------- 主题氛围粒子（screen-space，随 S.dist 慢速平移） ---------- */
+function drawAmbientKind(theme, alpha, trackTop, sc2){
+  if (alpha <= 0.02 || !theme) return;
+  var kind = theme.ambient, cols = theme.ambCol || ['#ffffff'];
+  var T = performance.now() / 1000;
+  ctx.save();
+  if (kind === 'petal'){
+    for (var i = 0; i < 16; i++){
+      var sp = 26 + (i % 4) * 8;
+      var x = W - ((i * 83 + S.dist * 9 * (0.6 + (i % 3) * 0.2) + T * sp) % (W + 80)) + 40;
+      var y = ((i * 137 + T * (22 + (i % 5) * 6)) % Math.max(1, trackTop - 20));
+      var sz = (4.5 + (i % 3) * 1.6) * sc2;
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.save();
+      ctx.translate(x + Math.sin(T * 1.1 + i) * 14, y);
+      ctx.rotate(T * 1.4 + i);
+      ctx.fillStyle = cols[i % cols.length];
+      ctx.beginPath(); ctx.ellipse(0, 0, sz, sz * 0.55, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === 'leaf'){
+    for (var i = 0; i < 12; i++){
+      var x = W - ((i * 107 + S.dist * 12 + T * (34 + (i % 4) * 10)) % (W + 80)) + 40;
+      var y = ((i * 173 + T * (30 + (i % 3) * 12)) % Math.max(1, trackTop - 10));
+      var sz = (6 + (i % 3) * 2) * sc2;
+      ctx.globalAlpha = alpha * 0.8;
+      ctx.save();
+      ctx.translate(x + Math.sin(T * 1.3 + i) * 12, y);
+      ctx.rotate(Math.sin(T * 2 + i) * 0.7 + i);
+      ctx.fillStyle = cols[i % cols.length];
+      ctx.beginPath(); ctx.ellipse(0, 0, sz, sz * 0.45, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === 'firefly'){
+    for (var i = 0; i < 20; i++){
+      var x = W - ((i * 127 + S.dist * 5 + T * (8 + (i % 4) * 3)) % (W + 60)) + 30;
+      var y = H * 0.34 + ((i * 67) % 100) / 100 * (trackTop - H * 0.30) + Math.sin(T * 0.9 + i * 1.7) * 16;
+      var tw = 0.45 + 0.45 * Math.sin(T * 2.4 + i * 2.1);
+      var r = (2 + (i % 3) * 0.8) * sc2;
+      var g = ctx.createRadialGradient(x, y, 0.5, x, y, r * 4.5);
+      g.addColorStop(0, cols[i % cols.length]); g.addColorStop(0.35, cols[i % cols.length]); g.addColorStop(1, 'rgba(255,240,150,0)');
+      ctx.globalAlpha = alpha * Math.max(0.15, tw);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r * 4.5, 0, 6.2832); ctx.fill();
+    }
+  } else {
+    for (var i = 0; i < 14; i++){
+      var x = W - ((i * 151 + S.dist * 6 + T * (10 + (i % 3) * 5)) % (W + 80)) + 40;
+      var y = ((i * 89 + T * (6 + (i % 4) * 3)) % Math.max(1, trackTop - 30)) + 10;
+      var r = (3.5 + (i % 4) * 2.2) * sc2;
+      ctx.globalAlpha = alpha * (0.18 + 0.20 * (0.5 + 0.5 * Math.sin(T * 1.3 + i * 1.9)));
+      ctx.fillStyle = cols[i % cols.length];
+      ctx.beginPath(); ctx.arc(x + Math.sin(T + i) * 10, y, r, 0, 6.2832); ctx.fill();
+    }
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+function drawAmbientLayer(tm, trackTop, sc2){
+  drawAmbientKind(tm.a, 1 - tm.t, trackTop, sc2);
+  if (tm.b !== tm.a) drawAmbientKind(tm.b, tm.t, trackTop, sc2);
+}
+/* 奖励关专属跑道：紫粉星屑跑道 */
+function drawBonusTrack(trackTop, sc2){
+  var g = ctx.createLinearGradient(0, trackTop, 0, H);
+  g.addColorStop(0, '#C386DC'); g.addColorStop(0.5, '#9C5EC0'); g.addColorStop(1, '#6E3E96');
+  ctx.fillStyle = g; ctx.fillRect(0, trackTop, W, H - trackTop);
+  var T = performance.now() / 1000;
+  for (var i = 0; i < 26; i++){
+    var x = W - ((i * 97 + S.dist * 40) % (W + 40));
+    var y = trackTop + 10 + ((i * 53) % Math.max(1, H - trackTop - 18));
+    var tw = 0.4 + 0.6 * Math.abs(Math.sin(T * 2 + i * 1.3));
+    ctx.globalAlpha = 0.55 * tw;
+    ctx.fillStyle = i % 3 ? '#FFE9A8' : '#FFFFFF';
+    ctx.beginPath(); ctx.arc(x, y, 1.2 + (i % 2) * 0.8, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 // 夜晚天体：星星 + 月亮（背景图就绪 / 程序化远景共用）
 function drawNightSky(){
   for (var st = 0; st < 18; st++){
@@ -2410,6 +2771,28 @@ function drawBonusBackdrop(grassY, trackTop, sc2){
   ctx.fillStyle = '#FFE17A';
   ctx.beginPath(); ctx.arc(gx, ggy, Math.min(W, H) * 0.035, 0, 6.2832); ctx.fill();
 
+  // 彩虹桥（半透明弧带）
+  var rcx = W * 0.26, rcy = grassY - 2, rr0 = Math.min(W, H) * 0.46;
+  var rcols = ['#FF8FA3', '#FFB35C', '#FFE17A', '#8FE08A', '#7CC7FF', '#B98CFF'];
+  ctx.save();
+  ctx.lineWidth = Math.max(5, rr0 * 0.026);
+  for (var rb = 0; rb < rcols.length; rb++){
+    ctx.strokeStyle = rcols[rb];
+    ctx.globalAlpha = 0.20;
+    ctx.beginPath();
+    ctx.arc(rcx, rcy, rr0 - rb * ctx.lineWidth * 1.06, Math.PI, 2 * Math.PI);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // 粉紫云朵
+  ctx.save();
+  for (var bc = 0; bc < 4; bc++){
+    var bx3 = W - (((bc * W * 0.31) + S.dist * 1.2) % (W + 300)) + 150;
+    ctx.globalAlpha = 0.34;
+    ctx.fillStyle = '#D8B6F0';
+    cloud(bx3, H * (0.10 + (bc % 3) * 0.06), 34 + (bc % 3) * 10);
+  }
+  ctx.restore();
   // 远山两层（紫粉）
   ctx.fillStyle = '#7A55A8';
   var off2 = (S.dist * 1.1) % (W * 0.8);
@@ -2439,6 +2822,27 @@ function drawBonusBackdrop(grassY, trackTop, sc2){
   var gr = ctx.createLinearGradient(0, grassY, 0, trackTop);
   gr.addColorStop(0, '#B98AC9'); gr.addColorStop(1, '#8E5FA8');
   ctx.fillStyle = gr; ctx.fillRect(0, grassY, W, trackTop - grassY + 2);
+
+  // 远景糖果城堡剪影（山脊线上，随里程轻微呼吸摆动）
+  ctx.save();
+  var cx3 = W * 0.70 + Math.sin(S.dist * 0.004) * 6;
+  var cb = grassY - 2, cw = H * 0.20;
+  ctx.fillStyle = '#6E4896';
+  ctx.fillRect(cx3 - cw * 0.50, cb - cw * 0.46, cw * 1.0, cw * 0.46);
+  var towers = [[-0.62, 0.70, 0.24], [0.0, 1.02, 0.30], [0.62, 0.74, 0.24]];
+  for (var ti = 0; ti < towers.length; ti++){
+    var tx3 = cx3 + cw * towers[ti][0], th3 = cw * towers[ti][1], tw3 = cw * towers[ti][2];
+    ctx.fillRect(tx3 - tw3 / 2, cb - th3, tw3, th3);
+    ctx.beginPath();
+    ctx.moveTo(tx3 - tw3 * 0.62, cb - th3);
+    ctx.lineTo(tx3, cb - th3 - cw * 0.22);
+    ctx.lineTo(tx3 + tw3 * 0.62, cb - th3);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,231,150,.75)';
+    ctx.fillRect(tx3 - tw3 * 0.14, cb - th3 * 0.72, tw3 * 0.28, th3 * 0.20);
+    ctx.fillStyle = '#6E4896';
+  }
+  ctx.restore();
 }
 
 function drawWorldSide(){
@@ -2449,6 +2853,7 @@ function drawWorldSide(){
 
   var bgReady = spriteReady(IMG.bg);
   var theme = curTheme();
+  var tm = themeMix();
   if (S.inBonus){
     drawBonusBackdrop(grassY, trackTop, sc2);
   } else if (bgReady){
@@ -2553,23 +2958,32 @@ function drawWorldSide(){
   }
   } // end if(!bgReady)
 
-  // 白色矮护栏：高度对齐人物（到大腿/髋部），随人物身高缩放，位于跑道上沿
+  // 中景视差带（校园景物）+ 里程牌：奖励关不画
+  if (!S.inBonus){
+    drawMidScenery(theme, trackTop, sc2, ph);
+    drawMilestones(theme.pal, trackTop, sc2);
+  }
+
+  // 白色矮护栏（奖励关换金色）：高度对齐人物（到大腿/髋部），随人物身高缩放，位于跑道上沿
+  var railCol = S.inBonus ? 'rgba(255,232,160,.95)' : 'rgba(250,248,240,.95)';
   var railGap = ph * 0.55;
   var railTop = trackTop - ph * 0.30, railBot = trackTop - ph * 0.17;
   var railOff = (S.dist * 12) % railGap;
-  ctx.strokeStyle = 'rgba(250,248,240,.95)';
+  ctx.strokeStyle = railCol;
   ctx.lineWidth = Math.max(3, ph * 0.030);
   ctx.beginPath(); ctx.moveTo(0, railTop); ctx.lineTo(W, railTop); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0, railBot); ctx.lineTo(W, railBot); ctx.stroke();
   var railPostH = (railBot - railTop) + ph * 0.05;
   for (var pj2 = -1; pj2 < W / railGap + 2; pj2++){
     var px2 = W - (pj2 * railGap - railOff);
-    ctx.fillStyle = 'rgba(250,248,240,.95)';
+    ctx.fillStyle = railCol;
     ctx.fillRect(px2 - ph * 0.017, railTop - ph * 0.02, ph * 0.034, railPostH);
   }
 
-  // 跑道底色：AI 塑胶纹理平铺滚动（未就绪回退程序化红色渐变）
-  if (spriteReady(IMG.track)){
+  // 跑道底色：奖励关紫粉星屑跑道 / 地面 AI 塑胶纹理平铺滚动（未就绪回退程序化红色渐变）
+  if (S.inBonus){
+    drawBonusTrack(trackTop, sc2);
+  } else if (spriteReady(IMG.track)){
     var th = H - trackTop, tTile = 1600, tOff = (S.dist * 40) % tTile;
     for (var tx = -tOff; tx < W; tx += tTile){
       ctx.drawImage(IMG.track, tx, trackTop, tTile, th);
@@ -2611,6 +3025,18 @@ function drawWorldSide(){
       ctx.lineWidth = 6;
       ctx.beginPath(); ctx.moveTo(x0, ly + 12); ctx.lineTo(x0 + 40, ly + 12); ctx.stroke();
     }
+  }
+
+  // 主题整体调色（覆盖背景+护栏+跑道，统一时段氛围）
+  if (!S.inBonus) drawThemeGrade(tm);
+  // 跑道上沿路缘高光与压影
+  ctx.fillStyle = 'rgba(40,18,12,.20)'; ctx.fillRect(0, trackTop, W, Math.max(3, 4 * sc2));
+  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(0, trackTop - 2, W, 2);
+  // 氛围粒子：花瓣 / 落叶 / 萤火虫 / 光斑（奖励关走星屑）
+  if (S.inBonus){
+    drawAmbientKind({ ambient:'motes', ambCol:['#FFE9A8','#FFFFFF','#FFB7E6'] }, 1, trackTop, sc2);
+  } else {
+    drawAmbientLayer(tm, trackTop, sc2);
   }
 
   // 物件（远的先画）+ 角色，受击屏震整体偏移
