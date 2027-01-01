@@ -761,7 +761,7 @@ var S = {
   dash: 0, hurt: 0, inv: 0,
   magnet: 0, shield: 0,
   giant: 0, rocket: 0, double: 0, revive: 0,
-  buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null, skillDur: 0,
+  buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null, skillDur: 0, lbCd: 0,   // lbCd：李白被动「诗剑护体」内置冷却（6s）
   peach: 0, peachT: 0, soulT: 0,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
   onPlatform: null,
@@ -973,13 +973,13 @@ var HEROES = [
   {id:'layi',       name:'蜡翼',     rarity:'SR',   art:'art/hero/layi.webp',      skill:'近日',     desc:'得分 ×1.08，每枚金币 +1；蜡翼滑翔，空中按住跳跃键可缓降', cost:58888, mult:1.08, coin:1, magnet:0, jumps:2, cd:0, act:null, glide:true},
   {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null},
   {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2；蝙蝠翼滑翔，空中按住跳跃键可缓降', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null, glide:true},
-  {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD22s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6, jumps:3, cd:22, act:'coinstorm', coinMult:1.5, special:'petal'},
-  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD12s）；被动：撞障自动击破不碎心，变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:12, act:'sword', revive:1, special:'goblet', specialMult:1.5},
-  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD32s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:32, act:'phase', revive:1, starMult:1.5, bonusMult:1.2},
-  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD25s）；被动：残血全速冲刺，破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:25, act:'dash', glide:true, bonusMult:1.2, special:'gear'},
-  {id:'lumiere',   name:'卢米埃尔', rarity:'UR',   art:'art/hero/lumiere.webp',    skill:'影戏重演', desc:'3段跳，滑铲期间霸体。主动·影戏重演：进入放映时间并获得磁铁（CD25s）；被动：奖励时间替换为放映时间，金币变高分胶卷，累积×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:25, act:'screen', bonusMult:1.5, special:'film'},
-  {id:'parasha',    name:'帕拉莎',   rarity:'UR',   art:'art/hero/parasha.webp',    skill:'碎心',     desc:'3段跳，跳跃期间霸体。主动·碎心：自碎1心不致死，22秒障碍变高分冰晶、坑洞填平（CD42s）；被动：每损1心收集效率×1.3，损心得12秒冲刺+1层盾。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:42, act:'shard', soulMult:1.3, special:'ice'},
-  {id:'zhezhi',     name:'折枝',     rarity:'UR',   art:'art/hero/zhezhi.webp',     skill:'山寺桃花开', desc:'2段跳，长按滑翔。主动·山寺桃花开：进入花开时节并巨大化，维持到离开后6秒（CD30s）；被动：奖励时间替换为花开时节，金币变高分桃花，每10秒生成桃花，6枚桃花得6秒巨大化。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:30, act:'giant', glide:true, special:'peach'}
+  {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD32s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6, jumps:3, cd:32, act:'coinstorm', coinMult:1.5, special:'petal'},
+  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD22s）；被动：撞障自动击破不碎心（内置CD 6秒，就绪时身侧环绕红色剑气），变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:22, act:'sword', revive:1, special:'goblet', specialMult:1.5},
+  {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD42s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:42, act:'phase', revive:1, starMult:1.5, bonusMult:1.2},
+  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD35s）；被动：残血全速冲刺，破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:35, act:'dash', glide:true, bonusMult:1.2, special:'gear'},
+  {id:'lumiere',   name:'卢米埃尔', rarity:'UR',   art:'art/hero/lumiere.webp',    skill:'影戏重演', desc:'3段跳，滑铲期间霸体。主动·影戏重演：进入放映时间并获得磁铁（CD35s）；被动：奖励时间替换为放映时间，金币变高分胶卷，累积×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:35, act:'screen', bonusMult:1.5, special:'film'},
+  {id:'parasha',    name:'帕拉莎',   rarity:'UR',   art:'art/hero/parasha.webp',    skill:'碎心',     desc:'3段跳，跳跃期间霸体。主动·碎心：自碎1心不致死，22秒障碍变高分冰晶、坑洞填平（CD52s）；被动：每损1心收集效率×1.3，损心得12秒冲刺+1层盾。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:52, act:'shard', soulMult:1.3, special:'ice'},
+  {id:'zhezhi',     name:'折枝',     rarity:'UR',   art:'art/hero/zhezhi.webp',     skill:'山寺桃花开', desc:'2段跳，长按滑翔。主动·山寺桃花开：进入花开时节并巨大化，维持到离开后6秒（CD40s）；被动：奖励时间替换为花开时节，金币变高分桃花，每10秒生成桃花，6枚桃花得6秒巨大化。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:40, act:'giant', glide:true, special:'peach'}
 ];
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
 
@@ -1299,8 +1299,8 @@ $('achClose').addEventListener('click', function(){ $('achSheet').classList.remo
 var COIN_VALUE = [0, 1, 2, 3, 5, 8];
 var COIN_COLOR = ['', '#C98A4B', '#C7D2DC', '#FFD24A', '#FF7AD9', '#B9A7FF'];
 var COIN_FILL  = ['', '#E0A872', '#E4ECF2', '#FFE082', '#FFB3E6', '#D9CEFF'];
-var ENERGY_MAX = 10000;                     // 能量槽上限：10000 价值点（金币价值 1/2/3/5/8 + 整串奖励都按价值点计入）
-function energyGain(v){ return v * 1; }     // 充能系数 1：1 价值点 = 1 能量点，满槽需累计 10000 价值点
+var ENERGY_MAX = 1000;                      // 能量槽上限：1000 价值点（金币价值 1/2/3/5/8 + 整串奖励都按价值点计入）
+function energyGain(v){ return v * 1; }     // 充能系数 1：1 价值点 = 1 能量点，满槽需累计 1000 价值点
 
 function score(){
   var h = activeHero();
@@ -1469,7 +1469,7 @@ function startGame(){
   S.dash = 0; S.hurt = 0; S.inv = 0;
   S.magnet = activeHero().magnet; S.shield = 0;
   S.giant = 0; S.rocket = 0; S.double = 0; S.revive = activeHero().revive ? 1 : 0;
-  S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null; S.skillDur = 0;
+  S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null; S.skillDur = 0; S.lbCd = 0;
   S.peach = 0; S.peachT = 0; S.soulT = 0;
   applyCarriedProps();
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.landAssist = 0; S.assistY = 0; S.parts = []; S.floats = []; S.fx = []; S.slashT = 0; S.fxT = 0; S.fwT = 0; S.stripT = 0;
@@ -1639,7 +1639,7 @@ function doSkill(){
       toast('狂欢时刻 · 障碍变金币！', '#FFD24A', 'top'); sfxCoin(); break;
     case 'sword':
       obstaclesToCoins(3); S.buff = Math.max(S.buff, 6); S.skillActive = 6;
-      toast('将进酒 · 剑气破障！', '#BEE3FF', 'top'); sfxPower(); break;
+      toast('将进酒 · 泼墨破障！', '#EDE7D8', 'top'); sfxPower(); break;
     case 'screen':
       if (!S.inBonus) enterBonus(); S.magnet = Math.max(S.magnet, 10); S.skillActive = 10;
       toast('影戏重演 · 放映时间！', '#FFB3E6', 'top'); sfxDash(); break;
@@ -2542,6 +2542,7 @@ function step(dt){
   if (S.phase > 0) S.phase = Math.max(0, S.phase - real);
   if (S.skillActive > 0) S.skillActive = Math.max(0, S.skillActive - real);
   if (S.skillCD > 0) S.skillCD = Math.max(0, S.skillCD - real);
+  if (S.lbCd > 0) S.lbCd = Math.max(0, S.lbCd - real);
   if (S.hurt > 0) S.hurt = Math.max(0, S.hurt - real);
   if (S.flash > 0) S.flash = Math.max(0, S.flash - real);
   if (S.fadeDir !== 0){
@@ -2919,12 +2920,14 @@ function step(dt){
           continue;
         }
         if (S.inv > 0) continue;
-        // 李白·将进酒：撞障自动击破不碎心，变高分酒壶
-        if (activeHero().act === 'sword'){
+        // 李白·将进酒被动「诗剑护体」：撞障自动击破不碎心，变高分酒壶；内置 6 秒冷却（冷却中撞障照常受伤）
+        if (activeHero().act === 'sword' && S.lbCd <= 0){
+          S.lbCd = 6;
           o.type = 'coin'; o.tier = 5; o.special = 'goblet'; o.chain = null; o.py = o.py || 0; o.lane = 1;
           var sxg = sideX(o.z), syg = GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2);
-          fxRing(sxg, syg, '#E8C39A', 10, 140, 0.4, 6);
-          fxBurst(sxg, syg, ['#FFFFFF', '#BFE3FF', '#E8C39A'], 12, 420, 'spark', 9, { life: 0.45, drag: 0.91 });
+          fxRing(sxg, syg, '#FF4D45', 10, 150, 0.4, 6);
+          fxRing(sxg, syg, '#E8C39A', 6, 110, 0.34, 4);
+          fxBurst(sxg, syg, ['#FF6A5C', '#FFD0C8', '#E8C39A'], 12, 420, 'spark', 9, { life: 0.45, drag: 0.91 });
           spawnSmashFx(sxg, syg, 'sword', o.kind === 'high' ? '#C9D4E0' : '#E8B070');
           continue;
         }
@@ -3129,7 +3132,7 @@ function drawFloats(){
 /* ===================== 角色技能特效系统（S.fx：冲击环 / 月牙剑气 / 碎障碎片 / 技能持续粒子） ===================== */
 var SKILL_FXCOL = {
   dash:['#7CC7FF', '#E6F6FF'], giant:['#FF9ECF', '#FFE0F0'], phase:['#C26DF0', '#EBD6FF'],
-  coinstorm:['#FFD24A', '#FFF3C4'], sword:['#BFE3FF', '#FFFFFF'], screen:['#FFB3E6', '#FFF0FA'],
+  coinstorm:['#FFD24A', '#FFF3C4'], sword:['#1B1F25', '#F7F3E8'], screen:['#FFB3E6', '#FFF0FA'],
   shard:['#9ADBFF', '#EAF8FF']
 };
 var SPECIAL_FXCOL = { goblet:'#E8C39A', gear:'#C3D2DB', film:'#D9A870', ice:'#9ADBFF', peach:'#FF8FC4', petal:'#FF6FC9' };
@@ -3252,17 +3255,27 @@ function spawnSkillCast(kind){
   var c = SKILL_FXCOL[kind] || ['#FFFFFF', '#FFFFFF'];
   S.fxT = 0.45;
   if (kind === 'sword'){
-    // 李白·将进酒：横贯全屏的剑气光缝 + 交叉 X 大斩 + 居中最亮主斩
-    S.flash = Math.max(S.flash || 0, 0.55);
-    S.shake = Math.max(S.shake || 0, 0.30);
-    fxAdd({ k:'seam', x:x, y:y, vx:0, vy:0, size: ph * 0.78, col:'#9FD8FF', life: 0.42, max: 0.42 });
-    fxAdd({ k:'flash', x:x + ph * 0.5, y:y, vx:0, vy:0, size: ph * 1.8, col:'#CDEBFF', life:0.24, max:0.24 });
-    fxAdd({ k:'slash', x:x + ph * 0.15, y:y, vx: 1500 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, ang:-0.42, size: ph * 0.92, col:'#DCEFFF', life:0.82, max:0.82 });
-    fxAdd({ k:'slash', x:x + ph * 0.15, y:y, vx: 1500 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, ang: 0.42, size: ph * 0.92, col:'#BFE3FF', life:0.82, max:0.82 });
-    fxAdd({ k:'slash', x:x + ph * 0.3, y:y, vx: 1650 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, ang:0, size: ph * 1.14, col:'#FFFFFF', life:0.95, max:0.95 });
-    S.slashT = Math.max(S.slashT, 0.16);
-    fxBurst(x + ph * 0.3, y, ['#FFFFFF', '#BFE3FF', '#7CC7FF'], 22, 1050, 'ember', 7, { dir: 0, spread: 1.1, life: 0.5, drag: 0.9, g: 120 });
-    fxBurst(x, y, ['#FFFFFF', '#BFE3FF'], 12, 520, 'spark', 8, { life: 0.42, drag: 0.9 });
+    // 李白·将进酒：黑白泼墨大写意——宣纸留白一缝 + 泼墨墨团 + 三道浓墨月牙剑气 + 飞墨墨滴 / 干笔飞白
+    S.flash = Math.max(S.flash || 0, 0.42);
+    S.shake = Math.max(S.shake || 0, 0.34);
+    fxAdd({ k:'seam', x:x, y:y, vx:0, vy:0, size: ph * 0.78, col:'#F7F3E8', seed: Math.random(), life: 0.5, max: 0.5 });
+    fxAdd({ k:'flash', x:x + ph * 0.5, y:y, vx:0, vy:0, size: ph * 2.0, col:'#FBF8EF', life:0.22, max:0.22 });
+    // 泼墨：中心大墨团 + 右上 / 左下两团小墨团（洇开的浓淡墨块）
+    fxAdd({ k:'inkblot', x:x + ph * 1.5, y:y, vx: 520 + S.speed * 0.25, vy: 0, g:0, drag:0.965, rot:0, vr:0.35, size: ph * 1.02, col:'#121519', seed: Math.random(), life: 0.5, max: 0.5 });
+    fxAdd({ k:'inkblot', x:x + ph * 1.95, y:y - ph * 0.6, vx: 600, vy: -30, g: 36, drag:0.965, rot:0, vr:-0.5, size: ph * 0.56, col:'#1C2026', seed: Math.random(), life: 0.46, max: 0.46 });
+    fxAdd({ k:'inkblot', x:x + ph * 1.15, y:y + ph * 0.52, vx: 460, vy: 24, g: 50, drag:0.965, rot:0, vr:0.6, size: ph * 0.46, col:'#20242A', seed: Math.random(), life: 0.44, max: 0.44 });
+    // 三道浓墨月牙剑气：上下交叉两道 + 居中主斩（更大更长）
+    fxAdd({ k:'slash', x:x + ph * 0.15, y:y, vx: 1500 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, ang:-0.42, size: ph * 0.96, col:'#1B1F25', life:0.88, max:0.88 });
+    fxAdd({ k:'slash', x:x + ph * 0.15, y:y, vx: 1500 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, ang: 0.42, size: ph * 0.96, col:'#1B1F25', life:0.88, max:0.88 });
+    fxAdd({ k:'slash', x:x + ph * 0.3, y:y, vx: 1650 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, ang:0, size: ph * 1.24, col:'#FFFFFF', life:1.0, max:1.0 });
+    S.slashT = Math.max(S.slashT, 0.2);
+    // 干笔飞白：三道横扫的纸白 / 焦墨干笔丝
+    for (var sw0 = 0; sw0 < 3; sw0++){
+      fxAdd({ k:'inkstreak', x: x + ph * (0.25 + sw0 * 0.3), y: y + (sw0 - 1) * ph * 0.4, vx: 1450 + S.speed * 0.7 + sw0 * 90, vy: 0, g: 0, drag: 1, len: ph * (1.5 + sw0 * 0.45), w: ph * (0.075 - sw0 * 0.012), col: sw0 === 1 ? '#16191E' : '#FBF8EF', seed: Math.random(), life: 0.44, max: 0.44 });
+    }
+    // 飞墨：向前甩出一串墨滴 + 少量纸白亮点
+    fxBurst(x + ph * 0.3, y, ['#0F1216', '#1B1F25', '#2B3037', '#454B54'], 26, 1100, 'inkdrop', 7, { dir: 0, spread: 1.15, life: 0.55, drag: 0.9, g: 140 });
+    fxBurst(x + ph * 0.3, y, ['#FBF8EF', '#FFFFFF'], 10, 700, 'spark', 7, { dir: 0, spread: 1.0, life: 0.45, drag: 0.9 });
   } else if (kind === 'dash'){
     // 鲁班·百机变：三层齿轮环冲击波 + 大齿轮飞散 + 尾焰火星 + 速度线
     S.flash = Math.max(S.flash || 0, 0.42);
@@ -3344,15 +3357,25 @@ function spawnSkillCast(kind){
 function spawnSmashFx(x, y, kind, baseCol){
   var ph = GEO.playerH;
   var c = SKILL_FXCOL[kind] || ['#FFE17A', '#FFF3C4'];
+  if (kind === 'sword'){
+    // 李白·将进酒（主动 / 被动破障）：一记泼墨——墨团炸开 + 墨滴四溅 + 墨色交叉斩 + 纸白闪
+    fxBurst(x, y, ['#0F1216', '#1B1F25', '#33383F', '#F7F3E8'], 18, 560, 'inkdrop', 8, { life: 0.62, drag: 0.93, g: 620, vy0: -260, jx: 12, jy: 20 });
+    fxAdd({ k:'inkblot', x:x, y:y, vx: 150, vy: 0, g: 0, drag: 0.95, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.6, size: ph * 0.56, col:'#15181C', seed: Math.random(), life: 0.44, max: 0.44 });
+    fxRing(x, y, '#1B1F25', ph * 0.14, ph * 1.35, 0.34, 10);
+    fxRing(x, y, '#F7F3E8', ph * 0.05, ph * 0.9, 0.24, 5);
+    fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 1.4, col: '#F4F0E4', life: 0.2, max: 0.2 });
+    fxBurst(x, y, ['#FBF8EF', '#FFFFFF'], 2, 1, 'slashx', ph * 0.68, { dir: 0, spread: 0.001, life: 0.28, drag: 0.3 });
+    fxBurst(x, y, ['#111418', '#2A2E35', '#1B1F25'], 12, 640, 'inkdrop', 6, { dir: 0, spread: 1.9, life: 0.42, drag: 0.9 });
+    fxAdd({ k:'inkstreak', x: x - ph * 0.2, y: y, vx: 900, vy: 0, g: 0, drag: 1, len: ph * 1.5, w: ph * 0.07, col:'#FBF8EF', seed: Math.random(), life: 0.26, max: 0.26 });
+    S.shake = Math.max(S.shake || 0, 0.16);
+    return;
+  }
   fxBurst(x, y, [baseCol || '#E8B070', '#B9814A', '#F6D7A8', '#8B5E34'], 18, 520, 'debris', 15, { life: 0.7, drag: 0.93, g: 950, vy0: -300, jx: 18, jy: 30 });
   fxRing(x, y, c[0], ph * 0.14, ph * 1.45, 0.34, 11);
   fxRing(x, y, '#FFFFFF', ph * 0.05, ph * 0.9, 0.24, 6);
   fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 1.5, col: c[0], life: 0.22, max: 0.22 });
   S.shake = Math.max(S.shake || 0, 0.16);
-  if (kind === 'sword'){
-    fxBurst(x, y, ['#FFFFFF', '#BFE3FF'], 2, 1, 'slashx', ph * 0.66, { dir: 0, spread: 0.001, life: 0.26, drag: 0.3 });
-    fxBurst(x, y, ['#BFE3FF', '#FFFFFF', '#7CC7FF'], 14, 680, 'ember', 7, { dir: 0, spread: 1.7, life: 0.42, drag: 0.9 });
-  } else if (kind === 'dash'){
+  if (kind === 'dash'){
     fxGearRing(x, y, '#C3D2DB', ph * 0.12, ph * 1.2, 0.3, 6, 10);
     fxBurst(x, y, ['#C3D2DB', '#7CC7FF', '#5E7F9E'], 10, 420, 'gear', 14, { life: 0.7, drag: 0.93, g: 300 });
     fxBurst(x, y, ['#FFF3C4', '#FFB347'], 8, 380, 'ember', 6, { life: 0.4, drag: 0.94, g: 300 });
@@ -3408,7 +3431,10 @@ function skillFxTick(real, d){
           fxAdd({ k:'ember', x: px - ph * 0.15, y: gy - 8, vx: -260 - Math.random() * 220, vy: -70 - Math.random() * 120, g: 240, drag: 0.95, size: 5 + Math.random() * 3, col: Math.random() < 0.5 ? '#FFB347' : '#FFF3C4', life: 0.36, max: 0.36 });
         }
       } else if (kind === 'sword'){
-        fxAdd({ k:'spark', x: px + (Math.random() - 0.5) * ph * 1.3, y: py + (Math.random() - 0.5) * ph * 1.0, vx: -120 - Math.random() * 160, vy: -40 + Math.random() * 80, g: 0, drag: 0.98, rot: 0, vr: 0, size: 5 + Math.random() * 5, col: Math.random() < 0.5 ? '#FFFFFF' : '#BFE3FF', life: 0.45, max: 0.45 });
+        // 飞墨与飞白：六成墨滴、四成纸白亮点，偶尔甩出一小团墨
+        if (Math.random() < 0.6) fxAdd({ k:'inkdrop', x: px + (Math.random() - 0.5) * ph * 1.4, y: py + (Math.random() - 0.5) * ph * 1.0, vx: -140 - Math.random() * 180, vy: -30 + Math.random() * 70, g: 120, drag: 0.985, rot: 0, vr: 0, size: 4 + Math.random() * 4.5, col: Math.random() < 0.5 ? '#16191E' : '#2B3037', life: 0.5, max: 0.5 });
+        else fxAdd({ k:'spark', x: px + (Math.random() - 0.5) * ph * 1.3, y: py + (Math.random() - 0.5) * ph * 1.0, vx: -120 - Math.random() * 160, vy: -40 + Math.random() * 80, g: 0, drag: 0.98, rot: 0, vr: 0, size: 4 + Math.random() * 4, col: Math.random() < 0.5 ? '#FFFFFF' : '#EDE7D8', life: 0.45, max: 0.45 });
+        if (Math.random() < 0.14) fxAdd({ k:'inkblot', x: px + ph * (1.1 + Math.random() * 0.9), y: py + (Math.random() - 0.5) * ph * 0.9, vx: 40, vy: 0, g: 0, drag: 0.97, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.2, size: ph * (0.24 + Math.random() * 0.18), col:'#1A1D22', seed: Math.random(), life: 0.46, max: 0.46 });
       } else if (kind === 'coinstorm'){
         if (Math.random() < 0.5) fxAdd({ k:'confetti', x: px + (Math.random() - 0.5) * W * 0.9, y: -16, vx: -120 - Math.random() * 200, vy: 120 + Math.random() * 220, g: 200, drag: 0.995, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 10, size: 9 + Math.random() * 6, col: ['#FFD24A', '#FF7AC8', '#7CE0FF', '#8CFF9E', '#FFF3C4', '#B9A7FF'][(Math.random() * 6) | 0], life: 1.15, max: 1.15 });
         if (Math.random() < 0.35){
@@ -3442,8 +3468,9 @@ function skillFxTick(real, d){
   if (kind === 'sword'){
     S.slashT -= real;
     if (S.slashT <= 0){
-      S.slashT = 0.24;
-      fxAdd({ k:'slash', x: px + ph * 0.35, y: py + (Math.random() - 0.5) * ph * 0.4, vx: 1250 + S.speed * 0.7, vy: (Math.random() - 0.5) * 60, g: 0, drag: 1, rot: 0, vr: 0, ang: (Math.random() - 0.5) * 0.22, size: ph * (0.78 + Math.random() * 0.26), col: Math.random() < 0.4 ? '#FFFFFF' : '#BFE3FF', life: 0.88, max: 0.88 });
+      S.slashT = 0.26;
+      fxAdd({ k:'slash', x: px + ph * 0.35, y: py + (Math.random() - 0.5) * ph * 0.4, vx: 1250 + S.speed * 0.7, vy: (Math.random() - 0.5) * 60, g: 0, drag: 1, rot: 0, vr: 0, ang: (Math.random() - 0.5) * 0.22, size: ph * (0.78 + Math.random() * 0.26), col: Math.random() < 0.35 ? '#FFFFFF' : '#1B1F25', life: 0.88, max: 0.88 });
+      if (Math.random() < 0.5) fxAdd({ k:'inkstreak', x: px + ph * (0.4 + Math.random() * 0.5), y: py + (Math.random() - 0.5) * ph * 0.9, vx: 1350 + S.speed * 0.7, vy: 0, g: 0, drag: 1, len: ph * (1.1 + Math.random() * 0.9), w: ph * (0.05 + Math.random() * 0.045), col: Math.random() < 0.5 ? '#F8F4E8' : '#15181C', seed: Math.random(), life: 0.36, max: 0.36 });
     }
   }
   for (var i = S.fx.length - 1; i >= 0; i--){
@@ -3476,7 +3503,7 @@ function skillFxTick(real, d){
     }
     if (p.k === 'slash' && S.running){
       if (Math.random() < d * 34){
-        fxAdd({ k:'ember', x: p.x - p.size * 0.25, y: p.y + (Math.random() - 0.5) * p.size * 1.2, vx: (p.vx || 0) * 0.18, vy: (Math.random() - 0.5) * 130, g: 60, drag: 0.94, size: 4 + Math.random() * 3, col: Math.random() < 0.5 ? '#FFFFFF' : '#BFE3FF', life: 0.26 + Math.random() * 0.14, max: 0.4 });
+        fxAdd({ k:'inkdrop', x: p.x - p.size * 0.25, y: p.y + (Math.random() - 0.5) * p.size * 1.2, vx: (p.vx || 0) * 0.18, vy: (Math.random() - 0.5) * 130, g: 160, drag: 0.94, size: 4 + Math.random() * 3, col: Math.random() < 0.55 ? '#14171B' : '#F7F3E8', life: 0.3 + Math.random() * 0.16, max: 0.46 });
       }
       for (var j = 0; j < S.objs.length; j++){
         var o = S.objs[j];
@@ -3485,7 +3512,7 @@ function skillFxTick(real, d){
         var ox = sideX(o.z), oy = GEO.sideGround - GEO.playerH * (1.02 + (o.baseY || 0) * 2.2) - (o.py || 0);
         if (p.x > ox - ph * 0.55 && Math.abs(p.y - oy) < ph * 1.05){
           o.fxCut = 1;
-          fxBurst(ox, oy, ['#FFFFFF', '#BFE3FF', '#FFD24A'], 12, 460, 'ember', 6, { life: 0.42, drag: 0.9 });
+          fxBurst(ox, oy, ['#FBF8EF', '#FFD24A', '#1B1F25'], 12, 460, 'ember', 6, { life: 0.42, drag: 0.9 });
           fxRing(ox, oy, '#FFE17A', 6, 70, 0.26, 4);
         }
       }
@@ -3493,13 +3520,66 @@ function skillFxTick(real, d){
   }
   if (S.fx.length > 440) S.fx.splice(0, S.fx.length - 440);
 }
+/* 李白被动「诗剑护体」就绪时（不在 6 秒内置冷却里）：身侧环绕的红色月牙剑气 + 两道红色气流带 + 上升红火星 */
+function drawLibaiPassiveQi(cx, cy, ph, T){
+  ctx.save();
+  ctx.lineCap = 'round';
+  // 身侧淡红辉光：一眼能看出被动正挂在身上
+  var rg = ctx.createRadialGradient(cx, cy, ph * 0.12, cx, cy, ph * 1.22);
+  rg.addColorStop(0, 'rgba(255,64,54,.20)'); rg.addColorStop(0.55, 'rgba(255,48,44,.09)'); rg.addColorStop(1, 'rgba(255,48,44,0)');
+  ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, ph * 1.22, 0, 6.2832); ctx.fill();
+  // 两道红色气流带绕身流动（左右各半圈）
+  for (var r = 0; r < 2; r++){
+    var ph0 = T * 2.8 + r * 3.1416;
+    ctx.globalAlpha = 0.46 + 0.16 * Math.sin(T * 5 + r * 1.3);
+    ctx.strokeStyle = r ? '#FF8A7A' : '#FF3B30';
+    ctx.lineWidth = Math.max(2, ph * 0.028);
+    ctx.beginPath(); ctx.ellipse(cx, cy + ph * 0.03, ph * 0.66, ph * 0.30, 0, ph0, ph0 + 1.85); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, cy + ph * 0.03, ph * 0.66, ph * 0.30, 0, ph0 + 3.1416, ph0 + 3.1416 + 1.85); ctx.stroke();
+  }
+  // 3 枚红色月牙剑气绕身飞旋（转到身前更亮更大，转到身后变小变淡）
+  for (var i = 0; i < 3; i++){
+    var a = T * 3.4 + i * 2.0944;
+    var dep = 0.74 + 0.26 * (Math.sin(a) * 0.5 + 0.5);
+    var ox = cx + Math.cos(a) * ph * 0.66, oy = cy + Math.sin(a) * ph * 0.33;
+    var rr = ph * (0.19 + 0.07 * dep) * (0.92 + 0.08 * Math.sin(T * 6 + i * 2));
+    ctx.save(); ctx.translate(ox, oy);
+    ctx.rotate(Math.cos(a) * 0.42 + (i % 2 ? 0.18 : -0.12));
+    ctx.scale(dep, dep);
+    ctx.globalAlpha = 0.32; ctx.strokeStyle = '#FF2E2A'; ctx.lineWidth = rr * 0.62;
+    ctx.beginPath(); ctx.arc(0, 0, rr * 0.92, -1.05, 1.05); ctx.stroke();
+    var qg = ctx.createLinearGradient(0, -rr, 0, rr);
+    qg.addColorStop(0, '#A50F1A'); qg.addColorStop(0.5, '#FF3B30'); qg.addColorStop(1, '#A50F1A');
+    ctx.globalAlpha = 0.96; ctx.fillStyle = qg;
+    var qRi = rr * Math.sqrt(Math.pow(Math.cos(1.06) + 0.8, 2) + Math.pow(Math.sin(1.06), 2));
+    var qB = Math.atan2(Math.sin(1.06), Math.cos(1.06) + 0.8);
+    ctx.beginPath(); ctx.arc(0, 0, rr, -1.06, 1.06); ctx.arc(-rr * 0.8, 0, qRi, qB, -qB, true); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.92; ctx.strokeStyle = '#FFE9E4'; ctx.lineWidth = Math.max(1.4, rr * 0.11);
+    ctx.beginPath(); ctx.arc(0, 0, rr * 0.93, -0.92, 0.92); ctx.stroke();
+    ctx.restore();
+  }
+  // 缓慢上升的红色火星
+  for (var s2 = 0; s2 < 5; s2++){
+    var sp = (T * 0.85 + s2 * 0.23) % 1;
+    var sx2 = cx - ph * 0.42 + ((s2 * 37) % 10) / 10 * ph * 0.84;
+    var sy2 = cy + ph * 0.42 - sp * ph * 1.02;
+    ctx.globalAlpha = (1 - sp) * 0.85; ctx.fillStyle = s2 % 2 ? '#FF5A4A' : '#FF9B8A';
+    ctx.beginPath(); ctx.arc(sx2 + Math.sin(T * 5 + s2) * 3, sy2, ph * (0.034 - sp * 0.014), 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
 /* 环绕在角色身边的技能光环（画在角色之后、盾气泡之前） */
 function drawSkillAura(kind){
-  if (!kind) return;
   var ph = GEO.playerH, gs = S.giant > 0 ? 1.45 : 1;
   var cx = GEO.sideX, cy = GEO.sideGround - ph * (0.52 + S.jump * 2.2);
   var T = performance.now() / 1000;
+  var hNow = activeHero();
+  var lbReady = !!(hNow && hNow.act === 'sword' && S.lbCd <= 0);   // 李白破障被动就绪（不在内置冷却中）
+  if (!kind && !lbReady) return;
   ctx.save();
+  if (lbReady) drawLibaiPassiveQi(cx, cy, ph, T);
+  if (!kind){ ctx.restore(); ctx.globalAlpha = 1; return; }
   if (kind === 'giant'){
     for (var i = 0; i < 6; i++){
       var a = T * 1.7 + i * 1.047, rr = ph * 0.62 * gs;
@@ -3528,10 +3608,19 @@ function drawSkillAura(kind){
       ctx.restore();
     }
   } else if (kind === 'sword'){
-    ctx.globalAlpha = 0.6; ctx.strokeStyle = '#BFE3FF'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    // 李白·将进酒（持续期）：身侧环绕的浓墨 / 飞白弧线 + 飘散墨点
+    ctx.lineCap = 'round';
     for (var i = 0; i < 3; i++){
       var off = Math.sin(T * 6 + i * 2.1) * ph * 0.12;
+      ctx.globalAlpha = 0.55; ctx.strokeStyle = i === 1 ? '#F7F3E8' : '#1B1F25'; ctx.lineWidth = Math.max(3, ph * (0.05 - i * 0.011));
       ctx.beginPath(); ctx.arc(cx - ph * 0.1, cy + off, ph * (0.38 + i * 0.09), -0.95, 0.95); ctx.stroke();
+      ctx.globalAlpha = 0.44; ctx.strokeStyle = i === 1 ? '#2A2E35' : '#FFFFFF'; ctx.lineWidth = Math.max(1.2, ph * 0.014);
+      ctx.beginPath(); ctx.arc(cx - ph * 0.1, cy + off, ph * (0.38 + i * 0.09) + 4, -0.8, 0.8); ctx.stroke();
+    }
+    for (var iq = 0; iq < 4; iq++){
+      var aq = T * 2.4 + iq * 1.5708, rq = ph * (0.50 + 0.06 * Math.sin(T * 3 + iq));
+      ctx.globalAlpha = 0.72; ctx.fillStyle = iq % 2 ? '#15181C' : '#3A3F47';
+      ctx.beginPath(); ctx.arc(cx + Math.cos(aq) * rq * 0.8, cy + Math.sin(aq) * rq * 0.5, ph * 0.035, 0, 6.2832); ctx.fill();
     }
   } else if (kind === 'coinstorm'){
     for (var i = 0; i < 5; i++){
@@ -3559,6 +3648,15 @@ function drawSkillAura(kind){
   ctx.globalAlpha = 1;
 }
 /* S.fx 粒子绘制（环 / 月牙剑气 / 十字斩闪 / 彩带 / 花瓣 / 齿轮 / 雪花 / 紫方块 / 碎片 / 火花） */
+/* 月牙路径：外弧半径 r、内切圆圆心左移 r*C（半径由切点算），形成右鼓的笔锋月牙 */
+function crescentPath(g, cx, cy, r, C, A){
+  var Ri = r * Math.sqrt(Math.pow(Math.cos(A) + C, 2) + Math.pow(Math.sin(A), 2));
+  var B = Math.atan2(Math.sin(A), Math.cos(A) + C);
+  g.beginPath();
+  g.arc(cx, cy, r, -A, A);
+  g.arc(cx - r * C, cy, Ri, B, -B, true);
+  g.closePath();
+}
 function drawFxParts(){
   if (!S.fx.length) return;
   ctx.save();
@@ -3610,65 +3708,162 @@ function drawFxParts(){
       ctx.beginPath(); ctx.moveTo(p.len * 0.12, 0); ctx.lineTo(p.len, -p.w * (0.4 + 0.6 * (1 - t))); ctx.lineTo(p.len, p.w * (0.4 + 0.6 * (1 - t))); ctx.closePath(); ctx.fill();
       ctx.restore(); continue;
     }
+    if (p.k === 'inkblot'){
+      // 泼墨墨团：软边淡墨外晕 + 浓墨核心 + 几枚偏移墨瓣叠出不规则墨形，中间留一道飞白纸色
+      var ibT = Math.min(1, (p.max - p.life) / 0.1);
+      var ibR = p.size * (0.58 + 0.42 * ibT) * (0.9 + 0.1 * t);
+      var ibSd = p.seed || 0.5;
+      var ibCol = p.col || '#14171B';
+      ctx.save(); ctx.translate(p.x, p.y); if (p.rot) ctx.rotate(p.rot);
+      // 淡墨外晕（洇开）
+      var ibg = ctx.createRadialGradient(0, 0, ibR * 0.3, 0, 0, ibR * 1.75);
+      ibg.addColorStop(0, colA(ibCol, 0.40 * t)); ibg.addColorStop(0.5, colA(ibCol, 0.16 * t)); ibg.addColorStop(1, colA(ibCol, 0));
+      ctx.fillStyle = ibg; ctx.beginPath(); ctx.arc(0, 0, ibR * 1.75, 0, 6.2832); ctx.fill();
+      // 浓墨核心（软边径向渐变）
+      var ibc = ctx.createRadialGradient(-ibR * 0.10, -ibR * 0.08, 0, 0, 0, ibR * 0.95);
+      ibc.addColorStop(0, colA(ibCol, 0.90 * t)); ibc.addColorStop(0.5, colA(ibCol, 0.72 * t)); ibc.addColorStop(0.82, colA(ibCol, 0.28 * t)); ibc.addColorStop(1, colA(ibCol, 0));
+      ctx.fillStyle = ibc;
+      ctx.beginPath(); ctx.arc(0, 0, ibR * 0.92, 0, 6.2832); ctx.fill();
+      // 5 枚偏移墨瓣（大小、距离错开，软边叠在核心上 → 不规则洇墨轮廓）
+      for (var ib = 0; ib < 5; ib++){
+        var iba = ib * 1.2566 + ibSd * 6.28;
+        var ibr = ibR * (0.26 + ((ib * 5 + Math.floor(ibSd * 17)) % 4) * 0.055);
+        var ibrr = ibR * (0.58 + ((ib * 3 + Math.floor(ibSd * 11)) % 3) * 0.17);
+        ctx.beginPath(); ctx.arc(Math.cos(iba) * ibrr, Math.sin(iba) * ibrr * 0.84, ibr, 0, 6.2832); ctx.fill();
+      }
+      // 墨团里一道飞白（枯笔未着墨处露出纸白）
+      ctx.globalAlpha = t * 0.5; ctx.strokeStyle = '#F7F3E8'; ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(1.5, ibR * 0.055);
+      ctx.beginPath(); ctx.arc(-ibR * 0.08, ibR * 0.06, ibR * 0.48, -1.3 + ibSd * 1.9, 0.05 + ibSd * 1.9); ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+    if (p.k === 'inkdrop'){
+      // 飞墨墨滴：沿速度方向拉长的小墨珠 + 墨色高光
+      var idSp = Math.hypot(p.vx || 0, p.vy || 0);
+      var idAng = Math.atan2(p.vy || 0, p.vx || 0);
+      var idR = Math.max(1.5, p.size * (0.5 + 0.5 * t));
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(idAng);
+      ctx.globalAlpha = Math.min(1, t * 1.7);
+      ctx.fillStyle = p.col || '#14171B';
+      ctx.beginPath(); ctx.ellipse(0, 0, idR * (1 + Math.min(2.2, idSp / 360)), idR, 0, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = Math.min(1, t * 1.7) * 0.55; ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.beginPath(); ctx.arc(-idR * 0.2, -idR * 0.25 * (idR / Math.max(2, idR)), idR * 0.28, 0, 6.2832); ctx.fill();
+      ctx.restore();
+      continue;
+    }
+    if (p.k === 'inkstreak'){
+      // 干笔飞白：一道两头尖、中间宽、带干笔断丝的掠影（纸白或焦墨）
+      var istT = t;
+      var istL = p.len * (0.35 + 0.65 * istT), istW = p.w * (0.4 + 0.6 * istT);
+      var istG = ctx.createLinearGradient(p.x - istL * 0.5, 0, p.x + istL * 0.5, 0);
+      istG.addColorStop(0, colA(p.col, 0)); istG.addColorStop(0.22, colA(p.col, 0.55 * istT)); istG.addColorStop(0.6, colA(p.col, 0.92 * istT)); istG.addColorStop(1, colA(p.col, 0));
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate((p.seed || 0.5) * 0.1 - 0.05 - ((p.vy || 0) * 0.0006));
+      ctx.fillStyle = istG;
+      ctx.beginPath();
+      ctx.moveTo(-istL * 0.5, 0);
+      ctx.quadraticCurveTo(-istL * 0.1, -istW * 0.55, istL * 0.5, -istW * 0.08);
+      ctx.quadraticCurveTo(istL * 0.05, istW * 0.5, -istL * 0.5, 0);
+      ctx.closePath(); ctx.fill();
+      // 断丝：沿笔锋拖出 3 条细干笔线
+      ctx.globalAlpha = istT * 0.7; ctx.strokeStyle = p.col; ctx.lineWidth = Math.max(1, istW * 0.12);
+      for (var is = 0; is < 3; is++){
+        var isy = (is - 1) * istW * 0.28;
+        ctx.beginPath(); ctx.moveTo(-istL * (0.36 + is * 0.04), isy);
+        ctx.lineTo(istL * (0.3 - is * 0.08), isy * 0.6); ctx.stroke();
+      }
+      ctx.restore();
+      continue;
+    }
     if (p.k === 'slash'){
-      // 李白·将进酒：加厚的水墨→白青渐变月牙剑气（尖头尖尾，刃口白线+蓝晕+拖尾剑丝）
+      // 李白·将进酒：黑白水墨月牙剑气——纸白衬底（带柔光）+ 浓墨月牙（墨晕洇开）+ 体内飞白干笔 + 纸白刃口
       var sz = p.size * (0.72 + 0.28 * Math.min(1, (p.max - p.life) / 0.07));
+      var SL_A = 1.06, SL_C = 0.8;
       ctx.save();
       if (p.ang){ ctx.translate(p.x, p.y); ctx.rotate(p.ang); ctx.translate(-p.x, -p.y); }
-      // 拖尾剑丝（3 道向后拖的细弧）
-      ctx.lineCap = 'round';
-      for (var w3 = 0; w3 < 3; w3++){
-        ctx.globalAlpha = t * (0.5 - w3 * 0.12);
-        ctx.strokeStyle = w3 === 0 ? '#FFFFFF' : p.col;
-        ctx.lineWidth = Math.max(1.5, sz * 0.045 * (1 - w3 * 0.22));
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      var sd = (p.seed === undefined) ? (p.seed = Math.random()) : p.seed;
+      // ① 拖尾纸白弧：2 道更细更短的后拖弧线（笔断意连）
+      for (var w3 = 0; w3 < 2; w3++){
+        ctx.globalAlpha = t * (0.34 - w3 * 0.14); ctx.strokeStyle = '#F7F3E8';
+        ctx.lineWidth = Math.max(1.4, sz * 0.030 * (1 - w3 * 0.3));
         ctx.beginPath();
-        ctx.arc(p.x - sz * (0.5 + w3 * 0.45), p.y, sz * (1.02 - w3 * 0.06), -0.68 + w3 * 0.07, 0.68 - w3 * 0.07);
+        ctx.arc(p.x - sz * (0.30 + w3 * 0.34), p.y, sz * (0.99 - w3 * 0.05), -0.58 + w3 * 0.08, 0.58 - w3 * 0.08);
         ctx.stroke();
       }
-      // 外层蓝晕（粗描边低透明）
-      ctx.globalAlpha = t * 0.26; ctx.strokeStyle = '#6FB8FF'; ctx.lineWidth = sz * 0.36;
-      ctx.beginPath(); ctx.arc(p.x, p.y, sz * 1.01, -1.0, 1.0); ctx.stroke();
-      // 月牙主体（上下渐深蓝→中段白青）
-      var SL_A = 1.06, SL_C = 0.8;
-      var SL_Ri = sz * Math.sqrt(Math.pow(Math.cos(SL_A) + SL_C, 2) + Math.pow(Math.sin(SL_A), 2));
-      var SL_B = Math.atan2(Math.sin(SL_A), Math.cos(SL_A) + SL_C);
+      // ② 宣纸白衬底：比墨体略大一圈的纸白月牙 + 柔光，浅色天空上也跳得出来
+      ctx.save();
+      ctx.shadowColor = 'rgba(255,252,242,.95)'; ctx.shadowBlur = sz * 0.26;
+      ctx.globalAlpha = t * 0.92; ctx.fillStyle = '#FBF8EF';
+      crescentPath(ctx, p.x + sz * 0.03, p.y, sz * 1.075, SL_C, SL_A); ctx.fill();
+      ctx.restore();
+      // ③ 浓墨月牙主体：上下焦墨 → 中段墨灰；shadowBlur 让边缘像墨在宣纸上洇开
       var slg = ctx.createLinearGradient(p.x, p.y - sz, p.x, p.y + sz);
-      slg.addColorStop(0, '#5FB0FF'); slg.addColorStop(0.3, '#BFE8FF'); slg.addColorStop(0.5, '#FFFFFF'); slg.addColorStop(0.7, '#BFE8FF'); slg.addColorStop(1, '#5FB0FF');
+      slg.addColorStop(0, '#07090B'); slg.addColorStop(0.22, '#121519'); slg.addColorStop(0.5, '#30363D'); slg.addColorStop(0.78, '#121519'); slg.addColorStop(1, '#07090B');
+      ctx.save();
+      ctx.shadowColor = 'rgba(8,10,12,.8)'; ctx.shadowBlur = sz * 0.12;
       ctx.globalAlpha = t; ctx.fillStyle = slg;
+      crescentPath(ctx, p.x, p.y, sz * 0.97, SL_C, SL_A); ctx.fill();
+      ctx.restore();
+      // ④ 飞白：墨体内部 4 道短促干笔纸白丝（沿着月牙走势，落在墨体厚度之内）
+      for (var fw = 0; fw < 4; fw++){
+        var fc = -0.50 + fw * 0.34 + (sd - 0.5) * 0.18;
+        var fl = 0.15 + ((fw * 3 + Math.floor(sd * 7)) % 4) * 0.045;
+        ctx.globalAlpha = t * (0.42 + (fw % 2) * 0.20);
+        ctx.strokeStyle = '#FBF8EF'; ctx.lineWidth = Math.max(1.2, sz * 0.021);
+        ctx.beginPath(); ctx.arc(p.x, p.y, sz * (0.94 - fw * 0.010), fc - fl, fc + fl); ctx.stroke();
+      }
+      // ⑤ 刃口：外弧一道纸白亮线 + 内侧细墨线（把墨体与白刃分开）
+      ctx.globalAlpha = t * 0.96; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(2, sz * 0.065);
+      ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.972, -SL_A * 0.90, SL_A * 0.90); ctx.stroke();
+      ctx.globalAlpha = t * 0.62; ctx.strokeStyle = '#0B0D10'; ctx.lineWidth = Math.max(1.1, sz * 0.022);
+      ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.90, -SL_A * 0.74, SL_A * 0.74); ctx.stroke();
+      // ⑥ 飞溅墨珠：沿刃口外侧甩出的墨点（偶有纸白）
+      for (var sp2 = 0; sp2 < 6; sp2++){
+        var sa2 = -0.92 + sp2 * 0.37 + sd * 0.7;
+        var sr2 = sz * (1.10 + ((sp2 * 3 + Math.floor(sd * 5)) % 4) * 0.07);
+        ctx.globalAlpha = t * 0.8; ctx.fillStyle = sp2 % 4 === 0 ? '#FBF8EF' : '#101317';
+        ctx.beginPath(); ctx.arc(p.x + Math.cos(sa2) * sr2, p.y + Math.sin(sa2) * sr2, Math.max(1.4, sz * 0.030), 0, 6.2832); ctx.fill();
+      }
+      // ⑦ 刃尖星芒（纸白四角星）
+      var tipX = p.x + Math.cos(SL_A) * sz * 0.84, tipY = p.y - Math.sin(SL_A) * sz * 0.84;
+      ctx.globalAlpha = t * 0.95; ctx.fillStyle = '#FFFFFF';
       ctx.beginPath();
-      ctx.arc(p.x, p.y, sz, -SL_A, SL_A);
-      ctx.arc(p.x - sz * SL_C, p.y, SL_Ri, SL_B, -SL_B, true);
-      ctx.closePath(); ctx.fill();
-      // 刃口高光（外弧贴一道粗白线）
-      ctx.globalAlpha = t * 0.95; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(2, sz * 0.075);
-      ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.955, -SL_A * 0.9, SL_A * 0.9); ctx.stroke();
-      // 刃口内侧细蓝线
-      ctx.globalAlpha = t * 0.55; ctx.strokeStyle = '#7CC7FF'; ctx.lineWidth = Math.max(1.2, sz * 0.028);
-      ctx.beginPath(); ctx.arc(p.x - sz * 0.1, p.y, sz * 0.88, -SL_A * 0.8, SL_A * 0.8); ctx.stroke();
-      // 刃尖星芒
-      ctx.globalAlpha = t * 0.9; ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      var tipX = p.x + Math.cos(SL_A) * sz * 0.86, tipY = p.y - Math.sin(SL_A) * sz * 0.86;
-      ctx.moveTo(tipX, tipY - sz * 0.12); ctx.quadraticCurveTo(tipX, tipY, tipX + sz * 0.14, tipY); ctx.quadraticCurveTo(tipX, tipY, tipX, tipY + sz * 0.12); ctx.quadraticCurveTo(tipX, tipY, tipX - sz * 0.14, tipY); ctx.quadraticCurveTo(tipX, tipY, tipX, tipY - sz * 0.12); ctx.fill();
+      ctx.moveTo(tipX, tipY - sz * 0.14); ctx.quadraticCurveTo(tipX, tipY, tipX + sz * 0.16, tipY); ctx.quadraticCurveTo(tipX, tipY, tipX, tipY + sz * 0.14); ctx.quadraticCurveTo(tipX, tipY, tipX - sz * 0.16, tipY); ctx.quadraticCurveTo(tipX, tipY, tipX, tipY - sz * 0.14); ctx.fill();
       ctx.restore();
       continue;
     }
     if (p.k === 'slashx'){
-      var r = p.size * (1.15 - t * 0.5);
-      ctx.globalAlpha = t * 0.95; ctx.strokeStyle = '#FFFFFF'; ctx.lineCap = 'round';
-      ctx.lineWidth = 3.5 * t + 1;
+      // 破障斩击：浓墨大叉 + 纸白细芯线
+      var r = p.size * (1.04 - t * 0.48);
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = t * 0.82; ctx.strokeStyle = '#111418'; ctx.lineWidth = 7.5 * t + 3.5;
+      ctx.beginPath(); ctx.moveTo(p.x - r, p.y - r * 0.7); ctx.lineTo(p.x + r, p.y + r * 0.7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.x - r * 0.6, p.y + r * 0.85); ctx.lineTo(p.x + r * 0.6, p.y - r * 0.85); ctx.stroke();
+      ctx.globalAlpha = t * 0.96; ctx.strokeStyle = '#FBF8EF'; ctx.lineWidth = 2.6 * t + 1;
       ctx.beginPath(); ctx.moveTo(p.x - r, p.y - r * 0.7); ctx.lineTo(p.x + r, p.y + r * 0.7); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(p.x - r * 0.6, p.y + r * 0.85); ctx.lineTo(p.x + r * 0.6, p.y - r * 0.85); ctx.stroke();
       continue;
     }
     if (p.k === 'seam'){
+      // 将进酒·宣纸留白：中间一道纸白亮缝，上下被浓墨洇开，沿线飞溅墨点
       var sy3 = p.y, th3 = Math.max(1.5, p.size * t);
+      var lgk = ctx.createLinearGradient(0, sy3 - th3 * 3.4, 0, sy3 + th3 * 3.4);
+      lgk.addColorStop(0, colA('#0E1114', 0)); lgk.addColorStop(0.30, colA('#0E1114', 0.86 * t)); lgk.addColorStop(0.45, colA('#0E1114', 0.16 * t));
+      lgk.addColorStop(0.55, colA('#0E1114', 0.16 * t)); lgk.addColorStop(0.70, colA('#0E1114', 0.86 * t)); lgk.addColorStop(1, colA('#0E1114', 0));
+      ctx.fillStyle = lgk; ctx.fillRect(0, sy3 - th3 * 3.4, W, th3 * 6.8);
       var lg3 = ctx.createLinearGradient(0, sy3 - th3, 0, sy3 + th3);
-      lg3.addColorStop(0, colA(p.col, 0)); lg3.addColorStop(0.5, colA('#FFFFFF', 0.95 * t)); lg3.addColorStop(1, colA(p.col, 0));
+      lg3.addColorStop(0, colA('#F7F3E8', 0)); lg3.addColorStop(0.3, colA('#F7F3E8', 0.72 * t)); lg3.addColorStop(0.5, colA('#FFFFFF', 0.99 * t)); lg3.addColorStop(0.7, colA('#F7F3E8', 0.72 * t)); lg3.addColorStop(1, colA('#F7F3E8', 0));
       ctx.fillStyle = lg3; ctx.fillRect(0, sy3 - th3, W, th3 * 2);
-      var lg4 = ctx.createLinearGradient(0, 0, W, 0);
-      lg4.addColorStop(0, colA(p.col, 0)); lg4.addColorStop(0.5, colA(p.col, 0.75 * t)); lg4.addColorStop(1, colA(p.col, 0));
-      ctx.fillStyle = lg4; ctx.fillRect(0, sy3 - th3 * 2.6, W, th3 * 0.8); ctx.fillRect(0, sy3 + th3 * 1.8, W, th3 * 0.8);
+      ctx.fillStyle = '#14171B';
+      for (var sk3 = 0; sk3 < 26; sk3++){
+        var sxk = ((sk3 * 197 + (p.seed || 0.37) * 500) % W);
+        var syk = sy3 + (((sk3 * 53) % 17) - 8) * th3 * 0.36;
+        var rk = Math.max(1, th3 * (0.07 + ((sk3 * 7) % 5) * 0.035));
+        ctx.globalAlpha = t * 0.8;
+        ctx.beginPath(); ctx.arc(sxk, syk, rk, 0, 6.2832); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       continue;
     }
     if (p.k === 'beam'){
@@ -4025,17 +4220,32 @@ function drawSkillScreen(kind){
       ctx.restore();
     }
   } else if (kind === 'sword'){
-    // 李白·将进酒：冷蓝暗角 + 斜向扫过的凌厉剑光
-    var vg6 = ctx.createRadialGradient(W * 0.62, H * 0.5, H * 0.35, W * 0.62, H * 0.5, H * 1.05);
-    vg6.addColorStop(0, 'rgba(160,215,255,0)'); vg6.addColorStop(1, 'rgba(110,180,255,.22)');
+    // 李白·将进酒：一幅缓缓铺开的水墨画卷——墨色暗角 + 漂移淡墨云 + 宣纸干笔留白与焦墨扫带交替
+    var vg6 = ctx.createRadialGradient(W * 0.5, H * 0.5, H * 0.26, W * 0.5, H * 0.5, H * 1.05);
+    vg6.addColorStop(0, 'rgba(18,20,24,0)'); vg6.addColorStop(1, 'rgba(10,12,15,.34)');
     ctx.fillStyle = vg6; ctx.fillRect(0, 0, W, H);
-    ctx.globalCompositeOperation = 'lighter';
-    for (var sg3 = 0; sg3 < 4; sg3++){
-      var sxp = ((T * 900 + sg3 * W * 0.42) % (W * 1.6)) - W * 0.3;
-      var sg4 = ctx.createLinearGradient(sxp - 70, 0, sxp + 70, 0);
-      sg4.addColorStop(0, 'rgba(190,230,255,0)'); sg4.addColorStop(0.5, 'rgba(230,246,255,.30)'); sg4.addColorStop(1, 'rgba(190,230,255,0)');
+    // 淡墨云：5 团慢漂的洇墨
+    for (var ic = 0; ic < 5; ic++){
+      var cx5 = ((T * (26 + ic * 9) + ic * 0.27 * W) % (W + 420)) - 210;
+      var cy5 = H * (0.14 + (ic * 0.37 % 1) * 0.72) + Math.sin(T * 0.7 + ic) * 16;
+      var cr5 = 150 + ic * 34;
+      var cg5 = ctx.createRadialGradient(cx5, cy5, 0, cx5, cy5, cr5);
+      cg5.addColorStop(0, 'rgba(14,16,20,.085)'); cg5.addColorStop(0.55, 'rgba(14,16,20,.04)'); cg5.addColorStop(1, 'rgba(14,16,20,0)');
+      ctx.fillStyle = cg5; ctx.beginPath(); ctx.arc(cx5, cy5, cr5, 0, 6.2832); ctx.fill();
+    }
+    // 斜向干笔：宣纸留白与焦墨扫带交替斜掠
+    for (var sg3 = 0; sg3 < 6; sg3++){
+      var sxp = ((T * (520 + (sg3 % 2) * 180) + sg3 * W * 0.31) % (W + 640)) - 320;
+      var sw5 = 46 + (sg3 % 3) * 22;
+      var sg4 = ctx.createLinearGradient(sxp - sw5, 0, sxp + sw5, 0);
+      var paper = sg3 % 2 === 0;
+      if (paper){
+        sg4.addColorStop(0, 'rgba(255,253,246,0)'); sg4.addColorStop(0.5, 'rgba(255,253,246,.15)'); sg4.addColorStop(1, 'rgba(255,253,246,0)');
+      } else {
+        sg4.addColorStop(0, 'rgba(18,20,24,0)'); sg4.addColorStop(0.5, 'rgba(16,18,22,.17)'); sg4.addColorStop(1, 'rgba(18,20,24,0)');
+      }
       ctx.fillStyle = sg4;
-      ctx.beginPath(); ctx.moveTo(sxp + 90, 0); ctx.lineTo(sxp + 190, 0); ctx.lineTo(sxp - 10, H); ctx.lineTo(sxp - 110, H); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(sxp + 80, 0); ctx.lineTo(sxp + 80 + sw5 * 2, 0); ctx.lineTo(sxp - 40 + sw5 * 2, H); ctx.lineTo(sxp - 40, H); ctx.closePath(); ctx.fill();
     }
     ctx.globalCompositeOperation = 'source-over';
   } else if (kind === 'dash'){
