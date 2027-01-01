@@ -997,10 +997,26 @@ function recommendDeck(){
       if(push(sorted[i])) n++;
     }
   });
+  /* 补满：每次都补「目前最少的那一费」，避免低费卡堆成一坨 */
   let guard = 0;
   while(deck.length < SIZE && guard++ < 400){
+    const have = {};
+    deck.forEach(function(id){ const c = Math.min(5, costOf(HERO[id])); have[c] = (have[c]|0) + 1; });
+    let pickC = 0, low = 1e9;
+    [1,2,3,4,5].forEach(function(c){
+      const avail = sorted.some(function(id){
+        return Math.min(5, costOf(HERO[id])) === c && (cnt[id]|0) < Math.min(capOf(HERO[id]), S.coll[id]|0);
+      });
+      if(!avail) return;
+      if((have[c]|0) < low){ low = have[c]|0; pickC = c; }
+    });
+    if(!pickC) break;
     let hit = false;
-    for(let i = 0; i < sorted.length; i++){ if(push(sorted[i])){ hit = true; break; } }
+    for(let i = 0; i < sorted.length; i++){
+      const id = sorted[i];
+      if(Math.min(5, costOf(HERO[id])) !== pickC) continue;
+      if(push(id)){ hit = true; break; }
+    }
     if(!hit) break;
   }
   return deck;
