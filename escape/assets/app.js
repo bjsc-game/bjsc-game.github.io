@@ -6208,7 +6208,7 @@ function drawGhost(ctx, k, o){
       var wd = 1.42 + (1 - u) * 0.30 + j2 * 0.26;
       var ph = li * 0.83 + sdir * 0.61 + j1 * 1.2;
       var amp = fAmp * (0.32 + (1 - u) * 0.5) * (0.85 + 0.25 * j2);
-      var colr = (li % 4 === 0) ? '#121A24' : ((li % 4 === 1) ? '#0A0E14' : ((li % 4 === 2) ? '#05070B' : '#020305'));
+      var colr = (li % 5 === 0) ? '#1B2637' : ((li % 5 === 1) ? '#0C1119' : ((li % 5 === 2) ? '#161E2B' : ((li % 5 === 3) ? '#05070B' : '#020305')));
       hairLock(ctx, ax, ay, dxl, 1, len, wd, ph, amp, t, colr, (li % 2 === 0) ? 'rgba(126,158,190,.18)' : null);
     }
     /* 里层：短一点、更暗，把发缕之间的缝填掉，不让背后透出来 */
@@ -6787,7 +6787,7 @@ function drawGhostSide(ctx, k, o, dir){
     var swd = 2.05 + (1 - su) * 0.45 + sj * 0.25;
     var sph = si * 0.77 + 0.3 + sj;
     var samp = sAmp * (0.4 + su * 0.7) * (0.85 + 0.25 * sj);
-    var scol = (si % 4 === 0) ? '#111A24' : ((si % 4 === 1) ? '#0A0E14' : ((si % 4 === 2) ? '#05070B' : '#020305'));
+    var scol = (si % 5 === 0) ? '#1A2434' : ((si % 5 === 1) ? '#0C1119' : ((si % 5 === 2) ? '#151D2A' : ((si % 5 === 3) ? '#05070B' : '#020305')));
     hairLock(ctx, sax, say, sdx, 1, slen, swd, sph, samp, t, scol, (si % 2 === 0) ? 'rgba(126,158,190,.17)' : null);
   }
   /* 里层补缝，别让背后透出来 */
