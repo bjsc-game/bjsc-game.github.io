@@ -7857,7 +7857,7 @@ ROBE3D.meta = {"S":4.0,"W":1024,"pals":["cool","warm","hot"],"anims":{"drift":[[
 (function(){
   var im = new Image();
   im.onload = function(){ ROBE3D.img = im; ROBE3D.anims = ROBE3D.meta.anims; ROBE3D.ok = true; };
-  im.src = 'assets/robe3d.png?v=183';
+  im.src = 'assets/robe3d.png?v=184';
 })();
 
 function drawRobeSprite(ctx, fr, S, dx, dy, sc, al){
