@@ -2930,13 +2930,13 @@ body.land #page_relations.active .story-tabs{column-span:all;-webkit-column-span
 /* ===== v216 登楼虫洞门：Canvas 重绘（替换旧 CSS 螺旋） ===== */
 .sc-worm{width:calc(var(--k,1) * 296px);min-width:118px;max-width:300px;aspect-ratio:480/520;
   filter:drop-shadow(0 12px 12px rgba(0,0,0,.45));transition:transform .2s,filter .2s}
-.sc-worm:hover{transform:translate(-50%,-50%) scale(1.06);filter:drop-shadow(0 14px 14px rgba(0,0,0,.5)) drop-shadow(0 0 16px rgba(120,220,255,.45))}
-.sc-worm .wr-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-.sc-worm.cleared:hover{filter:drop-shadow(0 14px 14px rgba(0,0,0,.5)) drop-shadow(0 0 16px rgba(110,255,205,.45))}
-.sc-worm.locked .wr-canvas{opacity:.88}
-.sc-worm .wr-lab{top:92%;background:linear-gradient(180deg, rgba(14,16,30,.93), rgba(5,8,18,.92));
-  border-color:rgba(150,225,255,.62);box-shadow:0 4px 12px rgba(0,0,0,.62), 0 0 14px rgba(100,190,255,.32)}
-.sc-worm.cleared .wr-lab{border-color:rgba(150,255,215,.7);box-shadow:0 4px 12px rgba(0,0,0,.62), 0 0 14px rgba(110,255,200,.34)}
+.sc-worm:hover{transform:translate(-50%,-50%) scale(1.05);filter:drop-shadow(0 14px 14px rgba(0,0,0,.5)) drop-shadow(0 0 10px rgba(120,220,255,.22))}
+.sc-worm .wr-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:.92;filter:saturate(.82)}
+.sc-worm.cleared:hover{filter:drop-shadow(0 14px 14px rgba(0,0,0,.5)) drop-shadow(0 0 10px rgba(110,255,205,.22))}
+.sc-worm.locked .wr-canvas{opacity:.78;filter:saturate(.68)}
+.sc-worm .wr-lab{top:92%;background:linear-gradient(180deg, rgba(12,14,26,.9), rgba(5,8,18,.88));
+  border-color:rgba(150,225,255,.44);box-shadow:0 4px 10px rgba(0,0,0,.55), 0 0 8px rgba(100,190,255,.16)}
+.sc-worm.cleared .wr-lab{border-color:rgba(150,255,215,.52);box-shadow:0 4px 10px rgba(0,0,0,.55), 0 0 8px rgba(110,255,200,.18)}
 @media (max-height:560px){
   .sc-worm{width:calc(var(--k,1) * 250px)}
   .sc-worm .wr-lab{top:91%}

@@ -3871,7 +3871,7 @@ const STORY_GEN_LINES = {
 const STORY_CUT_ART = { archer:'art/909.webp' };
 const STORY_FIG_SCALE = { ruibao:0.42 };   // 瑞宝是猫，按实景比例缩到人形约 0.42；其余站姿默认与人形同高
 /* 剧情原创人物：无站姿立绘时用头像 + 姓名牌出场 */
-const STORY_EXTRA_CAST = { peizhao:{ name:'裴照', ava:'art/peizhao.webp?v=218', glyph:'裴' } };
+const STORY_EXTRA_CAST = { peizhao:{ name:'裴照', ava:'art/peizhao.webp?v=219', glyph:'裴' } };
 function storyStandee(who){
   if(typeof WM_FIG!=='undefined' && WM_FIG[who]) return WM_FIG[who];
   return STORY_CUT_ART[who] || '';
@@ -4214,7 +4214,7 @@ const REL_NODES=[
   {id:'libai', name:'李白', role:'岁末过客 · 诗人剑客', camp:'guest', x:92, y:78, hero:'libai',
    bio:'自北地南下的诗人剑客，见过荒道上拖家带口的逃难人，在边城留了一夜守岁。临别时提到北面那层雾还没散，把新年活动与主线接在一处。',
    tags:['新年活动','北地见闻','守灯一夜']},
-  {id:'peizhao', name:'裴照', role:'玄鸟营掌旗 · 旧边军主事者', camp:'enemy', x:26, y:16, ava:'art/peizhao.webp?v=218', glyph:'裴', req:'main_ch8',
+  {id:'peizhao', name:'裴照', role:'玄鸟营掌旗 · 旧边军主事者', camp:'enemy', x:26, y:16, ava:'art/peizhao.webp?v=219', glyph:'裴', req:'main_ch8',
    bio:'北境旧边军玄鸟营最后一任掌旗官。三年前北营被裁，名册被收走，他却把每一个名字重新抄在旧营的木板上。他不肯攻城，也不肯低头，只带着旧部与名册来到边城门口，要一个迟了三年的答复。',
    tags:['玄鸟营掌旗','三年前裁营','守名册','城下点名']},
   {id:'bell', name:'北境铃音', role:'旧营司铃人 · 雪线引路人', camp:'far', x:6, y:88, hero:'bell', req:'main_ch8',
@@ -16262,7 +16262,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '218';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '219';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -17739,7 +17739,7 @@ const SUB_BLOCK_ORDER=['gate','desert','grass','hourglass','tomb','saltflat','fo
 /* 每张小地图的城楼（登楼选关）对应的 MAPS 区域图：大地图 → 小地图 → 实景 → 城楼 → 10 关 */
 const SUB_TOWER_MAP={gate:'fogcity',desert:'desert',grass:'grassland',hourglass:'sandglass',tomb:'sandtomb',saltflat:'saltflat',forest:'forest',bramble:'bramble',cave:'cave',roottree:'rootcourt',crystal:'crystalcave',hp:'lake',cx:'tideharbor',hy:'deepsea',dq:'tidebreak',silentsnow:'silentsnow',frostlake:'frostlake',tundra:'tundra',snowridge:'snowridge',plateau:'plateau',windplateau:'windplateau',auroraplain:'auroraplain',forgeheart:'forgeheart',meltworks:'meltworks',rustfort:'rustfort',lavarift:'lavarift',bloodaltar:'bloodaltar',lava:'lava',abyss:'abyss',cloudstairs:'cloudstairs',thundertower:'thundertower',floatingstones:'floatingstones',reason:'reason',thundercloud:'thundercloud',finalgate:'finalgate',stardust:'stardust',starring:'starring',moon:'moon',mars:'mars',cosmos:'cosmos',wormhole:'wormhole',heaven:'heaven',nighttheater:'nighttheater',backstage:'backstage',stage:'stage',wulin:'wulin',twinhall:'twinhall',gearworks:'gearworks',shadowwalk:'shadowwalk',bridge:'bridge'};
 /* 作战入口虫洞在每张实景图上的落点（x%,y%）：贴地放在空处，避开人物与地点光点 */
-const SUB_WORM_POS={gate:[82,69],desert:[70,78],grass:[78,70],hourglass:[78,72],tomb:[78,74],saltflat:[75,70],forest:[78,72],bramble:[76,72],cave:[75,70],roottree:[30,74],crystal:[64,77],hp:[78,70],cx:[74,74],hy:[76,70],dq:[78,70],silentsnow:[78,72],frostlake:[78,72],tundra:[78,72],snowridge:[78,72],plateau:[78,72],windplateau:[78,72],auroraplain:[78,72],forgeheart:[78,72],meltworks:[78,72],rustfort:[78,72],lavarift:[78,72],bloodaltar:[78,72],lava:[78,72],abyss:[78,72],cloudstairs:[78,72],thundertower:[78,72],floatingstones:[78,72],reason:[78,72],thundercloud:[78,72],finalgate:[78,72],stardust:[78,72],starring:[78,72],moon:[78,72],mars:[78,72],cosmos:[78,72],wormhole:[78,72],heaven:[78,72],nighttheater:[78,72],backstage:[78,72],stage:[78,72],wulin:[78,72],twinhall:[78,72],gearworks:[78,72],shadowwalk:[78,72],bridge:[78,72]};
+const SUB_WORM_POS={gate:[50,49],desert:[87,58],grass:[37,34],hourglass:[45,50],tomb:[56,33],saltflat:[84,58],forest:[43,56],bramble:[50,44],cave:[61,34],roottree:[20,55],crystal:[50,46],hp:[44,48],cx:[24,43],hy:[82,32],dq:[43,40],silentsnow:[58,56],frostlake:[52,48],tundra:[56,60],snowridge:[50,58],plateau:[48,58],windplateau:[48,58],auroraplain:[57,56],forgeheart:[50,42],meltworks:[48,44],rustfort:[72,43],lavarift:[48,45],bloodaltar:[41,65],lava:[50,44],abyss:[50,48],cloudstairs:[48,35],thundertower:[50,48],floatingstones:[81,38],reason:[46,56],thundercloud:[48,56],finalgate:[52,66],stardust:[48,55],starring:[48,62],moon:[50,58],mars:[50,55],cosmos:[47,54],wormhole:[75,26],heaven:[46,58],nighttheater:[37,59],backstage:[50,52],stage:[52,62],wulin:[48,56],twinhall:[50,56],gearworks:[55,56],shadowwalk:[48,55],bridge:[48,56]};
 
 /* 新五区路线：岛内小地图按顺序连通，通关当前图任意一关即开启下一处 */
 const SUB_CHAIN={
@@ -17909,10 +17909,10 @@ function scWormInit(cv, opt){
   const cx=W/2, cy=242, Rx=154, Ry=194;
   const reduced=(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const pal = opt.locked
-    ? {a:'#9fb5cf', b:'#6b7f9e', c:'#dbe7f5', hot:'#cbd8e8', dim:0.58}
+    ? {a:'#9fb5cf', b:'#6b7f9e', c:'#dbe7f5', hot:'#cbd8e8', dim:0.35}
     : (opt.cleared
-      ? {a:'#7ff5d2', b:'#2aa7d8', c:'#f4ffe4', hot:'#ffe6a2', dim:1}
-      : {a:'#62e8ff', b:'#7a58ff', c:'#f0fbff', hot:'#ffd27a', dim:1});
+      ? {a:'#7ff5d2', b:'#2aa7d8', c:'#f4ffe4', hot:'#ffe6a2', dim:0.46}
+      : {a:'#62e8ff', b:'#7a58ff', c:'#f0fbff', hot:'#ffd27a', dim:0.45});
   const spd=(opt.locked?0.22:(opt.cleared?0.86:1))*(reduced?0.22:1);
   const rgba=(hex,al)=>{ const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16); return `rgba(${r},${g},${b},${al})`; };
   // 固定种子：被吸入的星屑
@@ -17946,12 +17946,12 @@ function scWormInit(cv, opt){
     let g=ctx.createRadialGradient(0,0,Rx*0.2,0,0,Rx*1.35);
     g.addColorStop(0,'rgba(0,0,0,.66)'); g.addColorStop(0.66,'rgba(0,0,0,.36)'); g.addColorStop(1,'rgba(0,0,0,0)');
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,Rx*1.35,0,Math.PI*2); ctx.fill(); ctx.restore();
-    ell(cx, cy+Ry*0.93, Rx*1.65, Ry*0.34, 0.30*pal.dim*pulse, pal.b, 'lighter');
-    ell(cx, cy+Ry*0.93, Rx*1.05, Ry*0.20, 0.26*pal.dim*pulse, pal.a, 'lighter');
+    ell(cx, cy+Ry*0.93, Rx*1.55, Ry*0.32, 0.24*pal.dim*pulse, pal.b, 'lighter');
+    ell(cx, cy+Ry*0.93, Rx*1.05, Ry*0.20, 0.20*pal.dim*pulse, pal.a, 'lighter');
 
     // 外圈大光晕
-    ell(cx, cy, Rx*1.85, Ry*1.42, 0.32*pal.dim*pulse, pal.a, 'lighter');
-    ell(cx, cy-8, Rx*1.34, Ry*1.26, 0.26*pal.dim, pal.b, 'lighter');
+    ell(cx, cy, Rx*1.64, Ry*1.30, 0.26*pal.dim*pulse, pal.a, 'lighter');
+    ell(cx, cy-8, Rx*1.24, Ry*1.16, 0.20*pal.dim, pal.b, 'lighter');
 
     // 门内暗底（深空）
     ctx.save(); ctx.translate(cx,cy); ctx.scale(1, Ry/Rx);
@@ -18038,7 +18038,7 @@ function scWormInit(cv, opt){
         const hr=22+20*u;
         ctx.save(); ctx.globalCompositeOperation='lighter';
         const hg=ctx.createRadialGradient(hx,hy,0,hx,hy,hr);
-        hg.addColorStop(0,'rgba(255,255,255,.95)'); hg.addColorStop(0.24,rgba(pal.c,.8*pal.dim)); hg.addColorStop(0.55,rgba(pal.a,.26*pal.dim)); hg.addColorStop(1,rgba(pal.a,0));
+        hg.addColorStop(0,`rgba(255,255,255,${(0.72*pal.dim).toFixed(2)})`); hg.addColorStop(0.24,rgba(pal.c,.72*pal.dim)); hg.addColorStop(0.55,rgba(pal.a,.26*pal.dim)); hg.addColorStop(1,rgba(pal.a,0));
         ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(hx,hy,hr,0,Math.PI*2); ctx.fill(); ctx.restore();
       }
     }
@@ -18084,12 +18084,12 @@ function scWormInit(cv, opt){
       }
       ctx.closePath(); ctx.strokeStyle=rgba(col,al*pal.dim); ctx.lineWidth=lw; ctx.lineJoin='round'; ctx.stroke();
     };
-    drawRim(1.0, 26, 0.10, pal.b);
-    drawRim(1.0, 14, 0.22, pal.a);
-    drawRim(0.995, 6.5, 0.42, pal.a);
-    drawRim(0.985, 2.3, 0.96, pal.c);
+    drawRim(1.0, 24, 0.07, pal.b);
+    drawRim(1.0, 13, 0.16, pal.a);
+    drawRim(0.995, 6.0, 0.32, pal.a);
+    drawRim(0.985, 2.0, 0.82, pal.c);
     // 内缘反光
-    drawRim(0.955, 1.4, 0.34, pal.c);
+    drawRim(0.955, 1.3, 0.24, pal.c);
 
     // 门缘上的绕行光点（椭圆轨迹）
     for(let i=0;i<3;i++){
@@ -18097,7 +18097,7 @@ function scWormInit(cv, opt){
       const x=cx+Math.cos(th)*Rx*0.985, y=cy+Math.sin(th)*Ry*0.985;
       const rr=12-i*2;
       const og=ctx.createRadialGradient(x,y,0,x,y,rr*1.8);
-      og.addColorStop(0,'rgba(255,255,255,.98)'); og.addColorStop(0.3,rgba(i===1?pal.hot:pal.c,.85*pal.dim)); og.addColorStop(1,rgba(pal.a,0));
+      og.addColorStop(0,`rgba(255,255,255,${(0.78*pal.dim).toFixed(2)})`); og.addColorStop(0.3,rgba(i===1?pal.hot:pal.c,.78*pal.dim)); og.addColorStop(1,rgba(pal.a,0));
       ctx.fillStyle=og; ctx.beginPath(); ctx.arc(x,y,rr*1.8,0,Math.PI*2); ctx.fill();
     }
 
@@ -18106,11 +18106,11 @@ function scWormInit(cv, opt){
     flares.forEach(([ux,uy,s],i)=>{
       const fx=cx+ux*Rx, fy=cy+uy*Ry;
       const tw=0.55+0.45*Math.sin(T*2.1+i*2.3);
-      const rr=20*s*(0.8+0.4*tw)*(0.6+0.4*pal.dim);
+      const rr=17*s*(0.8+0.4*tw)*(0.6+0.4*pal.dim);
       const fg=ctx.createRadialGradient(fx,fy,0,fx,fy,rr*2.3);
-      fg.addColorStop(0,'rgba(255,255,255,.96)'); fg.addColorStop(0.25,rgba(pal.c,.78*pal.dim)); fg.addColorStop(0.62,rgba(pal.a,.24*pal.dim)); fg.addColorStop(1,rgba(pal.a,0));
+      fg.addColorStop(0,`rgba(255,255,255,${(0.74*pal.dim).toFixed(2)})`); fg.addColorStop(0.25,rgba(pal.c,.68*pal.dim)); fg.addColorStop(0.62,rgba(pal.a,.24*pal.dim)); fg.addColorStop(1,rgba(pal.a,0));
       ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(fx,fy,rr*2.3,0,Math.PI*2); ctx.fill();
-      ctx.strokeStyle=rgba(pal.c,.55*pal.dim*tw); ctx.lineWidth=1.5;
+      ctx.strokeStyle=rgba(pal.c,.42*pal.dim*tw); ctx.lineWidth=1.4;
       ctx.beginPath(); ctx.moveTo(fx-rr*2.2,fy); ctx.lineTo(fx+rr*2.2,fy); ctx.moveTo(fx,fy-rr*1.5); ctx.lineTo(fx,fy+rr*1.5); ctx.stroke();
     });
 
