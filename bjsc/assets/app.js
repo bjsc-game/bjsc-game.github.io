@@ -15921,16 +15921,21 @@ window.RES_VER = '192';   // 资源版本指纹：发版递增，强制破旧缓
       else if(v && typeof v==='object'){ if(!skip || !skip[k]) _collectArtSrc(v,out,skip); }
     }
   }
-  var preSrc=[];
+  /* 启动屏只等"界面骨架"要用的图（按钮、图标、元素/科技小图），几十张、体积小；
+     头像、桌宠、英雄缩略图、切图（合起来两百多张，弱网要几十秒）改成启动后在后台慢慢预热，
+     不再挡住整页交互——以前这里是一律等全部下完，网络一慢就是十几秒白屏。 */
+  var preSrc=[], preBg=[];
   try{ _collectArtSrc(ART_UI, preSrc, {heroWide:1}); }catch(e){}
-  try{ _collectArtSrc(ART_PET, preSrc); }catch(e){}
-  try{ _collectArtSrc(ART_PET_HOLE, preSrc); }catch(e){}
-  try{ _collectArtSrc(AV_ART, preSrc); }catch(e){}
-  try{ _collectArtSrc(ART_THUMB, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_ITEM, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_ELEM, preSrc); }catch(e){}
   try{ _collectArtSrc(ART_TRE, preSrc); }catch(e){}
-  try{ for(var _ck in ART_CUT){ var _cu='art/'+ART_CUT[_ck]+'.webp?v='+RES; if(preSrc.indexOf(_cu)<0) preSrc.push(_cu); } }catch(e){}
+  try{ _collectArtSrc(ART_PET, preBg); }catch(e){}
+  try{ _collectArtSrc(ART_PET_HOLE, preBg); }catch(e){}
+  try{ _collectArtSrc(AV_ART, preBg); }catch(e){}
+  try{ _collectArtSrc(ART_THUMB, preBg); }catch(e){}
+  try{ for(var _ck in ART_CUT){ var _cu='art/'+ART_CUT[_ck]+'.webp?v='+RES; if(preBg.indexOf(_cu)<0) preBg.push(_cu); } }catch(e){}
+  /* 已经在 preSrc 里的，别再后台重复拉一遍 */
+  preBg = preBg.filter(function(u){ return preSrc.indexOf(u) < 0; });
 
   var bsBar=document.getElementById('bsBar'), bsPct=document.getElementById('bsPct'), bsTip=document.getElementById('bsTip');
   var bsCatA=document.getElementById('bsCatA'), bsCatB=document.getElementById('bsCatB');
@@ -15961,8 +15966,8 @@ window.RES_VER = '192';   // 资源版本指纹：发版递增，强制破旧缓
   }
   (function runPreload(){
     var total=preSrc.length, done=0, i=0, CONC=6;
-    /* 兜底：个别图片在弱网/边缘节点 503 下请求挂起、回调不触发时，强制结束启动屏，避免遮罩永久挡住整页交互 */
-    setTimeout(function(){ if(!booted) finishBoot(); }, 8000);
+    /* 兜底：弱网/边缘节点 503 下请求会挂起，启动屏最多只等 1.5 秒，剩下的一律后台继续 */
+    setTimeout(function(){ if(!booted) finishBoot(); }, 1500);
     function bump(){
       done++; var p=total?done/total:1;
       if(bsBar) bsBar.style.width=Math.round(p*100)+'%';
@@ -15975,8 +15980,21 @@ window.RES_VER = '192';   // 资源版本指纹：发版递增，强制破旧缓
       if(done>=total) finishBoot();
     }
     function next(){ if(i>=total) return; var s=preSrc[i++]; var im=new Image(); im.onload=bump; im.onerror=bump; im.src=s; }
-    if(!total){ finishBoot(); return; }
+    if(total < CONC) CONC = Math.max(1, total);
     for(var c=0;c<CONC;c++) next();
+    /* 后台预热：低并发慢慢来，不跟正在用的界面抢带宽 */
+    (function warm(){
+      var bi=0, BCONC=3, alive=true;
+      function step(){
+        if(!alive || bi>=preBg.length) return;
+        var im=new Image();
+        im.onload=im.onerror=function(){ if(alive) step(); };
+        im.src=preBg[bi++];
+      }
+      for(var w=0;w<BCONC;w++) step();
+      window.addEventListener('pagehide', function(){ alive=false; }, { once: true });
+    })();
+    if(!total){ finishBoot(); return; }
   })();
 })();
 ;
