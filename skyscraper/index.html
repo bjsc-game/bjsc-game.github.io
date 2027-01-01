@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<script src="/assets/account-gate.js?v=4" data-game="skyscraper" data-name="摩天大楼" data-accent="#e08a3c" data-theme="light" data-chip="bl"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=111 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=112 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -8309,16 +8310,16 @@ function drawFlowerTable(seat, idx){
    换图一定要改 URL 上的 ?v=（SW 对图片长缓存 120 天），并把 head.html 的版本号一起抬 */
 var SPR = {};
 var SPR_LIST = {
-  seat_hair: 'art/seat_hair.webp?v=111',
-  seat_yoga: 'art/seat_yoga.webp?v=111',
-  seat_spa: 'art/seat_spa.webp?v=111',
-  seat_stationery: 'art/seat_stationery.webp?v=111',
-  seat_laundry: 'art/seat_laundry.webp?v=111',
-  seat_photo: 'art/seat_photo.webp?v=111',
-  seat_pharmacy: 'art/seat_pharmacy.webp?v=111',
-  fg_study: 'art/fg_study.webp?v=111',
-  fg_flower: 'art/fg_flower.webp?v=111',
-  fg_dining: 'art/fg_dining.webp?v=111'
+  seat_hair: 'art/seat_hair.webp?v=112',
+  seat_yoga: 'art/seat_yoga.webp?v=112',
+  seat_spa: 'art/seat_spa.webp?v=112',
+  seat_stationery: 'art/seat_stationery.webp?v=112',
+  seat_laundry: 'art/seat_laundry.webp?v=112',
+  seat_photo: 'art/seat_photo.webp?v=112',
+  seat_pharmacy: 'art/seat_pharmacy.webp?v=112',
+  fg_study: 'art/fg_study.webp?v=112',
+  fg_flower: 'art/fg_flower.webp?v=112',
+  fg_dining: 'art/fg_dining.webp?v=112'
 };
 /* 工位贴图盒：矢量绘制的外包框（1x，相对 座心 x / 坐面 sy）＝ [x0, y0, w, h]，运行时探针量的。
    贴图按 2x 存，等比塞进盒子里（水平居中、底边对齐盒底）；SPR_FIT='w' 的按宽铺满 */
@@ -9507,15 +9508,29 @@ function drawShop(){
       ? (g.st === 'serve' ? (DINING_KEYS[SHOP.biz.key] ? 1.0 : 0.75) : 0.8)
       : 0;
     var nod = nodA ? Math.sin(SHOP.t * (g.st === 'serve' && DINING_KEYS[SHOP.biz.key] ? 4.6 : 1.5) + (g.id || 0) * 1.7) * nodA : 0;
-    drawGuest(g, g.x, gy, sc, {
+    /* 理发店：工位贴图椅子是 3/4 朝左前的斜视角（候选2），客人坐上去跟着微微左倾，
+       否则一个笔直的人压在斜椅子上像贴上去的；名字牌单独竖直补画（不跟着斜） */
+    var hairTilt = !!(onSeat && seatObj && SHOP.biz.key === 'hair' && spr('seat_hair'));
+    var gOpts = {
       angry: g.mood < 25, happy: g.st === 'serve', nod: nod,
       /* 餐饮五家的桌子在身前，手掌会从桌腿间的空档里露出来，直接不画手 */
       noHand: !!(onSeat && (DINING_KEYS[SHOP.biz.key] || SHOP.biz.key === 'study' || SHOP.biz.key === 'flower')),
       /* 瑜伽是盘腿坐在垫上：垂腿坐椅子那套在这家店不合理 */
       cross: !!(onSeat && SHOP.biz.key === 'yoga'),
-      sit: g.st !== 'leave', stand: g.st === 'leave', outline: true, name: g.name, badge: g.ret ? '熟客' : '',
+      sit: g.st !== 'leave', stand: g.st === 'leave', outline: true,
+      name: hairTilt ? '' : g.name, badge: g.ret ? '熟客' : '',
       alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
-    });
+    };
+    if (hairTilt){
+      ctx.save();
+      ctx.translate(g.x - 1.5, gy);
+      ctx.rotate(-0.10);
+      drawGuest(g, 0, 0, sc, gOpts);
+      ctx.restore();
+      drawNameTag(g.name, g.x, seatObj.y + 16, sc, g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1, g.ret ? '熟客' : '');
+    } else {
+      drawGuest(g, g.x, gy, sc, gOpts);
+    }
     /* 台词画在人之上、需求气泡之下：需求气泡才是玩家要读的，字不能压它 */
     var bubY = (g.st === 'sit' || g.st === 'serve') ? gy - sc * 1.75 : gy - sc * 1.32;
     drawSayBubble(g, g.x, bubY, sc);
@@ -11614,5 +11629,6 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 boot();
 
 </script>
+<script src="/assets/teacher-perks.js?v=1"></script>
 </body>
 </html>
