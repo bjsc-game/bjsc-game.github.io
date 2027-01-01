@@ -90,12 +90,72 @@ body.touch #touchPad{display:flex}
 #btnSlide{width:66px;height:66px;border-radius:22px}
 #btnJump{width:88px;height:88px;border-radius:50%}
 #btnJump .g{font-size:32px}
-#btnSkill{width:64px;height:64px;border-radius:50%;background:rgba(194,109,240,.92);color:#fff;position:relative}
-#btnSkill .g{font-size:26px}
-#btnSkill small{color:#fff}
-#btnSkill.cd{filter:grayscale(.55);opacity:.6}
-#btnSkill .cdt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
-#btnSkill.ready{background:rgba(124,199,255,.92)}
+/* 英雄主动技能：右侧圆形冷却按键（桌面/触屏都显示）。
+   --p = 圆环进度 0..100；--skc = 该英雄技能主色；三种状态：ready 就绪 / cd 冷却计时 / act 生效中 */
+#skillDock{
+  position:fixed;right:calc(16px + env(safe-area-inset-right));
+  bottom:calc(72px + env(safe-area-inset-bottom));
+  z-index:7;pointer-events:none;
+}
+body.touch #skillDock{bottom:calc(128px + env(safe-area-inset-bottom));right:calc(24px + env(safe-area-inset-right))}
+#btnSkill{
+  --p:100;--skc:#FFD24A;
+  pointer-events:auto;position:relative;width:84px;height:84px;border-radius:50%;border:0;padding:0;
+  cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 38%,rgba(46,70,98,.78),rgba(16,28,44,.86));
+  box-shadow:0 8px 22px rgba(8,20,34,.38),inset 0 0 0 1px rgba(255,255,255,.12);
+  transition:transform .08s,box-shadow .18s;
+}
+#btnSkill .sk-ring{
+  position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from -90deg,var(--skc) calc(var(--p)*1%),rgba(255,255,255,.15) 0);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 9px),#000 calc(100% - 7px));
+  mask:radial-gradient(closest-side,transparent calc(100% - 9px),#000 calc(100% - 7px));
+}
+#btnSkill .sk-ic{font-size:27px;line-height:1;position:relative;z-index:1;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transition:opacity .15s,filter .15s}
+#btnSkill .sk-num{
+  position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:23px;letter-spacing:-.5px;color:#fff;
+  text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 10px rgba(0,0,0,.35);
+  font-variant-numeric:tabular-nums;pointer-events:none;
+}
+#btnSkill .sk-name{
+  position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);white-space:nowrap;
+  font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6),0 0 8px rgba(0,0,0,.4);pointer-events:none;
+}
+#btnSkill .sk-key{
+  position:absolute;top:calc(100% + 20px);left:50%;transform:translateX(-50%);white-space:nowrap;
+  font-size:10.5px;font-weight:800;color:rgba(255,255,255,.88);pointer-events:none;
+  background:rgba(14,26,40,.62);padding:1px 7px;border-radius:999px;
+}
+body.touch #btnSkill .sk-key{display:none}
+#skillDock{display:none}
+#skillDock.on{display:block}
+/* 就绪：图标常亮 + 外圈呼吸脉冲 */
+#btnSkill.ready{box-shadow:0 8px 22px rgba(8,20,34,.38),inset 0 0 14px rgba(255,255,255,.10)}
+#btnSkill.ready .sk-ic{animation:skBob 1.5s ease-in-out infinite}
+#btnSkill.ready .sk-num{display:none}
+#btnSkill.ready::after{
+  content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--skc);
+  opacity:0;pointer-events:none;animation:skPulse 1.6s ease-out infinite;
+}
+@keyframes skPulse{0%{opacity:.8;transform:scale(.97)}70%{opacity:0;transform:scale(1.18)}100%{opacity:0;transform:scale(1.18)}}
+@keyframes skBob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.07)}}
+/* 冷却计时：图标压暗，剩余秒数居中，圆环随时间回充 */
+#btnSkill.cd .sk-ic{opacity:.18;filter:grayscale(.85)}
+#btnSkill.cd{background:radial-gradient(circle at 50% 38%,rgba(34,48,66,.86),rgba(12,20,32,.92))}
+#btnSkill.cd .sk-ring{background:conic-gradient(from -90deg,#8FA7C2 calc(var(--p)*1%),rgba(255,255,255,.14) 0)}
+#btnSkill.cd .sk-num{font-size:22px}
+/* 生效中：主色内发光 + 圆环倒计生效时长，数字显示剩余秒数 */
+#btnSkill.act{box-shadow:0 8px 22px rgba(8,20,34,.38),inset 0 0 0 2px var(--skc),inset 0 0 22px rgba(255,255,255,.16)}
+#btnSkill.act .sk-ic{opacity:.14}
+#btnSkill.act .sk-name{color:var(--skc)}
+#btnSkill.act .sk-num{color:var(--skc);font-size:24px}
+/* 点按触发瞬间的弹跳反馈 */
+#btnSkill.fire{animation:skFire .34s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes skFire{0%{transform:scale(1)}32%{transform:scale(1.18)}62%{transform:scale(.94)}100%{transform:scale(1)}}
+#btnSkill:active{transform:scale(.93)}
 .tbtn.pressed{transform:scale(.88);filter:brightness(1.12);background:rgba(255,255,255,.95)}
 .tbtn.pressed small{color:var(--ink)}
 @media (hover:hover) and (pointer:fine){
@@ -404,10 +464,19 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
     <button id="pauseBtn" aria-label="暂停">❚❚</button>
   </div>
   <div id="dashTag">冲刺中 · 无敌</div>
+  <!-- 英雄技能：右侧圆形冷却按键（桌面 + 触屏通用） -->
+  <div id="skillDock">
+    <button id="btnSkill" aria-label="英雄技能">
+      <span class="sk-ring"></span>
+      <span class="sk-ic" id="skillIc">✨</span>
+      <span class="sk-num" id="skillCdt"></span>
+      <span class="sk-name" id="skillName">技能</span>
+      <span class="sk-key">空格 / 0</span>
+    </button>
+  </div>
   <div id="touchPad">
     <div class="padLeft"><button id="btnSlide" class="tbtn" aria-label="滑铲"><span class="g">⬇</span><small>滑铲</small></button></div>
     <div class="padRight">
-      <button id="btnSkill" class="tbtn" aria-label="技能"><span class="g">✨</span><small>技能</small><span class="cdt" id="skillCdt"></span></button>
       <button id="btnJump" class="tbtn big" aria-label="跳跃"><span class="g">⬆</span><small>跳跃</small></button>
     </div>
   </div>
@@ -447,7 +516,7 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
   <div class="homeMain">
   <div class="howto homeLeft">
     <div class="hgroup">
-      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>触屏左下「滑铲」、右下「跳跃」按键触发；键盘 <kbd>↑</kbd>/<kbd>空格</kbd> 跳、<kbd>↓</kbd> 铲；离地可再跳一次（二段跳）</p></div></div>
+      <div class="hitem"><span class="ic">🕹️</span><div><b>点按按键操作</b><p>触屏左下「滑铲」、右下「跳跃」、右侧圆键「技能」；键盘 <kbd>W</kbd>/<kbd>↑</kbd> 跳、<kbd>S</kbd>/<kbd>↓</kbd> 铲、<kbd>空格</kbd>/<kbd>0</kbd> 技能；离地可再跳一次（二段跳）</p></div></div>
     </div>
     <div class="hgroup">
       <div class="htitle">🚧 躲开障碍</div>
@@ -659,7 +728,7 @@ var S = {
   dash: 0, hurt: 0, inv: 0,
   magnet: 0, shield: 0,
   giant: 0, rocket: 0, double: 0, revive: 0,
-  buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null,
+  buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null, skillDur: 0,
   peach: 0, peachT: 0, soulT: 0,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
   onPlatform: null,
@@ -964,14 +1033,66 @@ function awaken(id){
   return { ok: true, msg: '✨ 觉醒至第 ' + p.aw + ' 阶' };
 }
 function hJumps(){ return activeHero().jumps || 2; }
+/* 主动技能图鉴：图标 + 主色（按 act 区分），冷却环/倒计时用 */
+var SKILL_VIS = {
+  dash:      { ic:'⚙️', c:'#7CC7FF' },
+  giant:     { ic:'🌸', c:'#FF9ECF' },
+  phase:     { ic:'🌀', c:'#C26DF0' },
+  coinstorm: { ic:'🎉', c:'#FFD24A' },
+  sword:     { ic:'⚔️', c:'#BFE3FF' },
+  screen:    { ic:'🎞️', c:'#FFB3E6' },
+  shard:     { ic:'❄️', c:'#9ADBFF' }
+};
 function syncSkillBtn(){
-  var sk = $('btnSkill'), skt = $('skillCdt'); if (!sk) return;
+  var sk = $('btnSkill'), dock = $('skillDock'), skt = $('skillCdt'); if (!sk) return;
   var h = activeHero();
-  if (!h.act){ sk.style.display = 'none'; return; }
-  sk.style.display = 'flex';
-  if (S.skillActive > 0){ sk.classList.add('ready'); sk.classList.remove('cd'); if (skt) skt.textContent = ''; }
-  else if (S.skillCD > 0){ sk.classList.add('cd'); sk.classList.remove('ready'); if (skt) skt.textContent = Math.ceil(S.skillCD); }
-  else { sk.classList.remove('cd'); sk.classList.add('ready'); if (skt) skt.textContent = ''; }
+  var vis = h.act ? (SKILL_VIS[h.act] || { ic:'✨', c:'#FFD24A' }) : null;
+  if (!vis){
+    if (sk._shown !== false){
+      sk._shown = false; sk.style.display = 'none';
+      if (dock) dock.classList.remove('on');
+    }
+    return;
+  }
+  if (sk._shown !== true || sk._hid !== h.id || sk._act !== h.act){
+    sk._shown = true; sk._hid = h.id; sk._act = h.act;
+    sk.style.display = 'flex'; if (dock) dock.classList.add('on');
+    sk.style.setProperty('--skc', vis.c);
+    $('skillIc').textContent = vis.ic;
+    $('skillName').textContent = h.skill || '技能';
+    sk.setAttribute('aria-label', h.name + ' · ' + h.skill + '（空格 / 0）');
+  }
+  var cls, p, num = '';
+  if (S.skillActive > 0){
+    cls = 'act';
+    var dur = Math.max(S.skillDur || S.skillActive, 0.01);
+    p = Math.max(0, Math.min(100, S.skillActive / dur * 100));
+    num = S.skillActive.toFixed(1);
+  } else if (S.skillCD > 0){
+    cls = 'cd';
+    var cdMax = Math.max(1, h.cd || 10);
+    p = Math.max(0, Math.min(100, (1 - S.skillCD / cdMax) * 100));
+    num = S.skillCD.toFixed(1);
+  } else {
+    cls = 'ready'; p = 100;
+  }
+  if (sk._cls !== cls){
+    sk._cls = cls;
+    sk.classList.remove('ready', 'cd', 'act');
+    sk.classList.add(cls);
+  }
+  var pp = Math.round(p * 10) / 10;
+  if (sk._p !== pp){ sk._p = pp; sk.style.setProperty('--p', pp); }
+  if (sk._num !== num && skt){ sk._num = num; skt.textContent = num; }
+}
+/* 触发瞬间的弹跳反馈 */
+function kickSkillBtn(){
+  var sk = $('btnSkill'); if (!sk) return;
+  sk.classList.remove('fire');
+  void sk.offsetWidth;
+  sk.classList.add('fire');
+  clearTimeout(sk._fireT);
+  sk._fireT = setTimeout(function(){ sk.classList.remove('fire'); }, 360);
 }
 function isUnlocked(id){ return HERO_STATE.unlocked.indexOf(id) >= 0; }
 
@@ -1304,7 +1425,7 @@ function startGame(){
   S.dash = 0; S.hurt = 0; S.inv = 0;
   S.magnet = activeHero().magnet; S.shield = 0;
   S.giant = 0; S.rocket = 0; S.double = 0; S.revive = activeHero().revive ? 1 : 0;
-  S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null;
+  S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null; S.skillDur = 0;
   S.peach = 0; S.peachT = 0; S.soulT = 0;
   applyCarriedProps();
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.landAssist = 0; S.assistY = 0; S.parts = []; S.floats = [];
@@ -1478,27 +1599,31 @@ function doSkill(){
       toast('碎心 · 冰晶护体！', '#9ADBFF', 'top'); sfxHit(); break;
   }
   S.skillCD = h.cd || 10;
+  S.skillDur = S.skillActive;
+  kickSkillBtn();
   haptic(20); updateHud();
 }
-/* 键盘：空格/↑/W 跳，↓/S 铲，J/H 技能，P/Esc 暂停 */
+/* 键盘（电脑端）：W/↑ 跳，S/↓ 铲，空格/0 技能（J/H 保留为备用），P/Esc 暂停 */
 document.addEventListener('keydown', function(e){
   if (!canAct()) return;
-  var k = e.key;
-  if (k === 'ArrowUp' || k === ' ' || k === 'w' || k === 'W'){
+  var k = e.key, code = e.code || '';
+  if (k === 'ArrowUp' || k === 'w' || k === 'W' || code === 'KeyW'){
     e.preventDefault(); S.jumpHeld = true; if (e.repeat) return; $('btnJump').classList.add('pressed'); doJump();
   }
-  else if (k === 'ArrowDown' || k === 's' || k === 'S'){
+  else if (k === 'ArrowDown' || k === 's' || k === 'S' || code === 'KeyS'){
     e.preventDefault(); if (e.repeat) return; $('btnSlide').classList.add('pressed'); doSlide();
   }
-  else if (k === 'j' || k === 'J' || k === 'h' || k === 'H'){ if (e.repeat) return; doSkill(); }
+  else if (k === ' ' || code === 'Space' || k === '0' || code === 'Digit0' || code === 'Numpad0' || k === 'j' || k === 'J' || k === 'h' || k === 'H'){
+    e.preventDefault(); if (e.repeat) return; doSkill();
+  }
   else if (k === 'p' || k === 'P' || k === 'Escape'){ S.paused = true; $('pause').classList.add('on'); }
 }, { passive: false });
 document.addEventListener('keyup', function(e){
   var k = e.key;
-  if (k === 'ArrowUp' || k === ' ' || k === 'w' || k === 'W'){
+  if (k === 'ArrowUp' || k === 'w' || k === 'W' || e.code === 'KeyW'){
     S.jumpHeld = false; $('btnJump').classList.remove('pressed'); releaseJump();
   }
-  else if (k === 'ArrowDown' || k === 's' || k === 'S'){
+  else if (k === 'ArrowDown' || k === 's' || k === 'S' || e.code === 'KeyS'){
     $('btnSlide').classList.remove('pressed');
   }
 });
@@ -1515,7 +1640,7 @@ function showGuide(){
   var seen = false; try{ seen = localStorage.getItem('guideShown') === '1'; }catch(e){}
   el.innerHTML = IS_TOUCH
     ? '<b>⬇</b> 滑铲钻横杆 · <b>⬆</b> 跳跃越障碍 · <b>✨</b> 技能'
-    : '键盘 <b>↑</b> 跳跃 · <b>↓</b> 滑铲 · <b>J</b> 技能';
+    : '键盘 <b>W / ↑</b> 跳跃 · <b>S / ↓</b> 滑铲 · <b>空格 / 0</b> 技能';
   el.classList.add('on');
   clearTimeout(guideTimer);
   var dur = seen ? 3000 : 5000;
