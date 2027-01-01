@@ -4553,7 +4553,7 @@ HERO3D.meta = {"S":4.0,"yaws":[0,45,90,135,180],"W":2048,"H":1908,"anims":{"idle
 (function(){
   var im = new Image();
   im.onload = function(){ HERO3D.img = im; HERO3D.anims = HERO3D.meta.anims; HERO3D.ok = true; };
-  im.src = 'assets/hero3d.png?v=191';
+  im.src = 'assets/hero3d.png?v=192';
 })();
 
 /* v180：躲藏用的小图——3渲2 深蹲侧面那组（yaw 90）预先压暗一点烘成一张小画布，
@@ -7857,7 +7857,7 @@ ROBE3D.meta = {"S":4.0,"W":1024,"pals":["cool","warm","hot"],"anims":{"drift":[[
 (function(){
   var im = new Image();
   im.onload = function(){ ROBE3D.img = im; ROBE3D.anims = ROBE3D.meta.anims; ROBE3D.ok = true; };
-  im.src = 'assets/robe3d.png?v=191';
+  im.src = 'assets/robe3d.png?v=192';
 })();
 
 function drawRobeSprite(ctx, fr, S, dx, dy, sc, al){
@@ -7925,7 +7925,7 @@ GHOST3D.meta = {"S":4.0,"yaws":[0,90],"anims":{"float":[[[533,539,144,264,-66,-2
 (function(){
   var im = new Image();
   im.onload = function(){ GHOST3D.img = im; GHOST3D.anims = GHOST3D.meta.anims; GHOST3D.ok = true; };
-  im.src = 'assets/ghost3d.png?v=191';
+  im.src = 'assets/ghost3d.png?v=192';
 })();
 
 function drawHunter3D(ctx, o){
