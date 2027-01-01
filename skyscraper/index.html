@@ -9985,13 +9985,13 @@ function drawShop(){
     if (onSeat && SHOP.biz && SHOP.biz.key === 'spa' && seatObj){
       var bedTop2 = seatObj.sy - 10, bwid2 = (seatObj.cw || 96) * 0.98;
       if (guestSprOf(g)){
-        /* v121 贴纸：横躺格本身已顺床面斜画约 13°，v119 再叠 0.24rad 会斜成 ~27°、脚滑出床沿；
-           改为只补 0.02rad 微调，内容中心仍对床垫睡眠面中心，头枕枕头、脚在床尾内，身下压接触影 */
+        /* v122：横躺格各自斜角不同，按 GUEST_LIE_ROT 逐人校到床面 0.24rad 斜度；
+           v123：角度不动，只把落点上移（sy-4 → sy-9.5，390 档上移约 5.5px）让头部中心真正枕在枕头上，脚仍在床尾内 */
         var sKspa = sprK(seatObj.cw || GEO.seatW);
         var lrotd = GUEST_LIE_ROT[Math.floor(g.gid) % 12]; if (lrotd == null) lrotd = 0.02;
         drawGuest(g, seatObj.x, seatObj.sy, 80 * sKspa, {
           lie: true, outline: true,
-          lieAt: [seatObj.x - 1.5 * sKspa, seatObj.sy - 4 * sKspa],
+          lieAt: [seatObj.x - 1.5 * sKspa, seatObj.sy - 9.5 * sKspa],
           lieScale: 0.56, lieRot: lrotd,
           alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
         });
