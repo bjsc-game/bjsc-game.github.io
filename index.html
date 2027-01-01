@@ -33,6 +33,8 @@ body{
 .bg::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;
   background:linear-gradient(180deg, rgba(253,248,238,var(--veil1,.26)), rgba(250,241,222,var(--veil2,.20)));
   transition:background .45s ease}
+/* 底图会跟着游戏换，深色标题压在图上要加米白描边，什么画面都能读清 */
+.hero h1,.sec h2,.sec span,.game .cap{text-shadow:0 1px 0 rgba(253,248,238,.92),0 0 10px rgba(253,248,238,.8)}
 .wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:22px 16px 40px}
 
 /* 头部 */
@@ -183,7 +185,8 @@ var GAMES = [
     desc:'熄灯后从教学楼逃出去：答题开锁、钻桌底躲追捕，别让「AI罪」看见你。',
     tags:['微恐潜行','答题解密','单人'],
     cover:'../escape/art/cover.jpg',
-    title:'../escape/art/title.webp'
+    title:'../escape/art/title.webp',
+    bg:'../escape/art/bg_hall.webp?v=bgh1'
   },
   {
     key:'cards',
@@ -192,7 +195,8 @@ var GAMES = [
     desc:'组卡组、算回合，用卡牌随从与对手一决高下。',
     tags:['回合制','卡牌对战'],
     cover:'../cards/art/cover.jpg',
-    title:'../cards/art/title.webp'
+    title:'../cards/art/title.webp',
+    bg:'../cards/art/bg_hall.webp?v=bgh1'
   },
   {
     key:'runner',
@@ -201,7 +205,8 @@ var GAMES = [
     desc:'横屏侧视跑酷：跳过小狗、木箱、锥桶，滑铲钻过横杆。跳进金色圆环慢动作答题，答对冲刺并获得磁铁与护盾，答错摔一跤减速。',
     tags:['跑酷','限时答题','道具冲刺'],
     cover:'../runner/art/cover.webp',
-    title:'../runner/art/title.webp'
+    title:'../runner/art/title.webp',
+    bg:'../runner/art/bg_hall.webp?v=bgh1'
   },
   {
     key:'academy',
@@ -222,7 +227,8 @@ var GAMES = [
     desc:'一层一店：理发、奶茶、花店…十种店随你开。进货、雇店员、每天打烊结算，答对题还能免单赚更多。',
     tags:['单店经营','答题免单','竖屏'],
     cover:'../skyscraper/art/cover.webp',
-    title:'../skyscraper/art/title.webp'
+    title:'../skyscraper/art/title.webp',
+    bg:'../skyscraper/art/bg_hall.webp?v=bgh1'
   },
   {
     key:'heroes',
