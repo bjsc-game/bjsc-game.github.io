@@ -889,7 +889,7 @@ var HERO_LOOK = {
   luban:      { hair:'#D8DCE2', skin:'#F2C9A0', main:'#5A3E2E', sub:'#F4EAD8', accent:'#B03A42', style:'vest',    hat:null,      wing:'mech', female:false, leg:'#4A3426' },
   lumiere:    { hair:'#D8DCE2', skin:'#F2C9A0', main:'#F0F0F2', sub:'#7A2E36', accent:'#2A262A', style:'cloak',   hat:'hood',    wing:null,  female:false, leg:'#F0F0F2' },
   parasha:    { hair:'#F2F2F2', skin:'#F6D6C0', main:'#F2F4F6', sub:'#BFE6E8', accent:'#EAF6F8', style:'dress',   hat:'crown',   wing:null,  female:true,  leg:'skin' },
-  zhezhi:     { hair:'#2B2624', skin:'#F6D6C0', main:'#FBE4E6', sub:'#F2B8C2', accent:'#F2D2D6', style:'hanfu',   hat:'bun',     wing:null,  female:true,  leg:'#FBE4E6' }
+  zhezhi:     { hair:'#2B2624', skin:'#F6D6C0', main:'#FBE4E6', sub:'#F2B8C2', accent:'#F2D2D6', style:'hanfu',   hat:'bun',     wing:null,  magic:true, female:true,  leg:'#FBE4E6' }
 };
 var DEFAULT_LOOK = { hair:'#3A2E28', skin:'#F2C9A0', main:'#4A8BE6', sub:'#2F63B0', accent:'#F2C14E', style:'coat', hat:null, wing:null, female:false, leg:'#2F3648' };
 function lookOf(id){ return HERO_LOOK[id] || DEFAULT_LOOK; }
@@ -3586,12 +3586,13 @@ function drawPlayerSide(){
   ctx.scale(sxE, syE);
   ctx.rotate(pose === 'comet' ? -0.22 : (airborne ? -0.08 : -0.05));
   if (S.hurt > 0) ctx.rotate(0.09);
-  if (S.glide && !look.wing) drawGlideWings(ph);
+  if (S.glide && !look.wing && !look.magic) drawGlideWings(ph);
   if (pose === 'comet') drawCometTrail(ph);
   var hid = activeHero().id;
   var spIdx = pose === 'jump' ? (rising ? 0 : 1) : Math.floor(phase);
   var sp = spriteFrame(hid, pose, spIdx);
   if (sp) drawSpriteImg(sp, ph); else drawChibi(look, pose);
+  if (S.glide && look.magic) drawPeachGlide(ph);
   ctx.restore();
   if (!airborne && S.speed > 8){
     ctx.save();
@@ -3676,6 +3677,47 @@ function drawGlideWings(ph){
     ctx.lineTo(sx * gw * 0.85, -ph * 0.25);
     ctx.closePath(); ctx.fill(); ctx.stroke();
   });
+}
+
+function drawPetalShape(size, color){
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.quadraticCurveTo(size * 0.95, -size * 0.15, 0, size);
+  ctx.quadraticCurveTo(-size * 0.95, -size * 0.15, 0, -size);
+  ctx.closePath();
+  ctx.fillStyle = color; ctx.fill();
+  ctx.strokeStyle = 'rgba(194,58,120,.6)'; ctx.lineWidth = 1.2; ctx.stroke();
+}
+function drawPeachGlide(ph){
+  var t = performance.now() / 1000;
+  // 轻风流线：身体两侧向后飘散
+  ctx.save();
+  ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+  for (var w = 0; w < 3; w++){
+    var wy = -ph * (0.25 + w * 0.2) + Math.sin(t * 2 + w) * ph * 0.04;
+    var wlen = ph * (0.55 + w * 0.12);
+    ctx.strokeStyle = w % 2 ? 'rgba(255,182,216,.55)' : 'rgba(255,255,255,.55)';
+    ctx.beginPath();
+    ctx.moveTo(-ph * 0.15, wy);
+    ctx.quadraticCurveTo(-wlen * 0.6, wy - ph * 0.08, -wlen, wy + Math.sin(t * 3 + w) * ph * 0.05);
+    ctx.stroke();
+  }
+  ctx.restore();
+  // 环绕桃花瓣：沿椭圆轨道绕身体漂浮、自转
+  var petals = 6, cx = 0, cy = -ph * 0.45, rx = ph * 0.72, ry = ph * 0.55;
+  var cols = ['#FF6FB0', '#FFB6D8', '#FF8FC4'];
+  for (var i = 0; i < petals; i++){
+    var a = i * Math.PI * 2 / petals + t * 1.1;
+    var px = cx + Math.cos(a) * rx;
+    var py = cy + Math.sin(a) * ry;
+    var size = ph * 0.11 * (1 + 0.15 * Math.sin(t * 2 + i));
+    var rot = a + t * 1.6;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+    drawPetalShape(size, cols[i % cols.length]);
+    ctx.restore();
+  }
 }
 
 function roundRect(x, y, w, h, r){
