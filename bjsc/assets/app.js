@@ -16262,7 +16262,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '223';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '224';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -17422,7 +17422,7 @@ function wmOpenDetail(isl){
 const SUBMAPS = {
   gate: {
     id:'gate', blockId:'gate', block:'城门区 · 迷雾古城', name:'城门楼', code:'MW',
-    isle:'art/wm/sub/mistcity_isle.webp',
+    isle:'art/wm/sub/mistcity_isle.webp?v=224',
     scene:'art/wm/sub/mistcity_scene.webp',
     desc:'城墙正门的城楼，旗是去年换的，布已经晒成灰白。雪水断流、城墙四修，缺口的新石比旁边浅一截。',
     spots:[
@@ -17444,7 +17444,7 @@ const SUBMAPS = {
   },
   gstreet: {
     id:'gstreet', blockId:'gate', block:'城门区 · 古城窄街', name:'古城窄街', code:'ZJ',
-    isle:'art/wm/sub/gstreet_isle.webp',
+    isle:'art/wm/sub/gstreet_isle.webp?v=224',
     scene:'art/wm/sub/gstreet_scene.webp',
     desc:'城楼往里，青石板窄街被两边木楼夹着，雾从街尾漫上来，旧铺面的门板还半掩着。',
     spots:[
@@ -17463,7 +17463,7 @@ const SUBMAPS = {
   },
   gnotice: {
     id:'gnotice', blockId:'gate', block:'城门区 · 告示墙', name:'告示墙', code:'GS',
-    isle:'art/wm/sub/gnotice_isle.webp',
+    isle:'art/wm/sub/gnotice_isle.webp?v=224',
     scene:'art/wm/sub/gnotice_scene.webp',
     desc:'城墙根下立着一面告示墙，一墙告示压着旧告示，纸角被风雨卷起；旁边石墙渗水，积成一洼。',
     spots:[
