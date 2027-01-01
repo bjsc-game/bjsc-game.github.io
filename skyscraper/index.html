@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=115 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=116 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -154,7 +154,7 @@ body{
 .mki.zero{border-color:rgba(239,154,60,.6);background:#FFFBF3}
 .mki.full{background:#F5FCF8;border-color:rgba(95,188,150,.45)}
 .mki .mkTop{display:flex;align-items:center;gap:9px;margin-bottom:6px}
-.mki .pxi{width:38px;height:38px;flex:0 0 auto;background-size:100% 100%;image-rendering:pixelated;border-radius:11px;
+.mki .pxi{width:38px;height:38px;flex:0 0 auto;background-size:90% 90%;background-position:center;background-repeat:no-repeat;image-rendering:auto;border-radius:11px;
   background-color:rgba(255,243,226,.9);box-shadow:inset 0 0 0 1px rgba(214,180,140,.55)}
 .mki .mkn{flex:1;min-width:0;font-size:14px;font-weight:900;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .mki .mkn .sig{padding:2px 6px;border-radius:7px;font-size:10px;font-weight:900;color:#6B4500;
@@ -5577,6 +5577,9 @@ var IC_EM = {
 };
 
 function icon(kind, cx, cy, s, tint){
+  /* v116：物品图标走候选2 贴纸（2x 资源，按 s*1.55 方框居中画）；没图回退旧 emoji/矢量 */
+  var isp = spr('ic_' + kind);
+  if (isp){ var isz = s * 1.55; ctx.drawImage(isp.img, cx - isz / 2, cy - isz / 2, isz, isz); return; }
   if (IC_EM[kind]){ emoji(IC_EM[kind], cx, cy, s * 1.55); return; }
 
   var c = tint || PAL.warm2;
@@ -8385,37 +8388,74 @@ function drawFlowerTable(seat, idx){
    换图一定要改 URL 上的 ?v=（SW 对图片长缓存 120 天），并把 head.html 的版本号一起抬 */
 var SPR = {};
 var SPR_LIST = {
-  seat_hair: 'art/seat_hair.webp?v=115',
-  seat_yoga: 'art/seat_yoga.webp?v=115',
-  seat_spa: 'art/seat_spa.webp?v=115',
-  seat_stationery: 'art/seat_stationery.webp?v=115',
-  seat_laundry: 'art/seat_laundry.webp?v=115',
-  seat_photo: 'art/seat_photo.webp?v=115',
-  seat_pharmacy: 'art/seat_pharmacy.webp?v=115',
-  fg_study: 'art/fg_study.webp?v=115',
-  fg_flower: 'art/fg_flower.webp?v=115',
-  fg_dining: 'art/fg_dining.webp?v=115',
-  prop_pet: 'art/prop_pet.webp?v=115',
-  prop_petstool: 'art/prop_petstool.webp?v=115',
-  prop_laundry: 'art/prop_laundry.webp?v=115',
-  prop_hair: 'art/prop_hair.webp?v=115',
-  wall_hair: 'art/wall_hair.webp?v=115',
-  wall_cake: 'art/wall_cake.webp?v=115',
-  wall_spa: 'art/wall_spa.webp?v=115',
-  wall_study: 'art/wall_study.webp?v=115',
-  wall_stationery: 'art/wall_stationery.webp?v=115',
-  wall_chicken: 'art/wall_chicken.webp?v=115',
-  wall_milktea: 'art/wall_milktea.webp?v=115',
-  wall_flower: 'art/wall_flower.webp?v=115',
-  wall_pet: 'art/wall_pet.webp?v=115',
-  wall_photo: 'art/wall_photo.webp?v=115',
-  wall_laundry: 'art/wall_laundry.webp?v=115',
-  wall_yoga: 'art/wall_yoga.webp?v=115',
-  wall_pharmacy: 'art/wall_pharmacy.webp?v=115',
-  wall_noodle: 'art/wall_noodle.webp?v=115',
-  wall_hotpot: 'art/wall_hotpot.webp?v=115',
-  wait_seat: 'art/wait_seat.webp?v=115',
-  wait_cushion: 'art/wait_cushion.webp?v=115'
+  seat_hair: 'art/seat_hair.webp?v=116',
+  seat_yoga: 'art/seat_yoga.webp?v=116',
+  seat_spa: 'art/seat_spa.webp?v=116',
+  seat_stationery: 'art/seat_stationery.webp?v=116',
+  seat_laundry: 'art/seat_laundry.webp?v=116',
+  seat_photo: 'art/seat_photo.webp?v=116',
+  seat_pharmacy: 'art/seat_pharmacy.webp?v=116',
+  fg_study: 'art/fg_study.webp?v=116',
+  fg_flower: 'art/fg_flower.webp?v=116',
+  fg_dining: 'art/fg_dining.webp?v=116',
+  prop_pet: 'art/prop_pet.webp?v=116',
+  prop_petstool: 'art/prop_petstool.webp?v=116',
+  prop_laundry: 'art/prop_laundry.webp?v=116',
+  prop_hair: 'art/prop_hair.webp?v=116',
+  wall_hair: 'art/wall_hair.webp?v=116',
+  wall_cake: 'art/wall_cake.webp?v=116',
+  wall_spa: 'art/wall_spa.webp?v=116',
+  wall_study: 'art/wall_study.webp?v=116',
+  wall_stationery: 'art/wall_stationery.webp?v=116',
+  wall_chicken: 'art/wall_chicken.webp?v=116',
+  wall_milktea: 'art/wall_milktea.webp?v=116',
+  wall_flower: 'art/wall_flower.webp?v=116',
+  wall_pet: 'art/wall_pet.webp?v=116',
+  wall_photo: 'art/wall_photo.webp?v=116',
+  wall_laundry: 'art/wall_laundry.webp?v=116',
+  wall_yoga: 'art/wall_yoga.webp?v=116',
+  wall_pharmacy: 'art/wall_pharmacy.webp?v=116',
+  wall_noodle: 'art/wall_noodle.webp?v=116',
+  wall_hotpot: 'art/wall_hotpot.webp?v=116',
+  wait_seat: 'art/wait_seat.webp?v=116',
+  wait_cushion: 'art/wait_cushion.webp?v=116',
+  ic_bag: 'art/ic_bag.webp?v=116',
+  ic_bell: 'art/ic_bell.webp?v=116',
+  ic_berry: 'art/ic_berry.webp?v=116',
+  ic_boba: 'art/ic_boba.webp?v=116',
+  ic_bone: 'art/ic_bone.webp?v=116',
+  ic_book: 'art/ic_book.webp?v=116',
+  ic_bottle: 'art/ic_bottle.webp?v=116',
+  ic_brush: 'art/ic_brush.webp?v=116',
+  ic_bubble: 'art/ic_bubble.webp?v=116',
+  ic_candle: 'art/ic_candle.webp?v=116',
+  ic_card: 'art/ic_card.webp?v=116',
+  ic_chicken: 'art/ic_chicken.webp?v=116',
+  ic_claw: 'art/ic_claw.webp?v=116',
+  ic_cola: 'art/ic_cola.webp?v=116',
+  ic_cone: 'art/ic_cone.webp?v=116',
+  ic_cream: 'art/ic_cream.webp?v=116',
+  ic_cup: 'art/ic_cup.webp?v=116',
+  ic_disc: 'art/ic_disc.webp?v=116',
+  ic_dryer: 'art/ic_dryer.webp?v=116',
+  ic_egg: 'art/ic_egg.webp?v=116',
+  ic_eraser: 'art/ic_eraser.webp?v=116',
+  ic_flower: 'art/ic_flower.webp?v=116',
+  ic_fries: 'art/ic_fries.webp?v=116',
+  ic_jar: 'art/ic_jar.webp?v=116',
+  ic_lamp: 'art/ic_lamp.webp?v=116',
+  ic_mat: 'art/ic_mat.webp?v=116',
+  ic_milk: 'art/ic_milk.webp?v=116',
+  ic_notes: 'art/ic_notes.webp?v=116',
+  ic_pencil: 'art/ic_pencil.webp?v=116',
+  ic_petal: 'art/ic_petal.webp?v=116',
+  ic_pudding: 'art/ic_pudding.webp?v=116',
+  ic_ruler: 'art/ic_ruler.webp?v=116',
+  ic_sauce: 'art/ic_sauce.webp?v=116',
+  ic_tool: 'art/ic_tool.webp?v=116',
+  ic_towel: 'art/ic_towel.webp?v=116',
+  ic_vase: 'art/ic_vase.webp?v=116',
+  ic_wrap: 'art/ic_wrap.webp?v=116'
 };
 /* 工位贴图盒：矢量绘制的外包框（1x，相对 座心 x / 坐面 sy）＝ [x0, y0, w, h]，运行时探针量的。
    贴图按 2x 存，等比塞进盒子里（水平居中、底边对齐盒底）；SPR_FIT='w' 的按宽铺满 */
@@ -10536,6 +10576,11 @@ $('menuBtn').addEventListener('click', openMenu);
    好处：40 件货共用一套代码，改配色/加货都不用找素材，单文件也没变大。 */
 var PXI = {};
 var ICON_CACHE = {};
+/* v116：物品图标优先用候选2 贴纸 webp（比 emoji 位图统一好看），没 ic 才回退 pxIcon(emoji) */
+function itemIconUrl(it, em){
+  if (it && it.ic) return 'art/ic_' + it.ic + '.webp?v=116';
+  return pxIcon(em || '');
+}
 function pxIcon(ch){
   if (!ch) return '';
   if (ICON_CACHE[ch]) return ICON_CACHE[ch];
@@ -10715,7 +10760,7 @@ function marketGoodsHtml(){
       var isSig = b === SHOP.biz.key && idx === sig;
       var cls = own >= STOCK_MAX ? ' full' : (own <= 0 ? ' zero' : '');
       html += '<div class="mki' + cls + '"><div class="mkTop">' +
-              '<span class="pxi" style="background-image:url(' + pxIcon(it.e || (biz.em || '')) + ')"></span>' +
+              '<span class="pxi" style="background-image:url(' + itemIconUrl(it, it.e || (biz.em || '')) + ')"></span>' +
               '<span class="mkn">' + it.n + (isSig ? '<span class="sig">今日招牌</span>' : '') + '</span>' +
               '<span class="stk' + cls + '">' + (own >= STOCK_MAX ? '已满 ' : (own <= 0 ? '缺货 ' : '库存 ')) + own + '/' + STOCK_MAX + '</span>' +
               '</div><div class="mkb2">';
@@ -11020,7 +11065,7 @@ function openMarketSheet(){
     (biz.items || []).forEach(function(it){
       var own = ownsItem(it.k);
       html += '<div class="mki">' +
-              '<span class="pxi" style="background-image:url(' + pxIcon(it.e || (BIZ[b].em || '')) + ')"></span>' +
+              '<span class="pxi" style="background-image:url(' + itemIconUrl(it, it.e || (BIZ[b].em || '')) + ')"></span>' +
               '<span class="mkn">' + it.n + '<i>' + own + '/' + STOCK_MAX + '</i></span>';
       html += '<span class="mkb2">';
       if (own < STOCK_MAX){
