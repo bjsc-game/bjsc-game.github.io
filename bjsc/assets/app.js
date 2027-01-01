@@ -462,7 +462,8 @@ function routeInfo(id){
 /* 槽位（#197）：地面位(melee/ground)贴路径、沿前后多点；高台位(ranged/high)在路径外左右两侧。
    数量随路数递增：单路 8、两路 9、三路 10，槽位多于编队人数（上限 8），同类给左右/前后多个候选点供自由选位。
    部署仍按职业匹配：地面角色只能放地面位，高台角色只能放高台位。 */
-function makeSlots(grid, obs, team){
+function makeSlots(grid, obs, team, reserved){
+  const reservedKeys = reserved || new Set();
   const out = [];
   const routes = ROUTE_GEOM;
   const n = routes.length;
@@ -478,7 +479,7 @@ function makeSlots(grid, obs, team){
   const inside = (x,y)=> x>=0.072 && x<=0.938 && y>=0.072 && y<=0.95;
   const tooClose = (x,y,thr)=> out.some(s=>Math.hypot(s.x-x,(s.y-y)/0.86)<thr);
   grid = grid || (B && B.grid) || rasterizeRoutes();
-  const usedKeys = ()=> new Set(out.map(s=>cellKey(s.r,s.c)));
+  const usedKeys = ()=>{ const u = new Set(out.map(s=>cellKey(s.r,s.c))); reservedKeys.forEach(k=>u.add(k)); return u; };
   const add = (kind,l,p,off,side,thr=0.05)=>{
     const a = lanePos(l, Math.max(0.012,p-0.012)), b = lanePos(l, Math.min(0.988,p+0.012));
     let x=a.x, y=a.y;
@@ -530,7 +531,7 @@ function makeSlots(grid, obs, team){
     const cands=[];
     for(let r=0;r<GRID_ROWS;r++) for(let c=0;c<GRID_COLS;c++){
       const k=cellKey(r,c);
-      if(grid.set.has(k)||usedKeys().has(k)) continue;
+      if(grid.set.has(k)||reservedKeys.has(k)||usedKeys().has(k)) continue;
       if(obs && obs.block.has(k)) continue;
       if(obs && obs.cave.has(k) && kind==='melee') continue;
       const cc=cellCenter(r,c), nr=nearestRoute(cc.x,cc.y);
@@ -1966,7 +1967,7 @@ function heroRangeMul(h){ const rd=RANGE_DEF[heroRange(h)]; return rd?rd.mul:1; 
 // 射程按方格半径：近程 1 格 / 中程 2 格 / 远程 3 格 / 极远 4 格
 const RANGE_CELL = {near:1, mid:2, far:3, farx:4};
 function heroRangeCells(h){ const r=heroRange(h); return RANGE_CELL[r]||3; }
-function towerRangeCells(t){ const h=HERO_MAP[t.heroId]; return h?heroRangeCells(h):3; }
+function towerRangeCells(t){ const h=HERO_MAP[t.heroId]; const base=h?heroRangeCells(h):3; const m=(typeof B!=='undefined'&&B&&B._mechRangeMul)?B._mechRangeMul:1; return base*m; }
 function heroRangeRadius(h){ return heroRangeCells(h); }
 function towerRangeRadius(t){ return towerRangeCells(t); }
 // 两点间距离（以格为单位，按格宽/格高归一化）
@@ -3000,14 +3001,14 @@ function pickQuestion(d){
 /* ================= 剧情故事系统 ================= */
 /* 活动/剧情地图：独立于推层层序，复用守城战斗框架，不参与层数推进与图鉴计数 */
 const EVENT_MAPS = [
-  {id:'evt_cny1', name:'长街初雪', buffName:'瑞雪兆年', buffIcon:'❄️', buffDesc:'新岁初雪，长街直道覆雪打滑；敌人移速 −5%，先把第一盏灯守稳。'},
-  {id:'evt_cny2', name:'灯市灯谜', buffName:'灯火迷离', buffIcon:'🏮', buffDesc:'双路灯市，敌人分兵而行；击杀金币 +10%，每答对一题另外 +2 金币（灯谜赏钱）。'},
-  {id:'evt_cny3', name:'桃符朱门', buffName:'朱门春帖', buffIcon:'🀧', buffDesc:'朱门贴了新桃符，英雄装填 −12%；巷路三折，路长正好层层布防。'},
-  {id:'evt_cny4', name:'桥畔烟花', buffName:'烟花映水', buffIcon:'🎆', buffDesc:'双路交叉过桥；每 17 秒烟花升空 4 秒，期间敌人移速 +22%，桥边水洼可把敌人推落。'},
-  {id:'evt_cny5', name:'暗香梅坞', buffName:'梅影横斜', buffIcon:'🌸', buffDesc:'蛇形长路穿行梅坞；敌人生命 +10%，英雄射程 +8%，适合远程沿弯布防。'},
-  {id:'evt_cny6', name:'酒肆高朋', buffName:'高朋满座', buffIcon:'🍶', buffDesc:'三路来客齐聚城门，每波敌人 +2，击杀金币 +15%：来客多，赏钱也多。'},
-  {id:'evt_cny7', name:'诗剑留痕', buffName:'剑走诗行', buffIcon:'🗡️', buffDesc:'双路折回，剑意助阵；敌人移速 +10%，英雄射程 +10%。'},
-  {id:'evt_cny8', name:'岁守归人', buffName:'岁夜守关', buffIcon:'🏮', buffDesc:'终局三路汇合，城外水洼可推敌落水；敌人生命 +15%、移速 +8%，末波有精英压境，击杀金币 +10%。'},
+  {id:'evt_cny1', name:'长街初雪', buffName:'瑞雪兆年', buffIcon:'❄️', buffDesc:'新岁初雪，长街直道；敌人移速 −5%。机关：点亮【融雪火盆】减速敌人并强化英雄，还能驱散每 22 秒的「朔风」。'},
+  {id:'evt_cny2', name:'灯市灯谜', buffName:'灯火迷离', buffIcon:'🏮', buffDesc:'双路灯市；击杀金币 +10%，答对另 +2。机关：点亮【走马灯】强化攻击/射程，可驱散「灯影迷离」（装填变慢）。'},
+  {id:'evt_cny3', name:'桃符朱门', buffName:'朱门春帖', buffIcon:'🚪', buffDesc:'朱门折巷；英雄装填 −12%。机关：点【桃符朱门】切换守势/攻势——守势阻挡爆竹，攻势攻击/金币更高但敌人更快。'},
+  {id:'evt_cny4', name:'桥畔烟花', buffName:'烟花映水', buffIcon:'🎆', buffDesc:'双路交叉，水洼可推敌落水。机关：点【桥头水闸】放水浇灭烟花并减速敌人，或点【烟花筒】眩晕群敌；每 17 秒烟花升空敌人 +22%。'},
+  {id:'evt_cny5', name:'暗香梅坞', buffName:'梅影横斜', buffIcon:'🌸', buffDesc:'蛇形梅坞；敌人生命 +10%、英雄射程 +8%。机关：点燃【梅香炉】强化射程并修复驻守单位，驱散「落梅迷阵」。'},
+  {id:'evt_cny6', name:'酒肆高朋', buffName:'高朋满座', buffIcon:'🍶', buffDesc:'三路来客，每波 +2、金币 +15%。机关：点【酒旗】切换闭门/迎客——闭门阻挡酒雾，迎客金币更高但敌人更快。'},
+  {id:'evt_cny7', name:'诗剑留痕', buffName:'剑走诗行', buffIcon:'🗡️', buffDesc:'双路折回；敌人移速 +10%、英雄射程 +10%。机关：点【剑碑】横扫并减速敌人，打断并压制「剑气反噬」（英雄攻击 −20%）。'},
+  {id:'evt_cny8', name:'岁守归人', buffName:'岁夜守关', buffIcon:'🏮', buffDesc:'终局三路汇合，末波精英。机关：点【岁灯】强化全队并驱散「岁夜寒潮」，擂【年鼓】群伤眩晕敌人。'},
 ];
 const EVENT_ROUTES = {
   evt_cny1: [[[0.95,0.50],[0.10,0.50]]],
@@ -3056,6 +3057,148 @@ const EVENT_PROP = {
   evt_cny1:{block:'snowstall'}, evt_cny2:{block:'lantern'}, evt_cny3:{block:'wall'},
   evt_cny4:{block:'rail',cave:'water'}, evt_cny5:{block:'plum'}, evt_cny6:{block:'barrel'},
   evt_cny7:{block:'bamboo'}, evt_cny8:{block:'gate',cave:'water'},
+};
+
+/* ===== 瑞雪兆丰年 · 地图机关与活动机制（v243） =====
+   每张活动图都有「我方增益机关」与「敌方增益事件」：
+   - 机关可在战场格子上直接点，也可点右下机关条触发；格子会在开局从部署槽位中预留，不挡放人。
+   - device.kind: aura=持续光环（cd 冷却、dur 持续）；toggle=守/攻切换；burst=立即生效并带冷却。
+   - hazard: 周期性敌方增益事件，部分可被机关驱散/打断/压制；effect 会实时并入本局倍率。 */
+const EVENT_MECH = {
+  evt_cny1: {
+    intro:'❄️ 点【融雪火盆】给英雄加成并减速敌人，还能驱散「朔风」',
+    devices:[
+      {id:'brazier', name:'融雪火盆', icon:'🔥', cells:[[3,3],[5,6]], kind:'aura', cd:16000, dur:8000,
+       effect:{enemySpd:0.70, atkMul:1.15, towerSpd:1.15},
+       desc:'点亮 8 秒：敌人移速 −30%，英雄攻击 +15%、装填 −15%',
+       triggerBanner:'🔥 融雪火盆点亮 · 敌人减速 / 英雄强化'}
+    ],
+    hazard:{id:'cold', name:'朔风', icon:'🌬️', period:22000, first:12000, dur:4500,
+      effect:{enemySpd:1.28}, suppressBy:'brazier',
+      banner:'🌬️ 朔风来袭 · 敌人移速 +28%',
+      clearBanner:'🔥 火盆驱散朔风',
+      blockedBanner:'🔥 火盆挡住了朔风',
+      desc:'每 22 秒朔风 4.5 秒：敌人移速 +28%；点亮火盆可驱散'}
+  },
+  evt_cny2: {
+    intro:'🏮 点【走马灯】强化攻击与射程，可驱散「灯影迷离」',
+    devices:[
+      {id:'lamp', name:'走马灯', icon:'🏮', cells:[[2,3],[6,6]], kind:'aura', cd:17000, dur:8000,
+       effect:{atkMul:1.28, rangeMul:1.20},
+       desc:'点亮 8 秒：英雄攻击 +28%、射程 +20%',
+       triggerBanner:'🏮 走马灯亮起 · 英雄攻击与射程提升'}
+    ],
+    hazard:{id:'shadow', name:'灯影迷离', icon:'🌫️', period:19000, first:11000, dur:4000,
+      effect:{towerSpd:0.78}, suppressBy:'lamp',
+      banner:'🌫️ 灯影迷离 · 英雄装填 −22%',
+      clearBanner:'🏮 走马灯照散灯影',
+      blockedBanner:'🏮 走马灯压住了灯影',
+      desc:'每 19 秒灯影迷离 4 秒：英雄装填 −22%；点亮走马灯可驱散'}
+  },
+  evt_cny3: {
+    intro:'🚪 点【桃符朱门】切换守势/攻势：守势挡「爆竹惊门」，攻势加攻击和金币但敌人更快',
+    devices:[
+      {id:'gate', name:'桃符朱门', icon:'🚪', cells:[[4,6]], kind:'toggle', cd:5000, defaultState:0,
+       modes:[
+         {name:'守势', icon:'🛡', short:'敌人移速 −14%、英雄攻击 −8%，阻挡爆竹惊门', effect:{enemySpd:0.86, atkMul:0.92}},
+         {name:'攻势', icon:'⚔', short:'英雄攻击 +26%、击杀金币 +25%，敌人移速 +16%', effect:{enemySpd:1.16, atkMul:1.26, goldMul:1.25}}
+       ],
+       desc:'点朱门切换守/攻：守势敌人减速 14%、英雄攻击 −8%，阻挡爆竹；攻势英雄攻击 +26%、金币 +25%，但敌人移速 +16%',
+       triggerBanner:'🚪 桃符朱门切换'}
+    ],
+    hazard:{id:'cracker', name:'爆竹惊门', icon:'🧨', period:16000, first:9000, dur:3500,
+      effect:{towerSpd:0.75}, suppressBy:'gate', suppressState:0,
+      banner:'🧨 爆竹惊门 · 英雄装填 −25%',
+      clearBanner:'🛡 桃符守势挡住爆竹',
+      blockedBanner:'🛡 桃符守势挡住爆竹',
+      desc:'每 16 秒爆竹惊门 3.5 秒：英雄装填 −25%；朱门守势可阻挡'}
+  },
+  evt_cny4: {
+    intro:'💧 点【桥头水闸】放水浇灭烟花并减速敌人；点【烟花筒】可群伤眩晕；每 17 秒烟花升空敌人加速',
+    devices:[
+      {id:'sluice', name:'桥头水闸', icon:'💧', cells:[[5,6]], kind:'burst', cd:18000,
+       burst:{damage:55, elem:'water', slow:45, slowMs:4000, knock:0.035, silenceMs:6000},
+       desc:'开闸放水：全场敌人减速 45% 4 秒、后退并受 55 水伤；浇灭烟花 6 秒',
+       triggerBanner:'💧 桥头开闸 · 水势冲阵，烟花被浇灭'},
+      {id:'mortar', name:'烟花筒', icon:'🎆', cells:[[2,2]], kind:'burst', cd:24000,
+       burst:{damage:110, elem:'fire', stunMs:1200},
+       desc:'点燃大烟花：全场敌人受 110 火伤并眩晕 1.2 秒',
+       triggerBanner:'🎆 大烟花绽放 · 全场敌人受创眩晕'}
+    ],
+    hazard:{id:'firework', name:'烟花升空', icon:'🎆', period:17000, first:9000, dur:4000,
+      effect:{enemySpd:1.22},
+      banner:'🎆 烟花升空 · 敌人短暂提速',
+      clearBanner:'💧 水闸浇灭了烟花',
+      blockedBanner:'💧 水闸压制了烟花',
+      desc:'每 17 秒烟花升空 4 秒：敌人移速 +22%；开闸放水可浇灭并压制 6 秒'}
+  },
+  evt_cny5: {
+    intro:'🌸 点【梅香炉】强化射程/攻击并修复驻守单位，可驱散「落梅迷阵」',
+    devices:[
+      {id:'incense', name:'梅香炉', icon:'🌸', cells:[[2,6],[6,6]], kind:'aura', cd:17000, dur:8000,
+       effect:{rangeMul:1.35, atkMul:1.12}, onTrigger:{healTowersPct:0.12},
+       desc:'点燃 8 秒：英雄射程 +35%、攻击 +12%，并立刻修复所有驻守单位 12% 生命',
+       triggerBanner:'🌸 梅香满坞 · 英雄射程扩展，驻守单位修复'}
+    ],
+    hazard:{id:'petalfall', name:'落梅迷阵', icon:'🌸', period:20000, first:12000, dur:4000,
+      effect:{enemySpd:1.22, regen:0.008}, suppressBy:'incense',
+      banner:'🌸 落梅迷阵 · 敌人加速并回复生命',
+      clearBanner:'🌸 梅香驱散落梅迷阵',
+      blockedBanner:'🌸 梅香护住全阵，落梅迷阵失效',
+      desc:'每 20 秒落梅迷阵 4 秒：敌人移速 +22% 且每秒回复 0.8% 生命；点燃梅香炉可驱散'}
+  },
+  evt_cny6: {
+    intro:'🍶 点【酒旗】切换闭门/迎客：闭门挡「酒雾」，迎客金币更高但敌人更快',
+    devices:[
+      {id:'wineflag', name:'酒旗', icon:'🍶', cells:[[3,2]], kind:'toggle', cd:5000, defaultState:0,
+       modes:[
+         {name:'闭门', icon:'🚪', short:'敌人移速 −12%、击杀金币 −10%，阻挡酒雾', effect:{enemySpd:0.88, goldMul:0.90}},
+         {name:'迎客', icon:'🎊', short:'击杀金币 +35%，敌人移速 +12%', effect:{enemySpd:1.12, goldMul:1.35}}
+       ],
+       desc:'点酒旗切换闭门/迎客：闭门敌人减速 12%、金币 −10%，阻挡酒雾；迎客金币 +35%，但敌人移速 +12%',
+       triggerBanner:'🍶 酒旗切换'}
+    ],
+    hazard:{id:'winefog', name:'酒雾弥漫', icon:'🍶', period:19000, first:11000, dur:4000,
+      effect:{regen:0.012}, suppressBy:'wineflag', suppressState:0,
+      banner:'🍶 酒雾弥漫 · 敌人持续回复生命',
+      clearBanner:'🍶 闭门谢客，酒雾散去',
+      blockedBanner:'🍶 闭门挡住了酒雾',
+      desc:'每 19 秒酒雾弥漫 4 秒：敌人每秒回复 1.2% 生命；酒旗闭门可阻挡'}
+  },
+  evt_cny7: {
+    intro:'🗡️ 点【剑碑】横扫并减速敌人，可打断「剑气反噬」（英雄攻击 −20%）',
+    devices:[
+      {id:'stele', name:'剑碑', icon:'🗡️', cells:[[2,7]], kind:'burst', cd:16000,
+       burst:{damage:90, elem:'phys', slow:35, slowMs:3000, knock:0.02, silenceMs:6000},
+       desc:'挥出剑气：全场敌人受 90 伤害并减速 35% 3 秒；打断并压制剑气反噬 6 秒',
+       triggerBanner:'🗡️ 剑碑出鞘 · 剑气横扫，反噬被压制'}
+    ],
+    hazard:{id:'backlash', name:'剑气反噬', icon:'🗡️', period:18000, first:10500, dur:4000,
+      effect:{atkMul:0.80},
+      banner:'🗡️ 剑气反噬 · 英雄攻击 −20%',
+      clearBanner:'🗡️ 剑碑出鞘，反噬打断',
+      blockedBanner:'🗡️ 剑碑压制了剑气反噬',
+      desc:'每 18 秒剑气反噬 4 秒：英雄攻击 −20%；剑碑可打断并压制 6 秒'}
+  },
+  evt_cny8: {
+    intro:'🏮 点【岁灯】强化全队并驱散「岁夜寒潮」，擂【年鼓】群伤眩晕敌人',
+    devices:[
+      {id:'lamp', name:'岁守长灯', icon:'🏮', cells:[[3,5],[5,5]], kind:'aura', cd:20000, dur:8000,
+       effect:{atkMul:1.25, towerSpd:1.12, enemySpd:0.82},
+       desc:'点亮 8 秒：英雄攻击 +25%、装填 −12%，敌人移速 −18%',
+       triggerBanner:'🏮 岁灯长明 · 英雄强化，敌人减速'},
+      {id:'drum', name:'年鼓', icon:'🥁', cells:[[7,7]], kind:'burst', cd:22000,
+       burst:{damage:140, elem:'fire', stunMs:1500, knock:0.045},
+       desc:'擂响年鼓：全场敌人受 140 伤害并眩晕 1.5 秒、后退一段',
+       triggerBanner:'🥁 年鼓擂响 · 全场敌人受创眩晕'}
+    ],
+    hazard:{id:'nightsurge', name:'岁夜寒潮', icon:'🌙', period:22000, first:13000, dur:5000,
+      effect:{enemySpd:1.28, regen:0.010}, suppressBy:'lamp',
+      banner:'🌙 岁夜寒潮 · 敌人加速并回复生命',
+      clearBanner:'🏮 岁灯驱散岁夜寒潮',
+      blockedBanner:'🏮 岁灯挡住了岁夜寒潮',
+      desc:'每 22 秒岁夜寒潮 5 秒：敌人移速 +28% 且每秒回复 1% 生命；点亮岁灯可驱散'}
+  },
 };
 /* 章节：type=main 主线（默认开放） / event 限时活动（按 s/e 日期窗口）。
    节点 node：{id,title,mapId,intro:[{who,text}],outro:[{who,text}],reward:{items,shards}}
@@ -4621,11 +4764,11 @@ function navBack(){
   else { NAV_CURRENT='home'; showPage('home'); }
 }
 window.navBack=navBack;
-function toast(msg){
+function toast(msg, ms){
   const t = document.getElementById('toast');
   if(!t) return;
   t.textContent = msg; t.style.display='block';
-  clearTimeout(t._h); t._h = setTimeout(()=>t.style.display='none', 1800);
+  clearTimeout(t._h); t._h = setTimeout(()=>t.style.display='none', ms || 1800);
 }
 /* ---------- 换设备：换机码 / 备份文件（不需要任何服务器） ---------- */
 function _b64enc(str){ const b=new TextEncoder().encode(str); let s=''; for(let i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
@@ -10867,6 +11010,297 @@ function lvMapPage(){
 }
 PAGES.lvmap = lvMapPage;
 
+
+/* ===== 瑞雪兆丰年 · 活动机关系统运行时（v243） ===== */
+function initEventMech(){
+  if(!B) return;
+  const def = B.mechDef || ((typeof EVENT_MECH !== 'undefined' && B.map) ? EVENT_MECH[B.map.id] : null);
+  if(!def){ B.mech = null; return; }
+  B.mechDef = def;
+  const me = { devices:[], hazard:null, mods:{enemySpd:1, atkMul:1, towerSpd:1, rangeMul:1, goldMul:1, regen:0}, hazardActive:false };
+  let idx = 0;
+  (def.devices || []).forEach(d=>{
+    const cs = d.cells || (d.cell ? [d.cell] : []);
+    cs.forEach((rc, i)=>{
+      me.devices.push({ idx: idx++, key: d.id + '@' + i, def: d, r: rc[0], c: rc[1], state: d.defaultState || 0, readyAt: 0, until: 0, silenceUntil: 0, lastAt: -99999 });
+    });
+  });
+  if(def.hazard){ const h = Object.assign({}, def.hazard); me.hazard = { def: h, next: (h.first != null ? h.first : h.period), until: 0, silenceUntil: 0 }; }
+  B.mech = me;
+  B._mechEnemySpdMul = 1; B._mechAtkMul = 1; B._mechTowerSpd = 1; B._mechRangeMul = 1; B._mechGoldMul = 1; B._mechRegen = 0;
+}
+function mechHazardSuppressed(h){
+  if(!B || !B.mech || !h || !h.suppressBy) return false;
+  const ds = B.mech.devices.filter(d=>d.def.id === h.suppressBy);
+  if(!ds.length) return false;
+  return ds.some(d=>{
+    if(d.def.kind === 'aura') return B.time < d.until;
+    if(d.def.kind === 'toggle') return h.suppressState == null ? true : d.state === h.suppressState;
+    if(d.def.kind === 'burst') return B.time < (d.silenceUntil || 0);
+    return false;
+  });
+}
+function updateEventMech(dt){
+  if(!B || !B.mech) return;
+  const me = B.mech;
+  const mods = { enemySpd:1, atkMul:1, towerSpd:1, rangeMul:1, goldMul:1, regen:0 };
+  const applyEff = (e)=>{
+    if(!e) return;
+    if(e.enemySpd) mods.enemySpd *= e.enemySpd;
+    if(e.atkMul)   mods.atkMul   *= e.atkMul;
+    if(e.towerSpd) mods.towerSpd *= e.towerSpd;
+    if(e.rangeMul) mods.rangeMul *= e.rangeMul;
+    if(e.goldMul)  mods.goldMul  *= e.goldMul;
+    if(e.regen)    mods.regen    += e.regen;
+  };
+  const seen = new Set();
+  me.devices.forEach(d=>{
+    if(seen.has(d.def.id)) return;
+    const group = me.devices.filter(x=>x.def.id === d.def.id);
+    if(d.def.kind === 'aura'){
+      if(group.some(x=>B.time < x.until)){ seen.add(d.def.id); applyEff(d.def.effect); }
+    } else if(d.def.kind === 'toggle'){
+      seen.add(d.def.id);
+      const m = (d.def.modes || [])[d.state];
+      if(m && m.effect) applyEff(m.effect);
+    }
+  });
+  const hd = me.hazard;
+  if(hd){
+    const h = hd.def;
+    const sup = mechHazardSuppressed(h);
+    const silenced = B.time < (hd.silenceUntil || 0);
+    if(B.time < hd.until && (sup || silenced)){
+      hd.until = 0;
+      B.banner = { text: h.clearBanner || `${h.icon||''} ${h.name}被打断`, life: 1.5 };
+    }
+    if(B.time >= hd.next){
+      if(sup || silenced){
+        hd.next = B.time + h.period;
+        B.banner = { text: h.blockedBanner || `${h.icon||''} ${h.name}被压制`, life: 1.4 };
+      } else {
+        hd.until = B.time + h.dur;
+        hd.next = B.time + h.period;
+        B.banner = { text: h.banner || `${h.icon||''} ${h.name}`, life: 1.7 };
+      }
+    }
+    if(B.time < hd.until) applyEff(h.effect);
+    me.hazardActive = B.time < hd.until;
+    me.hazardSuppressed = sup || silenced;
+  }
+  me.mods = mods;
+  B._mechEnemySpdMul = mods.enemySpd;
+  B._mechAtkMul = mods.atkMul;
+  B._mechTowerSpd = mods.towerSpd;
+  B._mechRangeMul = mods.rangeMul;
+  B._mechGoldMul = mods.goldMul;
+  B._mechRegen = mods.regen;
+}
+function applyMechInstant(b, dev){
+  if(!B || !b) return;
+  if(b.damage){
+    const elem = b.elem || 'phys';
+    B.monsters.slice().forEach(m=>{
+      if(!m || !m.alive) return;
+      hitEnemy(m, b.damage, elem, 'mech');
+      if(!m.alive) return;
+      if(b.slow) applySlow(m, b.slow, (b.slowMs || 3000) / 1000);
+      if(b.stunMs) applyStun(m, b.stunMs / 1000);
+      if(b.knock) knockBack(m, b.knock);
+    });
+  }
+  if(b.healTowersPct && B.towers && B.towers.length){
+    B.towers.forEach(t=>{ t.hp = Math.min(t.maxHp, t.hp + t.maxHp * b.healTowersPct); });
+    const t0 = B.towers[0];
+    if(t0 && t0.slot && t0.slot.r != null){ const cc = cellCenter(t0.slot.r, t0.slot.c); pulse(cc.x, cc.y, '#8be08a', 0.07); }
+  }
+  if(b.hearts) B.hearts = Math.min(B.heartsCap, B.hearts + b.hearts);
+  if(b.gold) addGold(b.gold);
+}
+function triggerEvtMech(dev){
+  if(!B || !B.mech || !dev || !dev.def) return false;
+  const d = dev.def;
+  if(B.time < (dev.readyAt || 0)){
+    toast(`${d.icon || '⚙'} ${d.name}冷却中（${Math.ceil((dev.readyAt - B.time) / 1000)}s）`);
+    return false;
+  }
+  if(d.kind === 'aura'){
+    dev.until = B.time + (d.dur || 8000);
+    dev.readyAt = B.time + (d.cd || 15000);
+    dev.lastAt = B.time;
+    if(d.onTrigger) applyMechInstant(d.onTrigger, dev);
+    if(d.triggerBanner) B.banner = { text: d.triggerBanner, life: 1.6 };
+  } else if(d.kind === 'toggle'){
+    const ms = d.modes || [];
+    if(ms.length > 1) dev.state = (dev.state + 1) % ms.length;
+    dev.readyAt = B.time + (d.cd || 4000);
+    dev.lastAt = B.time;
+    const m = ms[dev.state] || {};
+    B.banner = { text: `${m.icon || d.icon || ''} ${d.name}·${m.name || ''}${m.short ? ' · ' + m.short : ''}`, life: 1.6 };
+  } else if(d.kind === 'burst'){
+    const b = d.burst || {};
+    dev.readyAt = B.time + (d.cd || 18000);
+    dev.lastAt = B.time;
+    if(b.silenceMs){
+      dev.silenceUntil = B.time + b.silenceMs;
+      if(B.mech.hazard){
+        B.mech.hazard.silenceUntil = Math.max(B.mech.hazard.silenceUntil || 0, B.time + b.silenceMs);
+        if(B.time < B.mech.hazard.until){
+          B.mech.hazard.until = 0;
+          B.banner = { text: B.mech.hazard.def.clearBanner || `${d.icon || ''} 打断了 ${B.mech.hazard.def.name}`, life: 1.5 };
+        }
+      }
+    }
+    applyMechInstant(b, dev);
+    if(d.triggerBanner) B.banner = { text: d.triggerBanner, life: 1.6 };
+  }
+  if(d.cells && d.cells.length){
+    const cc = cellCenter(dev.r, dev.c);
+    pulse(cc.x, cc.y, d.kind === 'toggle' ? '#ffd76a' : (d.color || '#ffe0a0'), 0.06);
+  }
+  updateEventMech(0);
+  renderEvtMechBar(true);
+  return true;
+}
+function triggerEvtMechById(defId){
+  if(!B || !B.mech || !defId) return false;
+  const g = B.mech.devices.filter(d=>d.def.id === defId);
+  if(!g.length) return false;
+  const ready = g.find(d=>B.time >= (d.readyAt || 0));
+  return triggerEvtMech(ready || g[0]);
+}
+function bindEvtMechBar(){
+  const bar = document.getElementById('evtMechBar'); if(!bar || bar._bound) return;
+  bar._bound = true;
+  bar.addEventListener('click', e=>{
+    const btn = e.target && e.target.closest ? e.target.closest('[data-emid]') : null;
+    if(!btn) return;
+    e.preventDefault();
+    triggerEvtMechById(btn.dataset.emid);
+  });
+}
+function evtMechBarHtml(){
+  if(!B || !B.mech) return '';
+  const me = B.mech; const t = B.time || 0;
+  let html = '';
+  const groups = [];
+  me.devices.forEach(d=>{
+    let g = groups.find(x=>x.id === d.def.id);
+    if(!g){ g = { id:d.def.id, list:[] }; groups.push(g); }
+    g.list.push(d);
+  });
+  groups.forEach(g=>{
+    const d0 = g.list[0], d = d0.def;
+    let label = '', cls = 'em-btn';
+    if(d.kind === 'aura'){
+      const act = g.list.filter(x=>t < x.until).sort((a,b)=>b.until - a.until)[0];
+      const ready = g.list.find(x=>t >= (x.readyAt || 0));
+      if(act){ label = `${d.icon} ${d.name} ${Math.ceil((act.until - t) / 1000)}s`; cls += ' active'; }
+      else if(ready){ label = `${d.icon} ${d.name}`; cls += ' ready'; }
+      else { const w = Math.min(...g.list.map(x=>x.readyAt || 0)); label = `${d.icon} ${d.name} ${Math.ceil((w - t) / 1000)}s`; cls += ' cd'; }
+      if(g.list.length > 1) label += `×${g.list.length}`;
+    } else if(d.kind === 'toggle'){
+      const m = (d.modes || [])[d0.state] || {};
+      label = `${m.icon || d.icon} ${d.name}·${m.name || ''}`;
+      cls += d0.state === 0 ? ' guard' : ' attack';
+      cls += t < (d0.readyAt || 0) ? ' cd' : ' ready';
+    } else {
+      const ready = g.list.find(x=>t >= (x.readyAt || 0));
+      if(ready){ label = `${d.icon} ${d.name}`; cls += ' ready'; }
+      else { const w = Math.min(...g.list.map(x=>x.readyAt || 0)); label = `${d.icon} ${d.name} ${Math.ceil((w - t) / 1000)}s`; cls += ' cd'; }
+    }
+    const tip = (d.desc || '').replace(/"/g, '&quot;');
+    html += `<button type="button" class="${cls}" data-emid="${g.id}" title="${tip}">${label}</button>`;
+  });
+  const hd = me.hazard;
+  if(hd && hd.def){
+    const h = hd.def; const left = hd.until - t;
+    const htip = (h.desc || '').replace(/"/g, '&quot;');
+    if(left > 0) html += `<span class="em-hz on" title="${htip}">${h.icon || '⚠'} ${h.name} ${Math.ceil(left / 1000)}s</span>`;
+    else if(t < (hd.silenceUntil || 0)) html += `<span class="em-hz ok" title="${htip}">${h.icon || '⚠'} 已压制 ${Math.ceil((hd.silenceUntil - t) / 1000)}s</span>`;
+    else html += `<span class="em-hz" title="${htip}">${h.icon || '⚠'} ${h.name} ${Math.max(0, Math.ceil((hd.next - t) / 1000))}s</span>`;
+  }
+  return html;
+}
+function renderEvtMechBar(force){
+  const bar = document.getElementById('evtMechBar'); if(!bar) return;
+  const html = evtMechBarHtml();
+  if(force || bar._html !== html){ bar._html = html; bar.innerHTML = html; }
+}
+function evtMechAtClient(clientX, clientY){
+  if(!B || !B.mech || !B.mech.devices) return null;
+  const geo = battleCvGeo(); if(!geo) return null;
+  const rw = geo.rect.width || geo.W, rh = geo.rect.height || geo.H;
+  const px = (clientX - geo.rect.left) * (geo.W / rw), py = (clientY - geo.rect.top) * (geo.H / rh);
+  const rad = Math.max(16, Math.min(AX.gw, AX.gh) * 0.62);
+  let best = null, bd = 1e9;
+  B.mech.devices.forEach(d=>{
+    const p = axProject(d.r, d.c, 0);
+    const dist = Math.hypot(px - p.x, py - p.y);
+    if(dist < rad && dist < bd){ best = d; bd = dist; }
+  });
+  return best;
+}
+function drawEventMech(ctx, W, H){
+  if(!B || !B.mech || !B.mech.devices || !B.mech.devices.length) return;
+  const gw = AX.gw, gh = AX.gh, t = B.time || 0;
+  B.mech.devices.forEach(d=>{
+    const p = axProject(d.r, d.c, 0), def = d.def;
+    const auraAct = def.kind === 'aura' && t < d.until;
+    const cooling = t < (d.readyAt || 0);
+    const canHelp = !!(B.mech.hazard && B.mech.hazardActive && ((def.kind === 'aura' && def.id === B.mech.hazard.def.suppressBy) || (def.kind === 'toggle' && B.mech.hazard.def.suppressBy === def.id && B.mech.hazard.def.suppressState === d.state)));
+    ctx.save();
+    // 落影
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + gh * 0.26, gw * 0.36, gh * 0.17, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.fill();
+    // 触发/待命光晕
+    const glow = auraAct ? 1 : (canHelp ? 0.55 + 0.35 * Math.sin(t / 180) : 0);
+    if(glow > 0){
+      const rad = gw * 0.60;
+      const rg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, rad);
+      rg.addColorStop(0, def.kind === 'toggle' ? (d.state === 0 ? 'rgba(120,190,255,.44)' : 'rgba(255,140,80,.50)') : 'rgba(255,206,120,.55)');
+      rg.addColorStop(1, 'rgba(255,206,120,0)');
+      ctx.globalAlpha = glow; ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    // 底座
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + gh * 0.02, gw * 0.40, gh * 0.30, 0, 0, Math.PI * 2);
+    ctx.fillStyle = auraAct ? 'rgba(78,52,24,.90)' : (def.kind === 'toggle' && d.state === 1 ? 'rgba(78,34,22,.90)' : 'rgba(22,28,40,.84)');
+    ctx.fill();
+    ctx.strokeStyle = canHelp ? 'rgba(255,226,120,.98)' : (auraAct ? 'rgba(255,208,120,.95)' : (def.kind === 'toggle' && d.state === 1 ? 'rgba(255,150,96,.85)' : 'rgba(190,214,235,.62)'));
+    ctx.lineWidth = canHelp ? 2.2 : 1.4; ctx.stroke();
+    // 冷却/持续时间环
+    let frac = 0, ringCol = 'rgba(255,214,120,.92)';
+    if(def.kind === 'aura'){
+      if(auraAct){ frac = Math.max(0, (d.until - t) / (def.dur || 8000)); ringCol = 'rgba(255,224,140,.95)'; }
+      else if(cooling){ frac = 1 - Math.max(0, (d.readyAt - t) / (def.cd || 15000)); ringCol = 'rgba(160,180,200,.55)'; }
+      else frac = 1;
+    } else if(def.kind === 'burst'){
+      if(cooling){ frac = 1 - Math.max(0, (d.readyAt - t) / (def.cd || 18000)); ringCol = 'rgba(160,180,200,.55)'; }
+      else frac = 1;
+    }
+    if(frac > 0){
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(10, gw * 0.47), -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+      ctx.strokeStyle = ringCol; ctx.lineWidth = Math.max(2, gw * 0.055); ctx.stroke();
+    }
+    // 机关图标
+    ctx.font = `${Math.max(14, Math.round(gh * 0.86))}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = cooling ? 0.62 : 1; ctx.fillText(def.icon || '⚙', p.x, p.y - gh * 0.02); ctx.globalAlpha = 1;
+    // 底部状态小牌
+    let lab = '';
+    if(def.kind === 'aura') lab = auraAct ? `亮 ${Math.ceil((d.until - t) / 1000)}s` : (cooling ? `${Math.ceil((d.readyAt - t) / 1000)}s` : '可点');
+    else if(def.kind === 'toggle'){ const m = (def.modes || [])[d.state] || {}; lab = m.name || '切换'; }
+    else lab = cooling ? `${Math.ceil((d.readyAt - t) / 1000)}s` : (t < (d.silenceUntil || 0) ? `压 ${Math.ceil((d.silenceUntil - t) / 1000)}s` : '可点');
+    const fs = Math.max(8, Math.min(11, Math.round(gw * 0.25)));
+    ctx.font = `bold ${fs}px sans-serif`;
+    const tw = ctx.measureText(lab).width + 8;
+    const ly = p.y + gh * 0.38;
+    ctx.fillStyle = 'rgba(12,18,28,.84)';
+    if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(p.x - tw / 2, ly - fs * 0.75, tw, fs * 1.5, 4); ctx.fill(); }
+    else ctx.fillRect(p.x - tw / 2, ly - fs * 0.75, tw, fs * 1.5);
+    ctx.fillStyle = canHelp ? '#ffe27a' : (auraAct ? '#ffe0a0' : '#dfe9f2'); ctx.fillText(lab, p.x, ly);
+    ctx.restore();
+  });
+}
 function startBattle(mapId, hard, endless, lvOverride){
   prefetchArt([ART_MAP[mapId], ART_BASE, ART_WALL]);
   try{
@@ -10893,9 +11327,16 @@ function startBattle(mapId, hard, endless, lvOverride){
   const evtIdx = EVENT_MAPS.findIndex(m=>m.id===bmap.id);
   initRoutes(bmap.id); syncCvSize();
   const _grid = rasterizeRoutes();
+  // v243 活动图机关格先预留：从部署槽位与障碍里让出来，保证机关不挡放人
+  const _mechDef = (typeof EVENT_MECH !== 'undefined' && EVENT_MECH[bmap.id]) || null;
+  const _mechReserved = new Set();
+  if(_mechDef && _mechDef.devices){
+    _mechDef.devices.forEach(d=>{ const cs=d.cells||(d.cell?[d.cell]:[]); cs.forEach(([r,c])=>_mechReserved.add(cellKey(r,c))); });
+  }
   // v241 先生成槽位、再让障碍避开槽位格：避免洞穴/禁区把槽位挤光（尤其地面位只剩 1 个，放不下人）
-  const _slots = makeSlots(_grid, null, team);
+  const _slots = makeSlots(_grid, null, team, _mechReserved);
   const _usedSlotCells = new Set(_slots.filter(s=>s.r!=null&&s.c!=null).map(s=>cellKey(s.r,s.c)));
+  _mechReserved.forEach(k=>_usedSlotCells.add(k));
   const _obs = buildObstacles(_grid, _usedSlotCells, bmap.id);
   B = {
     layer: evtIdx>=0?1:layer, lvInMap: evtIdx>=0?1:lvInMap(layer), wave: 1, wavesPerLayer: 3,
@@ -10924,6 +11365,8 @@ function startBattle(mapId, hard, endless, lvOverride){
   // 地图机制
   const _mod = (typeof MAP_MODS!=='undefined' && MAP_MODS[bmap.id]) || null;
   B.mod = _mod;
+  B.mechDef = _mechDef;
+  initEventMech();
   B.tCdMul = 1;
   Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]; });
   if(_mod){
@@ -10969,6 +11412,12 @@ function startBattle(mapId, hard, endless, lvOverride){
   go('battle');
   syncBattleInset();
   if(!B.adult){ pickQuestion(D); renderQuestion(); }
+  if(B.mech && _mechDef && _mechDef.intro){
+    const _bMech = B;
+    // 同属性回响 toast 在 1400ms 弹出并占 1800ms；机关说明排在它之后再弹，避免刚出就被顶掉
+    let _echoOn = false; try{ const _ee = echoBest(); _echoOn = !!(_ee && _ee.pct); }catch(e){}
+    setTimeout(()=>{ if(B===_bMech && B.running && B.mech) toast(_mechDef.intro, 4400); }, _echoOn ? 3400 : 1300);
+  }
   if(layer<=1 && !B.adult){   // 教学层：把最要紧的三件事按节奏说一遍（成年模式无答题区，不弹答题提示；绑定本局避免切图后旧计时器串场）
     const _bTip=B;
     setTimeout(()=>{ if(B===_bTip&&B.running) toast('🎓 教学层：下方答题区答对题目，驻守英雄才会开火'); }, 1400);
@@ -11004,6 +11453,7 @@ function renderBattleShell(){
     <div class="battle-field" id="battleField">
       <canvas id="battleCanvas"></canvas>
       <div class="towerpanel" id="towerPanel"></div>
+      <div class="evt-mech-bar" id="evtMechBar"></div>
       <div class="deploybar" id="deployBar"></div>
     </div>
     <div class="battle-panel">
@@ -11037,6 +11487,8 @@ function renderBattleShell(){
   renderBuildbar();
   renderDeployBar();
   renderSkillBtns();
+  bindEvtMechBar();
+  renderEvtMechBar(true);
   document.getElementById('quitBattle').onclick = ()=>endBattle(false);
   document.getElementById('rushBtn').onclick = ()=>rushWave();
   updateWaveLine();
@@ -11474,7 +11926,7 @@ function towerSpeedMul(){
     if(h.id==='luban') m *= 1 + ((B.stacks&&B.stacks.luban)||0)*(L.lubanLayerIntPct||0)/100;
     if(h.id==='lingpaoyuan'){ const p = Math.min(L.lpCapPct||10, (B.lpPoints||0)*(L.lpPerPointPct||2)); m *= 1 + p/100; }
   });
-  return m;
+  return m * (B && B._mechTowerSpd ? B._mechTowerSpd : 1);
 }
 /* 局内升级花费按驻守英雄稀有度：UR 最贵、R 最省 */
 function rarityCostMul(heroId){
@@ -12544,7 +12996,7 @@ function killMonster(m){
       else ks.normal = (ks.normal||0) + 1;
     }catch(e){}
   }
-  const gold = Math.round((m.elite ? GOLD_PER_KILL.elite : GOLD_PER_KILL.normal) * (B.killGoldMul||1) * (B.goldMul||1));
+  const gold = Math.round((m.elite ? GOLD_PER_KILL.elite : GOLD_PER_KILL.normal) * (B.killGoldMul||1) * (B.goldMul||1) * (B._mechGoldMul||1));
   addGold(gold);
   const KP = monsterPos(m);
   B.floats.push({text:`+${gold}💰`, absX:KP.x, absY:KP.y-0.045, life:0.8, color:'#e8a13c'});
@@ -12555,6 +13007,7 @@ function killMonster(m){
 
 function updateBattle(dt, now){
   B.time += dt;
+  if(B.mech) updateEventMech(dt);
   addGold(ECO.costPerSec * dt/1000 * (B.goldMul||1));   // 方舟式：费用随时间匀速回复，封顶；地图/词缀金币倍率生效
   // 画布尺寸在 drawBattle 里读取即可，不再每帧强制读 clientWidth 触发布局
   // 法力已移除：技能改为冷却制，不再有能量回复
@@ -12602,11 +13055,6 @@ function updateBattle(dt, now){
     if(!B.tide) B.tide = { next: 20000, until: 0 };
     if(B.time > B.tide.next){ B.tide.until = B.time + 6000; B.tide.next = B.time + 26000; B.banner = {text:'🌊 涨潮 · 敌人全线加速', life:1.6}; }
   }
-  // 活动图「桥畔烟花」：每 17 秒烟花升空 4 秒，期间敌人短暂提速 22%（和潮汐错开节奏，配专属烟花横幅）
-  if(B.mod && B.mod.firework){
-    if(!B.fw) B.fw = { next: 9000, until: 0 };
-    if(B.time > B.fw.next){ B.fw.until = B.time + 4000; B.fw.next = B.time + 17000; B.banner = {text:'🎆 烟花升空 · 敌人短暂提速', life:1.5}; }
-  }
   /* 【节奏】层数加成原来按 1+0.015L 线性爬，50 层就到 1.7 倍，再乘地图的移速机制和高难，
      叠加后敌人比题还快。改成带封顶的缓增（最高 1.40），再给一个总速度上限。 */
   const layerRamp = 1 + Math.min(0.40, Math.max(0, layer()-1)*0.009);
@@ -12616,7 +13064,7 @@ function updateBattle(dt, now){
   let speedMul = layerRamp * readGrace
     * (B.layer>1 && !B.adult && B.time >= (B.fireUntil||0) ? 1.45 : 1)
     * (B.tide && B.time < B.tide.until ? (1+(B.mod.tide||0)) : 1)   // 机关熄火时敌人趁虚冲城（成年模式不熄火）
-    * (B.fw && B.time < B.fw.until ? (1+(B.mod.firework||0)) : 1);   // 活动图烟花升空：短暂提速
+    * (B._mechEnemySpdMul || 1);   // v243 活动机关/敌方事件：减速与加速实时并入
   speedMul = Math.min(speedMul, B.rogue ? 3.2 : 2.05);
   const waveStall = B.time - (B.waveStart||0);
   const stallRush = (B.layer>1 && waveStall > 150000) ? 3 : 1;   // 同一波超过 150 秒未清完，剩余敌人强行推进，避免僵局
@@ -12645,6 +13093,7 @@ function updateBattle(dt, now){
     const ab = m.def.ability, av = m.def.abilityValue||0;
     if(ab==='regenerate') m.hp = Math.min(m.maxHp, m.hp + m.maxHp*av*dt/1000);
     if(B.regen) m.hp = Math.min(m.maxHp, m.hp + m.maxHp*B.regen*dt/1000);   // 地图机制：全场敌人缓慢自愈
+    if(B._mechRegen) m.hp = Math.min(m.maxHp, m.hp + m.maxHp*B._mechRegen*dt/1000);   // v243 活动机关/敌方事件回复
     if(m.burnUntil && B.time < m.burnUntil && m.burnDps){
       m.hp -= m.burnDps*dt/1000;
       if(m.hp<=0){ killMonster(m); return; }
@@ -12931,7 +13380,7 @@ function updateBattle(dt, now){
       if(!_tg.length) return;
       const _fm = fireMulNow();
       const _bf = towerHeroAtk(t)*0.3 * ((B.layer||1)<=1?1.3:1)
-                * (1 + Math.max(0,(B.layer||1)-1)*0.07) * _fm * (B.atkMul||1) * (t.formDmg||1);
+                * (1 + Math.max(0,(B.layer||1)-1)*0.07) * _fm * (B.atkMul||1) * (B._mechAtkMul||1) * (t.formDmg||1);
       if(t.form==='crossbow'){
         t.cd = 1000;
         const _t0 = _tg[0];
@@ -12962,7 +13411,7 @@ function updateBattle(dt, now){
     const psv = t.heroId ? passiveStat(t.heroId) : {};
     const _atkH = t.heroId ? HERO_MAP[t.heroId] : null;
     const atkElem = _atkH && heroIsPhysRole(_atkH) ? 'phys' : meta.element;  // 物理职业普攻物理轨
-    const baseDmg = towerHeroAtk(t)*heroNormalAtkMul(_atkH) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1) * auraAtkMul();
+    const baseDmg = towerHeroAtk(t)*heroNormalAtkMul(_atkH) * ((B.layer||1)<=1?1.3:1) * (1 + Math.max(0,(B.layer||1)-1)*0.07) * (buff?buff.atk:1) * (burst?1.3:1) * fireMul * (B.atkMul||1) * auraAtkMul() * (B._mechAtkMul||1);
     let dmg = baseDmg * (1 + petBuffTower()) * (1 + wpnTowerBuff()) * (psv.selfDmg||1);
     const targets = sortTargets(t);
     if(targets.length===0) return;
@@ -13011,7 +13460,7 @@ function updateBattle(dt, now){
   });
   // 波次结束判定
   if(B.waveSpawned >= B.waveTotal && B.monsters.filter(m=>m.alive).length===0){
-    addGold(Math.round(32 * (B.goldMul||1)));
+    addGold(Math.round(32 * (B.goldMul||1) * (B._mechGoldMul||1)));
     if(B.wave < B.wavesPerLayer){ B.wave++; B.waveSpawned = 0; B.waveTotal = 0; B.rushUsedWave = null; }
     else { endBattle(true); return; }
   }
@@ -13046,7 +13495,7 @@ function updateBattle(dt, now){
       }
     }
     updateWaveLine();
-    renderSkillBtns(); renderChargeBar();
+    renderSkillBtns(); renderChargeBar(); renderEvtMechBar();
   }
 }
 
@@ -13791,6 +14240,11 @@ document.addEventListener('touchend', e=>{
 
 /* ---------- Canvas 绘制 ---------- */
 function onCanvasClick(e){
+  // v243 活动机关优先：机关格已从部署槽位预留；槽位命中的邻近兜底半径较大，先判机关避免点机关被邻格槽位抢走
+  if(B && B.mech){
+    const dev = evtMechAtClient(e.clientX, e.clientY);
+    if(dev){ triggerEvtMech(dev); return; }
+  }
   // v241：用与画布轴测投影完全一致的槽位多边形命中（含高台顶面/立面），不再按矩形 cellOf 算格
   const sl = battleSlotAtClient(e.clientX, e.clientY);
   if(sl){
@@ -14137,6 +14591,8 @@ function drawBattle(){
   drawEventBackdropFx(ctx, W, H);
   // 本图行军路线：出怪口脉动标记（动态，每帧画）
   drawRouteHints(ctx, W, H);
+  // v243 活动图机关（火盆/走马灯/朱门/水闸/梅香炉/酒旗/剑碑/岁灯年鼓）
+  drawEventMech(ctx, W, H);
   // 多路多城：每条路线终点各立一座城墙，所有城墙共享同一道血量（顶部 HUD 统一显示）
   const ksize = Math.max(34, AX.gw*1.5);
   routeEndpoints().forEach(({end})=>{
@@ -16758,7 +17214,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '242';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '243';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;

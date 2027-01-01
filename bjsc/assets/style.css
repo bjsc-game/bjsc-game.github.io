@@ -147,6 +147,21 @@ h2{font-size:17px;margin:12px 0 8px}
 }
 /* 方舟式底部英雄部署条 */
 .deploybar{position:absolute;left:0;right:0;bottom:0;z-index:4;background:rgba(18,24,34,.88);border-top:1px solid rgba(255,255,255,.14);padding:6px 8px;box-shadow:0 -6px 16px rgba(0,0,0,.28)}
+/* v243 活动机关条：贴在部署条上方右侧，不占槽位、不挡放人 */
+.evt-mech-bar{position:absolute;right:8px;bottom:calc(var(--dbar-h,0px) + 6px);z-index:4;display:flex;gap:5px;align-items:center;justify-content:flex-end;max-width:calc(100% - 16px);pointer-events:none;flex-wrap:nowrap}
+.evt-mech-bar:empty{display:none}
+.evt-mech-bar .em-btn{pointer-events:auto;display:inline-flex;align-items:center;gap:3px;height:27px;padding:0 8px;border-radius:9px;border:1px solid rgba(190,214,235,.40);background:rgba(18,24,34,.84);color:#dfe9f2;font-size:11px;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.32);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:inherit}
+.evt-mech-bar .em-btn.ready{border-color:rgba(255,214,106,.88);color:#ffe6b0;background:rgba(42,34,22,.88)}
+.evt-mech-bar .em-btn.active{border-color:rgba(255,196,96,.96);color:#fff3d2;background:rgba(104,58,22,.92);box-shadow:0 0 10px rgba(255,180,80,.32)}
+.evt-mech-bar .em-btn.attack{border-color:rgba(255,132,88,.92);color:#ffe0cf;background:rgba(94,42,28,.92)}
+.evt-mech-bar .em-btn.guard{border-color:rgba(132,190,255,.88);color:#dcefff;background:rgba(30,52,82,.92)}
+.evt-mech-bar .em-btn.cd{opacity:.66}
+.evt-mech-bar .em-hz{display:inline-flex;align-items:center;height:25px;padding:0 7px;border-radius:8px;border:1px solid rgba(255,140,120,.38);background:rgba(46,22,22,.82);color:#ffc2b4;font-size:10.5px;font-weight:700;white-space:nowrap;letter-spacing:0}
+.evt-mech-bar .em-hz.on{border-color:rgba(255,110,92,.92);color:#ffe1d8;background:rgba(104,30,26,.92);animation:emHzPulse .9s ease-in-out infinite alternate}
+.evt-mech-bar .em-hz.ok{border-color:rgba(130,220,180,.72);color:#dcffe9;background:rgba(24,64,46,.9)}
+@keyframes emHzPulse{from{box-shadow:0 0 2px rgba(255,110,92,.25)}to{box-shadow:0 0 12px rgba(255,110,92,.72)}}
+@media (max-width:760px){ .evt-mech-bar{right:5px;bottom:calc(var(--dbar-h,0px) + 4px);gap:4px} .evt-mech-bar .em-btn{height:24px;padding:0 6px;font-size:10px} .evt-mech-bar .em-hz{height:22px;padding:0 5px;font-size:9.5px} }
+@media (max-height:430px){ .evt-mech-bar{bottom:calc(var(--dbar-h,0px) + 4px);gap:4px} .evt-mech-bar .em-btn{height:24px;padding:0 6px;font-size:10px} .evt-mech-bar .em-hz{height:22px;padding:0 5px;font-size:9.5px} }
 .dbar-track{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}
 .dbar-track::-webkit-scrollbar{display:none}
 .dbar-empty{font-size:11px;color:#9fb2c8;padding:8px 4px}
