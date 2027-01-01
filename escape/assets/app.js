@@ -8267,7 +8267,7 @@ function drawDarkness(ctx){
   /* v178：pk 现在是「开闸进度」：0 = 关闸（默认状态，整层几乎全黑），1 = 开闸（整层灯全亮） */
   var pk = (G.powerK == null ? 0 : G.powerK);
   /* 关闸时把整屏压到 0.94（只有手电那一束和身边一小圈是亮的）；开闸后掉到 0.30 —— 一切变得明亮 */
-  var darkA = 0.94 - 0.64 * pk;
+  var darkA = 0.94 - 0.72 * pk;
   lx.fillStyle = 'rgba(3,6,10,' + darkA.toFixed(3) + ')';
   lx.fillRect(0, 0, vw, vh);
   lx.globalCompositeOperation = 'destination-out';
@@ -8759,6 +8759,7 @@ if(document.readyState === 'loading'){
     ghosts:function(){ return GHOSTS; },
     safe:function(){ return SAFE_SPOT; },
     reveal:function(){ exploredCx.fillStyle = 'rgba(236,244,252,0.46)'; exploredCx.fillRect(0, 0, WW, WH); },
+    los:function(ax, ay, bx, by){ return hasLOS(ax, ay, bx, by); },   /* 自测用：两点之间有没有被墙挡 */
     info:function(){ return { ai:AI.state, sight:+AI.sight.toFixed(2), peeking:AI.peeking, peekKey:AI.peekKey, power:G.fused, pk:+(G.powerK||0).toFixed(2), winded:!!G.winded, sta:+P.sta.toFixed(1), crouch:P.crouch, run:P.run, noise:P.noise, spotted:G.spotted, peeks:Object.keys(G.peeks).length, litT:+(AI.litT||0).toFixed(2) }; },
     start:startGame,
     exec:startExec,
