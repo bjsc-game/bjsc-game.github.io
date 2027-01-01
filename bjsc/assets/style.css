@@ -2674,9 +2674,14 @@ body.land #page_shop .shop-main .cone-banner{height:clamp(130px,calc(100vh - 400
   color:#e8f4f8;border-radius:999px;padding:6px 15px;font-size:12.5px;letter-spacing:1px;
   backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background .15s}
 .sd-skip:hover{background:rgba(30,60,80,.75)}
-.sd-actor{position:absolute;right:clamp(8px,5vw,80px);bottom:0;z-index:2;height:95%;aspect-ratio:3/4;max-width:54vw;
+.sd-actor{position:absolute;bottom:0;z-index:2;height:95%;max-width:54vw;
   display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transition:opacity .25s, filter .25s}
+.sd-actor.left{left:clamp(8px,5vw,80px);justify-content:flex-start}
+.sd-actor.right{right:clamp(8px,5vw,80px);justify-content:flex-end}
+.sd-actor.speaking{z-index:3}
+.sd-actor.listening .sd-figure{opacity:.78;filter:brightness(.84) saturate(.9)}
 .sd-actor.narr .sd-figure{opacity:.4;filter:saturate(.75)}
+.sd-figure.flip img{transform:scaleX(-1)}
 .sd-figure{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;animation:sdActorIn .38s ease both}
 @keyframes sdActorIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
 .sd-figure.hero{width:100%;aspect-ratio:3/4}
@@ -2745,11 +2750,15 @@ body.land #page_shop .shop-main .cone-banner{height:clamp(130px,calc(100vh - 400
   .sd-btn.next{padding:5px 15px;font-size:13px}
   .sd-btn.prev{padding:4px 11px;font-size:12px}
   .sd-bottom{padding:0 12px 8px}
-  .sd-actor{right:3vw;height:97%}
+  .sd-actor{height:97%}
+  .sd-actor.left{left:3vw}
+  .sd-actor.right{right:3vw}
 }
 @media (max-aspect-ratio:1/1){
-  .sd-actor{right:0;height:72%;max-width:86vw}
-  .sd-figure.npc img{max-width:70vw}
+  .sd-actor{height:72%;max-width:52vw}
+  .sd-actor.left{left:0}
+  .sd-actor.right{right:0}
+  .sd-figure.npc img{max-width:50vw}
   .sd-box{padding-left:clamp(96px,26vw,132px)}
   .sd-name{left:clamp(96px,26vw,132px)}
 }

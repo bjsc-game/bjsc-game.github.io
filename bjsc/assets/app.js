@@ -3863,7 +3863,8 @@ function showStoryDialog(lines, onDone, opts){
   host.innerHTML=`
     <div class="sd-bg">${bg?`<img src="${bg}" alt="" draggable="false">`:''}<div class="sd-bg-veil"></div></div>
     <div class="sd-top">${chap}<button class="sd-skip" type="button" id="sdSkip">跳过 ▸▸</button></div>
-    <div class="sd-actor" id="sdActor"></div>
+    <div class="sd-actor left" id="sdActorL"></div>
+    <div class="sd-actor right" id="sdActorR"></div>
     <div class="sd-bottom"><div class="sd-box">
       <div class="sd-name" id="sdName"></div>
       <div class="sd-photo" id="sdPhoto"><img id="sdPhotoImg" alt="" draggable="false"><span id="sdPhotoFb" class="ph-fa">◆</span></div>
@@ -3875,11 +3876,55 @@ function showStoryDialog(lines, onDone, opts){
       </div>
     </div></div>`;
   document.body.appendChild(host);
-  const elActor=host.querySelector('#sdActor'), elName=host.querySelector('#sdName'),
+  const elActorL=host.querySelector('#sdActorL'), elActorR=host.querySelector('#sdActorR'), elName=host.querySelector('#sdName'),
         elPhoto=host.querySelector('#sdPhoto'), elPhotoImg=host.querySelector('#sdPhotoImg'), elPhotoFb=host.querySelector('#sdPhotoFb'),
         elText=host.querySelector('#sdText'), elPrev=host.querySelector('#sdPrev'), elNext=host.querySelector('#sdNext'),
         elProg=host.querySelector('#sdProg'), elSkip=host.querySelector('#sdSkip');
-  let i=0, timer=null, typing=false, curChars=[], curLen=0, lastActorKey='';
+  let i=0, timer=null, typing=false, curChars=[], curLen=0, keyL='', keyR='';
+  // ===== 双人站场排位：将军固定左边（主角视角，镜像朝右）；对话对象固定右边；
+  // 若整段对话没有将军（两个其他人物对话），则左边让给第一位其他人物并自动镜像翻转，其余站右边 =====
+  const _figKey=c=>(c&&c.art)?(c.kind+'|'+c.who+'|'+c.art):'';
+  const _isGen=c=>!!c && c.who==='general';
+  const _castSeq=lines.map(L=>storyCastOf(L));
+  const _genIn=_castSeq.some(c=>_isGen(c)&&c.art);
+  const _others=[];
+  _castSeq.forEach(c=>{ if(c&&c.art&&!c.narr&&!_isGen(c)&&!_others.some(o=>o.who===c.who)) _others.push(c); });
+  const _plan=[];
+  if(_genIn){
+    const _gen=_castSeq.find(c=>_isGen(c)&&c.art);
+    const _firstR=_others[0]||null;
+    let _lastR=_firstR;
+    _castSeq.forEach(c=>{
+      const sp=(c&&!c.narr)?c:null;
+      if(sp&&sp.art&&!_isGen(sp)) _lastR=sp;
+      _plan.push({left:_gen, right:_lastR, speaker:sp?_figKey(sp):''});
+    });
+  } else if(_others.length>=2){
+    const _left=_others[0]; let _curR=_others[1];
+    _castSeq.forEach(c=>{
+      const sp=(c&&!c.narr)?c:null;
+      if(sp&&sp.art&&sp.who!==_left.who) _curR=sp;
+      _plan.push({left:_left, right:_curR, speaker:sp?_figKey(sp):''});
+    });
+  } else {
+    const _only=_others[0]||null;
+    _castSeq.forEach(c=>{
+      const sp=(c&&!c.narr)?c:null;
+      _plan.push({left:null, right:_only, speaker:sp?_figKey(sp):''});
+    });
+  }
+  const _renderSide=(el,c,isLeft,active,storeKey)=>{
+    if(!c||!c.art){ if(storeKey.key){ storeKey.key=''; el.innerHTML=''; } el.classList.remove('speaking','listening'); return; }
+    const key=_figKey(c);
+    if(key!==storeKey.key){
+      storeKey.key=key;
+      const _sc=(c.scale||1);
+      el.innerHTML=`<div class="sd-figure ${c.kind==='hero'?'hero':'npc'}${_sc<0.8?' small':''}${isLeft?' flip':''}"${_sc!==1?` style="--fig-scale:${_sc}"`:''}><img src="${c.art}" alt="${c.name}" draggable="false"></div>`;
+    }
+    el.classList.toggle('speaking', !!active);
+    el.classList.toggle('listening', !active);
+  };
+  const keyLBox={key:''}, keyRBox={key:''};
   const stopTimer=()=>{ if(timer){ clearInterval(timer); timer=null; } };
   const finishTyping=()=>{ stopTimer(); typing=false; elText.classList.remove('typing'); elText.textContent=curChars.join(''); };
   const showPhotoFb=(txt)=>{ elPhotoImg.style.display='none'; try{ elPhotoImg.removeAttribute('src'); }catch(e){} elPhotoFb.style.display='block'; elPhotoFb.textContent=txt; elPhoto.classList.remove('npc'); };
@@ -3888,16 +3933,13 @@ function showStoryDialog(lines, onDone, opts){
     stopTimer(); typing=false; elText.classList.remove('typing');
     STORY_DLG={lines,index:i};
     const L=lines[i], c=storyCastOf(L);
-    // 人物立绘（旁白时保留上一位角色并压暗；切换说话人时重放入场）
-    elActor.classList.toggle('narr', !!c.narr);
-    if(c.art){
-      const key=c.kind+'|'+c.who+'|'+c.art;
-      if(key!==lastActorKey){
-        lastActorKey=key;
-        const _sc=(c.scale||1);
-        elActor.innerHTML=`<div class="sd-figure ${c.kind==='hero'?'hero':'npc'}${_sc<0.8?' small':''}"${_sc!==1?` style="--fig-scale:${_sc}"`:''}><img src="${c.art}" alt="${c.name}" draggable="false"></div>`;
-      }
-    } else if(!c.narr){ lastActorKey=''; elActor.innerHTML=''; }
+    // 人物立绘：左（将军/主角视角，镜像）右（对话对象）双人站场；旁白时保留角色并压暗；切换说话人时重放入场
+    const _pl=_plan[i]||{left:null,right:null,speaker:''};
+    const _spk=_pl.speaker||'';
+    elActorL.classList.toggle('narr', !!c.narr);
+    elActorR.classList.toggle('narr', !!c.narr);
+    _renderSide(elActorL, _pl.left, true, !c.narr && !!_pl.left && _spk===_figKey(_pl.left), keyLBox);
+    _renderSide(elActorR, _pl.right, false, !c.narr && !!_pl.right && _spk===_figKey(_pl.right), keyRBox);
     // 名字牌
     elName.textContent=c.name;
     elName.classList.toggle('narr', !!c.narr);
@@ -15957,7 +15999,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '213';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '214';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
