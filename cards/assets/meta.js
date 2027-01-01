@@ -260,7 +260,7 @@ function starter(){
   const st = { v:1, gold:NEWGIFT.gold, dust:NEWGIFT.dust, coll:coll,
                packs:{ normal:NEWGIFT.packs.normal, epic:NEWGIFT.packs.epic },
                deck:[], games:0, wins:0, tutDone:0, gift:1, hero:DEFAULT_HERO,
-               presets:[[], [], []], dshop:null, day:null };
+               presets:[[], [], []], dshop:null, day:null, recent:[], history:[] };
   const keep = S; S = st; st.deck = autoFill(); S = keep;
   return st;
 }
@@ -275,6 +275,8 @@ function load(){
   raw.presets = (raw.presets && raw.presets.length === 3) ? raw.presets : [[], [], []];
   raw.dshop = raw.dshop || null;
   raw.day = raw.day || null;
+  raw.recent = Array.isArray(raw.recent) ? raw.recent.filter(function(r){ return r && HERO[r.id]; }).slice(0, 40) : [];
+  raw.history = Array.isArray(raw.history) ? raw.history.slice(0, 200) : [];
   raw.deck = (raw.deck || []).filter(function(id){ return HERO[id] && (raw.coll[id]|0) > 0; });
   if(!raw.hero || !HEROES_UI.some(function(h){ return h.id === raw.hero; })) raw.hero = DEFAULT_HERO;
   if(!raw.deck.length) raw.deck = autoFillFor(raw);
@@ -444,8 +446,26 @@ function renderPack(){
     '<div class="pack-grid">' +
       packTile("normal", n) + packTile("epic", e) +
     '</div>' +
-    (total ? '' : '<div class="sh-empty">卡包都在商城，用金币就能买。<br>打一局赚金币：胜 +90、负 +30、平 +45。</div>');
+    (total ? '' : '<div class="sh-empty">卡包都在商城，用金币就能买。<br>打一局赚金币：胜 +90、负 +30、平 +45。</div>') +
+    recentHtml();
   bindPackTiles();
+}
+/* v77：最近获得（从抽卡记录回看，最多 40 条） */
+function recentHtml(){
+  const list = (S.recent || []).slice(0, 16);
+  if(!list.length) return '';
+  const newT = Date.now() - 2 * 86400000;
+  const cards = list.map(function(r){
+    const h = HERO[r.id];
+    if(!h) return '';
+    const fresh = !r.dup && r.t > newT;
+    return '<div class="rc-item' + (r.dup ? ' dup' : '') + '">' +
+      face(h, { cw: 58, noStat:true }) +
+      '<span class="rc-tag">' + (r.dup ? '熔 ' + r.dust : (fresh ? 'NEW' : '已有')) + '</span>' +
+      '</div>';
+  }).join("");
+  return '<div class="rc-wrap"><h4 class="rc-h">最近获得 <i>' + (S.recent.length) + ' 张记录</i></h4>' +
+    '<div class="rc-rail">' + cards + '</div></div>';
 }
 function packTile(kind, n){
   const epic = kind === "epic";
@@ -693,10 +713,20 @@ function pickHero(st){
 }
 function giveCard(h){
   const own = owned(h.id), cap = capOf(h);
-  if(own < cap){ S.coll[h.id] = own + 1; return { h:h, dup:false }; }
-  const d = DUST[h.star] || 30;
-  S.dust += d;
-  return { h:h, dup:true, dust:d };
+  let rec;
+  if(own < cap){
+    S.coll[h.id] = own + 1;
+    rec = { h:h, dup:false };
+  } else {
+    const d = DUST[h.star] || 30;
+    S.dust += d;
+    rec = { h:h, dup:true, dust:d };
+  }
+  /* v77：抽到什么要留得下记录，回头能翻（含熔成星尘的重复卡） */
+  S.recent = S.recent || [];
+  S.recent.unshift({ id:h.id, t:Date.now(), dup:rec.dup ? 1 : 0, dust:rec.dust || 0, cap:cap });
+  if(S.recent.length > 40) S.recent.length = 40;
+  return rec;
 }
 
 /* 开包演出 v20：AI 绘制的星空卡包 → 点一下从撕口真正撕开（袋子抖、裂光从上往下走、两半飞开）

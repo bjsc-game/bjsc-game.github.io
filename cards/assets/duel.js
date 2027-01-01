@@ -450,12 +450,28 @@
     m.className = 'dl-over show';
     m.innerHTML = '<div class="dl-over-card"><b>' + (win ? '胜利' : '落败') + '</b>' +
       '<p>' + (win ? '对面三张角色牌全部被击倒' : '你的三张角色牌都被击倒了') + '</p>' +
-      (reward ? '<span class="dl-reward">金币 +' + reward + '</span>' : '') +
+      (reward ? '<span class="dl-reward" data-n="' + reward + '">金币 +0</span>' : '') +
       '<span>共 ' + S.round + ' 回合</span>' +
       reviewHtml() +
-      '<div class="dl-over-btns"><button id="dlAgain">再来一局</button><button id="dlQuit">返回大厅</button></div></div>';
+      '<div class="dl-over-btns"><button id="dlAgain">再来一局</button><button id="dlQuit">回首页</button></div></div>';
+    /* v77：金币从 0 滚到实得，滚满时闪一下，别只丢一行静态字 */
+    if(reward){
+      const rw = m.querySelector('.dl-reward');
+      const t0 = performance.now(), dur = 760;
+      const tick = function(now){
+        const p = Math.min(1, (now - t0) / dur);
+        rw.textContent = '金币 +' + Math.round(reward * (1 - Math.pow(1 - p, 3)));
+        if(p < 1) requestAnimationFrame(tick);
+        else { rw.textContent = '金币 +' + reward; rw.classList.add('pop'); }
+      };
+      requestAnimationFrame(tick);
+    }
     document.getElementById('dlAgain').onclick = function(){ m.className = 'dl-over'; B.startBattle(PLAYER_LIST, false, PLAYER_HERO_ID); };
-    document.getElementById('dlQuit').onclick = function(){ location.href = '../'; };
+    document.getElementById('dlQuit').onclick = function(){
+      m.className = 'dl-over';
+      if(window.__SHELL && window.__SHELL.open) window.__SHELL.open();   // 回百卡首页，不是直接出大厅
+      else location.href = '../';
+    };
   }
 
   /* ---------------- 技能 ---------------- */

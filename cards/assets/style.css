@@ -1733,3 +1733,22 @@ body.tb-on .turn-tip{opacity:0}
   .dx-info .sh-btn{align-self:stretch;margin-top:6px;width:100%}
   .dx-row{padding:11px 14px}
 }
+
+/* ============================================================
+   v77 · 最近获得 + 结算金币滚动
+   ============================================================ */
+.rc-wrap{margin-top:16px;padding-top:12px;border-top:1px dashed #d7e6f3}
+.rc-h{margin:0 0 8px;font-size:12px;font-weight:900;letter-spacing:1px;color:#2b4a68}
+.rc-h i{font-style:normal;font-size:10px;font-weight:700;color:#8ba0b3;letter-spacing:.4px;margin-left:6px}
+.rc-rail{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}
+.rc-rail::-webkit-scrollbar{height:5px}
+.rc-rail::-webkit-scrollbar-thumb{background:#cfe0ef;border-radius:9px}
+.rc-item{position:relative;flex:none;width:58px}
+.rc-item .minion{width:58px}
+.rc-item .m-name{font-size:9px}
+.rc-item .m-foot{display:none}
+.rc-item .m-skill{display:none}
+.rc-tag{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);white-space:nowrap;
+  font-size:8.5px;font-weight:900;letter-spacing:.3px;padding:2px 5px;border-radius:99px;
+  color:#8a5c12;background:linear-gradient(180deg,#ffe9b8,#ffcf74);box-shadow:0 2px 6px -3px rgba(190,130,20,.8)}
+.rc-item.dup .rc-tag{color:#5d6b78;background:#eef4fa;box-shadow:0 2px 6px -4px rgba(40,70,110,.5)}
