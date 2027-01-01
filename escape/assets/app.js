@@ -2059,7 +2059,7 @@ function resetGame(){
   loadStashes(G.floor);
   items.forEach(function(it, i){ it.taken = false; it.ph = (i * 1.7) % 6.3; if(it.rest) it.restT = it.rest; });
   puffs = []; figure = null;
-  if(typeof AIM !== 'undefined'){ AIM.on = false; SHOTS = []; CHALK_REST = []; }   /* v196 */
+  if(typeof AIM !== 'undefined'){ AIM.on = false; SHOTS = []; CHALK_REST = []; MOUSE.t = -999; MOUSE.on = false; }   /* v196：新开一局清掉上一次的瞄准/飞行/鼠标时间戳 */
 
   G.elapsed = 0; G.hasCard = false; G.hasKey = false; G.doorOpen = false;
   G.hits = 0; G.iframes = 0; G.hurtPulse = 0; G.pantT = 0; P.hurt = 0; G.plans = {}; G.planHint = {};
