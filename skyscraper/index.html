@@ -2,10 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/account-gate.js?v=4" data-game="skyscraper" data-name="摩天大楼" data-accent="#e08a3c" data-theme="light" data-chip="bl"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=112 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=113 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -6234,6 +6233,58 @@ function drawNameTag(name, x, y, sc, alpha, badge){
   ctx.restore();
 }
 
+/* 理发店贴图椅（候选2 是 3/4 朝左前的斜视角）：坐着的客人要「微微向左转」（不是倾斜）。
+   做法：先把客人按正面原样画到离屏画布，再按竖圆柱的表面前移逐列重采样贴回主画布：
+   u' = u - sinθ·d(u)，d(u)=√(max(0.04R², R²−u²))（边缘留 0.2R 底防止折叠）。
+   效果：脸、扣子、围布这些「正面」的东西向左移 R·sinθ，近侧（左）轮廓略胀、远侧（右）略收，
+   竖直线仍然竖直（不像 rotate 那样整个人歪）；名字牌不跟着转，由调用方单独竖直补画。
+   th>0 = 向屏幕左边转。 */
+var GUEST_TURN_A = null, GUEST_TURN_B = null;
+function drawGuestTurned(g, cx, gy, sc, opts, th){
+  var m = (ctx.getTransform ? ctx.getTransform() : null) || { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+  var sx = m.a, sy2 = m.d;
+  if (!(sx > 0 && sy2 > 0) || m.b || m.c){ drawGuest(g, g.x, gy, sc, opts); return; }
+  var k = sc / 78;
+  var halfW = 46 * k, x0 = Math.round(cx - halfW), w = Math.round(halfW * 2);
+  var y0 = Math.round(gy - 80 * k), h = Math.round(110 * k);
+  var W = Math.ceil(w * sx), H = Math.ceil(h * sy2);
+  if (!GUEST_TURN_A){ GUEST_TURN_A = document.createElement('canvas'); GUEST_TURN_B = document.createElement('canvas'); }
+  var A = GUEST_TURN_A, B = GUEST_TURN_B;
+  if (A.width < W || A.height < H){ A.width = B.width = Math.max(W, 256); A.height = B.height = Math.max(H, 320); }
+  var ac = A.getContext('2d');
+  ac.setTransform(1, 0, 0, 1, 0, 0);
+  ac.clearRect(0, 0, W, H);
+  /* 和主画布同一套变换、只把原点平移到离屏左上：离屏里的像素尺寸和主画布 1:1 */
+  ac.setTransform(m.a, m.b, m.c, m.d, m.e - (m.a * x0 + m.c * y0), m.f - (m.b * x0 + m.d * y0));
+  drawGuest(g, g.x, gy, sc, opts);
+  /* 圆柱半径：头半径与半身宽折中（越壮的客人轴越粗） */
+  var dim = SHAPE_DIM[g.shape] || SHAPE_DIM.round;
+  var R = Math.max(dim.hr * 1.2, dim.bw * 0.42) * k;
+  var R2 = R * R, dFloor = 0.04 * R2, dEdge = 0.2 * R;
+  var c = (cx - x0) * sx;               /* 轴心在离屏里的列（设备像素） */
+  var sn = Math.sin(th);
+  var bc = B.getContext('2d');
+  bc.setTransform(1, 0, 0, 1, 0, 0);
+  bc.clearRect(0, 0, W, H);
+  for (var i = 0; i < W; i++){
+    var up = (i + 0.5 - c) / sx;        /* 目标列相对轴心的偏移（游戏坐标） */
+    /* 逆映射：u = u' + sinθ·d(u)，d 对 u 连续，不动点迭代 3 次足够收敛 */
+    var u = up;
+    for (var it = 0; it < 3; it++){
+      var d = (Math.abs(u) <= R) ? Math.sqrt(Math.max(dFloor, R2 - u * u)) : dEdge;
+      u = up + sn * d;
+    }
+    var sxp = c + u * sx - 0.5;
+    if (sxp < 0) sxp = 0;
+    if (sxp > W - 1) continue;
+    bc.drawImage(A, sxp, 0, Math.min(1, W - sxp), H, i, 0, 1, H);
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(B, 0, 0, W, H, m.a * x0 + m.e, m.d * y0 + m.f, W, H);
+  ctx.restore();
+}
+
 function drawGuest(g, x, y, sc, opts){
   opts = opts || {};
   /* 坐标一旦是 NaN/undefined，下面 createLinearGradient 会直接抛错，整帧黑掉。
@@ -8310,16 +8361,16 @@ function drawFlowerTable(seat, idx){
    换图一定要改 URL 上的 ?v=（SW 对图片长缓存 120 天），并把 head.html 的版本号一起抬 */
 var SPR = {};
 var SPR_LIST = {
-  seat_hair: 'art/seat_hair.webp?v=112',
-  seat_yoga: 'art/seat_yoga.webp?v=112',
-  seat_spa: 'art/seat_spa.webp?v=112',
-  seat_stationery: 'art/seat_stationery.webp?v=112',
-  seat_laundry: 'art/seat_laundry.webp?v=112',
-  seat_photo: 'art/seat_photo.webp?v=112',
-  seat_pharmacy: 'art/seat_pharmacy.webp?v=112',
-  fg_study: 'art/fg_study.webp?v=112',
-  fg_flower: 'art/fg_flower.webp?v=112',
-  fg_dining: 'art/fg_dining.webp?v=112'
+  seat_hair: 'art/seat_hair.webp?v=113',
+  seat_yoga: 'art/seat_yoga.webp?v=113',
+  seat_spa: 'art/seat_spa.webp?v=113',
+  seat_stationery: 'art/seat_stationery.webp?v=113',
+  seat_laundry: 'art/seat_laundry.webp?v=113',
+  seat_photo: 'art/seat_photo.webp?v=113',
+  seat_pharmacy: 'art/seat_pharmacy.webp?v=113',
+  fg_study: 'art/fg_study.webp?v=113',
+  fg_flower: 'art/fg_flower.webp?v=113',
+  fg_dining: 'art/fg_dining.webp?v=113'
 };
 /* 工位贴图盒：矢量绘制的外包框（1x，相对 座心 x / 坐面 sy）＝ [x0, y0, w, h]，运行时探针量的。
    贴图按 2x 存，等比塞进盒子里（水平居中、底边对齐盒底）；SPR_FIT='w' 的按宽铺满 */
@@ -9508,8 +9559,8 @@ function drawShop(){
       ? (g.st === 'serve' ? (DINING_KEYS[SHOP.biz.key] ? 1.0 : 0.75) : 0.8)
       : 0;
     var nod = nodA ? Math.sin(SHOP.t * (g.st === 'serve' && DINING_KEYS[SHOP.biz.key] ? 4.6 : 1.5) + (g.id || 0) * 1.7) * nodA : 0;
-    /* 理发店：工位贴图椅子是 3/4 朝左前的斜视角（候选2），客人坐上去跟着微微左倾，
-       否则一个笔直的人压在斜椅子上像贴上去的；名字牌单独竖直补画（不跟着斜） */
+    /* 理发店：工位贴图椅子是 3/4 朝左前的斜视角（候选2），客人坐上去要「微微向左转」
+       （是转身不是歪头倾斜），见 drawGuestTurned；名字牌不跟着转，单独竖直补画 */
     var hairTilt = !!(onSeat && seatObj && SHOP.biz.key === 'hair' && spr('seat_hair'));
     var gOpts = {
       angry: g.mood < 25, happy: g.st === 'serve', nod: nod,
@@ -9522,11 +9573,7 @@ function drawShop(){
       alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
     };
     if (hairTilt){
-      ctx.save();
-      ctx.translate(g.x - 1.5, gy);
-      ctx.rotate(-0.10);
-      drawGuest(g, 0, 0, sc, gOpts);
-      ctx.restore();
+      drawGuestTurned(g, g.x, gy, sc, gOpts, 0.30);
       drawNameTag(g.name, g.x, seatObj.y + 16, sc, g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1, g.ret ? '熟客' : '');
     } else {
       drawGuest(g, g.x, gy, sc, gOpts);
@@ -11629,6 +11676,5 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 boot();
 
 </script>
-<script src="/assets/teacher-perks.js?v=2"></script>
 </body>
 </html>
