@@ -776,3 +776,33 @@ dt-skill{}
   .dl-mid{max-width:520px;margin:0 auto}
   .dl-hand{justify-content:center}
 }
+
+/* ===== v73 · 回合目标条 ===== */
+.dl-quest{display:flex;align-items:center;justify-content:center;gap:5px;margin:0 auto;max-width:96%;
+  font-size:10.5px;font-weight:800;line-height:1.2;color:#6a4a08;
+  background:linear-gradient(180deg,#fff6dc,#ffe6ad);border:1.5px solid rgba(206,158,60,.75);
+  border-radius:999px;padding:2px 9px;white-space:nowrap;overflow:hidden;
+  box-shadow:0 4px 12px -8px rgba(120,80,0,.55)}
+.dl-quest:empty{display:none}
+.dl-quest i{font-style:normal;color:#9a7a2e;font-weight:800}
+.dl-quest b{font-weight:900;color:#5a3d00;max-width:52%;overflow:hidden;text-overflow:ellipsis}
+.dl-quest em{font-style:normal;font-weight:900;color:#a8690b;background:rgba(255,255,255,.75);
+  border-radius:6px;padding:0 5px}
+.dl-quest.done{background:linear-gradient(180deg,#e6fcef,#c8f5da);border-color:rgba(40,172,111,.75);color:#0a4629}
+.dl-quest.done i{color:#128a52}
+.dl-quest.done b{color:#0a4629}
+@media (max-height:560px) and (orientation:landscape){
+  .dl-quest{font-size:9.5px;padding:1px 7px}
+}
+
+/* ===== v73d · 技能键图标 ===== */
+.sk{position:relative}
+.sk .sk-ic{position:absolute;left:6px;top:5px;width:13px;height:13px;opacity:.9;line-height:0}
+.sk .sk-ic svg{width:100%;height:100%;display:block}
+.sk.off .sk-ic{opacity:.45}
+.sk.boost .sk-ic{color:#6b4a00 !important;opacity:1}
+@media (max-width:430px){ .sk .sk-ic{width:11px;height:11px;left:4px;top:4px} }
+/* v73e：技能键图标改为左侧竖排 18px，看得见 */
+.sk{padding-left:24px}
+.sk .sk-ic{left:7px;top:50%;transform:translateY(-50%);width:17px;height:17px;opacity:.95}
+@media (max-width:430px){ .sk{padding-left:20px} .sk .sk-ic{width:14px;height:14px;left:5px} }

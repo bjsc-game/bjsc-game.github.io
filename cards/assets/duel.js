@@ -331,6 +331,7 @@
     else if(counter < 0) log('被克制 · ' + EL[ch.el] + ' 克 ' + EL[el] + '（伤害 ' + COUNTERED_DMG + '）');
     if(react){
       if(S.stat) S.stat.react += 1;
+      if(fromSide === 0) bumpQuest('react');
       log('元素反应 · ' + react.id + '（' + react.tip + '）');
       bump('反应 ' + react.id);
       snd('boom');
@@ -786,6 +787,7 @@
     if(ch.sk && ch.sk.m === 'shatter' && foeCh0 && foeCh0.frozen) dmg = Math.round(dmg * 1.5);
     ch.charge = kind === 'atk' || kind === 'skill' ? Math.min(ch.max, ch.charge + 1) : 0;
     snd(kind === 'burst' ? 'boom' : 'swing');
+    if(side === 0 && kind !== 'atk') bumpQuest('skill');
     if(side === 0 && S.stat) S.stat.skills += 1;
     log((side ? '对手' : '你') + '的' + ch.name + '用' + (kind === 'atk' ? '普通攻击' : kind === 'skill' ? ('技能「' + (ch.sk ? ch.sk.n : '技能') + '」') : ('强化「' + (ch.sk ? ch.sk.n : '技能') + '」')));
     const tIdx = S.sides[1 - side].active;
@@ -833,6 +835,7 @@
     if(!payAny(side, 1)){ toast('切换需要 1 枚任意骰'); return false; }
     s.active = idx; snd('pop');
     log((side ? '对手' : '你') + '换上了' + ch.name);
+    if(side === 0) bumpQuest('sw');
     renderAll();
     afterAction(side);
     return true;
@@ -957,6 +960,7 @@
     });
     S.turn = S.firstSide;
     S.aiTries = 0;
+    rollQuest();
     renderAll();
     banner('第 ' + S.round + ' 回合', S.firstSide === 0 ? '你 先 手' : '对 手 先 手');
     if(S.firstSide === 1) aiReroll();
@@ -992,31 +996,99 @@
     const s = S.sides[side];
     return s.hand.filter(function(c){ return s.dice.length >= c.cost; });
   }
+  /* 估算某个行动对「对方出战」的净伤害（含克制/反应/护盾/守护），用于 AI 判断能否一击击杀 */
+  function estHit(side, kind){
+    const me = S.sides[side], foe = S.sides[1 - side];
+    const ch = me.chars[me.active], t = foe.chars[foe.active];
+    if(!ch || !t || t.down) return 0;
+    let d = skillDmg(ch, kind, side);
+    if(ch.sk && ch.sk.m === 'shatter' && t.frozen) d = Math.round(d * 1.5);
+    d += (ch.buff || 0) + (me.aura || 0) + (me.auraP || 0) + (me.mark || 0);
+    const react = reactOf(ch.el, t.attached);
+    if(react) d += react.dmg;
+    if(COUNTER[ch.el] === t.el) d += COUNTER_DMG;
+    else if(COUNTER[t.el] === ch.el) d -= 1;
+    if(t.hs > 0) d = Math.ceil(d / 2);
+    if(t.shield > 0) d = Math.max(0, d - t.shield);
+    d = Math.max(0, d - guardOf(1 - side));
+    return Math.round(d);
+  }
+  /* 后备里挑一个更扛、且元素上更占便宜的 */
+  function aiBackup(){
+    const me = S.sides[1], foe = S.sides[0], t = foe.chars[foe.active];
+    let best = -1, score = -1e9;
+    me.chars.forEach(function(c, i){
+      if(c.down || i === me.active) return;
+      let sc = c.hp * 1.6;
+      if(t && COUNTER[c.el] === t.el) sc += 6;          // 我克他
+      if(t && COUNTER[t.el] === c.el) sc -= 5;          // 他克我
+      if(c.frozen) sc -= 8;
+      if(sc > score){ score = sc; best = i; }
+    });
+    return best;
+  }
   function aiStep(){
     if(!S || S.over || S.phase !== 'act' || S.turn !== 1) return;
     S.aiTries = (S.aiTries || 0) + 1;
-    if(S.aiTries > 8){ S.aiTries = 0; endRound(1); return; }
+    if(S.aiTries > 11){ S.aiTries = 0; endRound(1); return; }
     const me = S.sides[1], foe = S.sides[0];
     const ch = me.chars[me.active];
     const t = foe.chars[foe.active];
     if(!ch || ch.down){ endRound(1); return; }
-    const foeAttached = t && t.attached;
     const canSkill = !ch.frozen && !me.silence && !ch.banish && !ch.halt && canPay(1, ch.el, 3, 0);
     const canBurst = canSkill && ch.charge >= ch.max;
     const canAtk = !ch.frozen && canPay(1, ch.el, 1, 2);
-    const reactBonus = foeAttached ? (reactOf(ch.el, foeAttached) || null) : null;
-    if(canBurst){ useSkill(1, 'burst'); return; }
-    if(canSkill && (reactBonus || Math.random() < 0.55)){ useSkill(1, 'skill'); return; }
-    if(canAtk){ useSkill(1, 'atk'); return; }
-    const cards = playableCards(1).filter(function(c){ return c.type === 'event' || (c.type === 'support' && me.support.length < 4); });
-    if(cards.length && Math.random() < 0.6){
-      const c = cards[Math.floor(Math.random() * cards.length)];
+
+    /* 1) 能这一下打死对方出战，就用最省的那一手（留住万能骰和高骰） */
+    if(t && !t.down){
+      const opts = [];
+      if(canBurst) opts.push({ kind:'burst', d:estHit(1, 'burst'), cost:5 });
+      if(canSkill) opts.push({ kind:'skill', d:estHit(1, 'skill'), cost:4 });
+      if(canAtk)   opts.push({ kind:'atk',   d:estHit(1, 'atk'),   cost:2 });
+      const kill = opts.filter(function(o){ return o.d >= t.hp; }).sort(function(a, b){ return a.cost - b.cost; })[0];
+      if(kill){ useSkill(1, kill.kind); return; }
+    }
+
+    /* 2) 自己快倒了：换一个更扛的后备（换人要 1 枚任意骰） */
+    if(ch.hp <= 5 && me.dice.length >= 1 && !S.sides[1].ended){
+      const b = aiBackup();
+      if(b >= 0 && me.chars[b].hp >= ch.hp + 3){ switchActive(1, b); aiPoke(); return; }
+    }
+
+    /* 3) 打伤害：挑估算最高的；技能与普攻只差 1 点时优先普攻，省下骰子 */
+    const opts = [];
+    if(canBurst) opts.push({ kind:'burst', d:estHit(1, 'burst') });
+    if(canSkill) opts.push({ kind:'skill', d:estHit(1, 'skill') });
+    if(canAtk)   opts.push({ kind:'atk',   d:estHit(1, 'atk') });
+    if(opts.length){
+      opts.sort(function(a, b){ return b.d - a.d; });
+      const top = opts[0];
+      const atk = opts.filter(function(o){ return o.kind === 'atk'; })[0];
+      if(atk && top.kind !== 'atk' && top.d - atk.d <= 1 && me.dice.length <= 5){ useSkill(1, 'atk'); return; }
+      useSkill(1, top.kind); return;
+    }
+
+    /* 4) 先把手牌能打的支援/事件打掉（快速行动，不换手） */
+    const cards = me.hand.filter(function(c){
+      return me.dice.length >= c.cost && (c.type === 'event' || (c.type === 'support' && me.support.length < 4));
+    }).sort(function(a, b){ return a.cost - b.cost; });
+    if(cards.length){
+      const c = cards[0];
       playCard(1, me.hand.indexOf(c));
       return;
     }
-    if(ch.hp <= 4){
-      const alt = firstAlive(1, me.active);
-      if(alt >= 0 && me.chars[alt].hp > ch.hp + 3 && me.dice.length >= 1){ switchActive(1, alt); aiPoke(); return; }
+
+    /* 5) 骰子不够技能就调和凑一枚同色（弃最便宜的手牌） */
+    if(!canSkill && me.hand.length > 1 && me.dice.length > 0){
+      const own = me.dice.filter(function(d){ return d.el === ch.el; }).length;
+      const omni = me.dice.filter(function(d){ return d.el === 'omni'; }).length;
+      const other = me.dice.findIndex(function(d){ return d.el !== ch.el; });
+      if(own + omni < 3 && own + omni >= 1 && other >= 0 && Math.random() < 0.7){
+        let idx = 0;
+        me.hand.forEach(function(c, i){ if(c.cost < me.hand[idx].cost) idx = i; });
+        meldCard(1, idx);
+        return;
+      }
     }
     endRound(1);
   }
@@ -1034,6 +1106,7 @@
     snd('play');
     if(side === 0 && S.stat) S.stat.cards += 1;
     log((side ? '对手' : '你') + '打出' + c.name);
+    if(side === 0) bumpQuest('play');
     if(c.type === 'support'){ s.support.push(Object.assign({}, c)); }
     else { try{ c.run(side); }catch(e){ console && console.error && console.error(e); } }
     renderAll();
@@ -1215,10 +1288,20 @@
     const full = ch.charge >= ch.max;
     const atkOk = canUse(0, i, 'atk'), skOk = canUse(0, i, 'skill');
     const canSwitch = S.phase === 'act' && S.turn === 0 && S.sides[0].dice.length >= 1;
-    return '<button class="sk ' + (atkOk ? '' : 'off') + '" data-k="atk"><b>普通攻击</b><i>' + cost('atk') + '</i></button>' +
+    /* v73：三个键各配一个矢量小图标（矛 / 元素四芒星 / 双向箭头），不再只有文字 */
+    const IC = {
+      atk: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2l3.5 8.4H8.5z"/><path d="M11.1 10.4h1.8V21h-1.8z"/><path d="M8.2 21h7.6v1.7H8.2z"/></svg>',
+      skill: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.3 6.4 6.4 2.3-6.4 2.3L12 20l-2.3-6.4L3.3 11.3l6.4-2.3z"/></svg>',
+      sw: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7.6h12.4V4.4L21 9.4l-5.6 5V11.2H3z"/><path d="M21 16.4H8.6v-3.2L3 18.2l5.6 5v-3.2H21z"/></svg>'
+    };
+    const elCol = EL_DOT[ch.el] || '#3f7fd0';
+    return '<button class="sk ' + (atkOk ? '' : 'off') + '" data-k="atk">' +
+        '<span class="sk-ic" style="color:#cf5a34">' + IC.atk + '</span><b>普通攻击</b><i>' + cost('atk') + '</i></button>' +
       '<button class="sk ' + (skOk ? '' : 'off') + (full ? ' boost' : '') + '" data-k="skill">' +
+        '<span class="sk-ic" style="color:' + elCol + '">' + IC.skill + '</span>' +
         '<em>' + ch.charge + '/' + ch.max + '</em><b class="sk-name">' + esc(ch.sk ? ch.sk.n : '技能') + '</b><i>' + (full ? '3 同色 · 强化' : cost('skill')) + '</i></button>' +
-      '<button class="sk sw ' + (canSwitch ? '' : 'off') + '" data-k="switch"><b>切换</b><i>1 任意</i></button>';
+      '<button class="sk sw ' + (canSwitch ? '' : 'off') + '" data-k="switch">' +
+        '<span class="sk-ic" style="color:#3f7fd0">' + IC.sw + '</span><b>切换</b><i>1 任意</i></button>';
   }
 
   function fitHand(){
@@ -1264,14 +1347,47 @@
     let w = Math.round(Math.max(52, Math.min(cap, Math.min(byH, byW))));
     arena.style.setProperty('--dlc-w', w + 'px');
     /* 估算有误差时按实际溢出再收一轮，保证底部按钮不出屏 */
-    for(let i = 0; i < 2; i++){
+    for(let i = 0; i < 3; i++){
       const tl = document.querySelector('.dl-tools');
       if(!tl) break;
       const over = tl.getBoundingClientRect().bottom - window.innerHeight + 6;
       if(over <= 0) break;
-      w = Math.max(52, Math.round(w - over * 0.74 / 2) - 1);
+      /* 溢出由「我方那半区」的底边决定，缩 1px 卡宽只让底边上移 0.74px，
+         所以按 over/0.74 一次收干净（v73 加了回合目标条后 2 轮不够用） */
+      w = Math.max(52, Math.round(w - over / 0.74) - 1);
       arena.style.setProperty('--dlc-w', w + 'px');
     }
+  }
+
+  /* ---------------- 回合目标（v73）：每回合随机一条，达成给 1 枚万能骰 ---------------- */
+  const QUEST_DEF = [
+    { k:'play',  need:2, txt:'打出 2 张牌' },
+    { k:'react', need:1, txt:'触发 1 次元素反应' },
+    { k:'skill', need:1, txt:'打出 1 次技能' },
+    { k:'sw',    need:1, txt:'换 1 次出战角色' },
+    { k:'quiz',  need:1, txt:'答对 1 道题' }
+  ];
+  let questLast = '';
+  function rollQuest(){
+    if(!S) return;
+    S.cnt = { play:0, react:0, skill:0, sw:0, quiz:0 };
+    let pool = QUEST_DEF.filter(function(q){ return q.k !== questLast; });
+    if(!pool.length) pool = QUEST_DEF.slice();
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    questLast = pick.k;
+    S.q = { k:pick.k, need:pick.need, txt:pick.txt, done:false };
+  }
+  function bumpQuest(k, n){
+    if(!S || !S.q || S.q.done || S.q.k !== k) return;
+    S.cnt[k] = (S.cnt[k] || 0) + (n || 1);
+    if(S.cnt[k] >= S.q.need){
+      S.q.done = true;
+      S.sides[0].dice.push({ el:'omni' });
+      log('回合目标达成「' + S.q.txt + '」· 获得 1 枚万能骰');
+      toast('目标达成 · +1 万能骰');
+      snd('chime');
+    }
+    renderAll();
   }
 
   function renderAll(){
@@ -1301,6 +1417,16 @@
       }
     }
     $('dlRound').textContent = '第 ' + S.round + ' 回合';
+    const qe = $('dlQuest');
+    if(qe){
+      if(S.q && !S.q.done){
+        qe.className = 'dl-quest';
+        qe.innerHTML = '<i>本回合目标</i><b>' + esc(S.q.txt) + '</b><em>' + (S.cnt[S.q.k] || 0) + '/' + S.q.need + '</em>';
+      } else if(S.q && S.q.done){
+        qe.className = 'dl-quest done';
+        qe.innerHTML = '<i>目标达成</i><b>+1 万能骰</b>';
+      } else { qe.className = 'dl-quest'; qe.innerHTML = ''; }
+    }
     $('dlCoreRound').textContent = S.round;
     $('dlCoreDeck').textContent = '牌库 ' + S.sides[0].deck.length + ' · ' + S.sides[1].deck.length;
     const phaseTxt = { roll:(S.firstSide === 0 ? '投掷阶段 · 你先手' : '投掷阶段 · 对手先手'), act:(S.turn === 0 ? '你的行动' : '对手行动'), end:'结束阶段' }[S.phase] || '';
@@ -1413,6 +1539,7 @@
         '</section>',
         '<section class="dl-mid">',
           '<div class="dl-core"><b id="dlCoreRound">1</b><i>回合</i><span class="dl-sep"></span><span id="dlCoreDeck">牌库 25 · 25</span></div>',
+          '<div class="dl-quest" id="dlQuest"></div>',
           '<div class="dl-log" id="dlLog"></div>',
           '<div class="dl-react" id="dlReact">反应</div>',
         '</section>',
@@ -1595,6 +1722,7 @@
         if(!ok && S.sides[0].oracle > 0){ S.sides[0].oracle -= 1; ok = true; log('玉衡 · 预知改判为答对'); }
         if(ok){
           QI.right++; QI.asked++;
+          bumpQuest('quiz');
           if(S.stat){ S.stat.quizA = (S.stat.quizA || 0) + 1; S.stat.quizR = (S.stat.quizR || 0) + 1; }
           S.sides[0].dice.push({ el: 'omni' });
           snd('chime');
@@ -1690,6 +1818,7 @@
     S.round = 1;
     S.firstSide = 0;
     S.turn = 0;
+    rollQuest();
     aiReroll();
     renderAll();
     banner('第 1 回合', '你 先 手');

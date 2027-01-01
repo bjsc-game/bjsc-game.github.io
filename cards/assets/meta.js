@@ -299,15 +299,19 @@ function face(h, opt){
   const src = n ? "../bjsc/art/" + n + ".webp" : "";
   const pic = src ? '<img class="pic" src="' + src + '" alt="" loading="lazy" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())">' : "";
   const bgi = src ? '<img class="pic-bg" src="' + src + '" alt="" aria-hidden="true" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())">' : "";
+  /* v73：卡面直接挂技能名，图鉴里不用点开也能看出每张卡的机制 */
+  const SK = window.BC_SKILLS;
+  const sk = (opt.skill && SK && SK[h.id]) ? SK[h.id] : null;
   return '<div class="minion el-' + h.el + (opt.locked ? ' sh-locked' : '') + '" style="--cw:' + (opt.cw || 96) + 'px" data-hid="' + h.id + '" title="' + B.esc((kw ? kw.name + "：" + kw.text + "｜" : "") + EL_CN[h.el] + " · " + h.star + " 星") + '">' +
-      '<div class="art"><b>' + (h.name || "?").charAt(0) + '</b>' + bgi + pic + '<span class="shade"></span></div>' +
+      '<div class="art"><b>' + (h.name || "?").charAt(0) + '</b>' + bgi + pic + '<span class="shade"></span>' +
+        (sk ? '<span class="m-skill">' + B.esc(sk.n) + '</span>' : '') + '</div>' +
       '<div class="m-name">' + h.name + '</div>' +
       '<div class="cost">' + d.cost + '</div>' +
       '<div class="tags">' + (tag ? '<span class="kw">' + tag + '</span>' : '') + '</div>' +
       '<div class="m-foot"><span>' + EL_CN[h.el] + '</span>' + (opt.stars ? '<i class="m-stars">' + '★'.repeat(h.star) + '</i>' : '') + '</div>' +
       (frame ? '<img class="frame" src="assets/art/frame-' + frame + '.webp" alt="" aria-hidden="true" onerror="(__BC&&__BC.artRetry?__BC.artRetry(this):this.remove())">' : '') +
-      '<div class="atk">' + d.atk + '</div>' +
-      '<div class="hp">' + d.hp + '</div>' +
+      (opt.noStat ? '' : '<div class="atk">' + d.atk + '</div>' +
+      '<div class="hp">' + d.hp + '</div>') +
       (opt.badge ? '<span class="sh-badge">' + opt.badge + '</span>' : '') +
     '</div>';
 }
@@ -348,8 +352,9 @@ function renderFan(){
   const mid = (picks.length - 1) / 2;
   box.innerHTML = picks.map(function(id, i){
     const d = i - mid;
-    const rot = d * 7, ty = Math.abs(d) * 10, z = 10 - Math.round(Math.abs(d));
-    return '<div class="fan-item" style="transform:translateY(' + ty + 'px) rotate(' + rot + 'deg);z-index:' + z + '">' + face(HERO[id], { cw: 96 }) + '</div>';
+    const rot = d * 5.5, ty = Math.abs(d) * 9, z = 10 - Math.round(Math.abs(d));
+    /* v73：首页预览卡不挂费用/攻血圆，避免一叠彩色数字挤在一起 */
+    return '<div class="fan-item" style="transform:translateY(' + ty + 'px) rotate(' + rot + 'deg);z-index:' + z + '">' + face(HERO[id], { cw: 100, noStat:true }) + '</div>';
   }).join("");
 }
 /* v68：横竖屏切换时首页预览卡张数要跟着重排 */
@@ -658,7 +663,7 @@ function renderColl(){
     '<p class="sh-note">已收集 <b>' + ownedN + '</b> / ' + CARDS.length + ' 张。灰色的还没抽到，点开可以看效果、也能用星尘熔铸。</p>' +
     '<div class="coll-grid">' + list.map(function(h){
       const n = owned(h.id);
-      return '<div class="coll-item">' + face(h, { cw:86, locked:n === 0, badge: n > 0 ? "×" + n : "" }) + '</div>';
+      return '<div class="coll-item">' + face(h, { cw:86, skill:true, locked:n === 0, badge: n > 0 ? "×" + n : "" }) + '</div>';
     }).join("") + '</div>';
   Array.prototype.forEach.call(document.querySelectorAll("[data-el]"), function(el){
     el.onclick = function(){ collEl = el.dataset.el; renderColl(); };
@@ -731,7 +736,7 @@ function renderDetail(){
   const full = own >= cap, poor = S.dust < price;
   $("shDetail").innerHTML =
     '<div class="dt-wrap">' +
-      '<div class="dt-card">' + face(h, { cw:172 }) + '</div>' +
+      '<div class="dt-card">' + face(h, { cw:172, skill:true }) + '</div>' +
       '<div class="dt-info">' +
         '<h3>' + h.name + '</h3>' +
         '<p class="dt-meta">' + EL_CN[h.el] + ' · ' + h.star + ' 星 · 出手按元素付骰</p>' +
@@ -795,7 +800,7 @@ function renderDeck(){
     '<div class="deck-grid">' + list.map(function(id){
       const h = HERO[id], inDeck = deckCount(id);
       return '<div class="deck-item' + (inDeck ? ' picked' : '') + '">' +
-        face(h, { cw:82, badge: inDeck ? "×" + inDeck + "/" + owned(id) : "×" + owned(id) }) + '</div>';
+        face(h, { cw:82, skill:true, badge: inDeck ? "×" + inDeck + "/" + owned(id) : "×" + owned(id) }) + '</div>';
     }).join("") + '</div>';
 
   $("shSheetFoot").innerHTML =

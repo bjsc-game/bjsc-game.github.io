@@ -1606,3 +1606,35 @@ body.tb-on .turn-tip{opacity:0}
   .dt-info b{font-size:15px}
   .dt-info p,.dt-info li{font-size:11px;line-height:1.5}
 }
+
+/* ===== v73 · 卡面技能名条 + 详情数字圆不再压卡名 ===== */
+.minion .art{position:relative}
+.minion .m-skill{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);z-index:5;
+  max-width:92%;font-size:9px;font-weight:900;line-height:1.35;letter-spacing:.2px;
+  color:#123050;background:rgba(255,255,255,.86);border:1px solid rgba(120,165,215,.45);
+  padding:0 5px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 1px 4px rgba(12,36,66,.28);pointer-events:none}
+.minion.sh-locked .m-skill{color:#5d7288;background:rgba(255,255,255,.7);border-color:rgba(150,175,200,.4)}
+.dt-card .minion .m-skill{font-size:11px;bottom:6px;padding:1px 8px;border-radius:8px}
+.dt-card .minion .atk{bottom:-4px;left:-6px}
+.dt-card .minion .hp{bottom:-4px;right:-6px}
+.dt-card .minion .cost{top:-4px;left:-6px}
+
+/* ===== v73b · 技能名条改深底金字（与白卡名区分开），首页把费用圆也收掉 ===== */
+.minion .m-skill{background:linear-gradient(180deg,rgba(14,34,58,.82),rgba(8,22,40,.88));
+  color:#ffe6a8;border-color:rgba(255,214,130,.45);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.minion.sh-locked .m-skill{background:rgba(70,86,104,.55);color:#dbe6f2;border-color:rgba(180,200,220,.4)}
+.dt-card .minion .m-skill{bottom:12px}
+.sh-fan .minion .cost{display:none}
+.sh-fan::before{content:'';position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);
+  width:min(560px,86vw);height:52px;border-radius:50%;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 40%,rgba(150,200,255,.34),rgba(120,170,235,.12) 55%,transparent 72%);
+  filter:blur(2px)}
+.sh-fan .fan-item{position:relative;z-index:2}
+/* ===== v73c · 首页扇子：卡片之间拉开距离、桌面略放大、底部光台加强 ===== */
+.sh-fan .fan-item{margin:0 6px}
+.sh-fan::before{background:radial-gradient(ellipse at 50% 42%,rgba(168,212,255,.5),rgba(120,175,240,.2) 52%,transparent 74%);
+  height:62px;bottom:-10px}
+@media (min-width:1000px) and (min-height:620px){
+  .sh-fan .fan-item{margin:0 7px}
+}
