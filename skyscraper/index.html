@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=108 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=109 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -249,6 +249,26 @@ body{
 .mkb{margin:8px 0 2px}
 .mkbt{font-size:12.5px;font-weight:900;color:var(--ink2);margin:8px 0 4px;letter-spacing:.3px}
 .mki .mkfull{font-size:11.5px;font-weight:900;color:var(--ink2);padding:7px 4px}
+/* ---- 客人图鉴（v109）：小人头像 + 称号 + 收礼进度 ---- */
+.dexSt{display:flex;gap:6px;margin:8px 0 4px;font-size:11.5px;font-weight:800;color:#93755A}
+.dexSt span{flex:1 1 0;text-align:center;padding:6px 4px;border-radius:11px;background:#FFF3E2;border:1px solid rgba(214,150,86,.28);white-space:nowrap}
+.dexSt b{color:#5C3E1E;font-size:13px}
+.dexList{margin-top:8px}
+.dexRow{display:flex;align-items:center;gap:10px;background:#FFFDF9;border:1.5px solid rgba(214,180,140,.5);border-radius:16px;
+  padding:8px 10px;margin:0 0 8px;box-shadow:0 3px 8px rgba(160,110,60,.08)}
+.dexAv{width:50px;height:54px;flex:0 0 auto;border-radius:13px;background-color:#FFF3E2;
+  background-size:100% 100%;background-repeat:no-repeat;box-shadow:inset 0 0 0 1.5px rgba(214,180,140,.5)}
+.dexMid{flex:1;min-width:0}
+.dexNm{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:900;color:var(--ink);white-space:nowrap}
+.dexRk{display:inline-block;padding:1.5px 6px;border-radius:7px;font-size:10px;font-weight:900;color:#fff;font-style:normal;letter-spacing:.5px}
+.dexSub{font-size:11px;font-weight:800;color:#93755A;margin:3px 0 4px;line-height:1.35}
+.dexBar{height:6px;border-radius:3px;background:rgba(74,61,99,.10);overflow:hidden}
+.dexBar u{display:block;height:100%;border-radius:3px}
+.dexAct{flex:0 0 auto;max-width:104px;text-align:center}
+.dexLeft{display:block;font-size:11.5px;font-weight:900;color:#93755A;line-height:1.25}
+.dexLeft i,.dexGift i{display:block;font-style:normal;font-size:9.5px;font-weight:800;opacity:.85;line-height:1.25;margin-top:2px}
+.dexLeft.done{color:#2E946F}
+.dexGift{flex-direction:column;align-items:center;line-height:1.15;white-space:normal}
 @media (max-width:520px){
   .btn.sm{font-size:12px;padding:6px 6px}
 }
@@ -743,9 +763,12 @@ var EVENTS = [
   { k:'viral',  n:'网红打卡', em:'📸', c:'#FCE6F1', bc:'#E97BA8', spawn:0.94, pay:1.00, vip:2.4,
     short:'大客户概率 ×2.4',        desc:'有博主来探店，大客户（VIP）翻倍' },
   { k:'clean',  n:'卫生检查', em:'🧹', c:'#E7F6EC', bc:'#5FB98A', spawn:1.00, pay:1.00, inspect:1,
-    short:'打烊垃圾≤3 堆 +4 口碑',  desc:'打烊时店里垃圾超过 3 堆，扣 6 口碑' }
+    short:'打烊垃圾≤3 堆 +4 口碑',  desc:'打烊时店里垃圾超过 3 堆，扣 6 口碑' },
+  /* v109：街坊日 —— 和图鉴里的熟客联动，老面孔来得比平时勤（ret 是回访概率倍率） */
+  { k:'loyal',  n:'街坊日',   em:'🤝', c:'#FFF0E2', bc:'#C98A5A', spawn:1.00, pay:1.00, ret:2.2,
+    short:'熟客回访概率 ×2.2',      desc:'街坊们约好了一起回来看看，熟客来得比平时勤' }
 ];
-var EV_ROLL = ['sun','sun','rain','school','viral','clean'];
+var EV_ROLL = ['sun','sun','rain','school','viral','clean','loyal'];
 function dayHash(a, b){
   var x = (a * 374761393 + (b || 0) * 668265263 + 12345) % 2147483647;
   x = ((x ^ (x >>> 13)) * 1274126177) % 2147483647;
@@ -874,6 +897,29 @@ function checkMile(){
   }
 }
 
+/* 街坊熟客（v109）：来过 2 次往上、图鉴里记下了长相的客人，隔三差五会回店里点老样子。
+   称号按累计来过次数给 —— 谢礼之外，让玩家看到"这张脸越来越熟" */
+var DEX_RANKS = [
+  { n:15, t:'活招牌', c:'#8E6BD8' }, { n:8, t:'老街坊', c:'#D99A1E' },
+  { n:4, t:'熟客', c:'#E0628C' }, { n:2, t:'常客', c:'#3F8FD8' }, { n:1, t:'新面孔', c:'#8B8299' }
+];
+function dexRank(n){ for (var i = 0; i < DEX_RANKS.length; i++) if ((n || 0) >= DEX_RANKS[i].n) return DEX_RANKS[i]; return DEX_RANKS[DEX_RANKS.length - 1]; }
+/* 客人的"长相指纹"：跟 drawGuest 用同一套字段，回访时照着长；脏数据就退回一套安全默认 */
+function dexLookNorm(v){
+  if (!v || typeof v !== 'object') return null;
+  var SH = ['round','tall','slim','kid','buff','bun','twin','curly'];
+  return {
+    shape: (SH.indexOf(v.shape) >= 0 ? v.shape : 'round'),
+    cloth: (typeof v.cloth === 'string' && v.cloth ? v.cloth : '#F0A070'),
+    skin: (typeof v.skin === 'string' && v.skin ? v.skin : '#FFD9B6'),
+    hair: Math.max(0, Math.min(7, Math.floor(num(v.hair, 0)))),
+    hairCol: (typeof v.hairCol === 'string' && v.hairCol ? v.hairCol : '#20263A'),
+    acc: Math.max(0, Math.min(3, Math.floor(num(v.acc, 0)))),
+    bodyH: Math.max(0.8, Math.min(1.1, num(v.bodyH, 1))),
+    female: v.female ? 1 : 0
+  };
+}
+
 /* 迁移：任何形状的旧存档都揉成当前结构，缺啥补啥，超范围就夹住 */
 function migrate(raw){
   var s = newSave();
@@ -889,7 +935,11 @@ function migrate(raw){
     Object.keys(raw.dex).forEach(function(nm){
       var d = raw.dex[nm] || {};
       if (!nm || typeof nm !== 'string') return;
-      s.dex[nm] = { n: Math.max(0, Math.floor(num(d.n, 0))), pt: Math.max(0, Math.floor(num(d.pt, 0))), g: Math.max(0, Math.min(3, Math.floor(num(d.g, 0)))), kind: (typeof d.kind === 'string' ? d.kind : '') };
+      var e = { n: Math.max(0, Math.floor(num(d.n, 0))), pt: Math.max(0, Math.floor(num(d.pt, 0))), g: Math.max(0, Math.min(3, Math.floor(num(d.g, 0)))), kind: (typeof d.kind === 'string' ? d.kind : '') };
+      var lk = dexLookNorm(d.look); if (lk) e.look = lk;
+      if (typeof d.fav === 'number' && d.fav >= 0 && d.fav <= 3 && typeof d.favBiz === 'string' && BIZ && BIZ[d.favBiz]){ e.fav = Math.floor(d.fav); e.favBiz = d.favBiz; }
+      if (d.last != null) e.last = Math.max(0, Math.floor(num(d.last, 0)));
+      s.dex[nm] = e;
     });
   }
 
@@ -2845,6 +2895,12 @@ var SHAPE_DIM = {
 var CLOTH = ['c1','c2','c3','c4','c5','c6','c7','c8','c9','c10'];
 var HAIRC = ['#20263A','#2A2438','#57432E','#7A4A2A','#3B3357','#4A3B2A'];
 
+/* 把图鉴里存的长相套到客人身上（熟客回访、同名老街坊都得是同一张脸） */
+function guestUseLook(g, lk){
+  g.shape = lk.shape; g.cloth = lk.cloth; g.skin = lk.skin;
+  g.hair = lk.hair; g.hairCol = lk.hairCol; g.acc = lk.acc; g.bodyH = lk.bodyH;
+  g.female = lk.female ? 1 : 0;
+}
 function newGuest(skipSpecial){
   var g_id = ++GID;   /* 用序号轮换衣服颜色，保证相邻客人不撞色 */
   /* 昨天没达标 → 今天来的客人档次降一档：这就是"经营不好会疼"的地方 */
@@ -2863,9 +2919,30 @@ function newGuest(skipSpecial){
     hair: Math.floor(Math.random() * 6),
     hairCol: HAIRC[Math.floor(Math.random() * HAIRC.length)],
     acc: Math.floor(Math.random() * 4),
-    need: base, mood: 100, prog: 0, t: 0, pay: 0, exp: 0,
+    need: base, mood: 100, prog: 0, t: 0, pay: 0, exp: 0, ret: 0,
     bob: Math.random() * 6.28, flip: 1
   };
+  /* 熟客回访（v109）：图鉴里来过 ≥2 次、记下了长相的老街坊，今天可能又推门进来。
+     概率随熟客人数长（约 0.15 → 0.40 封顶），同一位一天只来一次 —— 满屋子熟脸就没有新客了 */
+  var retD = null, retNm = '';
+  if (!skipSpecial && SAVE.dex){
+    var cand = [];
+    for (var dn in SAVE.dex){
+      var dd = SAVE.dex[dn];
+      if (!dd || !dd.look || (dd.n || 0) < 2 || dd.last === SAVE.day.no) continue;
+      if (SHOP.guests.some(function(o){ return o.name === dn; })) continue;
+      cand.push(dn);
+    }
+    /* 街坊日（每日事件 ret=2.2）熟客回访概率翻倍 */
+    if (cand.length && Math.random() < Math.min(0.55, (0.10 + 0.05 * cand.length) * (dayEv().ret || 1))){
+      retNm = pick(cand); retD = SAVE.dex[retNm];
+    }
+  }
+  if (retD){
+    /* 长相照图鉴里存的来：衣服/发型/配件/体型都跟上次一模一样，玩家一眼认得出"又是她" */
+    guestUseLook(g, retD.look); g.kind = retD.kind || 'teen';
+    g.name = retNm; g.ret = 1; g.retWhy = 'pick';
+  } else {
   /* 名字：街坊感比"客人1/客人2"强得多，也让回头客能被认出来。
      头衔决定长相（发型/体型/配色），不然标了"刘大爷"还是一张小学生的脸 */
   var NAMEPOOL = {
@@ -2877,20 +2954,32 @@ function newGuest(skipSpecial){
     guy:[['黄先生',0],['阿凯',0],['大力',0],['韩哥',0]]
   };
   var kk = pick(['uncle','aunt','kid','kid','teen','teen','lady','guy','aunt','uncle']);
+  /* 随机新客避开"已经是熟客"的名字：老街坊只从上面那条回访路来，不然满店都是熟人、没新客了 */
+  var pList = NAMEPOOL[kk].filter(function(p){ var dd = SAVE.dex && SAVE.dex[p[0]]; return !(dd && dd.look && (dd.n || 0) >= 2); });
+  if (!pList.length) pList = NAMEPOOL[kk];
   /* 同屏不重名：四个人里两个"李阿姨"，玩家会以为图鉴记错了 */
-  var np = pick(NAMEPOOL[kk]);
+  var np = pick(pList);
   for (var nn = 0; nn < 6; nn++){
     var dup = SHOP.guests.some(function(o){ return o.name === np[0]; });
     if (!dup) break;
-    np = pick(NAMEPOOL[kk]);
+    np = pick(pList);
   }
   g.name = np[0]; g.female = np[1]; g.kind = kk;
+  var exD = SAVE.dex && SAVE.dex[np[0]];
+  if (exD && exD.look){
+    /* 名字撞上图鉴里见过的客人（只来过 1 次的、或这一档名字全是熟客时）：还是那张脸、那个名字的性别，
+       同名客人换了张脸玩家会以为图鉴记错人；来过 2 次以上的直接算熟客回访 */
+    guestUseLook(g, exD.look); g.kind = exD.kind || kk;
+    if ((exD.n || 0) >= 2){ g.ret = 1; g.retWhy = 'pool'; retD = exD; }
+  } else {
   /* 小孩矮一截、老人微驼、青年挺一点 —— 只有名字没有身形差，站一排还是像复制粘贴 */
   g.bodyH = kk === 'kid' ? 0.84 : (kk === 'uncle' && np[1] === 0 && Math.random() < 0.5 ? 0.94 : 1);
   if (kk === 'uncle') { g.hair = Math.random() < 0.5 ? 0 : 5; g.acc = 1; }        /* 大叔不是光头就是短寸，常见老花镜 */
   else if (kk === 'aunt') { g.hair = pick([1, 4, 5]); g.acc = pick([0, 0, 1]); }   /* 大姨丸子头/大波浪 */
   else if (kk === 'kid') { g.hair = pick([1, 2, 3]); g.acc = pick([2, 3]); }
   else if (kk === 'teen') { g.hair = pick([0, 2, 3, 4]); g.acc = pick([0, 2]); }
+  }
+  }
   /* 多点订单：一单要 1~3 件东西，必须按顺序给。
      为什么：只有一件物品时"给对"是唯一答案，没有取舍；有顺序才有"先做哪件"的决策 */
   var cnt = tier <= 1 ? 1 : (tier === 2 ? (Math.random() < 0.5 ? 2 : 1)
@@ -2920,26 +3009,37 @@ function newGuest(skipSpecial){
     }
   }
 
+  /* 熟客的"老样子"：首位换回图鉴里记的心头好（只在同一家店生效；老客券优先，大客户不掺和） */
+  if (retD && !loyal && typeof retD.fav === 'number' && retD.fav >= 0 && retD.fav <= 3 && retD.favBiz === SHOP.biz.key){
+    ord = ord.filter(function(x){ return x !== retD.fav; });
+    ord.unshift(retD.fav);
+    if (ord.length > 3) ord = ord.slice(0, 3);
+  }
+
   var evG = dayEv();
-  var vip = !skipSpecial && !loyal && tier >= 2 && Math.random() < 0.16 * (evG.vip || 1);
+  var vip = !skipSpecial && !loyal && !retD && tier >= 2 && Math.random() < 0.16 * (evG.vip || 1);
   if (vip) ord = [0,1,2,3].sort(function(){ return Math.random() - 0.5; }).slice(0, 3);
   g.vip = vip ? 1 : 0;
   g.loyal = loyal;
   g.order = ord;
   g.done = [];     /* 已经做完的那几件：允许乱序给，所以得记住哪几件已完成 */
   g.step = 0;
-  /* 今日招牌：一半客人会特意点它（回头客第一位留着点自己的老货，不动） */
+  /* 今日招牌：一半客人会特意点它（回头客/熟客第一位留着点自己的老货，不动） */
   var sig = sigIdxOf(SAVE.day.no, SHOP.i);
   if (!skipSpecial && Math.random() < 0.5 && g.order.indexOf(sig) < 0){
-    g.order[(loyal && g.order.length > 1) ? 1 : 0] = sig;
+    /* 熟客/回头客只有一件时不能把"老样子"顶掉，改成加在他后面当第二件 */
+    if ((loyal || retD) && g.order.length === 1) g.order.push(sig);
+    else g.order[((loyal || retD) && g.order.length > 1) ? 1 : 0] = sig;
   }
   g.sig = sig;
   g.need = g.order[0];
-  g.pay = Math.round(guestPay(g) * (1 + 0.32 * (g.order.length - 1)) * (vip ? 2.4 : 1) * (loyal ? 1.2 : 1));
+  g.pay = Math.round(guestPay(g) * (1 + 0.32 * (g.order.length - 1)) * (vip ? 2.4 : 1) * (loyal ? 1.2 : 1) * (retD ? 1.25 : 1));
   /* 点单里带今日招牌：整单多给 28%，一单多出来的钱看得见 */
   g.sigHit = g.order.indexOf(sig) >= 0 ? 1 : 0;
   if (g.sigHit) g.pay = Math.round(g.pay * 1.28);
-  g.exp = 4 + tier * 3 + (g.order.length - 1) * 2 + (vip ? 6 : 0) + (loyal ? 3 : 0) + (g.sigHit ? 2 : 0);
+  g.exp = 4 + tier * 3 + (g.order.length - 1) * 2 + (vip ? 6 : 0) + (loyal ? 3 : 0) + (retD ? 4 : 0) + (g.sigHit ? 2 : 0);
+  /* 记下这张脸（图鉴按名字存，下次回访照着一模一样长） */
+  g.look = { shape: g.shape, cloth: g.cloth, skin: g.skin, hair: g.hair, hairCol: g.hairCol, acc: g.acc, bodyH: g.bodyH || 1, female: g.female ? 1 : 0 };
   return g;
 }
 var GID = 0;
@@ -3053,6 +3153,7 @@ var SAY = {
   serve: ['舒服～', '老板手真稳', '欸，这个好', '老板比上回还好'],
   vip: ['我时间紧，都给我做完', '三样一起，快点', '不差钱，做好就行'],
   loyal: ['还是老样子，谢啦', '我就认你家', '上次那件再来一份'],
+  ret: ['又是我，老样子～', '你家我熟得很', '还是那份，老板懂的', '隔两天不来就想呢'],
   bye: ['下次还来！', '谢谢老板～', '这家真不错', '我推荐给邻居了']
 };
 function say(g, txt){
@@ -3069,16 +3170,22 @@ function sayPick(g, list){
 }
 
 function spawnGuest(){
-  if (SHOP.trash.length >= 5) return;          /* 垃圾堆到一定量，客人就不进来了 */
+  if (SHOP.trash.length >= 5) return null;     /* 垃圾堆到一定量，客人就不进来了 */
   var slot = freeSlot();
-  if (slot < 0) return;
+  if (slot < 0) return null;
   var g = newGuest();
   g.slot = slot;
   g.hx = SHOP.benchX[slot]; g.hy = GEO.waitY;
   SHOP.guests.push(g);
-  sayPick(g, SAY.hello);
+  sayPick(g, g.ret ? SAY.ret : SAY.hello);
+  if (g.ret && g.retWhy === 'pick'){
+    /* 熟客回访到店：点名要他的心头好，报一声比只挂名牌更不打扰（名字池走完自动撞上的老街坊不刷屏） */
+    var itn = (SHOP.biz.items && SHOP.biz.items[g.order[0]]) ? SHOP.biz.items[g.order[0]].n : '';
+    toast('熟客回访 · ' + g.name + (itn ? ' 又来了，点名要「' + itn + '」' : ' 又来了'), 'gold');
+  }
   if (typeof sfx === 'function') sfx('bell');
   if (waitingCount() >= SHOP.benchSlots) toast('等位区满了 · 快点招呼', '');
+  return g;
 }
 
 /* ---------- 客人循环 ---------- */
@@ -3147,10 +3254,10 @@ function shopStep(dt){
 
     if (g.st === 'wait' || g.st === 'enter'){
       if (g.st === 'enter' && Math.abs(g.x - g.hx) < 6) g.st = 'wait';
-      g.mood -= dt * 1.55 * trashMul * (g.vip ? 1.6 : 1) * (g.loyal ? 0.8 : 1);
+      g.mood -= dt * 1.55 * trashMul * (g.vip ? 1.6 : 1) * (g.loyal ? 0.8 : 1) * (g.ret ? 0.85 : 1);
       if (g.mood <= 0) leaveAngry(g);
     } else if (g.st === 'sit'){
-      g.mood -= dt * 1.15 * trashMul * (g.vip ? 1.5 : 1) * (g.loyal ? 0.8 : 1);
+      g.mood -= dt * 1.15 * trashMul * (g.vip ? 1.5 : 1) * (g.loyal ? 0.8 : 1) * (g.ret ? 0.85 : 1);
       if (g.mood <= 0){ leaveAngry(g); continue; }
     } else if (g.st === 'serve'){
       g.prog += dt / (3.4 / SEAT_SPEED[f.seatLv] * (g.auto ? 1.3 : 1));
@@ -3309,7 +3416,12 @@ function dexAdd(g){
   var d = SAVE.dex[g.name] || (SAVE.dex[g.name] = { n:0, pt:0, g:0 });
   d.n++;
   d.kind = g.kind || d.kind;
-  var pt = 4 + Math.round(Math.max(0, g.mood) / 12) + (g.sat ? 3 : 0) + (g.vip ? 4 : 0) + (g.loyal ? 2 : 0);
+  /* 记长相（熟客回访照着长）、今天是第几天来的（同一位一天只回访一次） */
+  if (g.look) d.look = g.look;
+  d.last = SAVE.day.no;
+  /* 心头好：这一单点的第一件（熟客回访时的"老样子"就点它，只在同一家店生效） */
+  if (g.order && g.order.length && SHOP && SHOP.biz){ d.fav = g.order[0]; d.favBiz = SHOP.biz.key; }
+  var pt = 4 + Math.round(Math.max(0, g.mood) / 12) + (g.sat ? 3 : 0) + (g.vip ? 4 : 0) + ((g.loyal || g.ret) ? 2 : 0);
   d.pt += pt;
   var nx = DEX_GIFTS[d.g || 0];
   if (nx && d.pt >= nx.pt){
@@ -3332,7 +3444,7 @@ function finishService(g){
   if (g.sat) SAVE.stat.sat++;
   addExp(g.exp);
   /* 好评：心情还高就给口碑；大客户满意一次抵好几次普通单 */
-  var repUp = (g.mood >= 70 ? 0.6 : 0) + (g.sat ? 0.6 : 0) + (g.vip ? 6 : 0) + (g.loyal ? 1.2 : 0);
+  var repUp = (g.mood >= 70 ? 0.6 : 0) + (g.sat ? 0.6 : 0) + (g.vip ? 6 : 0) + (g.loyal ? 1.2 : 0) + (g.ret ? 0.8 : 0);
   if (repUp) addRep(repUp);
 
   /* 记住他花了钱的那件：回头客下次点名要的就是它 */
@@ -3341,6 +3453,11 @@ function finishService(g){
   if (g.sat && (SHOP.combo || 0) >= 3 && (f.reg || 0) < 3 && Math.random() < 0.6){
     f.reg = (f.reg || 0) + 1;
     toast('连对 ' + SHOP.combo + ' 件 · 这位成了回头客，下次点名来（' + f.reg + '/3）', 'gold');
+  }
+  /* 熟客满意离店：偶尔会替你拉人 —— 当场多来一位街坊（等位有空位才拉得来） */
+  if (g.ret && (g.sat || g.mood >= 80) && Math.random() < 0.45){
+    var bud = spawnGuest();
+    if (bud) toast(g.name + ' 满意离店，还拉来一位街坊', 'gold');
   }
 
   say(g, g.mood >= 70 || g.sat ? SAY.bye[Math.floor(Math.random() * SAY.bye.length)] : '唉，凑合吧');
@@ -6091,7 +6208,7 @@ function guestDress(g, x, top, bh, bw, hy, hr, k, stand){
 }
 
 /* 名字牌：白底胶囊 + 细描边，压在客人脚前。放头顶会和需求气泡打架 */
-function drawNameTag(name, x, y, sc, alpha){
+function drawNameTag(name, x, y, sc, alpha, badge){
   if (!name) return;
   var k = Math.max(0.7, sc / 78);
   ctx.save();
@@ -6099,10 +6216,20 @@ function drawNameTag(name, x, y, sc, alpha){
   ctx.font = '600 ' + (10.5 * k).toFixed(1) + 'px system-ui,-apple-system,"PingFang SC",sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   var tw = ctx.measureText(name).width + 9 * k, th = 15 * k;
+  /* 熟客角标（v109）：粉底白字拼在名字胶囊右端，不另占位置，也不跟爱心/皇冠抢头顶 */
+  var bw = badge ? (ctx.measureText(badge).width + 8 * k) : 0, tot = tw + bw;
   ctx.fillStyle = 'rgba(255,255,255,.92)';
-  rr(x - tw / 2, y - th / 2, tw, th, th / 2); ctx.fill();
+  rr(x - tot / 2, y - th / 2, tot, th, th / 2); ctx.fill();
   ctx.strokeStyle = 'rgba(120,96,140,.35)'; ctx.lineWidth = 1 * k; ctx.stroke();
-  ctx.fillStyle = '#4A3B58'; ctx.fillText(name, x, y + 0.5 * k);
+  ctx.fillStyle = '#4A3B58'; ctx.fillText(name, x - tot / 2 + tw / 2, y + 0.5 * k);
+  if (badge){
+    var bx = x - tot / 2 + tw;
+    ctx.fillStyle = '#E0628C';
+    rr(bx - 0.4 * k, y - th / 2 + 1.3 * k, bw - 0.6 * k, th - 2.6 * k, (th - 2.6 * k) / 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 ' + (9 * k).toFixed(1) + 'px system-ui,-apple-system,"PingFang SC",sans-serif';
+    ctx.fillText(badge, bx + bw / 2 - 0.2 * k, y + 0.3 * k);
+  }
   ctx.restore();
 }
 
@@ -6494,7 +6621,14 @@ function drawGuest(g, x, y, sc, opts){
   /* 名字在衣服之后画，避免被围布盖住；坐姿时贴在椅子前沿 */
   if (!opts.ghost && opts.name){
     var seatO = (sit && g.seat >= 0) ? SHOP.seats[g.seat] : null;
-    drawNameTag(opts.name, x, (sit ? (seatO ? seatO.y + 16 : y + 18 * k) : feet + 15 * k), sc, opts.alpha);
+    /* 等位/进门的名字牌浮在头顶（心情条上面）：原来压在脚前，正好被下面那排工位客人的脑袋挡掉一半 */
+    var hfT = [1.12,1.12,1.60,1.56,1.14,1.52,1.46,1.46][hair] || 1.16;
+    /* 等位是"坐在小墩子上"（sit=true 但 seat=-1），要单独认出来，不然还会走到坐姿那支去 */
+    var onBench = (g.st === 'wait' || g.st === 'enter');
+    var tagY = (sit && seatO) ? (seatO.y + 16)
+             : (onBench ? (hy - hr * hfT - 16.5 * k)
+             : (sit ? y + 18 * k : feet + 15 * k));
+    drawNameTag(opts.name, x, tagY, sc, opts.alpha, opts.badge);
   }
 
   /* 头投到肩上的影：头和身体是两块体积，交界处必须有一块暗，否则像一体的贴纸 */
@@ -9232,7 +9366,7 @@ function drawShop(){
         alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
       });
       ctx.restore();
-      drawNameTag(g.name, seatObj.x, bedTop2 + 27, 66, 1);
+      drawNameTag(g.name, seatObj.x, bedTop2 + 27, 66, 1, g.ret ? '熟客' : '');
       drawGuestBars(g, seatObj.x - bwid2 * 0.30, bedTop2 - 31, 68);
       drawSayBubble(g, seatObj.x, bedTop2 - 34, 66);
       drawNeedBubble(g);
@@ -9256,7 +9390,7 @@ function drawShop(){
       noHand: !!(onSeat && (DINING_KEYS[SHOP.biz.key] || SHOP.biz.key === 'study' || SHOP.biz.key === 'flower')),
       /* 瑜伽是盘腿坐在垫上：垂腿坐椅子那套在这家店不合理 */
       cross: !!(onSeat && SHOP.biz.key === 'yoga'),
-      sit: g.st !== 'leave', stand: g.st === 'leave', outline: true, name: g.name,
+      sit: g.st !== 'leave', stand: g.st === 'leave', outline: true, name: g.name, badge: g.ret ? '熟客' : '',
       alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
     });
     /* 台词画在人之上、需求气泡之下：需求气泡才是玩家要读的，字不能压它 */
@@ -9278,7 +9412,7 @@ function drawShop(){
   /* 手里拖着的客人画在最上层 + 落点高亮 */
   var d = SHOP.drag;
   if (d && d.kind === 'guest'){
-    drawGuest(d.g, d.x, d.y + 14, GEO.seatSc || 78, { ghost: false, outline: true, name: d.g.name });
+    drawGuest(d.g, d.x, d.y + 14, GEO.seatSc || 78, { ghost: false, outline: true, name: d.g.name, badge: d.g.ret ? '熟客' : '' });
     SHOP.seats.forEach(function(s){
       if (!s.g){
         ctx.save();
@@ -10136,36 +10270,87 @@ function itOfKey(k){
 }
 var DEX_EM = { uncle:'🧔', aunt:'👩‍🦱', kid:'🧒', teen:'🧑', lady:'👩', guy:'👨' };
 
-/* 客人图鉴：谁来过、攒了多少满意分、哪一档礼已经能收。
+/* 图鉴头像（v109）：客人不再用 emoji 人种图标，而是把他存下来的长相用店里那套 drawGuest
+   画进一张离屏 canvas（96×104）。图鉴里长什么样，熟客回访推门进来就是什么样，对得上号 */
+var DEX_AV = {};
+function dexAvatar(nm, d){
+  var lk = d.look;
+  var key = nm + '|' + (lk ? [lk.shape, lk.cloth, lk.skin, lk.hair, lk.hairCol, lk.acc, lk.bodyH, lk.female].join(',') : 'x');
+  if (DEX_AV[key]) return DEX_AV[key];
+  var c = document.createElement('canvas'); c.width = 96; c.height = 104;
+  var b = c.getContext('2d');
+  var g = {
+    id: 0, st: 'idle', shape: 'round', cloth: '#F08A5D', skin: '#FFD9B6', hair: 0, hairCol: '#20263A', acc: 0,
+    kind: d.kind || 'teen', tier: 1, female: 0, mood: 80, x: 48, y: 0, bodyH: 1
+  };
+  if (lk) for (var k in lk) g[k] = lk[k];
+  var sCtx = ctx, sShop = SHOP;
+  ctx = b; if (!SHOP) SHOP = { t: 0, f: null, biz: null, guests: [], seats: [], drag: null };
+  try { drawGuest(g, 48, 99, 96, { ghost: true }); } catch (e) {}
+  ctx = sCtx; SHOP = sShop;
+  DEX_AV[key] = c.toDataURL();
+  return DEX_AV[key];
+}
+
+/* 旧档里还没记下长相的客人：先用一个清楚的大 emoji 顶着，下次来店里就会记下真长相 */
+var DEX_EMAV = {};
+function dexEmojiAv(kind){
+  if (DEX_EMAV[kind]) return DEX_EMAV[kind];
+  var c = document.createElement('canvas'); c.width = 96; c.height = 104;
+  var b = c.getContext('2d');
+  b.font = '62px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  b.textAlign = 'center'; b.textBaseline = 'middle';
+  b.fillText(DEX_EM[kind] || '🧑', 48, 55);
+  DEX_EMAV[kind] = c.toDataURL();
+  return DEX_EMAV[kind];
+}
+
+/* 客人图鉴：谁来过、攒了多少满意分、哪一档礼已经能收、是不是熟客。
    排序按积分降序 —— 图鉴的重点是"这几个是熟客"，不是流水账 */
 function openDexSheet(){
   var dex = SAVE.dex || {};
   var names = Object.keys(dex).filter(function(n){ return dex[n]; });
   names.sort(function(a, b){ return (dex[b].pt || 0) - (dex[a].pt || 0); });
+  var regN = names.filter(function(n){ return (dex[n].n || 0) >= 2; }).length;
+  var giftN = 0; names.forEach(function(n){ giftN += (dex[n].g || 0); });
 
   var html = '<h2>📖 客人图鉴</h2>' +
-    '<div class="sub">招呼得越满意，这位客人的积分涨得越快；攒满一档，他会塞给你一份礼</div>';
+    '<div class="sub">招呼得越满意，这位客人的积分涨得越快，攒满一档就塞给你一份谢礼。来过 2 次以上就记成<b>熟客</b>：会照老样子回店里，点名上次那件货，多给 25%，还更容易替你拉街坊</div>';
   if (!names.length){
     html += '<div class="mklist"><div class="dexnone">还没有客人上过工位 —— 先去店里招呼一位，图鉴才会开页</div></div>';
   } else {
-    html += '<div class="mklist">';
+    html += '<div class="dexSt"><span>已认识 <b>' + names.length + '</b> 位</span><span>熟客 <b>' + regN + '</b> 位</span><span>已收谢礼 <b>' + giftN + '</b> 份</span></div>';
+    html += '<div class="mklist dexList">';
     names.forEach(function(nm){
       var d = dex[nm], gi = d.g || 0;
       var nx = DEX_GIFTS[gi];
-      var em = DEX_EM[d.kind || 'teen'] || '🧑';
-      html += '<div class="mki">' +
-              '<span class="pxi" style="background-image:url(' + pxIcon(em) + ')"></span>' +
-              '<span class="mkn">' + nm + '<i>来过 ' + (d.n || 0) + ' 次 · ' + (d.pt || 0) + ' 分</i></span>' +
-              '<span class="mkb2">';
+      var rk = dexRank(d.n || 0);
+      var pct = 100;
+      if (nx){
+        var lo = gi > 0 ? DEX_GIFTS[gi - 1].pt : 0;
+        pct = Math.max(0, Math.min(100, ((d.pt || 0) - lo) / (nx.pt - lo) * 100));
+      }
+      var favTxt = '';
+      if (d.favBiz && BIZ[d.favBiz] && BIZ[d.favBiz].items && BIZ[d.favBiz].items[d.fav]){
+        favTxt = ' · 心头好「' + BIZ[d.favBiz].items[d.fav].n + '」';
+      }
+      html += '<div class="dexRow">' +
+        '<i class="dexAv" style="background-image:url(' + (d.look ? dexAvatar(nm, d) : dexEmojiAv(d.kind || 'teen')) + ')"></i>' +
+        '<div class="dexMid">' +
+          '<div class="dexNm">' + nm + '<em class="dexRk" style="background:' + rk.c + '">' + rk.t + '</em></div>' +
+          '<div class="dexSub">来过 ' + (d.n || 0) + ' 次 · ' + (d.pt || 0) + ' 分' + favTxt + '</div>' +
+          '<div class="dexBar"><u style="width:' + pct.toFixed(0) + '%;background:' + rk.c + '"></u></div>' +
+        '</div>' +
+        '<div class="dexAct">';
       if (nx){
         var left = Math.max(0, nx.pt - (d.pt || 0));
         html += left > 0
-          ? '<span class="mkfull">还差 ' + left + ' 分</span>'
-          : '<button class="btn jade sm" data-act="dexgift" data-n="' + nm + '">收礼 · ' + nx.txt + '</button>';
+          ? '<span class="dexLeft">还差 ' + left + ' 分<i>下档 ' + nx.txt + '</i></span>'
+          : '<button class="btn jade sm dexGift" data-act="dexgift" data-n="' + nm + '">收礼<i>' + nx.txt + '</i></button>';
       } else {
-        html += '<span class="mkfull">三档礼都收过啦</span>';
+        html += '<span class="dexLeft done">三档礼<i>都收过啦</i></span>';
       }
-      html += '</span></div>';
+      html += '</div></div>';
     });
     html += '</div>';
   }
