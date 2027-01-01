@@ -203,37 +203,46 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
 .herobar .wallet{align-self:center}
 .wallet{font-size:13px;font-weight:900;color:#fff;background:linear-gradient(180deg,#B98CFF,#7A4FD1);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 13px;white-space:nowrap;box-shadow:0 4px 12px rgba(122,79,209,.35),inset 0 1px 0 rgba(255,255,255,.4)}
 .wallet b{color:#FFE9A8}
-.panel.heroPanel{max-width:1080px;width:100%;max-height:86vh;display:flex;flex-direction:column}
+.panel.heroPanel{max-width:1180px;width:100%;max-height:86vh;display:flex;flex-direction:column}
 #heroSheet{z-index:20}
 .heroHead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .heroHead h2{font-size:20px}
 .heroHeadRight{display:flex;align-items:center;gap:10px}
 .hClose{flex:0 0 auto;padding:8px 14px;font-size:13px}
-.heroGrid{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:200px;gap:14px;overflow-x:auto;overflow-y:hidden;margin-top:10px;padding:2px 2px 10px;scrollbar-width:thin}
-.hcard{position:relative;height:100%;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,#FFFDF7,#FCF4E6);border:1px solid rgba(255,255,255,.6);text-align:center;transition:.12s;box-shadow:0 8px 20px rgba(22,58,92,.16),inset 0 1px 0 rgba(255,255,255,.85)}
-.hcard.active{border-color:#6FCB4E;box-shadow:0 0 0 2px #6FCB4E,0 8px 18px rgba(80,160,60,.25)}
-.hcard .hface{position:relative;flex:1;min-height:100px;width:100%;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
-.hcard .hface img{width:100%;height:100%;object-fit:contain;object-position:bottom}
-.hcard.rar-R .hface{background:linear-gradient(180deg,#D6DFE6,#A7B8C4)}
-.hcard.rar-SR .hface{background:linear-gradient(180deg,#9FD2F2,#53A6DC)}
-.hcard.rar-SSR .hface{background:linear-gradient(180deg,#F8CE82,#E89A3A)}
-.hcard.rar-UR .hface{background:linear-gradient(180deg,#CE9FF2,#8A55D8)}
-.hcard .rtag{position:absolute;top:8px;left:8px;font-size:10.5px;font-weight:900;color:#fff;border-radius:999px;padding:2px 9px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.hcard .hname{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 7px;font-size:14px;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.45);background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.42))}
-.hcard .hinfo{padding:8px 10px 10px}
-.hcard .hskill{font-size:11px;color:#2C6E8E;font-weight:800}
-.hcard .hsum{font-size:10.5px;color:var(--ink2);line-height:1.35;margin-top:2px}
-.hcard .hlevel{display:inline-block;font-size:10.5px;font-weight:900;color:#5A3D99;background:#EFE3FF;border-radius:999px;padding:1px 8px;margin-top:4px}
-.hcard .hexp{height:5px;border-radius:999px;background:#EFE7D5;overflow:hidden;margin:4px 6px 0}
+/* 英雄卡按立绘 3:4 竖版比例：720×960 立绘 cover 铺满整卡，不留左右空白；信息叠在底部渐变层上 */
+.heroGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-top:10px;padding:2px 2px 4px;align-items:start}
+.hcard{position:relative;aspect-ratio:3/4;align-self:start;border-radius:16px;overflow:hidden;cursor:pointer;background:#DCE6EE;border:2px solid rgba(255,255,255,.78);text-align:left;transition:.12s;box-shadow:0 8px 20px rgba(22,58,92,.18)}
+.hcard.active{border-color:#6FCB4E;box-shadow:0 0 0 2px #6FCB4E,0 10px 22px rgba(80,160,60,.35)}
+.hcard .hface{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.hcard .hface img{width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;pointer-events:none}
+.hcard.rar-R{background:linear-gradient(180deg,#D6DFE6,#A7B8C4)}
+.hcard.rar-SR{background:linear-gradient(180deg,#9FD2F2,#53A6DC)}
+.hcard.rar-SSR{background:linear-gradient(180deg,#F8CE82,#E89A3A)}
+.hcard.rar-UR{background:linear-gradient(180deg,#CE9FF2,#8A55D8)}
+.hcard .rtag{position:absolute;top:6px;left:6px;z-index:2;font-size:10px;font-weight:900;color:#fff;border-radius:999px;padding:1px 8px;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+.hcard .hdetail{position:absolute;top:6px;right:6px;z-index:3;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:rgba(255,253,247,.92);color:#2C6E8E;font-family:Georgia,'Times New Roman',serif;font-size:13px;font-weight:900;font-style:italic;line-height:22px;text-align:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+.hcard .hinfo{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-direction:column;gap:3px;padding:24px 7px 7px;
+  background:linear-gradient(180deg,rgba(8,18,30,0) 0%,rgba(8,18,30,.48) 24%,rgba(8,18,30,.86) 100%)}
+.hcard .hnamerow{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.hcard .hname{font-size:14px;font-weight:900;color:#fff;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcard .hlevel{flex:0 0 auto;font-size:9.5px;font-weight:900;color:#3A2170;background:#EBDCFF;border-radius:999px;padding:0 6px;line-height:15px}
+.hcard .hskill{font-size:10.5px;font-weight:800;color:#FFE6A6;text-shadow:0 1px 2px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcard .hsum{display:none}
+.hcard .hexp{height:3px;border-radius:999px;background:rgba(255,255,255,.32);overflow:hidden}
 .hcard .hexp i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#B98CFF,#7CC7FF)}
-.hcard .awbadge{display:inline-block;font-size:10.5px;font-weight:900;color:#8A5A00;background:#FFE9B0;border-radius:999px;padding:1px 8px;margin-top:4px}
-.hbtn.awake{background:linear-gradient(180deg,#FFB347,#F08A1D);color:#fff;box-shadow:0 2px 0 #C76E0F;margin-top:5px}
-.hcard .hbtn{margin-top:6px;border:0;border-radius:10px;padding:7px 10px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;width:100%}
-.hbtn.main{background:linear-gradient(180deg,#6FCB4E,#4C9F36);color:#fff;box-shadow:0 2px 0 #3B7E29}
-.hbtn.ghost{background:#EFE7D5;color:#6C7C88}
-.hcard .hdetail{margin-top:5px;background:transparent;border:0;font-family:inherit;font-size:11px;font-weight:800;color:#2C6E8E;cursor:pointer;text-decoration:underline}
-.hcard.locked .hface{filter:grayscale(.35)}
+.hcard .awbadge{align-self:flex-start;font-size:9.5px;font-weight:900;color:#6B4300;background:#FFE082;border-radius:999px;padding:0 6px;line-height:15px}
 .hcard .cost{color:#B87A00}
+/* 通用按钮基样式（卡片、英雄详情弹层共用） */
+.hbtn{border:0;border-radius:10px;padding:8px 10px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;width:100%;line-height:1.25;box-sizing:border-box}
+.hbtn.main{background:linear-gradient(180deg,#6FCB4E,#4C9F36);color:#fff;box-shadow:0 2px 0 #3B7E29}
+.hbtn.ghost{background:#EFE7D5;color:#6C7C88;box-shadow:0 2px 0 rgba(0,0,0,.14)}
+.hbtn.awake{background:linear-gradient(180deg,#FFB347,#F08A1D);color:#fff;box-shadow:0 2px 0 #C76E0F}
+.hcard .hbtn{margin-top:2px;border-radius:9px;padding:5px 6px;font-size:11.5px;box-shadow:none}
+.hcard .hbtn.main{box-shadow:0 2px 0 #3B7E29}
+.hcard .hbtn.ghost{box-shadow:0 2px 0 rgba(0,0,0,.14)}
+.hcard .hbtn.awake{margin-top:0;box-shadow:0 2px 0 #C76E0F}
+#hdBtn{margin-top:auto;width:100%;padding:11px 14px;border-radius:13px;font-size:14.5px}
+.hcard.locked .hface{filter:grayscale(.35)}
 
 /* 英雄详情弹层 */
 #heroDetailSheet{z-index:30}
@@ -298,21 +307,15 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
   .homeRight{gap:10px}
   .brandLogo{width:min(240px,30vw)}
 }
-/* 中屏：平板 / 小桌面，两排 */
+/* 中屏：平板 / 小桌面，仍 7 列 × 2 排 */
 @media (min-width:601px) and (max-width:1099px){
   .panel.heroPanel{max-width:100%;padding:16px 12px}
-  .heroGrid{grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:180px;gap:12px}
-  .hcard .hface{min-height:96px}
+  .heroGrid{gap:10px}
 }
-/* 小屏：窄窗口或横屏手机（视口高度小），一排横向滑动，立绘优先保证可见 */
-@media (max-width:600px), (max-height:500px){
-  .panel.heroPanel{max-width:100%;padding:14px 12px}
-  .heroGrid{grid-template-rows:repeat(1,minmax(0,1fr));grid-auto-columns:156px;gap:10px}
-  .hcard .hface{min-height:110px}
-  .hcard .hsum{display:none}
-  .hcard .hdetail{display:none}
-  .hcard .hinfo{padding:6px 10px 8px}
-  .hcard .hskill{font-size:10.5px}
+/* 小屏：窄窗口或矮屏（横屏手机 / 矮窗口），单排横向滑动，卡片保持立绘 3:4 比例 */
+@media (max-width:600px), (max-height:600px){
+  .panel.heroPanel{max-width:100%;padding:12px}
+  .heroGrid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(150px, calc((86vh - 124px) * 0.75));grid-template-rows:none;gap:10px;overflow-x:auto;overflow-y:hidden;padding-bottom:6px;scrollbar-width:thin}
 }
 
 /* ===================== 答题 ===================== */
@@ -1167,8 +1170,10 @@ function renderHeroGrid(){
     var expPct = p.lv >= LEVEL_MAX ? 100 : Math.min(100, Math.round(p.exp / expNeed(p.lv) * 100));
     var awakeReady = un && p.lv >= LEVEL_MAX && p.aw < AWAKEN_MAX;
     var lvlHtml = un
-      ? '<div class="hlevel">Lv.' + p.lv + (p.lv >= LEVEL_MAX ? ' MAX' : '') + '</div>' +
-        '<div class="hexp"><i style="width:' + expPct + '%"></i></div>'
+      ? '<span class="hlevel">Lv.' + p.lv + (p.lv >= LEVEL_MAX ? ' MAX' : '') + '</span>'
+      : '';
+    var expHtml = un
+      ? '<div class="hexp"><i style="width:' + expPct + '%"></i></div>'
       : '';
     var awHtml = un && p.lv >= LEVEL_MAX
       ? '<div class="awbadge">✦ 觉醒 ' + p.aw + '/' + AWAKEN_MAX + '</div>' : '';
@@ -1180,14 +1185,13 @@ function renderHeroGrid(){
     else { btnLabel = '🎫 ' + h.cost + ' 解锁'; btnCls = 'hbtn ghost'; }
     var awakeBtn = awakeReady ? '<button class="hbtn awake">✨ 觉醒 🎫' + awakenCost(p.aw) + '</button>' : '';
     card.innerHTML =
-      '<div class="hface"><img src="' + h.art + '" alt="' + h.name + '">' +
+      '<div class="hface"><img src="' + h.art + '" alt="' + h.name + '" draggable="false"></div>' +
       '<span class="rtag" style="background:' + meta.c + '">' + meta.label + '</span>' +
-      '<div class="hname">' + h.name + '</div></div>' +
+      '<button class="hdetail" aria-label="查看详情" title="详情">i</button>' +
       '<div class="hinfo">' +
-        '<div class="hskill">' + h.skill + '</div>' +
-        '<div class="hsum">' + heroSum(h) + '</div>' + lvlHtml + awHtml +
-        '<button class="' + btnCls + '">' + btnLabel + '</button>' +
-        '<button class="hdetail">详情 ›</button>' + awakeBtn +
+        '<div class="hnamerow"><span class="hname">' + h.name + '</span>' + lvlHtml + '</div>' +
+        '<div class="hskill">' + h.skill + '</div>' + expHtml + awHtml +
+        '<button class="' + btnCls + '">' + btnLabel + '</button>' + awakeBtn +
       '</div>';
     var awakeEl = card.querySelector('.hbtn.awake');
     if (awakeEl) awakeEl.addEventListener('click', function(ev){
