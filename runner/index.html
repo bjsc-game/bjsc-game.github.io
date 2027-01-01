@@ -4111,25 +4111,96 @@ function drawTrackSlab(x, gy, ph, py, hz){
   ctx.restore();
 }
 
-/* 木箱：低位跳过 */
+/* ================= 低位障碍 / 踩怪 · 斜视角立体绘制公用件 =================
+   与高位门架同一套斜视口径：右上是「近」、左下是「远」。
+   方体 = 正面（左低右高的斜边）+ 顶面（往右上挤出 d）+ 右侧面；圆柱/球体 = 顶面椭圆 + 柱身渐变。
+   所有物体底边落在 gy（所站平台面），外圈落地软影由 drawObjSide 统一画。 */
+function obBox(x0, x1, gy, hL, hR, d, cFront, cTop, cSide, edge, lw){
+  var FLx = x0, FLy = gy - hL, FRx = x1, FRy = gy - hR;
+  gateQuad([FLx, FLy, FRx, FRy, FRx + d, FRy - d, FLx + d, FLy - d], cTop, edge, lw);     // 顶面
+  gateQuad([FRx, FRy, FRx + d, FRy - d, FRx + d, gy - d, FRx, gy], cSide, edge, lw);      // 右侧面
+  gateQuad([FLx, FLy, FRx, FRy, FRx, gy, FLx, gy], cFront, edge, lw);                     // 正面
+  return { FLx: FLx, FLy: FLy, FRx: FRx, FRy: FRy, TLx: FLx + d, TLy: FLy - d, TRx: FRx + d, TRy: FRy - d };
+}
+function obFrontPath(x0, x1, gy, hL, hR){
+  ctx.beginPath();
+  ctx.moveTo(x0, gy - hL); ctx.lineTo(x1, gy - hR); ctx.lineTo(x1, gy); ctx.lineTo(x0, gy); ctx.closePath();
+}
+/* 圆柱体（易拉罐/木桶）：顶面椭圆 + 柱身左右渐变 + 底弧；返回顶心与椭圆半径方便画顶口细节 */
+function obCyl(x, gy, w, h, cHi, cMid, cLo, edge, lw, opt){
+  opt = opt || {};
+  var rx = w / 2, ry = Math.max(2.2, w * (opt.ryK || 0.17));
+  var top = gy - h;
+  var g = ctx.createLinearGradient(x - rx, 0, x + rx, 0);
+  g.addColorStop(0, cLo); g.addColorStop(0.28, cHi); g.addColorStop(0.60, cMid); g.addColorStop(1, cLo);
+  ctx.beginPath();
+  ctx.moveTo(x - rx, top);
+  ctx.lineTo(x - rx, gy - ry * 0.25);
+  ctx.ellipse(x, gy - ry * 0.25, rx, ry, 0, Math.PI, 0, true);
+  ctx.lineTo(x + rx, top);
+  ctx.closePath();
+  ctx.fillStyle = g; ctx.fill();
+  if (edge){ ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke(); }
+  // 顶面
+  ctx.beginPath(); ctx.ellipse(x, top, rx, ry, 0, 0, 6.2832);
+  ctx.fillStyle = opt.cTop || cHi; ctx.fill();
+  if (edge){ ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke(); }
+  return { top: top, rx: rx, ry: ry };
+}
+
+
+/* 木箱 / 纸箱堆（可踩敌人）：3/4 斜视角方箱 —— 正面 + 顶面（右上挤出）+ 右侧面 */
 function drawCrate(x, gy, ph, s, wid){
-  var bw = wid * 1.05, bh = ph * 0.42;
-  var bx = x - bw / 2, by = gy - bh;
+  var w = wid * 1.02, h = ph * 0.36 * s, d = w * 0.19;
+  var hL = h * 0.84, hR = h;
+  var x0 = x - w / 2, x1 = x + w / 2;
+  var edge = '#4A2C12', lw = Math.max(1.4, 2.2 * s);
   ctx.save();
-  ctx.fillStyle = '#C98A4B';
-  roundRect(bx, by, bw, bh, 4 * s); ctx.fill();
-  ctx.strokeStyle = '#7A4E24'; ctx.lineWidth = Math.max(1.5, 2.4 * s);
-  roundRect(bx, by, bw, bh, 4 * s); ctx.stroke();
-  // 木板横缝
-  ctx.strokeStyle = 'rgba(90,55,25,.5)'; ctx.lineWidth = Math.max(1, 1.6 * s);
-  ctx.beginPath(); ctx.moveTo(bx, by + bh * 0.34); ctx.lineTo(bx + bw, by + bh * 0.34); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(bx, by + bh * 0.68); ctx.lineTo(bx + bw, by + bh * 0.68); ctx.stroke();
-  // 交叉撑
-  ctx.beginPath(); ctx.moveTo(bx + bw * 0.12, by + bh * 0.12); ctx.lineTo(bx + bw * 0.88, by + bh * 0.88); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(bx + bw * 0.88, by + bh * 0.12); ctx.lineTo(bx + bw * 0.12, by + bh * 0.88); ctx.stroke();
-  // 高光
-  ctx.fillStyle = 'rgba(255,235,200,.28)';
-  roundRect(bx + bw * 0.08, by + bh * 0.08, bw * 0.3, bh * 0.18, 3 * s); ctx.fill();
+  var fg = ctx.createLinearGradient(0, gy - h, 0, gy);
+  fg.addColorStop(0, '#E4A968'); fg.addColorStop(1, '#B0733A');
+  var tg = ctx.createLinearGradient(0, gy - h - d, 0, gy - hL);
+  tg.addColorStop(0, '#F8D2A0'); tg.addColorStop(1, '#DC9E5C');
+  var sg = ctx.createLinearGradient(x1, 0, x1 + d, 0);
+  sg.addColorStop(0, '#9A6230'); sg.addColorStop(1, '#6E431C');
+  obBox(x0, x1, gy, hL, hR, d, fg, tg, sg, edge, lw);
+  // 正面：木板横缝 + 交叉撑 + 边框压条
+  ctx.save(); obFrontPath(x0, x1, gy, hL, hR); ctx.clip();
+  ctx.strokeStyle = 'rgba(86,50,20,.55)'; ctx.lineWidth = Math.max(1.1, 1.7 * s);
+  for (var i = 1; i < 3; i++){
+    var f = i / 3;
+    ctx.beginPath(); ctx.moveTo(x0, gy - hL * (1 - f)); ctx.lineTo(x1, gy - hR * (1 - f)); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(86,50,20,.72)'; ctx.lineWidth = Math.max(1.6, 2.4 * s);
+  ctx.beginPath(); ctx.moveTo(x0, gy - hL * 0.94); ctx.lineTo(x1, gy - hR * 0.06); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, gy - hR * 0.94); ctx.lineTo(x0, gy - hL * 0.06); ctx.stroke();
+  ctx.strokeStyle = '#8A5626'; ctx.lineWidth = Math.max(2.4, 3.6 * s);
+  obFrontPath(x0 + 2 * s, x1 - 2 * s, gy - 2.5 * s, hL - 3.5 * s, hR - 3.5 * s); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,240,210,.30)';
+  ctx.beginPath(); ctx.moveTo(x0, gy - hL); ctx.lineTo(x1, gy - hR); ctx.lineTo(x1, gy - hR + hR * 0.16); ctx.lineTo(x0, gy - hL + hL * 0.16); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // 顶面：纵深板缝
+  ctx.strokeStyle = 'rgba(110,66,28,.45)'; ctx.lineWidth = Math.max(1, 1.5 * s);
+  for (var t = 1; t < 3; t++){
+    var u = t / 3;
+    ctx.beginPath();
+    ctx.moveTo(x0 + (x1 - x0) * u, gy - hL + (hL - hR) * u);
+    ctx.lineTo(x0 + (x1 - x0) * u + d, gy - hL + (hL - hR) * u - d);
+    ctx.stroke();
+  }
+  // 顶棱高光
+  ctx.strokeStyle = 'rgba(255,246,226,.78)'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  ctx.beginPath(); ctx.moveTo(x0 + 2 * s, gy - hL - 1.2 * s); ctx.lineTo(x1 - 2 * s, gy - hR - 1.2 * s); ctx.stroke();
+  // 右侧面：板缝 + 暗角
+  ctx.strokeStyle = 'rgba(50,28,10,.55)'; ctx.lineWidth = Math.max(1, 1.5 * s);
+  var sm = (gy - hR + gy) / 2;
+  ctx.beginPath(); ctx.moveTo(x1, sm); ctx.lineTo(x1 + d, sm - d); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1 + d * 0.5, gy - hR + (gy - hR) * 0.0 - d * 0.5); ctx.stroke();
+  // 四角钉
+  ctx.fillStyle = '#5A3A1C';
+  var nails = [[x0 + w * 0.10, gy - hL * 0.84], [x1 - w * 0.10, gy - hR * 0.84], [x0 + w * 0.10, gy - hL * 0.14], [x1 - w * 0.10, gy - hR * 0.14]];
+  for (var ni = 0; ni < nails.length; ni++){
+    ctx.beginPath(); ctx.arc(nails[ni][0], nails[ni][1], Math.max(1.4, 2.2 * s), 0, 6.2832); ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -4267,27 +4338,33 @@ function drawPlatform(x, gy, ph, s, py, wid, style){
   ctx.restore();
 }
 
-/* 香蕉皮：踩到滑倒，需跳过 */
+/* 香蕉皮（低位跳过）：三瓣扇形果皮 —— 暗外轮廓 + 果皮外缘 + 内瓤亮面 + 中心果蒂 */
 function drawBanana(x, gy, ph, s, wid){
-  var r = wid * 0.42 * s;
+  var r = wid * 0.52 * s;
   ctx.save();
-  ctx.translate(x, gy - 2);
-  ctx.rotate(-0.15);
-  // 三瓣果皮扇形
-  ctx.fillStyle = '#F2D24A';
-  for (var bi = -1; bi <= 1; bi++){
-    ctx.save();
-    ctx.rotate(bi * 0.5);
-    ctx.beginPath();
-    ctx.ellipse(0, -r * 0.18, r * 0.34, r * 0.5, 0, 0, 6.2832); ctx.fill();
-    ctx.restore();
+  ctx.translate(x, gy - 2 * s);
+  var arms = [[-1.10, -0.50, 0.78], [-0.12, 0.38, 0.96], [0.92, 0.46, 0.74]];
+  function peel(lw, col){
+    ctx.lineCap = 'round';
+    for (var i = 0; i < 3; i++){
+      var a0 = arms[i][0], cu = arms[i][1], ln = arms[i][2] * r;
+      var x0 = Math.cos(a0) * ln * 0.10, y0 = -r * 0.12 + Math.sin(a0) * ln * 0.05;
+      var cx = Math.cos(a0) * ln * 0.62, cy = -r * 0.32 + Math.sin(a0) * ln * 0.42;
+      var x1 = Math.cos(a0 + cu) * ln * 1.0, y1 = -r * 0.36 + Math.sin(a0 + cu) * ln * 0.62;
+      ctx.strokeStyle = col; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke();
+    }
   }
-  ctx.strokeStyle = '#C9A52E'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
-  ctx.beginPath(); ctx.ellipse(0, -r * 0.18, r * 0.34, r * 0.5, 0, 0, 6.2832); ctx.stroke();
-  // 两端褐色蒂头
+  peel(r * 0.44, '#7A5A18');      // 外轮廓暗线
+  peel(r * 0.34, '#C9A228');      // 果皮外缘
+  peel(r * 0.22, '#F9E070');      // 内瓤亮面
+  // 中心果蒂
   ctx.fillStyle = '#8A6A2E';
-  ctx.beginPath(); ctx.arc(-r * 0.30, -r * 0.30, r * 0.08, 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(r * 0.30, -r * 0.30, r * 0.08, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, -r * 0.13, r * 0.13, r * 0.16, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#5A4218'; ctx.lineWidth = Math.max(1, 1.4 * s); ctx.stroke();
+  // 高光
+  ctx.strokeStyle = 'rgba(255,252,220,.8)'; ctx.lineWidth = Math.max(1.2, 1.8 * s); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(Math.cos(arms[1][0]) * r * 0.32, -r * 0.34 + Math.sin(arms[1][0]) * r * 0.10); ctx.lineTo(Math.cos(arms[1][0]) * r * 0.74, -r * 0.34 + Math.sin(arms[1][0]) * r * 0.44); ctx.stroke();
   ctx.restore();
 }
 
@@ -4304,154 +4381,319 @@ function drawMud(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 蜗牛：可踩敌人 */
+/* 蜗牛（可踩敌人）：斜视角 —— 螺旋壳（径向高光 + 壳沿厚边）+ 软体腹足 + 触角 */
 function drawSnail(x, gy, ph, s, wid){
-  var bw = wid * 0.70 * s, bh = ph * 0.34 * s;
+  var bw = wid * 0.86, bh = ph * 0.36 * s;
+  var edge = '#3A4E2A', lw = Math.max(1.3, 1.9 * s);
   ctx.save();
-  // 身体
-  ctx.fillStyle = '#9CCB7A';
-  roundRect(x - bw / 2, gy - bh * 0.45, bw, bh * 0.45, bh * 0.2); ctx.fill();
-  ctx.strokeStyle = '#6B8A4A'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
-  roundRect(x - bw / 2, gy - bh * 0.45, bw, bh * 0.45, bh * 0.2); ctx.stroke();
-  // 壳
-  ctx.fillStyle = '#B5763A';
-  ctx.beginPath(); ctx.arc(x - bw * 0.08, gy - bh * 0.62, bh * 0.40, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#7A4A1E'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
-  ctx.beginPath(); ctx.arc(x - bw * 0.08, gy - bh * 0.62, bh * 0.40, 0, 6.2832); ctx.stroke();
-  // 螺旋
+  // 腹足（贴地）
+  var bg = ctx.createLinearGradient(0, gy - bh * 0.34, 0, gy);
+  bg.addColorStop(0, '#B4DC92'); bg.addColorStop(1, '#7EB060');
+  ctx.fillStyle = bg;
   ctx.beginPath();
-  ctx.arc(x - bw * 0.08, gy - bh * 0.62, bh * 0.20, 0.4, 5.2); ctx.stroke();
-  // 眼柄 + 眼睛
-  ctx.strokeStyle = '#6B8A4A'; ctx.lineWidth = Math.max(1, 1.6 * s);
-  ctx.beginPath(); ctx.moveTo(x + bw * 0.26, gy - bh * 0.45); ctx.lineTo(x + bw * 0.34, gy - bh * 0.78); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + bw * 0.14, gy - bh * 0.45); ctx.lineTo(x + bw * 0.18, gy - bh * 0.80); ctx.stroke();
-  ctx.fillStyle = '#3A2A20';
-  ctx.beginPath(); ctx.arc(x + bw * 0.35, gy - bh * 0.80, bh * 0.06, 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + bw * 0.18, gy - bh * 0.82, bh * 0.06, 0, 6.2832); ctx.fill();
+  ctx.moveTo(x - bw * 0.46, gy - bh * 0.14);
+  ctx.quadraticCurveTo(x - bw * 0.50, gy - bh * 0.36, x - bw * 0.28, gy - bh * 0.36);
+  ctx.lineTo(x + bw * 0.30, gy - bh * 0.36);
+  ctx.quadraticCurveTo(x + bw * 0.50, gy - bh * 0.34, x + bw * 0.46, gy - bh * 0.10);
+  ctx.quadraticCurveTo(x + bw * 0.40, gy, x + bw * 0.22, gy);
+  ctx.lineTo(x - bw * 0.32, gy);
+  ctx.quadraticCurveTo(x - bw * 0.46, gy, x - bw * 0.46, gy - bh * 0.14);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
+  ctx.fillStyle = 'rgba(60,90,40,.30)';
+  roundRect(x - bw * 0.30, gy - bh * 0.10, bw * 0.62, bh * 0.10, 3 * s); ctx.fill();
+  // 壳：壳沿厚边（右下偏移暗圆）+ 球面径向渐变 + 螺旋
+  var hx = x - bw * 0.06, hy = gy - bh * 0.66, hr = bh * 0.46;
+  ctx.fillStyle = '#7A4818';
+  ctx.beginPath(); ctx.arc(hx + hr * 0.10, hy + hr * 0.07, hr, 0, 6.2832); ctx.fill();
+  var sg = ctx.createRadialGradient(hx - hr * 0.36, hy - hr * 0.40, hr * 0.16, hx, hy, hr * 1.02);
+  sg.addColorStop(0, '#F4BC74'); sg.addColorStop(0.55, '#CD8842'); sg.addColorStop(1, '#8A5322');
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#4E2E12'; ctx.lineWidth = lw; ctx.stroke();
+  ctx.strokeStyle = 'rgba(78,46,18,.72)'; ctx.lineWidth = Math.max(1.6, 2.4 * s);
+  ctx.beginPath();
+  for (var a = 0; a <= 6.2832 * 1.35; a += 0.16){
+    var rr2 = hr * (0.07 + a * 0.10);
+    var px2 = hx + Math.cos(a + 0.6) * rr2, py2 = hy + Math.sin(a + 0.6) * rr2 * 0.94;
+    if (a === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
+  }
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,238,200,.50)';
+  ctx.beginPath(); ctx.ellipse(hx - hr * 0.36, hy - hr * 0.44, hr * 0.24, hr * 0.13, -0.65, 0, 6.2832); ctx.fill();
+  // 触角 + 眼睛（朝右）
+  ctx.strokeStyle = '#5E8E46'; ctx.lineWidth = Math.max(1.6, 2.4 * s); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x + bw * 0.30, gy - bh * 0.36); ctx.lineTo(x + bw * 0.40, gy - bh * 0.74); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + bw * 0.20, gy - bh * 0.36); ctx.lineTo(x + bw * 0.24, gy - bh * 0.74); ctx.stroke();
+  ctx.fillStyle = '#2E2A26';
+  ctx.beginPath(); ctx.arc(x + bw * 0.41, gy - bh * 0.76, Math.max(2.2, 3 * s), 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + bw * 0.24, gy - bh * 0.76, Math.max(2.2, 3 * s), 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(x + bw * 0.40, gy - bh * 0.79, Math.max(1, 1.3 * s), 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + bw * 0.23, gy - bh * 0.79, Math.max(1, 1.3 * s), 0, 6.2832); ctx.fill();
   ctx.restore();
 }
 
-/* 书本堆（可踩敌人） */
+/* 书本堆（可踩敌人）：斜视角斜堆四本厚书 —— 正面书脊 + 顶面封面 + 右侧书页切口 */
 function drawBook(x, gy, ph, s, wid){
   var colors = ['#E4574C', '#4C8FE0', '#5FBF6A', '#F2C14E'];
-  var bwid = wid, bh = ph * 0.12 * s;
+  var topl   = [['#F68074', '#D8463C'], ['#74B4F2', '#3A78C6'], ['#8ADC96', '#4EA85A'], ['#FAD86E', '#D9A52E']];
+  var bw = wid * 0.96, bh = ph * 0.085 * s, d = bw * 0.19, sl = bh * 0.64;
+  var edge = '#2E2620', lw = Math.max(1.2, 1.9 * s);
+  var offs = [0.05, -0.05, 0.03, -0.02], wids = [1, 0.92, 1.02, 0.86];
   ctx.save();
-  for (var bi = 0; bi < 4; bi++){
-    var jitter = (bi % 2 ? -1 : 1) * ph * 0.018 * s;
-    var bx0 = x - bwid / 2 + jitter, by0 = gy - (bi + 1) * bh;
-    ctx.fillStyle = colors[bi];
-    roundRect(bx0, by0, bwid, bh * 0.92, 2 * s); ctx.fill();
-    ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
-    roundRect(bx0, by0, bwid, bh * 0.92, 2 * s); ctx.stroke();
-    ctx.fillStyle = 'rgba(60,40,30,.2)';
-    ctx.fillRect(bx0 + bwid * 0.08, by0, 2.2 * s, bh * 0.92);
-    ctx.fillStyle = 'rgba(255,255,255,.7)';
-    ctx.fillRect(bx0 + bwid * 0.18, by0 + bh * 0.22, bwid * 0.7, bh * 0.16);
+  var b = 0;
+  for (var i = 0; i < 4; i++){
+    var wi = bw * wids[i], x0 = x - wi / 2 + offs[i] * bw, x1 = x0 + wi;
+    var t = bh * (i === 0 ? 1.12 : 1);
+    var FLy = gy - b - t, FRy = gy - b - sl - t, BLy = gy - b, BRy = gy - b - sl;
+    // 顶面（封面顶，亮）
+    gateQuad([x0, FLy, x1, FRy, x1 + d, FRy - d, x0 + d, FLy - d], topl[i][0], edge, lw);
+    // 右侧面：书页切口（白 + 页线）
+    gateQuad([x1, FRy, x1 + d, FRy - d, x1 + d, BRy - d, x1, BRy], '#FFF6E2', edge, lw);
+    ctx.strokeStyle = 'rgba(150,120,80,.55)'; ctx.lineWidth = Math.max(0.8, 1.1 * s);
+    for (var pg = 1; pg <= 2; pg++){
+      var f = pg / 3;
+      ctx.beginPath();
+      ctx.moveTo(x1 + 0.5, FRy + (BRy - FRy) * f);
+      ctx.lineTo(x1 + d - 0.5, FRy - d + (BRy - FRy) * f);
+      ctx.stroke();
+    }
+    // 正面书脊
+    var cg = ctx.createLinearGradient(0, FLy, 0, BLy);
+    cg.addColorStop(0, topl[i][0]); cg.addColorStop(0.5, colors[i]); cg.addColorStop(1, topl[i][1]);
+    gateQuad([x0, FLy, x1, FRy, x1, BRy, x0, BLy], cg, edge, lw);
+    // 书脊标签条 + 烫金线
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(x0, FLy); ctx.lineTo(x1, FRy); ctx.lineTo(x1, BRy); ctx.lineTo(x0, BLy); ctx.closePath(); ctx.clip();
+    var lx0 = x0 + wi * 0.12, lx1 = x0 + wi * 0.46;
+    var lyT0 = FLy + (FRy - FLy) * 0.12 + t * 0.26, lyT1 = lyT0 + sl * 0.32;
+    gateQuad([lx0, lyT0, lx1, lyT1, lx1, lyT1 + t * 0.42, lx0, lyT0 + t * 0.42], 'rgba(255,246,226,.90)', null, 0);
+    ctx.strokeStyle = 'rgba(255,214,120,.92)'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+    ctx.beginPath(); ctx.moveTo(x0 + wi * 0.62, FLy + (FRy - FLy) * 0.62 + t * 0.22); ctx.lineTo(x0 + wi * 0.62, FLy + (FRy - FLy) * 0.62 + t * 0.84); ctx.stroke();
+    // 书脊左端受光
+    ctx.fillStyle = 'rgba(255,255,255,.20)';
+    ctx.fillRect(x0, FLy - 2 * s, wi * 0.07, t + sl + 6 * s);
+    ctx.restore();
+    b += t + sl * 0.0;
   }
   ctx.restore();
 }
 
-/* 路障（低位，跳过） */
+/* 路障（低位跳过）：斜视角 A 字路障 —— 左远柱矮、右近柱高，斜平行四边形警示横板 + 右侧挤出厚度 */
 function drawRoadblock(x, gy, ph, s, wid){
-  var rw = wid * 1.1, rh = ph * 0.36 * s, postW = Math.max(5, 7 * s);
+  var rw = wid * 1.28;
+  var hL = ph * 0.32 * s, hR = ph * 0.42 * s;
+  var xL = x - rw / 2, xR = x + rw / 2;
+  var pw = Math.max(5.5, 8 * s), bd = Math.max(4, 6 * s);
+  var edge = '#3A2A18', lw = Math.max(1.3, 2 * s);
+  var spread = rw * 0.085;
   ctx.save();
-  ctx.strokeStyle = '#8A8175'; ctx.lineWidth = postW;
-  ctx.beginPath(); ctx.moveTo(x - rw * 0.32, gy); ctx.lineTo(x - rw * 0.18, gy - rh * 0.7); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + rw * 0.32, gy); ctx.lineTo(x + rw * 0.18, gy - rh * 0.7); ctx.stroke();
-  var by = gy - rh * 0.78;
-  var g = ctx.createLinearGradient(x - rw / 2, 0, x + rw / 2, 0);
-  g.addColorStop(0, '#F2A03A'); g.addColorStop(1, '#E8852A');
-  ctx.fillStyle = g; roundRect(x - rw / 2, by, rw, rh * 0.5, 3 * s); ctx.fill();
-  ctx.save(); roundRect(x - rw / 2, by, rw, rh * 0.5, 3 * s); ctx.clip();
-  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = rh * 0.22;
-  for (var si = -1; si < 6; si++){
-    ctx.beginPath(); ctx.moveTo(x - rw / 2 + si * rw * 0.22, by + rh * 0.5);
-    ctx.lineTo(x - rw / 2 + si * rw * 0.22 + rw * 0.12, by); ctx.stroke();
+  ctx.lineCap = 'round';
+  // 远(左) A 字架：后撑（暗，带脚垫） + 前撑（亮）
+  ctx.strokeStyle = '#5E574C'; ctx.lineWidth = pw * 0.86;
+  ctx.beginPath(); ctx.moveTo(xL + 2 * s, gy - hL + 4 * s); ctx.lineTo(xL + spread + bd, gy - bd); ctx.stroke();
+  ctx.fillStyle = '#3E382F';
+  roundRect(xL + spread - pw * 0.55 + bd, gy - bd * 1.15, pw * 1.1, bd * 1.15, 2 * s); ctx.fill();
+  ctx.strokeStyle = '#918979'; ctx.lineWidth = pw;
+  ctx.beginPath(); ctx.moveTo(xL, gy - hL + 4 * s); ctx.lineTo(xL - spread, gy - 1 * s); ctx.stroke();
+  roundRect(xL - spread - pw * 0.55, gy - bd * 1.15, pw * 1.1, bd * 1.15, 2 * s); ctx.fill();
+  // 横板：左低右高的斜平行四边形
+  var bh = ph * 0.19 * s;
+  var tL = gy - hL * 0.98, tR = gy - hR * 0.98;
+  var bL = tL + bh * 0.92, bR = tR + bh;
+  // 右侧厚度面
+  gateQuad([xR, tR, xR + bd, tR - bd, xR + bd, bR - bd, xR, bR], '#B85F18', edge, lw);
+  // 板正面
+  var bg = ctx.createLinearGradient(0, Math.min(tL, tR), 0, Math.max(bL, bR));
+  bg.addColorStop(0, '#FFB24C'); bg.addColorStop(0.5, '#F2942E'); bg.addColorStop(1, '#D97A1E');
+  gateQuad([xL, tL, xR, tR, xR, bR, xL, bL], bg, edge, lw);
+  // 白色斜纹（裁剪进板面，跟板面同斜度）
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(xL, tL); ctx.lineTo(xR, tR); ctx.lineTo(xR, bR); ctx.lineTo(xL, bL); ctx.closePath(); ctx.clip();
+  var slopeB = (tR - tL) / (xR - xL), bwid = xR - xL;
+  ctx.translate(xL, tL); ctx.transform(1, slopeB, 0, 1, 0, 0);
+  ctx.fillStyle = 'rgba(255,252,244,.92)';
+  for (var i = -1; i < 8; i++){
+    var sx0 = i * bwid * 0.155;
+    ctx.beginPath();
+    ctx.moveTo(sx0, bh * 0.08); ctx.lineTo(sx0 + bh * 0.46, bh * 0.08);
+    ctx.lineTo(sx0 + bh * 0.46 + bh * 0.52, bh * 0.94); ctx.lineTo(sx0 + bh * 0.52, bh * 0.94);
+    ctx.closePath(); ctx.fill();
   }
+  // 上沿高光 / 下沿暗线
+  ctx.strokeStyle = 'rgba(255,246,220,.72)'; ctx.lineWidth = Math.max(1.6, 2.4 * s);
+  ctx.beginPath(); ctx.moveTo(0, bh * 0.10); ctx.lineTo(bwid, bh * 0.10); ctx.stroke();
+  ctx.strokeStyle = 'rgba(110,52,10,.45)'; ctx.lineWidth = Math.max(2, 3 * s);
+  ctx.beginPath(); ctx.moveTo(0, bh * 0.90); ctx.lineTo(bwid, bh * 0.90); ctx.stroke();
   ctx.restore();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
-  roundRect(x - rw / 2, by, rw, rh * 0.5, 3 * s); ctx.stroke();
+  // 远柱帽
+  ctx.fillStyle = '#A39A88';
+  ctx.beginPath(); ctx.arc(xL, gy - hL + 4 * s, pw * 0.56, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = Math.max(1, 1.4 * s); ctx.stroke();
+  // 近(右) A 字架：后撑 + 前撑（压在横板前面）+ 红柱帽 + 脚垫
+  ctx.strokeStyle = '#6A6357'; ctx.lineWidth = pw * 0.95;
+  ctx.beginPath(); ctx.moveTo(xR + 2 * s, gy - hR + 4 * s); ctx.lineTo(xR + spread * 1.18 + bd, gy - bd); ctx.stroke();
+  ctx.fillStyle = '#3E382F';
+  roundRect(xR + spread * 1.18 - pw * 0.6 + bd, gy - bd * 1.15, pw * 1.2, bd * 1.15, 2 * s); ctx.fill();
+  ctx.strokeStyle = '#A69D8B'; ctx.lineWidth = pw * 1.06;
+  ctx.beginPath(); ctx.moveTo(xR, gy - hR + 4 * s); ctx.lineTo(xR - spread * 1.05, gy - 1 * s); ctx.stroke();
+  ctx.fillStyle = '#3E382F';
+  roundRect(xR - spread * 1.05 - pw * 0.6, gy - bd * 1.15, pw * 1.2, bd * 1.15, 2 * s); ctx.fill();
+  ctx.fillStyle = '#E4574C';
+  ctx.beginPath(); ctx.arc(xR, gy - hR + 4 * s, pw * 0.64, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = Math.max(1, 1.4 * s); ctx.stroke();
   ctx.restore();
 }
 
-/* 凳子（低位，跳过） */
+/* 凳子（低位跳过）：斜视角木方凳 —— 斜平行四边形凳面（正面+顶面+右侧面）+ 前后四条腿 */
 function drawStool(x, gy, ph, s, wid){
-  var sw = wid * 0.8, seatH = ph * 0.10 * s, legH = ph * 0.26 * s, legW = Math.max(4, 6 * s);
+  var sw = wid * 0.74, d = sw * 0.28, sl = sw * 0.10;
+  var legH = ph * 0.25 * s, seatT = ph * 0.095 * s;
+  var x0 = x - sw / 2, x1 = x + sw / 2;
+  var edge = '#3A2612', lw = Math.max(1.2, 1.9 * s);
+  var legW = Math.max(5.2, 8 * s);
+  var yBL = gy - legH, yBR = yBL - sl;
+  var yTL = yBL - seatT, yTR = yBR - seatT;
   ctx.save();
-  ctx.strokeStyle = '#B5763A'; ctx.lineWidth = legW;
-  ctx.beginPath(); ctx.moveTo(x - sw * 0.30, gy - legH); ctx.lineTo(x - sw * 0.38, gy); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + sw * 0.30, gy - legH); ctx.lineTo(x + sw * 0.38, gy); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x - sw * 0.10, gy - legH); ctx.lineTo(x - sw * 0.14, gy); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + sw * 0.10, gy - legH); ctx.lineTo(x + sw * 0.14, gy); ctx.stroke();
-  var sg = ctx.createLinearGradient(0, gy - legH - seatH, 0, gy - legH);
-  sg.addColorStop(0, '#8A5A2E'); sg.addColorStop(1, '#6E4420');
-  ctx.fillStyle = sg; roundRect(x - sw / 2, gy - legH - seatH, sw, seatH, 3 * s); ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
-  roundRect(x - sw / 2, gy - legH - seatH, sw, seatH, 3 * s); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.25)';
-  roundRect(x - sw / 2 + sw * 0.06, gy - legH - seatH + seatH * 0.18, sw * 0.88, seatH * 0.3, 2 * s); ctx.fill();
+  ctx.lineCap = 'round';
+  // 后腿（右上错位，暗）
+  ctx.strokeStyle = '#5A3A1C'; ctx.lineWidth = legW * 0.84;
+  ctx.beginPath(); ctx.moveTo(x0 + d * 0.80, yBL - d * 0.80); ctx.lineTo(x0 + d * 0.90, gy - d * 0.86); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1 + d * 0.80, yBR - d * 0.80); ctx.lineTo(x1 + d * 0.90, gy - d * 0.86); ctx.stroke();
+  // 凳面：顶面（亮）+ 右侧面 + 正面
+  gateQuad([x0, yTL, x1, yTR, x1 + d, yTR - d, x0 + d, yTL - d], '#F0C488', edge, lw);
+  gateQuad([x1, yTR, x1 + d, yTR - d, x1 + d, yBR - d, x1, yBR], '#8A5A2E', edge, lw);
+  var fg = ctx.createLinearGradient(0, yTL, 0, yBL);
+  fg.addColorStop(0, '#C98A4B'); fg.addColorStop(1, '#96602C');
+  gateQuad([x0, yTL, x1, yTR, x1, yBR, x0, yBL], fg, edge, lw);
+  // 顶面木纹 + 顶棱高光
+  ctx.strokeStyle = 'rgba(140,86,36,.45)'; ctx.lineWidth = Math.max(1, 1.4 * s);
+  ctx.beginPath(); ctx.moveTo(x0 + sw * 0.34, yTL + (yTR - yTL) * 0.34); ctx.lineTo(x0 + sw * 0.34 + d, yTL + (yTR - yTL) * 0.34 - d); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x0 + sw * 0.68, yTL + (yTR - yTL) * 0.68); ctx.lineTo(x0 + sw * 0.68 + d, yTL + (yTR - yTL) * 0.68 - d); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,244,222,.72)'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
+  ctx.beginPath(); ctx.moveTo(x0 + 2 * s, yTL - 1.2 * s); ctx.lineTo(x1 - 2 * s, yTR - 1.2 * s); ctx.stroke();
+  // 正面木纹暗线
+  ctx.strokeStyle = 'rgba(74,44,18,.5)'; ctx.lineWidth = Math.max(1, 1.4 * s);
+  ctx.beginPath(); ctx.moveTo(x0, yTL + seatT * 0.54); ctx.lineTo(x1, yTR + seatT * 0.54); ctx.stroke();
+  // 前腿（亮）+ 横撑
+  ctx.strokeStyle = '#8A5A2E'; ctx.lineWidth = legW * 0.5;
+  ctx.beginPath(); ctx.moveTo(x0 + sw * 0.05, gy - legH * 0.38); ctx.lineTo(x1 - sw * 0.05, gy - legH * 0.38 - sl * 0.62); ctx.stroke();
+  ctx.strokeStyle = '#8E5C2E'; ctx.lineWidth = legW;
+  ctx.beginPath(); ctx.moveTo(x0 + sw * 0.05, yBL + 1 * s); ctx.lineTo(x0 - sw * 0.02, gy - 1 * s); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1 - sw * 0.05, yBR + 1 * s); ctx.lineTo(x1 + sw * 0.02, gy - 1 * s); ctx.stroke();
+  ctx.strokeStyle = '#C08A52'; ctx.lineWidth = legW * 0.52;
+  ctx.beginPath(); ctx.moveTo(x0 + sw * 0.015, yBL + 3 * s); ctx.lineTo(x0 - sw * 0.008, gy - 3 * s); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1 - sw * 0.015, yBR + 3 * s); ctx.lineTo(x1 + sw * 0.008, gy - 3 * s); ctx.stroke();
   ctx.restore();
 }
 
-/* 篮球（低位，跳过） */
+/* 篮球（低位跳过）：落地球体 —— 径向明暗 + 底部暗弧 + 篮球纹 + 左上高光 */
 function drawBall(x, gy, ph, s, wid){
   var r = ph * 0.22 * s;
-  var bounce = Math.sin(performance.now() / 260) * ph * 0.02 * s;
-  var by = gy - bounce;
+  var bounce = Math.abs(Math.sin(performance.now() / 260)) * ph * 0.022 * s;
+  var by = gy - r - bounce;
   ctx.save();
-  var g = ctx.createRadialGradient(x - r * 0.3, by - r * 0.3, r * 0.2, x, by, r);
-  g.addColorStop(0, '#F2933A'); g.addColorStop(1, '#D96A1E');
+  var g = ctx.createRadialGradient(x - r * 0.34, by - r * 0.36, r * 0.14, x, by, r * 1.05);
+  g.addColorStop(0, '#FFB260'); g.addColorStop(0.55, '#EE7F2E'); g.addColorStop(1, '#B5500E');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, by, r, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
-  ctx.beginPath(); ctx.arc(x, by, r, 0, 6.2832); ctx.stroke();
-  ctx.strokeStyle = 'rgba(58,46,38,.75)'; ctx.lineWidth = Math.max(1, 1.5 * s);
-  ctx.beginPath(); ctx.moveTo(x - r, by); ctx.lineTo(x + r, by); ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.arc(x, by, r, 0, 6.2832); ctx.clip();
+  // 篮球纹
+  ctx.strokeStyle = 'rgba(58,34,16,.82)'; ctx.lineWidth = Math.max(1.4, 2.2 * s);
+  ctx.beginPath(); ctx.moveTo(x - r, by + r * 0.06); ctx.lineTo(x + r, by + r * 0.06); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(x, by - r); ctx.lineTo(x, by + r); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x - r * 1.05, by, r * 0.9, -0.9, 0.9); ctx.stroke();
-  ctx.beginPath(); ctx.arc(x + r * 1.05, by, r * 0.9, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x - r * 1.12, by, r * 0.92, -0.78, 0.78); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + r * 1.12, by, r * 0.92, Math.PI - 0.78, Math.PI + 0.78); ctx.stroke();
+  // 底部暗弧 + 左上高光
+  ctx.fillStyle = 'rgba(90,36,8,.30)';
+  ctx.beginPath(); ctx.ellipse(x + r * 0.10, by + r * 0.95, r * 0.9, r * 0.5, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(255,236,206,.55)';
+  ctx.beginPath(); ctx.ellipse(x - r * 0.38, by - r * 0.44, r * 0.26, r * 0.16, -0.6, 0, 6.2832); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = '#3A2414'; ctx.lineWidth = Math.max(1.4, 2.2 * s);
+  ctx.beginPath(); ctx.arc(x, by, r, 0, 6.2832); ctx.stroke();
   ctx.restore();
 }
 
-/* 易拉罐（低位，跳过） */
+/* 易拉罐（低位跳过）：圆柱体 —— 顶口椭圆 + 罐身渐变 + 斜白带 + 高光条 + 拉环 */
 function drawCan(x, gy, ph, s, wid){
-  var cw = wid * 0.42, ch = ph * 0.34 * s, top = gy - ch;
+  var cw = wid * 0.48, ch = ph * 0.44 * s;
+  var edge = '#222C3A', lw = Math.max(1.2, 1.9 * s);
   ctx.save();
-  var g = ctx.createLinearGradient(x - cw / 2, 0, x + cw / 2, 0);
-  g.addColorStop(0, '#3E6FB5'); g.addColorStop(0.5, '#5B8FD6'); g.addColorStop(1, '#2E558E');
-  ctx.fillStyle = g; roundRect(x - cw / 2, top, cw, ch, 3 * s); ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
-  roundRect(x - cw / 2, top, cw, ch, 3 * s); ctx.stroke();
-  ctx.fillStyle = '#C9CFD8';
-  roundRect(x - cw * 0.16, top - 2 * s, cw * 0.32, ch * 0.10, 2 * s); ctx.fill();
-  ctx.strokeStyle = '#8A93A3'; ctx.lineWidth = Math.max(0.8, 1.2 * s);
-  roundRect(x - cw * 0.16, top - 2 * s, cw * 0.32, ch * 0.10, 2 * s); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.55)';
-  ctx.fillRect(x - cw / 2, top + ch * 0.35, cw, ch * 0.18);
+  var cc = obCyl(x, gy, cw, ch, '#7FA8E4', '#4C7FC8', '#2C4F86', edge, lw, { cTop: '#C9D2DE' });
+  // 罐身白色斜带
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x - cw / 2, cc.top + ch * 0.32, cw, ch * 0.24); ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,.88)';
+  ctx.beginPath(); ctx.moveTo(x - cw * 0.6, cc.top + ch * 0.60); ctx.lineTo(x + cw * 0.6, cc.top + ch * 0.32); ctx.lineTo(x + cw * 0.6, cc.top + ch * 0.46); ctx.lineTo(x - cw * 0.6, cc.top + ch * 0.74); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // 柱身高光条
+  ctx.fillStyle = 'rgba(255,255,255,.45)';
+  roundRect(x - cw * 0.32, cc.top + ch * 0.10, cw * 0.10, ch * 0.76, cw * 0.05); ctx.fill();
+  // 顶口内圈 + 拉环
+  ctx.beginPath(); ctx.ellipse(x, cc.top, cc.rx * 0.76, cc.ry * 0.70, 0, 0, 6.2832);
+  ctx.fillStyle = '#98A5B8'; ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = Math.max(0.9, 1.3 * s); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(x - cw * 0.05, cc.top, cw * 0.13, cc.ry * 0.32, 0, 0, 6.2832);
+  ctx.fillStyle = '#E2E8F0'; ctx.fill(); ctx.stroke();
   ctx.restore();
 }
 
-/* 乌龟（可踩敌人） */
+/* 乌龟（可踩敌人）：斜视角 —— 拱壳（顶面亮 + 壳壁厚 + 甲片纹）+ 前伸头 + 四肢 + 尾 */
 function drawTurtle(x, gy, ph, s, wid){
-  var bw = wid * 0.95, bh = ph * 0.34 * s;
+  var bw = wid * 0.98, bh = ph * 0.40 * s;
+  var edge = '#2E4A26', lw = Math.max(1.3, 1.9 * s);
   ctx.save();
-  var fw = ph * 0.08 * s, fh = ph * 0.07 * s;
-  ctx.fillStyle = '#6FAE5A';
-  roundRect(x - bw * 0.30, gy - fh, fw, fh, 2 * s); ctx.fill();
-  roundRect(x + bw * 0.18, gy - fh, fw, fh, 2 * s); ctx.fill();
+  var fw = ph * 0.085 * s, fh = ph * 0.072 * s;
+  // 后脚（暗，右后错位）
+  ctx.fillStyle = '#4E8A42';
+  roundRect(x + bw * 0.0, gy - fh * 0.9, fw, fh * 0.9, 2 * s); ctx.fill();
+  roundRect(x + bw * 0.26, gy - fh * 0.9, fw, fh * 0.9, 2 * s); ctx.fill();
+  // 前脚（亮）
   ctx.fillStyle = '#7FBF6A';
-  roundRect(x - bw / 2, gy - bh * 0.55, bw, bh * 0.55, bh * 0.22); ctx.fill();
-  ctx.fillStyle = '#5FA854';
-  ctx.beginPath(); ctx.ellipse(x - bw * 0.05, gy - bh * 0.62, bw * 0.40, bh * 0.34, 0, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#3E6B34'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
-  ctx.beginPath(); ctx.ellipse(x - bw * 0.05, gy - bh * 0.62, bw * 0.40, bh * 0.34, 0, 0, 6.2832); ctx.stroke();
-  ctx.strokeStyle = 'rgba(62,107,52,.6)'; ctx.lineWidth = Math.max(1, 1.4 * s);
-  ctx.beginPath(); ctx.arc(x - bw * 0.05, gy - bh * 0.62, bw * 0.22, 0, 6.2832); ctx.stroke();
-  ctx.fillStyle = '#7FBF6A';
-  ctx.beginPath(); ctx.arc(x + bw * 0.44, gy - bh * 0.42, bh * 0.18, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#3E6B34'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
-  ctx.beginPath(); ctx.arc(x + bw * 0.44, gy - bh * 0.42, bh * 0.18, 0, 6.2832); ctx.stroke();
+  roundRect(x - bw * 0.32, gy - fh, fw, fh, 2 * s); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = lw * 0.7; ctx.stroke();
+  roundRect(x + bw * 0.14, gy - fh, fw, fh, 2 * s); ctx.fill(); ctx.stroke();
+  // 腹部躯干
+  var bd = ctx.createLinearGradient(0, gy - bh * 0.52, 0, gy);
+  bd.addColorStop(0, '#9AD482'); bd.addColorStop(1, '#67A856');
+  ctx.fillStyle = bd;
+  roundRect(x - bw * 0.50, gy - bh * 0.50, bw, bh * 0.50, bh * 0.24); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
+  // 头（右侧探出，朝右）
+  var hx = x + bw * 0.50, hy = gy - bh * 0.44, hrx = bh * 0.230, hry = bh * 0.190;
+  var hg = ctx.createRadialGradient(hx - hrx * 0.3, hy - hry * 0.4, 1, hx, hy, hrx * 1.1);
+  hg.addColorStop(0, '#9AD482'); hg.addColorStop(1, '#5E9E4E');
+  ctx.fillStyle = hg;
+  ctx.beginPath(); ctx.ellipse(hx, hy, hrx, hry, 0.12, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = lw * 0.85; ctx.stroke();
   ctx.fillStyle = '#2B2B2B';
-  ctx.beginPath(); ctx.arc(x + bw * 0.50, gy - bh * 0.46, bh * 0.05, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx + hrx * 0.34, hy - hry * 0.18, Math.max(1.8, bh * 0.055), 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(hx + hrx * 0.28, hy - hry * 0.28, Math.max(0.8, bh * 0.020), 0, 6.2832); ctx.fill();
+  // 壳：右下厚壁（暗）+ 拱顶（亮，径向渐变）+ 甲片纹
+  var cx = x - bw * 0.06, cy = gy - bh * 0.60, rx = bw * 0.44, ry = bh * 0.36;
+  ctx.fillStyle = '#3F7A3A';
+  ctx.beginPath(); ctx.ellipse(cx + rx * 0.055, cy + ry * 0.14, rx, ry, 0, 0, 6.2832); ctx.fill();
+  var sg = ctx.createRadialGradient(cx - rx * 0.34, cy - ry * 0.48, ry * 0.14, cx, cy, rx * 1.05);
+  sg.addColorStop(0, '#8ED07A'); sg.addColorStop(0.55, '#5FA854'); sg.addColorStop(1, '#3B7336');
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
+  ctx.strokeStyle = 'rgba(46,74,38,.55)'; ctx.lineWidth = Math.max(1.2, 1.7 * s);
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.56, ry * 0.52, 0, 0, 6.2832); ctx.stroke();
+  for (var k = 0; k < 6; k++){
+    var ang = k * Math.PI / 3 + 0.2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ang) * rx * 0.56, cy + Math.sin(ang) * ry * 0.52);
+    ctx.lineTo(cx + Math.cos(ang) * rx * 0.97, cy + Math.sin(ang) * ry * 0.93);
+    ctx.stroke();
+  }
+  // 壳顶高光
+  ctx.fillStyle = 'rgba(236,255,220,.45)';
+  ctx.beginPath(); ctx.ellipse(cx - rx * 0.36, cy - ry * 0.48, rx * 0.26, ry * 0.16, -0.5, 0, 6.2832); ctx.fill();
+  // 小尾巴
+  ctx.fillStyle = '#67A856';
+  ctx.beginPath(); ctx.moveTo(x - bw * 0.50, gy - bh * 0.22); ctx.lineTo(x - bw * 0.60, gy - bh * 0.10); ctx.lineTo(x - bw * 0.48, gy - bh * 0.08); ctx.closePath(); ctx.fill();
   ctx.restore();
 }
 
@@ -4736,29 +4978,51 @@ function drawBanner(x, gy, ph, s, wid, pass, z){
   }
 }
 
-/* 跳板：踩上高弹射 */
+/* 跳板：踩上高弹射 —— 斜视角：钢板底座 + 立体弹簧 + 斜平行四边形踏板（顶面+正面+右侧厚） */
 function drawSpring(x, gy, ph, s){
-  var pw = ph * 0.52 * s, padH = ph * 0.15 * s;
+  var pw = ph * 0.62 * s, d = pw * 0.22;
+  var padT = ph * 0.085 * s, baseH = ph * 0.045 * s;
+  var coilH = ph * 0.115 * s;
+  var x0 = x - pw / 2, x1 = x + pw / 2;
+  var edge = '#4A2416', lw = Math.max(1.4, 2 * s);
   ctx.save();
-  ctx.fillStyle = '#8A93A3';
-  roundRect(x - pw * 0.42, gy - ph * 0.03, pw * 0.84, ph * 0.03 * s, 3 * s); ctx.fill();
-  ctx.strokeStyle = '#C9D2DE'; ctx.lineWidth = Math.max(2, 3 * s);
+  // 底座
+  obBox(x0 - pw * 0.05, x1 + pw * 0.05, gy, baseH * 0.8, baseH, d * 0.9, '#7A8494', '#C2CCDA', '#4E5868', '#2E3746', lw);
+  // 弹簧（三圈立体弧：后半暗、前半亮）
+  var coilBot = gy - baseH, coilTop = coilBot - coilH;
+  var crx = pw * 0.20, cry = pw * 0.060, ccx = x + d * 0.35;
   for (var k = 0; k < 3; k++){
-    var yy = gy - ph * 0.03 - (k + 1) * ph * 0.032 * s;
-    ctx.beginPath(); ctx.moveTo(x - pw * 0.30, yy); ctx.lineTo(x + pw * 0.30, yy); ctx.stroke();
+    var yy = coilBot - (coilBot - coilTop) * (k / 2);
+    ctx.strokeStyle = '#5A6474'; ctx.lineWidth = Math.max(2.2, 3.4 * s);
+    ctx.beginPath(); ctx.ellipse(ccx, yy - cry * 0.4, crx, cry, 0, Math.PI, 6.2832); ctx.stroke();
+    ctx.strokeStyle = '#DCE4EE'; ctx.lineWidth = Math.max(2.2, 3.4 * s);
+    ctx.beginPath(); ctx.ellipse(ccx, yy, crx, cry, 0, 0, Math.PI); ctx.stroke();
   }
-  var pg = ctx.createLinearGradient(0, gy - padH, 0, gy);
-  pg.addColorStop(0, '#FF7A59'); pg.addColorStop(1, '#E8503A');
-  ctx.fillStyle = pg;
-  roundRect(x - pw / 2, gy - padH, pw, padH, 4 * s); ctx.fill();
-  ctx.strokeStyle = '#A83A28'; ctx.lineWidth = Math.max(1.5, 2 * s);
-  roundRect(x - pw / 2, gy - padH, pw, padH, 4 * s); ctx.stroke();
-  ctx.fillStyle = '#FFD24A';
+  // 踏板：底面（左低右高）+ 板厚 padT + 顶面挤出 d
+  var yBL = coilTop - padT, yBR = yBL - pw * 0.085;
+  var yTL = yBL - padT, yTR = yBR - padT;
+  var tg = ctx.createLinearGradient(0, yTL - d, 0, yTL);
+  tg.addColorStop(0, '#FFA184'); tg.addColorStop(1, '#FF7A59');
+  gateQuad([x0, yTL, x1, yTR, x1 + d, yTR - d, x0 + d, yTL - d], tg, edge, lw);
+  gateQuad([x1, yTR, x1 + d, yTR - d, x1 + d, yBR - d, x1, yBR], '#B23E2A', edge, lw);
+  var fg = ctx.createLinearGradient(0, yTL, 0, yBL);
+  fg.addColorStop(0, '#FF6E52'); fg.addColorStop(1, '#D84630');
+  gateQuad([x0, yTL, x1, yTR, x1, yBR, x0, yBL], fg, edge, lw);
+  // 顶面箭头（跟斜面同剪切）
+  var slp = (yTR - yTL) / (x1 - x0);
+  ctx.save();
+  ctx.translate((x0 + x1) / 2 + d * 0.42, (yTL + yTR) / 2 - d * 0.62);
+  ctx.transform(1, slp, 0, 1, 0, 0);
+  var aw = pw * 0.30, ah = padT * 1.5;
+  ctx.fillStyle = '#FFE169';
   ctx.beginPath();
-  ctx.moveTo(x - pw * 0.18, gy - padH + padH * 0.72);
-  ctx.lineTo(x + pw * 0.18, gy - padH + padH * 0.72);
-  ctx.lineTo(x, gy - padH + padH * 0.22);
-  ctx.closePath(); ctx.fill();
+  ctx.moveTo(0, -ah * 0.62); ctx.lineTo(aw * 0.62, 0.0); ctx.lineTo(aw * 0.22, 0); ctx.lineTo(aw * 0.22, ah * 0.62);
+  ctx.lineTo(-aw * 0.22, ah * 0.62); ctx.lineTo(-aw * 0.22, 0); ctx.lineTo(-aw * 0.62, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,40,16,.55)'; ctx.lineWidth = Math.max(1, 1.4 * s); ctx.stroke();
+  ctx.restore();
+  // 踏板上沿高光
+  ctx.strokeStyle = 'rgba(255,246,230,.8)'; ctx.lineWidth = Math.max(1.4, 2 * s);
+  ctx.beginPath(); ctx.moveTo(x0 + 3 * s, yTL + (yTR - yTL) * 0.03); ctx.lineTo(x1 - 3 * s, yTR - 1 * s); ctx.stroke();
   ctx.restore();
 }
 
@@ -4896,7 +5160,7 @@ function drawRailBar(x, gy, ph, s, wid){
 
 /* 校园小猫（可踩敌人）：蹲坐朝左，尾巴摆动 */
 function drawCat(x, gy, ph, s, wid){
-  var bw = ph * 0.46 * s, bh = ph * 0.38 * s;
+  var bw = ph * 0.52 * s, bh = ph * 0.42 * s;
   var T = performance.now() / 1000;
   var bob = Math.sin(T * 3 + x * 0.03) * ph * 0.008;
   var by = gy + bob;
@@ -4957,7 +5221,7 @@ function drawCat(x, gy, ph, s, wid){
 
 /* 校园小狗（可踩敌人）：垂耳棕狗，吐舌头喘气 */
 function drawDog(x, gy, ph, s, wid){
-  var bw = ph * 0.50 * s, bh = ph * 0.38 * s;
+  var bw = ph * 0.56 * s, bh = ph * 0.42 * s;
   var T = performance.now() / 1000;
   var bob = Math.sin(T * 3.4 + x * 0.03) * ph * 0.008;
   var by = gy + bob;
@@ -5015,46 +5279,40 @@ function drawDog(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 地刺排（低位，必须跳过）：金属底板 + 四根钢刺 */
+/* 地刺排（低位跳过）：斜视角金属底板（正面+顶面+右侧面）+ 前后两排四棱钢刺 */
 function drawSpikes(x, gy, ph, s, wid){
-  var bw = wid * 1.22, baseH = ph * 0.075, sh = ph * 0.30;
+  var bw = wid * 1.26, baseH = ph * 0.07 * s, sh = ph * 0.30 * s, d = bw * 0.13;
+  var x0 = x - bw / 2, x1 = x + bw / 2;
+  var edge = '#2A3342', lw = Math.max(1.3, 2 * s);
   ctx.save();
-  var g = ctx.createLinearGradient(0, gy - baseH, 0, gy);
-  g.addColorStop(0, '#7E8B9C'); g.addColorStop(1, '#4A5566');
-  ctx.fillStyle = g;
-  roundRect(x - bw / 2, gy - baseH, bw, baseH, 3 * s); ctx.fill();
-  ctx.strokeStyle = '#2E3746'; ctx.lineWidth = Math.max(1.3, 2 * s);
-  roundRect(x - bw / 2, gy - baseH, bw, baseH, 3 * s); ctx.stroke();
-  // 警示黄黑条
-  ctx.save();
-  roundRect(x - bw / 2, gy - baseH, bw, baseH, 3 * s); ctx.clip();
-  ctx.fillStyle = 'rgba(242,201,76,.9)';
-  for (var wi = -1; wi < 9; wi += 2){
-    ctx.beginPath();
-    ctx.moveTo(x - bw / 2 + wi * bw * 0.12, gy);
-    ctx.lineTo(x - bw / 2 + wi * bw * 0.12 + bw * 0.07, gy - baseH);
-    ctx.lineTo(x - bw / 2 + wi * bw * 0.12 + bw * 0.13, gy - baseH);
-    ctx.lineTo(x - bw / 2 + wi * bw * 0.12 + bw * 0.06, gy);
-    ctx.closePath(); ctx.fill();
+  // 底板（正面斜边 + 顶面 + 右侧面）
+  var fg = ctx.createLinearGradient(0, gy - baseH, 0, gy);
+  fg.addColorStop(0, '#8C99AA'); fg.addColorStop(1, '#4E596B');
+  obBox(x0, x1, gy, baseH * 0.82, baseH, d, fg, '#B9C6D6', '#3D4757', edge, lw);
+  // 正面黄黑警示斜条
+  ctx.save(); obFrontPath(x0, x1, gy, baseH * 0.82, baseH); ctx.clip();
+  ctx.strokeStyle = 'rgba(242,201,76,.92)'; ctx.lineWidth = Math.max(3, baseH * 0.42);
+  for (var wi = -2; wi < 16; wi++){
+    var sx = x0 + wi * bw * 0.10;
+    ctx.beginPath(); ctx.moveTo(sx, gy + 2); ctx.lineTo(sx + baseH * 0.9, gy - baseH - 2); ctx.stroke();
   }
   ctx.restore();
   // 钢刺
-  var n = 4, stepW = bw / n;
-  for (var i = 0; i < n; i++){
-    var cx = x - bw / 2 + stepW * (i + 0.5);
-    var hw = stepW * 0.34;
-    ctx.beginPath();
-    ctx.moveTo(cx - hw, gy - baseH);
-    ctx.lineTo(cx, gy - baseH - sh);
-    ctx.lineTo(cx + hw, gy - baseH);
-    ctx.closePath();
-    var sg = ctx.createLinearGradient(cx - hw, 0, cx + hw, 0);
-    sg.addColorStop(0, '#F2F6FB'); sg.addColorStop(0.5, '#C2CCDA'); sg.addColorStop(1, '#7E8A9C');
-    ctx.fillStyle = sg; ctx.fill();
-    ctx.strokeStyle = '#2E3746'; ctx.lineWidth = Math.max(1.3, 1.8 * s); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = Math.max(1, 1.2 * s);
-    ctx.beginPath(); ctx.moveTo(cx - hw * 0.34, gy - baseH - sh * 0.16); ctx.lineTo(cx - hw * 0.05, gy - baseH - sh * 0.78); ctx.stroke();
+  function spike(cx, baseY, hw, hh, dark){
+    var g1 = ctx.createLinearGradient(cx - hw, 0, cx + hw * 0.2, 0);
+    g1.addColorStop(0, dark ? '#C9D3E0' : '#F8FBFF'); g1.addColorStop(1, dark ? '#8A97AA' : '#BCC8D8');
+    gateQuad([cx - hw, baseY, cx - hw * 0.06, baseY - hh, cx + hw * 0.16, baseY], g1, edge, lw);
+    var g2 = ctx.createLinearGradient(cx, 0, cx + hw, 0);
+    g2.addColorStop(0, dark ? '#7A879A' : '#9EAABD'); g2.addColorStop(1, dark ? '#566274' : '#68758A');
+    gateQuad([cx - hw * 0.06, baseY - hh, cx + hw, baseY, cx + hw * 0.16, baseY], g2, edge, lw);
+    ctx.strokeStyle = 'rgba(255,255,255,.78)'; ctx.lineWidth = Math.max(1, 1.2 * s);
+    ctx.beginPath(); ctx.moveTo(cx - hw * 0.44, baseY - hh * 0.10); ctx.lineTo(cx - hw * 0.10, baseY - hh * 0.76); ctx.stroke();
   }
+  // 后排（3 根，小、暗，落在顶面中段）
+  var stepW = bw / 4, backY = gy - baseH * 0.9 - d * 0.62, backDX = d * 0.62;
+  for (var i = 0; i < 3; i++) spike(x0 + stepW * (i + 1) + backDX, backY, stepW * 0.30, sh * 0.86, true);
+  // 前排（4 根，大、亮）
+  for (var j = 0; j < 4; j++) spike(x0 + stepW * (j + 0.5), gy - baseH * 0.86, stepW * 0.34, sh, false);
   ctx.restore();
 }
 
