@@ -723,7 +723,7 @@ var cam = {x:0, y:0};
 
 /* v196：粉笔抛物线投掷 —— 按住粉笔键进瞄准态（画抛物线 + 落点圈），松开才真的扔出去。
    AIM.on 期间玩家站住不动，P.face 跟着落点方向走；SHOTS 是飞在空中的粉笔，CHALK_REST 是落地后留在地上的粉笔头。 */
-var AIM = { on:false, src:'', t:0, ang:0, dist:0, tx:0, ty:0, blocked:false, hinted:false };
+var AIM = { on:false, src:'', t:0, t0:0, mode:'', ang:0, dist:0, tx:0, ty:0, blocked:false, hinted:false };
 var SHOTS = [];
 var CHALK_REST = [];
 var MOUSE = { x:0, y:0, t:-999, on:false };
@@ -2127,8 +2127,9 @@ function bindInput(){
   });
 
   /* v196：电脑上用鼠标指哪落哪（画布 CSS 大小和逻辑像素可能被缩放，这里按比例换算）。
-     挂在 window 上：HUD 的透明层盖在画布上面时，画布自己收不到 mousemove */
-  window.addEventListener('mousemove', function(e){
+     挂在 window 上：HUD 的透明层盖在画布上面时，画布自己收不到；只认鼠标，触摸点屏幕不算 */
+  function onMouseMove(e){
+    if(e.pointerType && e.pointerType !== 'mouse') return;
     var c = el.canvas;
     if(!c || !c.getBoundingClientRect) return;
     var r = c.getBoundingClientRect();
@@ -2136,7 +2137,9 @@ function bindInput(){
     MOUSE.x = (e.clientX - r.left) * (vw / r.width);
     MOUSE.y = (e.clientY - r.top) * (vh / r.height);
     MOUSE.t = G.elapsed; MOUSE.on = true;
-  }, {passive:true});
+  }
+  if(window.PointerEvent) window.addEventListener('pointermove', onMouseMove, {passive:true});
+  else window.addEventListener('mousemove', onMouseMove, {passive:true});
 
   /* 虚拟摇杆：按下的那一点就是圆心，之后只看"手指相对它挪了多少"。
      以前用圆圈在屏幕上的几何中心当圆心，靠 getBoundingClientRect 换算；
@@ -3142,7 +3145,7 @@ function chalkAimStart(src){
   if(G.state !== 'play' || G.hiding || G.climbing || G.fade) return;
   if(AIM.on){ return; }
   if(G.chalk <= 0){ toast('口袋里没有粉笔了——讲台上那盒还剩几支。', 2.2); return; }
-  AIM.on = true; AIM.src = src || ''; AIM.t = 0;
+  AIM.on = true; AIM.src = src || ''; AIM.t = 0; AIM.t0 = G.elapsed; AIM.mode = '';
   AIM.ang = P.face; AIM.dist = CHALK_MIN_D;
   AIM.tx = P.x + Math.cos(AIM.ang) * AIM.dist;
   AIM.ty = P.y + Math.sin(AIM.ang) * AIM.dist;
@@ -3184,24 +3187,33 @@ function updateAim(dt){
   var sm = Math.hypot(sx, sy);
   var kx = (input.right ? 1 : 0) - (input.left ? 1 : 0), ky = (input.down ? 1 : 0) - (input.up ? 1 : 0);
   var km = Math.hypot(kx, ky);
+  /* 鼠标只在「按下之前 1.2 秒内动过」或「按下之后动过」时才算数：手机上点按钮合成的鼠标事件不会把落点带跑 */
+  var mAct = MOUSE.on && (MOUSE.t > AIM.t0 || MOUSE.t > AIM.t0 - 1.2);
   var dist;
   if(sm > 0.18){
     /* 摇杆：方向 = 抛物线的方向，推出去的幅度就是扔多远 */
+    AIM.mode = 'stick';
     AIM.ang = Math.atan2(sy, sx);
     dist = CHALK_MIN_D + (CHALK_MAX_D - CHALK_MIN_D) * Math.min(1, sm);
   }else if(km > 0){
     /* 方向键：方向定住，按住越久越远（约 0.85 秒蓄满） */
+    AIM.mode = 'key';
     AIM.ang = Math.atan2(ky, kx);
     dist = CHALK_MIN_D + (CHALK_MAX_D - CHALK_MIN_D) * Math.min(1, AIM.t / 0.85);
-  }else if(MOUSE.on){
+  }else if(mAct){
     /* 鼠标：落点直接指到指针处，超射程就贴着最远射程 */
+    AIM.mode = 'mouse';
     var mdx = MOUSE.x + cam.x - P.x, mdy = MOUSE.y + cam.y - P.y, md = Math.hypot(mdx, mdy);
     if(md > 4){
       AIM.ang = Math.atan2(mdy, mdx);
       dist = Math.max(CHALK_MIN_D, Math.min(CHALK_MAX_D, md));
     }else dist = CHALK_MIN_D;
+  }else if(AIM.mode){
+    /* 摇杆/方向键/鼠标先松了但粉笔键还按着：落点停在原处，不乱跳 */
+    dist = AIM.dist;
   }else{
-    /* 什么方向都没给：顺着朝向，按住越久越远 */
+    /* 什么都没给：顺着朝向，按住越久越远 */
+    AIM.mode = 'time';
     dist = CHALK_MIN_D + (CHALK_MAX_D - CHALK_MIN_D) * Math.min(1, AIM.t / 0.85);
   }
   /* 撞墙/家具：从身体往前打一条射线，打到就停在墙前（留 12px 余量，别嵌进格子里） */
