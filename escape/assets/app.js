@@ -4553,7 +4553,7 @@ HERO3D.meta = {"S":4.0,"yaws":[0,45,90,135,180],"W":2048,"H":1940,"anims":{"idle
 (function(){
   var im = new Image();
   im.onload = function(){ HERO3D.img = im; HERO3D.anims = HERO3D.meta.anims; HERO3D.ok = true; };
-  im.src = 'assets/hero3d.png?v=194';
+  im.src = 'assets/hero3d.png?v=195';
 })();
 
 /* v180：躲藏用的小图——3渲2 深蹲侧面那组（yaw 90）预先压暗一点烘成一张小画布，
@@ -7857,7 +7857,7 @@ ROBE3D.meta = {"S":4.0,"W":1024,"pals":["cool","warm","hot"],"anims":{"drift":[[
 (function(){
   var im = new Image();
   im.onload = function(){ ROBE3D.img = im; ROBE3D.anims = ROBE3D.meta.anims; ROBE3D.ok = true; };
-  im.src = 'assets/robe3d.png?v=194';
+  im.src = 'assets/robe3d.png?v=195';
 })();
 
 function drawRobeSprite(ctx, fr, S, dx, dy, sc, al){
@@ -7925,7 +7925,18 @@ GHOST3D.meta = {"S":4.0,"yaws":[0,90],"anims":{"float":[[[346,542,133,265,-65,-2
 (function(){
   var im = new Image();
   im.onload = function(){ GHOST3D.img = im; GHOST3D.anims = GHOST3D.meta.anims; GHOST3D.ok = true; };
-  im.src = 'assets/ghost3d.png?v=194';
+  im.src = 'assets/ghost3d.png?v=195';
+})();
+
+/* v195：处决特写用的模型动画帧 —— 同一套女鬼低模（escape3d/ghost3d.py 的 EXEC_ANIMS）→ export_exec.py →
+   assets/ghost3d_exec.png + 下面的 meta。只出正面 yaw0：lunge 8（扑近举尺）/ swing 16（一抽一收的循环，
+   第 8 帧落尺最低点，和闪白/抽打声对齐）/ loom 4（打完后举尺喘气）。S=6 单独大图集，够近景放大。 */
+var GHOST3D_EXEC = { S:6, ok:false, img:null, anims:null };
+GHOST3D_EXEC.meta = {"S":6.0,"yaws":[0],"anims":{"lunge":[[[200,2661,195,394,-97,-389],[0,2661,199,395,-93,-389],[678,2208,201,396,-94,-390],[216,2208,207,434,-99,-428],[0,2208,215,452,-106,-446],[224,1677,222,477,-109,-473],[0,1677,223,530,-109,-525],[0,1124,217,552,-104,-546]]],"swing":[[[439,565,220,555,-103,-551],[219,565,219,556,-101,-552],[423,0,217,558,-99,-553],[641,0,217,558,-98,-553],[0,565,218,558,-98,-552],[218,1124,223,551,-99,-545],[690,1677,256,465,-99,-458],[424,2208,253,397,-94,-390],[396,2661,236,394,-93,-387],[0,3057,233,393,-93,-386],[234,3057,238,393,-95,-386],[473,3057,241,393,-96,-386],[715,3057,244,393,-98,-387],[633,2661,244,394,-101,-388],[447,1677,242,467,-103,-462],[659,1124,232,534,-104,-529]]],"loom":[[[212,0,210,560,-98,-556],[0,0,211,564,-98,-558],[660,565,217,553,-105,-546],[442,1124,216,551,-105,-545]]]},"W":1024,"H":3450};
+(function(){
+  var im = new Image();
+  im.onload = function(){ GHOST3D_EXEC.img = im; GHOST3D_EXEC.anims = GHOST3D_EXEC.meta.anims; GHOST3D_EXEC.ok = true; };
+  im.src = 'assets/ghost3d_exec.png?v=195';
 })();
 
 function drawHunter3D(ctx, o){
@@ -8107,6 +8118,42 @@ function finishExec(){
   loseGame(true);
 }
 
+/* v195：处决特写里她由模型动画帧来演（GHOST3D_EXEC，S=6 大图集）。返回 false 表示图集没就绪 → 上层退回 2D 老画法 */
+function drawGhostExec(ctx, k, t){
+  var X = GHOST3D_EXEC;
+  if(!X.ok || !X.anims || !X.img) return false;
+  var A = X.anims, S = X.S;
+  var T0 = 1.45;        /* 第一下戒尺落下的时刻（和 updateExec 的 next 初值一致） */
+  var P = 0.42;         /* 之后每抽一下的间隔 */
+  var T_IN = 1.05;      /* 开场扑近结束、开始举尺的切换点 */
+  var LASTS = 4.60;     /* 第 8 下（4.39）收回到顶点的时刻 → 之后换成举尺喘气 */
+  var frs, u;
+  if(t < T_IN){
+    frs = A.lunge[0];
+    u = t / T_IN;
+  }else if(t < T0){
+    frs = A.swing[0];
+    u = (t - T_IN) / (T0 - T_IN) * 0.5;   /* 顶点 u=0 → 落尺 u=0.5（正好和第一下闪白对齐） */
+  }else if(t < LASTS){
+    frs = A.swing[0];
+    var phE = (t - T0) / P;
+    u = 0.5 + (phE - Math.floor(phE));    /* 每一抽：落尺瞬间 u=0.5（最低点），之后收到顶点再劈下 */
+  }else{
+    frs = A.loom[0];
+    var q = (t - LASTS) / 1.25;
+    u = q - Math.floor(q);
+  }
+  var n = frs.length;
+  var i = Math.floor(u * n);
+  if(i < 0) i = 0; else if(i >= n) i = n - 1;
+  var fr = frs[i];
+  ctx.save();
+  ctx.scale(k, k);
+  ctx.drawImage(X.img, fr[0], fr[1], fr[2], fr[3], fr[4] / S, fr[5] / S, fr[2] / S, fr[3] / S);
+  ctx.restore();
+  return true;
+}
+
 function drawExec(ctx){
   var w = vw, h = vh, x = G.exec, t = x.t;
   var shk = x.shake * 7;
@@ -8174,13 +8221,13 @@ function drawExec(ctx){
   var ez = 1 - Math.pow(1 - ap, 3);
   /* 镜头停在她整个上半身都进画的位置：脸始终看得见，但不是糊满屏幕的贴脸 */
   var k = 2.2 + 3.60 * ez + 0.10 * Math.sin(t * 1.6);
+  /* 矮屏（手机横屏 h≈390）上按高度收一点，别让她举起来的戒尺顶出屏幕 */
+  k *= Math.min(1, h / 640);
   var feetY = h * (1.06 - 0.11 * ez) + Math.sin(t * 2.1) * 2.2;
   var gx0 = w * (0.66 - 0.05 * ez);
-  /* 每一鞭的摆动 */
+  /* 每一鞭的摆动（2D 兜底用；模型动画自带节奏，只借用 ph 做前压/下沉） */
   var since = t - (x.next - 0.42);
   var ph = clamp(since / 0.42, 0, 1);
-  var strike = ph < 0.22 ? -0.18 + ph / 0.22 * 0.18 : (ph < 0.34 ? 0 : (ph < 0.52 ? (ph - 0.34) / 0.18 : 1 - (ph - 0.52) / 0.34 * 0.4));
-  if(x.strikes === 0) strike = 0.1;
   ctx.save();
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = 'rgba(0,0,0,.50)';
@@ -8200,6 +8247,10 @@ function drawExec(ctx){
   var sink = 3 + Math.sin(t * 1.9) * 1.6 + (x.strikes ? 4 * Math.max(0, 1 - ph) : 0);
   ctx.translate(gx0 + Math.sin(t * 1.7) * 5 - shx * 1.5, feetY + sink);
   ctx.rotate(lean * 0.6);
+  /* v195：处决演出改用实机模型动画帧（GHOST3D_EXEC）；图集没加载到时退回 2D 老画法 */
+  if(!drawGhostExec(ctx, k, t)){
+  var strike = ph < 0.22 ? -0.18 + ph / 0.22 * 0.18 : (ph < 0.34 ? 0 : (ph < 0.52 ? (ph - 0.34) / 0.18 : 1 - (ph - 0.52) / 0.34 * 0.4));
+  if(x.strikes === 0) strike = 0.1;
   drawGhost(ctx, k, {
     t: t * 1.6, chase: true, sway: Math.sin(t * 4) * 2,
     speed: 0.45 + 0.35 * Math.abs(Math.sin(t * 2.4)) + (x.strikes ? 0.25 * Math.max(0, 1 - ph) : 0),
@@ -8252,6 +8303,7 @@ function drawExec(ctx){
     ctx.quadraticCurveTo(hcx + 7.6, hcy - 3.4, hcx + 9.8, hcy + 3.0);
     ctx.stroke();
     ctx.restore();
+  }
   }
   ctx.restore();
 
@@ -9401,6 +9453,7 @@ if(document.readyState === 'loading'){
     pfront:function(ctx){ drawPlayer(ctx); },
     h3d:HERO3D,
     g3d:GHOST3D,
+    gx3d:GHOST3D_EXEC,
     r3d:ROBE3D,
     pside:function(ctx, dir, ph, run, crouch){
       ctx.save(); ctx.translate(0, 0); drawPlayerSide(ctx, dir||1, ph||0, !!run, !!crouch); ctx.restore();
