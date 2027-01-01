@@ -2822,3 +2822,24 @@ body.land #page_shop .shop-main .cone-banner{height:clamp(130px,calc(100vh - 400
 @media (max-height:560px){
   .sc-worm .wr-lab{padding:2px 7px;top:101%}
 }
+
+/* ===== v212 首页「战斗回顾」：已通关战斗快速重温列表 ===== */
+.rv-note{border:1px solid #e2c992;background:linear-gradient(180deg,#fffaf0,#fff4dc)}
+.rv-map{padding:12px 12px 10px}
+.rv-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.rv-head img{width:74px;height:44px;object-fit:cover;border-radius:8px;flex:0 0 74px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.rv-head b{display:block;font-size:14.5px;font-weight:800;color:#3a2c18}
+.rv-head i{font-style:normal;font-size:11.5px;color:#8b8069}
+.rv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px}
+.rv-btn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px 6px;border-radius:10px;cursor:pointer;
+  background:#fffdf7;border:1.5px solid #e3d2ad;color:#3a2c18;transition:transform .12s,border-color .12s,box-shadow .12s}
+.rv-btn:hover{transform:translateY(-1px);border-color:#e9a33c;box-shadow:0 4px 10px rgba(180,120,30,.22)}
+.rv-btn b{font-size:13px;font-weight:800;letter-spacing:.3px}
+.rv-btn span{font-size:10.5px;color:#9a7a3f}
+@media (max-width:420px){ .rv-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px} .rv-btn b{font-size:12px} }
+
+/* 虫洞未解锁（该地图还没过主线解锁）时的弱化表现 */
+.sc-worm.locked .wr-aura{opacity:.35}
+.sc-worm.locked .wr-disk{filter:saturate(.45) brightness(.8)}
+.sc-worm.locked .wr-lab{border-color:rgba(180,190,210,.45);color:#cfd8e6}
+.sc-worm.locked .wr-lab i{color:#a9b6c9}

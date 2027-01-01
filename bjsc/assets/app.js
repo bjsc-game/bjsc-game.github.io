@@ -2199,6 +2199,8 @@ function freshSaveData(name){
     invited: null, invitedSSR:null, invitedSR:null, invitedR:null, invitedPool: [], invitedHistory: [], invitedWeek: null,
     question: {subject:'math', edition:'北师大版2024', grade:4, vol:'上册', units:[]},
     highestLayer: 1,
+    clearedLv: {},   // 已通关的关卡编号（1 起）：战斗胜利只记通关，不再自动解锁下一层/下一张图
+    unlockedMaps: {}, // 已由主线解锁的地图（MAPS id）：新地图只能过主线一层层解锁
     pity: {normal:0, echo:0, limited:0},
     shards: {},   // 英雄碎片：技能升级只吃这个
     skillLv: {},  // {英雄:{ult:决战技}} 各 1~10
@@ -2231,7 +2233,7 @@ function sanitizeSave(raw){
   const d = raw && typeof raw === 'object' ? Object.assign({}, def, raw) : Object.assign({}, def);
   // 数组/对象字段类型校验，缺失或类型错就补默认值
   const arr = ['heroes','team','treasures','recruitRecords','invitedHistory','wrongBook','mail','teams','qRecent','weapons','lightCones'];
-  const obj = ['shards','skillLv','heroLv','heroLvExp','heroLvBreak','attrPts','pity','pityUp','mats','pet','cloud','home','mine','workshop','question','heroUse','equip','equipCone','heroLevels','breaks','codexKill','codexMap','codexFarm','seals','killStat','skins','checkin','flags','story'];
+  const obj = ['shards','skillLv','heroLv','heroLvExp','heroLvBreak','attrPts','pity','pityUp','mats','pet','cloud','home','mine','workshop','question','heroUse','equip','equipCone','heroLevels','breaks','codexKill','codexMap','codexFarm','seals','killStat','skins','checkin','flags','story','clearedLv','unlockedMaps'];
   // 旧档里 skins 曾按数组存过，这里转成对象（{英雄id:true} 表示穿着这套皮肤）
   if(Array.isArray(d.skins)){ const _so={}; d.skins.forEach(function(k){ if(typeof k==='string') _so[k]=true; }); d.skins=_so; }
   arr.forEach(k=>{ if(!Array.isArray(d[k])) d[k] = Array.isArray(def[k])? def[k].slice() : []; });
@@ -2241,6 +2243,17 @@ function sanitizeSave(raw){
   if(!Array.isArray(d.weapons)) d.weapons = [];
   if(!Array.isArray(d.equip) || typeof d.equip !== 'object') d.equip = {};
   ['gems','jade','level','exp','wallLv','highestLayer','weaponSeq','created','endlessLv','endlessBest'].forEach(k=>{ if(typeof d[k]!=='number') d[k]=def[k]||0; });
+  /* 旧档迁移：clearedLv / unlockedMaps 是 v212 新增；旧档没有 clearedLv 时，把 highestLayer 之前的层都视为已通关，并按这些层反推已解锁地图 */
+  if(raw && typeof raw==='object' && raw.clearedLv===undefined){
+    const _hl=Math.max(1, d.highestLayer||1);
+    for(let _lv=1; _lv<_hl; _lv++) d.clearedLv[_lv]=1;
+  }
+  if(raw && typeof raw==='object' && raw.unlockedMaps===undefined){
+    const _um={};
+    Object.keys(d.clearedLv||{}).forEach(k=>{ const lv=Number(k)||0; if(lv>0){ const mi=lvMapIdx(lv); if(MAPS[mi]) _um[MAPS[mi].id]=1; } });
+    const _hl2=Math.max(1, d.highestLayer||1); const _mi=lvMapIdx(_hl2); if(MAPS[_mi]) _um[MAPS[_mi].id]=1;
+    if(Object.keys(_um).length) d.unlockedMaps=Object.assign({}, _um, d.unlockedMaps||{});
+  }
   // 游玩模式由生日身份锁定：有生日按成年/未成年判定，缺生日的旧档兜底为未成年
   // 测试账户（龙龙老师）豁免锁定，可在账户页手动切换两种模式做测试
   if(!isTeacherName(d.name)){
@@ -3969,6 +3982,18 @@ function storyEndBattle(win){
   if(win && !st.done){
     const p=storyProgress(); p[ctx.nodeId]={done:1, claimed:1};
     rewardNote=grantStoryReward(node.reward);
+    /* 主线首通＝推进一层：解锁下一层/下一张地图，并记为这一层已通关；支线与活动不推进主线解锁 */
+    if(ch && ch.type==='main'){
+      const _bl=Math.max(1, Number(B.layer)||D.highestLayer||1);
+      const _before=D.highestLayer||1;
+      D.highestLayer=Math.min(TOTAL_LEVELS+1, Math.max(_before, _bl+1));
+      D.unlockedMaps=D.unlockedMaps||{};
+      const _mid=node && node.mapId && MAPS.find(mm=>mm.id===node.mapId) ? node.mapId : (MAPS[lvMapIdx(_bl)]||{}).id;
+      const _newMap=!!(_mid && !D.unlockedMaps[_mid]);
+      if(_mid){ D.unlockedMaps[_mid]=1; const _mi=MAPS.findIndex(mm=>mm.id===_mid); const _k=mapClearedCount(_mi)+1;
+        if(_mi>=0 && _k<=LV_PER_MAP){ lvMarkCleared(_mi*LV_PER_MAP+_k); } }
+      if(_mid) rewardNote += (rewardNote?' · ':'') + (_newMap? '🔓 主线推进，解锁地图：'+ (MAPS.find(mm=>mm.id===_mid)||{}).name : '🔓 主线推进，解锁 '+lvMapName(Math.min(D.highestLayer, TOTAL_LEVELS)));
+    }
     writeSaveData(currentSaveId(), D);
     try{ renderRes(); }catch(e){}
   }
@@ -5097,7 +5122,7 @@ function showStaminaPanel(){
   modal(`<h2>体力</h2><div class="card mt8 small">
     <p>当前 <b>${s.cur}</b> / ${STAMINA_MAX}${s.cur>=STAMINA_MAX? '（满了）': ''}</p>
     <p>每 6 分钟恢复 1 点，${s.cur>=STAMINA_MAX? '已经攒满，先去玩两局吧' : '下一点还要 '+staminaTimeText(next)}</p>
-    <p>推层守城 <b>${STAMINA_COST.battle}</b> 点一局 · 轻松学 <b>${STAMINA_COST.play}</b> 点一局 · 错题整理和教学层<b>不耗体力</b></p>
+    <p>登楼作战 / 回顾战斗 <b>${STAMINA_COST.battle}</b> 点一局 · 轻松学 <b>${STAMINA_COST.play}</b> 点一局 · 错题整理和教学层<b>不耗体力</b></p>
     <p style="color:#8b8069">体力是防止连刷太久的护栏，玩累了就先歇一会，恢复是自动的。</p>
     <div class="tealine">
       <span>${matIc('tea')} 绿茶 ×${matHave('tea')}</span>
@@ -5267,7 +5292,7 @@ const TASK_NEWBIE = [
   {id:'n4', nm:'城墙升到 Lv.2',    tip:'背包与强化页，用木材和石矿强化',  trk:'wall',        need:2,   rw:{tea:1, stone:20}},
   {id:'n5', nm:'招募 1 名英雄',    tip:'商城 → 招募，用啤酒或红酒',      trk:'recruit',     need:1,   rw:{tea:2, gem:100}},
   {id:'n6', nm:'素材关过 1 关',    tip:'开始守城 → 素材关，知识点/诗词/口算/单词都算', trk:'play',  need:1,   rw:{tea:1, scroll:5}},
-  {id:'n7', nm:'守城推到第 3 层',  tip:'推层守城，答对才守得住',          trk:'layer',       need:3,   rw:{tea:2, gem:200}},
+  {id:'n7', nm:'守城推到第 3 层',  tip:'过主线解锁地图、登楼作战，答对才守得住', trk:'layer',       need:3,   rw:{tea:2, gem:200}},
 ];
 const TASK_DAILY = [
   {id:'d0', nm:'今天登录一次',   tip:'打开游戏就算，顺手把补给领了',   trk:'login',      need:1,  act:10, rw:{gem:20}},
@@ -6511,7 +6536,7 @@ PAGES.home = function(){
   const tiles = [
     ['worldmap','🗺️','探索边境', (()=>{ try{ const n=wmOpenedCount(); return `大陆全图 · ${n}/${WM_ISLANDS.length} 块已开辟`; }catch(e){ return '大陆全图 · 地点 · 人物 · 城楼'; } })(),'blue'],
     ['evtmap','❄️','瑞雪兆丰年', (()=>{ const ch=STORY_CHAPTERS.find(c=>c.id==='evt_cny2027'); const o=ch&&eventDateOpen(ch); return o? '限时独立地图 · 开放中':'限时独立地图 · 未开放'; })(),'orange'],
-    ['modes','⚔️','登城作战',`推层守城 · 最高第 ${D.highestLayer} 层`,'green'],
+    ['modes','⚔️','战斗回顾', (()=>{ try{ return `已通关 ${lvClearedTotal()} 关 · 快速重温已打过的战斗`; }catch(e){ return '快速重温已打过的战斗'; } })(),'green'],
     ['logi','🧰','后勤整备', (()=>{ try{ const t=teamsInit(); const n=(t[D.teamMain||0].team||[]).length; return `编队 ${n} 人 · 背包道具`; }catch(e){ return '英雄 · 背包道具'; } })(),'purple'],
     ['hs','🌾','修缮家园', (()=>{ try{ const n=hsReadyCount(); return `🪙 ${hsCoin()} · ${n? n+' 块地可摘':'可在长'}`; }catch(e){ return '开新田 · 耕种 · 牧场'; } })(),'green'],
     ['shop','🛒','王城商城',`啤酒 ${matHave('beer')} · 红酒 ${matHave('wine')}`,'orange'],
@@ -6532,7 +6557,7 @@ PAGES.home = function(){
       <div class="acct-ava">${avatarHTML(46)}</div>
       <div class="hu-meta">
         <div class="acct-name">${D.name}<span class="${accLocked()?'sv-lock':'sv-warn'}">${accLocked()?'🔒 已上锁':'⚠️ 未设密码'}</span></div>
-        <div class="acct-sub">Lv.${D.level} · 最高 ${lvMapName(D.highestLayer||1)}</div>
+        <div class="acct-sub">Lv.${D.level} · 已通 ${lvClearedTotal()} 关 · 解锁地图 ${MAPS.filter(m=>mapUnlockedById(m.id)).length} 张</div>
       </div>
       <button class="acct-go" data-go="account">›</button>
     </div>
@@ -8168,7 +8193,7 @@ PAGES.maps = function(){
     modal(`
       <img class="herocard-art mb8" src="${ART_MAP[m.id]||''}" alt="${m.name}">
       <h2>${m.name}</h2>
-      <button class="btn mt12" style="width:100%" id="goMap">▶ 以「${m.name}」地图开战</button>
+      <button class="btn mt12" style="width:100%" id="goMap">${mapUnlockedById(m.id)?`▶ 进入「${m.name}」当前关 ${lvCode(m.id)}-${Math.min(LV_PER_MAP,mapClearedCount(MAPS.findIndex(x=>x.id===m.id))+1)}`:'🔒 这张地图还没解锁（过主线解锁）'}</button>
       <div class="card mt8 small"><b>行军路线 · ${routeInfo(m.id).n} 条 · ${routeInfo(m.id).bends} 处转弯</b>
         <div class="route-preview"><svg viewBox="0 0 100 64" preserveAspectRatio="none">${routeSVG(m.id)}</svg></div>
         <p class="mt8">${routeInfo(m.id).n===1?'单路推进，守住一条线就行。':routeInfo(m.id).n===2?'两路夹击，驻守单位要分在两条路旁。':'三路并进，必须靠技能与槽位覆盖全场。'}</p></div>
@@ -8181,10 +8206,12 @@ PAGES.maps = function(){
         <div class="etrait">${boss.trait}</div></div></div>`:''}
       <button class="btn ghost mt8" style="width:100%" onclick="closeModal()">关闭</button>`);
     document.getElementById('goMap').onclick = ()=>{
+      if(!mapUnlockedById(m.id)){ toast('这张地图还没解锁：要过主线剧情一层层解锁地图'); return; }
       if(!D.team || D.team.length===0){ toast('先在编队里选好英雄'); closeModal(); return; }
+      const _mi=MAPS.findIndex(x=>x.id===m.id), _k=Math.min(LV_PER_MAP, mapClearedCount(_mi)+1), _lv=_mi*LV_PER_MAP+_k;
       D.curMap = m.id; writeSaveData(currentSaveId(), D); closeModal();
       if(!document.getElementById('page_battle')) buildShell();
-      startBattle(m.id);
+      startBattle(m.id, false, false, _lv);
     };
   });
 };
@@ -8199,10 +8226,10 @@ PAGES.hard = function(){
   const tiles = MAPS.map((m,i)=>{
     const R = hardRuleOf(m.id);
     const done = !!cleared[m.id];
-    const open = (D.highestLayer||1) >= i*LV_PER_MAP+1;
+    const open = mapUnlockedById(m.id);
     return `<button class="rtile ${done?'hdone':''} ${open?'':'hlock'}" data-hmap="${m.id}">
       <img src="${ART_MAP[m.id]||''}" alt="${m.name}">
-      <span class="hbadge ${done?'ok':(open?'go':'lk')}">${done?'✔ 已通':(open?'可挑战':'🔒 主线第'+(i+1)+'层')}</span>
+      <span class="hbadge ${done?'ok':(open?'go':'lk')}">${done?'✔ 已通':(open?'可挑战':'🔒 主线解锁地图')}</span>
       <span>${m.name}<em>${done?'高难已通':'第 '+(i+1)+' 关'}</em></span>
     </button>`;
   }).join('');
@@ -8218,14 +8245,14 @@ PAGES.hard = function(){
     const i = MAPS.findIndex(x=>x.id===id);
     const m = MAPS[i]; const R = hardRuleOf(id);
     const done = !!(D.hardCleared||{})[id];
-    const open = (D.highestLayer||1) >= i*LV_PER_MAP+1;
+    const open = mapUnlockedById(id);
     modal(`
       <img class="herocard-art mb8" src="${ART_MAP[id]||''}" alt="${m.name}">
       <h2>${m.name} · 高难</h2>
       <div class="card mt8 small"><b>本关限制</b><p class="mt8">${R.text}</p>
         <p class="mt8">敌人血量 ×1.35 · 速度 ×1.12 · 通关金币 ×1.15（${{arrow:'单体型',cannon:'群攻型',rune:'减速型',hero:'阻拦型'}[R.ban]||R.ban} 本关禁用）</p></div>
       <div class="card mt8 small"><b>首通奖励</b><p class="mt8">点券 +80 · 自选英雄碎片 ×1 ${done?'<b style="color:#7fb6e8">（已领取）</b>':''}</p></div>
-      ${open?'':`<div class="card mt8 small" style="color:#c9483c"><b>尚未解锁</b><p class="mt8">先把主线推进到第 ${i+1} 层。</p></div>`}
+      ${open?'':`<div class="card mt8 small" style="color:#c9483c"><b>尚未解锁</b><p class="mt8">先过主线剧情解锁「${m.name}」这张地图。</p></div>`}
       <button class="btn ${open?'':'ghost'} mt12" style="width:100%" id="hdGo" ${open?'':'disabled'}>${done?'再打一次高难':'⚔ 挑战高难'}</button>
       <button class="btn ghost mt8" style="width:100%" onclick="closeModal()">关闭</button>`);
     const g = document.getElementById('hdGo');
@@ -10279,6 +10306,17 @@ const TOTAL_LEVELS = MAPS.length * LV_PER_MAP;
 function lvMapIdx(n){ return Math.max(0, Math.min(MAPS.length-1, Math.floor((Math.max(1,n)-1)/LV_PER_MAP))); }
 function lvInMap(n){ return ((Math.max(1,n)-1)%LV_PER_MAP)+1; }
 function lvOf(mapId,k){ const i=MAPS.findIndex(m=>m.id===mapId); return i<0?1:i*LV_PER_MAP+Math.max(1,Math.min(LV_PER_MAP,k)); }
+/* 战斗进程：最高解锁层 D.highestLayer 只由主线剧情推进解锁（清一幕主线解锁下一层/下一张地图）；
+   战斗胜利只把这一层记为「已通关」（D.clearedLv），不再自动往下一层推。
+   旧档没有 clearedLv 时，highestLayer 之前的层都视为已通关。 */
+function lvIsCleared(n){ n=Number(n)||0; return !!(n && D && D.clearedLv && D.clearedLv[n]); }
+function lvMarkCleared(n){ n=Number(n)||0; if(!n) return; if(!D.clearedLv || typeof D.clearedLv!=='object') D.clearedLv={}; D.clearedLv[n]=1; }
+function lvClearedTotal(){ let n=0; for(let lv=1; lv<=TOTAL_LEVELS; lv++){ if(lvIsCleared(lv)) n++; } return n; }
+function mapClearedCount(mi){ let n=0; const base=mi*LV_PER_MAP; for(let k=1;k<=LV_PER_MAP;k++){ if(lvIsCleared(base+k)) n++; } return n; }
+/* 地图是否已由主线解锁（新地图只能过主线一层层解锁） */
+function mapUnlockedById(id){ return !!(D && D.unlockedMaps && D.unlockedMaps[id]); }
+/* 关卡是否已可打：所属地图已解锁，且是本图当前推进到的下一关（或已通关重打） */
+function lvUnlocked(lv){ lv=Number(lv)||0; if(!lv) return false; const mi=lvMapIdx(lv); const m=MAPS[mi]; if(!m || !mapUnlockedById(m.id)) return false; if(lvIsCleared(lv)) return true; return lvInMap(lv) <= mapClearedCount(mi)+1; }
 const LV_CODE={desert:'SM',grassland:'CY',forest:'SL',lake:'HP',deepsea:'HY',cave:'XD',reason:'TK',cosmos:'YZ',mars:'HX',abyss:'SY',lava:'RY',tundra:'BY',bridge:'JQ',stage:'WT',plateau:'GY',moon:'YQ',thundercloud:'LY',wulin:'WL',heaven:'TT',backstage:'MH',sandglass:'SH',frostlake:'BF',lavarift:'LQ',fogcity:'MW',windplateau:'JF',tideharbor:'CX',wormhole:'CD',twinhall:'SS',nighttheater:'YY',starring:'XH',bramble:'JJ',cloudstairs:'YH',meltworks:'RJ',saltflat:'YJ',snowridge:'XJ',rootcourt:'JS',stardust:'XC',thundertower:'LT',bloodaltar:'XY',gearworks:'CL',shadowwalk:'YL',tidebreak:'DQ',sandtomb:'HS',crystalcave:'SJ',forgeheart:'RL',silentsnow:'JX',floatingstones:'FK',rustfort:'TX',auroraplain:'JG',finalgate:'ZG',evt_cny1:'CJ',evt_cny2:'DS',evt_cny3:'TF',evt_cny4:'QY',evt_cny5:'AX',evt_cny6:'JP',evt_cny7:'SW',evt_cny8:'SG'};
 function lvCode(mapId){
   const raw = LV_CODE[mapId] || String(mapId||'').slice(0,2).toUpperCase();
@@ -10316,6 +10354,17 @@ function openLvMap(mapId){
   try{ D.curMap = mapId; writeSaveData(currentSaveId(), D); }catch(e){}
   go('lvmap');
 }
+/* 首页「战斗回顾」快速重打：只允许已解锁且已打过的战斗（不推进新关卡） */
+function quickReplay(lv){
+  lv=Number(lv)||1;
+  if(!lvIsCleared(lv)){ toast('这里只能回顾已经打过的战斗'); return; }
+  const m=MAPS[lvMapIdx(lv)];
+  if(!D.team || !D.team.length){ try{ teamPresetApply(D.teamMain); }catch(e){} }
+  if(!D.team || !D.team.length){ toast('先在后勤整备里编好队伍'); go('team', false); return; }
+  if(!document.getElementById('page_battle')) buildShell();
+  D.curMap=m.id; writeSaveData(currentSaveId(), D);
+  startBattle(m.id, false, false, lv);
+}
 function lvMapPage(){
   const m = MAPS.find(x=>x.id===LVSEL_MAP) || MAPS[0];
   renderTop('登楼 · 选关', true);
@@ -10323,26 +10372,27 @@ function lvMapPage(){
   const hi = D.highestLayer||1;
   const mi = Math.max(0, MAPS.findIndex(x=>x.id===m.id));
   const baseLv = mi*LV_PER_MAP;
-  const passed = Math.max(0, Math.min(LV_PER_MAP, hi-baseLv));
+  const passed = mapClearedCount(mi);
+  const mapOpen = mapUnlockedById(m.id);
   host.innerHTML=`
   <div class="lvsel">
     <img class="lv-bg" src="${lvBgOf(m.id)}" alt="">
     <div class="lv-scrim"></div>
     <div class="lv-top">
       <div class="lv-name">${m.name}<i>${lvCode(m.id)} · ${LV_PER_MAP} 关</i></div>
-      <div class="lv-meta">${m.buffIcon||'🗺'} ${m.buffName} · 已通 ${passed}/${LV_PER_MAP} · 全图 ${MAPS.length} 张共 ${TOTAL_LEVELS} 关</div>
+      <div class="lv-meta">${m.buffIcon||'🗺'} ${m.buffName} · 已通 ${passed}/${LV_PER_MAP} · ${mapOpen?'一张图打通后，下一张地图随主线解锁':'🔒 这张地图还没解锁：过主线剧情解锁'} · 全图 ${MAPS.length} 张共 ${TOTAL_LEVELS} 关</div>
     </div>
     <svg class="lv-path" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${lvPathD()}"/></svg>
     ${LV_POS.map((pos,k)=>{
-      const lv=baseLv+k+1, done=hi>lv, cur=hi===lv, lock=hi<lv;
+      const lv=baseLv+k+1, done=lvIsCleared(lv), cur=mapOpen && !done && k+1===passed+1, lock=!done && !cur;
       return `<button class="lv-node ${done?'done ':''}${cur?'cur ':''}${lock?'lock':''}" data-lv="${k+1}"
         style="left:${pos[0]}%;top:${pos[1]}%">
         <b>${lvCode(m.id)}-${k+1}</b><i>${done?'✔':(cur?'▶':'🔒')}</i></button>`;}).join('')}
-    <div class="lv-foot">每张区域图 ${LV_PER_MAP} 关，暂以敌人强度区分；后续每关再各配独立场景。难度：第 10 关约为第 1 关的 1.3 倍。</div>
+    <div class="lv-foot">地图靠过主线一层层解锁；图内 10 关顺着打（已通关可重打回顾）。每张区域图 ${LV_PER_MAP} 关，难度：第 10 关约为第 1 关的 1.3 倍。</div>
   </div>`;
   host.querySelectorAll('[data-lv]').forEach(b=>{
     b.onclick=()=>{
-      if(b.classList.contains('lock')){ toast('先打通前面的关'); return; }
+      if(b.classList.contains('lock')){ toast(mapOpen?'先通关本图前一关':'这张地图还没解锁：去过主线剧情，一层层解锁地图'); return; }
       if(!D.team || !D.team.length){ toast('先在编队里选好英雄'); return; }
       const lv=baseLv+Number(b.dataset.lv);
       if(!document.getElementById('page_battle')) buildShell();
@@ -10365,6 +10415,7 @@ function startBattle(mapId, hard, endless, lvOverride){
               : Math.max(1, Math.min(lvOverride || D.highestLayer, TOTAL_LEVELS));
   const freeTutorial = !endless && !D.tutorialDone && layer <= 1;   // 教学层（第 1 层）只免一次体力
   if(!freeTutorial && !staminaSpend(STAMINA_COST.battle, endless ? '无尽层' : '推一层')) return;
+  const _sctx = window.__storyCtx || null; window.__storyCtx = null;   // 剧情上下文只给本次开战用，别残留到普通战斗/快速回顾
   const team = D.team.map(id=>HERO_MAP[id]).filter(Boolean);   // 过滤掉已不存在的英雄 id，避免队伍出现空位导致报错
   if(!team.length) team.push(HERO_MAP['detective'] || HEROES[0]);
   // 玩家选定的地图优先；未选则按层数顺序推进（越往后越难），不再随机跳图
@@ -10391,7 +10442,7 @@ function startBattle(mapId, hard, endless, lvOverride){
     fx: [], sparks: [], pulses: [], banner: null, storms: [], shield: 0, goldWind: null, cdSpeed: null,
     stacks: {}, emberNext: 0,
     team, time: 0, lastSpawn: 0, waveSpawned: 0, waveTotal: 0,
-    map: bmap, mapIdx, storyCtx: window.__storyCtx||null,
+    map: bmap, mapIdx, storyCtx: _sctx,
     diff: endless ? 1.32 : (evtIdx>=0 ? (1.05+evtIdx*0.02) : (1 + mapIdx*0.03)),
     dlv: (evtIdx>=0||endless) ? 1 : (mapIdx + (lvInMap(layer)-1)/LV_PER_MAP),
     endless: !!endless, hard: false,
@@ -12696,7 +12747,7 @@ function openPlayMode(kind){
 let MODE_TAB = 'stage';
 PAGES.modes = function(){ renderModes(); };
 function renderModes(){
-  renderTop('开始守城', true);
+  renderTop('战斗回顾', true);
   playDayCheck();
   const q = D.question || {};
   const subjName = ({math:'数学', chinese:'语文', english:'英语'})[q.subject] || '数学';
@@ -12731,31 +12782,41 @@ function renderModes(){
     </button>
     <div class="small mt8" style="color:#8b8069;padding:0 6px">答错的题会自动进这里，听讲解、点「已学会」还会给经验卷轴和素材，错得多反而更划算。</div>`;
   } else {
-    body = (D.highestLayer > TOTAL_LEVELS)
-      ? `<div class="card"><div style="font-weight:800;font-size:15px">🏁 主线 ${MAPS.length} 张区域图 · ${TOTAL_LEVELS} 关已全部打穿</div>
-          <div class="small mt8">主线共 ${MAPS.length} 张区域图、每图 ${LV_PER_MAP} 关，合计第 ${TOTAL_LEVELS} 关；再往后是「边境之外」无尽层；想回头刷素材、补图鉴，去「区域图鉴」点任意一张图重打。</div></div>
-          ${endlessCard()}`
-      : `<button class="tile green main" id="goStage" style="width:100%">
-      <span class="tico">⚔️</span>
-      <span class="twide"><span class="tname">开始推层</span><span class="tsub">答题打怪 · 从第 ${D.highestLayer} 关往后推</span></span>
-      <span class="tarrow">›</span>
-    </button>
-    <div class="card mt8">
-      <div class="small">推层给<b>经验卷轴、属性结晶、宝物、点券</b>。木材和各种矿石不在这里掉，去「家园」种田、派英雄挖矿；英雄碎片只在招募时出（抽到重复角色自动转同名碎片）。答对越多、撑得越久，掉得越多。</div>
-    </div>
-    ${endlessCard()}`;
+    /* 首页的战斗只看已通关的战斗（快速回顾）；新的关卡/地图只能靠主线剧情一层层推进解锁 */
+    const groups=[]; const gi={};
+    for(let lv=1; lv<=TOTAL_LEVELS; lv++){
+      if(!lvIsCleared(lv)) continue;
+      const i=lvMapIdx(lv);
+      if(!gi[i]){ gi[i]={i, arr:[]}; groups.push(gi[i]); }
+      gi[i].arr.push({lv, k:lvInMap(lv)});
+    }
+    const reviewHtml = groups.length ? groups.map(g=>{
+      const m=MAPS[g.i];
+      return `<div class="card rv-map mt8">
+        <div class="rv-head"><img src="${ART_MAP[m.id]||''}" alt=""><div><b>${m.name}</b><i>${lvCode(m.id)} · 已通关 ${g.arr.length}/${LV_PER_MAP}</i></div></div>
+        <div class="rv-grid">${g.arr.map(x=>`<button class="rv-btn" data-replay="${x.lv}"><b>${lvCode(m.id)}-${x.k}</b><span>快速重打</span></button>`).join('')}</div>
+      </div>`;
+    }).join('') : `<div class="card small mt8" style="text-align:center;padding:18px 12px">还没有打过任何战斗。<br>去「剧情故事」推进主线，通关第一场主线战斗后，这里就能快速重温。</div>`;
+    body = `<div class="card rv-note">
+        <div style="font-weight:800;font-size:14.5px">🔁 只能快速回顾已打过的战斗</div>
+        <div class="small mt4">新的战斗关卡要<b>过主线一层层解锁地图</b>，再去「探索边境 → 区块小地图 → 实景地图 → 螺旋虫洞」登楼作战；这里只重温已通关的关卡。</div>
+        <div class="row mt8">
+          <button class="btn orange" style="flex:1;padding:9px" id="rvGoStory">📖 去主线</button>
+          <button class="btn secondary" style="flex:1;padding:9px" id="rvGoMap">🗺️ 去探索边境</button>
+        </div>
+      </div>${reviewHtml}${(D.highestLayer>TOTAL_LEVELS)?endlessCard():''}`;
   }
 
   const _pgm = document.getElementById('page_modes');
   if(_pgm) _pgm.classList.toggle('learn-grid', MODE_TAB==='learn');
   document.getElementById('page_modes').innerHTML = `
   <div class="card learnprog">
-    <div style="font-weight:800;font-size:16px">当前进度：最高 ${lvMapName(Math.min(D.highestLayer, TOTAL_LEVELS))} · 第 ${Math.min(D.highestLayer, TOTAL_LEVELS)} / ${TOTAL_LEVELS} 关${(D.endlessBest||0)>0?` · 边境之外最深 ${D.endlessBest} 层`:''}</div>
+    <div style="font-weight:800;font-size:16px">当前进度：已通关 ${lvClearedTotal()} 关 · 已解锁地图 ${MAPS.filter(m=>mapUnlockedById(m.id)).length}/${MAPS.length} 张${(D.endlessBest||0)>0?` · 边境之外最深 ${D.endlessBest} 层`:''}</div>
     ${isAdultMode()?'':`<div class="small mt8">出题设定：${subjName} · ${GRADE_CN[q.grade]||''} · ${uN? uN+' 个单元（题库 '+qN+' 道 + 自动出题）':'还没选单元'}</div>
     <button class="btn secondary mt8" style="width:100%" id="editSetup">改出题设定（科目 / 年级 / 单元）</button>`}
   </div>
 
-  <div class="tabs mt8">${tab('stage','⚔️ 推层守城')}${tab('rogue','🎲 娱乐模式')}${tab('learn','🎯 素材关')}${tab('wrong','📕 错题复习')}</div>
+  <div class="tabs mt8">${tab('stage','🔁 战斗回顾')}${tab('rogue','🎲 娱乐模式')}${tab('learn','🎯 素材关')}${tab('wrong','📕 错题复习')}</div>
   ${body}
   <div style="height:16px"></div>`;
 
@@ -12768,8 +12829,9 @@ function renderModes(){
     openPlayMode(k);
   });
   document.querySelectorAll('[data-sweep]').forEach(b=>b.onclick=()=>sweepStage(b.dataset.sweep));
-  const gs = document.getElementById('goStage');
-  if(gs) gs.onclick = ()=>{ if(isAdultMode()) go('team'); else go('setup'); };
+  const rvs = document.getElementById('rvGoStory'); if(rvs) rvs.onclick=()=>go('story');
+  const rvm = document.getElementById('rvGoMap'); if(rvm) rvm.onclick=()=>go('worldmap');
+  document.querySelectorAll('[data-replay]').forEach(b=>b.onclick=()=>quickReplay(Number(b.dataset.replay)));
   const rgs = document.getElementById('rgStartBtn');
   if(rgs) rgs.onclick = ()=>rogueStart();
   const gw = document.getElementById('goWrong');
@@ -13778,7 +13840,7 @@ function endBattle(win){
   const isHard = !!B.hard;
   const isEndless = !!B.endless;
   const hardFirst = isHard && !(D.hardCleared && D.hardCleared[_mapId]);
-  const firstClear = win && !isEndless && B.layer >= (D.highestLayer || 1);   // 本层第一次打通
+  const firstClear = win && !isEndless && !lvIsCleared(B.layer);   // 本层第一次打通（打过的层重打不再算首通）
   // 抽卡资源限制：首通给全额，重复刷同一层只给 25%（防空刷点券换抽卡券）
   const baseGem = 12 + Math.min(48, B.layer*6);
   let gemReward, gemNote;
@@ -13806,7 +13868,7 @@ function endBattle(win){
     renderRes();
   }
   if(win && !isEndless){
-    D.highestLayer = Math.max(D.highestLayer, B.layer+1);
+    lvMarkCleared(B.layer);   // 只记这一层已通关；下一层/下一张地图要过主线解锁，不再自动加 highestLayer
     // 新手固定解锁节奏：教学关（第 1 层）送侦探；每推进 5 层首通开宝箱送指定英雄（未拥有才发，已拥有转碎片）
     if(!isHard){
       if(B.layer===1 && !D.heroes.includes(TUTORIAL_HERO)){
@@ -13865,17 +13927,18 @@ function endBattle(win){
     ${minorGrant?`<p>🎁 通关赠卡：<b>${minorGrant.text}</b></p>`:''}
     ${tutorialGrant?`<p>🎁 教学奖励：<b>${tutorialGrant.text}</b></p>`:''}
     ${layerHeroGrant?`<p>🎁 首通宝箱：<b>${layerHeroGrant.text}</b></p>`:''}
-    ${win && !firstClear?`<p class="small" style="color:#8b8069">重复刷同一层不再产抽卡券；点券也只有 25%。想攒券就往后推新层、打高难、做题</p>`:''}
+    ${win && !firstClear?`<p class="small" style="color:#8b8069">重复打已通关的层不再产抽卡券；点券也只有 25%。想拿首通奖励就过主线解锁新一层、打高难、做题</p>`:''}
     ${isEndless?`<p>🌌 边境之外 · 第 ${B.layer} 层 ${win?'通关':'失守'} · 历史最深 ${D.endlessBest||Math.max(0,(D.endlessLv||51)-1)} 层</p>
       <p class="small" style="color:#8b8069">本层词缀：${B.endlessAffix?B.endlessAffix.nm+' · '+B.endlessAffix.ds:''}（每 10 层换一档，同时敌人血量/速度继续爬）</p>`:''}
-    ${win && !isEndless?`<p>推进至 ${lvMapName(Math.min(D.highestLayer, TOTAL_LEVELS))}（第 ${Math.min(D.highestLayer, TOTAL_LEVELS)} / ${TOTAL_LEVELS} 关）</p>`:''}
+    ${win && !isEndless?`<p>已通关 ${lvMapName(B.layer)}（第 ${B.layer} / ${TOTAL_LEVELS} 关）· ${lvUnlocked(B.layer+1)?'下一关已解锁，可继续挑战':'下一层随主线推进解锁'}</p>`:''}
     ${win && !isEndless && B.layer>=TOTAL_LEVELS?`<p style="color:#c07a1e"><b>🎉 全部 ${MAPS.length} 张区域图 · ${TOTAL_LEVELS} 关通关</b>：后面还能重复刷关、打各关高难，图鉴里能补收没打过的区域。</p>`:''}
     ${isHard?`<p style="color:#ff9c5a"><b>⚔ 高难模式通关</b> · ${B.hardRule?B.hardRule.text:''}</p><p>高难首通奖励：点券 +80 · <b>自选英雄碎片 ×1</b></p>`:''}
     ${dropTxt}
   </div>
   ${B.wrong>0?`<p class="small" style="color:#c9483c">📕 本局 ${B.wrong} 道错题已收进「错题整理」，去听讲解能换养成素材</p>`:''}
   ${win && isHard ? `<button class="btn orange mt12" style="width:100%" id="pickShard">🎁 领取自选英雄碎片 ×1</button>`:''}
-  ${win && !isEndless && B.layer < TOTAL_LEVELS ? `<button class="btn orange mt12" style="width:100%" id="nextStage">▶ 进入下一关 · ${lvMapName(B.layer+1)}</button>`:''}
+  ${win && !isEndless && B.layer < TOTAL_LEVELS && lvUnlocked(B.layer+1) ? `<button class="btn orange mt12" style="width:100%" id="nextStage">▶ 进入下一关 · ${lvMapName(B.layer+1)}</button>`:''}
+  ${win && !isEndless && B.layer < TOTAL_LEVELS && !lvUnlocked(B.layer+1) ? `<button class="btn orange mt12" style="width:100%" id="nextStory">📖 下一关随主线解锁 · 去主线剧情</button>`:''}
   ${win && !isEndless && B.layer >= TOTAL_LEVELS ? `<button class="btn orange mt12" style="width:100%" id="toEndless">🌌 进入边境之外 · 第 ${TOTAL_LEVELS+1} 层起（无尽挑战）</button>`:''}
   ${win && !isHard && !(D.hardCleared && D.hardCleared[_mapId]) ? `<button class="btn secondary mt8" style="width:100%" id="challengeHard">⚔ 可选：挑战本关高难模式（敌人更强 · 关卡受限 · 点券 +80 · 自选英雄碎片 ×1）</button>`:''}
   ${win && !isHard && !isEndless && (D.hardCleared && D.hardCleared[_mapId]) ? `<p class="small mt8" style="color:#7fb6e8">✔ 本关高难模式已通关</p>`:''}
@@ -13888,6 +13951,8 @@ function endBattle(win){
   if(gw) gw.onclick = ()=>{ closeModal(); WRONG_TAB='todo'; go('wrong'); };
   const ns = document.getElementById('nextStage');
   if(ns) ns.onclick = ()=>{ closeModal(); openLvMap(B.map?B.map.id:D.curMap); };
+  const nst = document.getElementById('nextStory');
+  if(nst) nst.onclick = ()=>{ closeModal(); go('story'); };
   const te = document.getElementById('toEndless');
   if(te) te.onclick = ()=>{ closeModal(); startBattle(null, false, true); };
   const ck = document.getElementById('challengeHard');
@@ -15892,7 +15957,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '211';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '212';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16259,6 +16324,7 @@ window.RES_VER = '211';   // 资源版本指纹：发版递增，强制破旧缓
       D.jade = 999999;
       D.level = Math.max(D.level||1, 60);
       D.highestLayer = Math.max(D.highestLayer||1, 100);
+      D.unlockedMaps = D.unlockedMaps || {}; MAPS.forEach(function(mm){ D.unlockedMaps[mm.id]=1; });
       D.guideSeen = 1;
       D.wallLv = 10;
       D.mats = D.mats || {};
@@ -17292,9 +17358,10 @@ const SUB_WORM_POS={gate:[82,69],desert:[70,78],grass:[78,70],hourglass:[78,72],
 function subTowerInfo(m){
   const mapId=SUB_TOWER_MAP[m.id]; const mp=MAPS.find(x=>x.id===mapId); if(!mp) return null;
   const mi=Math.max(0,MAPS.findIndex(x=>x.id===mp.id)), baseLv=mi*LV_PER_MAP, hi=D.highestLayer||1;
-  const passed=Math.max(0,Math.min(LV_PER_MAP,hi-baseLv));
+  const passed=mapClearedCount(mi);
   const cleared=passed>=LV_PER_MAP;
-  return { mapId:mp.id, code:lvCode(mp.id), passed, cleared, name:m.name+'城楼', baseLv, hi };
+  const unlocked=mapUnlockedById(mp.id);
+  return { mapId:mp.id, code:lvCode(mp.id), passed, cleared, unlocked, name:m.name+'城楼', baseLv, hi };
 }
 function subsOfBlock(blockId){
   const all=Object.values(SUBMAPS).filter(m=>m.blockId===blockId);
@@ -17399,7 +17466,7 @@ function scenePage(){
           <span class="sc-nn">${p.name}</span>
         </button>`).join('')}
       ${(()=>{const t=subTowerInfo(m); if(!t) return ''; const wp=SUB_WORM_POS[m.id]||[78,70];
-        return `<button class="sc-worm${t.cleared?' cleared':''}" data-tower="1" style="left:${wp[0]}%;top:${wp[1]}%" title="登楼作战 · ${t.code}-1 ~ ${t.code}-${LV_PER_MAP}">
+        return `<button class="sc-worm${t.cleared?' cleared':''}${t.unlocked?'':' locked'}" data-tower="1" style="left:${wp[0]}%;top:${wp[1]}%" title="登楼作战 · ${t.code}-1 ~ ${t.code}-${LV_PER_MAP}">
           <span class="wr-aura"></span>
           <span class="wr-orbit o1"></span><span class="wr-orbit o2"></span>
           <span class="wr-disk">
@@ -17407,7 +17474,7 @@ function scenePage(){
             <span class="wr-swirl s1"></span><span class="wr-swirl s2"></span>
             <span class="wr-hole"></span>
           </span>
-          <span class="wr-lab">⚔ 登楼作战<i>${t.cleared?'已破十关':('已通 '+t.passed+'/'+LV_PER_MAP)}</i></span>
+          <span class="wr-lab">⚔ 登楼作战<i>${!t.unlocked?'主线未解锁':(t.cleared?'已破十关':('已通 '+t.passed+'/'+LV_PER_MAP))}</i></span>
         </button>`;})()}
     </div>
     <div class="sc-head"><b>${m.name}</b><i>${m.block}</i><span>${m.desc}</span></div>
