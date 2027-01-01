@@ -436,7 +436,7 @@ function makeGhosts(F){
   for(var i = 0; i < gp.length; i++){
     GHOSTS.push({ x:(gp[i][0] + 0.5) * TILE, y:(gp[i][1] + 0.5) * TILE, face:0,
                   pi:i % gp.length, path:gp, alert:0, warm:0, pause:0,
-                  look:null, lookT:0, litT:0, litSum:0, litCool:0, range:168,
+                  look:null, lookT:0, litT:0, litSum:0, litCool:0, litLure:false, range:168,
                   bob:Math.random() * 6.3, spd:50 + i * 6 });
   }
 }
@@ -3821,7 +3821,7 @@ function updateGhosts(dt){
         toast('手电的光扫到巡逻的它了——它僵了一下，转头朝光这边飘过来。', 2.4);
         SND.noise(0.06, 'bandpass', 1900, 0.8, 0.10, 300);
       }
-      g.litSum = (g.litSum || 0) + dt; g.litT = 0.5; g.litCool = 0;
+      g.litSum = (g.litSum || 0) + dt; g.litT = 0.5; g.litCool = 0; g.litLure = true;
       g.look = { x: P.x, y: P.y };
       g.lookT = Math.max(g.lookT || 0, 3.0);
       g.pause = 0;
@@ -3849,7 +3849,7 @@ function updateGhosts(dt){
       }else{
         g.face += dt * 1.05;   /* 到了就在那儿转着看 */
       }
-      if(g.lookT <= 0){ g.look = null; g.routeGoal = null; g.route = null; }
+      if(g.lookT <= 0){ g.look = null; g.routeGoal = null; g.route = null; g.litLure = false; }
       continue;
     }
     /* 视野：窄，而且短——贴得走近它才看得见 */
@@ -3892,7 +3892,7 @@ function updateGhosts(dt){
 /* 它不咬人：抬手一喊，整层的鬼老师都被叫过来 */
 function ghostScream(g){
   g.alert = 1.6; g.warm = 6.0;
-  g.look = null; g.lookT = 0; g.litSum = 0; g.litT = 0;   /* 喊完了就不再被光/声牵着走，回巡逻 */
+  g.look = null; g.lookT = 0; g.litSum = 0; g.litT = 0; g.litLure = false;   /* 喊完了就不再被光/声牵着走，回巡逻 */
   G.alarm = 2.8;
   SND.noise(0.55, 'bandpass', 700, 2.4, 0.13, 240);
   toast('它没有扑上来——它只是抬手朝楼道喊了一声。', 3.0);
@@ -9003,7 +9003,7 @@ function updateHud(){
     if(!h){
       for(var hi = 0; hi < GHOSTS.length; hi++){
         if(GHOSTS[hi].lookT > 0){
-          h = (GHOSTS[hi].litT > 0 || (GHOSTS[hi].litSum || 0) > 0)
+          h = GHOSTS[hi].litLure
             ? '它被手电的光引过来了 —— 别一直照着，趁它转圈时绕过去'
             : '它被声音引走了 —— 趁现在过走廊';
           break;
