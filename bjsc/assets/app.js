@@ -3755,24 +3755,123 @@ function storyChapterDone(ch){ return ch.nodes.every(n=>storyNodeDone(n.id)); }
 function storyRewardText(rw){ const parts=[]; if(rw.items) Object.keys(rw.items).forEach(k=>{ const n=rw.items[k]; if(n) parts.push(`${(ITEM_BY_KEY[k]||{}).name||(k==='gem'?'点券':k)}×${n}`); }); if(rw.shards) Object.keys(rw.shards).forEach(k=>{ const n=rw.shards[k]; if(n){ const h=HERO_MAP[k]; parts.push(`${h?h.name:k} 碎片×${n}`); } }); return parts.join(' · '); }
 function grantStoryReward(rw){ let note=''; if(!rw) return ''; if(rw.items){ note=grantPack(rw.items); } if(rw.shards){ Object.keys(rw.shards).forEach(k=>{ const n=rw.shards[k]; if(n) shardAdd(k,n); }); } return note; }
 
-/* ---- 对话演出层 ---- */
+/* ---- 对话演出层：视觉小说式全屏舞台（背景 + 人物立绘 + 证件照 + 带名字对话框） ---- */
 let STORY_DLG = null;
+let STORY_STAGE = null;
 function storyAva(who){ if(who==='narr') return '<span class="story-ava fa">◆</span>'; const h=HERO_MAP[who]; return h? heroMini(h,'story-ava'):'<span class="story-ava fa">◆</span>'; }
 function storyAvaName(who){ if(who==='narr') return '旁白'; return (HERO_MAP[who]||{}).name||'?'; }
-function showStoryDialog(lines, onDone){
-  let i=0;
+function storyCastOf(L){
+  const who=(L&&L.who)||'narr', h=HERO_MAP[who];
+  const isNarr = (who==='narr' && !L.fig && !L.whoName);
+  const name = L.whoName || (isNarr ? '旁白' : (h ? h.name : storyAvaName(who)));
+  if(L.fig) return {who, name, art:L.fig, ava:L.artAva||L.fig, kind:'npc', narr:false};
+  if(isNarr) return {who, name, art:'', ava:'', kind:'narr', narr:true};
+  if(h){
+    let ava=''; try{ ava=heroAvaUrl(who)||''; }catch(e){}
+    if(!ava) ava=heroThumbSrc(h)||'';
+    return {who, name, art:heroArtSrc(h)||'', ava, kind:'hero', narr:false};
+  }
+  return {who, name, art:'', ava:'', kind:'none', narr:false};
+}
+function showStoryDialog(lines, onDone, opts){
+  lines=(lines||[]).filter(Boolean);
+  if(!lines.length){ if(typeof onDone==='function') onDone(); return; }
+  opts=opts||{};
+  if(STORY_STAGE){ try{ STORY_STAGE.close(false); }catch(e){} STORY_STAGE=null; }
+  const host=document.createElement('div');
+  host.id='storyStage'; host.className='sd-stage'; host.setAttribute('role','dialog');
+  const bg=opts.bg||ART_UI.home||'';
+  const chap=(opts.title||opts.sub)?`<div class="sd-chap">${opts.title?`<b>${opts.title}</b>`:''}${opts.sub?`<i>${opts.sub}</i>`:''}</div>`:'<span></span>';
+  host.innerHTML=`
+    <div class="sd-bg">${bg?`<img src="${bg}" alt="" draggable="false">`:''}<div class="sd-bg-veil"></div></div>
+    <div class="sd-top">${chap}<button class="sd-skip" type="button" id="sdSkip">跳过 ▸▸</button></div>
+    <div class="sd-actor" id="sdActor"></div>
+    <div class="sd-bottom"><div class="sd-box">
+      <div class="sd-name" id="sdName"></div>
+      <div class="sd-photo" id="sdPhoto"><img id="sdPhotoImg" alt="" draggable="false"><span id="sdPhotoFb" class="ph-fa">◆</span></div>
+      <div class="sd-text" id="sdText"></div>
+      <div class="sd-ctrl">
+        <button class="sd-btn prev" id="sdPrev" type="button">◂ 上一句</button>
+        <span class="sd-prog" id="sdProg"></span><span class="sd-sp"></span>
+        <button class="sd-btn next" id="sdNext" type="button">下一句 ▸</button>
+      </div>
+    </div></div>`;
+  document.body.appendChild(host);
+  const elActor=host.querySelector('#sdActor'), elName=host.querySelector('#sdName'),
+        elPhoto=host.querySelector('#sdPhoto'), elPhotoImg=host.querySelector('#sdPhotoImg'), elPhotoFb=host.querySelector('#sdPhotoFb'),
+        elText=host.querySelector('#sdText'), elPrev=host.querySelector('#sdPrev'), elNext=host.querySelector('#sdNext'),
+        elProg=host.querySelector('#sdProg'), elSkip=host.querySelector('#sdSkip');
+  let i=0, timer=null, typing=false, curChars=[], curLen=0, lastActorKey='';
+  const stopTimer=()=>{ if(timer){ clearInterval(timer); timer=null; } };
+  const finishTyping=()=>{ stopTimer(); typing=false; elText.classList.remove('typing'); elText.textContent=curChars.join(''); };
+  const showPhotoFb=(txt)=>{ elPhotoImg.style.display='none'; try{ elPhotoImg.removeAttribute('src'); }catch(e){} elPhotoFb.style.display='block'; elPhotoFb.textContent=txt; elPhoto.classList.remove('npc'); };
+  elPhotoImg.onerror=()=>{ const L=lines[i]; const c=storyCastOf(L); showPhotoFb(c.narr?'◆':(c.name||'?').slice(0,1)); };
   const render=()=>{
-    const L=lines[i];
-    modal(`<div class="story-dlg">
-      <div class="story-dlg-head">${L.fig?`<img class="sd-fig" src="${L.fig}" alt="">`:storyAva(L.who)}<b>${L.whoName||storyAvaName(L.who)}</b></div>
-      <div class="story-dlg-text">${L.text}</div>
-      <div class="row mt12">${i>0?'<button class="btn secondary" id="sdPrev">上一句</button>':''}<button class="btn" id="sdNext" style="flex:1">${i===lines.length-1?'继续':'下一句'}</button></div>
-    </div>`);
-    const prev=document.getElementById('sdPrev'), next=document.getElementById('sdNext');
-    if(prev) prev.onclick=()=>{ if(i>0){ i--; render(); } };
-    next.onclick=()=>{ if(i<lines.length-1){ i++; render(); } else { closeModal(); if(typeof onDone==='function') onDone(); } };
+    stopTimer(); typing=false; elText.classList.remove('typing');
+    STORY_DLG={lines,index:i};
+    const L=lines[i], c=storyCastOf(L);
+    // 人物立绘（旁白时保留上一位角色并压暗；切换说话人时重放入场）
+    elActor.classList.toggle('narr', !!c.narr);
+    if(c.art){
+      const key=c.kind+'|'+c.who+'|'+c.art;
+      if(key!==lastActorKey){
+        lastActorKey=key;
+        elActor.innerHTML=`<div class="sd-figure ${c.kind==='hero'?'hero':'npc'}"><img src="${c.art}" alt="${c.name}" draggable="false"></div>`;
+      }
+    } else if(!c.narr){ lastActorKey=''; elActor.innerHTML=''; }
+    // 名字牌
+    elName.textContent=c.name;
+    elName.classList.toggle('narr', !!c.narr);
+    // 证件照（小头像）
+    if(c.ava){
+      elPhoto.classList.toggle('npc', c.kind==='npc');
+      elPhotoFb.style.display='none';
+      elPhotoImg.style.display='block';
+      if(elPhotoImg.getAttribute('src')!==c.ava) elPhotoImg.src=c.ava;
+      elPhotoImg.alt=c.name;
+    } else {
+      showPhotoFb(c.narr?'◆':(c.name||'?').slice(0,1));
+    }
+    // 对话文字：打字机
+    const full=String(L.text==null?'':L.text);
+    curChars=Array.from(full); curLen=0;
+    elText.textContent='';
+    if(!curChars.length){ finishTyping(); }
+    else{
+      typing=true; elText.classList.add('typing');
+      const speed=curChars.length>90?14:(curChars.length>45?18:24);
+      timer=setInterval(()=>{
+        curLen++; elText.textContent=curChars.slice(0,curLen).join('');
+        if(curLen>=curChars.length) finishTyping();
+      }, speed);
+    }
+    // 控制条
+    elPrev.style.display=i>0?'inline-flex':'none';
+    elNext.textContent=(i===lines.length-1)?(opts.nextLabel||'继续 ▸'):'下一句 ▸';
+    elProg.textContent=(i+1)+' / '+lines.length;
   };
-  STORY_DLG={lines,index:i};
+  const close=(fire)=>{
+    stopTimer();
+    if(window.__sdKey){ window.removeEventListener('keydown', window.__sdKey, true); window.__sdKey=null; }
+    try{ host.remove(); }catch(e){}
+    STORY_DLG=null;
+    if(STORY_STAGE && STORY_STAGE.host===host) STORY_STAGE=null;
+    if(fire && typeof onDone==='function'){ try{ onDone(); }catch(e){ throw e; } }
+  };
+  const advance=()=>{ if(typing){ finishTyping(); return; } if(i<lines.length-1){ i++; render(); } else close(true); };
+  const back=()=>{ if(i>0){ i--; render(); } };
+  host.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('button')) return; advance(); });
+  elPrev.onclick=e=>{ if(e) e.stopPropagation(); back(); };
+  elNext.onclick=e=>{ if(e) e.stopPropagation(); advance(); };
+  elSkip.onclick=e=>{ if(e) e.stopPropagation(); close(true); };
+  window.__sdKey=e=>{
+    const k=e.key;
+    if(k===' '||k==='Enter'||k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'){ e.preventDefault(); e.stopPropagation(); advance(); }
+    else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'){ e.preventDefault(); e.stopPropagation(); back(); }
+    else if(k==='Escape'){ e.preventDefault(); e.stopPropagation(); close(true); }
+  };
+  window.addEventListener('keydown', window.__sdKey, true);
+  STORY_STAGE={host, close};
   render();
 }
 
@@ -3785,11 +3884,12 @@ function enterStoryNode(chId, idx){
   if(!storyChapterOpen(ch)){ toast('活动尚未开放，留意开启时间'); return; }
   if(!storyNodeUnlocked(ch, idx)){ toast('先通关上一幕再继续'); return; }
   STORY_RUNTIME={chapterId:chId, nodeId:node.id, idx};
+  const introOpts={bg:ART_MAP[node.mapId]||'', title:ch.title, sub:node.title};
   showStoryDialog(node.intro, ()=>{
     closeModal();
     window.__storyCtx={chapterId:chId, nodeId:node.id};
     startBattle(node.mapId, false, false);
-  });
+  }, introOpts);
 }
 function storyEndBattle(win){
   const ctx=B.storyCtx; if(!ctx){ return; }
@@ -3817,7 +3917,7 @@ function storyEndBattle(win){
     if(rt) rt.onclick=()=>{ closeModal(); window.__storyCtx={chapterId:ctx.chapterId,nodeId:ctx.nodeId}; startBattle(node.mapId,false,false); };
     bk.onclick=()=>{
       closeModal();
-      if(win && outro.length){ showStoryDialog(outro, ()=>go('story')); }
+      if(win && outro.length){ showStoryDialog(outro, ()=>go('story'), {bg:ART_MAP[node.mapId]||'', title:ch?ch.title:'', sub:node?node.title:''}); }
       else go('story');
     };
   };
@@ -15689,7 +15789,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '205';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '206';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16747,10 +16847,11 @@ function wmOpenDetail(isl){
     <div class="wm-p-foot"><button class="wm-p-back" type="button" data-close="1">‹ 返回大地图</button></div>`;
   host.appendChild(panel);
   panel.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel.remove());
+  const wmBg=(SUBMAPS[isl.id]&&SUBMAPS[isl.id].scene)||WM_MAP;
   panel.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{
     const p=isl.places[Number(b.dataset.place)];
     const lines=wmPickLines(p).map(t=>({who:'narr', text:`【${p.name}】${t}`}));
-    showStoryDialog(lines, ()=>{});
+    showStoryDialog(lines, ()=>{}, {bg:wmBg, title:isl.name, sub:p.name});
   });
   panel.querySelectorAll('[data-npc]').forEach(b=>b.onclick=()=>{
     const n=isl.npcs[Number(b.dataset.npc)];
@@ -16760,7 +16861,7 @@ function wmOpenDetail(isl){
       if(x && typeof x==='object') return {who:x.who||'narr', text:x.text, fig, whoName:n.name};
       return {who:'narr', text:`【${n.name}】${x}`, fig, whoName:n.name};
     });
-    showStoryDialog(lines, ()=>{});
+    showStoryDialog(lines, ()=>{}, {bg:wmBg, title:isl.name, sub:n.name});
   });
   panel.querySelectorAll('[data-submap]').forEach(sb=>{
     sb.onclick=()=>{ panel.remove(); openSubMap(sb.dataset.submap); };
@@ -17186,7 +17287,7 @@ function scenePage(){
   host.querySelectorAll('[data-spot]').forEach(b=>b.onclick=()=>{
     const s=m.spots[Number(b.dataset.spot)];
     const lines=(s.lines||[]).map(t=>({who:'narr', text:`【${s.name}】${t}`}));
-    if(lines.length) showStoryDialog(lines, ()=>{});
+    if(lines.length) showStoryDialog(lines, ()=>{}, {bg:m.scene, title:m.name, sub:s.name});
   });
   host.querySelectorAll('[data-npc]').forEach(b=>b.onclick=()=>{
     const p=people.find(x=>x.id===b.dataset.npc); if(!p) return;
@@ -17195,7 +17296,7 @@ function scenePage(){
       if(x && typeof x==='object') return {who:x.who||'narr', text:x.text, fig, whoName:p.name};
       return {who:'narr', text:`【${p.name}】${x}`, fig, whoName:p.name};
     });
-    if(lines.length) showStoryDialog(lines, ()=>{});
+    if(lines.length) showStoryDialog(lines, ()=>{}, {bg:m.scene, title:m.name, sub:p.name});
   });
 }
 PAGES.scene = scenePage;
