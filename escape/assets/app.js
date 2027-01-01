@@ -82,15 +82,18 @@ var FLOORS = [
   {t:'plant',x:37,y:22,w:1,h:1,s:false}
 ],
     items:[
-  {t:'battery',x:5,y:22},
-  {t:'battery',x:13,y:10},
-  {t:'battery',x:37,y:14},
   {t:'chalk',x:11,y:2},
   {t:'chalk',x:6,y:2, box:true, rest:24},
   {t:'chalk',x:37,y:4, box:true, rest:24},
   {t:'chalk',x:34,y:22},
   {t:'plan',x:27,y:17}
 ],
+    /* v179：电池不再散在地上——都收在房间的抽屉、柜子、货架里，走到家具边按 E 拉开才有 */
+    stashes:[
+      {x:5,y:6, label:'自习室 A 的课桌抽屉', kind:'drawer'},
+      {x:33,y:2, label:'教导处的书架', kind:'shelf'},
+      {x:1,y:14, label:'储物间的货架', kind:'shelf'}
+    ],
     lamps:[{x:4,y:10},{x:12,y:10},{x:20,y:10},{x:28,y:10},{x:36,y:10},{x:35,y:23},{x:11,y:17}],
     patrol:[[33,10],[36,14],[36,22],[33,17],[24,10],[16,10],[12,10],[4,10],[28,10],[20,10]],
     start:{x:3,y:2}, hunter:{x:30,y:10}, stair:{x:11,y:22}, gpatrol:[[20,10]]
@@ -153,11 +156,14 @@ var FLOORS = [
       {t:'plant',x:37,y:22,w:1,h:1,s:false}
     ],
     items:[
-      {t:'battery',x:4,y:7},{t:'battery',x:20,y:14},{t:'battery',x:36,y:20},
       {t:'chalk',x:7,y:7},{t:'chalk',x:27,y:21},
       {t:'chalk',x:9,y:6, box:true, rest:24},
       {t:'chalk',x:35,y:5, box:true, rest:24},
       {t:'plan',x:36,y:18}
+    ],
+    stashes:[
+      {x:28,y:2, label:'广播塔间的控制台抽屉', kind:'drawer'},
+      {x:18,y:16, label:'旧阁楼的旧木箱', kind:'cabinet'}
     ],
     lamps:[{x:12,y:10},{x:28,y:10},{x:33,y:22}],
     patrol:[[4,10],[12,10],[20,10],[28,10],[34,10],[33,17],[24,10],[16,10],[8,10]],
@@ -225,10 +231,14 @@ var FLOORS = [
       {t:'puddle',x:14,y:20,w:2,h:1,s:false}
     ],
     items:[
-      {t:'battery',x:5,y:9},{t:'chalk',x:19,y:22},{t:'chalk',x:36,y:8},
+      {t:'chalk',x:19,y:22},{t:'chalk',x:36,y:8},
       {t:'chalk',x:36,y:4, box:true, rest:24},
       {t:'chalk',x:20,y:20, box:true, rest:24},
       {t:'plan',x:30,y:4}
+    ],
+    stashes:[
+      {x:7,y:5, label:'实验室西的实验台抽屉', kind:'drawer'},
+      {x:27,y:2, label:'仪器室的仪器柜', kind:'cabinet'}
     ],
     lamps:[{x:6,y:12},{x:20,y:12},{x:34,y:12},{x:11,y:18}],
     patrol:[[4,12],[14,12],[24,12],[34,12],[30,20],[20,20],[10,20]],
@@ -291,10 +301,15 @@ var FLOORS = [
       {t:'puddle',x:20,y:20,w:2,h:1,s:false}
     ],
     items:[
-      {t:'battery',x:6,y:20},{t:'battery',x:34,y:23},{t:'chalk',x:16,y:9},
+      {t:'chalk',x:16,y:9},
       {t:'chalk',x:20,y:3, box:true, rest:24},
       {t:'chalk',x:31,y:21, box:true, rest:24},
       {t:'plan',x:35,y:8}
+    ],
+    stashes:[
+      {x:17,y:3, label:'广播室的播音台抽屉', kind:'drawer'},
+      {x:2,y:3, label:'档案室的档案柜', kind:'cabinet'},
+      {x:1,y:17, label:'旧书库的书架', kind:'shelf'}
     ],
     lamps:[{x:8,y:12},{x:28,y:12},{x:11,y:18}],
     patrol:[[4,12],[16,12],[30,12],[34,20],[24,18],[8,18]],
@@ -408,6 +423,7 @@ function floorLoad(f){
   else { exploredCv = EXPLORED[f]; exploredCx = exploredCv.getContext('2d'); }
   makeGhosts(F);
   loadItems(f);
+  loadStashes(f);
   G.floor = f;
 }
 /* ---------------- 楼道里的巡逻幽灵 ----------------
@@ -628,7 +644,8 @@ var G = {
   hasFuse:false,      /* 保险丝：二楼的电路题奖励 */
   radioT:0,           /* 广播引开的剩余秒数 */
   winded:false,       /* v178：喘上了——体力见底，回到 34 才能再跑（防一跑一停地抽） */
-  gdodge:false
+  gdodge:false,
+  doorK:0             /* v179：铁门转开的进度 0→1 */
 };
 var P = {x:0, y:0, face:-Math.PI/2, light:true, bat:70, sta:100, noise:0, moving:false, run:false, crouch:false, stepAcc:0, hideSpot:null, animPh:0, dashCd:0};
 var AI = {x:0, y:0, face:Math.PI, state:'patrol', path:[], target:null, think:0, sight:0, lastSeen:null, lostT:0, waitT:0, patrolI:0, hearT:0, floor:0, followT:0, litT:0};
@@ -640,6 +657,9 @@ var DIFF = {
 };
 var items = [];
 var ITEM_STATE = [];   /* 每层地上东西的"拿没拿/回补进度"，换层再回来不会刷新 */
+var STASH = [];              /* v179：当前层能翻的抽屉 / 柜子 / 货架（电池藏在里面） */
+var STASH_STATE = [{}, {}, {}, {}];   /* 每层翻过没有，跨层往返保留 */
+var spares = 0;              /* v179：手电满的时候电池先揣兜里，灭了自动接上 */
 
 /* 按层把 items 建成持久对象：taken 与 restT 记在 ITEM_STATE 里，跨层往返都保留 */
 function loadItems(f){
@@ -655,6 +675,39 @@ function loadItems(f){
   });
   return items;
 }
+function loadStashes(f){
+  var src = FLOORS[f].stashes || [], st = STASH_STATE[f] || (STASH_STATE[f] = {});
+  STASH = src.map(function(o, i){
+    return { i:i, x:(o.x + 0.5) * TILE, y:(o.y + 0.5) * TILE, label:o.label, kind:o.kind, used:!!st[i] };
+  });
+  return STASH;
+}
+function nearestStash(){
+  var best = null, bd = 1e9;
+  for(var i = 0; i < STASH.length; i++){
+    var st = STASH[i];
+    if(st.used) continue;
+    var d = Math.hypot(P.x - st.x, P.y - st.y);
+    if(d < 64 && d < bd){ bd = d; best = st; }
+  }
+  return best;
+}
+function searchStash(st){
+  st.used = true;
+  if(STASH_STATE[G.floor]) STASH_STATE[G.floor][st.i] = true;
+  SND.click();
+  setTimeout(function(){ try{ SND.click(); }catch(e){} }, 140);
+  noiseAt(P.x, P.y, 96);    /* 抽屉的响动：两格之内听得见 */
+  if(P.bat >= 92){
+    spares++;
+    toast('拉开' + st.label + '——一节电池，手电还够亮，先揣兜里。', 3.2);
+  }else{
+    P.bat = Math.min(100, P.bat + 35);
+    toast('拉开' + st.label + '——一节电池，换上，手电又亮了一点。', 3.2);
+  }
+  updateHud();
+}
+
 var CHALK_MAX = 3;   /* 能带的粉笔上限；教室讲台那盒会慢慢补 */
 var puffs = [];
 var figure = null;
@@ -1318,8 +1371,8 @@ function buildWorld(){
   for(var ty4 = 0; ty4 < H; ty4++){
     for(var tx4 = 0; tx4 < W; tx4++){
       var ch4 = charAt(tx4, ty4);
-      if(ch4 === 'D') drawDoor(c, tx4 * TILE, ty4 * TILE, false);
-      if(ch4 === 'L') drawDoor(c, tx4 * TILE, ty4 * TILE, true);
+      if(ch4 === 'D') drawDoorway(c, tx4 * TILE, ty4 * TILE);   /* v179：房间门是敞开的门洞，不是一扇画着的关门 */
+      if(ch4 === 'L'){ /* v179：动态画，见 drawDoorL */ }
       if(ch4 === 'E') drawGate(c, tx4 * TILE, ty4 * TILE);
     }
   }
@@ -1496,6 +1549,132 @@ function drawDoor(c, x, y, locked){
     c.strokeStyle = 'rgba(242,169,59,.28)'; c.lineWidth = 1.5;
     c.strokeRect(x + 5.5, y + 4.5, TILE - 11, TILE - 9);
   }
+}
+
+/* v179：敞开的门洞——门板靠墙立着，中间是能走过去的黑洞洞的门框。
+   以前这里画的是一扇关上的门，人却是直接穿过去的，看着像穿墙。 */
+function drawDoorway(c, x, y){
+  /* 门洞：深处的黑，靠下沿透出一点走廊的反光 */
+  c.fillStyle = '#05080B'; c.fillRect(x + 3, y + 2, TILE - 6, TILE - 4);
+  var dg2 = c.createLinearGradient(0, y + 4, 0, y + TILE - 4);
+  dg2.addColorStop(0, 'rgba(10,16,22,.95)');
+  dg2.addColorStop(0.55, 'rgba(16,24,32,.86)');
+  dg2.addColorStop(1, 'rgba(44,58,70,.42)');
+  c.fillStyle = dg2; c.fillRect(x + 3, y + 2, TILE - 6, TILE - 4);
+  /* 门框：左右门轴柱 + 上沿压条 */
+  var fg2 = c.createLinearGradient(x, 0, x + TILE, 0);
+  fg2.addColorStop(0, '#202A34'); fg2.addColorStop(0.18, '#3A4756'); fg2.addColorStop(0.82, '#33404E'); fg2.addColorStop(1, '#1B242D');
+  c.fillStyle = fg2;
+  c.fillRect(x + 1, y + 1, 5, TILE - 2);
+  c.fillRect(x + TILE - 6, y + 1, 5, TILE - 2);
+  c.fillRect(x + 1, y + 1, TILE - 2, 5);
+  c.fillStyle = 'rgba(160,186,206,.16)';
+  c.fillRect(x + 1, y + 1, TILE - 2, 1.4);
+  /* 门板：开在左侧，贴在门框里面（窄窄一条，说明它已经被推到一边） */
+  var lg2 = c.createLinearGradient(x + 6, 0, x + 15, 0);
+  lg2.addColorStop(0, '#3A2C1C'); lg2.addColorStop(0.45, '#5C4529'); lg2.addColorStop(1, '#241A10');
+  c.fillStyle = lg2;
+  c.fillRect(x + 7, y + 6, 7, TILE - 12);
+  c.fillStyle = 'rgba(0,0,0,.45)';
+  c.fillRect(x + 13, y + 6, 2.4, TILE - 12);
+  c.fillStyle = 'rgba(214,184,132,.22)';
+  c.fillRect(x + 7.6, y + 6, 1.1, TILE - 12);
+  /* 门槛：地砖在这儿断开一条 */
+  c.fillStyle = 'rgba(120,140,158,.30)';
+  c.fillRect(x + 6, y + TILE - 5.5, TILE - 12, 1.6);
+  c.fillStyle = 'rgba(0,0,0,.5)';
+  c.fillRect(x + 6, y + TILE - 3.9, TILE - 12, 2.2);
+}
+
+/* v179：门卫室那扇铁门——刷卡以后门板真的转开，门洞跟着露出来。
+   以前门开了以后画的还是"关着的铁门"，人却走过去了。 */
+function drawDoorL(ctx, x, y){
+  var k = clamp(G.doorK || 0, 0, 1);
+  if(k <= 0.001){ drawDoor(ctx, x, y, true); return; }   /* 还关着：原样 */
+
+  var e = k * k * (3 - 2 * k);          /* 先慢后快再收住 */
+  var th = e * 1.34;                    /* 转到约 77° 就停，够看出"开了" */
+  var hx = x + 4.5;                     /* 合页在左边 */
+  var L = TILE - 8.5;                   /* 门板长（约为洞宽） */
+  var ht = y + 3.5, hb = y + TILE - 4.5;/* 门板在墙面上占的高度 */
+  var hh = hb - ht;
+
+  /* 一、门洞：门板一让开就露出深处的黑，脚下透出一点走廊反光 */
+  var inx = hx + 1.6, inw = L - 2;
+  ctx.fillStyle = '#04070A';
+  ctx.fillRect(inx, y + 2.4, inw, TILE - 4.6);
+  var dg3 = ctx.createLinearGradient(0, y + 3, 0, y + TILE - 4);
+  dg3.addColorStop(0, 'rgba(8,13,18,.97)');
+  dg3.addColorStop(0.45, 'rgba(15,22,30,.9)');
+  dg3.addColorStop(0.86, 'rgba(38,50,62,.55)');
+  dg3.addColorStop(1, 'rgba(86,104,120,.4)');
+  ctx.fillStyle = dg3; ctx.fillRect(inx, y + 2.4, inw, TILE - 4.6);
+  /* 门槛：地砖在门口断开 */
+  ctx.fillStyle = 'rgba(126,146,164,.32)'; ctx.fillRect(inx, y + TILE - 6, inw, 1.5);
+  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(inx, y + TILE - 4.5, inw, 2.2);
+
+  /* 二、门框：两侧门轴柱 + 上沿压条（门开了框还在） */
+  var fg3 = ctx.createLinearGradient(x, 0, x + TILE, 0);
+  fg3.addColorStop(0, '#202A34'); fg3.addColorStop(0.2, '#3A4756'); fg3.addColorStop(0.8, '#33404E'); fg3.addColorStop(1, '#1B242D');
+  ctx.fillStyle = fg3;
+  ctx.fillRect(x + 1, y + 1, 4.4, TILE - 2);
+  ctx.fillRect(x + TILE - 5.4, y + 1, 4.4, TILE - 2);
+  ctx.fillRect(x + 1, y + 1, TILE - 2, 4.4);
+  ctx.fillStyle = 'rgba(160,186,206,.18)';
+  ctx.fillRect(x + 1, y + 1, TILE - 2, 1.3);
+
+  /* 三、门板：以左合页为轴往玩家这边转出来——远端向外甩、整体略朝下压（这台相机是斜俯视） */
+  var fx = hx + Math.cos(th) * L;          /* 远端 x */
+  var dy = Math.sin(th) * L * 0.36;        /* 远端往下压（朝镜头） */
+  var sh = Math.sin(th) * 9;               /* 转出来会显得更高一点 */
+  /* 门板甩在门洞里的影子，先铺一层 */
+  ctx.fillStyle = 'rgba(0,0,0,' + (0.34 * Math.sin(th)).toFixed(3) + ')';
+  ctx.beginPath();
+  ctx.moveTo(hx, ht); ctx.lineTo(fx, ht + dy); ctx.lineTo(fx, y + TILE - 2 + dy * 0.5); ctx.lineTo(hx, y + TILE - 2);
+  ctx.closePath(); ctx.fill();
+
+  var lg = ctx.createLinearGradient(hx, 0, Math.max(hx + 6, fx), 0);
+  lg.addColorStop(0, '#1E252D'); lg.addColorStop(0.32, '#414B58'); lg.addColorStop(0.72, '#2C333C'); lg.addColorStop(1, '#171D24');
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.moveTo(hx, ht - sh * 0.5);
+  ctx.lineTo(fx, ht + dy - sh * 0.5);
+  ctx.lineTo(fx, hb + dy);
+  ctx.lineTo(hx, hb);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.62)'; ctx.lineWidth = 1; ctx.stroke();
+
+  /* 门板上的两块凹板：跟着门板一起斜，看得出它转到哪去了 */
+  var ux = (fx - hx), uy = dy;              /* 门板"横向"的单位量 */
+  function lp(a, b){ return [hx + ux * a, ht + uy * a + hh * b]; }
+  for(var pv = 0; pv < 2; pv++){
+    var b0 = pv ? 0.58 : 0.12, bh = 0.26;
+    var p1r = lp(0.16, b0), p2r = lp(0.84, b0), p3r = lp(0.84, b0 + bh), p4r = lp(0.16, b0 + bh);
+    ctx.fillStyle = 'rgba(10,15,20,.52)';
+    ctx.beginPath(); ctx.moveTo(p1r[0], p1r[1]); ctx.lineTo(p2r[0], p2r[1]); ctx.lineTo(p3r[0], p3r[1]); ctx.lineTo(p4r[0], p4r[1]); ctx.closePath(); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); var s1 = lp(0.2, 0.5), s2 = lp(0.8, 0.5); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]); ctx.stroke();
+  /* 把手：在远端那头，跟着门板走 */
+  var hnd = lp(0.86, 0.44);
+  ctx.fillStyle = 'rgba(214,222,230,.72)';
+  ctx.beginPath(); ctx.arc(hnd[0], hnd[1], 1.5, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(120,140,158,.5)';
+  ctx.beginPath(); ctx.arc(hnd[0] + 0.6, hnd[1] + 0.8, 2.6, 0, 6.2832); ctx.fill();
+  /* 合页处一条暗缝：门轴没动 */
+  ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(hx - 1.2, ht, 1.6, hh);
+
+  /* 四、门禁灯：刷卡前是红的，开了转绿并微微发光 */
+  var rd = clamp(1 - k / 0.4, 0, 1);
+  ctx.fillStyle = '#161D25'; ctx.fillRect(x + TILE - 19, y + 8, 11.5, 13.5);
+  ctx.fillStyle = 'rgba(150,168,182,.3)'; ctx.fillRect(x + TILE - 19, y + 8, 11.5, 1.2);
+  if(rd > 0.02){
+    ctx.fillStyle = 'rgba(226,72,58,' + (0.9 * rd).toFixed(3) + ')';
+    ctx.fillRect(x + TILE - 16, y + 12, 5, 3);
+  }
+  ctx.fillStyle = 'rgba(110,226,152,' + (0.35 + 0.65 * k).toFixed(3) + ')';
+  ctx.fillRect(x + TILE - 16, y + 16.6, 5, 3);
+  ctx.fillStyle = 'rgba(120,200,235,.45)'; ctx.fillRect(x + TILE - 16.5, y + 20.2, 6, 1.2);
 }
 
 function drawGate(c, x, y){
@@ -1858,7 +2037,10 @@ function resetGame(){
   P.x = (START.x + 0.5) * TILE; P.y = (START.y + 0.5) * TILE;
 
   ITEM_STATE = [];
+  STASH_STATE = [{}, {}, {}, {}];
+  spares = 0;
   loadItems(G.floor);
+  loadStashes(G.floor);
   items.forEach(function(it, i){ it.taken = false; it.ph = (i * 1.7) % 6.3; if(it.rest) it.restT = it.rest; });
   puffs = []; figure = null;
 
@@ -1872,6 +2054,7 @@ function resetGame(){
   G.gdist = 0; G.gact = false; G.gcrouch = false; G.gchalk = false; G.ghide = false; G.tension = 0; G.hint = ''; G.climbing = false;
   G.hideKind = ''; G.hideSafe = 30; G.solved = {}; G.jam = {}; G.usedQ = {}; G.hiddenCaught = false;
   G.hallucT = 24;
+  G.doorK = 0;
   G.fused = false; G.powerK = 0; G.spotted = 0; G.peeks = {}; G.winded = false; P.dashCd = 0; P.animPh = 0; AI.litT = 0;
   buildSafeSpots();
   G.hard = QUIZ.hard || 'std';
@@ -2681,6 +2864,7 @@ function applyRun(r){
   P.sta = r.sta === undefined ? 100 : r.sta;
   G.elapsed = r.elapsed || 0;
   G.hasCard = !!r.hasCard; G.hasKey = !!r.hasKey; G.doorOpen = !!r.doorOpen;
+  G.doorK = G.doorOpen ? 1 : 0;
   G.chalk = r.chalk || 0;
   G.hasFuse = !!r.hasFuse; G.fused = !!(r.fused || r.powerOn); G.powerK = G.fused ? 1 : 0; G.winded = false; P.dashCd = 0; P.animPh = 0;
   G.spotted = r.spotted || 0;
@@ -2766,6 +2950,9 @@ function interact(){
   if(G.state !== 'play') return;
   G.gact = true;
 
+  var stq = nearestStash();
+  if(stq){ searchStash(stq); return; }
+
   if(G.hiding){
     var wasKind = G.hideKind;
     G.hiding = false; G.hideKind = '';
@@ -2823,7 +3010,8 @@ function interact(){
   if(pz){ openQuiz(pz.id); return; }
   if(nearLockedDoor() && !G.doorOpen){
     if(G.hasCard){
-      G.doorOpen = true; SND.click(); SND.creak();
+      G.doorOpen = true; G.doorK = 0;
+      SND.click(); SND.creak();
       toast('「咔哒。」门开了。声音在走廊里传得有点远。', 3);
       noiseAt(P.x, P.y, 280);
     }else{
@@ -3237,6 +3425,7 @@ function update(dt){
   updateFade(dt);
   if(G.fade){ updateHud(); return; }   /* 换层的黑场里谁都不动 */
   updatePlayer(dt);
+  if(G.doorOpen && G.doorK < 1) G.doorK = Math.min(1, G.doorK + dt * 1.05);   /* v179：约 0.95s 转开，看得清 */
   updateHunter(dt);
   updateGhosts(dt);
   updatePuffs(dt);
@@ -3323,7 +3512,10 @@ function updatePlayer(dt){
   P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : (P.crouch ? 0 : 180)) : 0);
 
   if(P.light && P.bat > 0) P.bat = Math.max(0, P.bat - 1.05 * dt);
-  if(P.bat <= 0 && P.light){ P.light = false; toast('手电灭了。', 1.8); }
+  if(P.bat <= 0 && P.light){
+    if(spares > 0){ spares--; P.bat = 40; toast('手电灭了——摸出兜里的电池换上，又亮起来。', 2.4); }
+    else { P.light = false; toast('手电灭了。', 1.8); }
+  }
 
   /* 记忆光：把走过的地方烤进探索图——暗，但不是纯黑。限频，否则几帧就全亮 */
   G.markT = (G.markT || 0) - dt;
@@ -4046,6 +4238,12 @@ function render(){
   drawLampGlow(ctx);
   drawFloorFx(ctx);
   drawPuffs(ctx);
+  /* v179：铁门要能转开，所以不进烘焙的静态地图——每帧在这儿重画（人走过去时门板在下层，不会挡人） */
+  for(var dty = 0; dty < H; dty++){
+    for(var dtx = 0; dtx < W; dtx++){
+      if(charAt(dtx, dty) === 'L') drawDoorL(ctx, dtx * TILE, dty * TILE);
+    }
+  }
 
   /* 伪 3D 的核心：按"脚底"的 y 从远到近画，前面的东西盖住后面的 */
   var list = [];
@@ -4054,6 +4252,9 @@ function render(){
   for(var j = 0; j < items.length; j++){
     var it = items[j];
     if(!it.taken) list.push({ kind:'item', ref:it, base:it.y + 2 });
+  }
+  for(var si = 0; si < STASH.length; si++){
+    list.push({ kind:'stash', ref:STASH[si], base:STASH[si].y + 62 });   /* v179：抽屉压在家具面上，不能被桌子/柜子盖住 */
   }
   for(var gi = 0; gi < GHOSTS.length; gi++) list.push({ kind:'ghost', ref:GHOSTS[gi], base:GHOSTS[gi].y - 2 });
   list.push({ kind:'player', base:P.y + 9 });
@@ -4064,19 +4265,25 @@ function render(){
     var e = list[k];
     if(e.kind === 'prop') drawProp(ctx, e);
     else if(e.kind === 'item') drawItem(ctx, e.ref);
+    else if(e.kind === 'stash') drawStash(ctx, e.ref);
     else if(e.kind === 'player') drawPlayer(ctx);
     else if(e.kind === 'hunter') drawHunter(ctx);
     else if(e.kind === 'ghost') drawPatrolGhost(ctx, e.ref);
     else drawFurn(ctx, e);
   }
 
-  drawBeam(ctx);
+  beamCache();   /* v179：光束要在暗场之上画，这里只算灯头位置 */
   drawPrinters(ctx);
   drawPuzzles(ctx);
   ctx.restore();
 
   drawDarkness(ctx);
   drawPowerHaze(ctx, cx, cy);
+  /* v179：手电的光是"打在暗场上面的光"，画在遮罩之后才真的照得亮东西 */
+  ctx.save();
+  ctx.translate(-cx, -cy);
+  drawBeam(ctx);
+  ctx.restore();
   /* 视野锥画在暗场之上：它是给玩家读的信息，不该被压黑 */
   ctx.save();
   ctx.translate(-cx, -cy);
@@ -4098,6 +4305,90 @@ function render(){
     ctx.fillRect(0, 0, vw, vh);
   }
   drawWinAnim(ctx);
+}
+
+/* v179：能翻的抽屉 / 柜子 / 货架。不画成"地上浮着的电池"，而是在家具正面做一道
+   半开的抽屉缝 + 铜把手，缝里透一点电池的绿光，暗示"这里能拉开"。翻过就关上。 */
+function drawStash(ctx, st){
+  var open = !st.used;
+  var pulse = 0.5 + Math.sin(G.elapsed * 1.9 + st.i * 1.7) * 0.5;
+  var w = 36, h = 15;
+  var bx = st.x - w / 2, by = st.y + 26;
+  /* 一、木头桌面上"挖"出来的那道缝：先铺一圈木质围边，抽屉才像长在柜子上（不是墙上贴一块铁） */
+  ctx.save();
+  ctx.fillStyle = 'rgba(4,3,2,.62)';
+  roundRectPath(ctx, bx - 4.4, by - 4.4, w + 8.8, h + 8.8, 2.8); ctx.fill();
+  var woodG = ctx.createLinearGradient(bx, by - 4, bx, by + h + 4);
+  woodG.addColorStop(0, '#6B5334'); woodG.addColorStop(0.45, '#4C3A22'); woodG.addColorStop(1, '#2B2013');
+  ctx.fillStyle = woodG;
+  roundRectPath(ctx, bx - 3.4, by - 3.4, w + 6.8, h + 6.8, 2.4); ctx.fill();
+  ctx.fillStyle = 'rgba(226,196,146,.16)';
+  ctx.fillRect(bx - 3.4, by - 3.4, w + 6.8, 1.2);
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  roundRectPath(ctx, bx - 2.2, by - 2.2, w + 4.4, h + 4.4, 2.2); ctx.fill();
+  /* 缝口顶上的投影：拉开的那条缝黑到底 */
+  ctx.fillStyle = 'rgba(0,0,0,.85)';
+  roundRectPath(ctx, bx - 1, by - 1.6, w + 2, h + 3.2, 2); ctx.fill();
+
+  /* 二、拉开一截的钢抽屉：跟棕色桌面拉开明度差，一眼能认出是个能拉的东西 */
+  var pg = ctx.createLinearGradient(bx, by, bx, by + h);
+  if(open){
+    pg.addColorStop(0, '#8C97A2');
+    pg.addColorStop(0.16, '#6E7883');
+    pg.addColorStop(0.5, '#556169');
+    pg.addColorStop(0.86, '#3C464F');
+    pg.addColorStop(1, '#2A323A');
+  }else{
+    pg.addColorStop(0, '#5A636C');
+    pg.addColorStop(0.5, '#414A52');
+    pg.addColorStop(1, '#252C33');
+  }
+  ctx.fillStyle = pg;
+  roundRectPath(ctx, bx, by, w, h, 1.4); ctx.fill();
+  ctx.strokeStyle = 'rgba(6,8,10,.8)'; ctx.lineWidth = 1;
+  roundRectPath(ctx, bx + 0.5, by + 0.5, w - 1, h - 1, 1.4); ctx.stroke();
+  /* 上沿高光（钢的冷光）+ 下沿暗边 */
+  ctx.fillStyle = open ? 'rgba(228,240,250,.5)' : 'rgba(186,200,212,.22)';
+  ctx.fillRect(bx + 1.8, by + 1, w - 3.6, 1.2);
+  ctx.fillStyle = 'rgba(0,0,0,.42)';
+  ctx.fillRect(bx + 1.6, by + h - 2, w - 3.2, 1.4);
+  /* 两侧滑轨：抽屉是"滑出来"的 */
+  ctx.fillStyle = 'rgba(0,0,0,.5)';
+  ctx.fillRect(bx + 1.2, by + 2.2, 1.4, h - 4.4);
+  ctx.fillRect(bx + w - 2.6, by + 2.2, 1.4, h - 4.4);
+
+  if(open){
+    /* 三、缝里那颗电池：暗场里全靠这点绿光找 */
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(158,246,196,' + (0.42 + 0.40 * pulse).toFixed(3) + ')';
+    roundRectPath(ctx, bx + w / 2 - 6, by - 0.4, 12, 2.2, 1.1); ctx.fill();
+    ctx.restore();
+    var gl = ctx.createRadialGradient(bx + w / 2, by + 4, 1, bx + w / 2, by + 4, 34);
+    gl.addColorStop(0, 'rgba(120,232,168,' + (0.12 + 0.10 * pulse).toFixed(3) + ')');
+    gl.addColorStop(1, 'rgba(110,220,160,0)');
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(bx + w / 2, by + 4, 34, 0, 6.3); ctx.fill();
+    ctx.restore();
+  }
+  /* 四、铜把手：横杆 + 两端座，拉开时上面落一道亮 */
+  var hy = by + h / 2 + 0.6;
+  var hg = ctx.createLinearGradient(0, hy - 2.4, 0, hy + 2.4);
+  hg.addColorStop(0, '#F6E2A8'); hg.addColorStop(0.45, '#C29A54'); hg.addColorStop(1, '#6F5222');
+  ctx.fillStyle = 'rgba(0,0,0,.55)';
+  roundRectPath(ctx, st.x - 9.4, hy - 2.6, 18.8, 5.6, 2.6); ctx.fill();
+  ctx.fillStyle = hg;
+  roundRectPath(ctx, st.x - 8.6, hy - 2.2, 17.2, 4.4, 2.1); ctx.fill();
+  ctx.fillStyle = 'rgba(255,252,236,.72)';
+  ctx.fillRect(st.x - 7, hy - 1.7, 14, 1.1);
+  /* 五、把手旁边的小标签牌：一道刻痕，凑近才看得出是抽屉编号 */
+  ctx.fillStyle = open ? 'rgba(20,26,32,.6)' : 'rgba(16,20,26,.42)';
+  roundRectPath(ctx, bx + 3, by + 3.4, 8.5, 5.4, 1); ctx.fill();
+  ctx.fillStyle = 'rgba(226,236,244,.38)';
+  ctx.fillRect(bx + 4, by + 5, 6.5, 1.1);
+  ctx.restore();
 }
 
 function drawItem(ctx, it){
@@ -5227,29 +5518,111 @@ function drawArm(ctx, side, shY, swing, fx, fy, holding, reach, pull){
   ctx.fill();
 }
 
+function beamCache(){
+  if(!P.light || P.bat <= 0){ BEAMCACHE = null; return; }
+  var hideK = G.hiding ? 0.34 : 1;
+  BEAMCACHE = { ox: P.x + Math.cos(P.face) * 12, oy: P.y + Math.sin(P.face) * 12, face: P.face, hideK: hideK };
+}
+
 function drawBeam(ctx){
   BEAMCACHE = null;
   if(!P.light || P.bat <= 0) return;
   var hideK = G.hiding ? 0.34 : 1, hideA = G.hiding ? 0.45 : 1;
-  var ox = P.x + Math.cos(P.face) * 12, oy = P.y + Math.sin(P.face) * 12;
-  var layers = [[0.70, 0.9, 0.075, 64], [0.56, 0.62, 0.11, 52], [0.36, 0.34, 0.14, 40]];
+  var face = P.face;
+  var ox = P.x + Math.cos(face) * 12, oy = P.y + Math.sin(face) * 12;
+  var reach = 322 * hideK;
+  var half = 0.62 * (G.hiding ? 0.7 : 1);
+  var ex = ox + Math.cos(face) * reach, ey = oy + Math.sin(face) * reach;
+  /* 灯头随呼吸似的轻微抖一下，光柱才不像贴图 */
+  var flick = 0.94 + Math.sin(G.elapsed * 9.3) * 0.028 + (Math.random() < 0.02 ? -0.12 : 0);
+
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  for(var i = 0; i < layers.length; i++){
-    var reach = 320 * layers[i][1] * hideK, spread = layers[i][0] * (G.hiding ? 0.7 : 1);
-    var g = ctx.createRadialGradient(ox, oy, 12, ox, oy, reach);
-    g.addColorStop(0, 'rgba(255,236,198,' + (layers[i][2] * hideA) + ')');
-    g.addColorStop(0.6, 'rgba(255,230,185,' + (layers[i][2] * 0.45 * hideA) + ')');
-    g.addColorStop(1, 'rgba(255,225,175,0)');
-    ctx.fillStyle = g;
-    fanPath(ctx, ox, oy, fanPoints(ox, oy, P.face, spread, reach, layers[i][3]));
+
+  /* ---- 一、柱体：沿深度衰减的渐变才像"一柱光"，光用径向渐变只会是一块圆斑 ---- */
+  var lg = ctx.createRadialGradient(ox, oy, 6, ox, oy, reach * 1.02);
+  lg.addColorStop(0, 'rgba(255,246,218,' + (0.235 * hideA * flick).toFixed(3) + ')');
+  lg.addColorStop(0.18, 'rgba(255,240,201,' + (0.150 * hideA * flick).toFixed(3) + ')');
+  lg.addColorStop(0.46, 'rgba(255,234,191,' + (0.078 * hideA * flick).toFixed(3) + ')');
+  lg.addColorStop(0.76, 'rgba(255,230,186,' + (0.038 * hideA * flick).toFixed(3) + ')');
+  lg.addColorStop(1, 'rgba(255,225,175,0)');
+  ctx.fillStyle = lg;
+  fanPath(ctx, ox, oy, fanPoints(ox, oy, face, half * 1.05, reach, 72));
+  ctx.fill();
+  /* 地面上的那一块亮：光落在地上，地上才真的亮起来（不是只有空气里一道灰） */
+  var midD = Math.min(reach * 0.62, rayDist(ox, oy, face, reach * 0.62));
+  var mx0 = ox + Math.cos(face) * midD, my0 = oy + Math.sin(face) * midD;
+  ctx.save();
+  ctx.translate(mx0, my0); ctx.rotate(face); ctx.scale(1, 0.52);
+  var fg0 = ctx.createRadialGradient(0, 0, 4, 0, 0, 74 + 40 * (1 - midD / reach));
+  fg0.addColorStop(0, 'rgba(255,248,226,' + (0.115 * hideA * flick).toFixed(3) + ')');
+  fg0.addColorStop(0.55, 'rgba(255,240,206,' + (0.055 * hideA * flick).toFixed(3) + ')');
+  fg0.addColorStop(1, 'rgba(255,238,200,0)');
+  ctx.fillStyle = fg0;
+  ctx.beginPath(); ctx.arc(0, 0, 74 + 40 * (1 - midD / reach), 0, 6.3); ctx.fill();
+  ctx.restore();
+
+  /* ---- 二、两层收窄的芯：中段与轴心，眼睛读到的是"越靠轴心越亮" ---- */
+  for(var i = 0; i < 2; i++){
+    var hh = half * (i ? 0.26 : 0.56), rr = reach * (i ? 0.96 : 1.0);
+    var g2 = ctx.createLinearGradient(ox, oy, ox + Math.cos(face) * rr, oy + Math.sin(face) * rr);
+    g2.addColorStop(0, 'rgba(255,250,232,' + ((i ? 0.215 : 0.125) * hideA * flick).toFixed(3) + ')');
+    g2.addColorStop(0.32, 'rgba(255,244,214,' + ((i ? 0.105 : 0.062) * hideA * flick).toFixed(3) + ')');
+    g2.addColorStop(0.72, 'rgba(255,238,204,' + ((i ? 0.036 : 0.024) * hideA * flick).toFixed(3) + ')');
+    g2.addColorStop(1, 'rgba(255,236,200,0)');
+    ctx.fillStyle = g2;
+    fanPath(ctx, ox, oy, fanPoints(ox, oy, face, hh, rr, 52));
     ctx.fill();
   }
-  var hot = ctx.createRadialGradient(ox, oy, 1, ox, oy, 46 * hideA);
-  hot.addColorStop(0, 'rgba(255,242,214,' + (0.16 * hideA) + ')');
+
+  /* ---- 三、光尘：空气被照亮的那点颗粒。只在光束里、被墙挡住的不要 ---- */
+  for(var d = 0; d < 18; d++){
+    var seed = d * 1.7 + 0.31;
+    var ph = (G.elapsed * 0.28 + seed) % 1;
+    var dep = 18 + ph * reach * 0.86;
+    var swayA = Math.sin(G.elapsed * 1.15 + seed * 9.1) * half * 0.72;
+    var ang = face + swayA + ((seed * 3.77) % 1 - 0.5) * half * 0.5;
+    if(rayDist(ox, oy, ang, dep + 3) < dep) continue;
+    var mx = ox + Math.cos(ang) * dep, my = oy + Math.sin(ang) * dep * 0.94;
+    var a = (1 - ph) * 0.55 * hideA;
+    if(a < 0.02) continue;
+    ctx.fillStyle = 'rgba(255,247,226,' + a.toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(mx, my, 0.8 + 0.9 * (1 - ph), 0, 6.3); ctx.fill();
+  }
+
+  /* ---- 四、光斑：光打在墙/家具上的那一块，比周围明显亮 ----
+     没有它，光柱就像悬在半空、并不"落到东西上" */
+  var dHit = rayDist(ox, oy, face, reach);
+  if(dHit < reach - 6){
+    var hx = ox + Math.cos(face) * dHit, hy = oy + Math.sin(face) * dHit;
+    var hr = 30 + 26 * (1 - dHit / reach);
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(face);
+    ctx.scale(1, 0.62);
+    var ig = ctx.createRadialGradient(0, 0, 2, 0, 0, hr);
+    ig.addColorStop(0, 'rgba(255,247,224,' + (0.40 * hideA * flick).toFixed(3) + ')');
+    ig.addColorStop(0.5, 'rgba(255,238,200,' + (0.19 * hideA * flick).toFixed(3) + ')');
+    ig.addColorStop(1, 'rgba(255,232,190,0)');
+    ctx.fillStyle = ig;
+    ctx.beginPath(); ctx.arc(0, 0, hr, 0, 6.3); ctx.fill();
+    ctx.restore();
+    /* 光斑再往外泼一点点，像反到旁边墙面上 */
+    var sg = ctx.createRadialGradient(hx, hy, 2, hx, hy, hr * 2.1);
+    sg.addColorStop(0, 'rgba(255,240,206,' + (0.11 * hideA * flick).toFixed(3) + ')');
+    sg.addColorStop(1, 'rgba(255,238,200,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(hx, hy, hr * 2.1, 0, 6.3); ctx.fill();
+  }
+
+  /* ---- 五、灯头那团光：手里亮着的实物感 ---- */
+  var hot = ctx.createRadialGradient(ox, oy, 1, ox, oy, 52 * hideA * flick);
+  hot.addColorStop(0, 'rgba(255,248,226,' + (0.42 * hideA * flick).toFixed(3) + ')');
+  hot.addColorStop(0.35, 'rgba(255,238,200,' + (0.20 * hideA * flick).toFixed(3) + ')');
   hot.addColorStop(1, 'rgba(255,230,180,0)');
   ctx.fillStyle = hot;
-  ctx.beginPath(); ctx.arc(ox, oy, 46 * hideA, 0, 6.3); ctx.fill();
+  ctx.beginPath(); ctx.arc(ox, oy, 52 * hideA * flick, 0, 6.3); ctx.fill();
+
   ctx.restore();
   BEAMCACHE = { ox: ox, oy: oy, face: P.face, hideK: hideK };
 }
@@ -8309,8 +8682,8 @@ function drawDarkness(ctx){
     var lox = bc ? bc.ox - cam.x : px, loy = bc ? bc.oy - cam.y : py;
     var gc = lx.createRadialGradient(lox, loy, 24, lox, loy, reach);
     gc.addColorStop(0, 'rgba(0,0,0,.98)');
-    gc.addColorStop(0.5, 'rgba(0,0,0,.86)');
-    gc.addColorStop(0.82, 'rgba(0,0,0,.42)');
+    gc.addColorStop(0.5, 'rgba(0,0,0,.94)');
+    gc.addColorStop(0.82, 'rgba(0,0,0,.60)');
     gc.addColorStop(1, 'rgba(0,0,0,0)');
     lx.fillStyle = gc;
     var wo = bc ? [bc.ox, bc.oy] : [P.x, P.y];
@@ -8512,6 +8885,10 @@ function updateHud(){
       }
     }
     if(!h && nearLockedDoor() && !G.doorOpen) h = G.hasCard ? 'E 刷卡开门' : '门锁着，先找门禁卡';
+    if(!h){
+      var stn = nearestStash();
+      if(stn) h = 'E 拉开' + stn.label;
+    }
     if(!h){
       var it = nearestItem();
       if(it) h = 'E 拾取' + (it.t === 'battery' ? '电池' : '粉笔');
@@ -8738,9 +9115,12 @@ if(document.readyState === 'loading'){
     floor:function(f){ changeFloor(f); },
     rooms:function(){ return ROOMS; }, roomAt:function(tx, ty){ return roomAt(tx, ty); },
     items:function(){ return items; },
+    stashes:function(){ return STASH; },
     interact:function(){ interact(); },
     tp:function(tx, ty){ G.fade = 0; P.x = (tx + 0.5) * TILE; P.y = (ty + 0.5) * TILE; },
-    card:function(){ G.hasCard = true; G.doorOpen = true; updateHud(); },
+    card:function(){ G.hasCard = true; G.doorOpen = true; G.doorK = 0; updateHud(); },
+    /* 自测用：把铁门摆到某个开启进度（冻结，方便逐帧截图） */
+    dk:function(v){ G.doorOpen = false; G.doorK = v; },
     key:function(){ G.hasKey = true; updateHud(); },
     give:function(t, n){ for(var i = 0; i < (n || 1); i++){ var it = {t:t, x:P.x, y:P.y, taken:false, ph:0}; items.push(it); } },
     quiz:function(pid){ G.state = 'play'; openQuiz(pid || 'drawer'); },
