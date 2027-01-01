@@ -2962,8 +2962,9 @@ body.land #page_relations.active .story-tabs{column-span:all;-webkit-column-span
 .sc-npc.ava img{height:calc(var(--h,120) * var(--k,1) * 1px * .68);width:calc(var(--h,120) * var(--k,1) * 1px * .68);
   border-radius:50%;object-fit:cover;border:2px solid rgba(255,226,160,.88);
   box-shadow:0 4px 14px rgba(0,0,0,.55);transform:translateY(calc(var(--k,1) * 2px));background:#101722}
-.sc-npc.ava::before{width:120%;bottom:-3px}
-.sc-npc.ava::after{width:58%}
+.sc-npc.ava::before{width:86%;bottom:-8px;height:calc(var(--h,120) * var(--k,1) * 1px * .15 + 6px);
+  transform:translateX(-50%) skewX(0);opacity:.72;filter:blur(3px)}
+.sc-npc.ava::after{width:54%;bottom:-3px;height:calc(var(--h,120) * var(--k,1) * 1px * .07 + 4px);opacity:.55;filter:blur(1.3px)}
 .rel-board{min-width:1120px;height:900px}
 .rel-node.locked{border-style:dashed;border-color:#d4cab8;background:#f6f1e7;opacity:.78;cursor:pointer}
 .rel-node.locked .rn-ava{background:linear-gradient(180deg,#9aa2ad,#666e79);color:#f3f4f6;opacity:.85}
