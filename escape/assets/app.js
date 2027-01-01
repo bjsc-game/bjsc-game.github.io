@@ -6194,37 +6194,37 @@ function drawGhost(ctx, k, o){
     ctx.restore();
   }
 
-  /* 正面长发：片只到头部，下面一根根；整把贴着头往下收，不往外炸 */
+  /* 正面长发：片只到头部，下面一根根；薄一点，脸多露出一点 */
   var fAmp = 1.0 + fSp * 2.0 + (ch ? 0.4 : 0);
   for(var sdir = -1; sdir <= 1; sdir += 2){
     /* 里层先铺一遍，把发缝堵住（比外层暗、比外层短） */
-    for(var bi = 0; bi < 9; bi++){
-      var ub = bi / 8;
-      hairLock(ctx, sdir * (3.9 + ub * 5.8), -57.4 + ub * 7.6,
-               -sdir * (0.05 + ub * 0.06), 1, 24 - ub * 2.0, 1.95,
-               bi * 1.31 + sdir * 0.4, fAmp * 0.34, t, (bi % 2 ? '#04060A' : '#070A10'), null);
+    for(var bi = 0; bi < 6; bi++){
+      var ub = bi / 5;
+      hairLock(ctx, sdir * (4.9 + ub * 4.4), -57.2 + ub * 7.0,
+               -sdir * (0.05 + ub * 0.06), 1, 23 - ub * 2.0, 1.62,
+               bi * 1.57 + sdir * 0.4, fAmp * 0.32, t, (bi % 2 ? '#04060A' : '#070A10'), null);
     }
-    /* 外层：一根根，长度差收小，末梢向内收 */
-    for(var li = 0; li < 24; li++){
-      var u = li / 23;
+    /* 外层：根数减、每缕收细，整把薄一档 */
+    for(var li = 0; li < 17; li++){
+      var u = li / 16;
       var j1 = (hash2(li * 7 + (sdir > 0 ? 3 : 11), 5) - 0.5);
       var j2 = (hash2(li * 13 + (sdir > 0 ? 1 : 9), 7) - 0.5);
-      var ax = sdir * (4.1 + u * 5.9 + j1 * 0.35);
-      var ay = -58.8 + u * 6.2 + j2 * 0.6;
-      var len = 28.5 - u * 1.6 + j1 * 2.6 + (li % 6 === 0 ? 2.6 : 0) + fSp * 1.2;
-      var dxl = -sdir * (0.05 + u * 0.10);
-      var wd = 1.34 + (1 - u) * 0.22 + j2 * 0.16;
-      var ph = li * 0.81 + sdir * 0.6 + j1 * 0.9;
-      var amp = fAmp * (0.22 + (1 - u) * 0.26) * (0.9 + 0.18 * j2);
+      var ax = sdir * (5.0 + u * 4.5 + j1 * 0.30);
+      var ay = -58.8 + u * 5.6 + j2 * 0.55;
+      var len = 28.2 - u * 1.4 + j1 * 2.4 + (li % 5 === 0 ? 2.4 : 0) + fSp * 1.2;
+      var dxl = -sdir * (0.05 + u * 0.09);
+      var wd = 1.08 + (1 - u) * 0.18 + j2 * 0.14;
+      var ph = li * 0.83 + sdir * 0.6 + j1 * 0.9;
+      var amp = fAmp * (0.22 + (1 - u) * 0.24) * (0.9 + 0.18 * j2);
       var colr = (li % 4 === 0) ? '#101821' : ((li % 4 === 1) ? '#0A0E15' : ((li % 4 === 2) ? '#04060A' : '#020305'));
       hairLock(ctx, ax, ay, dxl, 1, len, wd, ph, amp, t, colr, (li % 3 === 0) ? 'rgba(112,144,176,.13)' : null);
     }
     /* 鬓边贴脸的短一缕，压住发际线 */
-    hairLock(ctx, sdir * 3.6, -56.4, -sdir * 0.03, 1, fSp > 0.6 ? 14 : 12.5, 0.9,
-             1.2 + sdir, fAmp * 0.5, t, '#0A0E15', 'rgba(120,152,184,.16)');
+    hairLock(ctx, sdir * 4.4, -56.4, -sdir * 0.03, 1, fSp > 0.6 ? 13 : 11.5, 0.8,
+             1.2 + sdir, fAmp * 0.45, t, '#0A0E15', 'rgba(120,152,184,.16)');
     /* 脸上一缕：斜斜地垂过眼角，脸要漏不漏 */
-    hairLock(ctx, sdir * 3.1, -57.2, -sdir * 0.08, 1, 15, 0.7,
-             2.9 + sdir * 0.5, fAmp * 0.42, t, '#05070B', 'rgba(120,152,184,.12)');
+    hairLock(ctx, sdir * 3.6, -57.2, -sdir * 0.07, 1, 14, 0.62,
+             2.9 + sdir * 0.5, fAmp * 0.4, t, '#05070B', 'rgba(120,152,184,.12)');
   }
   ctx.restore();
 }
