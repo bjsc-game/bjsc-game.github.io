@@ -15892,7 +15892,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '209';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '210';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -17281,6 +17281,17 @@ function subShowOK(p){
 }
 function subById(id){ return SUBMAPS[id] || null; }
 const SUB_BLOCK_ORDER=['desert','grass','hourglass','tomb','saltflat','forest','bramble','cave','roottree','crystal','hp','cx','hy','dq'];
+/* 每张小地图的城楼（登楼选关）对应的 MAPS 区域图：大地图 → 小地图 → 实景 → 城楼 → 10 关 */
+const SUB_TOWER_MAP={gate:'fogcity',desert:'desert',grass:'grassland',hourglass:'sandglass',tomb:'sandtomb',saltflat:'saltflat',
+  forest:'forest',bramble:'bramble',cave:'cave',roottree:'rootcourt',crystal:'crystalcave',
+  hp:'lake',cx:'tideharbor',hy:'deepsea',dq:'tidebreak'};
+function subTowerInfo(m){
+  const mapId=SUB_TOWER_MAP[m.id]; const mp=MAPS.find(x=>x.id===mapId); if(!mp) return null;
+  const mi=Math.max(0,MAPS.findIndex(x=>x.id===mp.id)), baseLv=mi*LV_PER_MAP, hi=D.highestLayer||1;
+  const passed=Math.max(0,Math.min(LV_PER_MAP,hi-baseLv));
+  const cleared=passed>=LV_PER_MAP;
+  return { mapId:mp.id, code:lvCode(mp.id), passed, cleared, name:m.name+'城楼', baseLv, hi };
+}
 function subsOfBlock(blockId){
   const all=Object.values(SUBMAPS).filter(m=>m.blockId===blockId);
   return all.sort((a,b)=>{
@@ -17385,7 +17396,13 @@ function scenePage(){
         </button>`).join('')}
     </div>
     <div class="sc-head"><b>${m.name}</b><i>${m.block}</i><span>${m.desc}</span></div>
-    <div class="sc-foot">点人物对话 · 点闪动的地名查看地点</div>
+    ${(()=>{const t=subTowerInfo(m); if(!t) return '';
+      return `<button class="sc-tower${t.cleared?' cleared':''}" data-tower="1" title="登楼选关 · ${t.code}-1 ~ ${t.code}-${LV_PER_MAP}">
+        <span class="st-ic">🏯</span>
+        <span class="st-main"><b>${t.name}</b><i>${t.cleared?'十关已破 · 可复战':`已通 ${t.passed}/${LV_PER_MAP} 关`}</i></span>
+        <span class="st-go">登楼 ›</span>
+      </button>`;})()}
+    <div class="sc-foot">点人物对话 · 点闪动的地名查看地点 · 点右下城楼登楼选关</div>
   </div>`;
   const wrap=host.querySelector('.sc-wrap');
   const img=host.querySelector('.sc-img');
@@ -17402,6 +17419,8 @@ function scenePage(){
     const lines=(s.lines||[]).map(t=>({who:'narr', text:`【${s.name}】${t}`}));
     if(lines.length) showStoryDialog(lines, ()=>{}, {bg:m.scene, title:m.name, sub:s.name});
   });
+  const tw=host.querySelector('[data-tower]');
+  if(tw) tw.onclick=()=>{ const t=subTowerInfo(m); if(t) openLvMap(t.mapId); };
   host.querySelectorAll('[data-npc]').forEach(b=>b.onclick=()=>{
     const p=people.find(x=>x.id===b.dataset.npc); if(!p) return;
     const fig=wmFig(p.id);
