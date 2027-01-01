@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=114 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=115 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -3985,7 +3985,8 @@ function drawShopBg(){
 
   /* 宽屏墙面中段大多是空的（两件墙饰之间隔着一千多像素）：
      挂一只钟 + 两幅小画填住，钟的指针按真实时间走，顺便能看着"还有多久打烊" */
-  if (W >= 900){
+  /* v115：墙面大件贴纸在场时，中段已是贴纸主体（挂钟/小画压上去等于糊在贴纸上），宽屏不再叠钟和画框 */
+  if (W >= 900 && !spr('wall_' + SHOP.biz.key)){
     var midY2 = (top + wainY) / 2;
     drawWallClock(W * 0.5, midY2 - 4, 23);
     /* 两幅小画只在"墙面中段没被镜子/展柜占住"的店里挂：理发店的镜子铺到 0.64W，
@@ -4217,8 +4218,13 @@ function drawCeilLamps(){
   /* 手机竖屏左边压着物品栏（约 1/3 宽），灯挂过去会被完全挡住，所以窄屏只挂两盏 */
   /* 灯位要避开三样东西：左边物品栏、两面镜子、中间挂钟。
      矮窗口里墙不够高，灯罩会直接扣在钟盘上，所以那种尺寸只挂两侧两盏 */
-  var xs = (W < 620) ? [W * 0.5, W * 0.84]
-           : (GEO.squat ? [W * 0.14, W * 0.86] : [W * 0.14, W * 0.50, W * 0.86]);
+  /* v115：墙面换成大件贴纸后，中位吊灯会扣在贴纸主体上（十字灯箱、挂毯、灯笼、花束…），
+     贴纸在场的店只留两侧各一盏（窄屏只留右侧一盏），灯下的地面光斑照旧 */
+  var ceilWallSp = spr('wall_' + (SHOP.biz ? SHOP.biz.key : ''));
+  var xs = ceilWallSp
+           ? ((W < 620) ? [W * 0.86] : [W * 0.12, W * 0.88])
+           : ((W < 620) ? [W * 0.5, W * 0.84]
+              : (GEO.squat ? [W * 0.14, W * 0.86] : [W * 0.14, W * 0.50, W * 0.86]));
   var glowR = Math.max(120, W * 0.26);
   xs.forEach(function(lx, i){
     /* 灯下的地面光斑：先铺光，再挂灯，顺序不能反 —— 灯罩会被自己的光糊掉 */
@@ -4417,6 +4423,7 @@ function drawWallFrame(cx, cy, fw, fh, col){
 
 function drawWallProps(top, wainY){
   var k = SHOP.biz.key, midY = (top + wainY) / 2, h = wainY - top;
+  if (drawWallSpr(k, top, wainY)) return;   /* v115：15 家墙面大件装饰统一走候选2 贴图（有图用图，没图照旧矢量） */
   if (k === 'hair'){
     /* 两面镜子 + 一盏吊灯：理发店的招牌配置 */
     for (var i = 0; i < 2; i++){
@@ -8378,20 +8385,37 @@ function drawFlowerTable(seat, idx){
    换图一定要改 URL 上的 ?v=（SW 对图片长缓存 120 天），并把 head.html 的版本号一起抬 */
 var SPR = {};
 var SPR_LIST = {
-  seat_hair: 'art/seat_hair.webp?v=114',
-  seat_yoga: 'art/seat_yoga.webp?v=114',
-  seat_spa: 'art/seat_spa.webp?v=114',
-  seat_stationery: 'art/seat_stationery.webp?v=114',
-  seat_laundry: 'art/seat_laundry.webp?v=114',
-  seat_photo: 'art/seat_photo.webp?v=114',
-  seat_pharmacy: 'art/seat_pharmacy.webp?v=114',
-  fg_study: 'art/fg_study.webp?v=114',
-  fg_flower: 'art/fg_flower.webp?v=114',
-  fg_dining: 'art/fg_dining.webp?v=114',
-  prop_pet: 'art/prop_pet.webp?v=114',
-  prop_petstool: 'art/prop_petstool.webp?v=114',
-  prop_laundry: 'art/prop_laundry.webp?v=114',
-  prop_hair: 'art/prop_hair.webp?v=114'
+  seat_hair: 'art/seat_hair.webp?v=115',
+  seat_yoga: 'art/seat_yoga.webp?v=115',
+  seat_spa: 'art/seat_spa.webp?v=115',
+  seat_stationery: 'art/seat_stationery.webp?v=115',
+  seat_laundry: 'art/seat_laundry.webp?v=115',
+  seat_photo: 'art/seat_photo.webp?v=115',
+  seat_pharmacy: 'art/seat_pharmacy.webp?v=115',
+  fg_study: 'art/fg_study.webp?v=115',
+  fg_flower: 'art/fg_flower.webp?v=115',
+  fg_dining: 'art/fg_dining.webp?v=115',
+  prop_pet: 'art/prop_pet.webp?v=115',
+  prop_petstool: 'art/prop_petstool.webp?v=115',
+  prop_laundry: 'art/prop_laundry.webp?v=115',
+  prop_hair: 'art/prop_hair.webp?v=115',
+  wall_hair: 'art/wall_hair.webp?v=115',
+  wall_cake: 'art/wall_cake.webp?v=115',
+  wall_spa: 'art/wall_spa.webp?v=115',
+  wall_study: 'art/wall_study.webp?v=115',
+  wall_stationery: 'art/wall_stationery.webp?v=115',
+  wall_chicken: 'art/wall_chicken.webp?v=115',
+  wall_milktea: 'art/wall_milktea.webp?v=115',
+  wall_flower: 'art/wall_flower.webp?v=115',
+  wall_pet: 'art/wall_pet.webp?v=115',
+  wall_photo: 'art/wall_photo.webp?v=115',
+  wall_laundry: 'art/wall_laundry.webp?v=115',
+  wall_yoga: 'art/wall_yoga.webp?v=115',
+  wall_pharmacy: 'art/wall_pharmacy.webp?v=115',
+  wall_noodle: 'art/wall_noodle.webp?v=115',
+  wall_hotpot: 'art/wall_hotpot.webp?v=115',
+  wait_seat: 'art/wait_seat.webp?v=115',
+  wait_cushion: 'art/wait_cushion.webp?v=115'
 };
 /* 工位贴图盒：矢量绘制的外包框（1x，相对 座心 x / 坐面 sy）＝ [x0, y0, w, h]，运行时探针量的。
    贴图按 2x 存，等比塞进盒子里（水平居中、底边对齐盒底）；SPR_FIT='w' 的按宽铺满 */
@@ -8444,6 +8468,47 @@ function sprLoad(){
   }
 }
 function spr(k){ return SPR[k] || null; }
+
+/* v115 墙面大件装饰贴图：按墙面带的分数盒 [fx0, fy0, fx1, fy1]（相对 W 与 top..wainY 高度）摆放，
+   盒由 v114 矢量墙面探针 bbox 换算，贴图等比塞进盒内、水平居中、底边对齐盒底。没图返回 false 走矢量 */
+var WALL_BOX = {
+  hair:       [0.2564, -0.039, 0.7423, 0.8279],
+  cake:       [0.2372, 0.1234, 0.8013, 0.8734],
+  spa:        [0.2000, 0.1851, 0.7974, 0.8117],
+  study:      [0.2269, 0.1526, 0.8641, 0.8442],
+  stationery: [0.0974, 0.1494, 0.8590, 0.8052],
+  chicken:    [0.2179, 0.1916, 0.8295, 0.8052],
+  milktea:    [0.2179, 0.1916, 0.9192, 0.8052],
+  flower:     [0.2730, -0.039, 0.7449, 0.7695],
+  pet:        [0.1730, 0.0974, 0.9205, 0.7630],
+  photo:      [0.0705, 0.0877, 0.7960, 0.8930],
+  laundry:    [0.0705, 0.0877, 0.7960, 0.8930],
+  yoga:       [0.0705, 0.0877, 0.7960, 0.8930],
+  pharmacy:   [0.0705, 0.0877, 0.7960, 0.8930],
+  noodle:     [0.0705, 0.0877, 0.7960, 0.8930],
+  hotpot:     [0.0705, 0.0877, 0.7960, 0.8930]
+};
+function drawWallSpr(k, top, wainY){
+  var sp = spr('wall_' + k), b = WALL_BOX[k];
+  if (!sp || !b) return false;
+  var hh = wainY - top;
+  var bx = W * b[0], by = top + hh * b[1], bw = W * (b[2] - b[0]), bh = hh * (b[3] - b[1]);
+  var sw = sp.w / 2, sh = sp.h / 2;
+  if (W >= 900){
+    /* 宽屏墙面又宽又高：按墙带高度的 84% 放大贴纸（只按盒子限制会小得可怜），垂直居中在盒内并夹在墙带内 */
+    var s2 = Math.min(bw / sw, (hh * 0.84) / sh);
+    var dw2 = sw * s2, dh2 = sh * s2;
+    var dy2 = by + bh / 2 - dh2 / 2;
+    if (dy2 < top + 4) dy2 = top + 4;
+    if (dy2 + dh2 > wainY - 4) dy2 = wainY - 4 - dh2;
+    ctx.drawImage(sp.img, bx + (bw - dw2) / 2, dy2, dw2, dh2);
+    return true;
+  }
+  var s = Math.min(bw / sw, bh / sh);
+  var dw = sw * s, dh = sh * s;
+  ctx.drawImage(sp.img, bx + (bw - dw) / 2, by + bh - dh, dw, dh);
+  return true;
+}
 
 /* 理发店：理发转椅。金属底盘 + 气杆 + 厚软包靠背 + 扶手 + 脚踏板，
    不再是"咖啡馆沙发"那种软包椅 */
@@ -8886,7 +8951,25 @@ function drawWaitStrip(){
     var busy = SHOP.guests.some(function(g){ return (g.st === 'wait' || g.st === 'enter' || g.st === 'drag') && g.slot === i; });
     /* 等位格画成矮胖小墩子：业态色淡垫 + 两条小短腿 + 一颗小圆点，比空方块可爱 */
     var cw2 = w, cx2 = x - cw2 / 2, cy2 = y + h * 0.28, chh = h * 0.64;
-    /* 两条木腿：原来是两块灰影，墩子看着悬在半空；木色 + 竖向高光才落地 */
+    var wk = SHOP.biz ? SHOP.biz.key : '';
+    /* v115：等位墩（奶油格纹软墩）/ 瑜伽蒲团（浅蓝圆垫）走候选2贴图；有图用图，缺图照旧矢量 */
+    if (wk === 'yoga' && spr('wait_cushion')){
+      var csp = spr('wait_cushion');
+      var cw4 = Math.min(w * 1.02, 50), ch4 = cw4 * (csp.h / csp.w);
+      ctx.save(); ctx.globalAlpha *= busy ? 0.9 : 1;
+      ctx.drawImage(csp.img, x - cw4 / 2, y + h - 3 - ch4, cw4, ch4);
+      ctx.restore();
+      continue;
+    }
+    if (wk !== 'yoga' && spr('wait_seat')){
+      var ssp = spr('wait_seat');
+      var sw4 = w * 1.06, sh4 = sw4 * (ssp.h / ssp.w);
+      ctx.save(); ctx.globalAlpha *= busy ? 0.9 : 1;
+      ctx.drawImage(ssp.img, x - sw4 / 2, y + h + 1 - sh4, sw4, sh4);
+      ctx.restore();
+      continue;
+    }
+    /* 等位格画成矮胖小墩子：业态色淡垫 + 两条小短腿 + 一颗小圆点，比空方块可爱 */
     var lw2 = cw2 * 0.13, lh2 = Math.max(5, y + h - 2 - (cy2 + chh));
     var lx1 = cx2 + cw2 * 0.18, lx2 = cx2 + cw2 * 0.69;
     ctx.fillStyle = '#C08A57';
@@ -8897,7 +8980,6 @@ function drawWaitStrip(){
     ctx.fillRect(lx1 + 1.2, y + h - lh2 + 1, 1.4, lh2 - 3);
     ctx.fillRect(lx2 + 1.2, y + h - lh2 + 1, 1.4, lh2 - 3);
     ctx.restore();
-    var wk = SHOP.biz ? SHOP.biz.key : '';
     if (wk === 'yoga'){
       /* 瑜伽馆门口是蒲团，不是长条坐墩：圆垫 + 中心一撮束口 */
       var pcy2 = cy2 + chh * 0.50, pr2 = Math.min(cw2 * 0.46, chh * 0.50);
