@@ -126,7 +126,20 @@ body{
 /* 页脚 */
 .foot{margin-top:30px;text-align:center;font-size:12px;color:#A08E72;line-height:1.9}
 .foot .rule{display:block;height:1px;background:linear-gradient(90deg,transparent,#E7D8BC,transparent);margin:0 0 14px}
-.foot .mail{color:#8B7A66;text-decoration:underline}
+
+/* 底图很暗时（夜里的自习室这种）整个大厅切夜间调：压深色幕布、文字转浅，
+   比一味加米白遮罩更能留住画面的阴森感 */
+body.night{background:#0E1016}
+body.night .bg::after{background:linear-gradient(180deg, rgba(10,12,18,.42), rgba(8,10,16,.6))}
+body.night .hero h1{color:#F7EFE1;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 18px rgba(0,0,0,.55)}
+body.night .sec h2{color:#F3E9D7;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+body.night .sec span{color:#C5B79F;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+body.night .game .cap{color:#EDE3D0;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+body.night .game.soon .cap{color:#9C9081}
+body.night .foot{color:#A99A86}
+body.night .foot .mail{color:#D9C9AF}
+body.night .foot .rule{background:linear-gradient(90deg,transparent,#4A4640,transparent)}
+body.night .game .thumb{box-shadow:0 8px 20px rgba(0,0,0,.5)}.foot .mail{color:#8B7A66;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -186,7 +199,7 @@ var GAMES = [
     tags:['微恐潜行','答题解密','单人'],
     cover:'../escape/art/cover.jpg',
     title:'../escape/art/title.webp',
-    bg:'../escape/art/bg_hall.webp?v=bgh1'
+    bg:'../escape/art/bg_hall.webp?v=bgh2'
   },
   {
     key:'cards',
@@ -353,6 +366,8 @@ function fitVeil(url){
     var bg = document.querySelector('.bg');
     bg.style.setProperty('--veil1', a.toFixed(2));
     bg.style.setProperty('--veil2', (a * 0.77).toFixed(2));
+    /* 图太暗（夜景类）就整页切夜间调，靠浅色文字保可读，别把画面压成灰雾 */
+    document.body.classList.toggle('night', lum >= 0 && lum < 95);
   };
   if(url in bgLum) return paint(bgLum[url]);
   var im = new Image();
