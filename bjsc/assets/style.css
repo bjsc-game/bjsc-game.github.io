@@ -2941,3 +2941,41 @@ body.land #page_relations.active .story-tabs{column-span:all;-webkit-column-span
   .sc-worm{width:calc(var(--k,1) * 250px)}
   .sc-worm .wr-lab{top:91%}
 }
+
+/* ===== v218 新五区：小地图路线条 / 实景头像驻守 / 人物关系图渐进载入 ===== */
+.sm-route{position:absolute;left:16px;top:112px;z-index:5;display:flex;align-items:center;gap:4px;max-width:min(78vw,980px);
+  overflow-x:auto;overflow-y:hidden;padding:5px 10px;border-radius:999px;background:rgba(8,12,24,.68);
+  border:1px solid rgba(150,180,230,.26);backdrop-filter:blur(6px);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.sm-route::-webkit-scrollbar{display:none}
+.sm-route::before{content:'区域路线';flex:0 0 auto;font-size:10px;font-weight:800;letter-spacing:1.5px;color:#9fb0c8;margin-right:2px}
+.sm-route button{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;background:rgba(20,26,40,.72);
+  border:1px solid rgba(255,255,255,.16);color:#e8eef8;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;
+  white-space:nowrap;cursor:pointer;line-height:1.35;transition:background .18s,border-color .18s,color .18s}
+.sm-route button:hover{background:rgba(60,44,22,.92);border-color:rgba(255,206,120,.55)}
+.sm-route button i{font-style:normal;font-size:9.5px;opacity:.6}
+.sm-route button .sr-dot{width:5px;height:5px;border-radius:50%;background:rgba(180,200,225,.6)}
+.sm-route button.cur{background:rgba(255,214,133,.95);color:#2a1c00;border-color:#ffd27a;font-weight:900}
+.sm-route button.cur i{opacity:.75}
+.sm-route button.lock{opacity:.52;border-style:dashed;color:#c4cfdd}
+.sm-route button.lock .sr-dot{background:rgba(150,165,185,.5)}
+.sm-arrow{flex:0 0 auto;color:#8fa3bd;font-size:11px;opacity:.65}
+.sc-npc.ava img{height:calc(var(--h,120) * var(--k,1) * 1px * .68);width:calc(var(--h,120) * var(--k,1) * 1px * .68);
+  border-radius:50%;object-fit:cover;border:2px solid rgba(255,226,160,.88);
+  box-shadow:0 4px 14px rgba(0,0,0,.55);transform:translateY(calc(var(--k,1) * 2px));background:#101722}
+.sc-npc.ava::before{width:120%;bottom:-3px}
+.sc-npc.ava::after{width:58%}
+.rel-board{min-width:1120px;height:900px}
+.rel-node.locked{border-style:dashed;border-color:#d4cab8;background:#f6f1e7;opacity:.78;cursor:pointer}
+.rel-node.locked .rn-ava{background:linear-gradient(180deg,#9aa2ad,#666e79);color:#f3f4f6;opacity:.85}
+.rel-node.locked .rn-txt b{color:#847762;letter-spacing:1px}
+.rel-node.locked .rn-txt i{color:#a2977f}
+.rel-node.locked:hover{border-color:#bfa87c;opacity:.94}
+.rel-node.locked.on{border-color:#a3937a;box-shadow:0 0 0 3px rgba(140,120,85,.12);opacity:.96}
+@media (max-height:620px){
+  .sm-route{top:84px;padding:4px 8px;gap:3px;max-width:calc(100vw - 28px);left:10px}
+  .sm-route button{font-size:10px;padding:3px 8px}
+  .sm-route::before{display:none}
+}
+@media (max-width:760px){
+  .rel-board{height:840px;min-width:1060px}
+}

@@ -3762,6 +3762,12 @@ const STORY_CHAPTERS = [
       },
     ],
   },
+  {"id": "main_ch8", "type": "main", "needPrev": "main_ch7", "title": "第八章 · 雪线旧名", "subtitle": "水陆两路断绝之后，北面雪线上传来铃响——那是旧边军点名用的声音", "nodes": [{"id": "ch8_1", "title": "第一幕 · 雪线铃响", "mapId": "silentsnow", "intro": [{"who": "narr", "text": "水路堵死的第三天，北面雪线上来了一行脚印。没有火把，只有一声声铃响，隔一阵就从风里透出来。"}, {"who": "bell", "text": "铃声是旧营点名用的。走散的人听见它，就知道该往哪儿靠。"}, {"who": "detective", "text": "脚印是往雪原深处去的，不是冲城来的，像是有人沿路收拢旧部。"}, {"who": "suiren", "text": "前头有旧灶。雪盖了三层，灶膛里还有余火——昨晚有人在这儿烤过火，烤完把灰埋回去了。"}, {"who": "ruibao", "text": "雪底下有铁味。不是刀，是旧锅。"}], "outro": [{"who": "narr", "text": "雪原尽头立着几根木桩，桩上系着褪色的铃。风一过，铃声很齐，齐得像还在列队。"}, {"who": "bell", "text": "这排铃是玄鸟营出操时挂的。旗没了，铃还在；铃在，人就没散。"}, {"who": "detective", "text": "灶灰里埋着半页烧剩的名册。字只留了一角，末尾落着一个名字——裴照。"}], "reward": {"items": {"gem": 230, "scroll": 8, "stone": 3}, "shards": {"bell": 6}}}, {"id": "ch8_2", "title": "第二幕 · 雪脊望营", "mapId": "snowridge", "intro": [{"who": "narr", "text": "雪脊上能望见旧营全景：塌了一半的营门外，新踩出一条宽路，路上正往关外运东西。"}, {"who": "hengji", "text": "风从营门直吹到山脊，卷着炉灰和铁屑。他们在雪脊背后重新开了炉，不像只烧火取暖。"}, {"who": "detective", "text": "名册上的“裴照”，是当年玄鸟营的掌旗官。按旧制，掌旗官管名册、管旗，也管替死人往上报。"}, {"who": "mo", "text": "默沉默了很久：三年前北营裁撤，名册被收走。按说那批人早该销籍，不该还有人替他们守名。"}, {"who": "ruibao", "text": "雪上有好多脚印，全往一个方向，像有人天天去同一个地方点名。"}], "outro": [{"who": "narr", "text": "山脊上的望营被拔掉，旧营里却很快补上新的哨位。铃声没停，只是退到了更深的雪里。"}, {"who": "hengji", "text": "我测了风向。他们运的东西沉，是往熔谷去的。"}, {"who": "detective", "text": "雪脊这一路通了。顺着炉灰和车辙往下追，能摸到他们的炉子。"}], "reward": {"items": {"gem": 240, "scroll": 8, "wood": 3}, "shards": {"hengji": 6}}}, {"id": "ch8_3", "title": "终幕 · 雪线旧名", "mapId": "auroraplain", "intro": [{"who": "narr", "text": "极光压在雪原上空，旧营残墙上钉着一块旧木板。木板上密密麻麻写满名字，从营门一直排到屋角。"}, {"who": "mo", "text": "默举起灯，一个一个看过去：这些名字我认得。有些是我亲手写进名册的，有些……早该报殁了。"}, {"who": "bell", "text": "裴掌旗每年入冬都来添一遍。他说名字没人接着记，人就真没了。"}, {"who": "detective", "text": "守城守到现在，我们只看见旗和兵，没看见这块板。他们要的，恐怕从来不止一座城。"}, {"who": "ruibao", "text": "木板上最后一个名字，墨还是新的。"}], "outro": [{"who": "narr", "text": "极光慢下来，旧营里的灯一盏盏熄了。木板上的名字在雪光里发暗，却没有人上前去擦。"}, {"who": "mo", "text": "裴照不是来劫城的。他要把这本被销掉的账，重新摆到城门口。可他带来的人，已经不由他一个人管得住了。"}, {"who": "detective", "text": "北面的路理清了。下一站，熔谷——他们在那儿重开了炉。"}, {"who": "bell", "text": "铃声送你们到山口。再往里走，我帮不上忙；但旧营的名，你们得替他们记住。"}], "reward": {"items": {"gem": 250, "scroll": 9, "sweep": 2, "tea": 1}, "shards": {"suiren": 6}}}]},
+  {"id": "main_ch9", "type": "main", "needPrev": "main_ch8", "title": "第九章 · 炉心余火", "subtitle": "玄鸟旧部退入熔谷重开炉火，把三年前收走的铁，重新打成了兵器", "nodes": [{"id": "ch9_1", "title": "第一幕 · 炉心未冷", "mapId": "forgeheart", "intro": [{"who": "narr", "text": "熔谷深处的旧炉重新燃着。炉壁被烧得透亮，铁水顺着旧槽往外淌，照得满谷通红。"}, {"who": "cowboy", "text": "我在这谷口巡了半月。他们白日不冒烟，夜里才开炉，打的不是农具。"}, {"who": "zhushi", "text": "这炉是我师父那辈砌的，火道改过三回。现在掌炉的人手艺没丢，心却比火还急。"}, {"who": "detective", "text": "炉渣里翻出几块断刃，纹路是边城制式——城库流出去的旧铁，被人从废墟里又捡回来了。"}, {"who": "suiren", "text": "火要旺，也要留一口气。他们这么烧，是赶着在入冬前把数凑齐。"}], "outro": [{"who": "narr", "text": "炉心被压灭，铁水凝在槽里。炉台旁堆着刚成形的枪头，数了数，能装三营。"}, {"who": "zhushi", "text": "炉子能再点。只要人别把火用错了地方。"}, {"who": "detective", "text": "他们赶工赶得厉害。往铸坊去，看看是谁在催。"}], "reward": {"items": {"gem": 250, "scroll": 8, "stone": 4}, "shards": {"cowboy": 6}}}, {"id": "ch9_2", "title": "第二幕 · 铸坊残单", "mapId": "meltworks", "intro": [{"who": "narr", "text": "铸造厂横跨在岩缝上，水轮早停了，屋里的风箱却接着手拉的风箱。墙上挂着一张催单，落款没有官印，只按了个玄鸟纹的私记。"}, {"who": "luban", "text": "催单上的尺寸我认得。不是城防的制式，是旧边军当年那种短柄长刃，适合雪地里贴身打。"}, {"who": "detective", "text": "单子末尾写着“三班并作，腊月前交齐”。这字和雪线名册上的是同一个人的手笔。"}, {"who": "luban", "text": "旧边军的兵器图样，我只在拾遗人捡回的残甲上见过。如今有人照着重画了一遍。"}, {"who": "ruibao", "text": "风箱一停，屋里就只剩水滴声。水滴在停工的单子上，把墨晕开了一块。"}], "outro": [{"who": "narr", "text": "风箱被砸停，催单落到炉灰里。纸角烧尽前，能看清那个私记——一只低头衔着自己尾巴的玄鸟。"}, {"who": "luban", "text": "他连图样都不肯换，是打定了主意，要让城里人一眼认出来。"}, {"who": "detective", "text": "顺着单子上的路，下一处是铁锈要塞。旧军的军械都从那儿过。"}], "reward": {"items": {"gem": 260, "scroll": 9, "wood": 3}, "shards": {"luban": 5}}}, {"id": "ch9_3", "title": "终幕 · 铁锈要塞", "mapId": "rustfort", "intro": [{"who": "narr", "text": "要塞修在熔谷出口，墙皮早被酸雨啃成红褐色，铁门却新上了三道闩。门前堆着从雪线和铸坊运来的箱子。"}, {"who": "tiexiu", "text": "这要塞吃铁。谁在里头待久了，指甲缝里都是锈。可它守的东西，比外头看着多。"}, {"who": "detective", "text": "箱子里一半是兵器，一半是发霉的旧军服。衣服洗过补过，尺码不一，像是给不同的人备的。"}, {"who": "mo", "text": "这些军服我见过。当年北营裁撤，城库收走军服，说拿去抵薪。原来转了一圈，又回到他们手里。"}, {"who": "cowboy", "text": "门外还有新脚印。这班人守得很死，不像散兵，是练过的。"}], "outro": [{"who": "narr", "text": "要塞的门被从里头推开，箱子封条上盖着玄鸟纹私记。最底下一箱没有兵器，只装了半箱空白名籍纸。"}, {"who": "mo", "text": "兵器是给人打的，名籍纸是给人留的。裴照把两样放在一处，是要逼边城做一个答复。"}, {"who": "detective", "text": "他们囤兵却不急着攻，是在等。下一处，去云上——他们的粮道和消息，都从高处走。"}], "reward": {"items": {"gem": 270, "scroll": 9, "sweep": 3, "tea": 1}, "shards": {"hengji": 6}}}]},
+  {"id": "main_ch10", "type": "main", "needPrev": "main_ch9", "title": "第十章 · 云上灯影", "subtitle": "旧军占了云海天梯与雷塔，借高处的风与电，把饷道一条条接起来", "nodes": [{"id": "ch10_1", "title": "第一幕 · 云梯断口", "mapId": "cloudstairs", "intro": [{"who": "narr", "text": "云海天梯断在半空，断口处新架了木板和铁索，从下面看不见，从云上却能一路走到旧烽台。"}, {"who": "icarus", "text": "那些木板是新钉的，钉子打得很密。他们要把云梯重新接起来，当粮道使。"}, {"who": "detective", "text": "云下是边城，云上是旧烽台。旧边军当年守北境，就是靠这条高路传警。"}, {"who": "ruibao", "text": "云里有羽毛和木屑。有人踩着风从上面过去，不是从这里走的。"}], "outro": [{"who": "narr", "text": "新钉的木板被拆下，云梯断口重新空出来。断口下头，能看见远处的雷塔一明一暗。"}, {"who": "icarus", "text": "路我看住了。可雷塔还亮着，那是他们的眼。"}, {"who": "detective", "text": "去雷塔。把他们的消息先掐断。"}], "reward": {"items": {"gem": 270, "scroll": 9, "wood": 4}, "shards": {"xingdou": 6}}}, {"id": "ch10_2", "title": "第二幕 · 雷塔听风", "mapId": "thundertower", "intro": [{"who": "narr", "text": "云海之上立着一排铁塔，塔尖牵着细索，风从索间过时，整排塔嗡嗡作响。塔下堆着还没来得及发出去的竹筒信。"}, {"who": "leiming", "text": "这些塔能听雷，也能传话。一塔响，全线齐动；塔不响，他们就只能靠腿跑。"}, {"who": "detective", "text": "竹筒里全是各处的回执：军的、匠的、粮的，落款一律是“受任”。他们已把自己当成一支还在编的军。"}, {"who": "xingdou", "text": "塔顶接的是雷云，不是天。他们把最危险的那一截占住了，是在拿命换消息。"}, {"who": "ruibao", "text": "有一封回执没封口，纸角画了小铃铛。是给雪山那头的。"}], "outro": [{"who": "narr", "text": "雷塔的细索被斩断，嗡嗡声停了一瞬。塔下竹筒散了一地，最上头压着一封写给“裴掌旗”的军帖。"}, {"who": "leiming", "text": "信断了，雷还在。下一次响，就得他们自己来听。"}, {"who": "detective", "text": "军帖上说，粮在浮空石阵。他们把所有退路都压在那上面了。"}], "reward": {"items": {"gem": 280, "scroll": 9, "sweep": 3}, "shards": {"meteor": 6}}}, {"id": "ch10_3", "title": "终幕 · 浮空古阵", "mapId": "floatingstones", "intro": [{"who": "narr", "text": "浮空石阵悬在云层最薄处，几块巨石按旧阵位排开，石缝里牵满粮袋和火药箱。风一推，整座阵就缓缓挪动。"}, {"who": "penjing", "text": "这阵石头不是天生浮着的。底下有旧机关撑着，像盆里养了几百年的根。"}, {"who": "xingdou", "text": "石阵按星位排，缺一块就浮不稳。他们加了两块新石，把整座阵挪向城门方向。"}, {"who": "detective", "text": "他们要把粮和火药一起吊在城头上空。不打，也能逼城开门。"}], "outro": [{"who": "narr", "text": "石阵被推回原位，粮袋落回石台，火药的引线被一根根掐灭。云层合上时，阵中旧烽台的灯也灭了。"}, {"who": "xingdou", "text": "云上这路断了。可我看见他们最后升了一盏灯，是往西边去的。"}, {"who": "detective", "text": "西边是星海旧观星台。他们最后的退路，在那儿。"}], "reward": {"items": {"gem": 290, "scroll": 10, "tea": 1}, "shards": {"xingdou": 7}}}]},
+  {"id": "main_ch11", "type": "main", "needPrev": "main_ch10", "title": "第十一章 · 星海旧约", "subtitle": "旧边军把最后一批人带进星海，去寻找一卷早已被定为无用的旧约", "nodes": [{"id": "ch11_1", "title": "第一幕 · 星尘浅滩", "mapId": "stardust", "intro": [{"who": "narr", "text": "星尘浅滩在星海边缘，潮水退下去时会露出一层发光的细沙。旧军的车辙一直压到滩心，那里泊着一艘没有船名的旧船。"}, {"who": "yuren", "text": "这片滩不吃水，吃光。人踩久了，脚印会亮上一夜。你们来得不算早，先前已经有一队人过去了。"}, {"who": "guanxing", "text": "滩上留的是旧观星台的路引。按旧制，观星台不管打仗，只管记星、定历、替边关对时。"}, {"who": "detective", "text": "他们去观星台，不是逃，是要找一份能证明玄鸟营还该存在的东西。"}, {"who": "ruibao", "text": "沙里有股旧纸味。不是一封，是一箱。"}], "outro": [{"who": "narr", "text": "旧船被扣在滩心，车辙到这里断了。滩上发亮的脚印指向深处，一排排像刚点过的灯。"}, {"who": "yuren", "text": "浅滩的潮要回了。往里走，脚下的星会越来越少，路也会越来越窄。"}, {"who": "guanxing", "text": "观星台在星环轨道上。沿着旧路引走，虫洞会替我们省一半路。"}], "reward": {"items": {"gem": 280, "scroll": 9, "stone": 4}, "shards": {"guanxing": 6}}}, {"id": "ch11_2", "title": "第二幕 · 虫洞回廊", "mapId": "wormhole", "intro": [{"who": "narr", "text": "虫洞回廊漂在星海与云层之间，一圈圈旧观测窗嵌在弯道上，窗里映出的不是外面，而是别的时节的边城。"}, {"who": "zhongbiaojiang", "text": "这些窗子是观星台用来对时的。一窗管一年，窗轴要是歪了，历法就乱了。"}, {"who": "detective", "text": "旧军把守在这里，不让任何人碰主窗。他们怕的不是追兵，是有人把窗轴拨回三年前。"}, {"who": "guanxing", "text": "三年前北营裁撤的那一天，也记在窗上。对时的记录不会说谎。"}, {"who": "ruibao", "text": "窗里有雪，有火，还有一面没烧完的旗。像隔着水看东西。"}], "outro": [{"who": "narr", "text": "回廊的主窗被守住，旧军退进最里侧的岔道。窗轴转过一格，映出观星台顶层的门。"}, {"who": "detective", "text": "他们退得不乱，是在守最后一道门。往里走，去星环轨道。"}, {"who": "guanxing", "text": "门后就是观星台。旧约在顶层，只有掌旗官和观星的人能开。"}], "reward": {"items": {"gem": 290, "scroll": 10, "sweep": 3}, "shards": {"meteor": 7}}}, {"id": "ch11_3", "title": "终幕 · 星环旧约", "mapId": "starring", "intro": [{"who": "narr", "text": "星环轨道绕着观星台顶层转了一圈，环上刻满历年的星位。正中央的石案上摆着一卷旧约，封皮被摸得发亮。"}, {"who": "xingdou", "text": "这卷约我小时候见过拓本。上面写着：北境玄鸟营世代守边，粮饷由边城支应，不因灾年裁撤。"}, {"who": "guanxing", "text": "约上有边城旧印，也有北营掌旗的签押。它不是什么秘旨，是一份当年被搁下的章程。"}, {"who": "detective", "text": "三年前雪灾，府库拿不出粮，北营被裁。约还在，支应却断了。裴照拿着它，是要来问一句：这约还算不算数。"}, {"who": "mo", "text": "按旧约，营在旗在；按旧账，营已销籍。两边都没写错，错的是中间那几年没人肯认。"}, {"who": "ruibao", "text": "旧纸上有好多手印，小的大的，都按在同一个地方。"}], "outro": [{"who": "narr", "text": "旧约被重新卷好，石案下的暗格却还开着。里头不是粮册，是一张边城旧防图，图上标着城心密道。"}, {"who": "guanxing", "text": "约是真的。可有人比裴照走得更急，已经先一步往边城去了。"}, {"who": "detective", "text": "回城。他们要从城心那条旧路进城主府。最后一战，在城里。"}], "reward": {"items": {"gem": 300, "scroll": 10, "tea": 1}, "shards": {"xingdou": 7}}}]},
+  {"id": "main_ch12", "type": "main", "needPrev": "main_ch11", "title": "第十二章 · 城心旧路", "subtitle": "旧防图上标着一条穿城密道，从永夜剧院的后台一直通到府库底下", "nodes": [{"id": "ch12_1", "title": "第一幕 · 永夜剧院", "mapId": "nighttheater", "intro": [{"who": "narr", "text": "城里的永夜剧院已经封了多年，幕布却被人从里头拉开。台上没有戏，只有一条刚踩出来的路，从台下直通后台。"}, {"who": "dengyuzhe", "text": "灯还认旧人手。有人进来点了台口的灯，手法和我师父一模一样，是旧戏班的人。"}, {"who": "magician", "text": "我在台上变过几年把戏，这条后台暗道听老班主提过。戏台底下原是旧城的暗渠，后来封了。"}, {"who": "detective", "text": "地板下面有新撬的痕。他们不是从城门进来的，是从星海带回的旧防图上找到了这条路。"}, {"who": "ruibao", "text": "后台有灰，灰上有脚印。鞋底带泥，是雪线和熔谷的泥。"}], "outro": [{"who": "narr", "text": "台口的灯被重新熄了，撬开的暗门却关不严。门下传来脚步声，一路往后台深处去。"}, {"who": "magician", "text": "幕布还能再拉一回。下一场在后台，别让他们把道具搬上台。"}, {"who": "dengyuzhe", "text": "暗门往双生回廊分两头，走哪边都能到府库。得有人把两头都堵上。"}], "reward": {"items": {"gem": 290, "scroll": 10, "wood": 4}, "shards": {"magician": 6}}}, {"id": "ch12_2", "title": "第二幕 · 双生回廊", "mapId": "twinhall", "intro": [{"who": "narr", "text": "双生回廊是两条一模一样的走道，隔着一道映人的水墙。人在这一头走，那一头也像有人跟着走。"}, {"who": "shuangsheng", "text": "两条道听着是两个脚步，其实常常是一个人。他们在两条道上都放了人，想让守军分不清虚实。"}, {"who": "detective", "text": "水墙上的影子比人慢半步。真有人从另一侧过去了，鞋跟带铁掌，是旧边军的旧制。"}, {"who": "michael", "text": "米迦勒在回廊口坐镇：府库底下还有一道旧门。我年轻时守过，门后是历代城主的旧档。"}, {"who": "ruibao", "text": "水墙这边有鱼腥味，那边有纸味。两边的味道不一样。"}], "outro": [{"who": "narr", "text": "两条走道同时被堵住，水墙上的影子安静下来。回廊尽头，府库旧档室的门虚掩着，门缝里有灯光。"}, {"who": "michael", "text": "他们进的是旧档室。那里存着三年前的粮册和裁营文书。"}, {"who": "detective", "text": "他们要的不是抢东西，是把那几年的账翻出来。去旧档室。"}], "reward": {"items": {"gem": 300, "scroll": 10, "sweep": 4}, "shards": {"luban": 6}}}, {"id": "ch12_3", "title": "终幕 · 旧档与印", "mapId": "bridge", "intro": [{"who": "narr", "text": "府库旧档室架在旧舰桥改成的库楼上，木架一直顶到梁。几个旧军士卒举着灯，正把成捆的文书往箱里装。"}, {"who": "biluzhe", "text": "笔录者立在架前拦着：这些册子每本都编过号，少一本，后头的人就说不清那三年。"}, {"who": "bulwark", "text": "舰桥这地方我守过。窄，正好一个一个过。今天谁也别把箱子带下楼。"}, {"who": "detective", "text": "他们手里的裁营文书是真的。粮册也是真的。可拿文书的人，不该是举着火把闯库的人。"}], "outro": [{"who": "narr", "text": "旧档室的门被守住，箱子一只只落回原处。最上头那只木匣里，放着一封没有落款的信和半枚边城旧印。"}, {"who": "biluzhe", "text": "信是写给城主的，落款处只按了玄鸟纹。信里没有一句狠话，只问三年前的粮，如今能不能补给北境的坟。"}, {"who": "michael", "text": "子时前，他会在城门口等。带着名册，也带着剩下的人。"}, {"who": "detective", "text": "回城楼。最后一关，在城门口见分晓。"}], "reward": {"items": {"gem": 310, "scroll": 11, "tea": 2}, "shards": {"mo": 6}}}]},
+  {"id": "main_ch13", "type": "main", "needPrev": "main_ch12", "title": "第十三章 · 玄鸟归处", "subtitle": "名册、旧约与印都在城门口，守不守得住这一夜，要看这座城怎么答", "nodes": [{"id": "ch13_1", "title": "第一幕 · 幽影长廊", "mapId": "shadowwalk", "intro": [{"who": "narr", "text": "入夜后，城心的灯一盏盏暗下去。旧防图上的幽影长廊从库楼底下通向城门，廊里只听得见甲叶相碰。"}, {"who": "nightwake", "text": "我沿廊摸了一遍。人不多，个个都换了新草鞋，走得很稳，是准备进城的，不是来送死的。"}, {"who": "bell", "text": "裴照在最前头。他腰间挂着掌旗的铜牌，牌上的穗子还是三年前那一条。"}, {"who": "detective", "text": "他们没带攻城器，只带了名册和旧约。这不是偷袭，是来当面要一个说法。"}, {"who": "ruibao", "text": "廊里有墨味，还有雪的味道。跟雪线旧营那块木板一个味。"}], "outro": [{"who": "narr", "text": "长廊里的人被逼回出口，却没有一个人扔下箱子。箱盖开着，里面是卷好的名册、旧约和一叠空白名籍。"}, {"who": "nightwake", "text": "他们退向城门了。城里各处的灯都亮起来，这一夜怕是睡不成了。"}, {"who": "bell", "text": "城门楼那边在敲更。三更一过，他就要来了。"}], "reward": {"items": {"gem": 310, "scroll": 11, "stone": 5}, "shards": {"detective": 6}}}, {"id": "ch13_2", "title": "第二幕 · 齿轮工坊", "mapId": "gearworks", "intro": [{"who": "narr", "text": "城防的旧机关在齿轮工坊里运转，铜轮咬着铁链，一头连着城门，一头连着府库的闸。有人正在拆其中一只齿轮。"}, {"who": "xiubujiang", "text": "他们拆得极有章法，不伤别的件，只把城门闸的闭锁轮卸下来。这不是要破门，是要门自己打不开。"}, {"who": "luban", "text": "闭锁轮是我师祖改的，少一齿，门就合不上。他们想逼城里先把门开了，再坐下谈。"}, {"who": "detective", "text": "若门今夜合不上，城外还有旧军余部，城里就真乱了。先把轮子装回去。"}, {"who": "michael", "text": "米迦勒按着刀站在门口：门怎么开，轮子说了不算，城里人说了算。先把闸保住。"}], "outro": [{"who": "narr", "text": "闭锁轮重新咬合，城门闸落下时发出一声闷响。工坊里的人退出去了，门外的更鼓正好敲到三更。"}, {"who": "luban", "text": "轮子装好了。门能合，也能开。接下来就看开门的人怎么选。"}, {"who": "detective", "text": "去城门楼。该见的人，已经到齐了。"}], "reward": {"items": {"gem": 320, "scroll": 11, "sweep": 4}, "shards": {"luban": 6}}}, {"id": "ch13_3", "title": "终幕 · 边境终关", "mapId": "finalgate", "intro": [{"who": "narr", "text": "三更过后，城门楼外站满了人。没有云梯，没有撞木，最前头只站着一个人，手里捧着一册名册，身后是一排排裹着旧军服的人。"}, {"who": "peizhao", "text": "裴照上前一步，把名册放在城门前：北境玄鸟营掌旗裴照，带旧部一千二百七十六人，回边城点名。"}, {"who": "peizhao", "text": "不请降，也不叫门。只问一句：三年前该给的粮，该销的籍，今夜城上给不给一句准话。"}, {"who": "michael", "text": "米迦勒看向你，沉声道：城下是真要过日子的人，身后也真藏着不肯散的兵。这一战打与不打，得你来定。"}, {"who": "detective", "text": "我在城下看见了那些箱子。名册是真的，刀也是真的。先把阵立住，别让人借乱生事。"}, {"who": "bell", "text": "铃声在城楼下响了一下。旧营的人听见了，队列里有些肩膀轻轻动了动。"}, {"who": "mo", "text": "默低声说：当年是我替他们把名字写进名册，也是我亲手在裁营文书上落了款。这一回，别再让他们连名字都留不下。"}, {"who": "ruibao", "text": "好多双草鞋，鞋底都磨薄了。"}], "outro": [{"who": "narr", "text": "城门口一仗打完，城下的队列散了，却没有退远。裴照半跪在名册旁，刀落在地上，身后的人一个个放下兵器。"}, {"who": "peizhao", "text": "裴照抬头看着城楼：兵我交。名册，你们收不收？"}, {"who": "mo", "text": "默走下城楼，把名册捧起来，翻到最后一页，当众念了第一个名字。城上城下，一时没有人说话。"}, {"who": "michael", "text": "米迦勒让人开了侧门：老弱先进，其余按章程登记。旧营的旗不进城，名字进城。"}, {"who": "detective", "text": "我在城楼上记下今夜。雪线、熔谷、云上、星海，绕了一圈，最后还是要回到城门口这一册名字上。"}, {"who": "bell", "text": "铃声从城下一直响到天亮。这一回不是点名，是送人回家。"}], "reward": {"items": {"gem": 360, "scroll": 14, "sweep": 5, "tea": 2}, "shards": {"michael": 8, "mo": 8}}}]},
 ];
 
 /* ---- 剧情进度与开放判定 ---- */
@@ -3770,7 +3776,13 @@ function storyNodeState(nodeId){ return storyProgress()[nodeId]||{}; }
 function storyNodeDone(nodeId){ return !!storyNodeState(nodeId).done; }
 function eventDateOpen(evt){ if(!evt.s||!evt.e) return true; const t=new Date(); t.setHours(0,0,0,0); return t>=_limD(evt.s)&&t<=_limD(evt.e); }
 function storyChapterOpen(ch){ return ch.type==='event' ? eventDateOpen(ch) : true; }
-function storyNodeUnlocked(ch, idx){ if(idx<=0) return true; return storyNodeDone(ch.nodes[idx-1].id); }
+function storyNodeUnlocked(ch, idx){
+  if(idx<=0){
+    if(ch && ch.needPrev){ const prev=STORY_CHAPTERS.find(c=>c.id===ch.needPrev); if(prev) return storyChapterDone(prev); }
+    return true;
+  }
+  return storyNodeDone(ch.nodes[idx-1].id);
+}
 function storyChapterDone(ch){ return ch.nodes.every(n=>storyNodeDone(n.id)); }
 function storyRewardText(rw){ const parts=[]; if(rw.items) Object.keys(rw.items).forEach(k=>{ const n=rw.items[k]; if(n) parts.push(`${(ITEM_BY_KEY[k]||{}).name||(k==='gem'?'点券':k)}×${n}`); }); if(rw.shards) Object.keys(rw.shards).forEach(k=>{ const n=rw.shards[k]; if(n){ const h=HERO_MAP[k]; parts.push(`${h?h.name:k} 碎片×${n}`); } }); return parts.join(' · '); }
 function grantStoryReward(rw){ let note=''; if(!rw) return ''; if(rw.items){ note=grantPack(rw.items); } if(rw.shards){ Object.keys(rw.shards).forEach(k=>{ const n=rw.shards[k]; if(n) shardAdd(k,n); }); } return note; }
@@ -3780,9 +3792,12 @@ let STORY_DLG = null;
 let STORY_STAGE = null;
 function storyAva(who){
   if(who==='general'||who==='player'||who==='gm'){ const src=genAvaUrl(); return src?`<img class="story-ava" src="${src}" alt="将军">`:'<span class="story-ava fa">将</span>'; }
-  if(who==='narr') return '<span class="story-ava fa">◆</span>'; const h=HERO_MAP[who]; return h? heroMini(h,'story-ava'):'<span class="story-ava fa">◆</span>';
+  if(who==='narr') return '<span class="story-ava fa">◆</span>';
+  const ex=STORY_EXTRA_CAST[who];
+  if(ex){ return ex.ava?`<img class="story-ava" src="${ex.ava}" alt="${ex.name}">`:`<span class="story-ava fa">${ex.glyph||'◆'}</span>`; }
+  const h=HERO_MAP[who]; return h? heroMini(h,'story-ava'):'<span class="story-ava fa">◆</span>';
 }
-function storyAvaName(who){ if(who==='general'||who==='player'||who==='gm') return '将军'; if(who==='narr') return '旁白'; return (HERO_MAP[who]||{}).name||'?'; }
+function storyAvaName(who){ if(who==='general'||who==='player'||who==='gm') return '将军'; if(who==='narr') return '旁白'; if(STORY_EXTRA_CAST[who]) return STORY_EXTRA_CAST[who].name; return (HERO_MAP[who]||{}).name||'?'; }
 /* 将军（玩家）每幕战前军令：按节点 id 取台词，未配置时用兜底台词；对话里按身份信息里选的男女身份出立绘与证件照 */
 const STORY_GEN_LINES = {
   main_p1:'城门不能丢。列阵，迎敌。',
@@ -3833,10 +3848,30 @@ const STORY_GEN_LINES = {
   cny6:'满堂宾客都在后头。门口这一关不能乱。',
   cny7:'诗与剑都到了。我们也该动身了。',
   cny8:'最后一关。列阵，守到天明。',
+  ch8_1:'雪线上有人点名。先看清他们往哪儿去，别惊动。',
+  ch8_2:'雪脊是他们的眼。把望营拔掉，后面的路才看得清。',
+  ch8_3:'极光底下那块板，是他们的名册。守住它，别让人毁了。',
+  ch9_1:'炉火太旺，压下去。别让他们把数凑齐。',
+  ch9_2:'风箱不能停在他们手里。把铸坊的催单截下来。',
+  ch9_3:'铁门三道闩，一闩一闩卸。要塞里的箱子，一只都别放走。',
+  ch10_1:'云梯是他们的粮道。断口堵住，别让人从云上过去。',
+  ch10_2:'雷塔一响，全线都动。先斩索，把他们的耳眼蒙上。',
+  ch10_3:'石阵悬在城头上空，稳住阵脚，把粮与火药一样样卸下来。',
+  ch11_1:'星滩上的脚印别踩乱。跟着路引走，看他们去观星台做什么。',
+  ch11_2:'回廊的窗子别乱碰。守住主窗，别让他们拨回三年前。',
+  ch11_3:'旧约在石案上。人也要守，纸也要守。',
+  ch12_1:'剧院封了这么久，今夜倒热闹。把台口守住，别让他们钻进后台。',
+  ch12_2:'两条道，两个方向。都堵上，一个人也别放过去。',
+  ch12_3:'旧档室的册子，一本都不能少。守住舰桥，别让箱子下楼。',
+  ch13_1:'长廊窄，正好逐段拦住。别让他们摸到城门底下。',
+  ch13_2:'闭锁轮是城门的命。轮子装回去，闸落下来。',
+  ch13_3:'城下是人，城里也是人。先把阵立住，守住这一夜。',
 };
 /* 对话里的站场人物统一用透明背景站姿立绘：优先用世界地图 NPC 已经抠好的 art/wm/* 立绘，其次用首页透明立绘兜底；都没有就只出证件照，不再用带背景的角色立绘 */
 const STORY_CUT_ART = { archer:'art/909.webp' };
 const STORY_FIG_SCALE = { ruibao:0.42 };   // 瑞宝是猫，按实景比例缩到人形约 0.42；其余站姿默认与人形同高
+/* 剧情原创人物：无站姿立绘时用头像 + 姓名牌出场 */
+const STORY_EXTRA_CAST = { peizhao:{ name:'裴照', ava:'art/peizhao.webp?v=218', glyph:'裴' } };
 function storyStandee(who){
   if(typeof WM_FIG!=='undefined' && WM_FIG[who]) return WM_FIG[who];
   return STORY_CUT_ART[who] || '';
@@ -3848,6 +3883,7 @@ function storyCastOf(L){
   if(L.fig) return {who, name, art:L.fig, ava:L.artAva||L.fig, kind:'npc', narr:false};
   if(who==='general' || who==='player' || who==='gm') return {who:'general', name:L.whoName||'将军', art:genFigUrl(), ava:genAvaUrl(), kind:'npc', narr:false};
   if(isNarr) return {who, name, art:'', ava:'', kind:'narr', narr:true};
+  if(STORY_EXTRA_CAST[who]){ const ex=STORY_EXTRA_CAST[who]; return {who, name:L.whoName||ex.name, art:'', ava:ex.ava||'', glyph:ex.glyph||'', kind:'none', narr:false}; }
   if(h){
     let ava=''; try{ ava=heroAvaUrl(who)||''; }catch(e){}
     if(!ava) ava=heroThumbSrc(h)||'';
@@ -4040,7 +4076,10 @@ function storyEndBattle(win){
       const _newMap=!!(_mid && !D.unlockedMaps[_mid]);
       if(_mid){ D.unlockedMaps[_mid]=1; const _mi=MAPS.findIndex(mm=>mm.id===_mid); const _k=mapClearedCount(_mi)+1;
         if(_mi>=0 && _k<=LV_PER_MAP){ lvMarkCleared(_mi*LV_PER_MAP+_k); } }
+      if(_mid){ const _isl=subIslandOfMap(_mid); if(_isl) ensureUnlockedIsland(_isl); }
+      let _chainName=''; if(_mid){ try{ _chainName=subChainUnlockAfterClear(_mid); }catch(e){} }
       if(_mid) rewardNote += (rewardNote?' · ':'') + (_newMap? '🔓 主线推进，解锁地图：'+ (MAPS.find(mm=>mm.id===_mid)||{}).name : '🔓 主线推进，解锁 '+lvMapName(Math.min(D.highestLayer, TOTAL_LEVELS)));
+      if(_chainName) rewardNote += ' · 🔓 新路线开通：'+_chainName+'（可从小地图路线进入）';
     }
     writeSaveData(currentSaveId(), D);
     try{ renderRes(); }catch(e){}
@@ -4079,12 +4118,14 @@ function renderStoryList(){
   const cards=STORY_CHAPTERS.map(ch=>{
     const open=storyChapterOpen(ch);
     const done=storyChapterDone(ch);
+    const _prev=ch.needPrev?STORY_CHAPTERS.find(c=>c.id===ch.needPrev):null;
+    const chapLock=!!(_prev && !storyChapterDone(_prev));
     const doneN=ch.nodes.filter(n=>storyNodeDone(n.id)).length;
     const nodes=ch.nodes.map((n,i)=>{
       const st=storyNodeState(n.id); const unlocked=storyNodeUnlocked(ch,i);
       const map=storyMapById(n.mapId);
       const state=st.done?'✅':(!unlocked?'🔒':'▶');
-      const sub=st.done?'已通关':(unlocked?'点击出战':'通关上一幕解锁');
+      const sub=st.done?'已通关':(chapLock?('完成「'+_prev.title.split('·')[0].trim()+'」后解锁'):(unlocked?'点击出战':'通关上一幕解锁'));
       return `<button class="story-node${st.done?' done':''}" data-story-node="${ch.id}:${i}" ${(!open||!unlocked)?'disabled':''}>
         <span class="sn-state">${state}</span>
         <span class="sn-main"><span class="sn-title">${n.title}</span><span class="sn-sub">${map?map.name:''} · ${sub}</span></span>
@@ -4092,7 +4133,7 @@ function renderStoryList(){
       </button>`;
     }).join('');
     const tag=ch.type==='event'?`<span class="tag" style="color:#c07a1e">限时活动</span>`:(ch.type==='side'?`<span class="tag" style="color:#7a5bb0">支线</span>`:`<span class="tag">主线</span>`);
-    const win=ch.type==='event'? `开放窗口：${fmtMD(limWindow({s:ch.s,e:ch.e}).start)} – ${fmtMD(limWindow({s:ch.s,e:ch.e}).end)}`:(ch.type==='side'?'支线 · 个人故事':'主线章节');
+    const win=ch.type==='event'? `开放窗口：${fmtMD(limWindow({s:ch.s,e:ch.e}).start)} – ${fmtMD(limWindow({s:ch.s,e:ch.e}).end)}`:(ch.type==='side'?'支线 · 个人故事':(chapLock?('主线章节 · 🔒 完成「'+_prev.title.split('·')[0].trim()+'」后开放'):'主线章节'));
     return `<div class="card mt8">
       <div class="story-ch-head">
         <div><div style="font-weight:800;font-size:16px">${tag} ${ch.title}</div>
@@ -4173,6 +4214,36 @@ const REL_NODES=[
   {id:'libai', name:'李白', role:'岁末过客 · 诗人剑客', camp:'guest', x:92, y:78, hero:'libai',
    bio:'自北地南下的诗人剑客，见过荒道上拖家带口的逃难人，在边城留了一夜守岁。临别时提到北面那层雾还没散，把新年活动与主线接在一处。',
    tags:['新年活动','北地见闻','守灯一夜']},
+  {id:'peizhao', name:'裴照', role:'玄鸟营掌旗 · 旧边军主事者', camp:'enemy', x:26, y:16, ava:'art/peizhao.webp?v=218', glyph:'裴', req:'main_ch8',
+   bio:'北境旧边军玄鸟营最后一任掌旗官。三年前北营被裁，名册被收走，他却把每一个名字重新抄在旧营的木板上。他不肯攻城，也不肯低头，只带着旧部与名册来到边城门口，要一个迟了三年的答复。',
+   tags:['玄鸟营掌旗','三年前裁营','守名册','城下点名']},
+  {id:'bell', name:'北境铃音', role:'旧营司铃人 · 雪线引路人', camp:'far', x:6, y:88, hero:'bell', req:'main_ch8',
+   bio:'北境旧营的司铃人。旧营裁撤后，她留在雪线上替过路商旅摇铃引路；她记得出操时挂过的每一只铃，也记得旗底下站过的每一个人。',
+   tags:['雪线摇铃','旧营旧人','引路']},
+  {id:'hengji', name:'衡玑', role:'雪原测风人', camp:'far', x:18, y:88, hero:'hengji', req:'main_ch8',
+   bio:'常年在北境雪线上测风定雪线的年轻人。旧营把哨位定在雪脊，他一看风向便知道那是最懂山的人选的；也顺着背风的车辙，替守城人指出了熔谷。',
+   tags:['测风','雪脊','识旧营哨位']},
+  {id:'suiren', name:'燧人', role:'雪原守火人', camp:'far', x:30, y:88, hero:'suiren', req:'main_ch8',
+   bio:'在雪原上看火的人。旧营的灶膛余火、熔谷的炉心、赶工的三班炉火，他只看一眼火色，就知道烧火的人心里急不急。',
+   tags:['守火','看火色','雪原旧灶']},
+  {id:'cowboy', name:'西部牛仔', role:'熔谷巡路人', camp:'far', x:42, y:88, hero:'cowboy', req:'main_ch9',
+   bio:'在熔谷口巡了半月的枪手。他见惯了背着空袋进谷、出来时袋子发沉的人，也是他把熔谷旧炉与铁锈要塞的路指给了守城人。',
+   tags:['熔谷巡路','识火色','枪手']},
+  {id:'xingdou', name:'星斗', role:'云上观星人', camp:'far', x:54, y:88, hero:'xingdou', req:'main_ch10',
+   bio:'被灾年带上云上浮岛、却把星位背得极熟的少年。旧边军借雷塔传信、挪动浮空石阵，都逃不过他的眼睛；他也能从星位里读出旧观星台留下的路。',
+   tags:['观星','雷塔','石阵星位']},
+  {id:'guanxing', name:'占星学徒', role:'整理旧路引的人', camp:'far', x:66, y:88, hero:'guanxing', req:'main_ch11',
+   bio:'旧观星台散落后，留在星海整理路引的学徒。她认得那卷写满手印的旧约，也认得出对时窗上三年前的那一天——记录不会说谎。',
+   tags:['观星台','旧路引','对时窗']},
+  {id:'meteor', name:'陨星', role:'从星海归来的旅人', camp:'far', x:78, y:88, hero:'meteor', req:'main_ch11',
+   bio:'走过星海与深水的旅人。他在观星台见过那卷旧约，也在星环轨道上替守城人挡下退路；纸很旧，字很稳，他说那卷约不是假的。',
+   tags:['星海','旧约','陨星']},
+  {id:'magician', name:'魔术师', role:'戏台旧人', camp:'far', x:90, y:88, hero:'magician', req:'main_ch12',
+   bio:'在永夜剧院变过多年把戏的魔术师。台前的把戏哄人笑，台后的暗道却是他小时候钻过的路；旧防图上那条穿城密道，最后是他领着守城人走通的。',
+   tags:['永夜剧院','后台暗道','收场把戏']},
+  {id:'biluzhe', name:'笔录者', role:'终关旧册守护人', camp:'core', x:12, y:96, hero:'biluzhe', req:'main_ch13',
+   bio:'守在边城旧册旁的人。他一辈子只做一件事：把过关的人名一笔一笔记下来。三年前的裁营文书被他拦在旧档室里，一本也没让拿走。',
+   tags:['守旧册','记名','旧档室']},
 ];
 const REL_LINKS=[
   ['general','detective','委以巡防'],['general','michael','共议城防'],['general','king','府库支应'],
@@ -4187,45 +4258,69 @@ const REL_LINKS=[
   ['yaolishi','missionary','药庐与救护'],['missionary','inquisitor','甄别之争'],
   ['navigator','mermaid','水陆同守'],
   ['libai','allies','岁夜同席'],
+  ['general','peizhao','城下对垒'],['enemy','peizhao','玄鸟营掌旗'],['peizhao','mo','北境旧同袍'],['peizhao','michael','边关旧事'],['peizhao','bell','旧营传令'],['mo','bell','北境旧音'],
+  ['general','bell','雪线引路'],['general','hengji','测风定线'],['general','suiren','雪原守火'],['general','cowboy','熔谷巡路'],['general','xingdou','云上观星'],
+  ['general','guanxing','星海辨轨'],['general','meteor','陨星照夜'],['general','magician','后台引路'],['general','biluzhe','终关记名'],
+  ['hengji','xingdou','测风观星'],['guanxing','xingdou','同看星图'],['magician','nightwake','台上旧识'],['king','biluzhe','旧册入库'],['michael','biluzhe','终关点名'],
 ];
 const REL_CAMPS={core:'城防核心',front:'前排与斥候',water:'水路',far:'各地来援',guest:'岁末来客',enemy:'北境来敌'};
 let REL_SEL='general';
 function relNodeAvatar(n){
+  if(n.ava && n.ava!=='gen') return n.ava;
   if(n.ava==='gen'){ try{ return genAvaUrl()||''; }catch(e){ return ''; } }
   if(n.hero){ try{ return heroAvaUrl(n.hero)||''; }catch(e){ return ''; } }
   return '';
 }
+function relNodeUnlocked(n){
+  if(!n || !n.req) return true;
+  const ch=STORY_CHAPTERS.find(c=>c.id===n.req);
+  return !ch || storyChapterDone(ch);
+}
+function relReqName(n){
+  const ch=STORY_CHAPTERS.find(c=>c.id===n.req);
+  return ch ? ch.title.split('·')[0].trim() : '后续主线';
+}
 function relationsPage(){
   renderTop('人物关系图', true);
   const host=document.getElementById('page_relations'); if(!host) return;
+  const unlocked={}; REL_NODES.forEach(n=>{ unlocked[n.id]=relNodeUnlocked(n); });
+  const unlockedN=REL_NODES.filter(n=>unlocked[n.id]).length;
   const sel=REL_NODES.find(n=>n.id===REL_SEL)||REL_NODES[1];
-  const linksOf=REL_NODES.map(n=>({n,label:(REL_LINKS.find(l=>(l[0]===sel.id&&l[1]===n.id)||(l[1]===sel.id&&l[0]===n.id))||[])[2]})).filter(x=>x.label);
+  const selOn=!!unlocked[sel.id];
+  const linksOf=selOn ? REL_NODES.filter(n=>unlocked[n.id]).map(n=>({n,label:(REL_LINKS.find(l=>(l[0]===sel.id&&l[1]===n.id)||(l[1]===sel.id&&l[0]===n.id))||[])[2]})).filter(x=>x.label) : [];
   const nodes=REL_NODES.map(n=>{
-    const av=relNodeAvatar(n);
-    const ava=av?`<img src="${av}" alt="${n.name}" draggable="false">`:`<span class="rn-fb">${n.glyph||(n.name||'?').slice(0,1)}</span>`;
-    return `<button class="rel-node camp-${n.camp}${n.id===sel.id?' on':''}${linksOf.some(x=>x.n.id===n.id)?' near':''}" data-rel="${n.id}" type="button" style="left:${n.x}%;top:${n.y}%">
-      <span class="rn-ava">${ava}</span><span class="rn-txt"><b>${n.name}</b><i>${n.role}</i></span></button>`;
+    const on=!!unlocked[n.id];
+    const av=on?relNodeAvatar(n):'';
+    const ava=on?(av?`<img src="${av}" alt="${n.name}" draggable="false">`:`<span class="rn-fb">${n.glyph||(n.name||'?').slice(0,1)}</span>`):`<span class="rn-fb">?</span>`;
+    return `<button class="rel-node camp-${n.camp}${n.id===sel.id?' on':''}${linksOf.some(x=>x.n.id===n.id)?' near':''}${on?'':' locked'}" data-rel="${n.id}" type="button" style="left:${n.x}%;top:${n.y}%">
+      <span class="rn-ava">${ava}</span><span class="rn-txt"><b>${on?n.name:'尚未载入'}</b><i>${on?n.role:(relReqName(n)+'解锁')}</i></span></button>`;
   }).join('');
   const chips=linksOf.map(x=>`<button class="rel-chip" data-rel="${x.n.id}" type="button"><b>${x.n.name}</b><span>${x.label}</span></button>`).join('');
-  const selAv=relNodeAvatar(sel);
-  const selAva=selAv?`<img src="${selAv}" alt="${sel.name}">`:`<span class="rd-fb">${sel.glyph||sel.name.slice(0,1)}</span>`;
+  const selAv=selOn?relNodeAvatar(sel):'';
+  const selAva=selOn?(selAv?`<img src="${selAv}" alt="${sel.name}">`:`<span class="rd-fb">${sel.glyph||sel.name.slice(0,1)}</span>`):`<span class="rd-fb">?</span>`;
+  const detail=selOn
+    ? `<div class="rd-head"><span class="rd-ava">${selAva}</span><span class="rd-info"><b>${sel.name}</b><i>${sel.role}</i></span></div>
+       <div class="rd-bio">${sel.bio}</div>
+       <div class="rd-tags">${(sel.tags||[]).map(t=>`<span>${t}</span>`).join('')}</div>
+       <div class="rd-links"><b>关系</b>${chips||'<span class="small" style="color:#8b8069">暂未记录与其他人的直接关系</span>'}</div>`
+    : `<div class="rd-head"><span class="rd-ava">${selAva}</span><span class="rd-info"><b>尚未载入</b><i>随主线「${relReqName(sel)}」补全</i></span></div>
+       <div class="rd-bio">这个人还没走到边城的故事里。继续推进主线「${relReqName(sel)}」，人物与牵连会一并补进这张关系图。</div>
+       <div class="rd-tags"><span>${relReqName(sel)}</span><span>待补全</span></div>
+       <div class="rd-links"><b>关系</b><span class="small" style="color:#8b8069">剧情尚未走到此处</span></div>`;
   host.innerHTML=`${storyTabsHtml('rel')}
   <div class="card rel-intro"><b>🕸️ 边城人物关系</b>
-    <div class="small mt6" style="color:#8b8069">点任意人物查看其来历与关系；连线只亮出与他相关的那几条。主线、支线与新年活动里的人物都按同一条时间线排在这里。</div>
+    <div class="small mt6" style="color:#8b8069">点任意人物查看其来历与关系；连线只亮出与他相关的那几条。关系图会随主线推进逐段补全：目前已载入 <b style="color:#8c5a22">${unlockedN}/${REL_NODES.length}</b> 位人物，灰色问号是还没走到的人和事。</div>
     <div class="rel-legend mt8">${Object.keys(REL_CAMPS).map(k=>`<span class="rl-item camp-${k}"><i></i>${REL_CAMPS[k]}</span>`).join('')}</div>
   </div>
   <div class="card rel-detail mt8">
-    <div class="rd-head"><span class="rd-ava">${selAva}</span><span class="rd-info"><b>${sel.name}</b><i>${sel.role}</i></span></div>
-    <div class="rd-bio">${sel.bio}</div>
-    <div class="rd-tags">${(sel.tags||[]).map(t=>`<span>${t}</span>`).join('')}</div>
-    <div class="rd-links"><b>关系</b>${chips||'<span class="small" style="color:#8b8069">暂未记录与其他人的直接关系</span>'}</div>
+    ${detail}
   </div>
   <div class="card rel-wrap mt8">
     <div class="rel-scroll"><div class="rel-board" id="relBoard">
       <svg class="rel-svg" id="relSvg" aria-hidden="true"></svg>
       ${nodes}
     </div></div>
-    <div class="small mt6" style="color:#9a8f79">左右滑动可查看整张关系图 · 点人物可切换</div>
+    <div class="small mt6" style="color:#9a8f79">左右滑动可查看整张关系图 · 点人物可切换 · 随主线第八至十三章逐段补全</div>
   </div>`;
   bindStoryTabs(host);
   host.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>{ REL_SEL=b.dataset.rel; relationsPage(); });
@@ -4236,17 +4331,18 @@ function drawRelLines(){
   if(!board||!svg) return;
   const bw=board.clientWidth, bh=board.clientHeight;
   if(!bw||!bh) return;
+  const un={}; REL_NODES.forEach(n=>{ un[n.id]=relNodeUnlocked(n); });
   const pos={}; REL_NODES.forEach(n=>{ pos[n.id]=[n.x/100*bw, n.y/100*bh]; });
   let html='';
   REL_LINKS.forEach(([a,b,label])=>{
-    if(!pos[a]||!pos[b]) return;
+    if(!un[a]||!un[b]||!pos[a]||!pos[b]) return;
     const [x1,y1]=pos[a], [x2,y2]=pos[b];
     const active=(a===REL_SEL||b===REL_SEL);
     const mx=(x1+x2)/2, my=(y1+y2)/2;
     const dx=x2-x1, dy=y2-y1, len=Math.hypot(dx,dy)||1;
     const bend=Math.min(46, len*0.12);
     const cx=mx - dy/len*bend, cy=my + dx/len*bend;
-    const isEnemy=(a==='enemy'||b==='enemy');
+    const isEnemy=(a==='enemy'||b==='enemy'||a==='peizhao'||b==='peizhao');
     html+=`<path class="rel-line${active?' on':''}${isEnemy?' enemy':''}" d="M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;
     if(active){
       const lx=0.25*x1+0.5*cx+0.25*x2, ly=0.25*y1+0.5*cy+0.25*y2;
@@ -14077,6 +14173,7 @@ function endBattle(win){
   }
   if(win && !isEndless){
     lvMarkCleared(B.layer);   // 只记这一层已通关；下一层/下一张地图要过主线解锁，不再自动加 highestLayer
+    try{ const _cn=subChainUnlockAfterClear(B.map&&B.map.id); if(_cn) setTimeout(()=>toast('🔓 路线推进，解锁小地图：'+_cn), 700); }catch(e){}
     // 新手固定解锁节奏：教学关（第 1 层）送侦探；每推进 5 层首通开宝箱送指定英雄（未拥有才发，已拥有转碎片）
     if(!isHard){
       if(B.layer===1 && !D.heroes.includes(TUTORIAL_HERO)){
@@ -16165,7 +16262,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '217';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '218';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16914,22 +17011,71 @@ const WM_ISLANDS = [
               { who:'hanghaishi', text:'潮水不骗人，骗人的是记潮的人。刻痕在柱子上，谁都能改。' },
               { who:'hanghaishi', text:'这港口的船越造越小。不是造不出大的，是不敢。' } ] } ] },
 
-  { id:'north', name:'北境雪原', tag:'冰封湖面 · 冰原 · 高原 · 疾风高原', pos:[18,17], size:[26,21], c:['#eaf2f8','#a3b8cb'],
-    places:['废弃哨塔','冰封湖面'], npcs:['燧人','衡玑'] },
+  { id:'north', name:'北境雪原', tag:'寂静雪原 · 冰封湖面 · 冰原 · 雪脊山脊 · 高原 · 疾风高原 · 极光平原', pos:[18,17], size:[26,21], c:['#eaf2f8','#a3b8cb'],
+    places:[
+      { id:'north_camp', name:'旧营残墙', lines:['残墙朝北的一面结了厚冰，背风处还留着一排钉过木板的钉眼。','墙根雪里埋着一只缺口铁锅，锅底有反复刷洗的痕迹。'] },
+      { id:'north_board', name:'旧营名板', lines:['木板上写满名字，从营门一直排到屋角，墨色一层压着一层。','最末一行的字迹最新，笔画有些发抖，像是夜里就着雪光写的。'] } ],
+    npcs:[
+      { id:'bell', name:'北境铃音', hero:'bell', sub:'雪线引路人 · 常驻', lines:[{who:'bell',text:'铃声一响，走散的人就知道该往哪儿靠。'},{who:'bell',text:'旗没了，铃还在。铃在，人就没散。'}] },
+      { id:'hengji', name:'衡玑', hero:'hengji', sub:'雪原测风人 · 常驻', lines:[{who:'hengji',text:'雪线每年都要挪几尺，旧营的哨位却定得很准。'},{who:'hengji',text:'运往熔谷的车都走背风面，跟着车辙能找到他们的炉子。'}] } ],
+    fort:{ name:'雪脊望营', mapId:'snowridge', chapter:'main_ch8' } },
 
-  { id:'lava', name:'熔岩深谷', tag:'深渊 · 熔岩 · 熔岩裂谷', pos:[14,37], size:[24,19], c:['#e6a06a','#7a2f22'],
-    places:['焦黑营垒','断剑堆'], npcs:['西部牛仔'] },
+  { id:'lava', name:'熔岩深谷', tag:'熔炉之心 · 熔金铸造厂 · 铁锈要塞 · 熔岩裂谷 · 血月祭坛 · 熔岩 · 深渊', pos:[14,37], size:[24,19], c:['#e6a06a','#7a2f22'],
+    places:[
+      { id:'lava_furnace', name:'旧炉火口', lines:['炉口的风门换过新的，铁片边缘还带着新打的毛刺。','火光照在岩壁上，把槽里凝住的铁水映成一条暗红的线。'] },
+      { id:'lava_boxes', name:'军械箱堆', lines:['箱子码在铁门后，封条上盖着玄鸟纹私记。','最底下那箱压得变形，裂口里露出半截空白名籍纸。'] } ],
+    npcs:[
+      { id:'cowboy', name:'西部牛仔', hero:'cowboy', sub:'熔谷巡路人 · 常驻', lines:[{who:'cowboy',text:'这谷里没有白天，看火色就知道时辰。'},{who:'cowboy',text:'进去的人背着空袋，出来时袋子沉了。'}] },
+      { id:'zhushi', name:'铸师', sub:'守炉的老铸师', lines:[{who:'zhushi',text:'这炉子我熟。火道哪边漏气、哪边该补，闭着眼都摸得出来。'},{who:'zhushi',text:'现在掌炉的人手艺没丢，就是不肯歇。'}] } ],
+    fort:{ name:'铁锈要塞', mapId:'rustfort', chapter:'main_ch9' } },
 
-  { id:'sky', name:'天穹浮岛', tag:'天空 · 雷云 · 云海天梯', pos:[45,17], size:[26,21], c:['#cfe0f2','#8aa4c2'],
-    places:['云梯断口','雷击岩'], npcs:['星斗'] },
+  { id:'sky', name:'天穹浮岛', tag:'云海天梯 · 雷霆塔林 · 浮空石阵 · 天空 · 雷云 · 边境终关', pos:[45,17], size:[26,21], c:['#cfe0f2','#8aa4c2'],
+    places:[
+      { id:'sky_stairs', name:'云梯断口', lines:['木板是新钉的，钉子打得很密，边上还垂着没剪断的麻绳。','断口下的云翻得很急，对面还有一段旧梯悬着。'] },
+      { id:'sky_altar', name:'阵心石台', lines:['石台中央刻着一圈星位，凹槽里卡着新换的铜销。','台面边缘有绳子磨出的白痕，吊过很重的东西。'] } ],
+    npcs:[
+      { id:'xingdou', name:'星斗', hero:'xingdou', sub:'云上观星人 · 常驻', lines:[{who:'xingdou',text:'石阵按星位排，缺一块就浮不稳。'},{who:'xingdou',text:'他们把整座阵挪向城门，是想把粮和火药吊在城头上空。'}] },
+      { id:'leiming', name:'雷鸣骑士', hero:'leiming', sub:'听雷辨信的骑士', lines:[{who:'leiming',text:'一塔响，全线齐动；塔不响，他们就只能靠腿跑。'},{who:'leiming',text:'信断了，雷还在。'}] } ],
+    fort:{ name:'边境终关', mapId:'finalgate', chapter:'main_ch13' } },
 
-  { id:'star', name:'星海', tag:'宇宙 · 星环 · 月球 · 火星 · 虫洞 · 天堂', pos:[72,17], size:[26,21], c:['#b8b0e0','#4a4168'],
-    places:['观星台','陨落坑'], npcs:['占星学徒','陨星'] },
+  { id:'star', name:'星海', tag:'星尘浅滩 · 星环轨道 · 月球 · 火星 · 宇宙 · 虫洞回廊 · 天堂', pos:[72,17], size:[26,21], c:['#b8b0e0','#4a4168'],
+    places:[
+      { id:'star_ring', name:'旧约石案', lines:['石案上摊过一卷旧纸，案面留着清楚的卷痕。','案角压着一方旧印，印泥早已干透，印文却还清楚。'] },
+      { id:'star_tower', name:'倒悬台基', lines:['台基倒着漂在空中，石缝里长出一层薄薄的星苔。','台基上的星图被重新描过，线条用的是新墨。'] } ],
+    npcs:[
+      { id:'guanxing', name:'占星学徒', hero:'guanxing', sub:'整理旧路引的人 · 常驻', lines:[{who:'guanxing',text:'观星台不管打仗，只管记星、定历、替边关对时。'},{who:'guanxing',text:'三年前北营裁撤的那一天，也记在窗上。对时的记录不会说谎。'}] },
+      { id:'meteor', name:'陨星', hero:'meteor', sub:'从星海归来的旅人', lines:[{who:'meteor',text:'星环转一圈是一年。可有人等不到一年，就要把旧事翻出来。'},{who:'meteor',text:'我见过那卷旧约。纸很旧，字很稳。'}] } ],
+    fort:{ name:'星环观星台', mapId:'starring', chapter:'main_ch11' } },
 
-  { id:'city', name:'城内设施', tag:'舰桥 · 舞台 · 幕后 · 永夜剧院 · 武林', pos:[38,36], size:[22,18], c:['#d8cfc0','#8b7f6a'],
-    places:['戏台后台','武馆门槛'], npcs:['鲁班','魔术师'] },
+  { id:'city', name:'城内设施', tag:'永夜剧院 · 幕后 · 舞台 · 武林 · 双生回廊 · 齿轮工坊 · 幽影长廊 · 舰桥', pos:[38,36], size:[22,18], c:['#d8cfc0','#8b7f6a'],
+    places:[
+      { id:'city_theater', name:'台口旧灯', lines:['灯罩上积着厚灰，灯芯却被人修剪过，光很稳。','灯座上刻着戏班的旧名，末班班主的姓被人摸得发亮。'] },
+      { id:'city_archive', name:'府库旧档室', lines:['木架一直顶到梁，每只木匣都编过号。','最上层的匣子里，放着一封按了玄鸟纹的信和半枚边城旧印。'] } ],
+    npcs:[
+      { id:'luban', name:'鲁班', hero:'luban', sub:'机关匠 · 常驻', lines:[{who:'luban',text:'闭锁轮少一齿，城门就合不上。他们想逼城里先开门。'},{who:'luban',text:'轮子装好了。门能合，也能开。接下来就看开门的人怎么选。'}] },
+      { id:'magician', name:'魔术师', hero:'magician', sub:'戏台旧人 · 常驻', lines:[{who:'magician',text:'台前变戏法，台下藏暗道，这才叫完整的戏园子。'},{who:'magician',text:'这条道我小时候钻过。没想到有一天要用来追人。'}] } ],
+    fort:{ name:'城心旧档楼', mapId:'bridge', chapter:'main_ch12' } },
+
 ];
-function wmIslandOpen(i){ return !!i.open; }
+const WM_OPEN_CH={north:'main_ch8',lava:'main_ch9',sky:'main_ch10',star:'main_ch11',city:'main_ch12'};
+function wmIslandOpen(i){
+  if(!i) return false;
+  if(i.open) return true;
+  if(D && D.unlockedIslands && D.unlockedIslands[i.id]) return true;
+  /* 旧档兼容：地图已由主线解锁的，对应区块一并算作已开辟 */
+  if(D && D.unlockedMaps){
+    for(const k in SUB_TOWER_MAP){
+      if(SUBMAPS[k] && SUBMAPS[k].blockId===i.id && D.unlockedMaps[SUB_TOWER_MAP[k]]){
+        D.unlockedIslands=D.unlockedIslands||{}; D.unlockedIslands[i.id]=1; return true;
+      }
+    }
+  }
+  return false;
+}
+function wmIslandHint(i){
+  const ch=STORY_CHAPTERS.find(c=>c.id===WM_OPEN_CH[i.id]);
+  return ch ? ('完成主线「'+ch.title+'」后开启') : '随主线推进开启';
+}
 function wmOpenedCount(){ return WM_ISLANDS.filter(wmIslandOpen).length; }
 function wmOtherIsland(){ return WM_ISLANDS.filter(i=>!wmIslandOpen(i)); }
 
@@ -17140,7 +17286,7 @@ function worldMapPage(){
                    style="left:${t[0]/WM_MAP_W*100}%;top:${t[1]/WM_MAP_H*100}%">${i.name}</button>`;}).join('')}
       </div>
     </div>
-    <div class="wm-foot">九块地貌顺着山脊与河道自然过渡；点任意区块直接进对应小地图，未开辟的要等主线推进。</div>
+    <div class="wm-foot">九块地貌顺着山脊与河道自然过渡；点地块直进小地图。北境雪原、熔岩深谷、天穹浮岛、星海、城内设施随主线第八至十二章开启，每区小地图沿路线逐张打通。</div>
   </div>`;
   const map=host.querySelector('.wm-map');
   const wmBack=host.querySelector('#wmBack');
@@ -17156,7 +17302,7 @@ function worldMapPage(){
   };
   /* 点大地图区块直接进该区小地图（不再弹地点/人物详情面板）；一个区块有多张小地图时进上次看的那张，其余在小地图页底部切换 */
   const go=isl=>{
-    if(!wmIslandOpen(isl)){ toast(`${isl.name}还没开辟，要让主线先推进到那里`); return; }
+    if(!wmIslandOpen(isl)){ toast(`${isl.name}尚未开启：${wmIslandHint(isl)}`); return; }
     const subs=subsOfBlock(isl.id);
     if(!subs.length){ toast(`${isl.name}的小地图还在绘制中`); return; }
     const last=WM_LAST_SUB[isl.id];
@@ -17543,7 +17689,42 @@ const SUBMAPS = {
         { who:'xiuqiao', text:'这桥修过七回，断了七回。第八回我不修了，我先问清楚是谁在拆。' },
         { who:'xiuqiao', text:'桥断了不是坏事。至少从这边过去的东西，得先在这儿停一停。' } ] }
     ]
-  }
+  },
+  silentsnow: {"id": "silentsnow", "blockId": "north", "block": "北境雪原 · 寂静雪原", "name": "寂静雪原", "code": "JX", "isle": "art/wm/sub/silentsnow_isle.webp", "scene": "art/wm/sub/silentsnow_scene.webp", "desc": "雪把旧营的灶台埋到只剩半截烟囱，风从雪壳上刮过，留下一道道像被梳过的纹。", "spots": [{"id": "silentsnow_1", "name": "旧营灶台", "x": 24, "y": 36, "lines": ["灶膛里的灰被雪水浸过，拨开表层，底下还有一点温热的炭。", "灶沿刻着三道浅痕，是旧营按班次记人数用的。"]}, {"id": "silentsnow_2", "name": "木桩铃阵", "x": 66, "y": 28, "lines": ["七根木桩歪在雪里，桩头都系着一只褪色铜铃。", "铃舌被布包过，响起来不刺耳，隔远了却听得清。"]}], "people": [{"id": "suiren", "name": "燧人", "sub": "雪原守火人", "x": 44, "y": 80, "h": 150, "show": "always", "lines": [{"who": "suiren", "text": "雪原上最金贵的不光是火，是知道火该在哪儿烧。"}, {"who": "suiren", "text": "这灶我添过一把柴。烤火的人没留话，只把灰埋得很平。"}]}]},
+  frostlake: {"id": "frostlake", "blockId": "north", "block": "北境雪原 · 冰封湖面", "name": "冰封湖面", "code": "BF", "isle": "art/wm/sub/frostlake_isle.webp", "scene": "art/wm/sub/frostlake_scene.webp", "desc": "湖面冻得能走车，冰层下封着一层旧年的雪，走到湖心能听见脚底传来空响。", "spots": [{"id": "frostlake_1", "name": "冰裂纹", "x": 30, "y": 56, "lines": ["冰面上的裂纹朝一个方向分叉，像有人循着旧路走过。", "裂缝里夹着半截麻绳，绳结是旧军捆粮用的打法。"]}, {"id": "frostlake_2", "name": "冰下旧影", "x": 68, "y": 32, "lines": ["冰层下面隐约压着一排车辙，早已被冻在湖面里。", "有人在冰上凿过洞，洞口又用雪封了回去。"]}], "people": [{"id": "shiyiren", "name": "拾遗人", "sub": "凿冰拾旧物", "x": 42, "y": 82, "h": 150, "show": "always", "lines": [{"who": "shiyiren", "text": "冰底下的东西冻不坏。车辕、铁箍、旧旗杆，捞上来还能认出来路。"}, {"who": "shiyiren", "text": "这湖原来不是湖，是旧营囤粮的洼地。一场雪灾之后，才积成了水。"}]}]},
+  tundra: {"id": "tundra", "blockId": "north", "block": "北境雪原 · 冰原", "name": "冰原", "code": "BY", "isle": "art/wm/sub/tundra_isle.webp", "scene": "art/wm/sub/tundra_scene.webp", "desc": "风把雪吹成一层硬壳，踩上去先脆响一声，再陷下半只靴子，放眼过去没有一棵树。", "spots": [{"id": "tundra_1", "name": "盐道车辙", "x": 26, "y": 48, "lines": ["两道车辙被雪填了一半，还剩一边露着，车上装的货不轻。", "辙印旁散着几粒粗盐，被雪水化开一圈小坑。"]}, {"id": "tundra_2", "name": "避风石堆", "x": 66, "y": 34, "lines": ["几块石头垒成半人高的挡风墙，石缝里塞着干粮渣和布条。", "有人在这里歇过脚，走之前把火熄得很干净。"]}], "people": [{"id": "yanshang", "name": "盐商", "sub": "走北境盐道的老商", "x": 46, "y": 82, "h": 148, "show": "always", "lines": [{"who": "yanshang", "text": "北境缺盐，比缺粮还急。人没盐吃，腿就软。"}, {"who": "yanshang", "text": "我这趟盐本来要送旧营，如今旧营没了，只好绕去边城。"}]}]},
+  snowridge: {"id": "snowridge", "blockId": "north", "block": "北境雪原 · 雪脊山脊", "name": "雪脊山脊", "code": "XJ", "isle": "art/wm/sub/snowridge_isle.webp", "scene": "art/wm/sub/snowridge_scene.webp", "desc": "山脊像一条背脊骨横在雪原上，风从两侧往上爬，把人的衣角扯得笔直。", "spots": [{"id": "snowridge_1", "name": "风标木架", "x": 28, "y": 40, "lines": ["木架上绑着几根布条，风向一变，布条全朝旧营的方向倒。", "架子底下压着几块石头，摆法像旧军营里的测雪堆。"]}, {"id": "snowridge_2", "name": "望营崖", "x": 68, "y": 30, "lines": ["站在崖边能看见远处旧营塌了一半的营门。", "崖壁上有新凿的脚印坑，一人一个，间隔很匀。"]}], "people": [{"id": "hengji", "name": "衡玑", "sub": "雪原测风人", "x": 42, "y": 82, "h": 148, "show": "always", "lines": [{"who": "hengji", "text": "雪线每年都要挪几尺。旧营把哨位定在这条脊上，是懂山的人。"}, {"who": "hengji", "text": "我在这里测了三天风。运往熔谷的车，走的都是背风那面。"}]}]},
+  plateau: {"id": "plateau", "blockId": "north", "block": "北境雪原 · 高原", "name": "高原", "code": "GY", "isle": "art/wm/sub/plateau_isle.webp", "scene": "art/wm/sub/plateau_scene.webp", "desc": "高原上草色发黄，空气稀薄，走快几步就要停下来喘，远处山口立着旧界碑。", "spots": [{"id": "plateau_1", "name": "界碑残字", "x": 24, "y": 34, "lines": ["界碑上刻着北营与边城的分界，字迹被风磨薄了一层。", "碑背面有人补刻了一行小字，像是在记某年某月的界线。"]}, {"id": "plateau_2", "name": "高原风口", "x": 66, "y": 50, "lines": ["风口窄得只能过一辆车，两侧岩壁上全是车轮刮出的白痕。", "地上落着一层碎铁屑，被风卷得贴着地跑。"]}], "people": [{"id": "windwhisperer", "name": "风语者", "sub": "听风辨路的人", "x": 44, "y": 82, "h": 146, "show": "always", "lines": [{"who": "windwhisperer", "text": "风从哪来、往哪拐，听久了就能听出来。"}, {"who": "windwhisperer", "text": "从这风口过去的车，都是重车。空车回来时声音不一样。"}]}]},
+  windplateau: {"id": "windplateau", "blockId": "north", "block": "北境雪原 · 疾风高原", "name": "疾风高原", "code": "JF", "isle": "art/wm/sub/windplateau_isle.webp", "scene": "art/wm/sub/windplateau_scene.webp", "desc": "风几乎没有停过，岩缝里的草全朝一边倒，天上一丝云都挂不住。", "spots": [{"id": "windplateau_1", "name": "风刻岩", "x": 26, "y": 42, "lines": ["岩石被风磨成一层一层的横纹，摸上去像旧木刻。", "石缝里卡着一块布片，颜色是玄鸟营旧军服的靛灰。"]}, {"id": "windplateau_2", "name": "高台烽燧", "x": 66, "y": 30, "lines": ["烽燧只剩半截，顶上却堆着新捡来的干柴。", "柴堆旁有一圈压平的草，像有人常在这里等信号。"]}], "people": [{"id": "tuoyinjia", "name": "拓印家", "sub": "拓风碑的旅人", "x": 42, "y": 82, "h": 146, "show": "always", "lines": [{"who": "tuoyinjia", "text": "这里的石头会记事。风刮过的纹路，比人手刻的还准。"}, {"who": "tuoyinjia", "text": "我把碑文拓了三份，一份留在这里，一份带去边城。"}]}]},
+  auroraplain: {"id": "auroraplain", "blockId": "north", "block": "北境雪原 · 极光平原", "name": "极光平原", "code": "JG", "isle": "art/wm/sub/auroraplain_isle.webp", "scene": "art/wm/sub/auroraplain_scene.webp", "desc": "入夜以后极光压在雪原上空，把整片旧营照得发青，连木板上的字都看得清。", "spots": [{"id": "auroraplain_1", "name": "旧营名板", "x": 46, "y": 30, "lines": ["一块长木板钉在残墙上，密密麻麻写满名字，墨色深深浅浅。", "最末一行的字迹最新，笔画却有些发抖。"]}, {"id": "auroraplain_2", "name": "极光水洼", "x": 26, "y": 62, "lines": ["雪地里的浅水洼结了薄冰，映着头顶不停流动的绿光。", "冰面下压着几页旧纸，被水浸透，字却还成行。"]}], "people": [{"id": "liangtian", "name": "量天", "sub": "观极光测天的老者", "x": 64, "y": 80, "h": 146, "show": "always", "lines": [{"who": "liangtian", "text": "极光起得低，是要变天；起得高，是北面有人在烧什么。"}, {"who": "liangtian", "text": "这几个月夜里格外亮，亮得不像天象。"}]}]},
+  forgeheart: {"id": "forgeheart", "blockId": "lava", "block": "熔岩深谷 · 熔炉之心", "name": "熔炉之心", "code": "RL", "isle": "art/wm/sub/forgeheart_isle.webp", "scene": "art/wm/sub/forgeheart_scene.webp", "desc": "旧炉嵌在山腹里，火口像一颗还在跳的心，铁水在槽里慢慢流，把整面岩壁照红。", "spots": [{"id": "forgeheart_1", "name": "主火口", "x": 28, "y": 44, "lines": ["炉口的风门被换过新的，铁片边缘还带着新打的毛刺。", "火口旁的铁台上放着半碗冷水，水面一直轻轻发抖。"]}, {"id": "forgeheart_2", "name": "旧铁槽", "x": 66, "y": 56, "lines": ["铁槽从炉腹一直通到山外，槽底沉着一层暗红的渣。", "槽沿刻着历年开炉的日期，最末一道刻痕还很新。"]}], "people": [{"id": "zhushi", "name": "铸师", "sub": "守炉的老铸师", "x": 44, "y": 82, "h": 148, "show": "always", "lines": [{"who": "zhushi", "text": "这炉子我熟。火道哪边漏气、哪边该补，闭着眼都摸得出来。"}, {"who": "zhushi", "text": "现在掌炉的人手艺没丢，就是不肯歇。"}]}]},
+  meltworks: {"id": "meltworks", "blockId": "lava", "block": "熔岩深谷 · 熔金铸造厂", "name": "熔金铸造厂", "code": "RJ", "isle": "art/wm/sub/meltworks_isle.webp", "scene": "art/wm/sub/meltworks_scene.webp", "desc": "铸造厂架在岩缝上，水轮早停了，屋里的风箱却还在响，墙上挂着一排翻砂模子。", "spots": [{"id": "meltworks_1", "name": "催单墙", "x": 24, "y": 36, "lines": ["墙上钉着一张催单，没有官印，只按着一只玄鸟纹的私记。", "单子末尾写着“三班并作”，朱笔画的圈已经蹭花了。"]}, {"id": "meltworks_2", "name": "翻砂模", "x": 68, "y": 46, "lines": ["模子里扣着半成形的短刀坯，尺寸与边城制式不同。", "旁边的水桶结了铁锈色的皮，水面上还漂着细砂。"]}], "people": [{"id": "luban", "name": "鲁班", "sub": "被请来验器的机关匠", "x": 44, "y": 82, "h": 146, "show": "always", "lines": [{"who": "luban", "text": "这厂子当年替北营打过兵器。停工多年，模子还留着原样。"}, {"who": "luban", "text": "催单上的尺寸我照原样对过，多一寸少一寸都不是给边城用的。"}]}]},
+  rustfort: {"id": "rustfort", "blockId": "lava", "block": "熔岩深谷 · 铁锈要塞", "name": "铁锈要塞", "code": "TX", "isle": "art/wm/sub/rustfort_isle.webp", "scene": "art/wm/sub/rustfort_scene.webp", "desc": "要塞的红墙被酸雨啃出一个个小坑，铁门却新上了三道闩，门前车辙压得很深。", "spots": [{"id": "rustfort_1", "name": "铁门三闩", "x": 52, "y": 34, "lines": ["三道铁闩都是新打的，闩头上还留着锤印。", "最上面那道闩上挂着一块小木牌，写着班次。"]}, {"id": "rustfort_2", "name": "军械箱堆", "x": 24, "y": 54, "lines": ["箱子码得整整齐齐，封条上盖着玄鸟纹私记。", "最底下那箱压得变形，裂口里露出半截空白纸边。"]}], "people": [{"id": "tiexiu", "name": "铁锈少女", "sub": "守着旧要塞的人", "x": 64, "y": 80, "h": 144, "show": "always", "lines": [{"who": "tiexiu", "text": "这地方什么都生锈，只有钥匙越磨越亮。"}, {"who": "tiexiu", "text": "他们运来的军服都洗过。破的地方补得很细，不像临时凑的。"}]}]},
+  lavarift: {"id": "lavarift", "blockId": "lava", "block": "熔岩深谷 · 熔岩裂谷", "name": "熔岩裂谷", "code": "LQ", "isle": "art/wm/sub/lavarift_isle.webp", "scene": "art/wm/sub/lavarift_scene.webp", "desc": "裂谷深处岩浆慢慢翻着泡，空气里全是焦味，谷底的小路只容一人通过。", "spots": [{"id": "lavarift_1", "name": "试枪石", "x": 28, "y": 40, "lines": ["石壁上留着几个新弹坑，大小一致，是有人在这儿试过枪。", "弹坑旁散着几枚铜弹壳，被岩浆熏成了黑色。"]}, {"id": "lavarift_2", "name": "焦土栈道", "x": 68, "y": 56, "lines": ["栈道木板换过，钉子却没换，踩上去会轻轻翘起来。", "板缝里卡着一枚旧军扣，扣面的纹路已经被烧平。"]}], "people": [{"id": "kuanggong", "name": "矿工", "sub": "裂谷采火矿的老矿工", "x": 44, "y": 82, "h": 146, "show": "always", "lines": [{"who": "kuanggong", "text": "这谷里的石头烫手，可矿脉好，挖出来的东西能打刀。"}, {"who": "kuanggong", "text": "我不问他们拿矿做什么，给饭我就挖。"}]}]},
+  bloodaltar: {"id": "bloodaltar", "blockId": "lava", "block": "熔岩深谷 · 血月祭坛", "name": "血月祭坛", "code": "XY", "isle": "art/wm/sub/bloodaltar_isle.webp", "scene": "art/wm/sub/bloodaltar_scene.webp", "desc": "祭坛立在山腹最深处，头顶岩缝漏下一线红光，把石阶照得像刚浸过血。", "spots": [{"id": "bloodaltar_1", "name": "石阶旧纹", "x": 50, "y": 42, "lines": ["石阶正中刻着一只玄鸟，鸟首朝着谷口的方向。", "纹路里有新填的蜡油，显然不久之前才点过灯。"]}, {"id": "bloodaltar_2", "name": "供台铜铃", "x": 26, "y": 36, "lines": ["供台上摆着一只铜铃，铃身和北营出操用的是同一制式。", "铃旁压着一页旧军名单，名字用朱笔勾去了一半。"]}], "people": [{"id": "wan", "name": "妄", "sub": "守在祭坛下的旧军遗属", "x": 66, "y": 80, "h": 146, "show": "always", "lines": [{"who": "wan", "text": "我家里原有人在北营，三年前报殁，连块牌位都没敢立。"}, {"who": "wan", "text": "我上山来给他们点盏灯。名字勾掉了，人不能当没来过。"}]}]},
+  lava: {"id": "lava", "blockId": "lava", "block": "熔岩深谷 · 熔岩", "name": "熔岩", "code": "RY", "isle": "art/wm/sub/lava_isle.webp", "scene": "art/wm/sub/lava_scene.webp", "desc": "熔岩顺着黑石河道慢慢淌，岸边每隔一段就插着一面小旗，标出能走的路。", "spots": [{"id": "lava_1", "name": "黑石渡口", "x": 26, "y": 52, "lines": ["渡口没有船，只有几块露出岩浆面的黑石踏脚。", "石头上钉着新铁钉，用来牵绳，绳头还系在岸边。"]}, {"id": "lava_2", "name": "旗标岔路", "x": 66, "y": 34, "lines": ["岔路口的旗子是新插的，旗面没有图案，只染了玄鸟营的靛灰。", "顺着旗子走，路的尽头是一片被火烤白的空地。"]}], "people": [{"id": "cowboy", "name": "西部牛仔", "sub": "熔谷巡路人", "x": 44, "y": 82, "h": 146, "show": "always", "lines": [{"who": "cowboy", "text": "这谷里没有白天，看火色就知道时辰。"}, {"who": "cowboy", "text": "我送人进谷走过几趟。进去的人背着空袋，出来时袋子沉了。"}]}]},
+  abyss: {"id": "abyss", "blockId": "lava", "block": "熔岩深谷 · 深渊", "name": "深渊", "code": "SY", "isle": "art/wm/sub/abyss_isle.webp", "scene": "art/wm/sub/abyss_scene.webp", "desc": "深渊一眼望不到底，崖壁上钉着一层层木栈，往下走能听见水滴回声。", "spots": [{"id": "abyss_1", "name": "栈道入口", "x": 28, "y": 40, "lines": ["入口的木牌被换成新的，写着下崖班次。", "柱子上的旧刻痕被刀刮平，只剩下半截数字。"]}, {"id": "abyss_2", "name": "崖底吊篮", "x": 66, "y": 52, "lines": ["吊篮用旧军旗改成的帆布兜着，布角还能认出玄鸟纹。", "篮底压着几块矿石，敲开后里面透出暗红的光。"]}], "people": [{"id": "nightwake", "name": "夜未眠", "sub": "下崖探路的斥候", "x": 44, "y": 82, "h": 144, "show": "always", "lines": [{"who": "nightwake", "text": "下面黑，可栈道上的钉子新得很，跟着钉子走就不会迷。"}, {"who": "nightwake", "text": "他们从崖底往上运东西，运得很急，像是在赶什么日子。"}]}]},
+  cloudstairs: {"id": "cloudstairs", "blockId": "sky", "block": "天穹浮岛 · 云海天梯", "name": "云海天梯", "code": "YH", "isle": "art/wm/sub/cloudstairs_isle.webp", "scene": "art/wm/sub/cloudstairs_scene.webp", "desc": "云海在脚下翻涌，旧天梯的断口被木板重新接上，一路通向云中的旧烽台。", "spots": [{"id": "cloudstairs_1", "name": "新钉木板", "x": 30, "y": 46, "lines": ["木板是新钉的，钉子打得很密，边上还垂着没剪断的麻绳。", "板头刻着一道浅槽，是给运货小车对轮距用的。"]}, {"id": "cloudstairs_2", "name": "云梯断口", "x": 66, "y": 36, "lines": ["断口下的云翻得很急，看不清底，对面还有一段旧梯悬着。", "旧梯栏杆上系着一只小铜铃，风吹过时响得很轻。"]}], "people": [{"id": "icarus", "name": "伊卡洛斯", "sub": "修云梯的年轻匠人", "x": 42, "y": 82, "h": 146, "show": "always", "lines": [{"who": "icarus", "text": "天梯不是给神仙走的，是旧边军传警用的路。"}, {"who": "icarus", "text": "板子钉得再密，也得看风向。风一大，人就站不住。"}]}]},
+  thundertower: {"id": "thundertower", "blockId": "sky", "block": "天穹浮岛 · 雷霆塔林", "name": "雷霆塔林", "code": "LT", "isle": "art/wm/sub/thundertower_isle.webp", "scene": "art/wm/sub/thundertower_scene.webp", "desc": "一排铁塔立在云上，塔尖牵着细索，风过时整排塔都嗡嗡作响。", "spots": [{"id": "thundertower_1", "name": "塔下信筒堆", "x": 26, "y": 52, "lines": ["竹筒堆成小山，筒口塞着蜡，封皮上写着各处回执。", "有一筒没封口，纸角画了个小铃铛。"]}, {"id": "thundertower_2", "name": "牵索塔尖", "x": 66, "y": 28, "lines": ["塔尖的铁索被雷打得发黑，接扣却是新的。", "索上挂着几片引雷的铜片，间距排得很匀。"]}], "people": [{"id": "leiming", "name": "雷鸣骑士", "sub": "听雷辨信的骑士", "x": 44, "y": 82, "h": 146, "show": "always", "lines": [{"who": "leiming", "text": "雷声走哪条塔，我听得出来。塔一哑，整条线就断了。"}, {"who": "leiming", "text": "他们把信往塔上挂，是拿命换快。"}]}]},
+  floatingstones: {"id": "floatingstones", "blockId": "sky", "block": "天穹浮岛 · 浮空石阵", "name": "浮空石阵", "code": "FK", "isle": "art/wm/sub/floatingstones_isle.webp", "scene": "art/wm/sub/floatingstones_scene.webp", "desc": "几块巨石悬在云上，按旧阵位排开，石缝里牵着绳，吊着粮袋和木箱。", "spots": [{"id": "floatingstones_1", "name": "阵心石台", "x": 48, "y": 36, "lines": ["石台中央刻着一圈星位，凹槽里卡着新换的铜销。", "台面边缘有绳子磨出的白痕，吊过很重的东西。"]}, {"id": "floatingstones_2", "name": "悬空粮袋", "x": 26, "y": 50, "lines": ["粮袋吊在石阵外侧，袋口扎得很紧，底下系着配重的石块。", "有只袋子被风磨破，漏出来的不是粮，是掺了砂的麸皮。"]}], "people": [{"id": "penjing", "name": "盆景师", "sub": "看守石阵旧机关的老匠", "x": 66, "y": 80, "h": 146, "show": "always", "lines": [{"who": "penjing", "text": "这些石头不是天生浮着的，底下有机关托着，跟养盆景一个道理。"}, {"who": "penjing", "text": "根动了，石头就飘；根断了，整座阵都得掉下去。"}]}]},
+  reason: {"id": "reason", "blockId": "sky", "block": "天穹浮岛 · 天空", "name": "天空", "code": "TK", "isle": "art/wm/sub/reason_isle.webp", "scene": "art/wm/sub/reason_scene.webp", "desc": "天空裂出一道道浮空航道，旧航标还亮着，照见往来的风与云。", "spots": [{"id": "reason_1", "name": "浮空航标", "x": 26, "y": 34, "lines": ["航标灯罩裂了，灯芯却还在亮，光色发青。", "底座上刻着航道的旧编号，被人用刀改过一笔。"]}, {"id": "reason_2", "name": "云海观台", "x": 66, "y": 48, "lines": ["观台的石栏缺了一角，缺口处绑着新绳。", "台上遗落着一只测风的小铜轮，轮轴还在转。"]}], "people": [{"id": "layi", "name": "蜡翼", "sub": "云海上的滑翔者", "x": 44, "y": 82, "h": 144, "show": "always", "lines": [{"who": "layi", "text": "云上的路看着空，其实一步都错不得。"}, {"who": "layi", "text": "我替他们送过两回信。信封很轻，可每次送到，人都要沉默很久。"}]}]},
+  thundercloud: {"id": "thundercloud", "blockId": "sky", "block": "天穹浮岛 · 雷云", "name": "雷云", "code": "LY", "isle": "art/wm/sub/thundercloud_isle.webp", "scene": "art/wm/sub/thundercloud_scene.webp", "desc": "云层低低压着，闷雷在里头滚，闪电照亮云壁时能看见埋在云里的旧铁索。", "spots": [{"id": "thundercloud_1", "name": "引雷索", "x": 28, "y": 42, "lines": ["铁索从云里垂下来，末端接着一块焦黑的铜板。", "索上缠着布条，像是有人抓着它下来过。"]}, {"id": "thundercloud_2", "name": "雷击岩", "x": 64, "y": 54, "lines": ["岩石表面被雷劈出亮晶晶的纹路，踩上去有细小刺痛。", "岩缝里插着半截铁箭，箭杆上刻着旧军番号。"]}], "people": [{"id": "turing", "name": "图灵", "sub": "解雷云旧律的学者", "x": 44, "y": 82, "h": 144, "show": "always", "lines": [{"who": "turing", "text": "雷云不是乱响。它按旧索的道数走，每一次都有定数。"}, {"who": "turing", "text": "他们把信绑在雷上送，是把天时当成了驿马。"}]}]},
+  finalgate: {"id": "finalgate", "blockId": "sky", "block": "天穹浮岛 · 边境终关", "name": "边境终关", "code": "ZG", "isle": "art/wm/sub/finalgate_isle.webp", "scene": "art/wm/sub/finalgate_scene.webp", "desc": "关口立在北境与边城的交界，旧石阶从雪地一直铺到关楼，阶缝里长满枯草。", "spots": [{"id": "finalgate_1", "name": "终关石阶", "x": 44, "y": 32, "lines": ["石阶每一级都磨得发亮，不知被多少人踩过。", "最上面一级刻着一行小字：入关者留名。"]}, {"id": "finalgate_2", "name": "关门旧闩", "x": 26, "y": 54, "lines": ["关门上的旧闩比城墙的还粗，闩身刻着历年守关人的姓。", "闩下压着一本翻卷了边的旧册，纸页被风翻得沙沙响。"]}], "people": [{"id": "biluzhe", "name": "笔录者", "sub": "守护旧册的笔录者", "x": 64, "y": 80, "h": 146, "show": "always", "lines": [{"who": "biluzhe", "text": "过关的人，名字都得留下。不留名，后头的人就不知道谁来过。"}, {"who": "biluzhe", "text": "我守过这册子很多年。最近来添名字的人，比往年多了。"}]}]},
+  stardust: {"id": "stardust", "blockId": "star", "block": "星海 · 星尘浅滩", "name": "星尘浅滩", "code": "XC", "isle": "art/wm/sub/stardust_isle.webp", "scene": "art/wm/sub/stardust_scene.webp", "desc": "星尘像细沙一样铺在滩上，潮水退去时会亮起一层微光，踩出脚印能亮上一夜。", "spots": [{"id": "stardust_1", "name": "无字旧船", "x": 26, "y": 46, "lines": ["旧船泊在滩心，船身没有名字，只有一道被磨平的旧军番号。", "船舱里铺着干草，草上落了一层星尘，像刚有人睡过。"]}, {"id": "stardust_2", "name": "发光脚印", "x": 66, "y": 42, "lines": ["一串脚印从浅滩一直伸向深处，每一步都泛着淡蓝的光。", "脚印有大有小，间距很齐，像是照着队列走的。"]}], "people": [{"id": "yuren", "name": "渔人", "sub": "星滩打鱼的老人", "x": 44, "y": 82, "h": 146, "show": "always", "lines": [{"who": "yuren", "text": "这滩里没有鱼，只有偶尔冲上来的星屑。捞起来能换几个钱。"}, {"who": "yuren", "text": "旧船不是我泊的。我头一回来，它就在那儿了。"}]}]},
+  starring: {"id": "starring", "blockId": "star", "block": "星海 · 星环轨道", "name": "星环轨道", "code": "XH", "isle": "art/wm/sub/starring_isle.webp", "scene": "art/wm/sub/starring_scene.webp", "desc": "观星台顶层之外绕着一条星环，环上刻满历年星位，走一步能听见脚下轻轻的回响。", "spots": [{"id": "starring_1", "name": "星位刻环", "x": 48, "y": 42, "lines": ["环上的星位密密排着，每一年都留了一道浅槽。", "槽里嵌着一枚小铜钉，钉头被摸得很亮。"]}, {"id": "starring_2", "name": "旧约石案", "x": 26, "y": 38, "lines": ["石案上摊过一卷旧纸，案面留着清楚的卷痕。", "案角压着一方旧印，印泥早已干透，印文却还清楚。"]}], "people": [{"id": "meteor", "name": "陨星", "sub": "从星海归来的旅人", "x": 66, "y": 80, "h": 146, "show": "always", "lines": [{"who": "meteor", "text": "星环转一圈是一年。可有人等不到一年，就要把旧事翻出来。"}, {"who": "meteor", "text": "我见过那卷旧约。纸很旧，字很稳。"}]}]},
+  moon: {"id": "moon", "blockId": "star", "block": "星海 · 月球", "name": "月球", "code": "YQ", "isle": "art/wm/sub/moon_isle.webp", "scene": "art/wm/sub/moon_scene.webp", "desc": "月面坑洼，光线冷白，旧观星台留下的铜镜碎片散在坑底，反着远处边城的光。", "spots": [{"id": "moon_1", "name": "铜镜残片", "x": 28, "y": 46, "lines": ["坑底的铜镜碎成几块，每一块都映着不同的天色。", "镜背刻着观星台的旧记，字细得像用针划出来的。"]}, {"id": "moon_2", "name": "月面石阶", "x": 66, "y": 38, "lines": ["石阶从坑沿一直铺进深处，阶面覆着一层细灰。", "灰上留着两行脚印，一行深一行浅。"]}], "people": [{"id": "zuchongzhi", "name": "祖冲之", "sub": "量月轨的算学先生", "x": 44, "y": 82, "h": 144, "show": "always", "lines": [{"who": "zuchongzhi", "text": "月亮走得比人稳。可人要是把日子算错了，就再也追不回来。"}, {"who": "zuchongzhi", "text": "旧观星台把三年的历都记在镜背上，一面也没丢。"}]}]},
+  mars: {"id": "mars", "blockId": "star", "block": "星海 · 火星", "name": "火星", "code": "HX", "isle": "art/wm/sub/mars_isle.webp", "scene": "art/wm/sub/mars_scene.webp", "desc": "火星地表赤红，风卷着细沙打在脸上生疼，旧炮台的残基散在坡上，炮口却还是新的。", "spots": [{"id": "mars_1", "name": "旧炮台基", "x": 26, "y": 48, "lines": ["炮台基座被火星熏成暗红，炮口的铁却亮得反光。", "基座边上堆着新搬来的石弹，大小很匀。"]}, {"id": "mars_2", "name": "赤沙车辙", "x": 66, "y": 36, "lines": ["车辙压在赤沙上，很快就被风吹平了一半。", "辙印旁散着几粒黑火药渣，踩上去会硌脚。"]}], "people": [{"id": "zhupaoshi", "name": "铸炮师", "sub": "在火星试炮的匠人", "x": 44, "y": 82, "h": 146, "show": "always", "lines": [{"who": "zhupaoshi", "text": "这地方热，炮膛不用生火就能试。"}, {"who": "zhupaoshi", "text": "旧炮台的尺寸是北营定的，射程刚好够到云梯。"}]}]},
+  cosmos: {"id": "cosmos", "blockId": "star", "block": "星海 · 宇宙", "name": "宇宙", "code": "YZ", "isle": "art/wm/sub/cosmos_isle.webp", "scene": "art/wm/sub/cosmos_scene.webp", "desc": "星海深处光线稀疏，浮在空中的旧观星台残骸像一座倒悬的城。", "spots": [{"id": "cosmos_1", "name": "倒悬台基", "x": 26, "y": 44, "lines": ["台基倒着漂在空中，石缝里长出一层薄薄的星苔。", "台基上的星图被重新描过，线条用的是新墨。"]}, {"id": "cosmos_2", "name": "星图石壁", "x": 66, "y": 36, "lines": ["石壁上刻满星路，几条新刻的路线指向边城方向。", "壁角留着一行小字：三年前，粮未至。"]}], "people": [{"id": "xingdou", "name": "星斗", "sub": "观星辨轨的少年", "x": 44, "y": 82, "h": 144, "show": "always", "lines": [{"who": "xingdou", "text": "星星不说话，可它们的路从不骗人。"}, {"who": "xingdou", "text": "旧观星台的人把星路改了又改，是想让后来的人还能找到北。"}]}]},
+  wormhole: {"id": "wormhole", "blockId": "star", "block": "星海 · 虫洞回廊", "name": "虫洞回廊", "code": "CD", "isle": "art/wm/sub/wormhole_isle.webp", "scene": "art/wm/sub/wormhole_scene.webp", "desc": "回廊弯成一道半圆，两侧嵌着观测窗，窗里映着别的时节，走久了会觉得脚步声慢半拍。", "spots": [{"id": "wormhole_1", "name": "主时窗", "x": 48, "y": 36, "lines": ["主窗的窗轴被人动过，刻度歪了一格。", "窗里映着三年前的雪，雪里立着一面完整的玄鸟旗。"]}, {"id": "wormhole_2", "name": "旧观测窗", "x": 24, "y": 52, "lines": ["这扇窗映着边城的夏夜，灯影比现在密。", "窗框上刻着对时的年号，字迹很新，像刚补上去。"]}], "people": [{"id": "zhongbiaojiang", "name": "钟表匠", "sub": "校时窗的老匠", "x": 66, "y": 80, "h": 144, "show": "always", "lines": [{"who": "zhongbiaojiang", "text": "窗轴差一格，历法就错一年。有人想把这一格拨回去。"}, {"who": "zhongbiaojiang", "text": "我没拦。拨回去看到的东西，未必是他们想要的。"}]}]},
+  heaven: {"id": "heaven", "blockId": "star", "block": "星海 · 天堂", "name": "天堂", "code": "TT", "isle": "art/wm/sub/heaven_isle.webp", "scene": "art/wm/sub/heaven_scene.webp", "desc": "天堂浮在星海尽头，云与光是静止的，连风都不从这里经过，旧石门半开着，门内一片安静。", "spots": [{"id": "heaven_1", "name": "旧石门", "x": 50, "y": 36, "lines": ["石门上的浮雕是玄鸟引路，鸟尾接着一段看不见的路。", "门缝里透出的光很暖，照在石阶上不像人间灯火。"]}, {"id": "heaven_2", "name": "静水台", "x": 26, "y": 54, "lines": ["台面是一池静水，水面平得没有一丝纹。", "水里映着边城的城楼，檐角的灯还亮着。"]}], "people": [{"id": "baihe", "name": "白鹤", "sub": "守在天堂门前的白衣人", "x": 68, "y": 80, "h": 146, "show": "always", "lines": [{"who": "baihe", "text": "这里收留过很多回不来的人。名字留在这里，人就不算白走。"}, {"who": "baihe", "text": "门一直开着。能不能进来，不在我，在他们自己。"}]}]},
+  nighttheater: {"id": "nighttheater", "blockId": "city", "block": "城内设施 · 永夜剧院", "name": "永夜剧院", "code": "YY", "isle": "art/wm/sub/nighttheater_isle.webp", "scene": "art/wm/sub/nighttheater_scene.webp", "desc": "剧院里永远是夜，台口的旧灯一明一暗，幕布蒙着灰，台下空无一人。", "spots": [{"id": "nighttheater_1", "name": "台口旧灯", "x": 28, "y": 42, "lines": ["灯罩上积着厚灰，灯芯却被人修剪过，光很稳。", "灯座上刻着戏班的旧名，末班班主的姓被人摸得发亮。"]}, {"id": "nighttheater_2", "name": "撬开的暗门", "x": 66, "y": 58, "lines": ["台下地板的暗门被撬开一半，边上留着新脚印。", "门下的暗道有风往上灌，吹得幕布轻轻晃。"]}], "people": [{"id": "dengyuzhe", "name": "灯语者", "sub": "认得旧灯的守夜人", "x": 44, "y": 82, "h": 144, "show": "always", "lines": [{"who": "dengyuzhe", "text": "这灯认旧人手。点灯的人，指法和我师父一模一样。"}, {"who": "dengyuzhe", "text": "这条暗道通着府库底下，是老班主临终前才肯说的。"}]}]},
+  backstage: {"id": "backstage", "blockId": "city", "block": "城内设施 · 幕后", "name": "幕后", "code": "MH", "isle": "art/wm/sub/backstage_isle.webp", "scene": "art/wm/sub/backstage_scene.webp", "desc": "后台堆满旧箱与戏服，镜子蒙着布，一条窄道从道具架后面一直通到墙根。", "spots": [{"id": "backstage_1", "name": "戏服箱", "x": 26, "y": 46, "lines": ["箱里的戏服叠得整齐，最上面压着一件旧军服，颜色被洗得发白。", "军服领口绣着玄鸟纹，针脚并不精细，像是自己补的。"]}, {"id": "backstage_2", "name": "镜后暗槽", "x": 64, "y": 40, "lines": ["蒙布被掀开一半，镜后露出一道只能侧身过的暗槽。", "槽口的灰被擦掉了，一路通向更深处。"]}], "people": [{"id": "magician", "name": "魔术师", "sub": "戏台旧人", "x": 44, "y": 82, "h": 144, "show": "always", "lines": [{"who": "magician", "text": "台前变戏法，台下藏暗道，这才叫完整的戏园子。"}, {"who": "magician", "text": "这条道我小时候钻过。那时只当是好玩的，没想到有一天要用来追人。"}]}]},
+  stage: {"id": "stage", "blockId": "city", "block": "城内设施 · 舞台", "name": "舞台", "code": "WT", "isle": "art/wm/sub/stage_isle.webp", "scene": "art/wm/sub/stage_scene.webp", "desc": "舞台空着，聚光灯却还亮着一盏，照在台心一层薄灰上，能看清凌乱的鞋印。", "spots": [{"id": "stage_1", "name": "台心灯圈", "x": 46, "y": 42, "lines": ["灯光照出的圆里满是鞋印，有几双鞋跟带着铁掌。", "脚印在台心转了一圈，像有人在这里等过什么。"]}, {"id": "stage_2", "name": "侧幕吊索", "x": 24, "y": 36, "lines": ["吊索换了新绳，旧绳被割断扔在一边。", "绳结打法很特别，是旧军捆辎重用的手法。"]}], "people": [{"id": "lumiere", "name": "卢米埃尔", "sub": "收拾放映机的老人", "x": 66, "y": 80, "h": 144, "show": "always", "lines": [{"who": "lumiere", "text": "灯一亮，影子就说话。看影子比看人省事。"}, {"who": "lumiere", "text": "这几个月夜里总有人来借灯，借完不还，只留一袋粮。"}]}]},
+  wulin: {"id": "wulin", "blockId": "city", "block": "城内设施 · 武林", "name": "武林", "code": "WL", "isle": "art/wm/sub/wulin_isle.webp", "scene": "art/wm/sub/wulin_scene.webp", "desc": "武馆的木门半掩着，院里石锁石担摆得整齐，墙上还留着历年比武的红纸。", "spots": [{"id": "wulin_1", "name": "练武石锁", "x": 26, "y": 46, "lines": ["石锁被举得发亮，最大的那只刻着旧边军的徽记。", "锁底压着一张招徒的红纸，日期是今年冬天。"]}, {"id": "wulin_2", "name": "兵器架", "x": 64, "y": 40, "lines": ["架上长枪都去了枪头，只余白蜡杆，杆身却擦得很勤。", "架脚藏着两把短刃，刃口是新开的，尺寸不是武馆常用的。"]}], "people": [{"id": "chixiao", "name": "赤霄", "sub": "武馆教头", "x": 44, "y": 82, "h": 146, "show": "always", "lines": [{"who": "chixiao", "text": "武馆教的是强身，不是杀人。可这年头，强身也得会挡刀。"}, {"who": "chixiao", "text": "来借场子的人，我说过：只借院子，不借名声。"}]}]},
+  twinhall: {"id": "twinhall", "blockId": "city", "block": "城内设施 · 双生回廊", "name": "双生回廊", "code": "SS", "isle": "art/wm/sub/twinhall_isle.webp", "scene": "art/wm/sub/twinhall_scene.webp", "desc": "两条一样的走道隔着一面水墙，人在一边走，另一边也跟着动，脚步声叠成两倍。", "spots": [{"id": "twinhall_1", "name": "水墙中缝", "x": 50, "y": 34, "lines": ["水墙薄得能映出人影，影子却总比人慢上一步。", "缝里嵌着一排铜片，能听见轻轻的水流声。"]}, {"id": "twinhall_2", "name": "西侧走道", "x": 24, "y": 56, "lines": ["走道尽头是一扇旧木门，门环上缠着红布。", "地上有拖箱子的痕迹，划痕一直延伸到暗处。"]}], "people": [{"id": "shuangsheng", "name": "双声", "sub": "守回廊的双生姐妹", "x": 68, "y": 80, "h": 146, "show": "always", "lines": [{"who": "shuangsheng", "text": "两条路，一头连着戏台，一头连着府库。"}, {"who": "shuangsheng", "text": "走过的人脚步声很轻，像怕吵醒什么。"}]}]},
+  gearworks: {"id": "gearworks", "blockId": "city", "block": "城内设施 · 齿轮工坊", "name": "齿轮工坊", "code": "CL", "isle": "art/wm/sub/gearworks_isle.webp", "scene": "art/wm/sub/gearworks_scene.webp", "desc": "工坊里铜轮咬铁链，最大的闭锁轮连着城门闸，轮一转，整座城门就跟着应声。", "spots": [{"id": "gearworks_1", "name": "闭锁大轮", "x": 46, "y": 38, "lines": ["大轮的齿被磨得发亮，其中一齿是新换的。", "轮轴上缠着铁链，链节上刻着历次修闸的年号。"]}, {"id": "gearworks_2", "name": "工具长案", "x": 26, "y": 52, "lines": ["案上摊着拆下来的齿轮和量尺，摆得很整齐。", "案角压着一张拆轮顺序图，画得比工坊旧图还细。"]}], "people": [{"id": "xiubujiang", "name": "修补匠", "sub": "修理旧机关的后生", "x": 66, "y": 80, "h": 144, "show": "always", "lines": [{"who": "xiubujiang", "text": "轮子跟人一样，缺一齿就转不顺。"}, {"who": "xiubujiang", "text": "他们拆轮子的时候手很稳，不像是要坏这扇门。"}]}]},
+  shadowwalk: {"id": "shadowwalk", "blockId": "city", "block": "城内设施 · 幽影长廊", "name": "幽影长廊", "code": "YL", "isle": "art/wm/sub/shadowwalk_isle.webp", "scene": "art/wm/sub/shadowwalk_scene.webp", "desc": "长廊藏在地底，两侧石壁渗着水，灯火照不进去，只能凭脚步声辨人远近。", "spots": [{"id": "shadowwalk_1", "name": "石壁灯龛", "x": 26, "y": 44, "lines": ["灯龛空着，积灰上有人用手指画了一只玄鸟。", "龛底的灯油还没干透，显然刚被取走过。"]}, {"id": "shadowwalk_2", "name": "廊底暗门", "x": 64, "y": 48, "lines": ["暗门虚掩着，门后透出极细的一线灯光。", "门槛上落着新草鞋带起的泥，泥色发白，是雪原的土。"]}], "people": [{"id": "jianyingren", "name": "剪影人", "sub": "长廊守灯人", "x": 44, "y": 82, "h": 144, "show": "always", "lines": [{"who": "jianyingren", "text": "这廊子里的影子比人多。可今晚进来的，都是真的。"}, {"who": "jianyingren", "text": "他们走得很稳，像是回自己家。"}]}]},
+  bridge: {"id": "bridge", "blockId": "city", "block": "城内设施 · 舰桥", "name": "舰桥", "code": "JQ", "isle": "art/wm/sub/bridge_isle.webp", "scene": "art/wm/sub/bridge_scene.webp", "desc": "旧舰桥横跨库楼之间，铁桥面走起来咚咚响，炮架早已拆走，只剩一圈旧炮位。", "spots": [{"id": "bridge_1", "name": "舰桥中段", "x": 46, "y": 38, "lines": ["桥面铁板被脚步磨得发亮，铆钉却一颗颗重新敲过。", "桥栏上刻着一道旧水线，旁边的字已经磨平了。"]}, {"id": "bridge_2", "name": "桥尾旧炮位", "x": 26, "y": 54, "lines": ["炮位空着，只剩一圈圆形底座，底座里嵌着几枚旧弹壳。", "炮位旁堆着几只防水木箱，箱盖上印着府库旧记。"]}], "people": [{"id": "bulwark", "name": "坚垒", "sub": "守过舰桥的老兵", "x": 66, "y": 80, "h": 146, "show": "always", "lines": [{"who": "bulwark", "text": "这桥我守过。窄，正好一个一个过。"}, {"who": "bulwark", "text": "今天站这儿，身后就是府库的旧档。"}]}]},
 };
 function subShowOK(p){
   if(!p || p.show==='always') return true;
@@ -17554,15 +17735,56 @@ function subShowOK(p){
   return true;
 }
 function subById(id){ return SUBMAPS[id] || null; }
-const SUB_BLOCK_ORDER=['desert','grass','hourglass','tomb','saltflat','forest','bramble','cave','roottree','crystal','hp','cx','hy','dq'];
+const SUB_BLOCK_ORDER=['gate','desert','grass','hourglass','tomb','saltflat','forest','bramble','cave','roottree','crystal','hp','cx','hy','dq','silentsnow','frostlake','tundra','snowridge','plateau','windplateau','auroraplain','forgeheart','meltworks','rustfort','lavarift','bloodaltar','lava','abyss','cloudstairs','thundertower','floatingstones','reason','thundercloud','finalgate','stardust','starring','moon','mars','cosmos','wormhole','heaven','nighttheater','backstage','stage','wulin','twinhall','gearworks','shadowwalk','bridge'];
 /* 每张小地图的城楼（登楼选关）对应的 MAPS 区域图：大地图 → 小地图 → 实景 → 城楼 → 10 关 */
-const SUB_TOWER_MAP={gate:'fogcity',desert:'desert',grass:'grassland',hourglass:'sandglass',tomb:'sandtomb',saltflat:'saltflat',
-  forest:'forest',bramble:'bramble',cave:'cave',roottree:'rootcourt',crystal:'crystalcave',
-  hp:'lake',cx:'tideharbor',hy:'deepsea',dq:'tidebreak'};
+const SUB_TOWER_MAP={gate:'fogcity',desert:'desert',grass:'grassland',hourglass:'sandglass',tomb:'sandtomb',saltflat:'saltflat',forest:'forest',bramble:'bramble',cave:'cave',roottree:'rootcourt',crystal:'crystalcave',hp:'lake',cx:'tideharbor',hy:'deepsea',dq:'tidebreak',silentsnow:'silentsnow',frostlake:'frostlake',tundra:'tundra',snowridge:'snowridge',plateau:'plateau',windplateau:'windplateau',auroraplain:'auroraplain',forgeheart:'forgeheart',meltworks:'meltworks',rustfort:'rustfort',lavarift:'lavarift',bloodaltar:'bloodaltar',lava:'lava',abyss:'abyss',cloudstairs:'cloudstairs',thundertower:'thundertower',floatingstones:'floatingstones',reason:'reason',thundercloud:'thundercloud',finalgate:'finalgate',stardust:'stardust',starring:'starring',moon:'moon',mars:'mars',cosmos:'cosmos',wormhole:'wormhole',heaven:'heaven',nighttheater:'nighttheater',backstage:'backstage',stage:'stage',wulin:'wulin',twinhall:'twinhall',gearworks:'gearworks',shadowwalk:'shadowwalk',bridge:'bridge'};
 /* 作战入口虫洞在每张实景图上的落点（x%,y%）：贴地放在空处，避开人物与地点光点 */
-const SUB_WORM_POS={gate:[82,69],desert:[70,78],grass:[78,70],hourglass:[78,72],tomb:[78,74],saltflat:[75,70],
-  forest:[78,72],bramble:[76,72],cave:[75,70],roottree:[30,74],crystal:[64,77],
-  hp:[78,70],cx:[74,74],hy:[76,70],dq:[78,70]};
+const SUB_WORM_POS={gate:[82,69],desert:[70,78],grass:[78,70],hourglass:[78,72],tomb:[78,74],saltflat:[75,70],forest:[78,72],bramble:[76,72],cave:[75,70],roottree:[30,74],crystal:[64,77],hp:[78,70],cx:[74,74],hy:[76,70],dq:[78,70],silentsnow:[78,72],frostlake:[78,72],tundra:[78,72],snowridge:[78,72],plateau:[78,72],windplateau:[78,72],auroraplain:[78,72],forgeheart:[78,72],meltworks:[78,72],rustfort:[78,72],lavarift:[78,72],bloodaltar:[78,72],lava:[78,72],abyss:[78,72],cloudstairs:[78,72],thundertower:[78,72],floatingstones:[78,72],reason:[78,72],thundercloud:[78,72],finalgate:[78,72],stardust:[78,72],starring:[78,72],moon:[78,72],mars:[78,72],cosmos:[78,72],wormhole:[78,72],heaven:[78,72],nighttheater:[78,72],backstage:[78,72],stage:[78,72],wulin:[78,72],twinhall:[78,72],gearworks:[78,72],shadowwalk:[78,72],bridge:[78,72]};
+
+/* 新五区路线：岛内小地图按顺序连通，通关当前图任意一关即开启下一处 */
+const SUB_CHAIN={
+  gate:['gate'],
+  field:['desert','grass','hourglass','tomb','saltflat'],
+  wood:['forest','bramble','cave','roottree','crystal'],
+  lake:['hp','cx','hy','dq'],
+  north:['silentsnow','frostlake','tundra','snowridge','plateau','windplateau','auroraplain'],
+  lava:['forgeheart','meltworks','rustfort','lavarift','bloodaltar','lava','abyss'],
+  sky:['cloudstairs','thundertower','floatingstones','reason','thundercloud','finalgate'],
+  star:['stardust','starring','moon','mars','cosmos','wormhole','heaven'],
+  city:['nighttheater','backstage','stage','wulin','twinhall','gearworks','shadowwalk','bridge']
+};
+const NEW_SUB_ISLANDS={north:1,lava:1,sky:1,star:1,city:1};
+function subUnlocked(id){
+  const mid=SUB_TOWER_MAP[id]; return !!(mid && mapUnlockedById(mid));
+}
+function subChainNext(id){
+  const m=SUBMAPS[id]; if(!m) return '';
+  const chain=SUB_CHAIN[m.blockId]||[]; const i=chain.indexOf(id);
+  return (i>=0 && chain[i+1]) ? chain[i+1] : '';
+}
+function subChainUnlockAfterClear(mapId){
+  if(!D || !mapId) return '';
+  let sid=''; for(const k in SUB_TOWER_MAP){ if(SUB_TOWER_MAP[k]===mapId){ sid=k; break; } }
+  if(!sid || !SUBMAPS[sid]) return '';
+  const bl=SUBMAPS[sid].blockId; if(!NEW_SUB_ISLANDS[bl]) return '';
+  const curMi=MAPS.findIndex(x=>x.id===mapId);
+  if(curMi<0 || mapClearedCount(curMi)<1) return '';
+  const next=subChainNext(sid); if(!next) return '';
+  const nmid=SUB_TOWER_MAP[next]; if(!nmid || mapUnlockedById(nmid)) return '';
+  D.unlockedMaps=D.unlockedMaps||{}; D.unlockedMaps[nmid]=1;
+  D.unlockedIslands=D.unlockedIslands||{}; D.unlockedIslands[bl]=1;
+  return (MAPS.find(x=>x.id===nmid)||{}).name || SUBMAPS[next].name || '';
+}
+function subIslandOfMap(mapId){
+  for(const k in SUB_TOWER_MAP){ if(SUB_TOWER_MAP[k]===mapId && SUBMAPS[k]) return SUBMAPS[k].blockId; }
+  return '';
+}
+function ensureUnlockedIsland(id){
+  if(!D || !id) return;
+  D.unlockedIslands=D.unlockedIslands||{};
+  D.unlockedIslands[id]=1;
+}
+
 function subTowerInfo(m){
   const mapId=SUB_TOWER_MAP[m.id]; const mp=MAPS.find(x=>x.id===mapId); if(!mp) return null;
   const mi=Math.max(0,MAPS.findIndex(x=>x.id===mp.id)), baseLv=mi*LV_PER_MAP, hi=D.highestLayer||1;
@@ -17606,23 +17828,35 @@ function smFit(){
   btn.style.width=box.w+'px'; btn.style.height=box.h+'px';
   tintWrapBg(wrap, img.getAttribute('src'), iw, ih, 'saturate(1.03)');
 }
+function subLockTip(id){
+  const m=SUBMAPS[id]; if(!m) return '';
+  const chain=SUB_CHAIN[m.blockId]||[]; const k=chain.indexOf(id); const prev=k>0?SUBMAPS[chain[k-1]]:null;
+  if(NEW_SUB_ISLANDS[m.blockId] && prev) return `先打通「${prev.name}」任意一关后开启`;
+  return '随主线推进到对应章节后开启';
+}
 function subMapPage(){
   const m=subById(SUB_CUR)||SUBMAPS.gate;
   renderTop(m.block, true);
   const host=document.getElementById('page_submap'); if(!host) return;
+  const chain=SUB_CHAIN[m.blockId]||[m.id];
+  const routeHtml = chain.length>1 ? `<div class="sm-route">${chain.map((id,k)=>{
+      const x=SUBMAPS[id]; if(!x) return '';
+      const un=subUnlocked(id), cur=id===m.id;
+      const cls=(cur?' cur':'')+(un?'':' lock');
+      return `<button class="${cls.trim()}" data-jump="${id}" title="${un?(x.name+' · '+x.code):(x.name+' · '+subLockTip(id))}">${cur?'':'<span class="sr-dot"></span>'}${x.name}<i>${x.code}</i>${un?'':'🔒'}</button>`;
+    }).join('<span class="sm-arrow">›</span>')}</div>` : '';
   host.innerHTML=`
   <div class="sm-wrap">
     <div class="sm-head">
       <div class="sm-title">${m.block}</div>
       <div class="sm-sub">${m.name} · 小地图 ${m.code} · 点岛块进入实景</div>
     </div>
+    ${routeHtml}
     <button class="sm-isle" data-isle="${m.id}" title="${m.name}">
       <img src="${m.isle}" alt="${m.name}">
       <span class="sm-enter">进 入</span>
       <span class="sm-name">${m.name}<i>${m.code}</i></span>
     </button>
-    ${(()=>{const subs=subsOfBlock(m.blockId).filter(x=>x.id!==m.id);
-      return subs.length?`<div class="sm-switch">${subs.map(x=>`<button data-jump="${x.id}">${x.name}<i>${x.code}</i></button>`).join('')}</div>`:'';})()}
   </div>`;
   const b=host.querySelector('[data-isle]');
   if(b){
@@ -17637,7 +17871,12 @@ function subMapPage(){
     window.addEventListener('orientationchange',()=>setTimeout(re,260));
   }
   smFit();
-  host.querySelectorAll('[data-jump]').forEach(x=>x.onclick=e=>{ e.stopPropagation(); openSubMap(x.dataset.jump); });
+  host.querySelectorAll('[data-jump]').forEach(x=>x.onclick=e=>{
+    e.stopPropagation(); const id=x.dataset.jump;
+    if(id===m.id) return;
+    if(!subUnlocked(id)){ toast('「'+(SUBMAPS[id]||{}).name+'」尚未开启：'+subLockTip(id)); return; }
+    openSubMap(id);
+  });
 }
 PAGES.submap = subMapPage;
 
@@ -17893,10 +18132,10 @@ function scenePage(){
       <img class="sc-img" src="${m.scene}" alt="${m.name}">
       ${(m.spots||[]).map((s,i)=>`<button class="sc-spot" data-spot="${i}" style="left:${s.x}%;top:${s.y}%">
           <span class="sc-dot"></span><span class="sc-tag">${s.name}</span></button>`).join('')}
-      ${people.map(p=>`<button class="sc-npc${p.dim?' dim':''}" data-npc="${p.id}" style="left:${p.x}%;top:${p.y}%;--h:${p.h||120}">
-          <img src="${wmFig(p.id)}" alt="${p.name}">
+      ${people.map(p=>{const _f=wmFig(p.id); const _a=_f?'':(heroAvaUrl(p.id)||''); return `<button class="sc-npc${p.dim?' dim':''}${_f?'':' ava'}" data-npc="${p.id}" style="left:${p.x}%;top:${p.y}%;--h:${p.h||120}">
+          <img src="${_f||_a}" alt="${p.name}">
           <span class="sc-nn">${p.name}</span>
-        </button>`).join('')}
+        </button>`;}).join('')}
       ${(()=>{const t=subTowerInfo(m); if(!t) return ''; const wp=SUB_WORM_POS[m.id]||[78,70];
         return `<button class="sc-worm${t.cleared?' cleared':''}${t.unlocked?'':' locked'}" data-tower="1" style="left:${wp[0]}%;top:${wp[1]}%" title="登楼作战 · ${t.code}-1 ~ ${t.code}-${LV_PER_MAP}">
           <canvas class="wr-canvas"></canvas>
@@ -17904,7 +18143,7 @@ function scenePage(){
         </button>`;})()}
     </div>
     <div class="sc-head"><b>${m.name}</b><i>${m.block}</i><span>${m.desc}</span></div>
-    <div class="sc-foot">点人物对话 · 点闪动的地名查看地点 · 点虫洞门登楼作战</div>
+    <div class="sc-foot">点人物对话 · 点闪动的地名查看地点 · 点虫洞门登楼作战${(()=>{const nx=subChainNext(m.id); if(!nx||!SUBMAPS[nx]) return ''; const x=SUBMAPS[nx]; const ok=subUnlocked(nx); return ` · 下一处：${x.name}${ok?'':'（打通本处任意一关后开启）'}`;})()}</div>
   </div>`;
   const wrap=host.querySelector('.sc-wrap');
   const img=host.querySelector('.sc-img');
@@ -17930,10 +18169,10 @@ function scenePage(){
   }
   host.querySelectorAll('[data-npc]').forEach(b=>b.onclick=()=>{
     const p=people.find(x=>x.id===b.dataset.npc); if(!p) return;
-    const fig=wmFig(p.id);
+    const fig=wmFig(p.id); const av=fig?'':(heroAvaUrl(p.id)||'');
     const lines=(p.lines||[]).map(x=>{
-      if(x && typeof x==='object') return {who:x.who||'narr', text:x.text, fig, whoName:p.name};
-      return {who:'narr', text:`【${p.name}】${x}`, fig, whoName:p.name};
+      if(x && typeof x==='object') return {who:x.who||'narr', text:x.text, fig, artAva:(!fig&&av)||undefined, whoName:p.name};
+      return {who:'narr', text:`【${p.name}】${x}`, fig, artAva:(!fig&&av)||undefined, whoName:p.name};
     });
     if(lines.length) showStoryDialog(lines, ()=>{}, {bg:m.scene, title:m.name, sub:p.name});
   });
