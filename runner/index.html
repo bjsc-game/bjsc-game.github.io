@@ -763,6 +763,10 @@ var S = {
   giant: 0, rocket: 0, double: 0, revive: 0,
   buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null, skillDur: 0, lbCd: 0,   // lbCd：李白被动「诗剑护体」内置冷却（6s）
   ice: 0, iceDur: 0, iceFade: 0, iceGrace: 0, landSoft: 0,   // 帕拉莎·碎心：冰封深渊剩余秒数 / 总时长 / 碎冰淡出 / 碎冰期托底宽限 / 宽限落台（放宽平台长度要求）
+  gold: 0, goldDur: 0, goldT: 0,                             // 国王·挥金如土：金钱镖连射 / 金币双倍 剩余秒数
+  sun: 0, sunDur: 0, sunT: 0,                                // 蜡翼·近日：烈日当空（3段跳+近日滑翔+晒币+灼障）剩余秒数
+  wave: 0, waveDur: 0, waveT: 0, waveSeed: 0,                // 波塞冬·海洋主宰：踏浪冲行剩余秒数 / 浪峰相位
+  bat: 0, batDur: 0, batT: 0, blood: 0,                      // 德古拉·血之拥抱：蝠群护体剩余秒数 / 血宝石计数（满4回1心）
   peach: 0, peachT: 0, soulT: 0,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
   onPlatform: null,
@@ -970,10 +974,10 @@ var HEROES = [
   {id:'detective',  name:'侦探',     rarity:'R',   art:'art/hero/detective.webp',  skill:'洞察全局', desc:'初始英雄，基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0, jumps:2, cd:0, act:null},
   {id:'alchemist',  name:'炼金师',   rarity:'R',   art:'art/hero/alchemist.webp',  skill:'淘金热浪', desc:'得分 ×1.00，每枚金币额外 +1', cost:28888, mult:1.00, coin:1, magnet:0, jumps:2, cd:0, act:null},
   {id:'missionary', name:'牧师',     rarity:'R',   art:'art/hero/missionary.webp', skill:'起死回生', desc:'开局自带 1 次免费复活', cost:28888, mult:1.00, coin:0, magnet:0, jumps:2, cd:0, act:null, revive:1},
-  {id:'king',       name:'国王',     rarity:'SR',   art:'art/hero/king.webp',       skill:'挥金如土', desc:'得分 ×1.08，每枚金币 +1', cost:58888,  mult:1.08, coin:1, magnet:0, jumps:2, cd:0, act:null},
-  {id:'layi',       name:'蜡翼',     rarity:'SR',   art:'art/hero/layi.webp',      skill:'近日',     desc:'得分 ×1.08，每枚金币 +1；蜡翼滑翔，空中按住跳跃键可缓降', cost:58888, mult:1.08, coin:1, magnet:0, jumps:2, cd:0, act:null, glide:true},
-  {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null},
-  {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2；蝙蝠翼滑翔，空中按住跳跃键可缓降', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:0, act:null, glide:true},
+  {id:'king',       name:'国王',     rarity:'SR',   art:'art/hero/king.webp',       skill:'挥金如土', desc:'得分 ×1.08，每枚金币 +1。主动·挥金如土：金钱镖连射自动击碎同层前方障碍6.5秒，每次命中迸出高分金元宝，期间金币双倍（CD32s）；奖励时间金币变金元宝，金元宝积分×1.25', cost:58888,  mult:1.08, coin:1, magnet:0, jumps:2, cd:32, act:'gold', special:'ingot', specialMult:1.25},
+  {id:'layi',       name:'蜡翼',     rarity:'SR',   art:'art/hero/layi.webp',      skill:'近日',     desc:'得分 ×1.08，每枚金币 +1；蜡翼滑翔，空中按住跳跃键可缓降。主动·近日：烈日当空7秒，3段跳+近日滑翔（几乎悬停）+吸金，场上金币全晒成高分日耀金轮，腾空越过障碍时日光将其焚成日耀金轮（CD36s）；奖励时间金币变日耀金轮，日耀金轮积分×1.25', cost:58888, mult:1.08, coin:1, magnet:0, jumps:2, cd:36, act:'sun', special:'sun', specialMult:1.25, glide:true},
+  {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2。主动·海洋主宰：乘巨浪冲行7秒，沿浪峰起伏无惧障碍与深渊、速度提升并吸金，拍碎的障碍化作高分珍珠（CD42s）；奖励时间金币变珍珠，珍珠积分×1.5', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:42, act:'wave', special:'pearl', specialMult:1.5},
+  {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2；蝙蝠翼滑翔，空中按住跳跃键可缓降。主动·血之拥抱：披风化蝠群护体8秒，噬碎障碍凝成高分血宝石，血宝石自动飞回；每集4枚血宝石回复1心，满心则转为血盾（CD44s）；奖励时间金币变血宝石，血宝石积分×1.5', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:44, act:'bat', special:'bloodgem', specialMult:1.5, glide:true},
   {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD32s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6, jumps:3, cd:32, act:'coinstorm', coinMult:1.5, special:'petal'},
   {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD22s）；被动：撞障自动击破不碎心（内置CD 6秒，就绪时身侧环绕红色剑气），变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:22, act:'sword', revive:1, special:'goblet', specialMult:1.5},
   {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD42s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:42, act:'phase', revive:1, starMult:1.5, bonusMult:1.2},
@@ -1076,7 +1080,7 @@ function awaken(id){
   saveHero();
   return { ok: true, msg: '✨ 觉醒至第 ' + p.aw + ' 阶' };
 }
-function hJumps(){ return activeHero().jumps || 2; }
+function hJumps(){ return (activeHero().jumps || 2) + (S.sun > 0 ? 1 : 0); }   // 蜡翼·近日：烈日当空额外 +1 段跳
 /* 主动技能图鉴：图标 + 主色（按 act 区分），冷却环/倒计时用 */
 var SKILL_VIS = {
   dash:      { ic:'⚙️', c:'#7CC7FF' },
@@ -1085,7 +1089,11 @@ var SKILL_VIS = {
   coinstorm: { ic:'🎉', c:'#FFD24A' },
   sword:     { ic:'⚔️', c:'#BFE3FF' },
   screen:    { ic:'🎞️', c:'#FFB3E6' },
-  shard:     { ic:'❄️', c:'#9ADBFF' }
+  shard:     { ic:'❄️', c:'#9ADBFF' },
+  gold:      { ic:'👑', c:'#FFD24A' },
+  sun:       { ic:'☀️', c:'#FFB43C' },
+  wave:      { ic:'🔱', c:'#5FE0E8' },
+  bat:       { ic:'🦇', c:'#FF5A6E' }
 };
 function syncSkillBtn(){
   var sk = $('btnSkill'), dock = $('skillDock'), skt = $('skillCdt'); if (!sk) return;
@@ -1472,6 +1480,8 @@ function startGame(){
   S.giant = 0; S.rocket = 0; S.double = 0; S.revive = activeHero().revive ? 1 : 0;
   S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null; S.skillDur = 0; S.lbCd = 0;
   S.ice = 0; S.iceDur = 0; S.iceFade = 0; S.iceGrace = 0; S.landSoft = 0;
+  S.gold = 0; S.goldDur = 0; S.goldT = 0; S.sun = 0; S.sunDur = 0; S.sunT = 0;
+  S.wave = 0; S.waveDur = 0; S.waveT = 0; S.waveSeed = 0; S.bat = 0; S.batDur = 0; S.batT = 0; S.blood = 0;
   S.peach = 0; S.peachT = 0; S.soulT = 0;
   applyCarriedProps();
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.landAssist = 0; S.assistY = 0; S.parts = []; S.floats = []; S.fx = []; S.slashT = 0; S.fxT = 0; S.fwT = 0; S.stripT = 0;
@@ -1501,6 +1511,7 @@ function endGame(){
   S.running = false;
   S.objs = []; S.floats = []; S.parts = []; S.fx = []; S.slashT = 0; S.fxT = 0; S.fwT = 0; S.stripT = 0; S.glide = false;
   S.ice = 0; S.iceFade = 0; S.iceGrace = 0; S.landSoft = 0;
+  S.gold = 0; S.sun = 0; S.wave = 0; S.bat = 0; S.blood = 0;
   hideGuide();
   stopBGM();
   $('hud').classList.remove('on');
@@ -1548,6 +1559,7 @@ function toHome(){
   S.running = false; S.paused = false; S.quiz = null;
   S.objs = []; S.floats = []; S.parts = []; S.fx = []; S.slashT = 0; S.fxT = 0; S.fwT = 0; S.stripT = 0;
   S.ice = 0; S.iceFade = 0; S.iceGrace = 0; S.landSoft = 0;
+  S.gold = 0; S.sun = 0; S.wave = 0; S.bat = 0; S.blood = 0;
   hideGuide();
   stopBGM();
   S.screen = 'home';
@@ -1620,6 +1632,8 @@ function passivePass(real){
     if (S.peachT >= 10){ S.peachT = 0; addObj({ type:'coin', lane:1, zOff:0, tier:5, special:'peach', py:0 }); }
   }
   if (S.soulT > 0) S.soulT = Math.max(0, S.soulT - real);   // 帕拉莎：损心收集加成限时
+  // 波塞冬·踏浪 / 德古拉·蝠群：全程霸体（撞碎障碍）
+  if (S.wave > 0 || S.bat > 0) S.buff = Math.max(S.buff, 0.1);
 }
 /* 主动技能：按出战英雄 act 触发，带冷却 */
 function doSkill(){
@@ -1652,6 +1666,27 @@ function doSkill(){
       obstaclesToCoins(4); S.buff = Math.max(S.buff, 22); S.skillActive = 22;
       S.ice = 22; S.iceDur = 22; S.iceFade = 0;   // 碎心：冰面铺满深渊 22 秒（断口上可踏冰而过）
       toast('碎心 · 冰封深渊！', '#9ADBFF', 'top'); sfxHit(); break;
+    case 'gold':
+      // 国王·挥金如土：6.5 秒金钱镖连射（自动击碎同层前方最近障碍、迸金元宝）+ 金币双倍
+      S.gold = 6.5; S.goldDur = 6.5; S.goldT = 0.04; S.double = Math.max(S.double, 6.5); S.skillActive = 6.5;
+      toast('挥金如土 · 金钱镖破障！', '#FFD24A', 'top'); sfxCoin(); break;
+    case 'sun':
+      // 蜡翼·近日：7 秒烈日当空——3 段跳 + 近日滑翔（近乎悬停）+ 吸金；场上金币立刻被晒成日耀金轮
+      S.sun = 7; S.sunDur = 7; S.sunT = 0.25; S.magnet = Math.max(S.magnet, 7); S.skillActive = 7;
+      for (var oi = 0; oi < S.objs.length; oi++){
+        var oo = S.objs[oi];
+        if (oo.type === 'coin' && !oo.special && oo.tier < 5){ oo.tier = 5; oo.special = 'sun'; }
+      }
+      toast('近日 · 烈日当空！', '#FFB43C', 'top'); sfxPower(); break;
+    case 'wave':
+      // 波塞冬·海洋主宰：7 秒乘巨浪冲行——速度提升、沿浪峰起伏（不受平台高度影响）、霸体破障转珍珠、海流吸金
+      S.wave = 7; S.waveDur = 7; S.waveT = 0.3; S.waveSeed = Math.random() * 6.28;
+      S.magnet = Math.max(S.magnet, 7); S.skillActive = 7;
+      toast('海洋主宰 · 踏浪破障！', '#5FE0E8', 'top'); sfxDash(); break;
+    case 'bat':
+      // 德古拉·血之拥抱：8 秒披风化蝠群护体——噬碎障碍凝成血宝石，血宝石自动飞回；每 4 枚回 1 心（满心转血盾）
+      S.bat = 8; S.batDur = 8; S.batT = 0.25; S.blood = 0; S.magnet = Math.max(S.magnet, 8); S.skillActive = 8;
+      toast('血之拥抱 · 蝠群噬障！', '#FF5A6E', 'top'); sfxPower(); break;
   }
   S.skillCD = h.cd || 10;
   S.skillDur = S.skillActive;
@@ -1862,6 +1897,10 @@ function bonusTheme(h){
     case 'screen':   return { title:'🎞 放映时间 · 胶卷高分！', color:'#FFB3E6' };
     case 'giant':    return { title:'🌸 花开时节 · 桃花高分！', color:'#FF9ECF' };
     case 'coinstorm':return { title:'🎊 狂欢时刻 · 金币如雨！', color:'#FFD24A' };
+    case 'gold':     return { title:'👑 黄金宝库 · 金元宝高分！', color:'#FFD24A' };
+    case 'sun':      return { title:'☀️ 日曜当空 · 日耀金轮高分！', color:'#FFB43C' };
+    case 'wave':     return { title:'🔱 深海宝库 · 珍珠高分！', color:'#6FE3E8' };
+    case 'bat':      return { title:'🦇 血月之夜 · 血宝石高分！', color:'#FF5A6E' };
     default:         return { title:'🚀 超级奖励关 · 高分星币！', color:'#FF7AD9' };
   }
 }
@@ -1952,12 +1991,13 @@ function coinRun(n, opts){
   opts = opts || {};
   var cid = ++S.chainSeq;
   S.chainMap[cid] = { total: n, got: 0 };
-  var sp = S.inBonus ? activeHero().special : null;
+  var sp = S.inBonus ? activeHero().special : (S.sun > 0 ? 'sun' : null);   // 蜡翼·近日：烈日把赛道新铺的金币也晒成日耀金轮
   var arch = opts.arch || 0;
   var pat = opts.pattern || 'line';
   for (var i = 0; i < n; i++){
     var tier;
     if (S.inBonus) tier = sp ? 5 : 4;
+    else if (S.sun > 0) tier = 5;                       // 近日：场上的普通金币同步升格为日耀金轮
     else if (opts.premium) tier = i === n - 1 ? 4 : 3;   // 平台专属高档币：金 / 粉
     else if (opts.high) tier = i === n - 1 ? 3 : (i % 2 ? 2 : 1);
     else tier = i === n - 1 ? 3 : (i % 3 === 2 ? 2 : 1);
@@ -2665,6 +2705,7 @@ function step(dt){
     var cap = 16 + tierBonus * 2.2;
     S.speedTarget = Math.min(cap, 9 + ramp + tierBonus);
     if (S.dash > 0 || S.startDash > 0) mul = 1.75;
+    else if (S.wave > 0) mul = 1.44;          // 波塞冬·海洋主宰：乘浪提速
     else if (S.hurt > 0) mul = 0.62;
   }
   S.speed += ((S.speedTarget * mul) - S.speed) * Math.min(1, d * 2.2);
@@ -2691,6 +2732,23 @@ function step(dt){
   if (S.buff > 0) S.buff = Math.max(0, S.buff - real);
   if (S.phase > 0) S.phase = Math.max(0, S.phase - real);
   if (S.skillActive > 0) S.skillActive = Math.max(0, S.skillActive - real);
+  // SR / SSR 主动技能计时：国王挥金如土 / 蜡翼近日 / 波塞冬海洋主宰 / 德古拉血之拥抱
+  var sunWas = S.sun > 0, waveWas = S.wave > 0;
+  if (S.gold > 0) S.gold = Math.max(0, S.gold - real);
+  if (S.sun > 0) S.sun = Math.max(0, S.sun - real);
+  if (S.wave > 0) S.wave = Math.max(0, S.wave - real);
+  if (S.bat > 0) S.bat = Math.max(0, S.bat - real);
+  if (waveWas && S.wave <= 0){
+    // 踏浪结束：浪尾落台保护（平滑落回前方平台），爆出一圈浪花收尾
+    S.landAssist = 1.8; S.assistY = S.jump; S.landSoft = 1;
+    var _wfy = GEO.sideGround - GEO.playerH * (0.5 + S.jump * 2.2);
+    fxRing(GEO.sideX, _wfy, '#9FF3F7', GEO.playerH * 0.25, GEO.playerH * 2.0, 0.45, 7);
+    fxBurst(GEO.sideX, _wfy + GEO.playerH * 0.3, ['#BFF7FA', '#7FE3EC', '#FFFFFF', '#4FC7DC'], 22, 420, 'bubble', 10, { life: 0.8, drag: 0.95, g: 120, vy0: -140 });
+  }
+  if (sunWas && S.sun <= 0){
+    // 烈日落幕：余晖一圈
+    fxRing(GEO.sideX, GEO.sideGround - GEO.playerH * (0.6 + S.jump * 2.2), '#FFC24A', GEO.playerH * 0.2, GEO.playerH * 1.5, 0.42, 6);
+  }
   // 碎心冰面：持续期内覆盖深渊；到期瞬间沿渊口崩碎一排冰棱，碎冰动画（0.9s）里冰面仍托住玩家，
   // 期间若滑到真实平台就正常接管；动画结束还悬在断口上，则交给放宽条件的落台保护接住下一块平台
   if (S.ice > 0){
@@ -2744,14 +2802,14 @@ function step(dt){
 
   var groundedBefore = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0 || S.onPlatform;
 
-  // 滑翔判定（仅带翼英雄被动）：空中按住跳跃键就一直滑翔——无时长上限，本帧重力按 GLIDE_G 缩小
-  var glideOk = S.canGlide && S.jump > 0.05 && S.sliding <= 0 && !S.onPlatform &&
-                S.jumpHeld && S.jumpV <= 0.2 && S.rocket <= 0 && S.dash <= 0;
+  // 滑翔判定（带翼英雄被动；蜡翼·近日期间无翼也可滑翔且几乎悬停）：空中按住跳跃键就一直滑翔
+  var glideOk = (S.canGlide || S.sun > 0) && S.jump > 0.05 && S.sliding <= 0 && !S.onPlatform &&
+                S.jumpHeld && S.jumpV <= (S.sun > 0 ? 0.9 : 0.2) && S.rocket <= 0 && S.dash <= 0 && S.wave <= 0;
 
   // 跳跃 / 滑铲（多层跑道：脚下没台就一路下落进深渊，不再钳制到 0 层）
   if (S.jump > -1 || S.jumpV !== 0){
     S.jump += S.jumpV * d;
-    S.jumpV -= 8.6 * (glideOk ? GLIDE_G : 1) * d;
+    S.jumpV -= 8.6 * (glideOk ? (S.sun > 0 ? 0.045 : GLIDE_G) : 1) * d;
   }
   if (S.sliding > 0) S.sliding = Math.max(0, S.sliding - real);
   if (S.slideGrace > 0) S.slideGrace = Math.max(0, S.slideGrace - real);
@@ -2760,8 +2818,9 @@ function step(dt){
   if (glideOk){
     if (!S.glide) spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * S.jump * 2.2, 6);
     S.glide = true;
-    // 缓降终速：几乎不怎么往下掉（GLIDE_VY=-0.10，正常下落峰值约 -3.0）
-    if (S.jumpV < GLIDE_VY) S.jumpV = GLIDE_VY;
+    // 缓降终速：几乎不怎么往下掉（GLIDE_VY=-0.10；近日期间更轻，近乎悬停）
+    var _gvy = S.sun > 0 ? -0.022 : GLIDE_VY;
+    if (S.jumpV < _gvy) S.jumpV = _gvy;
   } else {
     S.glide = false;
   }
@@ -2780,8 +2839,8 @@ function step(dt){
   if (S.inBonus) plats.push({ type: 'platform', py: 0, z: 1, halfZ: 99, style: 'floor', _virt: true });
   if ((S.ice > 0 || S.iceGrace > 0) && !S.inBonus) plats.push({ type: 'platform', py: 0, z: 1, halfZ: 99, style: 'ice', _virt: true, _ice: true });   // 碎心：冰封深渊，整层 0 高度可踏冰面（含碎冰宽限期）
   if (plats.length > 1) plats.sort(function(pa, pb){ return pb.py - pa.py; });
-  // 火箭 / 主动冲刺：飞行期间不站台、不判落台，统一由下方“固定飞行高度”接管
-  var flyingNow = S.rocket > 0 || S.dash > 0;
+  // 火箭 / 主动冲刺 / 海洋主宰踏浪：飞行期间不站台、不判落台，统一由下方“固定飞行高度”接管
+  var flyingNow = S.rocket > 0 || S.dash > 0 || S.wave > 0;
   if (!flyingNow){
     if (S.onPlatform){
       var op = S.onPlatform;
@@ -2831,21 +2890,23 @@ function step(dt){
       S.jump = Math.max(S.jump, S.assistY + 0.04); S.jumpV = 0;
     }
   }
-  // 火箭飞行 / 主动冲刺：全程离地漂浮前冲——飞到固定屏幕高度 FLY_ALT（0.62），不再叠加所站平台高度；
+  // 火箭飞行 / 主动冲刺 / 踏浪：全程离地漂浮前冲——飞到固定屏幕高度 FLY_ALT（0.62），不再叠加所站平台高度；
   // 从高台起冲时也在约 0.25 秒内平滑降到这个高度，不会随二层平台“突破天际”冲出屏幕；
-  // 期间无敌（障碍撞碎/穿过、不落深渊），计时结束由 landAssist 平滑接回平台
+  // 波塞冬·踏浪期间改为沿浪峰上下起伏（0.36~0.88，同样不叠平台高度），离开平台落点后仍由 landAssist 平滑接回
   if (flyingNow){
     S.onPlatform = null;
     var _fup = platAt(1);
     if (_fup) S.assistY = _fup.py;                 // 记录脚下层，供冲刺途中同层道具/圆环判定沿用
-    var _fdj = FLY_ALT - S.jump;
-    if (Math.abs(_fdj) <= 0.006) S.jump = FLY_ALT;
+    var _fTarget = FLY_ALT;
+    if (S.wave > 0) _fTarget = 0.62 + 0.26 * Math.sin((S.waveDur - S.wave) * 5.0 + S.waveSeed);
+    var _fdj = _fTarget - S.jump;
+    if (Math.abs(_fdj) <= 0.006) S.jump = _fTarget;
     else S.jump += _fdj * Math.min(1, d * 11);
     S.jumpV = 0;
   }
 
   // 深渊：脚下没有任何平台且已掉到最低跑道面以下 → 出局（护盾不挡）
-  if (!S.onPlatform && S.jump < -0.15 && S.landAssist <= 0 && S.rocket <= 0 && S.dash <= 0 && S.startDash <= 0 && !S.inBonus){
+  if (!S.onPlatform && S.jump < -0.15 && S.landAssist <= 0 && S.rocket <= 0 && S.dash <= 0 && S.startDash <= 0 && S.wave <= 0 && !S.inBonus){
     if (!pitFall('掉下深渊 · 直接出局！')) return;
   }
 
@@ -2978,11 +3039,14 @@ function step(dt){
       inY = _coinH >= _lift - _ph * 0.15 && _coinH <= _bodyTop + _ph * 0.15;
     }
 
+    // 德古拉·血宝石：自带蝠群回叼（无需磁铁/不受层高限制，跨层也飞回德古拉身边）
+    var _bgem = (o.type === 'coin' && o.special === 'bloodgem');
+
     // 磁铁吸附：附近金币向玩家靠拢（按玩家当前所在高度）
-    if (o.type === 'coin' && S.magnet > 0 && o.z > 0.30){
+    if (o.type === 'coin' && (S.magnet > 0 || _bgem) && (o.z > 0.30 || _bgem)){
       var mpx = GEO.sideX, mpy = GEO.sideGround - GEO.playerH * (0.90 + S.jump * 2.2);
       var mcx = sideX(o.z), mcy = GEO.sideGround - GEO.playerH * (1.02 + oBase * 2.2);
-      var mk = Math.min(1, d * 7);
+      var mk = Math.min(1, d * (_bgem ? 10 : 7));
       o.px += (mpx - mcx - o.px) * mk;
       o.py += (mpy - mcy - o.py) * mk;
     }
@@ -2996,7 +3060,7 @@ function step(dt){
         sameLane = Math.abs(oBase - _tierRef) < 0.03;
       }
       if (o.type === 'coin'){
-        if (sameLane && inY){
+        if ((sameLane && inY) || _bgem){
           var hc = activeHero();
           var tier = o.tier || 1;
           var val = COIN_VALUE[tier] || 5;
@@ -3013,6 +3077,17 @@ function step(dt){
           if (o.special === 'peach'){
             S.peach = (S.peach || 0) + 1;
             if (S.peach >= 6){ S.peach = 0; S.giant = 6; toast('桃花满枝 · 巨大化 6 秒！', '#FF9ECF', 'top'); sfxPower(); }
+          }
+          // 德古拉·血之拥抱：每集 4 枚血宝石 → 回 1 心（已满心则转 1 层血盾）
+          if (o.special === 'bloodgem'){
+            S.blood = (S.blood || 0) + 1;
+            if (S.blood >= 4){
+              S.blood = 0;
+              if (S.hearts < 3){ S.hearts = Math.min(3, S.hearts + 1); toast('血之拥抱 · 生命 +1！', '#FF6A7E', 'top'); sfxHeart(); }
+              else { S.shield = 1; toast('血之拥抱 · 血盾护体！', '#FF6A7E', 'top'); sfxShield(); }
+              S.flash = Math.max(S.flash || 0, 0.25);
+              updateHud();
+            }
           }
           if (!S.inBonus) S.energy = Math.min(ENERGY_MAX, S.energy + energyGain(val));
           if (o.chain != null && S.chainMap[o.chain]){
@@ -3092,18 +3167,35 @@ function step(dt){
           }
           continue;
         }
+        // 蜡翼·近日：烈日当空时腾空越过同层障碍 → 日光把它焚成日耀金轮（不受伤；落地贴地跑仍要正常跳/滑）
+        if (S.sun > 0 && !S.inBonus && sameLane && !S.onPlatform && rel > 0.10){
+          var _snx = sideX(o.z), _sny = GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2);
+          o.type = 'coin'; o.tier = 5; o.special = 'sun'; o.hit = false; o.chain = null; o.smash = false;
+          o.py = o.py || 0; o.lane = 1;
+          spawnSmashFx(_snx, _sny, 'sun', o.kind === 'high' ? '#C9D4E0' : '#E8B070');
+          continue;
+        }
         if (S.startDash > 0 || S.inBonus || S.buff > 0 || S.dash > 0 || S.giant > 0){
           // 开局冲刺 / 奖励关 / 霸体 / 冲刺 / 巨人化：直接撞碎障碍，不受伤害
           var sxm = sideX(o.z), sym = GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2);
           var _act = activeHero().act, _sfk = skillFxKind();
-          if ((_act === 'dash' || _act === 'sword') && !S.inBonus){
-            // 鲁班·百机变「破障变高分齿轮」/ 李白·将进酒「破障变高分酒壶」：障碍就地转专属高分币
-            o.type = 'coin'; o.tier = 5; o.special = _act === 'dash' ? 'gear' : 'goblet';
+          // 破障转专属高分币：鲁班→齿轮 / 李白→酒壶 / 波塞冬踏浪→珍珠 / 德古拉蝠群→血宝石
+          var _csp = null;
+          if (!S.inBonus){
+            if (_act === 'dash') _csp = 'gear';
+            else if (_act === 'sword') _csp = 'goblet';
+            else if (_act === 'wave' && S.wave > 0) _csp = 'pearl';
+            else if (_act === 'bat' && S.bat > 0) _csp = 'bloodgem';
+          }
+          if (_csp){
+            o.type = 'coin'; o.tier = 5; o.special = _csp;
             o.chain = null; o.py = o.py || 0; o.lane = 1;
             var _sc = SPECIAL_FXCOL[o.special] || '#FFD24A';
             fxRing(sxm, sym, _sc, 10, 130, 0.4, 6);
             fxBurst(sxm, sym, [_sc, '#FFFFFF', '#FFE17A'], 12, 360, 'spark', 8, { life: 0.5, drag: 0.92, g: 160 });
             if (_act === 'dash') fxBurst(sxm, sym, [_sc, '#7CC7FF'], 6, 260, 'gear', 13, { life: 0.75, drag: 0.93, g: 260 });
+            if (_act === 'wave') fxBurst(sxm, sym, [_sc, '#E6FCFF', '#BFF7FA'], 9, 320, 'bubble', 9, { life: 0.7, drag: 0.95, g: 90, vy0: -120 });
+            if (_act === 'bat') fxBurst(sxm, sym, [_sc, '#FFB3BC', '#3A0E18'], 8, 340, 'bat', 11, { life: 0.7, drag: 0.94, g: 40 });
           } else {
             S.objs.splice(i, 1);
           }
@@ -3324,9 +3416,10 @@ function drawFloats(){
 var SKILL_FXCOL = {
   dash:['#7CC7FF', '#E6F6FF'], giant:['#FF9ECF', '#FFE0F0'], phase:['#C26DF0', '#EBD6FF'],
   coinstorm:['#FFD24A', '#FFF3C4'], sword:['#1B1F25', '#F7F3E8'], screen:['#FFB3E6', '#FFF0FA'],
-  shard:['#9ADBFF', '#EAF8FF']
+  shard:['#9ADBFF', '#EAF8FF'],
+  gold:['#FFD24A', '#FFF6C8'], sun:['#FFB43C', '#FFF3C4'], wave:['#5FE0E8', '#E6FCFF'], bat:['#E6384E', '#FFD6D9']
 };
-var SPECIAL_FXCOL = { goblet:'#E8C39A', gear:'#C3D2DB', film:'#D9A870', ice:'#9ADBFF', peach:'#FF8FC4', petal:'#FF6FC9' };
+var SPECIAL_FXCOL = { goblet:'#E8C39A', gear:'#C3D2DB', film:'#D9A870', ice:'#9ADBFF', peach:'#FF8FC4', petal:'#FF6FC9', ingot:'#FFD24A', sun:'#FFB43C', pearl:'#7FE8F0', bloodgem:'#E6384E' };
 function gearPath(g, rOut, rIn, teeth){
   g.beginPath();
   for (var i = 0; i < teeth; i++){
@@ -3366,6 +3459,10 @@ function skillFxKind(){
   if (S.giant > 0) return 'giant';
   if (S.phase > 0) return 'phase';
   if (S.dash > 0) return 'dash';
+  if (S.wave > 0) return 'wave';
+  if (S.bat > 0) return 'bat';
+  if (S.sun > 0) return 'sun';
+  if (S.gold > 0) return 'gold';
   if (S.inBonus){
     var a = activeHero().act;
     if (a === 'screen' || a === 'giant' || a === 'coinstorm') return a;
@@ -3543,6 +3640,66 @@ function spawnSkillCast(kind){
     }
     fxAdd({ k:'flash', x:x, y:y - ph * 0.1, vx:0, vy:0, size: ph * 1.5, col:'#9ADBFF', life:0.26, max:0.26 });
     fxBurst(x, y, ['#9ADBFF', '#EAF8FF', '#FFFFFF'], 24, 480, 'snow', 14, { life: 0.9, drag: 0.93, g: 80 });
+  } else if (kind === 'gold'){
+    // 国王·挥金如土：金光炸开 + 旋转金钱镖甩出 + 金屑四溅
+    S.flash = Math.max(S.flash || 0, 0.42);
+    S.shake = Math.max(S.shake || 0, 0.22);
+    fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 2.1, col:'#FFD24A', life:0.3, max:0.3 });
+    fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 1.1, col:'#FFFFFF', life:0.18, max:0.18 });
+    fxRing(x, y, '#FFD24A', ph * 0.18, ph * 2.2, 0.44, 8);
+    fxRing(x, y, '#FFF6C8', ph * 0.08, ph * 1.4, 0.32, 5);
+    fxGroundRing(x, gy + 4, '#FFD24A', ph * 0.3, ph * 2.5, 0.46, 6);
+    fxAdd({ k:'gcoin', x: x + ph * 0.42, y: y - ph * 0.12, vx: 1250 + S.speed * 26, vy: -24, g: 0, drag: 1, o: null, rot: 0.2, spin: 18, size: ph * 0.30, col:'#FFD24A', life: 0.62, max: 0.62 });
+    fxAdd({ k:'gcoin', x: x + ph * 0.50, y: y - ph * 0.56, vx: 1050 + S.speed * 22, vy: -70, g: 0, drag: 1, o: null, rot: 0.9, spin: -15, size: ph * 0.21, col:'#FFD24A', life: 0.62, max: 0.62 });
+    fxBurst(x, y, ['#FFD24A', '#FFF3C4', '#FFFFFF', '#FFB43C'], 22, 520, 'star4', 11, { life: 0.62, drag: 0.93, g: 160 });
+    fxBurst(x, y, ['#FFD24A', '#FFB43C', '#FFF6C8', '#FFE17A'], 18, 460, 'gcoin', 11, { life: 0.85, drag: 0.94, g: 420, vy0: -260 });
+  } else if (kind === 'sun'){
+    // 蜡翼·近日：一轮烈日在身后跃起炸开——金白光爆 + 日轮光环 + 十二道放射金芒 + 飘落金色蜡羽
+    S.flash = Math.max(S.flash || 0, 0.52);
+    S.shake = Math.max(S.shake || 0, 0.22);
+    fxAdd({ k:'flash', x:x, y:y - ph * 0.2, vx:0, vy:0, size: ph * 2.6, col:'#FFD24A', life:0.34, max:0.34 });
+    fxAdd({ k:'flash', x:x, y:y - ph * 0.2, vx:0, vy:0, size: ph * 1.2, col:'#FFFFFF', life:0.2, max:0.2 });
+    fxRing(x, y - ph * 0.15, '#FFB43C', ph * 0.16, ph * 2.6, 0.52, 8);
+    fxRing(x, y - ph * 0.15, '#FFF3C4', ph * 0.08, ph * 1.7, 0.36, 5);
+    fxGroundRing(x, gy + 4, '#FFB43C', ph * 0.3, ph * 2.6, 0.5, 7);
+    for (var sr2 = 0; sr2 < 12; sr2++){
+      var sa2 = sr2 * 0.5236 + 0.26;
+      fxAdd({ k:'ray', x: x, y: y - ph * 0.15, vx:0, vy:0, ang: sa2, len: ph * (2.2 + (sr2 % 3) * 0.7), w: ph * 0.16, col: sr2 % 2 ? '#FFE17A' : '#FFB43C', life: 0.5, max: 0.5 });
+    }
+    fxBurst(x, y - ph * 0.1, ['#FFD24A', '#FFF3C4', '#FFFFFF', '#FF9A2E'], 26, 520, 'star4', 12, { life: 0.7, drag: 0.93, g: 60 });
+    fxBurst(x, y - ph * 0.1, ['#FFD24A', '#FFE9A8', '#FFFFFF', '#FFB43C'], 22, 420, 'feather', 15, { life: 1.1, drag: 0.95, g: 46, vy0: -150 });
+  } else if (kind === 'wave'){
+    // 波塞冬·海洋主宰：三叉戟劈海——青蓝光爆 + 巨浪环 + 冲天水柱 + 飞溅水珠泡沫
+    S.flash = Math.max(S.flash || 0, 0.45);
+    S.shake = Math.max(S.shake || 0, 0.32);
+    fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 1.9, col:'#7FE8F0', life:0.28, max:0.28 });
+    fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 1.0, col:'#FFFFFF', life:0.18, max:0.18 });
+    fxRing(x, y, '#5FE0E8', ph * 0.2, ph * 2.2, 0.46, 8);
+    fxRing(x, y, '#E6FCFF', ph * 0.1, ph * 1.4, 0.34, 5);
+    fxGroundRing(x, gy + 4, '#5FE0E8', ph * 0.34, ph * 2.8, 0.5, 7);
+    fxGroundRing(x, gy + 4, '#E6FCFF', ph * 0.18, ph * 1.8, 0.38, 4);
+    for (var wj = 0; wj < 18; wj++){
+      var wa = -Math.PI / 2 + (Math.random() - 0.5) * 1.3;
+      fxAdd({ k:'bubble', x: x + (Math.random() - 0.5) * ph * 0.8, y: y - ph * 0.08, vx: Math.cos(wa) * (180 + Math.random() * 280) - 90, vy: Math.sin(wa) * (480 + Math.random() * 280), g: 760, drag: 0.985, rot: 0, vr: 0, size: ph * (0.06 + Math.random() * 0.10), col: Math.random() < 0.5 ? '#BFF7FA' : '#FFFFFF', life: 0.75 + Math.random() * 0.3, max: 1.05 });
+    }
+    fxBurst(x, y, ['#BFF7FA', '#7FE3EC', '#FFFFFF', '#4FC7DC'], 18, 480, 'snow', 11, { life: 0.75, drag: 0.95, g: 220, vy0: -140 });
+    fxBurst(x, gy - 6, ['#FFFFFF', '#BFF7FA', '#7FE3EC'], 12, 420, 'bubble', 13, { life: 0.9, drag: 0.96, g: -160, vy0: -180 });
+  } else if (kind === 'bat'){
+    // 德古拉·血之拥抱：披风炸散成蝠群——暗红墨环 + 血雾爆闪 + 四散的蝠群 + 猩红血珠
+    S.flash = Math.max(S.flash || 0, 0.42);
+    S.shake = Math.max(S.shake || 0, 0.26);
+    fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 2.0, col:'#E6384E', life:0.3, max:0.3 });
+    fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 1.0, col:'#FFD6D9', life:0.18, max:0.18 });
+    fxAdd({ k:'inkring', x:x, y:y, r: ph * 0.16, vr: ph * 2.7, lw: ph * 0.085, flat: 0.86, seed: Math.random(), col:'#3A0A14', life: 0.46, max: 0.46 });
+    fxAdd({ k:'inkring', x:x, y:y, r: ph * 0.10, vr: ph * 1.8, lw: ph * 0.045, flat: 0.86, seed: Math.random(), col:'#FF4A5F', life: 0.34, max: 0.34 });
+    fxRing(x, y, '#E6384E', ph * 0.18, ph * 2.2, 0.46, 8);
+    for (var bi = 0; bi < 22; bi++){
+      var ba = bi / 22 * 6.2832 + Math.random() * 0.3;
+      var bv = 300 + Math.random() * 340;
+      fxAdd({ k:'bat', x: x + Math.cos(ba) * ph * 0.2, y: y + Math.sin(ba) * ph * 0.2, vx: Math.cos(ba) * bv - 40, vy: Math.sin(ba) * bv * 0.72, g: 0, drag: 0.94, rot: 0, vr: 0, size: 10 + Math.random() * 10, col: bi % 3 === 0 ? '#FF4A5F' : '#241018', seed: Math.random() * 10, life: 0.75 + Math.random() * 0.35, max: 1.1 });
+    }
+    fxBurst(x, y, ['#E6384E', '#FF7A8A', '#FFD6D9', '#7A0E1E'], 20, 460, 'ember', 6, { life: 0.6, drag: 0.93, g: 120 });
+    fxBurst(x, y, ['#E6384E', '#FF4A5F', '#FFB3BC'], 14, 420, 'star4', 7, { life: 0.55, drag: 0.93, g: 80 });
   }
 }
 /* 撞碎障碍：障碍碎片 + 冲击环 + 技能专属粒子 + 剑类斩击闪 */
@@ -3590,9 +3747,48 @@ function spawnSmashFx(x, y, kind, baseCol){
     }
   } else if (kind === 'screen'){
     fxBurst(x, y, ['#FFB3E6', '#FFF0FA'], 10, 420, 'film', 12, { life: 0.7, drag: 0.95, g: 140 });
+  } else if (kind === 'gold'){
+    fxRing(x, y, '#FFD24A', ph * 0.10, ph * 1.7, 0.36, 8);
+    fxBurst(x, y, ['#FFD24A', '#FFB43C', '#FFF6C8', '#FFFFFF'], 16, 480, 'gcoin', 12, { life: 0.62, drag: 0.93, g: 520, vy0: -220 });
+    fxBurst(x, y, ['#FFF6C8', '#FFD24A', '#FFFFFF'], 12, 460, 'star4', 9, { life: 0.5, drag: 0.93, g: 100 });
+    fxBurst(x, y, ['#FFB43C', '#FFE17A'], 8, 320, 'ember', 5, { life: 0.4, drag: 0.92, g: 260 });
+  } else if (kind === 'sun'){
+    fxRing(x, y, '#FFB43C', ph * 0.12, ph * 1.6, 0.36, 8);
+    fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 1.4, col:'#FFE17A', life:0.2, max:0.2 });
+    fxBurst(x, y, ['#FFD24A', '#FFF3C4', '#FFFFFF', '#FF9A2E'], 14, 460, 'star4', 10, { life: 0.55, drag: 0.93, g: 80 });
+    fxBurst(x, y, ['#FFD24A', '#FFF6C8', '#FFB43C'], 10, 380, 'feather', 13, { life: 0.85, drag: 0.95, g: 30 });
+    fxBurst(x, y, ['#FFB43C', '#FFE17A'], 8, 340, 'ember', 6, { life: 0.42, drag: 0.93, g: 180 });
+  } else if (kind === 'wave'){
+    fxRing(x, y, '#5FE0E8', ph * 0.12, ph * 1.7, 0.36, 9);
+    fxBurst(x, y, ['#BFF7FA', '#7FE3EC', '#FFFFFF', '#4FC7DC'], 16, 480, 'bubble', 12, { life: 0.75, drag: 0.95, g: 160, vy0: -160 });
+    fxBurst(x, y, ['#FFFFFF', '#BFF7FA'], 12, 460, 'snow', 10, { life: 0.55, drag: 0.94, g: 260 });
+    fxBurst(x, y, ['#9FF3F7', '#E6FCFF'], 8, 360, 'star4', 9, { life: 0.5, drag: 0.93, g: 60 });
+  } else if (kind === 'bat'){
+    fxRing(x, y, '#E6384E', ph * 0.12, ph * 1.6, 0.34, 8);
+    fxAdd({ k:'inkring', x:x, y:y, r: ph * 0.10, vr: ph * 2.6, lw: ph * 0.07, flat: 0.85, seed: Math.random(), col:'#3A0A14', life: 0.34, max: 0.34 });
+    fxBurst(x, y, ['#241018', '#3A0A14', '#FF4A5F', '#7A0E1E'], 10, 420, 'bat', 12, { life: 0.72, drag: 0.94, g: 0 });
+    fxBurst(x, y, ['#E6384E', '#FF7A8A', '#FFD6D9'], 12, 380, 'ember', 6, { life: 0.46, drag: 0.92, g: 160 });
+    fxBurst(x, y, ['#FF4A5F', '#FFB3BC'], 8, 340, 'star4', 7, { life: 0.45, drag: 0.93, g: 60 });
   } else {
     fxBurst(x, y, [c[1], c[0], '#FFFFFF'], 16, 520, 'spark', 10, { life: 0.48, drag: 0.92, g: 200 });
   }
+}
+/* 国王·金钱镖命中：击碎障碍 + 金光碎屑 + 迸出高分金元宝（1 枚保底，35% 出第 2 枚） */
+function kingVolleyHit(o, x, y){
+  var idx = S.objs.indexOf(o);
+  if (idx < 0) return;
+  var ob = o.baseY || 0, oz = o.z, okind = o.kind;
+  S.objs.splice(idx, 1);
+  spawnSmashFx(x, y, 'gold', okind === 'high' ? '#C9D4E0' : '#E8B070');
+  fxRing(x, y, '#FFD24A', 10, 150, 0.36, 7);
+  fxRing(x, y, '#FFF6C8', 5, 96, 0.28, 4);
+  fxBurst(x, y, ['#FFD24A', '#FFF3C4', '#FFFFFF'], 14, 420, 'star4', 10, { life: 0.55, drag: 0.93, g: 140 });
+  fxBurst(x, y, ['#FFD24A', '#FFB43C', '#FFF6C8'], 10, 340, 'ember', 6, { life: 0.45, drag: 0.93, g: 220 });
+  var n = 1 + (Math.random() < 0.35 ? 1 : 0);
+  for (var ki = 0; ki < n; ki++){
+    addObj({ type:'coin', lane:1, zAbs: Math.max(-0.05, oz - ki * 0.05), tier:5, special:'ingot', chain:null, py: -ki * 0.09 * GEO.playerH, baseY: ob });
+  }
+  S.shake = Math.max(S.shake || 0, 0.12);
 }
 /* 每帧驱动：持续发射（各技能专属） + 粒子积分 + 烟花/冰心触发 + 剑气扫金币 */
 function skillFxTick(real, d){
@@ -3640,6 +3836,25 @@ function skillFxTick(real, d){
         if (Math.random() < 0.32){
           fxAdd({ k:'film', x: px + (Math.random() - 0.3) * W * 0.6, y: py - ph * 0.4 - Math.random() * 40, vx: -120 - Math.random() * 140, vy: 30 + Math.random() * 60, g: 100, drag: 0.99, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 6, size: 11 + Math.random() * 6, col: '#FFE9C8', life: 0.85, max: 0.85 });
         }
+      } else if (kind === 'gold'){
+        // 国王·挥金如土：金雨——屏幕上方持续洒落旋转金钱 + 身畔金屑星芒
+        fxAdd({ k:'gcoin', x: Math.random() * W, y: -14, vx: -50 - Math.random() * 80, vy: 150 + Math.random() * 150, g: 240, drag: 0.995, rot: Math.random() * 6.28, spin: 7 + Math.random() * 6, size: 6 + Math.random() * 6, col:'#FFD24A', life: 0.95 + Math.random() * 0.3, max: 1.25 });
+        if (Math.random() < 0.5) fxAdd({ k:'gcoin', x: Math.random() * W, y: -18, vx: -30 - Math.random() * 50, vy: 120 + Math.random() * 100, g: 200, drag: 0.995, rot: Math.random() * 6.28, spin: -(6 + Math.random() * 6), size: 4 + Math.random() * 4, col:'#FFE17A', life: 0.95 + Math.random() * 0.3, max: 1.25 });
+        if (Math.random() < 0.6) fxAdd({ k:'star4', x: px + (Math.random() - 0.5) * ph * 2.2, y: py + (Math.random() - 0.5) * ph * 1.1, vx: -80 - Math.random() * 90, vy: -20 + Math.random() * 60, g: 30, drag: 0.98, rot: Math.random() * 6.28, vr: 3, size: 6 + Math.random() * 5, col: Math.random() < 0.5 ? '#FFF6C8' : '#FFD24A', life: 0.5, max: 0.5 });
+      } else if (kind === 'sun'){
+        // 蜡翼·近日：金色蜡羽 + 日光星芒随行
+        fxAdd({ k:'feather', x: px + (Math.random() - 0.3) * ph * 1.4, y: py + (Math.random() - 0.4) * ph * 0.9, vx: -60 - Math.random() * 90, vy: 20 + Math.random() * 50, g: 26, drag: 0.985, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 3, size: 10 + Math.random() * 7, col: Math.random() < 0.5 ? '#FFD24A' : '#FFE9A8', life: 0.95, max: 0.95 });
+        if (Math.random() < 0.62) fxAdd({ k:'star4', x: px + (Math.random() - 0.5) * ph * 1.8, y: py + (Math.random() - 0.5) * ph * 1.0, vx: -70 - Math.random() * 80, vy: -20 + Math.random() * 50, g: 20, drag: 0.985, rot: Math.random() * 6.28, vr: 3, size: 6 + Math.random() * 5, col: Math.random() < 0.5 ? '#FFF6C8' : '#FFB43C', life: 0.5, max: 0.5 });
+      } else if (kind === 'wave'){
+        // 波塞冬·海洋主宰：船尾浪花水珠 + 飞溅白沫 + 脚下水环
+        fxAdd({ k:'bubble', x: px + ph * (0.2 + Math.random() * 0.9), y: py + ph * (0.2 + Math.random() * 0.5), vx: -120 - Math.random() * 160, vy: -30 - Math.random() * 90, g: -60, drag: 0.985, rot: 0, vr: 0, size: ph * (0.045 + Math.random() * 0.06), col: Math.random() < 0.5 ? '#E6FCFF' : '#9FF3F7', life: 0.7, max: 0.7 });
+        fxAdd({ k:'snow', x: px - ph * (0.1 + Math.random() * 0.5), y: py + ph * (0.1 + Math.random() * 0.45), vx: -220 - Math.random() * 200, vy: -50 - Math.random() * 120, g: 420, drag: 0.99, rot: Math.random() * 6.28, vr: 5, size: 5 + Math.random() * 5, col: Math.random() < 0.5 ? '#FFFFFF' : '#BFF7FA', life: 0.5, max: 0.5 });
+        if (Math.random() < 0.3) fxAdd({ k:'gring', x: px - ph * 0.15, y: gy - ph * S.jump * 2.2 + 6, r: ph * 0.2, vr: ph * 1.6, lw: 4, col:'#9FF3F7', life: 0.42, max: 0.42 });
+      } else if (kind === 'bat'){
+        // 德古拉·血之拥抱：环身翻飞的蝠群 + 猩红血雾微粒
+        var bo2 = Math.random() * 6.2832, brad2 = ph * (0.5 + Math.random() * 0.55);
+        fxAdd({ k:'bat', x: px + Math.cos(bo2) * brad2, y: py + Math.sin(bo2) * brad2 * 0.55, vx: -90 - Math.random() * 120 + Math.cos(bo2) * 100, vy: -30 + Math.sin(bo2) * 60, g: 0, drag: 0.97, rot: 0, vr: 0, size: 8 + Math.random() * 7, col: Math.random() < 0.28 ? '#FF4A5F' : '#241018', seed: Math.random() * 10, life: 0.5 + Math.random() * 0.3, max: 0.8 });
+        if (Math.random() < 0.55) fxAdd({ k:'ember', x: px + (Math.random() - 0.5) * ph * 1.6, y: py + (Math.random() - 0.5) * ph * 1.0, vx: -70 - Math.random() * 90, vy: -20 + Math.random() * 50, g: 70, drag: 0.97, rot: 0, vr: 0, size: 5 + Math.random() * 4, col: Math.random() < 0.5 ? '#FF4A5F' : '#7A0E1E', life: 0.5, max: 0.5 });
       }
     }
     // 妄：持续发射烟花炮弹
@@ -3669,6 +3884,45 @@ function skillFxTick(real, d){
       if (Math.random() < 0.3) fxBurst(px + ph * 0.5, py + (Math.random() - 0.5) * ph * 0.5, ['#14171B', '#2B3037'], 4, 520, 'inkdrop', 5, { dir: 0, spread: 0.9, life: 0.4, drag: 0.9, g: 120 });
     }
   }
+  // 国王·挥金如土：每 0.32 秒甩出一枚旋转金钱镖，自动追踪同层前方最近的障碍（命中即碎障并迸金元宝）
+  if (S.gold > 0 && !S.inBonus){
+    S.goldT -= real;
+    if (S.goldT <= 0){
+      S.goldT = 0.32;
+      var _klane = S.onPlatform ? S.onPlatform.py : (S.assistY || 0);
+      var _kbest = null, _kbz = -9, _kany = null, _kbz2 = -9;
+      for (var kgi = 0; kgi < S.objs.length; kgi++){
+        var kgo = S.objs[kgi];
+        if (kgo.type !== 'obstacle' || kgo.hit || kgo.smash) continue;
+        if (kgo.z > 0.86 || kgo.z < 0.10) continue;
+        if (kgo.z > _kbz2){ _kbz2 = kgo.z; _kany = kgo; }
+        if (Math.abs((kgo.baseY || 0) - _klane) < 0.05 && kgo.z > _kbz){ _kbz = kgo.z; _kbest = kgo; }
+      }
+      var _ktgt = _kbest || _kany;
+      fxAdd({ k:'gcoin', x: px + ph * 0.34, y: py - ph * 0.04, vx: 0, vy: 0, g: 0, drag: 1, o: _ktgt, rot: 0, spin: 20, size: ph * 0.25, col:'#FFD24A', life: 1.1, max: 1.1 });
+      fxRing(px + ph * 0.38, py - ph * 0.04, '#FFE17A', 4, 44, 0.22, 4);
+    }
+  }
+  // 蜡翼·近日：日轮在赛道上洒出一串日耀金轮（不受平台高度影响，日光磁吸自动入口）
+  if (S.sun > 0 && !S.inBonus){
+    S.sunT -= real;
+    if (S.sunT <= 0){
+      S.sunT = 0.56;
+      var _slane = S.onPlatform ? S.onPlatform.py : (S.assistY || 0);
+      addObj({ type:'coin', lane:1, zAbs: 0.74, tier:5, special:'sun', chain:null, baseY: _slane, py: (0.34 + Math.random() * 0.12 - 2.2 * S.jump) * ph });
+      fxAdd({ k:'star4', x: px + ph * 1.4, y: py - ph * 0.2, vx: -300, vy: 0, g: 0, drag: 0.99, rot: 0, vr: 5, size: ph * 0.16, col:'#FFF6C8', life: 0.3, max: 0.3 });
+    }
+  }
+  // 波塞冬·海洋主宰：浪峰卷起一颗颗珍珠（沿玩家当前高度抛出，海流磁吸自动入口）
+  if (S.wave > 0 && !S.inBonus){
+    S.waveT -= real;
+    if (S.waveT <= 0){
+      S.waveT = 0.58;
+      var _wlane = S.assistY || 0;
+      addObj({ type:'coin', lane:1, zAbs: 0.72, tier:5, special:'pearl', chain:null, baseY: _wlane, py: (0.52 - 2.2 * S.jump) * ph });
+      fxAdd({ k:'star4', x: px + ph * 1.3, y: py, vx: -280, vy: -20, g: 0, drag: 0.99, rot: 0, vr: 4, size: ph * 0.14, col:'#E6FCFF', life: 0.3, max: 0.3 });
+    }
+  }
   for (var i = S.fx.length - 1; i >= 0; i--){
     var p = S.fx[i];
     p.life -= d;
@@ -3679,6 +3933,28 @@ function skillFxTick(real, d){
     if (p.k === 'ring' || p.k === 'gring' || p.k === 'inkring'){ p.r += p.vr * d; continue; }
     if (p.k === 'ggear'){ p.r += p.vr * d; p.rot = (p.rot || 0) + (p.vrot || 0) * d; continue; }
     if (p.delay > 0){ p.delay -= d; continue; }
+    if (p.k === 'gcoin'){
+      // 国王金钱镖：有目标时追着障碍飞（目标没了就直飞淡出）；命中即碎障迸金元宝；其余为金雨/碎屑
+      p.rot = (p.rot || 0) + (p.spin || 0) * d;
+      if (p.o && S.running){
+        var _oidx = S.objs.indexOf(p.o);
+        if (_oidx < 0 || p.o.hit || p.o.smash){ p.o = null; p.vx = 1500 + S.speed * 25; p.vy = -10; }
+        else {
+          var _gtx = sideX(p.o.z), _gty = GEO.sideGround - GEO.playerH * (0.5 + (p.o.baseY || 0) * 2.2) - (p.o.py || 0);
+          var _gdx = _gtx - p.x, _gdy = _gty - p.y, _gdl = Math.sqrt(_gdx * _gdx + _gdy * _gdy) || 1;
+          var _gv = Math.min(_gdl, (1500 + S.speed * 30) * d + 24);
+          p.x += _gdx / _gdl * _gv; p.y += _gdy / _gdl * _gv;
+          if (Math.random() < d * 34) fxAdd({ k:'star4', x:p.x - 6, y:p.y + (Math.random() - 0.5) * 8, vx:-40 - Math.random() * 70, vy:(Math.random() - 0.5) * 70, g:0, drag:0.95, rot:0, vr:3, size:p.size * 0.55, col: Math.random() < 0.5 ? '#FFF6C8' : '#FFD24A', life:0.22, max:0.22 });
+          if (_gdl <= 30){ kingVolleyHit(p.o, _gtx, _gty); S.fx.splice(i, 1); continue; }
+          continue;
+        }
+      }
+      p.vy = (p.vy || 0) + (p.g || 0) * d;
+      if (p.drag && p.drag !== 1) p.vx = (p.vx || 0) * Math.pow(p.drag, d * 60);
+      p.x += (p.vx || 0) * d; p.y += (p.vy || 0) * d;
+      if (Math.random() < d * 16) fxAdd({ k:'spark', x:p.x - 8, y:p.y + (Math.random() - 0.5) * 6, vx:-90, vy:0, g:0, drag:0.96, rot:0, vr:0, size:p.size * 0.32, col:'#FFF0B0', life:0.2, max:0.2 });
+      continue;
+    }
     if (p.k === 'seam' || p.k === 'bloom' || p.k === 'spike' || p.k === 'pxframe' || p.k === 'beam' || p.k === 'strip' || p.k === 'heart'){
       if (p.vr) p.rot += p.vr * d;
       if (p.k === 'strip'){ p.x += (p.vx || 0) * d; p.vx *= Math.pow(p.drag || 0.975, d * 60); }
@@ -3849,6 +4125,124 @@ function drawSkillAura(kind){
       ctx.fillStyle = 'rgba(60,20,50,.55)'; ctx.fillRect(-5, -4, 2.4, 2.4); ctx.fillRect(-5, 1.6, 2.4, 2.4);
       ctx.restore();
     }
+  } else if (kind === 'gold'){
+    // 国王·挥金如土：金色暖光 + 环绕旋转的方孔金钱 + 上升金粉
+    var kg = ctx.createRadialGradient(cx, cy, ph * 0.1, cx, cy, ph * 1.15);
+    kg.addColorStop(0, 'rgba(255,214,90,.24)'); kg.addColorStop(0.6, 'rgba(255,196,60,.10)'); kg.addColorStop(1, 'rgba(255,196,60,0)');
+    ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(cx, cy, ph * 1.15, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 0.55; ctx.strokeStyle = '#FFD24A'; ctx.lineWidth = Math.max(2, ph * 0.028);
+    ctx.beginPath(); ctx.ellipse(cx, cy + ph * 0.08, ph * 0.62, ph * 0.24, 0, 0, 6.2832); ctx.stroke();
+    for (var kc = 0; kc < 5; kc++){
+      var ka = T * 3.1 + kc * 1.2566;
+      var kd = 0.72 + 0.28 * (Math.sin(ka) * 0.5 + 0.5);
+      var kx = cx + Math.cos(ka) * ph * 0.68, ky = cy + Math.sin(ka) * ph * 0.32;
+      var kr = ph * 0.105 * kd;
+      ctx.save(); ctx.translate(kx, ky); ctx.rotate(Math.sin(T * 4 + kc) * 0.25);
+      ctx.scale(Math.cos(T * 7 + kc * 1.7) * 0.42 + 0.58, 1);
+      var kgr = ctx.createRadialGradient(-kr * 0.3, -kr * 0.35, kr * 0.1, 0, 0, kr);
+      kgr.addColorStop(0, '#FFF6C8'); kgr.addColorStop(0.6, '#FFD24A'); kgr.addColorStop(1, '#D8961A');
+      ctx.globalAlpha = 0.95; ctx.fillStyle = kgr; ctx.beginPath(); ctx.arc(0, 0, kr, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#A8680C'; ctx.lineWidth = Math.max(1.2, kr * 0.18); ctx.stroke();
+      ctx.fillStyle = '#FFF6C8'; ctx.fillRect(-kr * 0.24, -kr * 0.24, kr * 0.48, kr * 0.48);
+      ctx.restore();
+    }
+    for (var ks = 0; ks < 4; ks++){
+      var kp = (T * 0.9 + ks * 0.27) % 1;
+      ctx.globalAlpha = (1 - kp) * 0.85; ctx.fillStyle = ks % 2 ? '#FFE17A' : '#FFF6C8';
+      ctx.beginPath(); ctx.arc(cx - ph * 0.36 + ((ks * 41) % 10) / 10 * ph * 0.72 + Math.sin(T * 5 + ks) * 4, cy + ph * 0.3 - kp * ph * 0.85, ph * (0.03 - kp * 0.012), 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (kind === 'sun'){
+    // 蜡翼·近日：背后一轮日轮光环（金白光晕 + 旋转火芒 + 内轮环）+ 环绕金色蜡羽
+    var sunY = cy - ph * 0.06;
+    var sg = ctx.createRadialGradient(cx, sunY, ph * 0.05, cx, sunY, ph * 0.95);
+    sg.addColorStop(0, 'rgba(255,246,200,.58)'); sg.addColorStop(0.42, 'rgba(255,200,80,.26)'); sg.addColorStop(1, 'rgba(255,170,50,0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(cx, sunY, ph * 0.95, 0, 6.2832); ctx.fill();
+    ctx.save(); ctx.translate(cx, sunY); ctx.rotate(T * 0.9);
+    for (var sray = 0; sray < 12; sray++){
+      ctx.rotate(6.2832 / 12);
+      ctx.globalAlpha = 0.55 + 0.2 * Math.sin(T * 5 + sray);
+      ctx.fillStyle = sray % 2 ? '#FFD24A' : '#FFB43C';
+      var rl = ph * (sray % 2 ? 0.86 : 0.72), rw = ph * 0.055;
+      ctx.beginPath(); ctx.moveTo(ph * 0.44, -rw); ctx.lineTo(rl, 0); ctx.lineTo(ph * 0.44, rw); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 0.85; ctx.strokeStyle = '#FFE9A8'; ctx.lineWidth = Math.max(1.8, ph * 0.024);
+    ctx.beginPath(); ctx.arc(cx, sunY, ph * 0.46, 0, 6.2832); ctx.stroke();
+    for (var sf = 0; sf < 4; sf++){
+      var sa2 = T * 2.4 + sf * 1.5708;
+      var sfx2 = cx + Math.cos(sa2) * ph * 0.68, sfy2 = cy + Math.sin(sa2) * ph * 0.36;
+      ctx.save(); ctx.translate(sfx2, sfy2); ctx.rotate(sa2 + Math.sin(T * 3 + sf) * 0.5);
+      ctx.globalAlpha = 0.9;
+      var sfg = ctx.createLinearGradient(-ph * 0.1, 0, ph * 0.1, 0);
+      sfg.addColorStop(0, '#FFF6C8'); sfg.addColorStop(1, '#FF9A2E');
+      ctx.fillStyle = sfg;
+      ctx.beginPath(); ctx.moveTo(-ph * 0.10, 0); ctx.quadraticCurveTo(0, -ph * 0.075, ph * 0.12, 0); ctx.quadraticCurveTo(0, ph * 0.06, -ph * 0.10, 0); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  } else if (kind === 'wave'){
+    // 波塞冬·海洋主宰：脚下卷起的青蓝巨浪（卷浪弧体 + 白沫浪脊 + 飞溅水珠 + 环形涟漪）
+    var fsY = cy + ph * 0.46, wvT = T * 6.5;
+    var wg = ctx.createLinearGradient(cx - ph * 1.3, fsY - ph * 0.7, cx + ph * 1.2, fsY + ph * 0.35);
+    wg.addColorStop(0, 'rgba(52,160,205,.72)'); wg.addColorStop(0.55, 'rgba(64,196,228,.88)'); wg.addColorStop(1, 'rgba(150,238,248,.72)');
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.moveTo(cx - ph * 1.35, fsY + ph * 0.26);
+    ctx.bezierCurveTo(cx - ph * 0.95, fsY + ph * 0.05, cx - ph * 0.72, fsY - ph * 0.58, cx - ph * 0.16, fsY - ph * 0.62);
+    ctx.bezierCurveTo(cx + ph * 0.34, fsY - ph * 0.66, cx + ph * 0.52, fsY - ph * 0.28, cx + ph * 0.86, fsY - ph * 0.34);
+    ctx.bezierCurveTo(cx + ph * 1.08, fsY - ph * 0.36, cx + ph * 1.14, fsY - ph * 0.05, cx + ph * 1.34, fsY + ph * 0.26);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = Math.max(2.2, ph * 0.045); ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - ph * 1.30, fsY + ph * 0.20);
+    ctx.bezierCurveTo(cx - ph * 0.95, fsY + ph * 0.02, cx - ph * 0.72, fsY - ph * 0.56, cx - ph * 0.16, fsY - ph * 0.60);
+    ctx.bezierCurveTo(cx + ph * 0.30, fsY - ph * 0.64, cx + ph * 0.50, fsY - ph * 0.28, cx + ph * 0.84, fsY - ph * 0.32);
+    ctx.stroke();
+    for (var wb = 0; wb < 6; wb++){
+      var wbp = (T * 2.6 + wb * 0.37) % 1;
+      var wbx = cx - ph * 0.9 + wb * ph * 0.32, wby = fsY - ph * 0.55 - wbp * ph * 0.55 + Math.sin(T * 5 + wb) * ph * 0.04;
+      ctx.globalAlpha = (1 - wbp) * 0.9; ctx.fillStyle = wb % 2 ? '#E6FCFF' : '#BFF7FA';
+      ctx.beginPath(); ctx.arc(wbx + Math.sin(T * 4 + wb * 2) * ph * 0.06, wby, ph * (0.055 - wbp * 0.03), 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 0.55; ctx.strokeStyle = '#9FF3F7'; ctx.lineWidth = Math.max(1.6, ph * 0.022);
+    ctx.beginPath(); ctx.ellipse(cx, fsY + ph * 0.24, ph * (0.95 + 0.06 * Math.sin(wvT)), ph * 0.16, 0, 0, 6.2832); ctx.stroke();
+    ctx.globalAlpha = 1;
+  } else if (kind === 'bat'){
+    // 德古拉·血之拥抱：猩红血雾 + 四只绕身翻飞的蝠影 + 上升血珠
+    var bg2 = ctx.createRadialGradient(cx, cy, ph * 0.1, cx, cy, ph * 1.2);
+    bg2.addColorStop(0, 'rgba(230,40,62,.26)'); bg2.addColorStop(0.55, 'rgba(150,16,40,.12)'); bg2.addColorStop(1, 'rgba(120,10,30,0)');
+    ctx.fillStyle = bg2; ctx.beginPath(); ctx.arc(cx, cy, ph * 1.2, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 0.5; ctx.strokeStyle = '#C21F3A'; ctx.lineWidth = Math.max(1.8, ph * 0.024);
+    ctx.beginPath(); ctx.ellipse(cx, cy + ph * 0.04, ph * 0.66, ph * 0.30, 0, T * 1.4, T * 1.4 + 4.4); ctx.stroke();
+    for (var bb2 = 0; bb2 < 4; bb2++){
+      var ba2 = T * 3.4 + bb2 * 1.5708;
+      var bd2 = 0.72 + 0.28 * (Math.sin(ba2) * 0.5 + 0.5);
+      var bbx = cx + Math.cos(ba2) * ph * 0.72, bby = cy + Math.sin(ba2) * ph * 0.36;
+      var bs2 = ph * 0.17 * bd2;
+      var flap = Math.sin(T * 17 + bb2 * 1.9);
+      ctx.save(); ctx.translate(bbx, bby);
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = bb2 === 0 ? '#3A0A14' : '#241018';
+      ctx.beginPath();
+      ctx.moveTo(0, -bs2 * 0.22);
+      ctx.quadraticCurveTo(-bs2 * 0.45, -bs2 * (0.62 + flap * 0.28), -bs2 * 1.05, -bs2 * (0.18 + flap * 0.42));
+      ctx.quadraticCurveTo(-bs2 * 0.52, -bs2 * 0.06, -bs2 * 0.28, bs2 * 0.34);
+      ctx.quadraticCurveTo(-bs2 * 0.12, bs2 * 0.20, 0, bs2 * 0.42);
+      ctx.quadraticCurveTo(bs2 * 0.12, bs2 * 0.20, bs2 * 0.28, bs2 * 0.34);
+      ctx.quadraticCurveTo(bs2 * 0.52, -bs2 * 0.06, bs2 * 1.05, -bs2 * (0.18 + flap * 0.42));
+      ctx.quadraticCurveTo(bs2 * 0.45, -bs2 * (0.62 + flap * 0.28), 0, -bs2 * 0.22);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#FF4A5F';
+      ctx.beginPath(); ctx.arc(-bs2 * 0.12, -bs2 * 0.06, Math.max(1.1, bs2 * 0.07), 0, 6.2832); ctx.arc(bs2 * 0.12, -bs2 * 0.06, Math.max(1.1, bs2 * 0.07), 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+    for (var bsp = 0; bsp < 4; bsp++){
+      var bp2 = (T * 1.1 + bsp * 0.27) % 1;
+      ctx.globalAlpha = (1 - bp2) * 0.85; ctx.fillStyle = bsp % 2 ? '#FF4A5F' : '#C21F3A';
+      ctx.beginPath(); ctx.arc(cx - ph * 0.38 + ((bsp * 43) % 10) / 10 * ph * 0.76 + Math.sin(T * 4 + bsp) * 5, cy + ph * 0.34 - bp2 * ph * 0.95, ph * (0.032 - bp2 * 0.013), 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
   ctx.globalAlpha = 1;
@@ -4436,6 +4830,72 @@ function drawFxParts(){
       }
       continue;
     }
+    if (p.k === 'gcoin'){
+      // 金色钱币（旋转翻面）：金面 + 外圈 + 方孔 + 高光
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+      var gcr = Math.max(2, p.size);
+      var gsx = Math.abs(Math.cos((p.rot || 0) * 1.55)) * 0.80 + 0.20;
+      ctx.scale(gsx, 1);
+      ctx.globalAlpha = Math.min(1, t * 2.4);
+      var gcg = ctx.createRadialGradient(-gcr * 0.3, -gcr * 0.35, gcr * 0.08, 0, 0, gcr);
+      gcg.addColorStop(0, '#FFF6C8'); gcg.addColorStop(0.5, '#FFD24A'); gcg.addColorStop(1, '#D8961A');
+      ctx.fillStyle = gcg; ctx.beginPath(); ctx.arc(0, 0, gcr, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = '#A8680C'; ctx.lineWidth = Math.max(1.2, gcr * 0.16); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,246,200,.85)'; ctx.lineWidth = Math.max(1, gcr * 0.08);
+      ctx.beginPath(); ctx.arc(0, 0, gcr * 0.70, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = '#A8680C'; ctx.fillRect(-gcr * 0.26, -gcr * 0.26, gcr * 0.52, gcr * 0.52);
+      ctx.fillStyle = '#FFF3C4'; ctx.fillRect(-gcr * 0.17, -gcr * 0.17, gcr * 0.34, gcr * 0.34);
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      ctx.beginPath(); ctx.ellipse(-gcr * 0.38, -gcr * 0.42, gcr * 0.24, gcr * 0.12, -0.6, 0, 6.2832); ctx.fill();
+      ctx.restore(); continue;
+    }
+    if (p.k === 'feather'){
+      // 金色蜡羽：弯叶形羽片 + 渐变 + 羽轴高光
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate((p.rot || 0) + Math.sin((p.life || 0) * 6 + (p.x || 0) * 0.05) * 0.4);
+      var fsz = Math.max(2, p.size);
+      ctx.globalAlpha = Math.min(1, t * 2.2);
+      var fg = ctx.createLinearGradient(-fsz, 0, fsz, 0);
+      fg.addColorStop(0, '#FFF6C8'); fg.addColorStop(0.55, p.col || '#FFD24A'); fg.addColorStop(1, '#FF9A2E');
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.moveTo(-fsz, 0); ctx.quadraticCurveTo(-fsz * 0.1, -fsz * 0.62, fsz, -fsz * 0.08); ctx.quadraticCurveTo(fsz * 0.2, fsz * 0.5, -fsz, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = Math.max(1, fsz * 0.10);
+      ctx.beginPath(); ctx.moveTo(-fsz * 0.85, -fsz * 0.02); ctx.quadraticCurveTo(0, -fsz * 0.12, fsz * 0.82, -fsz * 0.05); ctx.stroke();
+      ctx.restore(); continue;
+    }
+    if (p.k === 'bubble'){
+      // 水泡：透亮水膜 + 白边 + 高光点
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, t * 2.2);
+      var bsr = Math.max(1.5, p.size);
+      var bgr = ctx.createRadialGradient(p.x - bsr * 0.3, p.y - bsr * 0.3, bsr * 0.1, p.x, p.y, bsr);
+      bgr.addColorStop(0, 'rgba(255,255,255,.58)'); bgr.addColorStop(0.55, colA(p.col || '#BFF7FA', 0.30)); bgr.addColorStop(1, colA(p.col || '#7FE3EC', 0.10));
+      ctx.fillStyle = bgr; ctx.beginPath(); ctx.arc(p.x, p.y, bsr, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.lineWidth = Math.max(1, bsr * 0.14);
+      ctx.beginPath(); ctx.arc(p.x, p.y, bsr, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      ctx.beginPath(); ctx.arc(p.x - bsr * 0.34, p.y - bsr * 0.36, Math.max(0.8, bsr * 0.2), 0, 6.2832); ctx.fill();
+      ctx.restore(); continue;
+    }
+    if (p.k === 'bat'){
+      // 小蝙蝠：两翼扇动 + 两点红眼
+      var bsz = Math.max(3, p.size), bT3 = performance.now() / 1000;
+      var bfl = Math.sin(bT3 * 16 + (p.seed || 0) * 5 + (p.rot || 0));
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate((p.rot || 0) + bfl * 0.12);
+      ctx.globalAlpha = Math.min(1, t * 2.2);
+      ctx.fillStyle = p.col || '#241018';
+      ctx.beginPath();
+      ctx.moveTo(0, -bsz * 0.22);
+      ctx.quadraticCurveTo(-bsz * 0.45, -bsz * (0.62 + bfl * 0.28), -bsz * 1.05, -bsz * (0.18 + bfl * 0.42));
+      ctx.quadraticCurveTo(-bsz * 0.52, -bsz * 0.06, -bsz * 0.28, bsz * 0.34);
+      ctx.quadraticCurveTo(-bsz * 0.12, bsz * 0.20, 0, bsz * 0.42);
+      ctx.quadraticCurveTo(bsz * 0.12, bsz * 0.20, bsz * 0.28, bsz * 0.34);
+      ctx.quadraticCurveTo(bsz * 0.52, -bsz * 0.06, bsz * 1.05, -bsz * (0.18 + bfl * 0.42));
+      ctx.quadraticCurveTo(bsz * 0.45, -bsz * (0.62 + bfl * 0.28), 0, -bsz * 0.22);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = p.col === '#FF4A5F' ? '#FFE2E2' : '#FF4A5F';
+      ctx.beginPath(); ctx.arc(-bsz * 0.10, -bsz * 0.05, Math.max(0.9, bsz * 0.075), 0, 6.2832); ctx.arc(bsz * 0.10, -bsz * 0.05, Math.max(0.9, bsz * 0.075), 0, 6.2832); ctx.fill();
+      ctx.restore(); continue;
+    }
     ctx.globalAlpha = t;
     if (p.k === 'streak'){
       var sg2 = ctx.createLinearGradient(p.x, p.y, p.x - p.len, p.y);
@@ -4701,6 +5161,156 @@ function drawSkillScreen(kind){
       dlg.addColorStop(0, 'rgba(160,220,255,0)'); dlg.addColorStop(0.5, 'rgba(215,240,255,.36)'); dlg.addColorStop(1, 'rgba(160,220,255,0)');
       ctx.fillStyle = dlg; ctx.fillRect(dlx, dly, 280, 2.5);
     }
+  } else if (kind === 'gold'){
+    // 国王·挥金如土：暖金暗角 + 五道斜射金辉光柱 + 飘落金屑光斑
+    var gvg = ctx.createRadialGradient(W / 2, H / 2, H * 0.38, W / 2, H / 2, H * 1.0);
+    gvg.addColorStop(0, 'rgba(255,214,90,0)'); gvg.addColorStop(1, 'rgba(255,190,50,.24)');
+    ctx.fillStyle = gvg; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (var gl = 0; gl < 5; gl++){
+      var gbx = W * (0.12 + gl * 0.19 + Math.sin(T * 0.7 + gl * 1.3) * 0.035);
+      var gsw = W * (0.045 + (gl % 2) * 0.025);
+      var gag = ctx.createLinearGradient(gbx, 0, gbx - H * 0.34, H);
+      gag.addColorStop(0, 'rgba(255,224,110,.26)'); gag.addColorStop(0.55, 'rgba(255,200,70,.10)'); gag.addColorStop(1, 'rgba(255,200,70,0)');
+      ctx.fillStyle = gag;
+      ctx.beginPath(); ctx.moveTo(gbx - gsw * 0.4, 0); ctx.lineTo(gbx + gsw * 0.4, 0); ctx.lineTo(gbx - H * 0.34 + gsw * 1.2, H); ctx.lineTo(gbx - H * 0.34 - gsw * 1.2, H); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    for (var gm = 0; gm < 16; gm++){
+      var gmx = ((gm * 137.3 + T * 42 * (0.6 + (gm % 3) * 0.3)) % W);
+      var gmy = ((gm * 73.1 + T * (34 + (gm % 4) * 16)) % (H * 0.94));
+      var gma = 0.30 + 0.28 * Math.sin(T * 3.4 + gm * 1.7);
+      if (gma <= 0.04) continue;
+      ctx.globalAlpha = gma;
+      ctx.fillStyle = gm % 3 === 0 ? '#FFF6C8' : (gm % 3 === 1 ? '#FFD24A' : '#FFE17A');
+      ctx.beginPath(); ctx.arc(gmx, gmy, 1.8 + (gm % 3) * 1.3, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (kind === 'sun'){
+    // 蜡翼·近日：右上天穹烈日——旋转日芒 + 白热光核 + 斜射日光束 + 暖金薄罩与暗角
+    ctx.fillStyle = 'rgba(255,196,80,.07)'; ctx.fillRect(0, 0, W, H);
+    var snX = W * 0.80, snY = H * 0.20, snR = Math.min(W, H) * 0.095;
+    var snG = ctx.createRadialGradient(snX, snY, snR * 0.2, snX, snY, snR * 4.2);
+    snG.addColorStop(0, 'rgba(255,246,200,.62)'); snG.addColorStop(0.35, 'rgba(255,210,100,.26)'); snG.addColorStop(1, 'rgba(255,180,60,0)');
+    ctx.fillStyle = snG; ctx.beginPath(); ctx.arc(snX, snY, snR * 4.2, 0, 6.2832); ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.save(); ctx.translate(snX, snY); ctx.rotate(T * 0.55);
+    for (var sr3 = 0; sr3 < 16; sr3++){
+      ctx.rotate(6.2832 / 16);
+      var srl = snR * (sr3 % 2 ? 2.6 : 1.9) * (0.9 + 0.1 * Math.sin(T * 4 + sr3));
+      var srw = snR * 0.14;
+      ctx.fillStyle = sr3 % 2 ? 'rgba(255,214,90,.34)' : 'rgba(255,180,60,.26)';
+      ctx.beginPath(); ctx.moveTo(snR * 0.7, -srw); ctx.lineTo(srl, 0); ctx.lineTo(snR * 0.7, srw); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    var snC = ctx.createRadialGradient(snX - snR * 0.25, snY - snR * 0.25, snR * 0.1, snX, snY, snR);
+    snC.addColorStop(0, 'rgba(255,255,255,.96)'); snC.addColorStop(0.55, 'rgba(255,236,150,.82)'); snC.addColorStop(1, 'rgba(255,180,60,.36)');
+    ctx.fillStyle = snC; ctx.beginPath(); ctx.arc(snX, snY, snR, 0, 6.2832); ctx.fill();
+    for (var sb3 = 0; sb3 < 4; sb3++){
+      var sa3 = 2.2 + sb3 * 0.10 + Math.sin(T * 0.8 + sb3) * 0.03;
+      var sgA = ctx.createRadialGradient(snX, snY, snR, snX, snY, H * 1.6);
+      sgA.addColorStop(0, 'rgba(255,226,130,.22)'); sgA.addColorStop(0.6, 'rgba(255,200,90,.07)'); sgA.addColorStop(1, 'rgba(255,200,90,0)');
+      ctx.fillStyle = sgA;
+      ctx.beginPath(); ctx.moveTo(snX, snY);
+      ctx.lineTo(snX + Math.cos(sa3 - 0.045) * H * 1.6, snY + Math.sin(sa3 - 0.045) * H * 1.6);
+      ctx.lineTo(snX + Math.cos(sa3 + 0.045) * H * 1.6, snY + Math.sin(sa3 + 0.045) * H * 1.6);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    var svg = ctx.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, H * 1.0);
+    svg.addColorStop(0, 'rgba(255,180,60,0)'); svg.addColorStop(1, 'rgba(255,150,40,.24)');
+    ctx.fillStyle = svg; ctx.fillRect(0, 0, W, H);
+  } else if (kind === 'wave'){
+    // 波塞冬·海洋主宰：海蓝暗角 + 顶部水光柱 + 底部两层翻涌潮线白沫 + 上升气泡
+    var wvg = ctx.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, H * 1.0);
+    wvg.addColorStop(0, 'rgba(90,210,235,0)'); wvg.addColorStop(1, 'rgba(30,140,190,.30)');
+    ctx.fillStyle = wvg; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+    for (var wl = 0; wl < 4; wl++){
+      var wlx = W * (0.14 + wl * 0.24 + Math.sin(T * 0.8 + wl * 1.7) * 0.03);
+      var wlw = W * (0.04 + (wl % 2) * 0.02);
+      var wlg = ctx.createLinearGradient(0, 0, 0, H * 0.75);
+      wlg.addColorStop(0, 'rgba(150,238,248,.22)'); wlg.addColorStop(0.6, 'rgba(90,210,235,.08)'); wlg.addColorStop(1, 'rgba(90,210,235,0)');
+      ctx.fillStyle = wlg;
+      ctx.beginPath(); ctx.moveTo(wlx - wlw * 0.6, 0); ctx.lineTo(wlx + wlw * 0.6, 0); ctx.lineTo(wlx + wlw * 1.5 + H * 0.10, H * 0.75); ctx.lineTo(wlx - wlw * 1.5 + H * 0.10, H * 0.75); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    for (var tw = 0; tw < 2; tw++){
+      var tH = H * (0.055 + tw * 0.035), tAmp = H * (0.024 - tw * 0.008), tSpd = tw === 0 ? 2.0 : -2.7;
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (var tx = 0; tx <= W + 14; tx += 14){
+        var u = tx / W;
+        var ty = H - tH - Math.sin(u * 9.0 + T * tSpd + tw * 2.1) * tAmp - Math.sin(u * 21.0 - T * tSpd * 0.7 + tw) * tAmp * 0.45;
+        ctx.lineTo(tx, ty);
+      }
+      ctx.lineTo(W, H); ctx.closePath();
+      ctx.fillStyle = tw === 0 ? 'rgba(30,120,175,.46)' : 'rgba(60,175,210,.34)';
+      ctx.fill();
+      ctx.strokeStyle = tw === 0 ? 'rgba(230,252,255,.85)' : 'rgba(200,246,250,.55)';
+      ctx.lineWidth = tw === 0 ? 3 : 2; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (var tx2 = 0; tx2 <= W + 14; tx2 += 14){
+        var u2 = tx2 / W;
+        var ty2 = H - tH - Math.sin(u2 * 9.0 + T * tSpd + tw * 2.1) * tAmp - Math.sin(u2 * 21.0 - T * tSpd * 0.7 + tw) * tAmp * 0.45;
+        if (tx2 === 0) ctx.moveTo(tx2, ty2); else ctx.lineTo(tx2, ty2);
+      }
+      ctx.stroke();
+    }
+    for (var wbp2 = 0; wbp2 < 12; wbp2++){
+      var wbu = ((wbp2 * 0.093 + T * (0.10 + (wbp2 % 3) * 0.03)) % 1);
+      var wbx2 = ((wbp2 * 211.7) % W) + Math.sin(T * 2 + wbp2) * 10;
+      var wby2 = H * 0.86 - wbu * H * 0.62;
+      ctx.globalAlpha = 0.42 * Math.sin(Math.PI * wbu);
+      ctx.strokeStyle = '#E6FCFF'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(wbx2, wby2, 2.5 + (wbp2 % 4) * 1.4, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.7)';
+      ctx.beginPath(); ctx.arc(wbx2 - 1.2, wby2 - 1.4, 0.9, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  } else if (kind === 'bat'){
+    // 德古拉·血之拥抱：猩红暗角 + 右上血月 + 掠屏蝠影 + 血色脉动
+    var bvg = ctx.createRadialGradient(W * 0.5, H * 0.5, H * 0.30, W * 0.5, H * 0.5, H * 1.0);
+    var bvA = 0.28 + 0.05 * Math.sin(T * 5.2);
+    bvg.addColorStop(0, 'rgba(200,24,48,0)'); bvg.addColorStop(1, 'rgba(150,10,34,' + bvA.toFixed(3) + ')');
+    ctx.fillStyle = bvg; ctx.fillRect(0, 0, W, H);
+    var mnX = W * 0.84, mnY = H * 0.20, mnR = Math.min(W, H) * 0.082;
+    var mnG = ctx.createRadialGradient(mnX, mnY, mnR * 0.3, mnX, mnY, mnR * 3.4);
+    mnG.addColorStop(0, 'rgba(255,90,105,.34)'); mnG.addColorStop(0.5, 'rgba(200,25,50,.12)'); mnG.addColorStop(1, 'rgba(150,10,34,0)');
+    ctx.fillStyle = mnG; ctx.beginPath(); ctx.arc(mnX, mnY, mnR * 3.4, 0, 6.2832); ctx.fill();
+    var mnM = ctx.createRadialGradient(mnX - mnR * 0.3, mnY - mnR * 0.3, mnR * 0.1, mnX, mnY, mnR);
+    mnM.addColorStop(0, '#FFD6D9'); mnM.addColorStop(0.45, '#FF6A7E'); mnM.addColorStop(1, '#B0102A');
+    ctx.fillStyle = mnM; ctx.beginPath(); ctx.arc(mnX, mnY, mnR, 0, 6.2832); ctx.fill();
+    // 月面血影（暗红斑块）+ 右下暗半球 + 外沿血晕环
+    ctx.fillStyle = 'rgba(150,14,36,.34)';
+    ctx.beginPath(); ctx.ellipse(mnX - mnR * 0.34, mnY - mnR * 0.28, mnR * 0.26, mnR * 0.2, 0.4, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(mnX + mnR * 0.28, mnY + mnR * 0.14, mnR * 0.20, mnR * 0.26, -0.3, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(mnX - mnR * 0.10, mnY + mnR * 0.42, mnR * 0.16, mnR * 0.12, 0.2, 0, 6.2832); ctx.fill();
+    var mnSh = ctx.createRadialGradient(mnX - mnR * 0.35, mnY - mnR * 0.35, mnR * 0.3, mnX, mnY, mnR * 1.02);
+    mnSh.addColorStop(0, 'rgba(90,4,22,0)'); mnSh.addColorStop(0.72, 'rgba(90,4,22,0)'); mnSh.addColorStop(1, 'rgba(90,4,22,.48)');
+    ctx.fillStyle = mnSh; ctx.beginPath(); ctx.arc(mnX, mnY, mnR, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,170,180,.5)'; ctx.lineWidth = Math.max(1.5, mnR * 0.07);
+    ctx.beginPath(); ctx.arc(mnX, mnY, mnR * 1.12, 0, 6.2832); ctx.stroke();
+    for (var bf = 0; bf < 5; bf++){
+      var bph2 = ((T * (0.22 + bf * 0.05) + bf * 0.21) % 1);
+      var bfx = W * 1.08 - bph2 * W * 1.2;
+      var bfy = H * (0.16 + bf * 0.17) + Math.sin(T * 2.2 + bf * 1.9) * H * 0.05;
+      var bfs = Math.min(W, H) * (0.035 + (bf % 3) * 0.012);
+      var bflp = Math.sin(T * 13 + bf * 2.1);
+      ctx.save(); ctx.translate(bfx, bfy);
+      ctx.globalAlpha = 0.62 * Math.sin(Math.PI * bph2);
+      ctx.fillStyle = '#1C0A12';
+      ctx.beginPath();
+      ctx.moveTo(0, -bfs * 0.22);
+      ctx.quadraticCurveTo(-bfs * 0.45, -bfs * (0.62 + bflp * 0.28), -bfs * 1.05, -bfs * (0.18 + bflp * 0.42));
+      ctx.quadraticCurveTo(-bfs * 0.52, -bfs * 0.06, -bfs * 0.28, bfs * 0.34);
+      ctx.quadraticCurveTo(-bfs * 0.12, bfs * 0.20, 0, bfs * 0.42);
+      ctx.quadraticCurveTo(bfs * 0.12, bfs * 0.20, bfs * 0.28, bfs * 0.34);
+      ctx.quadraticCurveTo(bfs * 0.52, -bfs * 0.06, bfs * 1.05, -bfs * (0.18 + bflp * 0.42));
+      ctx.quadraticCurveTo(bfs * 0.45, -bfs * (0.62 + bflp * 0.28), 0, -bfs * 0.22);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
   } else {
     var vg5 = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 1.0);
     vg5.addColorStop(0, 'rgba(150,215,255,0)'); vg5.addColorStop(1, 'rgba(120,200,255,.18)');
@@ -7780,7 +8390,7 @@ function drawPlayerSide(){
   var y = gy - lift;
   var gscale = S.giant > 0 ? 1.45 : 1;
   // 冲刺 / 火箭：漂浮前冲——纯视觉的上下浮动（不动物理高度）
-  var flying = S.rocket > 0 || S.dash > 0;
+  var flying = S.rocket > 0 || S.dash > 0 || S.wave > 0;
   var nowS = performance.now() / 1000;
   var bobY = flying ? Math.sin(nowS * 4.6) * ph * 0.075 : 0;
   var bobRot = flying ? Math.sin(nowS * 4.6 + 0.8) * 0.055 : 0;
@@ -8105,7 +8715,8 @@ function rhash(x, y){ var h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; retu
 
 var SPECIAL_COLOR = {
   goblet:['#B8793E','#E8C39A'], gear:['#7E93A1','#C3D2DB'], film:['#6E4A2A','#B98B5E'],
-  ice:['#6FBFE8','#CDEEFF'], peach:['#FF8FC4','#FFD6EA'], petal:['#FF6FC9','#FFC2EC']
+  ice:['#6FBFE8','#CDEEFF'], peach:['#FF8FC4','#FFD6EA'], petal:['#FF6FC9','#FFC2EC'],
+  ingot:['#C98512','#FFE17A'], sun:['#E08A16','#FFE17A'], pearl:['#5FB6CC','#E6FCFF'], bloodgem:['#8E0E26','#FF8A9A']
 };
 function shadeHex(hex){
   var n = parseInt(hex.slice(1), 16);
@@ -8140,7 +8751,7 @@ function colA(col, a){                     // 支持 #RRGGBB 与 rgb(...) 两种
   return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
 }
 /* 专属高分币中心徽记：清酒壶 / 齿轮 / 胶卷盘 / 六角冰晶 / 桃花 / 扑克牌·红桃A（不再用通用五角星；妄的 key 仍沿用 petal） */
-var SPECIAL_ICON = { goblet:1, gear:1, film:1, ice:1, peach:1, petal:1 };
+var SPECIAL_ICON = { goblet:1, gear:1, film:1, ice:1, peach:1, petal:1, ingot:1, sun:1, pearl:1, bloodgem:1 };
 function drawSpecialEmblem(g, sp, cx, cy, R, pal){
   g.save();
   g.translate(cx, cy);
@@ -8391,6 +9002,145 @@ function drawSpecialEmblem(g, sp, cx, cy, R, pal){
       g.quadraticCurveTo(x - s * 0.22, y - s * 0.22, x, y - s);
       g.closePath(); g.fill();
     })(-15.4, -14.6, 2.5);
+  } else if (sp === 'ingot'){
+    // 国王专属：金元宝——船形锭身 + 中央金宝拱顶 + 束腰线 + 高光 + 星芒
+    g.beginPath();
+    g.moveTo(-21.5, -3.0);
+    g.quadraticCurveTo(-19.2, 6.2, -13.4, 11.2);
+    g.quadraticCurveTo(0, 15.0, 13.4, 11.2);
+    g.quadraticCurveTo(19.2, 6.2, 21.5, -3.0);
+    g.quadraticCurveTo(0, 3.6, -21.5, -3.0);
+    g.closePath();
+    g.fillStyle = lg(-18, -4, 18, 14, '#FFF6D0', '#FFD24A', '#C9860E'); g.fill();
+    g.lineWidth = 2.3; g.strokeStyle = Sd; g.stroke();
+    // 锭身束腰线
+    g.strokeStyle = 'rgba(168,104,12,.55)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(-15.6, 3.4); g.quadraticCurveTo(0, 8.2, 15.6, 3.4); g.stroke();
+    // 中央金宝拱顶
+    g.beginPath(); g.ellipse(0, -4.2, 10.2, 8.4, 0, 0, 6.2832);
+    g.fillStyle = lg(-8, -12, 8, 4, '#FFFBE6', '#FFD24A', '#E0A21E'); g.fill();
+    g.lineWidth = 2.1; g.strokeStyle = Sd; g.stroke();
+    // 拱顶束带
+    g.strokeStyle = 'rgba(201,134,14,.65)'; g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(-8.2, -4.2); g.quadraticCurveTo(0, -1.2, 8.2, -4.2); g.stroke();
+    // 高光
+    g.beginPath(); g.ellipse(-4.2, -8.2, 3.2, 1.6, -0.5, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill();
+    g.beginPath(); g.moveTo(-17.5, 4.4); g.quadraticCurveTo(-13.5, 8.6, -8.6, 10.2); g.strokeStyle = 'rgba(255,246,208,.75)'; g.lineWidth = 1.5; g.stroke();
+    // 星芒
+    g.fillStyle = '#FFFFFF';
+    (function (x, y, s){
+      g.beginPath();
+      g.moveTo(x, y - s); g.quadraticCurveTo(x + s * 0.22, y - s * 0.22, x + s, y);
+      g.quadraticCurveTo(x + s * 0.22, y + s * 0.22, x, y + s);
+      g.quadraticCurveTo(x - s * 0.22, y + s * 0.22, x - s, y);
+      g.quadraticCurveTo(x - s * 0.22, y - s * 0.22, x, y - s);
+      g.closePath(); g.fill();
+    })(14.6, -14.2, 3.4);
+  } else if (sp === 'sun'){
+    // 蜡翼专属：日耀金轮——12 道长短相间火焰芒 + 白热日面 + 内轮环与旋纹 + 高光
+    for (var ri = 0; ri < 12; ri++){
+      g.save(); g.rotate(ri * 0.5236);
+      var rl = ri % 2 === 0 ? 22.0 : 17.2, rw = ri % 2 === 0 ? 4.4 : 3.2;
+      g.beginPath();
+      g.moveTo(-rw, -11.0);
+      g.quadraticCurveTo(-rw * 0.7, -rl + 3.6, 0, -rl);
+      g.quadraticCurveTo(rw * 0.7, -rl + 3.6, rw, -11.0);
+      g.closePath();
+      g.fillStyle = lg(0, -rl, 0, -10, '#FFF3C4', '#FFD24A', '#FF9A2E'); g.fill();
+      g.lineWidth = 1.7; g.strokeStyle = Sd; g.stroke();
+      g.restore();
+    }
+    var sng = g.createRadialGradient(-3.4, -3.8, 1.0, 0, 0, 13.4);
+    sng.addColorStop(0, '#FFFFFF'); sng.addColorStop(0.42, '#FFF3C4'); sng.addColorStop(0.82, '#FFC23C'); sng.addColorStop(1, '#F0961A');
+    g.beginPath(); g.arc(0, 0, 13.2, 0, 6.2832); g.fillStyle = sng; g.fill();
+    g.lineWidth = 2.2; g.strokeStyle = Sd; g.stroke();
+    // 内轮环
+    g.beginPath(); g.arc(0, 0, 8.4, 0, 6.2832); g.strokeStyle = 'rgba(224,138,22,.72)'; g.lineWidth = 1.3; g.stroke();
+    // 旋纹
+    g.strokeStyle = 'rgba(255,255,255,.78)'; g.lineWidth = 1.25;
+    g.beginPath(); g.arc(0, 0, 5.0, -2.5, -0.3); g.stroke();
+    g.beginPath(); g.arc(0, 0, 2.4, 0.6, 2.8); g.stroke();
+    // 高光点
+    g.beginPath(); g.ellipse(-4.4, -5.2, 2.0, 1.15, -0.6, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.9)'; g.fill();
+    // 火星
+    g.fillStyle = '#FFF6C8';
+    g.beginPath(); g.arc(16.2, -13.6, 1.5, 0, 6.2832); g.fill();
+    g.beginPath(); g.arc(-17.4, 11.6, 1.2, 0, 6.2832); g.fill();
+  } else if (sp === 'pearl'){
+    // 波塞冬专属：贝壳怀珠——扇形贝壳带波瓣边与放射肋 + 居中虹彩珍珠 + 高光 + 水珠
+    g.beginPath();
+    g.moveTo(-4.0, 13.0);
+    g.quadraticCurveTo(-15.0, 11.0, -21.6, 1.6);
+    g.quadraticCurveTo(-23.2, -3.4, -19.0, -6.6);
+    g.quadraticCurveTo(-18.4, -12.6, -11.6, -11.4);
+    g.quadraticCurveTo(-8.6, -17.6, -1.6, -14.6);
+    g.quadraticCurveTo(0.6, -15.0, 2.0, -14.4);
+    g.quadraticCurveTo(8.6, -17.4, 11.4, -11.2);
+    g.quadraticCurveTo(18.2, -12.2, 19.0, -6.4);
+    g.quadraticCurveTo(23.0, -3.2, 21.6, 1.8);
+    g.quadraticCurveTo(15.0, 11.0, 4.0, 13.0);
+    g.closePath();
+    g.fillStyle = lg(-18, -14, 18, 12, '#FFF8F0', '#FFD8C6', '#E8A88C'); g.fill();
+    g.lineWidth = 2.2; g.strokeStyle = Sd; g.stroke();
+    // 放射肋（沿贝壳扇面）
+    g.strokeStyle = 'rgba(176,110,86,.6)'; g.lineWidth = 1.1;
+    var srib = [[-17.0, -6.2], [-10.6, -11.0], [0, -13.0], [10.6, -10.8], [17.0, -6.0]];
+    for (var sr5 = 0; sr5 < srib.length; sr5++){
+      g.beginPath(); g.moveTo(0, 11.2); g.lineTo(srib[sr5][0], srib[sr5][1]); g.stroke();
+    }
+    // 贝壳底缘
+    g.beginPath(); g.ellipse(0, 11.0, 7.4, 2.8, 0, 0, 6.2832); g.fillStyle = '#F6C2AC'; g.fill();
+    g.lineWidth = 1.5; g.strokeStyle = Sd; g.stroke();
+    // 珍珠
+    var prg = g.createRadialGradient(-2.8, -5.4, 0.8, 0, -1.2, 9.4);
+    prg.addColorStop(0, '#FFFFFF'); prg.addColorStop(0.46, '#EAFBFD'); prg.addColorStop(0.82, '#A8DCE8'); prg.addColorStop(1, '#6FB6CC');
+    g.beginPath(); g.arc(0, -1.2, 9.0, 0, 6.2832); g.fillStyle = prg; g.fill();
+    g.lineWidth = 1.9; g.strokeStyle = Sd; g.stroke();
+    // 虹彩弧
+    g.strokeStyle = 'rgba(255,160,200,.68)'; g.lineWidth = 1.35;
+    g.beginPath(); g.arc(0, -1.2, 5.9, 0.55, 1.95); g.stroke();
+    g.strokeStyle = 'rgba(120,230,240,.78)';
+    g.beginPath(); g.arc(0, -1.2, 5.9, 3.0, 4.35); g.stroke();
+    // 高光
+    g.beginPath(); g.ellipse(-3.2, -5.2, 2.2, 1.2, -0.55, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.95)'; g.fill();
+    g.beginPath(); g.arc(-0.6, -8.4, 0.85, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.8)'; g.fill();
+    // 水珠
+    g.fillStyle = '#E6FCFF';
+    g.beginPath(); g.arc(18.6, -15.2, 1.9, 0, 6.2832); g.fill();
+    g.fillStyle = '#FFFFFF';
+    g.beginPath(); g.arc(17.9, -15.9, 0.75, 0, 6.2832); g.fill();
+  } else if (sp === 'bloodgem'){
+    // 德古拉专属：切面水滴红宝石——水滴外形 + 左右切面与中央台面 + 棱线高光 + 血滴
+    g.beginPath();
+    g.moveTo(0, -22.0);
+    g.bezierCurveTo(4.2, -14.0, 15.6, -6.0, 15.6, 3.6);
+    g.bezierCurveTo(15.6, 13.0, 8.2, 19.6, 0, 19.6);
+    g.bezierCurveTo(-8.2, 19.6, -15.6, 13.0, -15.6, 3.6);
+    g.bezierCurveTo(-15.6, -6.0, -4.2, -14.0, 0, -22.0);
+    g.closePath();
+    g.fillStyle = lg(-12, -18, 12, 18, '#FFB0B8', '#E6284A', '#7A0A20'); g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = Sd; g.stroke();
+    // 切面：中央台面
+    g.beginPath(); g.moveTo(0, -13.2); g.lineTo(8.6, -1.6); g.lineTo(5.4, 11.8); g.lineTo(-5.4, 11.8); g.lineTo(-8.6, -1.6); g.closePath();
+    g.fillStyle = lg(-6, -12, 6, 12, '#FFD0D5', '#F23A54', '#B81836'); g.fill();
+    g.lineWidth = 1.25; g.strokeStyle = 'rgba(122,10,32,.7)'; g.stroke();
+    // 左右侧面
+    g.beginPath(); g.moveTo(0, -13.2); g.lineTo(-8.6, -1.6); g.lineTo(-13.0, 1.2); g.quadraticCurveTo(-12.0, -4.4, 0, -13.2); g.closePath();
+    g.fillStyle = 'rgba(255,220,224,.42)'; g.fill();
+    g.beginPath(); g.moveTo(8.6, -1.6); g.lineTo(13.2, 2.6); g.quadraticCurveTo(12.8, 9.6, 6.4, 14.6); g.lineTo(5.4, 11.8); g.closePath();
+    g.fillStyle = 'rgba(108,8,28,.42)'; g.fill();
+    // 棱线
+    g.strokeStyle = 'rgba(255,214,217,.75)'; g.lineWidth = 1.15;
+    g.beginPath(); g.moveTo(0, -13.2); g.lineTo(-8.6, -1.6); g.lineTo(-5.4, 11.8); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(0, -13.2); g.lineTo(8.6, -1.6); g.stroke();
+    // 高光
+    g.beginPath(); g.ellipse(-4.0, -11.4, 1.9, 3.0, 0.42, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.88)'; g.fill();
+    g.beginPath(); g.ellipse(0.4, 2.6, 1.2, 2.0, 0, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.55)'; g.fill();
+    // 血滴
+    g.beginPath(); g.moveTo(15.6, -15.6); g.quadraticCurveTo(18.8, -11.0, 15.6, -9.2); g.quadraticCurveTo(12.4, -11.0, 15.6, -15.6); g.closePath();
+    g.fillStyle = '#FF6A7E'; g.fill();
+    g.lineWidth = 1.2; g.strokeStyle = Sd; g.stroke();
   }
   g.restore();
 }
