@@ -2248,7 +2248,7 @@ function chSpringUp(mt){
 // 9) 滑铲走廊：两道高位横杆（一铲通过）+ 贴地滑铲币带；后段可选低位障碍
 function chSlide(mt){
   var ph = GEO.playerH, d = S.dist;
-  var b1 = 0.92 + Math.random() * 0.08, b2 = b1 + 0.46, L = b2 + 0.40;
+  var b1 = 0.92 + Math.random() * 0.08, b2 = b1 + 0.56, L = b2 + 0.40;
   var useTrap = d >= 150 && Math.random() < 0.6;
   var tt = L + 0.36, T = useTrap ? L + 0.84 : L + 0.58;
   trkAdd(mt, 0, T);
@@ -4441,55 +4441,85 @@ function drawTurtle(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 警示牌（高位，滑铲钻过） */
+/* 限高警示牌门架（高位，滑铲钻过）：双立柱挑着一块大黄牌，牌下沿压到 0.54 个头高 */
 function drawSign(x, gy, ph, s, wid){
-  var poleW = Math.max(5, 7 * s), poleH = ph * 1.05 * s;
-  var triW = wid * 0.9, triH = ph * 0.34 * s, triTop = gy - poleH;
+  var halfW = wid * 1.18, poleW = Math.max(6, 8.5 * s), poleH = ph * 1.50 * s;
+  var plateW = halfW * 1.72, plateBot = gy - ph * 0.58 * s, plateTop = gy - ph * 1.26 * s;
+  var plateH = plateBot - plateTop, plateX = x - plateW / 2;
   ctx.save();
-  ctx.fillStyle = '#9A938A';
-  roundRect(x - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
-  roundRect(x - poleW / 2, gy - poleH, poleW, poleH, 2 * s); ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x, triTop);
-  ctx.lineTo(x + triW / 2, triTop + triH);
-  ctx.lineTo(x - triW / 2, triTop + triH);
-  ctx.closePath();
-  ctx.fillStyle = '#F2C94C'; ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.4, 2 * s); ctx.stroke();
-  ctx.fillStyle = '#3A2E26';
-  roundRect(x - triW * 0.035, triTop + triH * 0.22, triW * 0.07, triH * 0.42, 2 * s); ctx.fill();
-  ctx.beginPath(); ctx.arc(x, triTop + triH * 0.80, triW * 0.045, 0, 6.2832); ctx.fill();
+  // 两根立柱（带柱脚）
+  for (var pi = 0; pi < 2; pi++){
+    var px = x + (pi ? halfW : -halfW);
+    var g = ctx.createLinearGradient(px - poleW / 2, 0, px + poleW / 2, 0);
+    g.addColorStop(0, '#E2E8F0'); g.addColorStop(0.5, '#9AA6B8'); g.addColorStop(1, '#5E6B82');
+    ctx.fillStyle = g; roundRect(px - poleW / 2, gy - poleH, poleW, poleH, 2.5 * s); ctx.fill();
+    ctx.strokeStyle = '#3A4458'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
+    roundRect(px - poleW / 2, gy - poleH, poleW, poleH, 2.5 * s); ctx.stroke();
+    ctx.fillStyle = '#4A5670';
+    roundRect(px - poleW * 1.1, gy - ph * 0.07 * s, poleW * 2.2, ph * 0.07 * s, 2 * s); ctx.fill();
+  }
+  // 吊耳（把牌面架在柱子上）
+  ctx.fillStyle = '#4A5670';
+  ctx.fillRect(x - halfW - poleW * 0.3, plateTop + plateH * 0.30, poleW * 1.6, Math.max(3, 5 * s));
+  ctx.fillRect(x + halfW - poleW * 1.3, plateTop + plateH * 0.30, poleW * 1.6, Math.max(3, 5 * s));
+  // 大牌面：投影 + 黄底渐变 + 黑边 + 内白圈
+  ctx.fillStyle = 'rgba(20,16,10,.22)';
+  roundRect(plateX + 4 * s, plateTop + 6 * s, plateW, plateH, 10 * s); ctx.fill();
+  var pg = ctx.createLinearGradient(0, plateTop, 0, plateBot);
+  pg.addColorStop(0, '#FFE169'); pg.addColorStop(0.55, '#F7C948'); pg.addColorStop(1, '#E0A82E');
+  ctx.fillStyle = pg; roundRect(plateX, plateTop, plateW, plateH, 10 * s); ctx.fill();
+  ctx.strokeStyle = '#2B2418'; ctx.lineWidth = Math.max(2.5, 4.2 * s);
+  roundRect(plateX, plateTop, plateW, plateH, 10 * s); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.62)'; ctx.lineWidth = Math.max(1.2, 2 * s);
+  roundRect(plateX + 6 * s, plateTop + 6 * s, plateW - 12 * s, plateH - 12 * s, 6 * s); ctx.stroke();
+  // 中央大三角警示 + 感叹号
+  var triH = plateH * 0.64, triW = triH * 1.16, tcx = x, ttop = plateTop + plateH * 0.12;
+  ctx.beginPath(); ctx.moveTo(tcx, ttop); ctx.lineTo(tcx + triW / 2, ttop + triH); ctx.lineTo(tcx - triW / 2, ttop + triH); ctx.closePath();
+  ctx.fillStyle = '#2B2418'; ctx.fill();
+  ctx.strokeStyle = '#FFF4D0'; ctx.lineWidth = Math.max(1.4, 2.4 * s); ctx.stroke();
+  ctx.fillStyle = '#FFE169';
+  var ex = triW * 0.115, ey = ttop + triH * 0.28;
+  roundRect(tcx - ex / 2, ey, ex, triH * 0.40, ex * 0.4); ctx.fill();
+  ctx.beginPath(); ctx.arc(tcx, ttop + triH * 0.80, ex * 0.62, 0, 6.2832); ctx.fill();
   ctx.restore();
 }
 
-/* 栏杆（高位，滑铲钻过）：透视侧视，左远右近，立柱竖直，横杆斜平行四边形 */
+/* 跨栏门架（高位，滑铲钻过）：两根粗方钢立柱 + 三道厚横杆，最下一道下沿压到 0.54 个头高 */
 function drawRail(x, gy, ph, s, wid){
-  var halfW = wid * 0.85, postW = Math.max(6, 8 * s);
-  var hL = ph * 0.88 * s, hR = ph * 1.05 * s;      // 远柱(左) / 近柱(右)
-  var topL = gy - hL, topR = gy - hR;
+  var halfW = wid * 1.25, postW = Math.max(8, 11 * s);
+  var hL = ph * 1.32 * s, hR = ph * 1.46 * s;
   ctx.save();
-  // 立柱（竖直接地）
-  ctx.fillStyle = '#8FB3D9';
-  roundRect(x - halfW - postW / 2, topL, postW, hL, 2 * s); ctx.fill();
-  roundRect(x + halfW - postW / 2, topR, postW, hR, 2 * s); ctx.fill();
-  ctx.strokeStyle = '#33506E'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
-  roundRect(x - halfW - postW / 2, topL, postW, hL, 2 * s); ctx.stroke();
-  roundRect(x + halfW - postW / 2, topR, postW, hR, 2 * s); ctx.stroke();
-  // 两道横杆：上移到门架上部，下半留空给滑铲钻过；左高右低的斜平行四边形
-  var barH = Math.max(6, 9 * s);
-  [0.76, 0.94].forEach(function(f){
-    var yL = gy - hL * f, yR = gy - hR * f;
-    ctx.fillStyle = '#5B8FD6';
-    ctx.beginPath();
-    ctx.moveTo(x - halfW, yL);
-    ctx.lineTo(x + halfW, yR);
-    ctx.lineTo(x + halfW, yR + barH);
-    ctx.lineTo(x - halfW, yL + barH);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#33506E'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
-    ctx.stroke();
-  });
+  // 立柱：柱脚 + 渐变柱身 + 红白反光漆
+  for (var pi = 0; pi < 2; pi++){
+    var px = x + (pi ? halfW : -halfW), topY = gy - (pi ? hR : hL), h = (pi ? hR : hL);
+    ctx.fillStyle = '#4A5C80';
+    roundRect(px - postW * 1.1, gy - ph * 0.075 * s, postW * 2.2, ph * 0.075 * s, 2 * s); ctx.fill();
+    var g = ctx.createLinearGradient(px - postW / 2, 0, px + postW / 2, 0);
+    g.addColorStop(0, '#D2E4F8'); g.addColorStop(0.45, '#8FB3D9'); g.addColorStop(1, '#4E6D96');
+    ctx.fillStyle = g; roundRect(px - postW / 2, topY, postW, h, 3 * s); ctx.fill();
+    ctx.save(); roundRect(px - postW / 2, topY, postW, h, 3 * s); ctx.clip();
+    for (var k = 0; k < 2; k++){
+      ctx.fillStyle = k ? '#F25C4A' : '#FFF1E0';
+      ctx.fillRect(px - postW / 2, topY + h * (0.30 + k * 0.34), postW, h * 0.13);
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#2B4262'; ctx.lineWidth = Math.max(1.3, 1.8 * s);
+    roundRect(px - postW / 2, topY, postW, h, 3 * s); ctx.stroke();
+  }
+  // 三道厚横杆：下沿分别在 0.54 / 0.86 / 1.16 个头高
+  var barH = ph * 0.165 * s, bars = [0.58, 0.89, 1.20];
+  var bx0 = x - halfW - postW * 0.62, bx1 = x + halfW + postW * 0.62;
+  for (var bi = 0; bi < bars.length; bi++){
+    var by = gy - ph * bars[bi] * s - barH;
+    var g2 = ctx.createLinearGradient(0, by, 0, by + barH);
+    g2.addColorStop(0, '#9CC3EE'); g2.addColorStop(0.42, '#5B8FD6'); g2.addColorStop(1, '#2E5A9E');
+    ctx.fillStyle = g2;
+    roundRect(bx0, by, bx1 - bx0, barH, barH * 0.42); ctx.fill();
+    ctx.strokeStyle = '#1E3A64'; ctx.lineWidth = Math.max(1.4, 2 * s);
+    roundRect(bx0, by, bx1 - bx0, barH, barH * 0.42); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.5)';
+    roundRect(bx0 + barH * 0.3, by + barH * 0.14, bx1 - bx0 - barH * 0.6, barH * 0.18, barH * 0.09); ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -4523,39 +4553,48 @@ function drawTable(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 横幅（高位，滑铲钻过）：透视侧视，立柱竖直，布面斜平行四边形 */
+/* 横幅（高位，滑铲钻过）：两根粗木柱挑着一整条大横幅，下沿压到 0.54 个头高 */
 function drawBanner(x, gy, ph, s, wid){
-  var halfW = wid * 0.9, poleW = Math.max(5, 7 * s), poleH = ph * 1.05 * s;
-  var hL = poleH * 0.82, hR = poleH;
-  var bH = ph * 0.22 * s, bTopL = gy - hL * 0.86, bTopR = gy - hR * 0.86;
-  var d = bTopR - bTopL;
+  var halfW = wid * 1.30, poleW = Math.max(7, 9.5 * s), poleH = ph * 1.54 * s;
   ctx.save();
-  ctx.fillStyle = '#8A6A4A';
-  roundRect(x - halfW - poleW / 2, gy - hL, poleW, hL, 2 * s); ctx.fill();
-  roundRect(x + halfW - poleW / 2, gy - hR, poleW, hR, 2 * s); ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.6 * s);
-  roundRect(x - halfW - poleW / 2, gy - hL, poleW, hL, 2 * s); ctx.stroke();
-  roundRect(x + halfW - poleW / 2, gy - hR, poleW, hR, 2 * s); ctx.stroke();
-  ctx.fillStyle = '#E4574C';
-  ctx.beginPath();
-  ctx.moveTo(x - halfW, bTopL);
-  ctx.lineTo(x + halfW, bTopR);
-  ctx.lineTo(x + halfW, bTopR + bH * 0.8);
-  var waves = 5;
-  for (var wi = waves; wi >= 0; wi--){
-    var wx = x - halfW + wi * (halfW * 2 / waves);
-    var t = wi / waves;
-    ctx.lineTo(wx, bTopL + bH + d * t);
-    var wx2 = x - halfW + (wi - 0.5) * (halfW * 2 / waves);
-    var t2 = (wi - 0.5) / waves;
-    ctx.lineTo(wx2, bTopL + bH * 0.8 + d * t2);
+  // 两根木柱（柱头球 + 柱脚）
+  for (var pi = 0; pi < 2; pi++){
+    var px = x + (pi ? halfW : -halfW);
+    var g = ctx.createLinearGradient(px - poleW / 2, 0, px + poleW / 2, 0);
+    g.addColorStop(0, '#C99A66'); g.addColorStop(0.5, '#9A6E42'); g.addColorStop(1, '#66441F');
+    ctx.fillStyle = g; roundRect(px - poleW / 2, gy - poleH, poleW, poleH, 2.5 * s); ctx.fill();
+    ctx.strokeStyle = '#3A2612'; ctx.lineWidth = Math.max(1.4, 2 * s);
+    roundRect(px - poleW / 2, gy - poleH, poleW, poleH, 2.5 * s); ctx.stroke();
+    ctx.fillStyle = '#D8A94E';
+    ctx.beginPath(); ctx.arc(px, gy - poleH - poleW * 0.30, poleW * 0.72, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#3A2612'; ctx.lineWidth = Math.max(1.2, 1.6 * s); ctx.stroke();
   }
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#8A2E26'; ctx.lineWidth = Math.max(1.2, 1.6 * s); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,.85)';
-  ctx.font = 'bold ' + Math.max(9, ph * 0.13 * s) + 'px sans-serif';
+  // 横幅布面：下沿 0.54 个头高 ←→ 上沿 1.18 个头高，占满两柱之间
+  var bx0 = x - halfW + poleW * 0.35, bx1 = x + halfW - poleW * 0.35, bw = bx1 - bx0;
+  var bBot = gy - ph * 0.58 * s, bTop = gy - ph * 1.20 * s, bH = bBot - bTop;
+  ctx.fillStyle = 'rgba(40,10,8,.20)';
+  roundRect(bx0 + 3 * s, bTop + 5 * s, bw, bH, 5 * s); ctx.fill();
+  // 下沿流苏穗（先画，被布面压住上半）
+  var waves = 7, wvW = bw / waves;
+  ctx.fillStyle = '#B93A30';
+  for (var wi = 0; wi < waves; wi++){
+    ctx.beginPath(); ctx.arc(bx0 + (wi + 0.5) * wvW, bBot - bH * 0.02, wvW * 0.46, 0, Math.PI); ctx.fill();
+  }
+  var bg = ctx.createLinearGradient(0, bTop, 0, bBot);
+  bg.addColorStop(0, '#F4695C'); bg.addColorStop(0.5, '#E4574C'); bg.addColorStop(1, '#C23A31');
+  ctx.fillStyle = bg;
+  roundRect(bx0, bTop, bw, bH, 5 * s); ctx.fill();
+  ctx.strokeStyle = '#8A2E26'; ctx.lineWidth = Math.max(1.6, 2.4 * s);
+  roundRect(bx0, bTop, bw, bH, 5 * s); ctx.stroke();
+  // 上下白边条
+  ctx.fillStyle = 'rgba(255,241,220,.88)';
+  ctx.fillRect(bx0 + 4 * s, bTop + bH * 0.085, bw - 8 * s, Math.max(2.4, bH * 0.055));
+  ctx.fillRect(bx0 + 4 * s, bBot - bH * 0.15, bw - 8 * s, Math.max(2.4, bH * 0.055));
+  // 大字
+  ctx.fillStyle = '#FFF6E4';
+  ctx.font = '900 ' + (bH * 0.52) + 'px sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('加油', x, (bTopL + bTopR) / 2 + bH * 0.42);
+  ctx.fillText('加油', x, (bTop + bBot) / 2 + bH * 0.01);
   ctx.restore();
 }
 
@@ -4881,50 +4920,50 @@ function drawSpikes(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 轮胎秋千摆锤（高位，滑铲从下方钻过）：A 字秋千架 + 摆动轮胎 */
+/* 轮胎秋千摆锤（高位，滑铲从下方钻过）：加高加宽的秋千架 + 大轮胎，轮胎底压到 0.52 个头高 */
 function drawSwing(x, gy, ph, s, wid){
-  var halfW = wid * 0.95, postW = Math.max(5, 7 * s), frameH = ph * 1.28 * s;
-  var topY = gy - frameH;
+  var halfW = wid * 1.27, frameH = ph * 1.62 * s;
+  var topY = gy - frameH, tr = ph * 0.25 * s;
   ctx.save();
   ctx.lineCap = 'round';
-  // 秋千架：两根斜立柱 + 顶梁
-  ctx.strokeStyle = '#8A6A4A'; ctx.lineWidth = Math.max(4, 6 * s);
-  ctx.beginPath(); ctx.moveTo(x - halfW, gy); ctx.lineTo(x - halfW * 0.92, topY); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + halfW, gy); ctx.lineTo(x + halfW * 0.92, topY); ctx.stroke();
-  ctx.strokeStyle = '#B5763A'; ctx.lineWidth = Math.max(5, 7.5 * s);
-  ctx.beginPath(); ctx.moveTo(x - halfW * 0.98, topY); ctx.lineTo(x + halfW * 0.98, topY); ctx.stroke();
-  // 立柱底脚
-  ctx.fillStyle = '#6B5236';
-  roundRect(x - halfW - 6 * s, gy - 5 * s, 12 * s, 5 * s, 2 * s); ctx.fill();
-  roundRect(x + halfW - 6 * s, gy - 5 * s, 12 * s, 5 * s, 2 * s); ctx.fill();
-  // 摆动：绳子 + 轮胎绕顶梁中点摆动
+  // 斜立柱 + 顶梁 + 横撑 + 底脚
+  ctx.strokeStyle = '#6B4A2E'; ctx.lineWidth = Math.max(6, 9 * s);
+  ctx.beginPath(); ctx.moveTo(x - halfW, gy); ctx.lineTo(x - halfW * 0.90, topY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + halfW, gy); ctx.lineTo(x + halfW * 0.90, topY); ctx.stroke();
+  ctx.strokeStyle = '#B57B44'; ctx.lineWidth = Math.max(4, 6 * s);
+  ctx.beginPath(); ctx.moveTo(x - halfW * 0.96, topY); ctx.lineTo(x + halfW * 0.96, topY); ctx.stroke();
+  ctx.strokeStyle = '#8A6038'; ctx.lineWidth = Math.max(4, 6 * s);
+  ctx.beginPath(); ctx.moveTo(x - halfW * 0.95, gy - frameH * 0.58); ctx.lineTo(x + halfW * 0.95, gy - frameH * 0.58); ctx.stroke();
+  ctx.fillStyle = '#5B4028';
+  roundRect(x - halfW - 7 * s, gy - 6 * s, 14 * s, 6 * s, 2 * s); ctx.fill();
+  roundRect(x + halfW - 7 * s, gy - 6 * s, 14 * s, 6 * s, 2 * s); ctx.fill();
+  // 摆动轮胎
   var T = performance.now() / 1000;
-  var ang = Math.sin(T * 2.4 + x * 0.01) * 0.44;
-  var ropeLen = ph * 0.46 * s;
+  var ang = Math.sin(T * 2.4 + x * 0.01) * 0.40;
+  var ropeLen = frameH - (ph * 0.58 * s + tr * 1.09);     // 轮胎最低点 ≈ 0.58 个头高
   var tx = x + Math.sin(ang) * ropeLen;
   var ty = topY + Math.cos(ang) * ropeLen;
-  ctx.strokeStyle = '#5A4632'; ctx.lineWidth = Math.max(2, 3 * s);
-  ctx.beginPath(); ctx.moveTo(x, topY); ctx.lineTo(tx, ty); ctx.stroke();
+  ctx.strokeStyle = '#5A4632'; ctx.lineWidth = Math.max(2.4, 3.4 * s);
+  ctx.beginPath(); ctx.moveTo(x - tr * 0.30, topY); ctx.lineTo(tx - tr * 0.30, ty); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + tr * 0.30, topY); ctx.lineTo(tx + tr * 0.30, ty); ctx.stroke();
   ctx.save();
   ctx.translate(tx, ty);
-  ctx.rotate(ang * 0.9);
-  var tr = ph * 0.185 * s;
-  ctx.lineWidth = Math.max(6, tr * 0.66);
-  ctx.strokeStyle = '#3A3F4A';
-  ctx.beginPath(); ctx.arc(0, 0, tr, 0, 6.2832); ctx.stroke();
-  ctx.lineWidth = Math.max(1.6, tr * 0.20);
-  ctx.strokeStyle = 'rgba(255,255,255,.35)';
-  ctx.beginPath(); ctx.arc(0, 0, tr + tr * 0.24, -2.4, -0.9); ctx.stroke();
-  ctx.strokeStyle = 'rgba(20,24,30,.6)'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
-  for (var k = 0; k < 8; k++){
-    var a2 = k * Math.PI / 4;
+  ctx.rotate(ang * 0.85);
+  // 轮胎：粗黑圈 + 高光弧 + 胎纹 + 轮毂
+  ctx.lineWidth = tr * 0.62; ctx.strokeStyle = '#343945';
+  ctx.beginPath(); ctx.arc(0, 0, tr * 0.78, 0, 6.2832); ctx.stroke();
+  ctx.lineWidth = tr * 0.16; ctx.strokeStyle = 'rgba(255,255,255,.32)';
+  ctx.beginPath(); ctx.arc(0, 0, tr * 0.94, -2.5, -0.8); ctx.stroke();
+  ctx.strokeStyle = 'rgba(16,20,26,.6)'; ctx.lineWidth = tr * 0.12;
+  for (var k = 0; k < 10; k++){
+    var a2 = k * Math.PI / 5;
     ctx.beginPath();
-    ctx.moveTo(Math.cos(a2) * (tr - tr * 0.30), Math.sin(a2) * (tr - tr * 0.30));
-    ctx.lineTo(Math.cos(a2) * (tr + tr * 0.30), Math.sin(a2) * (tr + tr * 0.30));
+    ctx.moveTo(Math.cos(a2) * tr * 0.62, Math.sin(a2) * tr * 0.62);
+    ctx.lineTo(Math.cos(a2) * tr * 1.04, Math.sin(a2) * tr * 1.04);
     ctx.stroke();
   }
-  ctx.fillStyle = '#9AA3B2';
-  ctx.beginPath(); ctx.arc(0, 0, tr * 0.30, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#9AA3B2'; ctx.beginPath(); ctx.arc(0, 0, tr * 0.34, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#5B6472'; ctx.beginPath(); ctx.arc(0, 0, tr * 0.14, 0, 6.2832); ctx.fill();
   ctx.restore();
   ctx.restore();
 }
