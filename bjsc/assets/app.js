@@ -15679,7 +15679,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '201';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '202';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16590,16 +16590,20 @@ function wmBindPan(){
   const map=document.getElementById('wmMap'); if(!map||map.dataset.pan) return;
   map.dataset.pan='1';
   let sx=0, sy=0, ox=0, oy=0, drag=false;
+  let pid=null;
   map.addEventListener('pointerdown',e=>{
     // 触摸 pointerdown 的 button 为 -1，不能按鼠标条件挡掉，否则手机上完全拖不动
     if(e.pointerType==='mouse' && e.button) return;
-    drag=true; WM_PAN.moved=false; sx=e.clientX; sy=e.clientY; ox=WM_PAN.x; oy=WM_PAN.y;
-    try{ map.setPointerCapture(e.pointerId); }catch(err){}
+    drag=true; WM_PAN.moved=false; sx=e.clientX; sy=e.clientY; ox=WM_PAN.x; oy=WM_PAN.y; pid=e.pointerId;
+    /* 不在这里 setPointerCapture：一旦捕获，click 事件会落到 .wm-map 而不是区块多边形，轻点区块就点不进去了 */
   });
   map.addEventListener('pointermove',e=>{
     if(!drag) return;
     const dx=e.clientX-sx, dy=e.clientY-sy;
-    if(!WM_PAN.moved && Math.hypot(dx,dy)>7) WM_PAN.moved=true;
+    if(!WM_PAN.moved && Math.hypot(dx,dy)>7){
+      WM_PAN.moved=true;
+      try{ map.setPointerCapture(pid!==null?pid:e.pointerId); }catch(err){}   // 真正开始拖动才捕获，拖出地图外也不断
+    }
     if(!WM_PAN.moved) return;
     map.classList.add('dragging');
     WM_PAN.x=ox+dx; WM_PAN.y=oy+dy;
@@ -16618,7 +16622,10 @@ function worldMapPage(){
   <div class="wm-wrap">
     <div class="wm-stars" aria-hidden="true"></div>
     <div class="wm-head">
-      <div class="wm-title">边境大陆</div>
+      <div class="wm-head-top">
+        <button class="wm-back" type="button" id="wmBack">‹ 返回</button>
+        <div class="wm-title">边境大陆</div>
+      </div>
       <div class="wm-sub">已开辟 ${opened} / ${total} 块 · 点大陆上的区块查看地点与人物</div>
     </div>
     <div class="wm-map" id="wmMap">
@@ -16648,6 +16655,8 @@ function worldMapPage(){
     <div class="wm-foot">九块地貌顺着山脊与河道自然过渡；点任意区块看地点与人物，未开辟的要等主线推进。</div>
   </div>`;
   const map=host.querySelector('.wm-map');
+  const wmBack=host.querySelector('#wmBack');
+  if(wmBack) wmBack.onclick=()=>navBack();
   const regOf=idx=>host.querySelector(`g[data-reg="${idx}"]`);
   const tagOf=idx=>host.querySelector(`[data-tag="${idx}"]`);
   const paint=()=>{ if(map) map.classList.toggle('is-hot',!!host.querySelector('g.wm-reg.hot')); };
@@ -16723,9 +16732,10 @@ function wmOpenDetail(isl){
     })()}</div>
     <div class="wm-p-sec"><b>地点</b><div class="wm-chips">${places||'<span class="wm-chip off">暂无</span>'}</div></div>
     <div class="wm-p-sec"><b>人物</b><div class="wm-chips">${npcs||'<span class="wm-chip off">暂无</span>'}</div></div>
-    ${cast?`<div class="wm-cast">${cast}</div>`:''}`;
+    ${cast?`<div class="wm-cast">${cast}</div>`:''}
+    <div class="wm-p-foot"><button class="wm-p-back" type="button" data-close="1">‹ 返回大地图</button></div>`;
   host.appendChild(panel);
-  panel.querySelector('[data-close]').onclick=()=>panel.remove();
+  panel.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>panel.remove());
   panel.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{
     const p=isl.places[Number(b.dataset.place)];
     const lines=wmPickLines(p).map(t=>({who:'narr', text:`【${p.name}】${t}`}));
