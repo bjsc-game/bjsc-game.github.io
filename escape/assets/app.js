@@ -611,8 +611,7 @@ var G = {
   climbing:false,
   exec:null,
   touchHiddenAt:0,
-  powerOff:false,
-  fused:false,
+  fused:false,       /* v178：总闸 = 开闸。默认关闸（全暗），fused=true 就是合上闸：整层灯全亮 */
   spotted:0,
   peeks:{},
   hard:'std',
@@ -627,10 +626,12 @@ var G = {
   hurtPulse:0,
   pantT:0,
   hasFuse:false,      /* 保险丝：二楼的电路题奖励 */
-  radioT:0            /* 广播引开的剩余秒数 */
+  radioT:0,           /* 广播引开的剩余秒数 */
+  winded:false,       /* v178：喘上了——体力见底，回到 34 才能再跑（防一跑一停地抽） */
+  gdodge:false
 };
-var P = {x:0, y:0, face:-Math.PI/2, light:true, bat:70, sta:100, noise:0, moving:false, run:false, crouch:false, stepAcc:0, hideSpot:null};
-var AI = {x:0, y:0, face:Math.PI, state:'patrol', path:[], target:null, think:0, sight:0, lastSeen:null, lostT:0, waitT:0, patrolI:0, hearT:0, floor:0, followT:0};
+var P = {x:0, y:0, face:-Math.PI/2, light:true, bat:70, sta:100, noise:0, moving:false, run:false, crouch:false, stepAcc:0, hideSpot:null, animPh:0, dashCd:0};
+var AI = {x:0, y:0, face:Math.PI, state:'patrol', path:[], target:null, think:0, sight:0, lastSeen:null, lostT:0, waitT:0, patrolI:0, hearT:0, floor:0, followT:0, litT:0};
 /* ================= 追捕强度：她的视距 / 听觉 / 步速 / 掀柜狠劲 ================= */
 var DIFF = {
   easy:{ label:'宽松', sight:0.84, hear:0.80, spd:0.92, peek:0.55 },
@@ -881,13 +882,13 @@ function record(kind){
 function boot(){
   el.canvas = $('game');
   mainCtx = el.canvas.getContext('2d');
-  ['hud','touch','chipFloor','chipCard','chipKey','chipAI','barSight','clock','barBat','chalkNum','mm','mmCv','mmFloor','hint','toast','flash',
+  ['hud','touch','chipFloor','chipCard','chipKey','chipAI','barSight','barSta','clock','barBat','chalkNum','mm','mmCv','mmFloor','hint','toast','flash',
    'joy','joyKnob','bChalk','bAct','bStance','stTag','btnLight','rotHint','guide','guideI','guideK','guideT','guideSkip',
    'btnKeys','btnKeysClose','ovKeys','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
    'qOpts','qFeed','poolInfo','btnRules','pauseKeysKb','pauseKeysPad','quizTip',
-   'ovHome','ovSaves','homeMeta','saveCard','saveStat','btnContinue','btnSaves','btnSavesClose',
+   'ovHome','ovSaves','homeMeta','homePad','saveCard','saveStat','btnContinue','btnSaves','btnSavesClose',
    'btnSaveLoad','btnSaveDel','btnSaveNew','btnResumeRun',
    'joyzone','tbtns','ovRotate','btnRotLock','btnCtrl','ovCtrl','padPreview','pvJoy','pvBtns',
    'cJoy','cBtn','cJx','cJy','cBx','cBy','cJoyV','cBtnV','cJxV','cJyV','cBxV','cByV',
@@ -1871,7 +1872,7 @@ function resetGame(){
   G.gdist = 0; G.gact = false; G.gcrouch = false; G.gchalk = false; G.ghide = false; G.tension = 0; G.hint = ''; G.climbing = false;
   G.hideKind = ''; G.hideSafe = 30; G.solved = {}; G.jam = {}; G.usedQ = {}; G.hiddenCaught = false;
   G.hallucT = 24;
-  G.powerOff = false; G.fused = false; G.spotted = 0; G.peeks = {};
+  G.fused = false; G.powerK = 0; G.spotted = 0; G.peeks = {}; G.winded = false; P.dashCd = 0; P.animPh = 0; AI.litT = 0;
   buildSafeSpots();
   G.hard = QUIZ.hard || 'std';
   P.crouch = false;
@@ -1902,7 +1903,8 @@ function bindInput(){
     if(k === 'Shift') input.run = true;
     if(k === 'Control' || k === 'c' || k === 'C'){ input.crouch = true; e.preventDefault(); }
     if(k === 'f' || k === 'F') toggleLight();
-    if(k === 'e' || k === 'E' || k === ' ') interact();
+    if(k === 'e' || k === 'E') interact();
+    if(k === ' '){ e.preventDefault(); doDodge(); }   /* v178：空格 = 躲闪（原来和 E 一样是互动） */
     if(k === 'q' || k === 'Q') throwChalk();
     if(k === 'Escape'){ if(G.state === 'play') pauseGame(); else if(G.state === 'paused') resumeGame(); }
     if(k === 'h' || k === 'H') toggleKeys();
@@ -1997,9 +1999,17 @@ function cycleStance(){
   else toast('正常走。', 1.4);
 }
 function stanceName(){
+  /* v178：跑优先显示（蹲着按 RT 也是跑起来）；步态只有 走 / 跑 / 蹲 三档 */
+  if(input.run || input.padrun || input.autoRun) return 'run';
   if(input.crouch) return 'crouch';
-  if(input.autoRun || input.run || input.padrun) return 'run';
   return 'walk';
+}
+/* v178：手柄 Y 只在「走 ⇄ 蹲」之间切（跑只归 RT）；触屏那个步态键还是三档轮回（手机没有 RT） */
+function padToggleStance(){
+  input.autoRun = false;
+  input.crouch = !P.crouch;
+  syncStance();
+  toast(input.crouch ? '蹲下：脚步没声了，就是慢。' : '正常走。', 1.5);
 }
 function syncStance(){
   if(!el.bStance) return;
@@ -2025,7 +2035,7 @@ function bindDom(){
   });
   window.addEventListener('gamepadconnected', function(e){
     PAD.id = (e.gamepad && e.gamepad.id) || '手柄';
-    toast('手柄接上了：A 互动 · B 手电 · X 粉笔 · Y 步态（走/跑/蹲）· RT 跑 · Back 键位', 4.2);
+    toast('手柄接上了：A 互动 · B 手电 · X 粉笔 · Y 走⇄蹲 · RT 跑 · RB 躲闪 · Back 键位', 4.4);
   });
   el.btnResume.addEventListener('click', resumeGame);
   el.btnQuit.addEventListener('click', function(){ goHome(); });
@@ -2094,8 +2104,87 @@ function bindDom(){
 }
 
 /* ================= 手柄 =================
-   标准 XInput 映射：左摇杆/十字键走，A 互动、B 手电、X 粉笔、Y 蹲、RT 跑、Start 暂停、Back 键位 */
+   标准 XInput 映射：左摇杆/十字键走，A 互动、B 手电、X 粉笔、Y 走⇄蹲、RT 跑、RB 躲闪、Start 暂停、Back 键位
+   v178：① 首页 / 存档 / 设置 / 结算等菜单也能用手柄：十字键或左摇杆挪光标、A 确认、B 返回；
+         ② RB 不再是「跑」（跑只留 RT），改成躲闪；③ Y 只在走和蹲之间切，不再切出跑。 */
 function padPressed(gp, i){ var b = gp && gp.buttons && gp.buttons[i]; return !!(b && b.pressed); }
+
+/* ---- 菜单导航（首页/存档/设置/出题/结算）：在可见按钮之间轮转 ---- */
+var padNav = { sig:'', i:0 };
+function padMenuOverlay(){
+  if(G.state === 'paused'){
+    if(el.ovKeys && el.ovKeys.classList.contains('show')) return null;   /* 键位面板：Back/B 收 */
+    if(el.ovPause && el.ovPause.classList.contains('show')) return el.ovPause;
+    return null;
+  }
+  if(G.state !== 'menu' && G.state !== 'win' && G.state !== 'lose') return null;
+  var ids = ['ovHome','ovSaves','ovCtrl','ovStart','ovWin','ovLose','ovHelp'];
+  for(var i = 0; i < ids.length; i++){ if(el[ids[i]] && el[ids[i]].classList.contains('show')) return el[ids[i]]; }
+  return null;
+}
+function padMenuButtons(ov){
+  if(!ov) return [];
+  var all = ov.querySelectorAll('button');
+  var out = [];
+  for(var i = 0; i < all.length; i++){
+    var b = all[i];
+    if(b.hidden || b.disabled) continue;
+    if(b.getClientRects().length === 0) continue;
+    out.push(b);
+  }
+  return out;
+}
+function padMenuClear(){
+  var prev = document.querySelectorAll('.padfocus');
+  for(var i = 0; i < prev.length; i++) prev[i].classList.remove('padfocus');
+  padNav.sig = '';
+}
+function padMenuNav(gp){
+  var ov = padMenuOverlay();
+  if(!ov){ if(padNav.sig) padMenuClear(); return; }
+  var list = padMenuButtons(ov);
+  if(!list.length){ if(padNav.sig) padMenuClear(); return; }
+  var sig = (ov.id || '?') + '#' + list.length + '#' + (list[0].id || '');
+  if(padNav.sig !== sig){ padNav.sig = sig; padNav.i = 0; }
+  if(padNav.i >= list.length) padNav.i = 0;
+
+  var up = padPressed(gp, 12) || input.py < -0.55;
+  var dn = padPressed(gp, 13) || input.py > 0.55;
+  var lf = padPressed(gp, 14) || input.px < -0.55;
+  var rt = padPressed(gp, 15) || input.px > 0.55;
+  var mv = up || dn || lf || rt;
+  if(mv && !PAD.prev.navMove){
+    if(dn || rt) padNav.i = (padNav.i + 1) % list.length;
+    else padNav.i = (padNav.i - 1 + list.length) % list.length;
+    try{ SND.click(); }catch(e){}
+  }
+  PAD.prev.navMove = mv;
+
+  var sel = list[padNav.i];
+  var prev = document.querySelectorAll('.padfocus');
+  for(var k = 0; k < prev.length; k++){ if(prev[k] !== sel) prev[k].classList.remove('padfocus'); }
+  if(sel && !sel.classList.contains('padfocus')){
+    sel.classList.add('padfocus');
+    try{ sel.scrollIntoView({ block:'nearest' }); }catch(e){}
+  }
+
+  var ok = padPressed(gp, 0);
+  if(ok && !PAD.prev.navOk){
+    PAD.prev.a = true;                     /* 免得点「进楼/继续」后下一帧又在 play 里触发一次 A 互动 */
+    try{ SND.click(); }catch(e){}
+    if(sel) sel.click();
+  }
+  PAD.prev.navOk = ok;
+
+  var bk = padPressed(gp, 1);
+  if(bk && !PAD.prev.navBack){
+    PAD.prev.b = true;
+    var backEl = ({ovSaves: el.btnSavesClose, ovCtrl: el.btnCtrlDone, ovHelp: el.btnHelpClose, ovPause: el.btnResume})[ov.id || ''] || null;
+    if(backEl) backEl.click();
+  }
+  PAD.prev.navBack = bk;
+}
+
 function pollGamepad(){
   var gp = null;
   try{
@@ -2106,7 +2195,7 @@ function pollGamepad(){
   }catch(e){ gp = null; }
   var wasOn = PAD.on;
   PAD.on = !!gp;
-  if(!gp){ input.px = 0; input.py = 0; input.padrun = false; PAD.prev = {}; if(wasOn) syncDeviceUI(); return; }
+  if(!gp){ input.px = 0; input.py = 0; input.padrun = false; PAD.prev = {}; if(wasOn){ syncDeviceUI(); } return; }
   if(!wasOn){ PAD.id = gp.id || '手柄'; syncDeviceUI(); }
   var ax = gp.axes && gp.axes[0] || 0, ay = gp.axes && gp.axes[1] || 0;
   var dz = 0.26;
@@ -2118,7 +2207,7 @@ function pollGamepad(){
   if(padPressed(gp, 13)) ny += 1;      /* 下 */
   input.px = clamp(nx, -1, 1);
   input.py = clamp(ny, -1, 1);
-  input.padrun = padPressed(gp, 7) || padPressed(gp, 5);
+  input.padrun = padPressed(gp, 7);    /* v178：只有 RT 是跑；RB 不再是跑 */
 
   function edge(name, on, fn){
     if(on && !PAD.prev[name]) fn();
@@ -2128,20 +2217,39 @@ function pollGamepad(){
     edge('a', padPressed(gp, 0), function(){ interact(); });
     edge('b', padPressed(gp, 1), function(){ toggleLight(); });
     edge('x', padPressed(gp, 2), function(){ throwChalk(); });
-    edge('y', padPressed(gp, 3), function(){ cycleStance(); });
+    edge('y', padPressed(gp, 3), function(){ padToggleStance(); });
+    edge('rb', padPressed(gp, 5), function(){ doDodge(); });
     edge('start', padPressed(gp, 9), function(){ pauseGame(); });
     edge('back', padPressed(gp, 8), function(){ toggleKeys(); });
+    /* play 状态里把这几个键的边沿状态清掉，回到菜单时不会「一进去就当成刚按下」 */
+    PAD.prev.navMove = padPressed(gp, 12) || padPressed(gp, 13) || padPressed(gp, 14) || padPressed(gp, 15);
+    PAD.prev.navOk = padPressed(gp, 0);
+    PAD.prev.navBack = padPressed(gp, 1);
   }else if(G.state === 'paused'){
+    var keysOv = !!(el.ovKeys && el.ovKeys.classList.contains('show'));
     edge('start', padPressed(gp, 9), function(){ resumeGame(); });
-    /* 键位面板是手柄 Back 呼出来的：再按 Back（或 B）收回去 */
-    edge('back', padPressed(gp, 8), function(){ if(el.ovKeys && el.ovKeys.classList.contains('show')) toggleKeys(); });
+    /* 键位面板是手柄 Back 呼出来的：暂停里按 Back 呼出，再按 Back（或 B）收回去 */
+    edge('back', padPressed(gp, 8), function(){ toggleKeys(); });
     edge('b', padPressed(gp, 1), function(){ if(el.ovKeys && el.ovKeys.classList.contains('show')) toggleKeys(); });
+    if(keysOv || (el.ovKeys && el.ovKeys.classList.contains('show'))){
+      /* 键位面板这一帧还开着（或刚被 B/Back 收起）：只记按键边沿，不跑暂停菜单的导航——
+         否则收起面板的那一下 B 会同时被 ovPause 当成「返回=继续」，一按就退出暂停 */
+      PAD.prev.navMove = padPressed(gp, 12) || padPressed(gp, 13) || padPressed(gp, 14) || padPressed(gp, 15);
+      PAD.prev.navOk = padPressed(gp, 0);
+      PAD.prev.navBack = padPressed(gp, 1);
+    }else{
+      /* 暂停面板本身：十字键选「继续 / 放弃这一局」，A 确认、B 返回=继续 */
+      padMenuNav(gp);
+    }
   }else if(G.state === 'quiz'){
     /* v176：手柄答题——面板上四个选项的牌子这时显示成 A B X Y，按哪个就是选哪个 */
     edge('a', padPressed(gp, 0), function(){ answerQ('A'); });
     edge('b', padPressed(gp, 1), function(){ answerQ('B'); });
     edge('x', padPressed(gp, 2), function(){ answerQ('C'); });
     edge('y', padPressed(gp, 3), function(){ answerQ('D'); });
+  }else{
+    /* 首页 / 存档 / 操作设置 / 出题设定 / 结算：手柄也能选 */
+    padMenuNav(gp);
   }
 }
 
@@ -2167,7 +2275,7 @@ var GUIDE_STEPS = [
   { need:function(){ return !!G.gact; },
     kb:{k:'E', t:'走到发光的东西旁边按 E：捡东西、开门、答题都靠它。'}, pad:{k:'A', t:'走到发光的东西旁边按 A：捡东西、开门、答题都靠它。'}, touch:{k:'门', t:'走到发光的东西旁边，点右下角的门。'}},
   { need:function(){ return !!G.gcrouch; },
-    kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 切步态，按到「蹲」就行：脚步没声，但走得慢。'}, touch:{k:'步态', t:'点一下步态键，从「走」切到「跑」再切到「蹲」。蹲着没声音。'}},
+    kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 切到「蹲」：脚步没声，但走得慢。再按一下 Y 站起来。'}, touch:{k:'步态', t:'点一下步态键，从「走」切到「跑」再切到「蹲」。蹲着没声音。'}},
   { need:function(){ return !!G.gchalk; },
     kb:{k:'Q', t:'按 Q 扔粉笔。声音会把它引走，走廊就空出来了。'}, pad:{k:'X', t:'按 X 扔粉笔。声音会把它引走，走廊就空出来了。'}, touch:{k:'粉笔', t:'点粉笔键扔出去。声音会把它引走，走廊就空出来了。'}},
   { need:function(){ return !!G.ghide; },
@@ -2258,7 +2366,7 @@ function refreshHome(){
         ('0' + when.getHours()).slice(-2) + ':' + ('0' + when.getMinutes()).slice(-2) + '</span>';
     }else{
       el.homeMeta.innerHTML = '<span class="hm-k">提示</span>还没有存档。进楼以后找打印机，' +
-        (coarsePointer() ? '点「互动」' : '按 E') + ' 存一次。';
+        (usingPad() ? '按 A' : (coarsePointer() ? '点「互动」' : '按 E')) + ' 存一次。';
     }
     el.homeMeta.hidden = false;
   }
@@ -2278,9 +2386,9 @@ function refreshSaves(){
       ' · 被留下 ' + (s.left || 0) + ' 次';
   }
   if(!r){
-    el.saveCard.innerHTML = coarsePointer()
-      ? '<p class="save-empty">还没有存档。<br>走到<b>打印机</b>前，点「互动」存一次。<br>每层两台：走廊一台，另一间屋一台。</p>'
-      : '<p class="save-empty">还没有存档。<br>走到<b>打印机</b>前，按 E 存一次。<br>每层两台：走廊一台，另一间屋一台。</p>';
+    var saveKey = usingPad() ? '按 A' : (coarsePointer() ? '点「互动」' : '按 E');
+    el.saveCard.innerHTML = '<p class="save-empty">还没有存档。<br>走到<b>打印机</b>前，' + saveKey +
+      ' 存一次。<br>每层两台：走廊一台，另一间屋一台。</p>';
     if(el.btnSaveLoad) el.btnSaveLoad.hidden = true;
     if(el.btnSaveDel) el.btnSaveDel.hidden = true;
     return;
@@ -2292,7 +2400,7 @@ function refreshSaves(){
   if(r.hasCard) bag.push('门禁卡');
   if(r.hasKey) bag.push('校门钥匙');
   bag.push('粉笔 ' + (r.chalk || 0) + ' 支');
-  if(r.fused) bag.push('总闸已拉');
+  if(r.fused) bag.push('总闸已开（灯全亮）');
   if(r.hasFuse) bag.push('保险丝');
   var solved = [];
   if(r.solved){ for(var k in r.solved){ var pz = puzzleById(k); solved.push(pz ? pz.name.split('·').pop() : k); } }
@@ -2516,7 +2624,7 @@ function snapshotRun(){
   return { v:2, at:Date.now(), floor:G.floor, x:P.x, y:P.y, bat:P.bat, sta:P.sta,
            elapsed:G.elapsed, hard:G.hard,
            hasCard:G.hasCard, hasKey:G.hasKey, doorOpen:G.doorOpen, chalk:G.chalk,
-           hasFuse:G.hasFuse, fused:G.fused, powerOff:G.powerOff, spotted:G.spotted,
+           hasFuse:G.hasFuse, fused:G.fused, powerOn:G.fused, spotted:G.spotted,
            solved:G.solved, items:its,
            hits:G.hits || 0, plans:G.plans || {},
            quiz:{ s:QUIZ.s, g:QUIZ.g, lv:QUIZ.lv, n:QUIZ.n } };
@@ -2574,7 +2682,7 @@ function applyRun(r){
   G.elapsed = r.elapsed || 0;
   G.hasCard = !!r.hasCard; G.hasKey = !!r.hasKey; G.doorOpen = !!r.doorOpen;
   G.chalk = r.chalk || 0;
-  G.hasFuse = !!r.hasFuse; G.fused = !!r.fused; G.powerOff = !!r.powerOff;
+  G.hasFuse = !!r.hasFuse; G.fused = !!(r.fused || r.powerOn); G.powerK = G.fused ? 1 : 0; G.winded = false; P.dashCd = 0; P.animPh = 0;
   G.spotted = r.spotted || 0;
   G.solved = r.solved || {};
   G.plans = r.plans || {};
@@ -2611,12 +2719,15 @@ function nearestItem(){
   }
   return best;
 }
-function hideSpot(){
+/* v178：开闸以后灯全亮，桌下和长椅下不再算藏身处 */
+function hideOk(kind){ return !(G.fused && (kind === 'desk' || kind === 'bench')); }
+function hideSpot(anyKind){
   /* 离家具边缘 30px 以内就能钻进去；取最近的那件，按家具类型决定安全度 */
   var best = null, bd = 1e9;
   for(var i = 0; i < FURN.length; i++){
     var f = FURN[i];
     if(!f.s || !HIDE[f.t]) continue;
+    if(!anyKind && !hideOk(f.t)) continue;
     var x0 = f.x * TILE, y0 = f.y * TILE, x1 = x0 + f.w * TILE, y1 = y0 + f.h * TILE;
     var dx = Math.max(x0 - P.x, 0, P.x - x1);
     var dy = Math.max(y0 - P.y, 0, P.y - y1);
@@ -2685,24 +2796,25 @@ function interact(){
 
   if(!G.fused && G.floor === 0 && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
     if(!G.hasFuse){
-      toast('闸刀箱空的：少一根玻璃管保险丝。二楼档案室的配电柜里应该有。', 4.0);
+      toast('闸刀箱是热的：缺一根玻璃管保险丝，闸合不上。二楼档案室的配电柜里应该有。', 4.0);
       SND.click();
       return;
     }
+    /* v178：以前是「拉闸灭灯」，现在反过来——合上闸（开闸），整层灯全亮，校门通电。
+       代价是：灯一亮她看得更远、更宽，桌下和长椅下也藏不住了。 */
     G.hasFuse = false;
-  }
-  if(!G.fused && G.floor === 0 && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
-    G.fused = true; G.powerOff = true;
+    G.fused = true;
     SND.click(); SND.creak();
-    noiseAt(P.x, P.y, 260);
-    toast('闸刀一扳到底，整层的顶灯「啪」地全灭。走廊只剩你手里这一束光——她看不清了，可这束光也藏不住。', 4.2);
+    noiseAt(P.x, P.y, 300);
+    AI.sight = Math.min(1.5, AI.sight + 0.25);
+    toast('闸刀推上去，「嗡」的一声，整层的顶灯全亮。校门通电了——可她也看得更远、更宽，桌下和长椅下再也藏不住。', 4.6);
     updateHud();
     return;
   }
 
   if(onGate()){
     if(!G.hasKey){ toast('铁栅栏落着。门内侧的密码键盘亮绿灯——要钥匙，也要题。', 3.4); SND.creak(); return; }
-    if(!G.fused){ toast('键盘亮的是红灯：门禁没通电。整栋楼的总闸在楼梯间，闸刀箱缺一根保险丝。', 4.2); SND.click(); return; }
+    if(!G.fused){ toast('键盘亮的是红灯：门禁没通电。得去楼梯间把总闸合上——闸刀箱还缺一根保险丝。', 4.2); SND.click(); return; }
     openQuiz('gate');
     return;
   }
@@ -2724,6 +2836,10 @@ function interact(){
 
   var spot = hideSpot();
   if(spot){
+    if(!hideOk(spot.kind)){
+      toast('灯全亮着：' + HIDE[spot.kind].label + '藏不住了——找储物柜、书架或者黑板后面。', 2.8);
+      return;
+    }
     G.hiding = true; G.hideKind = spot.kind; G.hideSafe = HIDE[spot.kind].safe; G.ghide = true;
     SND.creak();
     toast(HIDE[spot.kind].line, 2.6);
@@ -2777,6 +2893,36 @@ function throwChalk(){
   puffs.push({x:tx, y:ty, t:0, life:1.6});
   noiseAt(tx, ty, 430);
   SND.noise(0.18, 'bandpass', 1600, 2, 0.09, 700);
+  updateHud();
+}
+
+/* v178：RB / 空格 —— 躲闪：朝当前移动方向（站着就是面朝方向）瞬间挪一小段，落地很响 */
+function doDodge(){
+  if(G.state !== 'play' || G.hiding || G.climbing || G.fade) return;
+  if((P.dashCd || 0) > 0) return;
+  var ax = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.jx + (input.px || 0);
+  var ay = (input.down ? 1 : 0) - (input.up ? 1 : 0) + input.jy + (input.py || 0);
+  var len = Math.hypot(ax, ay), dx, dy;
+  if(len > 0.25){ dx = ax / len; dy = ay / len; } else { dx = Math.cos(P.face); dy = Math.sin(P.face); }
+  P.face = Math.atan2(dy, dx);
+  var sx = P.x, sy = P.y, dist = 104, step = 4, moved = 0;
+  for(var i = 0; i < dist / step; i++){
+    var nx2 = P.x + dx * step, ny2 = P.y + dy * step;
+    if(!canBeAt(nx2, ny2)) break;
+    P.x = nx2; P.y = ny2; moved += step;
+  }
+  G.gdodge = true;
+  if(moved > 4){
+    P.dashCd = 1.1;
+    puffs.push({x:sx, y:sy + 2, t:0, life:0.55});
+    puffs.push({x:P.x, y:P.y + 2, t:0, life:0.9});
+    G.gdist = (G.gdist || 0) + moved;
+    noiseAt(P.x, P.y, 250);                       /* 很响：附近的巡逻幽灵会过来，女鬼也听得到 */
+    SND.noise(0.10, 'bandpass', 1500, 0.9, 0.22, 320);
+    SND.noise(0.07, 'lowpass', 620, 0.7, 0.16, 220);
+  }else{
+    P.dashCd = 0.3;
+  }
   updateHud();
 }
 
@@ -3053,9 +3199,9 @@ function loop(ts){
     var dt = Math.min(0.05, (ts - lastT) / 1000 || 0);
     lastT = ts;
     if(!G.rotHold){
+      /* v178：手柄每一帧都轮询（首页/存档/设置/结算菜单里也要能用手柄选） */
+      pollGamepad();
       if(G.state === 'play' || G.state === 'winning') update(dt);
-      else if(G.state === 'quiz') pollGamepad();   /* v176：答题面板里也要收手柄 */
-      else if(G.state === 'paused') pollGamepad(); /* v176：暂停/键位面板里也要收手柄（Start 继续、Back/B 收面板） */
       else if(G.state === 'exec') updateExec(dt);
       else if(G.state === 'winanim') updateWinAnim(dt);
     }
@@ -3072,7 +3218,6 @@ function loop(ts){
 
 function update(dt){
   G.elapsed += dt;
-  pollGamepad();
   for(var jk in G.jam){ if(G.jam[jk] > 0) G.jam[jk] = Math.max(0, G.jam[jk] - dt); }
   if(G.stairCd > 0) G.stairCd = Math.max(0, G.stairCd - dt);
   if(G.radioT > 0){
@@ -3080,8 +3225,8 @@ function update(dt){
     if(G.radioT === 0 && AI.floor === G.floor && (AI.state === 'investigate' || AI.state === 'search')){ AI.state = 'patrol'; AI.path = []; AI.target = null; }
   }
   if(G.alarm > 0) G.alarm = Math.max(0, G.alarm - dt);
-  /* 拉闸的明暗过渡：1 = 有电，0 = 全黑；断电瞬间灯是一点点暗下去的 */
-  var pkTgt = G.powerOff ? 0 : 1;
+  /* v178：总闸 = 开闸。0 = 关闸（默认，整层全暗），1 = 开闸（整层灯全亮）；合闸瞬间灯是一点点亮起来的 */
+  var pkTgt = G.fused ? 1 : 0;
   if(G.powerK == null) G.powerK = pkTgt;
   G.powerK += (pkTgt - G.powerK) * Math.min(1, dt * 1.7);
   if(G.iframes > 0){
@@ -3135,6 +3280,7 @@ function slide(e, dx, dy){
 
 function updatePlayer(dt){
   if(G.climbing) return;
+  if(P.dashCd > 0) P.dashCd = Math.max(0, P.dashCd - dt);
   var ax = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.jx + (input.px || 0);
   var ay = (input.down ? 1 : 0) - (input.up ? 1 : 0) + input.jy + (input.py || 0);
   var len = Math.hypot(ax, ay);
@@ -3143,10 +3289,15 @@ function updatePlayer(dt){
   P.moving = len > 0.14 && !G.hiding;
   if(P.moving) P.face = Math.atan2(ay, ax);
 
-  P.crouch = !!input.crouch && !(input.run || input.autoRun || input.padrun);   /* 原地也能蹲：蹲姿是身体动作，不是走得慢 */
+  P.crouch = !!input.crouch && !(input.run || input.padrun || input.autoRun);   /* 原地也能蹲：蹲姿是身体动作，不是走得慢 */
   if(P.crouch) G.gcrouch = true;
-  P.run = (input.run || input.padrun || input.autoRun) && P.sta > 2 && P.moving && !P.crouch;
-  var speed = G.hiding ? 0 : (P.run ? 176 : (P.crouch ? 56 : 100));
+  /* v178：体力实装 + 防抖。以前 sta<=2 就断跑、回 2 点又立刻接上 → 走/跑动画一帧帧来回切，看着像抽搐。
+     现在跑空了要「喘上」：sta<=0.5 记 winded，回到 34 才把 winded 解开，中间 RT 按着也只是走。 */
+  if(P.sta <= 0.5) G.winded = true;
+  if(G.winded && P.sta >= 34) G.winded = false;
+  var wantsRun = !!(input.run || input.padrun || input.autoRun);
+  P.run = wantsRun && !G.winded && P.sta > 0 && P.moving && !P.crouch;
+  var speed = G.hiding ? 0 : (P.run ? 184 : (P.crouch ? 56 : 100));
   if(P.moving && speed > 0){
     slide(P, ax * speed * dt, ay * speed * dt);
     G.gdist = (G.gdist || 0) + speed * dt;
@@ -3154,19 +3305,22 @@ function updatePlayer(dt){
     var stride = P.run ? 30 : (P.crouch ? 34 : 36);
     /* 蹲着挪是静步：一声都不出（噪声值也还是 0）；站着走、跑才有脚步声 */
     if(P.stepAcc > stride){ P.stepAcc = 0; if(!P.crouch) SND.step(P.run); }
+    /* v178：步态相位改成连续累计——走↔跑↔蹲切换时不再按「绝对时间×速度」重算，动画帧不会跳 */
+    P.animPh = (P.animPh || 0) + (P.run ? 11.4 : (P.crouch ? 6.6 : 7.4)) * dt;
   }else{
     P.stepAcc = 0;
   }
 
-  if(P.sta <= 0.5 && P.moving && !P.crouch && !G.pantT){
+  if(P.sta <= 0.5 && !G.pantT){
     G.pantT = 9;
     toast('喘不上气了。先走两步，缓一缓再跑。', 2.2);
   }
-  if(P.run) P.sta = Math.max(0, P.sta - 27 * dt);
-  else P.sta = Math.min(100, P.sta + (P.moving ? (P.crouch ? 16 : 9) : 20) * dt);
+  if(P.run) P.sta = Math.max(0, P.sta - 22 * dt);
+  else P.sta = Math.min(100, P.sta + (G.winded ? 16 : 10) * dt);
+  if(P.sta > 34) G.winded = false;
 
-  /* 蹲着走是静步：鞋底蹭地，她基本听不见；站着 120、跑起来 300 */
-  P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : (P.crouch ? 0 : 120)) : 0);
+  /* 蹲着走是静步：鞋底蹭地，她基本听不见；站着走 v178 从 120 提到 180（听得到范围更大）、跑起来 300 */
+  P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : (P.crouch ? 0 : 180)) : 0);
 
   if(P.light && P.bat > 0) P.bat = Math.max(0, P.bat - 1.05 * dt);
   if(P.bat <= 0 && P.light){ P.light = false; toast('手电灭了。', 1.8); }
@@ -3452,7 +3606,9 @@ function updateGhosts(dt){
     /* 视野：窄，而且短——贴得走近它才看得见 */
     var dx = P.x - g.x, dy = P.y - g.y, d = Math.hypot(dx, dy);
     g.range = 96 * D.sight;   /* 幽灵看得近：只有两格多一点 */
-    if(!G.hiding && G.state === 'play' && d < g.range){
+    /* v178：开闸后灯全亮，躲在桌下/长椅下也不再躲得过巡逻幽灵 */
+    var gHideOk = G.hiding && !(G.fused && (G.hideKind === 'desk' || G.hideKind === 'bench'));
+    if(!gHideOk && G.state === 'play' && d < g.range){
       var ang = Math.atan2(dy, dx);
       var dif = Math.abs(((ang - g.face + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
       if(dif < 0.62 && hasLOS(g.x, g.y, P.x, P.y)){ ghostScream(g); continue; }
@@ -3548,29 +3704,54 @@ function updateHunter(dt){
   var d = Math.hypot(P.x - AI.x, P.y - AI.y);
   var lit = P.light && P.bat > 0;
   var sightMul = D.sight;
-  if(G.powerOff) sightMul *= 0.62;
-  /* 蹲只消声，不缩小她的视野——蹲着走一样会被看见 */
-  if(lit && G.powerOff) sightMul *= 1.22;
-  var range = G.hiding ? (G.hideSafe || 30) : (lit ? 340 * sightMul : 180 * sightMul);
+  /* v178：总闸改成「开闸」——闸合上灯全亮，她看得更远（视距×1.42）、视野更宽（±54° 而不是 ±35°）；
+     关着闸（默认）整层黑，只有手电那一束亮，她基本靠听和贴身认人。 */
+  if(G.fused) sightMul *= 1.42;
+  /* 开闸后灯全亮：躲在桌下 / 长椅下不再算藏好，她会像看见站着的人一样看见你 */
+  var hideOk = G.hiding && !(G.fused && (G.hideKind === 'desk' || G.hideKind === 'bench'));
+  var range = hideOk ? (G.hideSafe || 30) : (lit ? 340 * sightMul : 180 * sightMul);
   AI.range = range;
 
   /* 躲在里面也会被掀开：它贴到这个距离就完了 */
-  if(G.hiding && d < (G.hideSafe || 30)){
+  if(hideOk && d < (G.hideSafe || 30)){
     G.hiddenCaught = true;
     G.touchHiddenAt = 1;
     hitPlayer('hide');
     return;
   }
   var ang = Math.abs(angDiff(Math.atan2(P.y - AI.y, P.x - AI.x), AI.face));
-  var inAngle = ang < 0.62 || d < 34;
+  var inAngle = ang < (G.fused ? 0.95 : 0.62) || d < 34;
   var sees = d < range && inAngle && hasLOS(AI.x, AI.y, P.x, P.y);
 
   if(sees){
-    AI.sight += dt * (2.4 - 1.2 * Math.min(1, d / 520)) * (G.hiding ? 0.5 : 1);
+    AI.sight += dt * (2.4 - 1.2 * Math.min(1, d / 520)) * (hideOk ? 0.5 : 1);
   }else{
     AI.sight -= dt * 0.9;
   }
   AI.sight = clamp(AI.sight, 0, 1.5);
+
+  /* v178：手电的光真会惊动她——光锥扫到她身上（而且中间没被墙挡住），她就知道那边有光，过来看；
+     站着不动只是被扫到也会迅速警觉（sight 涨得比正常看见快） */
+  if(AI.litT > 0) AI.litT = Math.max(0, AI.litT - dt);
+  if(lit && AI.state !== 'chase' && !hideOk){
+    var bdx = AI.x - P.x, bdy = AI.y - P.y, bd = Math.hypot(bdx, bdy);
+    if(bd < 330 && bd > 1){
+      var bang = Math.abs(angDiff(Math.atan2(bdy, bdx), P.face));
+      if(bang < 0.56 && hasLOS(P.x, P.y, AI.x, AI.y)){
+        if(!(AI.litT > 0)){
+          toast('手电的光扫到她了——她朝这边抬起头。', 2.4);
+          SND.stinger();
+        }
+        AI.litT = 1.4;
+        AI.sight = Math.min(1.5, AI.sight + dt * 1.7);
+        if(AI.state !== 'investigate' || !AI.target || Math.hypot(AI.target.x - P.x, AI.target.y - P.y) > 60){
+          AI.state = 'investigate';
+          AI.target = {x:P.x, y:P.y};
+          AI.path = [];
+        }
+      }
+    }
+  }
 
   if(AI.sight >= 1 && AI.state !== 'chase'){
     AI.state = 'chase'; AI.lostT = 0; AI.chaseT = 0; AI.path = [];
@@ -4009,18 +4190,17 @@ function seg(ctx, ax, ay, bx, by, wa, wb, fill){
    5 个朝向（0/45/90/135/180）× 32 帧（idle4 walk12 run12 crouch4）+ 只有侧面的 cwalk10（yaw90），左半边 3 个朝向用水平镜像。
    图还没加载完 / 加载失败时自动走下面的 2D canvas 老画法。 */
 var HERO3D = { S:4, ok:false, img:null, anims:null };
-HERO3D.meta = {"S":4.0,"W":2048,"H":1956,"yaws":[0,45,90,135,180],"anims":{"idle":[[[1745,232,90,226,-46,-218],[1836,232,94,226,-48,-218],[1931,232,90,226,-46,-218],[1182,232,87,227,-44,-219]],[[272,0,69,229,-31,-219],[342,0,71,229,-31,-219],[414,0,69,229,-31,-219],[76,0,68,230,-31,-220]],[[484,0,60,229,-29,-220],[545,0,60,229,-28,-220],[606,0,60,229,-29,-220],[667,0,60,229,-30,-220]],[[1618,0,73,228,-31,-220],[1692,0,76,228,-31,-220],[1769,0,73,228,-31,-220],[1843,0,71,228,-31,-220]],[[395,461,90,225,-44,-219],[486,461,93,225,-45,-219],[580,461,90,225,-44,-219],[671,461,87,225,-42,-219]]],"walk":[[[1270,232,78,227,-36,-211],[1915,0,78,228,-36,-213],[728,0,78,229,-36,-217],[759,461,78,225,-36,-218],[0,1136,78,219,-36,-216],[0,461,78,226,-36,-214],[1349,232,78,227,-36,-211],[0,232,78,228,-36,-213],[807,0,78,229,-36,-217],[838,461,78,225,-36,-218],[79,1136,78,219,-36,-216],[79,461,78,226,-36,-214]],[[1428,232,77,227,-34,-212],[79,232,81,228,-39,-214],[0,0,75,231,-37,-218],[886,0,72,229,-30,-219],[268,688,93,223,-41,-217],[362,688,108,223,-49,-215],[1753,688,113,222,-52,-212],[471,688,116,223,-57,-214],[158,461,107,226,-55,-218],[1698,461,90,224,-48,-219],[1867,688,72,222,-34,-217],[161,232,73,228,-31,-215]],[[588,688,134,223,-53,-214],[917,461,138,225,-59,-216],[235,232,132,228,-57,-219],[959,0,120,229,-47,-220],[1506,232,112,227,-37,-218],[723,688,128,223,-49,-217],[930,913,134,220,-53,-214],[640,1136,138,218,-59,-216],[294,913,132,221,-57,-219],[427,913,120,221,-47,-220],[852,688,112,223,-37,-218],[266,461,128,226,-49,-217]],[[965,688,132,223,-52,-216],[548,913,136,221,-57,-217],[1056,461,131,225,-55,-219],[1080,0,122,229,-48,-220],[1203,0,110,229,-34,-218],[368,232,110,228,-31,-218],[479,232,114,228,-34,-216],[1098,688,118,223,-39,-217],[1065,913,113,220,-37,-219],[1789,461,104,224,-30,-220],[1894,461,117,224,-41,-218],[0,688,128,224,-49,-218]],[[594,232,78,228,-42,-216],[1217,688,78,223,-42,-217],[685,913,78,221,-42,-219],[1188,461,78,225,-42,-219],[673,232,78,228,-42,-218],[752,232,78,228,-42,-218],[831,232,78,228,-42,-216],[1296,688,78,223,-42,-217],[764,913,78,221,-42,-219],[1267,461,78,225,-42,-219],[910,232,78,228,-42,-218],[989,232,78,228,-42,-218]]],"run":[[[779,1136,75,218,-36,-199],[1179,913,75,220,-36,-202],[1940,688,75,222,-36,-209],[1481,1136,75,217,-36,-211],[1823,1356,75,204,-36,-205],[1557,1136,75,217,-36,-204],[855,1136,75,218,-36,-199],[1255,913,75,220,-36,-202],[0,913,75,222,-36,-209],[1633,1136,75,217,-36,-211],[1899,1356,75,204,-36,-205],[1709,1136,75,217,-36,-204]],[[158,1136,93,219,-48,-202],[76,913,94,222,-52,-205],[1346,461,98,225,-46,-211],[1375,688,100,223,-36,-214],[863,1356,124,212,-50,-208],[0,1356,141,216,-62,-207],[297,1356,145,214,-66,-202],[1785,1136,149,217,-70,-205],[1331,913,138,220,-64,-211],[931,1136,118,218,-54,-214],[1731,1356,91,207,-39,-208],[843,913,86,221,-44,-207]],[[142,1356,154,215,-73,-206],[1050,1136,157,218,-78,-209],[1445,461,143,225,-70,-216],[1619,232,125,227,-55,-218],[1470,913,123,220,-50,-212],[988,1356,146,212,-67,-211],[1576,1356,154,208,-73,-206],[1135,1356,157,211,-78,-209],[1208,1136,143,218,-70,-216],[252,1136,125,219,-55,-218],[592,1356,123,213,-50,-212],[1594,913,146,220,-67,-211]],[[716,1356,146,213,-66,-209],[443,1356,148,214,-70,-213],[129,688,138,224,-64,-219],[145,0,126,230,-54,-221],[1068,232,113,228,-39,-215],[171,913,122,222,-44,-215],[1352,1136,128,218,-48,-209],[1293,1356,130,209,-52,-213],[378,1136,120,219,-46,-219],[1589,461,108,225,-36,-221],[1476,688,124,223,-50,-215],[499,1136,140,219,-62,-215]],[[1741,913,75,220,-39,-210],[1424,1356,75,209,-39,-213],[1817,913,75,220,-39,-220],[1314,0,75,229,-39,-222],[1390,0,75,229,-39,-216],[1601,688,75,223,-39,-215],[1893,913,75,220,-39,-210],[1500,1356,75,209,-39,-213],[1969,913,75,220,-39,-220],[1466,0,75,229,-39,-222],[1542,0,75,229,-39,-216],[1677,688,75,223,-39,-215]]],"crouch":[[[819,1772,71,174,-35,-162],[963,1772,71,173,-35,-161],[891,1772,71,174,-35,-162],[747,1772,71,175,-35,-163]],[[447,1772,99,179,-26,-166],[547,1772,99,179,-27,-166],[647,1772,99,179,-26,-166],[347,1772,99,180,-26,-167]],[[0,1772,115,184,-24,-174],[116,1772,114,184,-24,-174],[231,1772,115,184,-24,-174],[1600,1573,115,185,-24,-175]],[[808,1573,112,187,-27,-182],[1146,1573,111,186,-27,-181],[921,1573,112,187,-27,-182],[1034,1573,111,187,-26,-182]],[[1716,1573,71,185,-35,-184],[1788,1573,71,185,-35,-184],[1860,1573,71,185,-35,-184],[1932,1573,71,185,-35,-184]]],"cwalk":[[],[],[[694,1573,113,188,-24,-188],[575,1573,118,190,-24,-182],[338,1573,117,195,-24,-184],[225,1573,112,197,-24,-187],[0,1573,110,198,-24,-188],[111,1573,113,198,-24,-188],[456,1573,118,192,-24,-182],[1258,1573,117,186,-24,-184],[1376,1573,112,186,-24,-187],[1489,1573,110,186,-24,-188]],[],[]]}};
+HERO3D.meta = {"S":4.0,"W":2048,"H":1943,"yaws":[0,45,90,135,180],"anims":{"idle":[[[1497,232,90,226,-46,-218],[1588,232,94,226,-48,-218],[1683,232,90,226,-46,-218],[983,232,87,227,-44,-219]],[[281,0,69,229,-31,-219],[351,0,71,229,-31,-219],[423,0,69,229,-31,-219],[76,0,68,230,-31,-220]],[[493,0,60,229,-29,-220],[554,0,60,229,-28,-220],[615,0,60,229,-29,-220],[676,0,60,229,-30,-220]],[[1475,0,73,228,-31,-220],[1549,0,76,228,-31,-220],[1626,0,73,228,-31,-220],[1700,0,71,228,-31,-220]],[[129,461,90,225,-44,-219],[220,461,93,225,-45,-219],[314,461,90,225,-44,-219],[405,461,87,225,-42,-219]]],"walk":[[[1071,232,78,227,-36,-211],[1772,0,78,228,-36,-213],[737,0,78,229,-36,-217],[493,461,78,225,-36,-218],[551,912,78,219,-36,-216],[1774,232,78,226,-36,-214],[1150,232,78,227,-36,-211],[1851,0,78,228,-36,-213],[816,0,78,229,-36,-217],[572,461,78,225,-36,-218],[630,912,78,219,-36,-216],[1853,232,78,226,-36,-214]],[[1229,232,77,227,-34,-212],[1930,0,81,228,-39,-214],[0,0,75,231,-37,-218],[895,0,72,229,-30,-219],[1892,461,93,223,-41,-217],[0,688,108,223,-49,-215],[1013,688,113,222,-52,-212],[109,688,116,223,-57,-214],[1932,232,107,226,-55,-218],[1332,461,90,224,-48,-219],[1127,688,72,222,-34,-217],[0,232,73,228,-31,-215]],[[226,688,134,223,-53,-214],[651,461,138,225,-59,-216],[74,232,132,228,-57,-219],[968,0,120,229,-47,-220],[1307,232,112,227,-37,-218],[361,688,128,223,-49,-217],[158,912,134,220,-53,-214],[811,912,138,218,-59,-216],[1616,688,132,221,-57,-219],[1749,688,120,221,-47,-220],[490,688,112,223,-37,-218],[0,461,128,226,-49,-217]],[[603,688,132,223,-52,-216],[1870,688,136,221,-57,-217],[790,461,131,225,-55,-219],[1089,0,122,229,-48,-220],[1212,0,110,229,-34,-218],[207,232,110,228,-31,-218],[318,232,114,228,-34,-216],[736,688,118,223,-39,-217],[293,912,113,220,-37,-219],[1423,461,104,224,-30,-220],[1528,461,117,224,-41,-218],[1646,461,128,224,-49,-218]],[[433,232,78,228,-42,-216],[855,688,78,223,-42,-217],[0,912,78,221,-42,-219],[922,461,78,225,-42,-219],[512,232,78,228,-42,-218],[591,232,78,228,-42,-218],[670,232,78,228,-42,-216],[934,688,78,223,-42,-217],[79,912,78,221,-42,-219],[1001,461,78,225,-42,-219],[749,232,78,228,-42,-218],[828,232,78,228,-42,-218]]],"run":[[[1852,1134,72,208,-35,-187],[1165,1134,73,212,-35,-193],[950,912,74,218,-35,-204],[414,1134,75,213,-36,-207],[800,1559,77,193,-39,-196],[325,1350,77,207,-41,-193],[403,1350,77,207,-41,-186],[1239,1134,77,212,-41,-193],[1025,912,77,218,-39,-204],[490,1134,75,213,-36,-207],[725,1559,74,194,-35,-197],[1925,1134,73,208,-35,-194]],[[1735,1134,116,209,-51,-190],[136,1134,116,214,-53,-196],[1200,688,99,222,-44,-207],[709,912,101,219,-36,-210],[1134,1350,135,203,-58,-200],[631,1350,152,205,-72,-197],[1270,1350,157,203,-76,-190],[0,1350,158,208,-77,-196],[1783,912,142,215,-66,-207],[566,1134,120,213,-55,-210],[225,1559,96,197,-41,-200],[1317,1134,110,212,-47,-197]],[[784,1350,183,205,-81,-196],[1428,1134,184,211,-84,-202],[1300,688,163,222,-70,-213],[1080,461,135,225,-54,-216],[0,1134,135,215,-56,-206],[968,1350,165,204,-76,-204],[322,1559,171,197,-81,-197],[1746,1350,171,202,-84,-202],[687,1134,148,213,-70,-213],[1409,912,135,216,-54,-216],[481,1350,149,206,-56,-206],[836,1134,176,213,-76,-204]],[[1428,1350,164,203,-76,-202],[159,1350,165,208,-77,-208],[1464,688,151,222,-66,-218],[145,0,135,230,-55,-221],[1216,461,115,225,-41,-211],[1545,912,118,216,-47,-211],[1613,1134,121,210,-51,-203],[1918,1350,124,201,-53,-207],[1664,912,118,216,-44,-218],[1775,461,116,224,-36,-221],[407,912,143,220,-58,-212],[253,1134,160,214,-72,-210]],[[1013,1134,73,213,-37,-204],[1593,1350,74,203,-38,-209],[1103,912,75,218,-39,-219],[1323,0,75,229,-39,-222],[1420,232,76,227,-37,-213],[1179,912,77,218,-36,-212],[1087,1134,77,213,-35,-204],[1668,1350,77,203,-36,-209],[1257,912,76,218,-37,-219],[1399,0,75,229,-39,-222],[907,232,75,228,-39,-214],[1334,912,74,218,-38,-212]]],"crouch":[[[1223,1758,71,174,-35,-162],[1367,1758,71,173,-35,-161],[1295,1758,71,174,-35,-162],[1151,1758,71,175,-35,-163]],[[851,1758,99,179,-26,-166],[951,1758,99,179,-27,-166],[1051,1758,99,179,-26,-166],[751,1758,99,180,-26,-167]],[[404,1758,115,184,-24,-174],[520,1758,114,184,-24,-174],[635,1758,115,184,-24,-174],[0,1758,115,185,-24,-175]],[[1230,1559,112,187,-27,-182],[1568,1559,111,186,-27,-181],[1343,1559,112,187,-27,-182],[1456,1559,111,187,-26,-182]],[[116,1758,71,185,-35,-184],[188,1758,71,185,-35,-184],[260,1758,71,185,-35,-184],[332,1758,71,185,-35,-184]]],"cwalk":[[],[],[[1116,1559,113,188,-24,-188],[997,1559,118,190,-24,-182],[607,1559,117,195,-24,-184],[494,1559,112,197,-24,-187],[0,1559,110,198,-24,-188],[111,1559,113,198,-24,-188],[878,1559,118,192,-24,-182],[1680,1559,117,186,-24,-184],[1798,1559,112,186,-24,-187],[1911,1559,110,186,-24,-188]],[],[]]}};
 (function(){
   var im = new Image();
   im.onload = function(){ HERO3D.img = im; HERO3D.anims = HERO3D.meta.anims; HERO3D.ok = true; };
-  im.src = 'assets/hero3d.png?v=177';
+  im.src = 'assets/hero3d.png?v=178';
 })();
 
 function drawPlayer3D(ctx){
   var t = G.elapsed;
   var moving = P.moving && !G.hiding;
-  var spd = P.run ? 10.5 : (P.crouch ? 6.6 : 7.2);   /* v175：蹲行步频 5.0→6.6，小碎步不再慢吞吞地滑 */
-  var ph = moving ? t * spd : 0;
+  var ph = moving ? (P.animPh || 0) : 0;   /* v178：用连续累计的步态相位，换步态不跳帧 */
   var fdv = P.face - (P.faceD == null ? P.face : P.faceD);
   while(fdv > Math.PI) fdv -= 6.2832;
   while(fdv < -Math.PI) fdv += 6.2832;
@@ -4095,8 +4275,7 @@ function drawPlayer(ctx){
   if(HERO3D.ok && !G.hiding){ drawPlayer3D(ctx); return; }
   var t = G.elapsed;
   var moving = P.moving && !G.hiding;
-  var spd = P.run ? 10.5 : (P.crouch ? 5.0 : 7.2);
-  var ph = moving ? t * spd : 0;
+  var ph = moving ? (P.animPh || 0) : 0;
   /* 朝向做插值：急转弯时不会整个人瞬间翻边，侧身与正面之间是"转"过去的 */
   var fdv = P.face - (P.faceD == null ? P.face : P.faceD);
   while(fdv > Math.PI) fdv -= 6.2832;
@@ -8014,7 +8193,7 @@ function drawPuzzles(ctx){
     ctx.lineWidth = 2;
     ctx.fillRect(-15, -15, 30, 32);
     ctx.strokeRect(-15, -15, 30, 32);
-    ctx.fillStyle = 'rgba(232,78,58,' + blink.toFixed(2) + ')';
+    ctx.fillStyle = 'rgba(242,169,59,' + blink.toFixed(2) + ')';
     ctx.beginPath(); ctx.arc(0, -8, 3, 0, 6.3); ctx.fill();
     ctx.strokeStyle = 'rgba(150,178,200,.75)';
     ctx.lineWidth = 1.6;
@@ -8085,30 +8264,34 @@ function drawDarkness(ctx){
   var lx = lightCx;
   lx.setTransform(dpr, 0, 0, dpr, 0, 0);
   lx.clearRect(0, 0, vw, vh);
-  var pk = (G.powerK == null ? 1 : G.powerK);
-  /* 有电时楼道的顶灯还亮着：整屏压暗得浅；拉闸后掉到 0.90（原来的暗度） */
-  var darkA = 0.90 - 0.32 * pk;
+  /* v178：pk 现在是「开闸进度」：0 = 关闸（默认状态，整层几乎全黑），1 = 开闸（整层灯全亮） */
+  var pk = (G.powerK == null ? 0 : G.powerK);
+  /* 关闸时把整屏压到 0.94（只有手电那一束和身边一小圈是亮的）；开闸后掉到 0.30 —— 一切变得明亮 */
+  var darkA = 0.94 - 0.64 * pk;
   lx.fillStyle = 'rgba(3,6,10,' + darkA.toFixed(3) + ')';
   lx.fillRect(0, 0, vw, vh);
   lx.globalCompositeOperation = 'destination-out';
 
-  /* 走过的记忆：暗，但不是全黑 */
-  lx.globalAlpha = 0.80;
+  /* 走过的记忆：关闸时只留一层很淡的轮廓（认得路，但看不清）；开闸后才有余力看清全貌 */
+  lx.globalAlpha = 0.20 + 0.45 * pk;
   lx.drawImage(exploredCv, -cam.x, -cam.y);
   lx.globalAlpha = 1;
 
-  /* 手电：近身一小圈 + 朝向前方的一束 */
   var lit = P.light && P.bat > 0;
   var px = P.x - cam.x, py = P.y - cam.y;
+  var hideK = G.hiding ? 0.42 : 1;   /* 躲进去以后，能看见的那一小块也缩掉 */
 
-  /* 眼睛适应：身周永远留一圈能看清的余地，不然伪 3D 全被黑吃掉 */
-  var amb = lx.createRadialGradient(px, py, 12, px, py, 196);
-  amb.addColorStop(0, 'rgba(0,0,0,.52)');
-  amb.addColorStop(0.55, 'rgba(0,0,0,.32)');
+  /* v178：跟着人物走的那一圈遮罩——以人为圆心的柔光（人物在哪，这块亮区就在哪）。
+     只给身边一圈「看得见脚底下」的微光，屏幕其余地方交给黑暗和手电。 */
+  var ambR = ((lit ? 178 : 146) * (0.55 + 0.45 * hideK)) + 86 * pk;
+  var ambA = ((lit ? 0.62 : 0.50) * (0.72 + 0.28 * hideK)) + 0.10 * pk;
+  var amb = lx.createRadialGradient(px, py, 10, px, py, Math.max(2, ambR));
+  amb.addColorStop(0, 'rgba(0,0,0,' + Math.min(0.92, ambA).toFixed(3) + ')');
+  amb.addColorStop(0.52, 'rgba(0,0,0,' + (ambA * 0.55).toFixed(3) + ')');
   amb.addColorStop(1, 'rgba(0,0,0,0)');
   lx.fillStyle = amb;
-  lx.beginPath(); lx.arc(px, py, 196, 0, 6.3); lx.fill();
-  var hideK = G.hiding ? 0.42 : 1;   /* 躲进去以后，能看见的那一小块也缩掉 */
+  lx.beginPath(); lx.arc(px, py, Math.max(2, ambR), 0, 6.3); lx.fill();
+
   var R = (lit ? 118 : 78) * hideK;
   var g = lx.createRadialGradient(px, py, 6, px, py, R);
   g.addColorStop(0, 'rgba(0,0,0,1)');
@@ -8119,14 +8302,15 @@ function drawDarkness(ctx){
   fanPath(lx, px, py, fanPoints(P.x, P.y, P.face, Math.PI - 0.002, R, 44)); 
   lx.fill();
 
+  /* 手电：唯一真正「照亮」的那一束 */
   if(lit){
     var reach = 315 * hideK, sp = 0.56 * (G.hiding ? 0.62 : 1);
     var bc = BEAMCACHE;
     var lox = bc ? bc.ox - cam.x : px, loy = bc ? bc.oy - cam.y : py;
     var gc = lx.createRadialGradient(lox, loy, 24, lox, loy, reach);
-    gc.addColorStop(0, 'rgba(0,0,0,.96)');
-    gc.addColorStop(0.5, 'rgba(0,0,0,.80)');
-    gc.addColorStop(0.82, 'rgba(0,0,0,.38)');
+    gc.addColorStop(0, 'rgba(0,0,0,.98)');
+    gc.addColorStop(0.5, 'rgba(0,0,0,.86)');
+    gc.addColorStop(0.82, 'rgba(0,0,0,.42)');
     gc.addColorStop(1, 'rgba(0,0,0,0)');
     lx.fillStyle = gc;
     var wo = bc ? [bc.ox, bc.oy] : [P.x, P.y];
@@ -8134,15 +8318,17 @@ function drawDarkness(ctx){
     lx.fill();
   }
 
-  /* 走廊应急灯 */
+  /* 走廊应急灯：关闸时几乎不发光（只留一丝丝微光，像熄了灯还热着的灯管）；开闸后整排都亮 */
   for(var i = 0; i < LAMPS.length; i++){
     var L = LAMPS[i];
     var flick = 0.7 + Math.sin(G.elapsed * (1.7 + i * 0.4) + i) * 0.22 + (Math.random() < 0.03 ? -0.35 : 0);
     var lxp = (L.x + 0.5) * TILE - cam.x, lyp = (L.y + 0.5) * TILE - cam.y;
     if(lxp < -140 || lyp < -140 || lxp > vw + 140 || lyp > vh + 140) continue;
-    var lr = 96 + 46 * pk;
+    var lr = 96 + 52 * pk;
+    var lA = clamp(flick, 0, 1) * (0.05 + 0.93 * pk);
+    if(lA <= 0.02) continue;
     var gg = lx.createRadialGradient(lxp, lyp, 2, lxp, lyp, lr + 22);
-    gg.addColorStop(0, 'rgba(0,0,0,' + clamp(flick, 0, 1) * (0.52 + 0.46 * pk) + ')');
+    gg.addColorStop(0, 'rgba(0,0,0,' + lA.toFixed(3) + ')');
     gg.addColorStop(1, 'rgba(0,0,0,0)');
     lx.fillStyle = gg;
     lx.beginPath(); lx.arc(lxp, lyp, lr, 0, 6.3); lx.fill();
@@ -8216,9 +8402,16 @@ function drawFigure(ctx, cxx, cyy){
 }
 
 function drawVignette(ctx){
-  var g = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.28, vw / 2, vh / 2, Math.max(vw, vh) * 0.72);
+  /* v178：暗角不再钉在屏幕正中——它跟着人物走（聚焦人物的移动遮罩），人在哪，视野中心就在哪；
+     处决 / 结算这类没有「当前人物位置」的状态才退回屏幕中心 */
+  var vcx = vw / 2, vcy = vh / 2;
+  if(G.state === 'play' || G.state === 'winning' || G.state === 'quiz' || G.state === 'paused'){
+    vcx = P.x - cam.x; vcy = P.y - cam.y;
+  }
+  var g = ctx.createRadialGradient(vcx, vcy, Math.min(vw, vh) * 0.30, vcx, vcy, Math.max(vw, vh) * 0.84);
   g.addColorStop(0, 'rgba(0,0,0,0)');
-  g.addColorStop(1, 'rgba(0,0,0,.62)');
+  g.addColorStop(0.55, 'rgba(0,0,0,.24)');
+  g.addColorStop(1, 'rgba(0,0,0,.72)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
   if(G.tension > 0.35){
     ctx.fillStyle = 'rgba(120,24,16,' + (G.tension - 0.35) * 0.22 + ')';
@@ -8261,6 +8454,11 @@ function drawGateProgress(ctx){
 function updateHud(){
   if(!el.barBat) return;
   el.barBat.style.transform = 'scaleX(' + (P.bat / 100) + ')';
+  /* v178：体力条实装（以前只有 CSS 和 P.sta，HUD 上根本没画出来） */
+  if(el.barSta){
+    el.barSta.style.transform = 'scaleX(' + clamp(P.sta / 100, 0, 1) + ')';
+    if(el.barSta.parentNode) el.barSta.parentNode.classList.toggle('low', P.sta < 26 || !!G.winded);
+  }
   el.chalkNum.textContent = '粉笔 ' + G.chalk + ' / ' + CHALK_MAX;
   el.chalkNum.title = G.radioT > 0 ? ('广播还在响：她 ' + Math.ceil(G.radioT) + ' 秒内不会回头') : '粉笔：扔出去制造声响';
   el.chipCard.classList.toggle('on', G.hasCard);
@@ -8280,7 +8478,7 @@ function updateHud(){
 
   var h = '', pz = null, sp = null;
   if(G.state === 'play' || G.state === 'winning'){
-    if(G.hiding) h = 'E 起身（' + (HIDE[G.hideKind] ? HIDE[G.hideKind].label : '藏着') + '）';
+    if(G.hiding) h = 'E 起身（' + (HIDE[G.hideKind] ? HIDE[G.hideKind].label : '藏着') + '）' + (hideOk(G.hideKind) ? '' : ' · 灯全亮，藏不住了');
     else if(stairDir() !== 0){
       var sq = G.floor + stairDir();
       h = (stairDir() > 0 ? 'E 上楼 → ' : 'E 下楼 → ') + FLOORS[sq].tag + ' ' + FLOORS[sq].name;
@@ -8305,7 +8503,7 @@ function updateHud(){
       }
     }
     if(!h && !G.fused && G.floor === 0 && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
-      h = G.hasFuse ? 'E 装上保险丝、拉总闸：全楼灭灯，校门通电' : '闸刀箱缺一根保险丝——二楼档案室的配电柜';
+      h = G.hasFuse ? 'E 装上保险丝、合上总闸：全楼灯亮、校门通电（她会看得更远）' : '闸刀箱缺一根保险丝——二楼档案室的配电柜';
     }
     if(!h && P.crouch) h = coarsePointer() ? '蹲行：脚步没声，但走得慢（再点两下步态键起身）' : '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
     if(!h){
@@ -8321,13 +8519,17 @@ function updateHud(){
     if(!h){
       sp = hideSpot();
       if(sp) h = 'E 躲进' + HIDE[sp.kind].label;
+      else if(G.fused){
+        sp = hideSpot(true);
+        if(sp && !hideOk(sp.kind)) h = '灯全亮着：' + HIDE[sp.kind].label + '藏不住了';
+      }
     }
   }
   if(!h && G.state === 'play'){
     if(!G.hasCard) h = '目标：1F 教导处抽屉（答题取门禁卡）';
     else if(!G.hasKey) h = '目标：1F 门卫室保险柜（答题取钥匙）';
     else if(!G.fused && !G.hasFuse) h = '目标：2F 档案室配电柜（答题取保险丝）';
-    else if(!G.fused) h = '目标：1F 楼梯间，把保险丝装进闸刀箱';
+    else if(!G.fused) h = '目标：1F 楼梯间：把保险丝装进闸刀箱、合闸开灯（在闸刀箱边按 E）';
     else h = '目标：1F 校门（答题开锁，出去）';
   }
   /* 手机上没有 E 键，把开头的 "E " 换成"点互动"；手柄在用时换成手柄的 A 键说法 */
@@ -8499,6 +8701,9 @@ function syncDeviceUI(){
   if(el.pauseKeysPad) el.pauseKeysPad.style.display = p ? '' : 'none';
   if(el.btnKeysClose) el.btnKeysClose.textContent = p ? '知道了（B）' : '知道了（H）';
   if(el.quizTip) el.quizTip.textContent = p ? '按 A B X Y 选。一整组答完才判对错。' : '按 1 2 3 4 选。一整组答完才判对错。';
+  if(el.homePad) el.homePad.hidden = !p;                        /* v178：首页也认手柄——接上就亮手柄提示 */
+  if(G.state === 'menu'){ try{ refreshHome(); }catch(e){} }     /* 首页里「按 E / 按 A 存档」的文案跟着设备换 */
+  if(!p && padNav.sig){ try{ padMenuClear(); }catch(e){} }      /* 拔了手柄就把选中环去掉 */
 }
 function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
 /* 慢慢转向：不瞬移，每帧最多转 rate*dt 弧度 */
@@ -8546,13 +8751,15 @@ if(document.readyState === 'loading'){
       for(var i = 0; i < 4; i++){ if(ks[i] !== q.k){ answerQ(ks[i]); return true; } }
       return false; },
     gate:function(){ G.state = 'play'; G.hasKey = true; P.x = 35.5 * TILE; P.y = 24.6 * TILE; openQuiz('gate'); },
-    fuse:function(){ G.fused = true; G.powerOff = true; updateHud(); },
+    fuse:function(){ G.fused = true; G.powerK = 1; updateHud(); },
+    dodge:function(){ P.dashCd = 0; doDodge(); },
+    light:function(v){ P.light = v === undefined ? !P.light : !!v; syncStance(); },
     diff:function(k){ QUIZ.hard = k; G.hard = k; },
     ai:function(st){ AI.state = st; AI.peeking = null; AI.peekT = 0; AI.path = []; AI.sight = 0; AI.lostT = 0; if(st === 'search') AI.waitT = 0.12; },
     ghosts:function(){ return GHOSTS; },
     safe:function(){ return SAFE_SPOT; },
     reveal:function(){ exploredCx.fillStyle = 'rgba(236,244,252,0.46)'; exploredCx.fillRect(0, 0, WW, WH); },
-    info:function(){ return { ai:AI.state, sight:+AI.sight.toFixed(2), peeking:AI.peeking, peekKey:AI.peekKey, power:G.powerOff, crouch:P.crouch, noise:P.noise, spotted:G.spotted, peeks:Object.keys(G.peeks).length }; },
+    info:function(){ return { ai:AI.state, sight:+AI.sight.toFixed(2), peeking:AI.peeking, peekKey:AI.peekKey, power:G.fused, pk:+(G.powerK||0).toFixed(2), winded:!!G.winded, sta:+P.sta.toFixed(1), crouch:P.crouch, run:P.run, noise:P.noise, spotted:G.spotted, peeks:Object.keys(G.peeks).length, litT:+(AI.litT||0).toFixed(2) }; },
     start:startGame,
     exec:startExec,
     ghost:function(ctx, k, o){ drawGhost(ctx, k, o); },

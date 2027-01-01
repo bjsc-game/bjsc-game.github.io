@@ -757,3 +757,48 @@ body{
   background-image:linear-gradient(180deg,rgba(96,69,31,.9),rgba(34,22,10,.95));
   box-shadow:0 2px 0 rgba(3,6,9,.9), 0 0 12px rgba(242,169,59,.28), inset 0 1px 0 rgba(255,255,255,.2);
 }
+
+/* ================= v178 ================= */
+/* 手柄菜单导航：当前选中的按钮亮一圈琥珀色环（首页/存档/设置/出题/暂停/结算通用） */
+.padfocus{
+  outline:none !important;
+  box-shadow:0 0 0 3px rgba(255,196,110,.95), 0 0 22px rgba(255,196,110,.55), 0 2px 0 rgba(3,6,9,.9) !important;
+  filter:brightness(1.12);
+  transform:translateY(-1px);
+}
+.pick.padfocus{
+  box-shadow:0 0 0 3px rgba(255,196,110,.95), 0 0 18px rgba(255,196,110,.5), inset 0 1px 0 rgba(255,255,255,.25) !important;
+}
+/* 首页：手柄接上后的提示行 */
+.home-pad{
+  margin-top:12px;padding:8px 16px;border-radius:999px;
+  font-size:12px;font-weight:700;letter-spacing:.03em;color:#FFD98E;
+  border:1px solid rgba(242,169,59,.55);background:rgba(30,22,10,.72);
+  box-shadow:0 0 16px rgba(242,169,59,.22) inset;
+  animation:titleIn .85s .35s cubic-bezier(.2,.75,.2,1) both;
+}
+/* 体力条见底 / 喘上了：变红轻轻闪 */
+.meter.low{ border-color:rgba(226,81,60,.8); }
+.meter.low i.sta{
+  background-image:linear-gradient(180deg,#FF9C86,#E2513C 55%,#8C2A18);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 8px rgba(226,81,60,.6);
+  animation:staPulse .55s ease-in-out infinite alternate;
+}
+@keyframes staPulse{ from{opacity:.62} to{opacity:1} }
+/* v178：面板比视口高时（键位面板加了空格/躲闪、RB 躲闪等行）从顶部排起、可滚动，不再上下被裁掉 */
+.overlay > .sheet{margin:auto 0}
+@media (max-height:780px){
+  .keys-sheet{padding-top:14px;padding-bottom:12px}
+  .keys-sheet h1.small{margin:2px 0 4px}
+  .keys-sheet .kcols{margin:6px 0 10px;gap:14px}
+  .keys-sheet .krow{padding:2.5px 0}
+  .keys-sheet .krow span{font-size:12px;line-height:1.38}
+  .keys-sheet .ktitle{margin-bottom:4px}
+  .keys-sheet .btn{margin-top:2px}
+  .rules{margin:2px 0 8px}
+  .rules li{padding:5px 0;font-size:12.1px;line-height:1.5}
+  #ovHelp{padding-top:12px;padding-bottom:12px}
+  #ovHelp .sheet{padding:16px 20px 12px}
+  #ovHelp h1.small{margin:2px 0 4px}
+  #ovHelp .lead.dim{margin:2px 0 8px}
+}

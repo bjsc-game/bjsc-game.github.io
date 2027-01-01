@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://bjsc-game.github.io/escape/">
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=119">
+<link rel="stylesheet" href="assets/style.css?v=123">
 </head>
 <body>
 <div id="app">
@@ -50,6 +50,7 @@
     <div class="meters">
       <div class="meter" title="手电电量"><i id="barBat" class="bat"></i><b>灯</b></div>
       <div class="meter sight" title="她的警觉：条满了她就追你"><i id="barSight" class="sight"></i><b>觉</b></div>
+      <div class="meter" title="体力：跑起来会掉；喘上了要回到三成才能再跑"><i id="barSta" class="sta"></i><b>力</b></div>
       <div class="chalk-num" id="chalkNum" title="粉笔：扔出去制造声响">粉笔 ×0</div>
     </div>
 
@@ -110,6 +111,7 @@
         <button class="btn big" id="btnCtrl">操作设置</button>
       </div>
       <p class="home-meta" id="homeMeta" hidden></p>
+      <p class="home-pad" id="homePad" hidden>手柄已接上：十字键 / 左摇杆 选择 · A 确认 · B 返回</p>
     </div>
     <a class="home-back" href="../">返回大厅</a>
   </section>
@@ -201,7 +203,7 @@
           <button class="pick on" data-n="3">3 题</button>
           <button class="pick" data-n="5">5 题</button>
         </div>
-        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各一组题，一次答完、全对才开；中途不提示对错，答完发现错了会亮「密码好像不对哦」，锁自锁十几秒并且出声，它会顺着声音过来。<br>蹲着走（Ctrl / C）没声音，但慢——注意：蹲不隐身，她的眼睛照样看得见你。她的视野只有正前方的一小条（左右各 35°），而且她到一个观察点会原地左右扫两次、再慢慢转身走开；所以从她背后蹲着溜过去才是正路，正面贴着走一样会被抓。扔粉笔能把她的耳朵引开。手机上一个「步态」键就够：点一下切走→跑→蹲。</p>
+        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各一组题，一次答完、全对才开；中途不提示对错，答完发现错了会亮「密码好像不对哦」，锁自锁十几秒并且出声，它会顺着声音过来。<br>蹲着走（Ctrl / C）没声音，但慢——注意：蹲不隐身，她的眼睛照样看得见你。她的视野只有正前方的一小条（左右各 35°；开闸后放到 54°），而且她到一个观察点会原地左右扫两次、再慢慢转身走开；所以从她背后蹲着溜过去才是正路，正面贴着走一样会被抓。扔粉笔能把她的耳朵引开。手机上一个「步态」键就够：点一下切走→跑→蹲。</p>
       </div>
 
       <button class="btn primary" id="btnStart">进楼</button>
@@ -260,8 +262,10 @@
       <h1 class="small">先喘口气</h1>
       <div class="keys" id="pauseKeysKb">
         <div><b>WASD / 方向键</b><span>移动</span></div>
-        <div><b>Shift / 步态键</b><span>跑（声音大，体力掉）</span></div>
-        <div><b>F</b><span>手电开关（亮着更容易被看见）</span></div>
+        <div><b>Shift</b><span>跑：快，但很吵、耗体力</span></div>
+        <div><b>Ctrl / C</b><span>蹲：静步，走得慢</span></div>
+        <div><b>空格</b><span>躲闪：瞬间挪一小段，有声音</span></div>
+        <div><b>F</b><span>手电开关（光扫到她会被惊动）</span></div>
         <div><b>E</b><span>拾取 / 答题开锁 / 躲起来 / 开门</span></div>
         <div><b>Q</b><span>扔粉笔，把脚步声引开</span></div>
         <div><b>1-4</b><span>答题时选选项</span></div>
@@ -270,12 +274,13 @@
       <div class="keys" id="pauseKeysPad" style="display:none">
         <div><b>左摇杆 / 十字键</b><span>移动</span></div>
         <div><b>A</b><span>互动：拾取 / 答题开锁 / 躲起来 / 开门</span></div>
-        <div><b>B</b><span>手电开关（亮着更容易被看见）</span></div>
+        <div><b>B</b><span>手电开关（光扫到她会被惊动）</span></div>
         <div><b>X</b><span>扔粉笔，把脚步声引开</span></div>
-        <div><b>Y</b><span>步态：走 → 跑 → 蹲</span></div>
-        <div><b>RT / RB</b><span>跑（声音大，体力掉）</span></div>
+        <div><b>Y</b><span>步态：走 ⇄ 蹲（不再切到跑）</span></div>
+        <div><b>RT</b><span>跑（声音大，耗体力）</span></div>
+        <div><b>RB</b><span>躲闪：瞬间挪一小段，有声音</span></div>
         <div><b>A B X Y</b><span>答题时选选项</span></div>
-        <div><b>Start</b><span>暂停 · <b>Back</b> 键位提示</span></div>
+        <div><b>Start</b><span>暂停 · <b>Back</b> 键位提示 · 菜单里 <b>A</b> 确认 <b>B</b> 返回</span></div>
       </div>
       <button class="btn primary" id="btnResume">继续</button>
       <button class="btn" id="btnQuit">放弃这一局</button>
@@ -291,10 +296,11 @@
         <div class="kcol kcol-kb">
           <p class="ktitle">键盘 + 鼠标</p>
           <div class="krow"><b>W A S D</b><span>走动（方向键也行）</span></div>
-          <div class="krow"><b>Shift</b><span>跑：快，但很吵</span></div>
+          <div class="krow"><b>Shift</b><span>跑：快，但很吵、耗体力（喘上了要回到三成才能再跑）</span></div>
           <div class="krow"><b>Ctrl / C</b><span>蹲：静步，走得慢</span></div>
-          <div class="krow"><b>E / 空格</b><span>互动：开门、答题、躲、捡东西</span></div>
-          <div class="krow"><b>F</b><span>手电开关</span></div>
+          <div class="krow"><b>空格</b><span>躲闪：瞬间挪一小段，有声音</span></div>
+          <div class="krow"><b>E</b><span>互动：开门、答题、躲、捡东西</span></div>
+          <div class="krow"><b>F</b><span>手电开关（光扫到她会被惊动）</span></div>
           <div class="krow"><b>Q</b><span>扔粉笔（制造声响）</span></div>
           <div class="krow"><b>1 - 4</b><span>答题时选选项</span></div>
           <div class="krow"><b>Esc</b><span>暂停</span></div>
@@ -314,9 +320,11 @@
           <div class="krow"><b>A</b><span>互动</span></div>
           <div class="krow"><b>B</b><span>手电</span></div>
           <div class="krow"><b>X</b><span>粉笔</span></div>
-          <div class="krow"><b>Y</b><span>步态：走 → 跑 → 蹲</span></div>
-          <div class="krow"><b>RT / RB</b><span>跑</span></div>
+          <div class="krow"><b>Y</b><span>步态：走 ⇄ 蹲（不再切到跑）</span></div>
+          <div class="krow"><b>RT</b><span>跑（耗体力）</span></div>
+          <div class="krow"><b>RB</b><span>躲闪：瞬间挪一小段，有声音</span></div>
           <div class="krow"><b>A B X Y</b><span>答题时选选项</span></div>
+          <div class="krow"><b>首页 / 菜单</b><span>十字键或左摇杆选 · A 确认 · B 返回</span></div>
           <div class="krow"><b>Start</b><span>暂停 · <b>Back</b> 键位</span></div>
         </div>
       </div>
@@ -327,13 +335,14 @@
   <section class="overlay" id="ovHelp">
     <div class="sheet">
       <p class="kicker">怎么玩</p>
-      <h1 class="small">四条活路</h1>
+      <h1 class="small">七条活路</h1>
       <ul class="rules">
         <li><b>题</b>抽屉、保险柜、校门都是密码锁：一组题一次答完，全对才开。中途不给对错提示，答完才告诉你「密码好像不对哦」——错了锁自锁十几秒，还会出声，声音比你跑得远。</li>
-        <li><b>灯</b>手电只照得亮眼前一束，电量有限。灯亮着你看得清，它也看得清你。</li>
-        <li><b>躲</b>课桌下、黑板后、储物柜、书架后、柜台下、长椅下都能钻。柜子和柜门最安全，桌下最容易被掀开。</li>
-        <li><b>声</b>跑起来最快，也最吵。粉笔扔出去，能让它去追一个空响。</li>
-        <li><b>眼</b>她的视野窄（左右各 35°），而且是靠一层一层的扫视看路：走到观察点停下、左右各扫两次、再转身走。蹲只抹掉脚步声，不会让她看不见你——绕到她背后，才是能过去的那条线。</li>
+        <li><b>灯</b>总闸平时是关着的：整层几乎全黑，只有你身边一小圈和手电那一束是亮的，而且这圈光跟着你走。手电的光扫到她身上，会被她发现、过来看；电量也有限。</li>
+        <li><b>闸</b>楼梯间的总闸缺一根保险丝（在 2F 档案室配电柜）。装上、合闸 → 开闸：整层灯全亮、校门通电。可她跟着变强：视距×1.42、视野从左右各 35° 放到 54°，桌下和长椅下也藏不住了。合闸前先想好路线。</li>
+        <li><b>躲</b>课桌下、黑板后、储物柜、书架后、柜台下、长椅下都能钻。柜子和柜门最安全，桌下最容易被掀开——开闸后灯全亮，桌下和长椅下直接失效。</li>
+        <li><b>声</b>跑起来最快（RT），也最吵、耗体力；喘上了要回到三成体力才能再跑。走路脚步能传五格左右；蹲行没声。躲闪（空格 / RB）一下挪一小段，落地很响。粉笔扔出去，能让它去追一个空响。</li>
+        <li><b>眼</b>关闸时她的视野窄（左右各 35°），而且是靠一层一层的扫视看路：走到观察点停下、左右各扫两次、再转身走。蹲只抹掉脚步声，不会让她看不见你——绕到她背后，才是能过去的那条线；开闸后她的视野放到左右各 54°，看你也更远。</li>
         <li><b>图</b>每层有一个房间放着这一层的平面图，捡到之后左上角才会有小地图。</li>
       </ul>
       <p class="lead dim">路线：教导处抽屉（门禁卡）→ 门卫室保险柜（钥匙）→ 校门。</p>
@@ -342,7 +351,7 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=177"></script>
+<script src="assets/app.js?v=178"></script>
 <script>
 /* 老师测试入口：学生看不到，首页左下角一块看不见的热区，点开要密码 */
 window.TEACHER_GATE = {
