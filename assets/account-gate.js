@@ -302,6 +302,7 @@
     wrap.querySelector('#agClose').onclick = function () { wrap.remove(); };
   }
 
+  var chipEl = null;
   function chip() {
     if (CHIP === 'off' || !cur()) return;
     style();
@@ -311,6 +312,7 @@
     b.title = '账号：' + cur().name;
     b.textContent = '👤';
     b.onclick = panel;
+    chipEl = b;
     document.body.appendChild(b);
   }
 
@@ -327,14 +329,29 @@
 
   function bootChip() { chip(); }
 
-  if (me) {
-    window.__AG = { game: GAME, account: { id: me.id, name: me.name }, logout: logout, panel: panel };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootChip);
-    else bootChip();
-  } else {
-    window.__AG = { game: GAME, account: null, logout: logout, panel: panel };
-    render();
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { if (!root) render(); });
-    else if (!root) render();
+  window.__AG = me
+    ? { game: GAME, account: { id: me.id, name: me.name }, logout: logout, panel: panel }
+    : { game: GAME, account: null, logout: logout, panel: panel };
+
+  /* 有的游戏启动时会清空/重写 body，把门或头像一起抹掉——掉了就自己挂回去 */
+  function reattach() {
+    if (!document.body) return;
+    if (root && root.parentNode !== document.body) document.body.appendChild(root);
+    if (chipEl && chipEl.parentNode !== document.body) document.body.appendChild(chipEl);
   }
+  var guarded = false;
+  function guard() {
+    if (guarded) return; guarded = true;
+    try { new MutationObserver(reattach).observe(document.body, { childList: true }); } catch (e) {}
+    setInterval(reattach, 1000);
+  }
+  function start() {
+    if (me) { if (!chipEl) bootChip(); } else if (!root) { render(); }
+    reattach();
+    if (document.body) guard();
+  }
+
+  if (!me) render();            /* 立刻挂门，不等游戏脚本，避免先闪一下游戏画面 */
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();
