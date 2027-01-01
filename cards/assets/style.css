@@ -1638,3 +1638,89 @@ body.tb-on .turn-tip{opacity:0}
 @media (min-width:1000px) and (min-height:620px){
   .sh-fan .fan-item{margin:0 7px}
 }
+
+/* ============================================================
+   v74 · 星尘兑换 / 今日任务 / 组卡方案
+   ============================================================ */
+.sh-daily{border:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;
+  font:inherit;font-size:10.5px;letter-spacing:.4px;color:#25486b;background:rgba(255,255,255,.16);
+  box-shadow:0 0 0 1px rgba(255,255,255,.22) inset;transition:background .16s,transform .16s}
+.sh-daily b{font-weight:900}
+.sh-daily i{font-style:normal;font-size:9.5px;color:rgba(226,240,252,.72)}
+.sh-daily:hover{background:rgba(255,255,255,.26);transform:translateY(-1px)}
+.sh-daily.hot{color:#fff6e2;background:rgba(255,205,120,.26);box-shadow:0 0 0 1px rgba(255,205,120,.5) inset}
+.sh-daily.hot i{color:#ffe3ac}
+.sh-daily.done{color:#0f2a1a;background:linear-gradient(180deg,#a9ecc0,#6fd194);box-shadow:0 0 0 1px rgba(255,255,255,.5) inset}
+.sh-daily.done i{color:#1d6b3c}
+
+.shop-tabs{margin-bottom:12px}
+.dx-h4{margin:16px 0 8px;font-size:12.5px;font-weight:900;letter-spacing:1.2px;color:#2b4a68}
+.dx-h4:first-of-type{margin-top:6px}
+.dx-heroes{display:flex;flex-direction:column;gap:9px}
+.dx-hero{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;background:#fff;
+  border:1px solid var(--line);box-shadow:0 2px 6px -3px rgba(24,52,84,.18)}
+.dx-hero .minion{width:84px;flex:none}
+.dx-info{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.dx-info b{font-size:14px;font-weight:900;color:#1b3350}
+.dx-info i{font-size:10.5px;font-style:normal;color:#7d94a9}
+.dx-info .sh-btn{align-self:flex-start;margin-top:3px}
+.dx-rows{display:flex;flex-direction:column;gap:8px}
+.dx-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:13px;background:#fff;
+  border:1px solid var(--line);box-shadow:0 2px 6px -3px rgba(24,52,84,.18)}
+.dx-row-tx{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.dx-row-tx b{font-size:13px;font-weight:800;color:#1b3350}
+.dx-row-tx i{font-size:10.5px;font-style:normal;color:#7d94a9}
+.dx-row .sh-btn{flex:none;padding:8px 13px;font-size:12px}
+
+.dq-list{display:flex;flex-direction:column;gap:8px}
+.dq-row{display:grid;grid-template-columns:20px 1fr 84px 34px;align-items:center;gap:10px;padding:11px 12px;
+  border-radius:13px;background:#fff;border:1px solid var(--line)}
+.dq-row.on{background:linear-gradient(180deg,#f2fdf5,#e6f8ec);border-color:#b8e3c8}
+.dq-ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;
+  color:#fff;background:#dde8f3}
+.dq-row.on .dq-ic{background:linear-gradient(180deg,#54c07a,#2e9e5b)}
+.dq-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dq-tx b{font-size:13px;font-weight:800;color:#1b3350}
+.dq-tx i{font-size:10.5px;font-style:normal;color:#7d94a9;line-height:1.5}
+.dq-pg{display:flex;align-items:center;gap:6px}
+.dq-pg span{flex:1;height:6px;border-radius:99px;background:#e8f0f8;overflow:hidden}
+.dq-pg span i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5aa8e8,#2f7fd1)}
+.dq-row.on .dq-pg span i{background:linear-gradient(90deg,#6fd194,#2e9e5b)}
+.dq-pg em{font-size:10px;font-style:normal;color:#6c8399;font-variant-numeric:tabular-nums}
+.dq-rw{font-size:11px;font-weight:900;color:#c98420;text-align:right}
+.dq-all{display:flex;align-items:center;gap:10px;margin-top:10px;padding:12px;border-radius:13px;
+  background:linear-gradient(135deg,#fff7e6,#ffeccb);border:1px solid #f2d9a6}
+.dq-all.on{background:linear-gradient(135deg,#eafaf0,#d3f2de);border-color:#a9dfbd}
+.dq-all-tx{flex:1;display:flex;flex-direction:column;gap:2px}
+.dq-all-tx b{font-size:13px;font-weight:900;color:#8a5a12}
+.dq-all.on .dq-all-tx b{color:#1e7040}
+.dq-all-tx i{font-size:10.5px;font-style:normal;color:#a67d3c}
+.dq-all-rw{font-size:12px;font-weight:900;color:#9a6a17}
+.dq-all.on .dq-all-rw{color:#26774a}
+
+.dk-clear{flex:none;margin-left:auto;border:0;cursor:pointer;padding:5px 9px;border-radius:9px;font:inherit;
+  font-size:10.5px;font-weight:800;color:#8d6572;background:#f6eef1;transition:background .16s}
+.dk-clear:hover{background:#f2e2e7}
+.dk-slots{display:flex;gap:6px;flex:none}
+.dk-slot{position:relative;min-width:38px;padding:7px 8px 13px;border:1px solid #d5e5f2;border-radius:10px;cursor:pointer;
+  font:inherit;font-size:12px;font-weight:900;color:#2f5f8e;background:#eaf2fa;transition:background .16s,box-shadow .16s}
+.dk-slot i{position:absolute;left:0;right:0;bottom:3px;font-size:8px;font-style:normal;font-weight:700;color:#88a2ba}
+.dk-slot.has{color:#1b5f96;background:#dcecfb;border-color:#b6d3ea}
+.dk-slot.on{background:linear-gradient(180deg,#5aa8e8,#2f7fd1);border-color:#2f7fd1;color:#fff;box-shadow:0 8px 16px -10px rgba(47,127,209,.9)}
+.dk-slot.on i{color:rgba(255,255,255,.78)}
+.sh-sheet-ft{flex-wrap:wrap}
+@media (max-width:430px){
+  .sh-daily{padding:2px 7px;font-size:10px}
+  .dq-row{grid-template-columns:18px 1fr 62px 30px;gap:8px;padding:10px}
+  .dx-hero .minion{width:70px !important}
+  .dk-slot{min-width:34px;padding:6px 6px 12px}
+}
+/* v74 修：任务胶囊在暗色首页要立得住 */
+.sh-daily{background:rgba(255,255,255,.93);color:#20456b;box-shadow:0 4px 12px -8px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.6) inset}
+.sh-daily i{color:#5d7a95}
+.sh-daily:hover{background:#fff;transform:translateY(-1px)}
+.sh-daily.hot{background:linear-gradient(180deg,#ffe6b4,#ffc45e);color:#5b3a06;box-shadow:0 4px 12px -7px rgba(226,160,40,.9)}
+.sh-daily.hot i{color:#8a5c12}
+.sh-daily.done{background:linear-gradient(180deg,#b6efc9,#7ad79e);color:#0f3c22}
+.sh-daily.done i{color:#1d6b3c}
+@media (max-width:380px){ .sh-daily i{display:none} }

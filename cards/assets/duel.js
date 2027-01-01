@@ -331,7 +331,7 @@
     else if(counter < 0) log('被克制 · ' + EL[ch.el] + ' 克 ' + EL[el] + '（伤害 ' + COUNTERED_DMG + '）');
     if(react){
       if(S.stat) S.stat.react += 1;
-      if(fromSide === 0) bumpQuest('react');
+      if(fromSide === 0){ bumpQuest('react'); if(window.__DAILY) window.__DAILY.bump('r', 1); }
       log('元素反应 · ' + react.id + '（' + react.tip + '）');
       bump('反应 ' + react.id);
       snd('boom');
@@ -990,7 +990,7 @@
     aiTimer = setTimeout(function(){
       aiTimer = null;
       if(S && !S.over && S.phase === 'act' && S.turn === 1) aiStep();
-    }, 520);
+    }, 620 + Math.floor(Math.random() * 200));
   }
   function playableCards(side){
     const s = S.sides[side];
@@ -1723,6 +1723,7 @@
         if(ok){
           QI.right++; QI.asked++;
           bumpQuest('quiz');
+          if(window.__DAILY) window.__DAILY.bump('q', 1);
           if(S.stat){ S.stat.quizA = (S.stat.quizA || 0) + 1; S.stat.quizR = (S.stat.quizR || 0) + 1; }
           S.sides[0].dice.push({ el: 'omni' });
           snd('chime');
