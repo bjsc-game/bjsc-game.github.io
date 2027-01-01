@@ -3868,7 +3868,7 @@ const STORY_GEN_LINES = {
   ch13_3:'城下是人，城里也是人。先把阵立住，守住这一夜。',
 };
 /* 对话里的站场人物统一用透明背景站姿立绘：优先用世界地图 NPC 已经抠好的 art/wm/* 立绘，其次用首页透明立绘兜底；都没有就只出证件照，不再用带背景的角色立绘 */
-const STORY_CUT_ART = { archer:'art/909.webp', libai:'art/libai_story.webp' };
+const STORY_CUT_ART = { archer:'art/909.webp', libai:'art/libai_story.webp', bamboo:'art/bamboo_story.webp', qinglong:'art/qinglong_story.webp', qingdeng:'art/qingdeng_story.webp', baihe:'art/baihe_story.webp', feixian:'art/feixian_story.webp', shopkeeper:'art/shopkeeper_story.webp' };
 const STORY_FIG_SCALE = { ruibao:0.42 };   // 瑞宝是猫，按实景比例缩到人形约 0.42；其余站姿默认与人形同高
 /* 剧情原创人物：无站姿立绘时用头像 + 姓名牌出场 */
 const STORY_EXTRA_CAST = { peizhao:{ name:'裴照', ava:'art/peizhao.webp?v=219', glyph:'裴' } };
@@ -16300,7 +16300,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '238';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '239';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
