@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=105 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=106 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -117,20 +117,70 @@ body{
 #menuBtn:active,#shopBtn:active{transform:translateY(1px)}
 
 
-/* ---- 商城：独立整页，不是弹层。两个子页各占一页，互不混在一起 ---- */
+/* ---- 商城 / 装修：独立整页，不是弹层。暖米色圆角卡片风，跟店里同一套语言 ---- */
 #market,#decor{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;
-  background:linear-gradient(180deg,var(--paper) 0%,#F4EFFF 100%)}
+  background:radial-gradient(120% 55% at 50% 0%, #FFFDF8 0%, rgba(255,253,248,0) 62%),
+             linear-gradient(180deg,#FFF8EE 0%,#FDEDDC 100%)}
 #market.on,#decor.on{display:flex}
-.mktHead{display:flex;align-items:center;gap:10px;padding:14px 14px 8px}
-.mktHead h2{margin:0;font-size:18px;color:var(--ink)}
-.mktHead .mktClose{margin-left:auto;width:34px;height:34px;border-radius:11px;border:1px solid var(--line);
-  background:#fff;color:var(--ink);font-weight:900;font-size:15px;cursor:pointer}
-.mktTabs{display:flex;gap:8px;padding:4px 14px 10px}
-.mktTab{flex:1;padding:10px 0;text-align:center;border-radius:12px;border:1px solid var(--line);
-  background:#fff;color:#6B6788;font-weight:800;font-size:13px;cursor:pointer}
-.mktTab.on{background:var(--jade);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(63,193,160,.32)}
-#mktBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 28px}
-#mktBody .mktEmpty{padding:28px 6px;color:#8A85A6;font-size:13px;line-height:1.7;text-align:center}
+.mktHead{display:flex;align-items:center;gap:11px;padding:calc(14px + env(safe-area-inset-top)) 16px 8px}
+.mktHead .mktIc{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;font-size:20px;flex:0 0 auto;
+  background:linear-gradient(180deg,#FFE6BE,#FFC98A);box-shadow:0 4px 10px rgba(214,140,60,.28),inset 0 0 0 1.5px rgba(255,255,255,.55)}
+.mktHead h2{margin:0;font-size:19px;color:var(--ink);line-height:1.15}
+.mktHead small{display:block;font-size:11px;color:#A0846C;font-weight:800;margin-top:2px}
+.mktHead .mktClose{margin-left:auto;width:36px;height:36px;border-radius:13px;border:1.5px solid rgba(150,110,70,.22);
+  background:#FFFDF8;color:#7A5A3C;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 3px 8px rgba(150,100,50,.12)}
+.mktTabs{display:flex;gap:5px;margin:2px 16px 10px;padding:5px;border-radius:16px;background:rgba(226,186,136,.32)}
+.mktTab{flex:1;padding:9px 0;text-align:center;border-radius:12px;border:0;background:transparent;
+  color:#93755A;font-weight:900;font-size:13.5px;cursor:pointer;transition:.15s;font-family:inherit}
+.mktTab.on{background:#FFFDF8;color:var(--ink);box-shadow:0 3px 8px rgba(150,104,54,.22)}
+#mktBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px 14px 30px}
+#mktBody .mktEmpty{padding:34px 16px;color:#9A8268;font-size:13px;line-height:1.8;text-align:center;
+  background:rgba(255,255,255,.65);border:1.5px dashed rgba(200,160,110,.5);border-radius:16px;margin-top:10px}
+
+/* ---- 进货：汇总条 + 按店分组 + 一件货一张白卡 ---- */
+.mkSum{display:flex;align-items:center;gap:6px;margin:2px 2px 10px;font-size:11.5px;font-weight:800;color:#93755A}
+.mkSum b{color:var(--ink);font-size:13px}
+.mkSum .mkNo{margin-left:auto;padding:3px 9px;border-radius:10px;background:#FFE1DB;color:#D2463A;font-weight:900}
+.mkSum .mkNo.ok{background:#DFF4E9;color:#23805F}
+.mkg{margin:0 0 12px}
+.mkgH{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:12px;margin:0 0 8px;
+  background:linear-gradient(180deg,#FFF3E2,#FFE9CE);border:1px solid rgba(214,150,86,.32)}
+.mkgH i{width:11px;height:11px;border-radius:50%;flex:0 0 auto;box-shadow:0 0 0 2px rgba(255,255,255,.8)}
+.mkgH b{font-size:13px;font-weight:900;color:#5C3E1E}
+.mkgH small{margin-left:auto;font-size:11px;font-weight:800;color:#A0825F}
+.mkgH .mkgN{padding:2px 7px;border-radius:8px;background:#FFD9D2;color:#C6473A;font-size:10.5px;font-weight:900}
+.mki{position:relative;background:#FFFDF9;border:1.5px solid rgba(214,180,140,.5);border-radius:15px;
+  padding:7px 9px 8px;margin:0 0 7px;box-shadow:0 3px 8px rgba(160,110,60,.08)}
+.mki.zero{border-color:rgba(239,154,60,.6);background:#FFFBF3}
+.mki.full{background:#F5FCF8;border-color:rgba(95,188,150,.45)}
+.mki .mkTop{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.mki .pxi{width:38px;height:38px;flex:0 0 auto;background-size:100% 100%;image-rendering:pixelated;border-radius:11px;
+  background-color:rgba(255,243,226,.9);box-shadow:inset 0 0 0 1px rgba(214,180,140,.55)}
+.mki .mkn{flex:1;min-width:0;font-size:14px;font-weight:900;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mki .mkn .sig{padding:2px 6px;border-radius:7px;font-size:10px;font-weight:900;color:#6B4500;
+  background:linear-gradient(180deg,#FFE08A,#FFC53D);box-shadow:0 1px 0 #D99A1E}
+.stk{flex:0 0 auto;padding:4px 9px;border-radius:10px;background:#E8F7F0;color:#2E946F;
+  font-size:11.5px;font-weight:900;white-space:nowrap}
+.stk.zero{background:#FFE1DB;color:#D2463A}
+.stk.full{background:#DFF3E7;color:#23805F}
+.mki .mkb2{display:flex;gap:6px}
+.mkBtn{flex:1 1 0;min-width:0;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  border:1.5px solid rgba(214,150,86,.5);background:#FFF6E8;color:#7A5322;font-family:inherit;
+  font-size:12px;font-weight:900;white-space:nowrap;cursor:pointer;padding:0 4px;transition:transform .1s}
+.mkBtn.quiz{background:linear-gradient(180deg,#5FD3B0,#2FA383);border-color:transparent;color:#fff;
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.10)}
+.mkBtn:active{transform:scale(.97)}
+.mkBtn.off{background:#F2EDE4;border:1.5px dashed rgba(150,120,90,.38);color:#A2907C;flex:1 1 0}
+/* 人才市场：小白卡 + 行 */
+.staffCard{background:#FFFDF9;border:1.5px solid rgba(214,180,140,.5);border-radius:15px;padding:10px 12px 12px;
+  box-shadow:0 3px 8px rgba(160,110,60,.08);margin:0 0 10px}
+.staffCard .rowline b{color:#5C3E1E}
+.staffCard .btns{display:flex;gap:7px;margin-top:10px}
+.staffCard .btn{font-size:13px;padding:10px 8px;border-radius:12px}
+.staffRole{display:flex;gap:7px;margin-top:8px}
+.staffRole button{flex:1;height:38px;border-radius:12px;border:1.5px solid rgba(214,150,86,.5);background:#FFF6E8;
+  color:#7A5322;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
+.staffRole button.on{background:linear-gradient(180deg,#5FD3B0,#2FA383);border-color:transparent;color:#fff}
 
 #toast{
   position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);
@@ -194,30 +244,26 @@ body{
 .btn.dim{background:rgba(43,46,78,.03);color:var(--ink2);border:1px dashed var(--line)}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .btn.sm{flex:0 0 auto;font-size:12.5px;padding:7px 10px;border-radius:10px}
-/* 商城：一行一件货，右边三个小键（买1/买3/答题免），手机也放得下 */
+/* 商城里的小清单（图鉴等处还在用 .mklist） */
 .mklist{max-height:52vh;overflow:auto;margin-top:6px;-webkit-overflow-scrolling:touch}
 .mkb{margin:8px 0 2px}
 .mkbt{font-size:12.5px;font-weight:900;color:var(--ink2);margin:8px 0 4px;letter-spacing:.3px}
-/* 一件货一行：像素图标 34 + 名字/库存 + 两个买键和答题键（窄屏自动换行） */
-.mki{display:grid;grid-template-columns:34px 1fr;gap:4px 9px;align-items:center;padding:7px 0;border-bottom:1px dashed var(--line)}
-.mki .pxi{width:34px;height:34px;background-size:100% 100%;image-rendering:pixelated;border-radius:8px;
-  background-color:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px var(--line)}
-.mki .mkn{font-size:14px;font-weight:900;color:var(--ink);display:flex;align-items:baseline;gap:7px}
-.mki .mkn i{font-style:normal;font-size:11.5px;font-weight:900;color:var(--jade);opacity:.95}
-.mki .mkb2{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .mki .mkfull{font-size:11.5px;font-weight:900;color:var(--ink2);padding:7px 4px}
-/* 桌面（面板够宽）就压成一行：图标 + 名字/库存 + 三个键全在一行，一屏能看十件 */
-@media (min-width:900px){
-  .mki{grid-template-columns:34px 1fr auto;gap:9px}
-  .mki .mkb2{grid-column:auto;flex-wrap:nowrap}
-}
-/* 手机上三个键平分一行，别挤到滚动条外面去 */
 @media (max-width:520px){
   .btn.sm{font-size:12px;padding:6px 6px}
-  .mki{padding:6px 0;grid-template-columns:30px 1fr}
-  .mki .pxi{width:30px;height:30px}
-  .mki .mkb2{justify-content:flex-start;gap:5px}
-  .mki .mkb2 .btn{flex:1 1 0;min-width:0}
+}
+/* 桌面宽屏：一件货横着排成一行（图标+名字在左，三个键在右），一屏能看十来件 */
+@media (min-width:900px){
+  #mktBody{padding:2px 22px 30px}
+  .mki{display:flex;align-items:center;gap:12px}
+  .mki .mkTop{flex:1;min-width:0;margin:0}
+  .mki .mkb2{flex:0 0 auto}
+  .mki .mkBtn{flex:0 0 104px}
+  .mkg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mkgH{grid-column:1/-1;margin:0}
+  .dSec{max-width:760px;margin-left:auto;margin-right:auto}
+  .dPrevWrap{max-width:760px;margin-left:auto;margin-right:auto}
+  .dFtr{max-width:760px;margin:4px auto 0}
 }
 
 /* 业态选择 */
@@ -283,10 +329,17 @@ body{
 .qexp.on{display:block}
 .qfoot{padding:0 14px 12px;font-size:11px;color:#6C7C88;text-align:center}
 
-.decorBody{flex:1;overflow:auto;padding:6px 14px 26px}
-.dSec{margin:0 0 18px}
-.dSec h3{margin:0 0 10px;font-size:14px;color:var(--ink);font-weight:900}
-.dSec small{display:block;margin:-6px 0 10px;font-size:11.5px;color:var(--ink2);line-height:1.5}
+/* ---- 装修本店：实时预览 + 圆角卡片分组 ---- */
+.decorBody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 14px 28px}
+.dPrevWrap{position:relative;border-radius:18px;overflow:hidden;margin:2px 0 14px;background:#FFF1DC;
+  border:2px solid #FFFFFF;box-shadow:0 8px 20px rgba(150,100,50,.18),0 0 0 1.5px rgba(214,180,140,.5)}
+.dPrevWrap canvas{display:block;width:100%;height:auto}
+.dPrevTag{position:absolute;left:9px;top:9px;padding:4px 9px;border-radius:10px;font-size:10.5px;font-weight:900;
+  color:#5C3E1E;background:rgba(255,250,240,.92);box-shadow:0 2px 6px rgba(120,80,30,.18)}
+.dSec{margin:0 0 14px;padding:12px 12px 13px;border-radius:17px;background:rgba(255,253,248,.86);
+  border:1.5px solid rgba(214,180,140,.45);box-shadow:0 4px 12px rgba(160,110,60,.07)}
+.dSec h3{margin:0 0 4px;font-size:14px;color:#5C3E1E;font-weight:900}
+.dSec small{display:block;margin:0 0 10px;font-size:11.5px;color:#9A7E62;line-height:1.5}
 .swRow{display:flex;flex-wrap:wrap;gap:9px}
 .swCell{width:44px;height:44px;border-radius:14px;border:2.5px solid transparent;
   box-shadow:0 2px 6px rgba(74,61,99,.14);cursor:pointer;position:relative}
@@ -296,19 +349,25 @@ body{
 .swCell.auto{background:linear-gradient(135deg,#fff 0%,#EDE6FF 100%);display:grid;place-items:center;
   font-size:11px;font-weight:900;color:var(--ink)}
 .floorRow{display:flex;gap:10px;flex-wrap:wrap}
-.floorCell{flex:1;min-width:96px;border:2px solid var(--line);border-radius:14px;background:#fff;
+.floorCell{flex:1;min-width:96px;border:2px solid rgba(214,180,140,.5);border-radius:14px;background:#FFFDF8;
   padding:8px;cursor:pointer;text-align:center;font-size:12px;font-weight:800;color:var(--ink)}
 .floorCell canvas{width:100%;height:52px;border-radius:9px;display:block;margin-bottom:6px}
 .floorCell.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(74,61,99,.12)}
-.togRow{display:flex;gap:10px;flex-wrap:wrap}
-.tog{flex:1;min-width:104px;display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:14px;
-  border:2px solid var(--line);background:#fff;font-size:12.5px;font-weight:800;color:var(--ink);cursor:pointer}
-.tog i{width:34px;height:20px;border-radius:11px;background:#DCD6EC;position:relative;flex:0 0 auto;transition:.15s}
-.tog i:after{content:'';position:absolute;top:2.5px;left:2.5px;width:15px;height:15px;border-radius:50%;
+/* 挂饰开关：两列网格，字绝不换行 */
+.togRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tog{display:flex;align-items:center;gap:7px;padding:9px 10px;border-radius:13px;min-width:0;
+  border:1.5px solid rgba(214,180,140,.55);background:#FFFDF8;font-size:12.5px;font-weight:800;color:#6B543C;
+  cursor:pointer;white-space:nowrap;overflow:hidden}
+.tog em{font-style:normal;font-size:13px;flex:0 0 auto}
+.tog span{overflow:hidden;text-overflow:ellipsis}
+.tog i{width:31px;height:18px;border-radius:10px;background:#E2D8C8;position:relative;flex:0 0 auto;transition:.15s}
+.tog i:after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
   background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.15s}
-.tog.on{border-color:var(--ink)}
+.tog.on{border-color:#3FB58F;background:#F1FBF6;color:#22694F}
 .tog.on i{background:var(--jade)}
-.tog.on i:after{left:16.5px}
+.tog.on i:after{left:15px}
+.dFtr{display:flex;gap:9px;margin-top:4px}
+.dFtr .btn{flex:1}
 </style>
 </head>
 <body>
@@ -332,12 +391,20 @@ body{
 </div>
 
 <div id="decor" aria-hidden="true">
-    <div class="mktHead"><h2>🎨 装修本店</h2><button class="mktClose" id="decorClose">✕</button></div>
+    <div class="mktHead">
+      <span class="mktIc">🎨</span>
+      <div><h2>装修本店</h2><small id="decorSub">改哪立刻变，上面就是实景预览</small></div>
+      <button class="mktClose" id="decorClose">✕</button>
+    </div>
     <div id="decorBody" class="decorBody"></div>
 </div>
 
 <div id="market" aria-hidden="true">
-    <div class="mktHead"><h2>🛒 商城</h2><button class="mktClose" id="mktClose">✕</button></div>
+    <div class="mktHead">
+      <span class="mktIc">🛒</span>
+      <div><h2>商城</h2><small id="mktSub">备货 · 答题免单 · 雇人</small></div>
+      <button class="mktClose" id="mktClose">✕</button>
+    </div>
     <div class="mktTabs">
       <button class="mktTab on" data-mk="goods">🧴 进货</button>
       <button class="mktTab" data-mk="staff">🏛 人才市场</button>
@@ -638,6 +705,44 @@ function repPayMul(){ return 0.9 + clampNum(SAVE.rep, 0, 100) / 250; }
 function addRep(n){
   SAVE.rep = clampNum((SAVE.rep || 0) + n, 0, 100);
   markDirty();
+}
+
+/* ---------- 每日事件（天气/日子）与今日招牌 ----------
+   不存进存档：按"第几天"算哈希，刷新/换设备都是同一天同一件事，旧档也不用迁移。
+   为什么要"每天不一样"：原来每天的来客节奏、客单价都是死公式，玩三天就是一个手感 */
+var EVENTS = [
+  { k:'sun',    n:'晴天',     em:'☀️', c:'#FFF3D6', bc:'#E8B860', spawn:1.00, pay:1.00,
+    short:'照常营业',             desc:'风和日丽，客流和客单价都照常' },
+  { k:'rain',   n:'下雨天',   em:'🌧️', c:'#E4F0FB', bc:'#6FA8DC', spawn:1.32, pay:1.20,
+    short:'来客慢 25% · 客单价 +20%', desc:'街上人少，但进来的多半舍得花钱' },
+  { k:'school', n:'放学潮',   em:'🎒', c:'#FFF0DC', bc:'#F0A24A', spawn:0.72, pay:0.86,
+    short:'来客快 40% · 客单价 -14%', desc:'孩子们放学了，来得快，零花钱不多' },
+  { k:'viral',  n:'网红打卡', em:'📸', c:'#FCE6F1', bc:'#E97BA8', spawn:0.94, pay:1.00, vip:2.4,
+    short:'大客户概率 ×2.4',        desc:'有博主来探店，大客户（VIP）翻倍' },
+  { k:'clean',  n:'卫生检查', em:'🧹', c:'#E7F6EC', bc:'#5FB98A', spawn:1.00, pay:1.00, inspect:1,
+    short:'打烊垃圾≤3 堆 +4 口碑',  desc:'打烊时店里垃圾超过 3 堆，扣 6 口碑' }
+];
+var EV_ROLL = ['sun','sun','rain','school','viral','clean'];
+function dayHash(a, b){
+  var x = (a * 374761393 + (b || 0) * 668265263 + 12345) % 2147483647;
+  x = ((x ^ (x >>> 13)) * 1274126177) % 2147483647;
+  x = (x ^ (x >>> 16)) >>> 0;
+  return x;
+}
+var _evCache = { no: -1, ev: null };
+function dayEv(no){
+  if (no == null) no = (SAVE && SAVE.day) ? SAVE.day.no : 1;
+  if (_evCache.no === no && _evCache.ev) return _evCache.ev;
+  var k = EV_ROLL[dayHash(no, 7) % EV_ROLL.length], ev = EVENTS[0];
+  for (var i = 0; i < EVENTS.length; i++) if (EVENTS[i].k === k) ev = EVENTS[i];
+  _evCache = { no: no, ev: ev };
+  return ev;
+}
+/* 今日招牌：每家店每天随机一款货（items 的下标），按「天数 + 楼层」哈希，同一天刷新不变 */
+function sigIdxOf(no, fi){
+  var f = SAVE && SAVE.floors && SAVE.floors[fi];
+  var n = (f && BIZ[f.biz] && BIZ[f.biz].items.length) || 4;
+  return dayHash(no == null ? SAVE.day.no : no, (fi + 1) * 13) % n;
 }
 
 function newSave(){
@@ -1970,6 +2075,16 @@ function drawTower(){
       repN >= 75 ? PAL.jade2 : repN >= 45 ? PAL.ink2 : PAL.red, 800, 'left');
   txt(st2, Math.max(14, mx - 4) + 4 + headW, GEO.viewTop - 13, 11, autoGainPerSec() > 0 ? PAL.jade2 : PAL.ink2, 800, 'left');
 
+  /* 今日日历（天气/日子）：挂在标题行右侧的小胶囊，进楼第一眼就知道今天是什么天 */
+  var evT = dayEv();
+  ctx.font = '900 11px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  var evW = ctx.measureText(evT.n).width + 42;
+  var evRight = mx + bw - 4, evY = GEO.viewTop - 53;
+  fillRR(evRight - evW, evY, evW, 24, 12, evT.c || '#FFF3D6');
+  strokeRR(evRight - evW, evY, evW, 24, 12, evT.bc || PAL.brd, 1.4);
+  emoji(evT.em, evRight - evW + 15, evY + 12, 13);
+  txt(evT.n, evRight - evW + 27, evY + 13, 11, PAL.ink, 900, 'left');
+
   /* 亮底上必须用亮色版底栏：深色版是给夜色外壳准备的，现在外壳已经变白了 */
   drawBottomBar(true);
   drawSidePanel();
@@ -2643,16 +2758,26 @@ function newGuest(skipSpecial){
     }
   }
 
-  var vip = !skipSpecial && !loyal && tier >= 2 && Math.random() < 0.16;
+  var evG = dayEv();
+  var vip = !skipSpecial && !loyal && tier >= 2 && Math.random() < 0.16 * (evG.vip || 1);
   if (vip) ord = [0,1,2,3].sort(function(){ return Math.random() - 0.5; }).slice(0, 3);
   g.vip = vip ? 1 : 0;
   g.loyal = loyal;
   g.order = ord;
   g.done = [];     /* 已经做完的那几件：允许乱序给，所以得记住哪几件已完成 */
   g.step = 0;
+  /* 今日招牌：一半客人会特意点它（回头客第一位留着点自己的老货，不动） */
+  var sig = sigIdxOf(SAVE.day.no, SHOP.i);
+  if (!skipSpecial && Math.random() < 0.5 && g.order.indexOf(sig) < 0){
+    g.order[(loyal && g.order.length > 1) ? 1 : 0] = sig;
+  }
+  g.sig = sig;
   g.need = g.order[0];
   g.pay = Math.round(guestPay(g) * (1 + 0.32 * (g.order.length - 1)) * (vip ? 2.4 : 1) * (loyal ? 1.2 : 1));
-  g.exp = 4 + tier * 3 + (g.order.length - 1) * 2 + (vip ? 6 : 0) + (loyal ? 3 : 0);
+  /* 点单里带今日招牌：整单多给 28%，一单多出来的钱看得见 */
+  g.sigHit = g.order.indexOf(sig) >= 0 ? 1 : 0;
+  if (g.sigHit) g.pay = Math.round(g.pay * 1.28);
+  g.exp = 4 + tier * 3 + (g.order.length - 1) * 2 + (vip ? 6 : 0) + (loyal ? 3 : 0) + (g.sigHit ? 2 : 0);
   return g;
 }
 var GID = 0;
@@ -2663,8 +2788,9 @@ function guestPay(g){
   var tierMul = 1 + (g.tier - 1) * 0.62;
   var moodMul = 0.72 + Math.max(0, g.mood) / 170;
   var seatMul = 1 + (f.seatLv - 1) * 0.16;
-  /* 口碑进单价：好口碑自己会带贵客来，这是"服务态度换钱"最直接的表达 */
-  return Math.max(2, Math.round(bizBase * tierMul * moodMul * starMul(starOf(f)) * seatMul * repPayMul()));
+  /* 口碑进单价：好口碑自己会带贵客来，这是"服务态度换钱"最直接的表达。
+     再乘上今天的事件系数（雨天贵、放学潮便宜） */
+  return Math.max(2, Math.round(bizBase * tierMul * moodMul * starMul(starOf(f)) * seatMul * repPayMul() * (dayEv().pay || 1)));
 }
 
 /* ---------- 升星 ----------
@@ -2826,7 +2952,7 @@ function shopStep(dt){
        生意好靠的是客单价和回头客，不是把人堵在门口。v50 再乘 3 倍（19.2s 起、下限 8.4s）*/
     var gap = Math.max(8.4, (19.2 - star * 1.05 - (SHOP.seats.length - 2) * 0.6)
                        * (SAVE.buff ? 0.85 : 1) * bannerMul * repSpawnMul()
-                       * (SHOP.cold > 0 ? 1.8 : 1));
+                       * (SHOP.cold > 0 ? 1.8 : 1) * (dayEv().spawn || 1));
     SHOP.spawnT = gap * rnd(0.85, 1.25);
     spawnGuest();
   }
@@ -3568,6 +3694,9 @@ function drawShopBg(){
   }
 
   drawWallProps(top, wainY);
+
+  /* 灯串（装修挂饰）：沿护墙板上沿挂一串小彩灯 */
+  if (decoFlag('garland')) drawGarland();
 
   /* 宽屏墙面中段大多是空的（两件墙饰之间隔着一千多像素）：
      挂一只钟 + 两幅小画填住，钟的指针按真实时间走，顺便能看着"还有多久打烊" */
@@ -4604,6 +4733,265 @@ function drawPendant(x, y, w){
 }
 
 /* 门口：亮色门框，客人顺着它进来 */
+/* 门洞的几何：drawDoor 与门帘/地毯/招财猫共用同一组坐标，改门的位置不会错位 */
+function doorGeom(){
+  var w = 42, h = Math.min(76, GEO.wallH * 0.46);
+  return { w: w, h: h, x: W - w - 10, y: GEO.floorY - h };
+}
+
+/* 门帘（暖帘）：挂在门洞上半截，三片布 + 中片写店名短称。
+   挂在门框上沿而不是门里：一眼就知道这是"入口"，还遮掉上半截玻璃的呆板 */
+function drawDoorCurtain(){
+  var dg = doorGeom();
+  var x = dg.x - 3, w = dg.w + 6, y = dg.y - 1;
+  var col = mixLight(shopSw(), 0.16);
+  /* 帘杆：两头各一颗圆头 */
+  fillRR(x - 4, y - 3, w + 8, 4, 2, '#B98F5E');
+  ctx.fillStyle = '#8A663C';
+  ctx.beginPath(); ctx.arc(x - 4, y - 1, 2.6, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + w + 4, y - 1, 2.6, 0, 6.283); ctx.fill();
+
+  var panels = 3, gap = 2.4, pw = (w - gap * (panels - 1)) / panels, ph = 25;
+  for (var i = 0; i < panels; i++){
+    var px = x + i * (pw + gap), bot = y + 1 + ph;
+    var midP = (i === 1);
+    var pcol = midP ? '#FFFDF7' : col;
+    /* 每片下摆中间垂 1.6px：布帘下摆不是一条直尺画出来的 */
+    ctx.beginPath();
+    ctx.moveTo(px, y + 1);
+    ctx.lineTo(px + pw, y + 1);
+    ctx.lineTo(px + pw, bot - 2);
+    ctx.quadraticCurveTo(px + pw / 2, bot + 2, px, bot - 2);
+    ctx.closePath();
+    ctx.fillStyle = pcol; ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.30)'; ctx.lineWidth = 1; ctx.stroke();
+    /* 上沿压影：帘子挂在杆下面 */
+    ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = '#2B2E4E';
+    ctx.fillRect(px + 0.5, y + 1, pw - 1, 5);
+    ctx.restore();
+    /* 下摆一道白条：布面有收边，不像一块色纸 */
+    ctx.save(); ctx.globalAlpha = midP ? 0.9 : 0.75;
+    fillRR(px + 1.5, bot - 7.5, pw - 3, 2, 1, midP ? shopSw() : '#FFFDF7');
+    ctx.restore();
+  }
+  /* 中片写店名短称（白底 + 店色深一档的字） */
+  var short = (SHOP.biz && SHOP.biz.short) || '';
+  if (short){
+    txt(short, x + w / 2, y + 1 + ph * 0.46, 9, mixDark(shopSw(), 0.5), 900, 'center');
+  }
+}
+
+/* 灯串：沿护墙板上沿挂一串小彩灯，三段垂弧 + 微微明灭 */
+function drawGarland(){
+  var x0 = 74, x1 = W - 8, sag = 12;
+  var n = Math.max(3, Math.round((x1 - x0) / 130));   /* 宽屏按宽度多分几段，别拉成一根长线 */
+  var wainY = GEO.floorY - GEO.wallH * 0.30;
+  var y0 = wainY + 7;
+  var span = (x1 - x0) / n;
+  var t0 = Date.now() / 1000;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(74,61,99,.55)'; ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  for (var i = 0; i < n; i++){
+    var a = x0 + i * span, b = a + span;
+    ctx.moveTo(a, y0);
+    ctx.quadraticCurveTo((a + b) / 2, y0 + sag * 2, b, y0);
+  }
+  ctx.stroke();
+  var cols = ['#FFE28A', '#FFC0D3', '#A9E6DC'];
+  var idx = 0;
+  for (var k = 0; k < n; k++){
+    var a2 = x0 + k * span, b2 = a2 + span;
+    for (var j = 1; j <= 5; j++){
+      var t = j / 6;
+      var bx = a2 + (b2 - a2) * t;
+      var by = y0 + sag * 4 * t * (1 - t);
+      var col = cols[idx % cols.length];
+      var lit = 0.72 + 0.28 * Math.sin(t0 * 2.2 + idx * 1.7);
+      /* 光晕 */
+      ctx.globalAlpha = 0.28 * lit;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(bx, by + 3.6, 7.2, 0, 6.283); ctx.fill();
+      /* 灯座 + 灯泡 */
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(74,61,99,.55)';
+      ctx.fillRect(bx - 1.3, by - 0.6, 2.6, 2);
+      ctx.globalAlpha = lit;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.ellipse(bx, by + 3.4, 3, 3.6, 0, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = 0.7 * lit; ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(bx - 0.7, by + 2.3, 0.9, 0, 6.283); ctx.fill();
+      idx++;
+    }
+  }
+  ctx.restore();
+}
+
+/* 门口过道地毯：从门槛往店里铺一条，把"入口→工位"的动线连起来。
+   圆角长条 + 双圈包边 + 中轴花纹，比一块纯色板更像地毯 */
+function drawEntryRug(){
+  var dg = doorGeom();
+  var cx = dg.x + dg.w / 2;
+  var w = 54, y0 = GEO.floorY + 17;
+  var y1 = Math.max(y0 + 46, (GEO.rowY && GEO.rowY[0] ? GEO.rowY[0] : y0 + 80) - 34);
+  var x = cx - w / 2;
+  var sw = shopSw();
+  ctx.save();
+  /* 底影 */
+  ctx.globalAlpha = 0.14; ctx.fillStyle = PAL.brd;
+  fillRR(x + 1.5, y0 + 2, w, y1 - y0, 9, PAL.brd);
+  ctx.globalAlpha = 1;
+  /* 主体 + 包边 */
+  fillRR(x, y0, w, y1 - y0, 9, mixLight(sw, 0.42));
+  strokeRR(x + 3.2, y0 + 3.2, w - 6.4, y1 - y0 - 6.4, 6.5, '#FFFDF7', 1.4);
+  /* 中轴一排菱形花纹 */
+  ctx.fillStyle = '#FFFDF7'; ctx.globalAlpha = 0.85;
+  for (var ry = y0 + 12; ry < y1 - 8; ry += 16){
+    ctx.beginPath();
+    ctx.moveTo(cx, ry - 4.6); ctx.lineTo(cx + 5.2, ry); ctx.lineTo(cx, ry + 4.6); ctx.lineTo(cx - 5.2, ry);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = mixDark(sw, 0.25);
+    ctx.beginPath(); ctx.arc(cx, ry, 1.7, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#FFFDF7'; ctx.globalAlpha = 0.85;
+  }
+  /* 上端一道暗：贴门槛的地方被门挡着光 */
+  var g = ctx.createLinearGradient(0, y0, 0, y0 + 10);
+  g.addColorStop(0, 'rgba(74,61,99,.20)'); g.addColorStop(1, 'rgba(74,61,99,0)');
+  ctx.fillStyle = g; ctx.globalAlpha = 1;
+  ctx.fillRect(x + 2, y0, w - 4, 10);
+  /* 两端流苏：一排小竖线 */
+  ctx.strokeStyle = mixDark(sw, 0.15); ctx.lineWidth = 1.2; ctx.globalAlpha = 0.7;
+  ctx.beginPath();
+  for (var fx = x + 6; fx < x + w - 4; fx += 4){
+    ctx.moveTo(fx, y1); ctx.lineTo(fx, y1 + 3.2);
+    ctx.moveTo(fx, y0); ctx.lineTo(fx, y0 - 2.6);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/* 招财猫：坐在门边的小摆件 —— 白身、花斑、红项圈金铃、举一只爪，另只爪抱金牌 */
+function drawLuckyCat(){
+  var dg = doorGeom();
+  var cx = dg.x - 21, by = GEO.floorY + 30;   /* 底边（坐在门口地砖上） */
+  ctx.save();
+  ctx.translate(cx, by); ctx.scale(0.88, 0.88); ctx.translate(-cx, -by);
+  /* 接地影 */
+  ctx.globalAlpha = 0.18; ctx.fillStyle = PAL.brd;
+  ctx.beginPath(); ctx.ellipse(cx, by, 15, 4.4, 0, 0, 6.283); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  /* 身体：上窄下宽的坐姿 */
+  ctx.beginPath();
+  ctx.moveTo(cx - 10, by - 1);
+  ctx.quadraticCurveTo(cx - 13.5, by - 14, cx - 8, by - 20);
+  ctx.lineTo(cx + 8, by - 20);
+  ctx.quadraticCurveTo(cx + 13.5, by - 14, cx + 10, by - 1);
+  ctx.closePath();
+  ctx.fillStyle = '#FFFDF7'; ctx.fill();
+  ctx.strokeStyle = 'rgba(74,61,99,.42)'; ctx.lineWidth = 1.3; ctx.stroke();
+  /* 身体左侧暗面 */
+  ctx.save(); ctx.clip();
+  ctx.globalAlpha = 0.10; ctx.fillStyle = '#2B2E4E';
+  ctx.fillRect(cx - 14, by - 21, 9, 22);
+  /* 花斑：橘 + 墨 */
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = '#F5B45E';
+  ctx.beginPath(); ctx.ellipse(cx + 7, by - 9, 5.4, 6.6, 0.3, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#4A3D63';
+  ctx.beginPath(); ctx.ellipse(cx - 6, by - 4, 4, 3.2, -0.3, 0, 6.283); ctx.fill();
+  ctx.restore();
+
+  /* 头：圆脸 + 两只耳朵 */
+  var hy = by - 25;
+  ctx.fillStyle = '#FFFDF7';
+  ctx.strokeStyle = 'rgba(74,61,99,.42)'; ctx.lineWidth = 1.3;
+  [-1, 1].forEach(function(sd){
+    ctx.beginPath();
+    ctx.moveTo(cx + sd * 8.4, hy - 4);
+    ctx.lineTo(cx + sd * 9.6, hy - 12.6);
+    ctx.lineTo(cx + sd * 2.6, hy - 8.6);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    /* 耳内粉 */
+    ctx.save(); ctx.fillStyle = '#FFB7C8';
+    ctx.beginPath();
+    ctx.moveTo(cx + sd * 8, hy - 5.4);
+    ctx.lineTo(cx + sd * 8.8, hy - 10.6);
+    ctx.lineTo(cx + sd * 4.6, hy - 8.2);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  });
+  ctx.beginPath(); ctx.ellipse(cx, hy, 10.4, 9.2, 0, 0, 6.283);
+  ctx.fillStyle = '#FFFDF7'; ctx.fill(); ctx.stroke();
+  /* 头顶一块橘斑 + 一撮小纹 */
+  ctx.save(); ctx.beginPath(); ctx.ellipse(cx, hy, 10.4, 9.2, 0, 0, 6.283); ctx.clip();
+  ctx.globalAlpha = 0.9; ctx.fillStyle = '#F5B45E';
+  ctx.beginPath(); ctx.ellipse(cx - 5, hy - 8, 5.4, 4, -0.2, 0, 6.283); ctx.fill();
+  ctx.restore();
+
+  /* 眼睛：弯弯两道弧（笑眼） */
+  ctx.strokeStyle = '#3D3558'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+  [-1, 1].forEach(function(sd){
+    ctx.beginPath();
+    ctx.arc(cx + sd * 4.2, hy + 0.6, 2.1, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.stroke();
+  });
+  /* 鼻子 + 嘴 */
+  ctx.fillStyle = '#FF8FA8';
+  ctx.beginPath(); ctx.ellipse(cx, hy + 3.2, 1.5, 1.1, 0, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,61,99,.55)'; ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(cx, hy + 4.4);
+  ctx.quadraticCurveTo(cx - 1.6, hy + 6, cx - 4.4, hy + 5);
+  ctx.moveTo(cx, hy + 4.4);
+  ctx.quadraticCurveTo(cx + 1.6, hy + 6, cx + 4.4, hy + 5);
+  ctx.stroke();
+  /* 腮红 */
+  ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#FFB3C7';
+  ctx.beginPath(); ctx.arc(cx - 6.6, hy + 3, 1.9, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx + 6.6, hy + 3, 1.9, 0, 6.283); ctx.fill();
+  ctx.restore();
+  /* 胡须 */
+  ctx.strokeStyle = 'rgba(74,61,99,.35)'; ctx.lineWidth = 0.8;
+  [-1, 1].forEach(function(sd){
+    ctx.beginPath();
+    ctx.moveTo(cx + sd * 6, hy + 4.6); ctx.lineTo(cx + sd * 13, hy + 3);
+    ctx.moveTo(cx + sd * 6, hy + 6.2); ctx.lineTo(cx + sd * 13, hy + 7);
+    ctx.stroke();
+  });
+
+  /* 红项圈 + 金铃 */
+  ctx.strokeStyle = '#E4573A'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(cx - 8, hy + 9); ctx.quadraticCurveTo(cx, hy + 12, cx + 8, hy + 9); ctx.stroke();
+  ctx.fillStyle = '#F2B33D';
+  ctx.beginPath(); ctx.arc(cx, hy + 12.2, 2.7, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.beginPath(); ctx.arc(cx - 0.8, hy + 11.3, 0.8, 0, 6.283); ctx.fill();
+
+  /* 举起的爪（画面右侧）+ 抱在身前的金牌（画面左侧） */
+  ctx.fillStyle = '#FFFDF7'; ctx.strokeStyle = 'rgba(74,61,99,.42)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(cx + 12.6, hy + 3.4, 3.6, 5.2, -0.22, 0, 6.283); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.fillStyle = '#FFB7C8';
+  ctx.beginPath(); ctx.ellipse(cx + 13.2, hy + 1.6, 1.6, 2, -0.2, 0, 6.283); ctx.fill();
+  ctx.restore();
+  /* 金牌：小判形椭圆 + 福字 */
+  ctx.beginPath(); ctx.ellipse(cx - 9.4, by - 10.4, 6.4, 8.2, 0, 0, 6.283);
+  ctx.fillStyle = '#F2C14E'; ctx.fill();
+  ctx.strokeStyle = '#C9932A'; ctx.lineWidth = 1.2; ctx.stroke();
+  txt('福', cx - 9.4, by - 10.2, 8, '#8A5A10', 900, 'center');
+  /* 另一只小爪搭在金牌上沿 */
+  ctx.beginPath(); ctx.ellipse(cx - 5.6, by - 17.6, 3.4, 2.6, 0.3, 0, 6.283);
+  ctx.fillStyle = '#FFFDF7'; ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+/* 地面挂饰（地毯、招财猫）：画在门之后、椅子之前 —— 铺在地上，椅子压住它 */
+function drawDecorFloor(){
+  if (decoFlag('rug')) drawEntryRug();
+  if (decoFlag('cat')) drawLuckyCat();
+}
+
 function drawDoor(){
   /* 门套往外扩了 7px，位置得跟着往里收，不然右边框会被画布裁掉 */
   var w = 42, h = Math.min(76, GEO.wallH * 0.46), x = W - w - 10, y = GEO.floorY - h;
@@ -7961,6 +8349,9 @@ function drawItemBar(){
     if (gq.st === 'sit'){ needK = biz.items[gq.need].k; break; }
   }
 
+  /* 今日招牌：这一家今天哪款货是招牌（按天 + 楼层随机），在物品栏上贴一枚金标 */
+  var sigIdx = sigIdxOf(SAVE.day.no, SHOP.i);
+
   ITEM_SLOTS = [];
   for (var i = 0; i < n; i++){
     var it = biz.items[i];
@@ -7995,6 +8386,13 @@ function drawItemBar(){
       txt('×' + own, x + w / 2, y + 55, 9.5, PAL.jade2, 900, 'center');
     } else {
       txt(it.p + 'G', x + w / 2, y + 55, 9.5, PAL.amber, 900, 'center');
+    }
+    /* 金标压在格子顶沿（不挡图标和字）：今日招牌点它多给 28% */
+    if (i === sigIdx){
+      var sbw = 34, sbx = x + w / 2 - sbw / 2, sby = y - 7;
+      fillRR(sbx, sby, sbw, 13, 6.5, '#FFD86B');
+      strokeRR(sbx, sby, sbw, 13, 6.5, '#D99A1E', 1.2);
+      txt('招牌', x + w / 2, sby + 7, 8, '#6B4500', 900, 'center');
     }
   }
 }
@@ -8393,8 +8791,10 @@ function drawShop(){
   drawShopBg();
   if (decoFlag('lamp')) drawCeilLamps();   /* 灯在地面光斑之后、家具之前：光铺在地上，桌椅压住它，才有层次 */
   drawDoor();
+  if (decoFlag('curtain')) drawDoorCurtain();   /* 门帘：挂在门洞上半截 */
   drawShopHead();
   drawWaitStrip();
+  drawDecorFloor();                             /* 地毯 / 招财猫：铺在地上，椅子压住它 */
 
   /* 先把椅子都画好，再画人（人坐在椅子上要盖住椅背） */
   SHOP.seats.forEach(function(s, i){ drawSeat(s, i); });
@@ -8968,7 +9368,7 @@ function updateHud(){
   var d = SAVE.day;
   if (!d.target) d.target = dayTarget();
   $('dayRow').classList.toggle('off', UI.view !== 'shop');
-  $('hudDay').textContent = '第' + d.no + '天';
+  $('hudDay').textContent = '第' + d.no + '天·' + dayEv().n;
   $('hudDayTxt').textContent = Math.floor(d.earned) + '/' + d.target + 'G';
   $('hudDayLeft').textContent = Math.ceil(d.left) + 's';
   var pct = clamp(d.earned / d.target, 0, 1);
@@ -9100,28 +9500,57 @@ function openDexSheet(){
 
 /* 进货页：按已开的业态分组列货 */
 function marketGoodsHtml(){
-  var html = '<div class="mklist">';
-  marketBizList().forEach(function(b){
-    var biz = BIZ[b];
-    html += '<div class="mkb"><div class="mkbt">' + (biz.em || '') + ' ' + biz.name + '</div>';
-    (biz.items || []).forEach(function(it){
+  var bizs = marketBizList();
+  /* 当前这层排最前：进货多半是为了马上要进的这家店，不能在列表里翻到最后才找到 */
+  if (SHOP){
+    var curB = SHOP.biz.key;
+    bizs = [curB].concat(bizs.filter(function(b){ return b !== curB; }));
+  }
+  var total = 0, full = 0, zero = 0;
+  bizs.forEach(function(b){
+    (BIZ[b].items || []).forEach(function(it){
+      total++;
+      var o = ownsItem(it.k);
+      if (o >= STOCK_MAX) full++; else if (o <= 0) zero++;
+    });
+  });
+  var sig = sigIdxOf(SAVE.day.no, SHOP.i);
+  var sigIt = SHOP.biz.items[sig];
+  var html = '<div class="mkSum"><b>共 ' + total + ' 件货</b><span>已囤满 ' + full + ' · 缺货 ' + zero + '</span>' +
+             '<span class="mkNo' + (zero ? '' : ' ok') + '">' + (zero ? '缺 ' + zero + ' 件' : '全都备齐了') + '</span></div>' +
+             '<div class="mkSum" style="margin:-4px 2px 10px">今日招牌 <b style="color:#B77800">' + sigIt.n + '</b>' +
+             '<span>· 点它的客人整单多给 28%，今天多备两件</span></div>';
+  bizs.forEach(function(b){
+    var biz = BIZ[b], items = biz.items || [], zc = 0;
+    items.forEach(function(it){ if (ownsItem(it.k) <= 0) zc++; });
+    html += '<div class="mkg"><div class="mkgH"><i style="background:' + biz.sw + '"></i><b>' + biz.name + '</b>' +
+            (b === SHOP.biz.key ? '<small style="margin-left:auto">当前这层</small>' : '') +
+            (zc ? '<span class="mkgN"' + (b === SHOP.biz.key ? ' style="margin-left:6px"' : ' style="margin-left:auto"') + '>缺 ' + zc + '</span>'
+                : '<small' + (b === SHOP.biz.key ? '' : ' style="margin-left:auto"') + '>备齐了</small>') +
+            '</div>';
+    items.forEach(function(it, idx){
       var own = ownsItem(it.k);
-      html += '<div class="mki">' +
-              '<span class="pxi" style="background-image:url(' + pxIcon(it.e || (BIZ[b].em || '')) + ')"></span>' +
-              '<span class="mkn">' + it.n + '<i>' + own + '/' + STOCK_MAX + '</i></span>' +
-              '<span class="mkb2">';
+      var isSig = b === SHOP.biz.key && idx === sig;
+      var cls = own >= STOCK_MAX ? ' full' : (own <= 0 ? ' zero' : '');
+      html += '<div class="mki' + cls + '"><div class="mkTop">' +
+              '<span class="pxi" style="background-image:url(' + pxIcon(it.e || (biz.em || '')) + ')"></span>' +
+              '<span class="mkn">' + it.n + (isSig ? '<span class="sig">今日招牌</span>' : '') + '</span>' +
+              '<span class="stk' + cls + '">' + (own >= STOCK_MAX ? '已满 ' : (own <= 0 ? '缺货 ' : '库存 ')) + own + '/' + STOCK_MAX + '</span>' +
+              '</div><div class="mkb2">';
       if (own < STOCK_MAX){
         var pl = buyPlan(it);
-        html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="1">买1 · ' + it.p + 'G</button>';
-        if (pl[1]) html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="3">买3 · ' + pl[1].cost + 'G</button>';
+        html += '<button class="mkBtn" data-act="mkbuy" data-k="' + it.k + '" data-q="1">买1 · ' + it.p + 'G</button>';
+        if (own + 3 <= STOCK_MAX) html += '<button class="mkBtn" data-act="mkbuy" data-k="' + it.k + '" data-q="3">买3 · ' + pl[1].cost + 'G</button>';
+        else html += '<button class="mkBtn off" disabled>买3 · 放不下</button>';
       } else {
-        html += '<span class="mkfull">已囤满</span>';
+        html += '<button class="mkBtn off" disabled>买1 · 已满</button><button class="mkBtn off" disabled>买3 · 已满</button>';
       }
-      html += '<button class="btn jade sm" data-act="mkquiz" data-k="' + it.k + '">答题免</button></span></div>';
+      html += '<button class="mkBtn quiz" data-act="mkquiz" data-k="' + it.k + '">答题免</button>';
+      html += '</div></div>';
     });
     html += '</div>';
   });
-  return html + '</div>';
+  return html;
 }
 
 /* 商城整页：进货 / 人才市场 两个子页，各画各的，不挤在一个弹窗里 */
@@ -9139,21 +9568,62 @@ var DECO_FLOOR = [
 ];
 function decoOf(f){
   f.deco = f.deco || {};
-  if (!f.deco.flags) f.deco.flags = { flag:1, lamp:1, frame:1 };
+  if (!f.deco.flags) f.deco.flags = {};
+  /* 新挂饰默认开（旧档没有这个键 → !== 0 → 开） */
+  var keys = ['flag','lamp','frame','curtain','rug','cat','garland'];
+  for (var i = 0; i < keys.length; i++) if (f.deco.flags[keys[i]] === undefined) f.deco.flags[keys[i]] = 1;
   if (f.deco.floor == null) f.deco.floor = 'tile';
   if (f.deco.sw == null) f.deco.sw = '';
   return f.deco;
 }
+/* 挂饰开关表：k = 存档里的键，em = 小图标，n = 名字，tip = 一句话说明 */
+var DECO_TOGS = [
+  { k:'flag',    em:'🚩', n:'彩旗',   tip:'墙顶一排三角旗' },
+  { k:'lamp',    em:'💡', n:'吊灯',   tip:'天花板垂下来的灯' },
+  { k:'frame',   em:'🖼', n:'挂画',   tip:'宽屏挂两幅画' },
+  { k:'curtain', em:'🎏', n:'门帘',   tip:'门口挂三片暖帘' },
+  { k:'rug',     em:'🧶', n:'过道地毯', tip:'从门口铺到工位' },
+  { k:'cat',     em:'🐱', n:'招财猫', tip:'门边举手的小猫' },
+  { k:'garland', em:'✨', n:'灯串',   tip:'护墙板上一串小彩灯' }
+];
+var DECO_PV_T = 0;
 function openDecorPage(){
   if (!SHOP || !SHOP.f){ toast('先走进一家店再装修'); return; }
   renderDecor();
   $('decor').classList.add('on');
+  if (!DECO_PV_T) DECO_PV_T = setInterval(updateDecorPreview, 160);
 }
-function closeDecorPage(){ $('decor').classList.remove('on'); markDirty(); }
+function closeDecorPage(){
+  $('decor').classList.remove('on');
+  if (DECO_PV_T){ clearInterval(DECO_PV_T); DECO_PV_T = 0; }
+  markDirty();
+}
+/* 实时预览：直接把主画布当前这一帧（墙 + 挂饰 + 地面）缩到预览块里 —— 改哪立刻变 */
+function updateDecorPreview(){
+  var pv = $('decorPrev');
+  if (!pv || !SHOP || !SHOP.f) return;
+  var c = pv.getContext('2d');
+  /* 取景：从墙顶（含彩旗）到第一排工位，竖屏约 390×312，宽屏按同比例放大。
+     预览块高度跟着取景比例走 —— 否则宽屏上取景比预览块高，下方会空出一大块底色 */
+  var sy = Math.max(0, GEO.wallTop - 6);
+  var yEnd = (GEO.rowY && GEO.rowY[0] ? GEO.rowY[0] : GEO.floorY + 90) + 30;
+  var sh = Math.min(H - sy, yEnd - sy, W * 0.80);
+  var sy2 = Math.max(0, Math.min(sy, H - sh));
+  var pw = 720, ph = Math.round(pw * sh / W);
+  if (pv.width !== pw) pv.width = pw;
+  if (pv.height !== ph) pv.height = ph;
+  c.save();
+  c.imageSmoothingEnabled = true;
+  try { c.drawImage(CV, 0, sy2 * DPR, W * DPR, sh * DPR, 0, 0, pw, ph); } catch(e){}
+  c.restore();
+}
 function renderDecor(){
   if (!SHOP || !SHOP.f) return;
   var f = SHOP.f, d = decoOf(f);
   var h = '';
+  h += '<div class="dPrevWrap"><canvas id="decorPrev" width="720" height="520"></canvas>' +
+       '<span class="dPrevTag">实景预览 · 改哪立刻变</span></div>';
+
   h += '<div class="dSec"><h3>墙面色调</h3><small>挑一个就当这层的主色，墙纸、椅子、砖缝会跟着走</small><div class="swRow">';
   h += '<div class="swCell auto' + (d.sw ? '' : ' on') + '" data-dsw="">跟业态</div>';
   DECO_SW.forEach(function(c){
@@ -9168,13 +9638,14 @@ function renderDecor(){
   });
   h += '</div></div>';
 
-  h += '<div class="dSec"><h3>挂饰</h3><small>不想要就关掉，店里会更干净</small><div class="togRow">';
-  [['flag','🚩 彩旗'],['lamp','💡 吊灯'],['frame','🖼 挂画']].forEach(function(t){
-    h += '<div class="tog' + (d.flags[t[0]] ? ' on' : '') + '" data-dtg="' + t[0] + '"><i></i>' + t[1] + '</div>';
+  h += '<div class="dSec"><h3>挂饰 <small style="display:inline;margin:0;font-size:11px">（不想要就关掉）</small></h3><div class="togRow">';
+  DECO_TOGS.forEach(function(t){
+    h += '<div class="tog' + (d.flags[t.k] ? ' on' : '') + '" data-dtg="' + t.k + '"><i></i><em>' + t.em + '</em><span>' + t.n + '</span></div>';
   });
   h += '</div></div>';
-  h += '<div class="btns" style="margin-top:6px"><button class="btn jade" id="decorDone">就这样，回店里看看</button></div>';
+  h += '<div class="dFtr"><button class="btn jade" id="decorDone">就这样，回店里看看</button></div>';
   $('decorBody').innerHTML = h;
+  updateDecorPreview();
 }
 function bindDecor(){
   $('decorClose').addEventListener('click', closeDecorPage);
@@ -9269,23 +9740,28 @@ function bindMarket(){
 function staffMarketHtml(){
   if (!SHOP) return '<div class="mktEmpty">人才市场要站到某一层店里才能进</div>';
   var f = SHOP.f, n = f.staff || 0, slots = staffSlots(f);
-  var html = '<div class="mkb"><div class="mkbt">🏛 ' + BIZ[f.biz].name + ' · 人才市场</div>';
+  var biz = BIZ[f.biz];
+  var html = '<div class="staffCard">' +
+    '<div class="mkgH" style="margin:0 0 6px"><i style="background:' + biz.sw + '"></i><b>' + biz.name + ' · 人才市场</b>' +
+    '<small style="margin-left:auto">每天工资 ' + STAFF_WAGE + 'G/人</small></div>';
   if (!staffUnlocked()){
-    html += '<div class="sub" style="margin:6px 0 0">手上要有 ' + STAFF_OPEN_FLOORS + ' 家店才开放雇佣（现在 ' +
+    html += '<div class="sub" style="margin:6px 2px 2px;font-size:12.5px;color:#8A6F5A;line-height:1.6">' +
+            '手上要有 ' + STAFF_OPEN_FLOORS + ' 家店才开放雇佣（现在 ' +
             (SAVE.floors || []).length + '/' + STAFF_OPEN_FLOORS + '）</div>';
     return html + '</div>';
   }
-  /* 用 rowline 而不是 mki 三列：手机上三列会把"只招呼：接客、递货、开做"挤成竖排 */
   html += '<div class="rowline"><span>店员</span><b>' + n + ' / ' + slots +
           ' · 随店铺等级解锁（Lv4 / 7 / 10）</b></div>';
-  html += '<div class="rowline"><span>现在的职责</span><b>' +
-          (staffRole(f) === 'cash' ? '收银：椅子上的钱自动进兜' : '招呼：接客、递货、开做') + '</b></div>';
-  html += '<div class="btns">' +
-          '<button class="btn ghost sm" data-act="role" data-r="serve">招呼客人</button>' +
-          '<button class="btn ghost sm" data-act="role" data-r="cash">去收银</button></div>';
+  html += '<div class="sub" style="margin:8px 2px 0;font-size:11.5px;color:#9A7E62">店员拿主意：招呼客人就接客递货，去收银就只收椅子上的钱（不再自动收银）</div>';
+  html += '<div class="staffRole">' +
+          '<button class="' + (staffRole(f) === 'serve' ? 'on' : '') + '" data-act="role" data-r="serve">🧑‍🍳 招呼客人</button>' +
+          '<button class="' + (staffRole(f) === 'cash' ? 'on' : '') + '" data-act="role" data-r="cash">💰 去收银</button></div>';
+  html += '</div>';
+  html += '<div class="staffCard">';
   if (n < slots){
     var cost = 120 * (n + 1);
-    html += '<div class="btns"><button class="btn jade" data-act="hire">雇一位 · ' + cost + 'G（日薪 ' + STAFF_WAGE + 'G）</button></div>';
+    html += '<div class="rowline"><span>下一位员工位</span><b>' + cost + 'G</b></div>' +
+            '<div class="btns"><button class="btn jade" data-act="hire">雇一位 · ' + cost + 'G（日薪 ' + STAFF_WAGE + 'G）</button></div>';
   } else {
     html += '<div class="rowline" style="border:0"><span>员工位满了</span><b>把店铺练到 Lv4 / Lv7 / Lv10 再解锁</b></div>';
   }
@@ -9932,21 +10408,33 @@ function settleDay(){
   SAVE.debuff = ok ? 0 : 1;
   /* 打烊结果也进口碑：连着几天不达标，街上就不认你家招牌了 */
   addRep(ok ? 2 : -3);
+  /* 卫生检查（今日事件）：打烊这一刻看店里垃圾堆数，干净加分、脏了扣分 */
+  var evD = dayEv(), inspOk = null, trN = 0;
+  if (evD.inspect){
+    trN = SHOP ? SHOP.trash.length : 0;
+    inspOk = trN <= 3;
+    addRep(inspOk ? 4 : -6);
+  }
   /* 每天补 1 根棒棒糖（上限 5）：拉客是"每天有得用但不囤"，不是攒一波梭哈 */
   if (!SAVE.soc) SAVE.soc = { candy: 3, day: 0, done: {} };
   var beforeCandy = SAVE.soc.candy || 0;
   SAVE.soc.candy = Math.min(5, beforeCandy + 1);
   SAVE.day.earned = Math.floor(d.earned);
   markDirty(); saveNow();
+  var evN = dayEv(d.no + 1);
 
   var html = '<h2>第 ' + d.no + ' 天打烊</h2>' +
     '<div class="sub">' + (ok ? '达标了：明天来客更快，还有一笔奖金' : '没达标：明天来的客人档次会降一档') + '</div>' +
+    '<div class="rowline"><span>今日日历</span><b>' + evD.em + ' ' + evD.n + ' · ' + evD.short + '</b></div>' +
+    (inspOk === null ? '' :
+      '<div class="rowline"><span>卫生检查</span><b>' + (inspOk ? '店里干净（垃圾 ' + trN + ' 堆）+4 口碑'
+        : '垃圾 ' + trN + ' 堆太多，-6 口碑') + '</b></div>') +
     '<div class="rowline"><span>营业额</span><b>' + Math.floor(d.earned) + ' / ' + d.target + 'G</b></div>' +
     '<div class="rowline"><span>奖金</span><b>' + (bonus ? '+' + bonus + 'G' : '没有') + '</b></div>' +
     '<div class="rowline"><span>工资</span><b>' + (wage ? '-' + paid + 'G' + (fired ? '（欠薪，' + fired + ' 人走了）' : '') : '没雇人') + '</b></div>' +
-    '<div class="rowline"><span>口碑</span><b>' + Math.round(SAVE.rep) + ' / 100（' + (ok ? '+2' : '-3') + '）</b></div>' +
+    '<div class="rowline"><span>口碑</span><b>' + Math.round(SAVE.rep) + ' / 100</b></div>' +
     '<div class="rowline"><span>棒棒糖</span><b>' + (SAVE.soc.candy > beforeCandy ? '补 +1 · 现在 ' + SAVE.soc.candy + ' 根' : '已满 5 根') + '</b></div>' +
-    '<div class="rowline" style="border:0"><span>明天目标</span><b>' + dayTarget() + 'G</b></div>' +
+    '<div class="rowline" style="border:0"><span>明天目标</span><b>' + dayTarget() + 'G · ' + evN.em + evN.n + '</b></div>' +
     '<div class="btns"><button class="btn main" data-act="next">开下一班</button></div>';
   openSheet(html, true);
   $('panel').querySelector('[data-act="next"]').addEventListener('click', function(){
@@ -9961,7 +10449,8 @@ function startNextDay(){
   if (SHOP) SHOP.dayDone = false;
   closeSheet();
   markDirty(); saveNow();
-  toast('第 ' + SAVE.day.no + ' 天开始 · 目标 ' + SAVE.day.target + 'G');
+  var ev = dayEv(SAVE.day.no);
+  toast('第 ' + SAVE.day.no + ' 天 · ' + ev.em + ' ' + ev.n + ' · 目标 ' + SAVE.day.target + 'G');
 }
 
 function openOffline(gain, mins){
@@ -10061,6 +10550,5 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 boot();
 
 </script>
-<script src="/assets/offline-cache.js?v=3"></script>
 </body>
 </html>
