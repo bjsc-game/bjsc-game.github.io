@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=102 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=103 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -4367,6 +4367,174 @@ function drawWallProps(top, wainY){
     drawCurtains(wx, wy, ww, wh2);
     /* 绿植：盆 + 五片带中脉的叶子。原来五片叶从一点放射，像炸开的绿星星 */
     var px = W * 0.70, py = midY + 32;
+    /* 只有"没自己墙饰"的六家（照相/洗衣/瑜伽/药房/面馆/火锅）走到这儿：
+       原来六家进店都是同一扇窗 + 同一盆绿植，只换墙纸颜色，像没装修完。
+       给每家补一件能一眼认出来的墙饰，占的都是窗右、门左这条 60×90 的空墙 */
+    if (k === 'photo'){
+      /* 照相馆：一根绳上夹三张拍立得样片（白框 + 小图 + 下沿留白） */
+      ctx.strokeStyle = 'rgba(120,100,150,.55)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(px - 36, midY - 26);
+      ctx.quadraticCurveTo(px - 2, midY - 16, px + 32, midY - 24); ctx.stroke();
+      var pcols = ['#BFE3F5', '#FFD6E2', '#FFF2BF'];
+      for (var pi2 = 0; pi2 < 3; pi2++){
+        var pcx = px - 26 + pi2 * 26, pcy = midY - 20 + Math.abs(pi2 - 1) * 2.4;
+        ctx.save();
+        ctx.translate(pcx, pcy); ctx.rotate((pi2 - 1) * 0.09); ctx.scale(1.16, 1.16);
+        fillRR(-10.5, -2, 21, 26, 2.4, '#FFFFFF');
+        strokeRR(-10.5, -2, 21, 26, 2.4, 'rgba(74,61,99,.26)', 1, null);
+        fillRR(-8, 0.4, 16, 16, 1.6, pcols[pi2]);
+        /* 小图里画一眼认得出的：一颗太阳 + 两道坡 */
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        ctx.beginPath(); ctx.arc(-3 + pi2 * 3, 5, 2.6, 0, 6.283); ctx.fill();
+        ctx.fillStyle = 'rgba(120,100,160,.34)';
+        ctx.beginPath(); ctx.moveTo(-8, 16); ctx.lineTo(-1, 8.6); ctx.lineTo(3, 13);
+        ctx.lineTo(6, 9.6); ctx.lineTo(8, 16); ctx.closePath(); ctx.fill();
+        /* 下沿留白上的一道短横（像手写字），拍立得才有"底边" */
+        ctx.fillStyle = 'rgba(74,61,99,.20)'; ctx.fillRect(-5, 19.6, 10, 1.6);
+        ctx.restore();
+        /* 小木夹 */
+        fillRR(pcx - 2, pcy - 5.4, 4, 6.4, 1.2, '#C9A380');
+      }
+    } else if (k === 'laundry'){
+      /* 洗衣店：一条晾衣绳，夹着三件刚洗好的小衣服（T 恤 / 小裙子 / T 恤） */
+      ctx.strokeStyle = 'rgba(120,100,150,.55)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(px - 36, midY - 26);
+      ctx.quadraticCurveTo(px - 2, midY - 17, px + 32, midY - 24); ctx.stroke();
+      var lcols = ['#FFB7C9', '#9AD6F0', '#FFE08A'];
+      for (var li2 = 0; li2 < 3; li2++){
+        var lcx = px - 25 + li2 * 25, lty = midY - 24 + Math.abs(li2 - 1) * 2.2;
+        ctx.save();
+        ctx.translate(lcx, lty); ctx.scale(1.16, 1.16); ctx.translate(0, -lty);
+        if (li2 === 1){
+          /* 中间挂一件小裙子：上窄下摆散开 */
+          ctx.fillStyle = lcols[li2];
+          ctx.beginPath(); ctx.moveTo(-5, lty); ctx.lineTo(5, lty);
+          ctx.lineTo(5.6, lty + 6); ctx.lineTo(12, lty + 22);
+          ctx.quadraticCurveTo(0, lty + 26, -12, lty + 22); ctx.lineTo(-5.6, lty + 6);
+          ctx.closePath(); ctx.fill();
+          ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.moveTo(-3, lty + 2); ctx.lineTo(-1.4, lty + 2);
+          ctx.lineTo(-5, lty + 20); ctx.lineTo(-8, lty + 21); ctx.closePath(); ctx.fill(); ctx.restore();
+          ctx.fillStyle = 'rgba(74,61,99,.22)'; ctx.fillRect(-4, lty + 9, 8, 1.6);
+        } else {
+          /* 两边挂 T 恤：身子 + 两只短袖 + 领口小弧 */
+          ctx.fillStyle = lcols[li2];
+          ctx.beginPath();
+          ctx.moveTo(-5, lty); ctx.lineTo(5, lty);
+          ctx.lineTo(11, lty + 4.4); ctx.lineTo(9, lty + 9.4); ctx.lineTo(6, lty + 7.6);
+          ctx.lineTo(6, lty + 22); ctx.lineTo(-6, lty + 22); ctx.lineTo(-6, lty + 7.6);
+          ctx.lineTo(-9, lty + 9.4); ctx.lineTo(-11, lty + 4.4);
+          ctx.closePath(); ctx.fill();
+          /* 领口 + 左袖受光 */
+          ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(-3.4, lty); ctx.quadraticCurveTo(0, lty + 3.4, 3.4, lty); ctx.stroke();
+          ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath(); ctx.moveTo(-4.4, lty + 2); ctx.lineTo(-2, lty + 2);
+          ctx.lineTo(-2, lty + 20); ctx.lineTo(-4.4, lty + 20); ctx.closePath(); ctx.fill(); ctx.restore();
+        }
+        ctx.restore();
+        /* 夹子 */
+        fillRR(lcx - 2, lty - 4, 4, 5.6, 1.2, '#C9A380');
+      }
+    } else if (k === 'yoga'){
+      /* 瑜伽馆：墙上一面圆形曼陀罗挂毯（同心环 + 八瓣 + 流苏），比一盆绿植更像"静心" */
+      var ygx = px - 2, ygy = midY - 2;
+      ctx.strokeStyle = 'rgba(120,100,150,.55)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(ygx, ygy - 40); ctx.lineTo(ygx, ygy - 24); ctx.stroke();
+      ctx.fillStyle = '#8B7BB5';
+      ctx.beginPath(); ctx.arc(ygx, ygy - 40.4, 2, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#E7DBFA';
+      ctx.beginPath(); ctx.arc(ygx, ygy, 25, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(110,90,160,.55)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(ygx, ygy, 25, 0, 6.283); ctx.stroke();
+      ctx.fillStyle = '#CBB8F0';
+      ctx.beginPath(); ctx.arc(ygx, ygy, 19, 0, 6.283); ctx.fill();
+      /* 八瓣：花瓣从中心朝外，一层浅一层深 */
+      for (var yp = 0; yp < 8; yp++){
+        var yan = yp * Math.PI / 4;
+        ctx.save();
+        ctx.translate(ygx + Math.cos(yan) * 11, ygy + Math.sin(yan) * 11);
+        ctx.rotate(yan);
+        ctx.fillStyle = yp % 2 ? '#A992E0' : '#F6EEFF';
+        ctx.beginPath(); ctx.ellipse(0, 0, 6, 3.2, 0, 0, 6.283); ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#FFF4C9';
+      ctx.beginPath(); ctx.arc(ygx, ygy, 4.2, 0, 6.283); ctx.fill();
+      /* 底下三根流苏 */
+      ctx.strokeStyle = '#C9A380'; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(ygx - 7, ygy + 25); ctx.lineTo(ygx - 7, ygy + 32);
+      ctx.moveTo(ygx, ygy + 26); ctx.lineTo(ygx, ygy + 34);
+      ctx.moveTo(ygx + 7, ygy + 25); ctx.lineTo(ygx + 7, ygy + 32);
+      ctx.stroke();
+    } else if (k === 'pharmacy'){
+      /* 药房：绿十字灯箱（圆角方牌 + 白边 + 绿十字 + 一圈柔光） */
+      var pgx = px - 2, pgy = midY - 4;
+      ctx.save();
+      var pgl = ctx.createRadialGradient(pgx, pgy, 4, pgx, pgy, 42);
+      pgl.addColorStop(0, 'rgba(120,220,180,.35)'); pgl.addColorStop(1, 'rgba(120,220,180,0)');
+      ctx.fillStyle = pgl; ctx.beginPath(); ctx.arc(pgx, pgy, 42, 0, 6.283); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(120,100,150,.55)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(pgx, pgy - 30); ctx.lineTo(pgx, pgy - 22); ctx.stroke();
+      fillRR(pgx - 20, pgy - 22, 40, 40, 9, '#FFFFFF');
+      strokeRR(pgx - 20, pgy - 22, 40, 40, 9, 'rgba(74,61,99,.30)', 1.4, null);
+      fillRR(pgx - 17, pgy - 19, 34, 34, 7, '#DDF6EC');
+      fillRR(pgx - 5.4, pgy - 15, 10.8, 26, 2.4, '#3EC48F');
+      fillRR(pgx - 13, pgy - 7.4, 26, 10.8, 2.4, '#3EC48F');
+      ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(pgx - 3.4, pgy - 13, 2, 22); ctx.fillRect(pgx - 11, pgy - 5.4, 22, 2); ctx.restore();
+    } else if (k === 'noodle'){
+      /* 面馆：一块吊着的木招牌，写"热汤面"三字 + 一角小碗 */
+      var nbx = px - 2, nby = midY - 4;
+      ctx.strokeStyle = 'rgba(120,100,150,.55)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(nbx - 16, nby - 32); ctx.lineTo(nbx - 13, nby - 18);
+      ctx.moveTo(nbx + 16, nby - 32); ctx.lineTo(nbx + 13, nby - 18); ctx.stroke();
+      fillRR(nbx - 27, nby - 19, 54, 36, 6, '#8E5B3A');
+      fillRR(nbx - 25, nby - 17.4, 50, 32.8, 5, '#C08A57');
+      strokeRR(nbx - 27, nby - 19, 54, 36, 6, 'rgba(74,61,99,.34)', 1.3, null);
+      txt('热汤面', nbx, nby - 3.4, 13, '#FFF6E0', 900, 'center');
+      /* 字下面画一只冒热气的碗 */
+      ctx.fillStyle = '#FFF6E0';
+      ctx.beginPath(); ctx.ellipse(nbx, nby + 6.4, 10, 3, 0, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(nbx - 10, nby + 6.4);
+      ctx.quadraticCurveTo(nbx, nby + 15, nbx + 10, nby + 6.4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,246,224,.8)'; ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(nbx - 4, nby + 4); ctx.quadraticCurveTo(nbx - 5.6, nby + 1.6, nbx - 3.6, nby - 0.6);
+      ctx.moveTo(nbx + 3, nby + 4); ctx.quadraticCurveTo(nbx + 1.4, nby + 1.6, nbx + 3.4, nby - 0.6);
+      ctx.stroke();
+    } else if (k === 'hotpot'){
+      /* 火锅店：一高一低两只红灯笼（金口 + 竖骨 + 底穗） */
+      [[px - 17, midY - 18, 13, 15], [px + 17, midY - 24, 10.5, 12.5]].forEach(function(ln2){
+        var hx2 = ln2[0], hy2 = ln2[1], hrx = ln2[2], hry = ln2[3];
+        ctx.strokeStyle = 'rgba(120,100,150,.55)'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.moveTo(hx2, hy2 - hry - 20); ctx.lineTo(hx2, hy2 - hry); ctx.stroke();
+        /* 灯笼身：椭圆 + 中间一道亮光 */
+        var lgrad = ctx.createLinearGradient(hx2 - hrx, 0, hx2 + hrx, 0);
+        lgrad.addColorStop(0, '#D93B32'); lgrad.addColorStop(0.45, '#FF6B57'); lgrad.addColorStop(1, '#C22F2A');
+        ctx.fillStyle = lgrad;
+        ctx.beginPath(); ctx.ellipse(hx2, hy2, hrx, hry, 0, 0, 6.283); ctx.fill();
+        /* 竖骨：三道弧线 */
+        ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = '#7A1E1A'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(hx2, hy2, hrx * 0.62, hry, 0, 0, 6.283);
+        ctx.moveTo(hx2 + hrx * 0.30, hy2 - hry * 0.94); ctx.quadraticCurveTo(hx2 + hrx * 0.62, hy2, hx2 + hrx * 0.30, hy2 + hry * 0.94);
+        ctx.moveTo(hx2 - hrx * 0.30, hy2 - hry * 0.94); ctx.quadraticCurveTo(hx2 - hrx * 0.62, hy2, hx2 - hrx * 0.30, hy2 + hry * 0.94);
+        ctx.stroke(); ctx.restore();
+        /* 金口 + 底穗 */
+        fillRR(hx2 - hrx * 0.46, hy2 - hry - 2.6, hrx * 0.92, 4.4, 1.8, '#F2C14E');
+        fillRR(hx2 - hrx * 0.40, hy2 + hry - 1, hrx * 0.80, 4, 1.6, '#F2C14E');
+        ctx.strokeStyle = '#F2C14E'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (var ts2 = -1; ts2 <= 1; ts2++){
+          ctx.moveTo(hx2 + ts2 * 2.6, hy2 + hry + 3);
+          ctx.lineTo(hx2 + ts2 * 3.4, hy2 + hry + 10);
+        }
+        ctx.stroke();
+      });
+    } else {
     /* 陶盆：上宽下窄 + 盆口一圈厚边 */
     ctx.fillStyle = '#D98F62';
     ctx.beginPath();
@@ -4399,6 +4567,7 @@ function drawWallProps(top, wainY){
       ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(0, -ll * 0.82); ctx.stroke();
       ctx.restore();
+    }
     }
   }
 }
@@ -6771,10 +6940,21 @@ function drawPharmacySeat(seat, x, w, sy, idx){
   var cw2 = 30, cx2 = x - w * 0.40, top2 = sy - 36;   /* 柜脚也踩地，别悬在半空 */
   /* 柜体：白框 + 玻璃门，玻璃用浅蓝 + 斜向反光 */
   fillRR(cx2 - cw2 / 2, top2, cw2, 56, 4, '#FFFFFF');
+  /* 柜顶压一道浅灰的台面边：白柜直接顶上去像一块平板 */
+  fillRR(cx2 - cw2 / 2 - 1.4, top2 - 1.4, cw2 + 2.8, 4.6, 2.2, '#E6DFD2');
+  fillRR(cx2 - cw2 / 2 - 1.4, top2 - 1.4, cw2 + 2.8, 1.8, 0.9, 'rgba(255,255,255,.75)');
   strokeRR(cx2 - cw2 / 2, top2, cw2, 56, 4, 'rgba(74,61,99,.28)', 1.3, null);
-  /* 柜顶十字：药房最好认的一个符号 */
-  fillRR(cx2 - 6, top2 - 9, 12, 4.6, 2, '#E8503F');
-  fillRR(cx2 - 2.3, top2 - 12.6, 4.6, 12, 2, '#E8503F');
+  /* 柜顶药房灯牌：白圆底 + 红十字符。原来只有一个红十字浮在柜顶，像贴上去的贴纸 */
+  ctx.fillStyle = '#FFFDF8';
+  ctx.beginPath(); ctx.arc(cx2, top2 - 6.4, 9.6, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(74,61,99,.28)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(cx2, top2 - 6.4, 9.6, 0, 6.283); ctx.stroke();
+  ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(cx2, top2 - 6.4, 8, 3.5, 5.2); ctx.stroke(); ctx.restore();
+  fillRR(cx2 - 5.6, top2 - 8.6, 11.2, 4.4, 1.6, '#E8503F');
+  fillRR(cx2 - 2.2, top2 - 12, 4.4, 11.2, 1.6, '#E8503F');
+  /* 白圆下面的小支杆：灯牌要"立"在柜顶，不是悬空 */
+  fillRR(cx2 - 1.4, top2 - 1.2, 2.8, 3.4, 1, '#B9B0A2');
   /* 三层玻璃格 */
   for (var sh = 0; sh < 3; sh++){
     var gy2 = top2 + 4 + sh * 17;
@@ -6798,30 +6978,42 @@ function drawPharmacySeat(seat, x, w, sy, idx){
 }
 
 /* 洗衣店：蓝白塑料连排椅。竖条靠背 + 粗管腿，和软包椅完全不同 */
+/* 洗衣店：蓝白连排等候椅 + 一台滚筒机。
+   靠背原来是五根等距细竖条，浅蓝条排在浅底上像一片暖气片；改成两块软包
+   （深蓝框 + 浅蓝包面 + 上沿受光 + 底边压缝），才是"等人洗衣服的软椅" */
 function drawLaundrySeat(seat, x, w, sy, idx){
   var sw = shopSw();
-  var bw3 = w * 0.74;   /* 洗衣店是连排等候椅，比单人椅宽一截 */
+  var bw3 = w * 0.72;
   /* 地面影子 */
   ctx.fillStyle = 'rgba(74,61,99,.12)';
   ctx.beginPath(); ctx.ellipse(x, sy + 22, bw3 * 0.52, 5.4, 0, 0, 6.283); ctx.fill();
-  /* 椅腿：一根斜管到前面 */
+  /* 椅腿：两根斜管到前面 */
   ctx.strokeStyle = '#9AA6BE'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(x - bw3 * 0.34, sy + 2); ctx.lineTo(x - bw3 * 0.46, sy + 24);
   ctx.moveTo(x + bw3 * 0.34, sy + 2); ctx.lineTo(x + bw3 * 0.46, sy + 24);
   ctx.stroke();
-  /* 座面：蓝色塑料，前缘一道亮边 */
-  fillRR(x - bw3 / 2, sy - 5, bw3, 9.5, 4, '#6FA8DC');
-  fillRR(x - bw3 / 2 + 1.5, sy - 5, bw3 - 3, 3, 1.6, 'rgba(255,255,255,.42)');
-  strokeRR(x - bw3 / 2, sy - 5, bw3, 9.5, 4, 'rgba(40,60,90,.32)', 1.2, null);
-  /* 靠背：五根竖条，背后衬一块深蓝 */
-  fillRR(x - bw3 * 0.40, sy - 32, bw3 * 0.80, 27, 5, 'rgba(111,168,220,.30)');
-  for (var sl = 0; sl < 5; sl++){
-    fillRR(x - bw3 * 0.34 + sl * bw3 * 0.17, sy - 30, bw3 * 0.10, 23, 2.4, '#7FB3E0');
+  /* 靠背：深蓝底框 + 两块软包 + 中间一道竖缝 */
+  var bkw = bw3 * 0.84, bkx = x - bkw / 2, bky = sy - 33;
+  fillRR(bkx, bky, bkw, 28, 6, '#5E97D2');
+  strokeRR(bkx, bky, bkw, 28, 6, 'rgba(40,60,90,.32)', 1.2, null);
+  var cgw = (bkw - 7.2) / 2;
+  for (var cb = 0; cb < 2; cb++){
+    var cbx = bkx + 2.4 + cb * (cgw + 2.4);
+    fillRR(cbx, bky + 2.4, cgw, 23.2, 4.4, '#8CBFE8');
+    fillRR(cbx, bky + 2.4, cgw, 7.6, 4.4, 'rgba(255,255,255,.40)');
+    ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(cbx + 3, bky + 21.2);
+    ctx.quadraticCurveTo(cbx + cgw / 2, bky + 23.4, cbx + cgw - 3, bky + 21.2);
+    ctx.stroke(); ctx.restore();
   }
-  strokeRR(x - bw3 * 0.40, sy - 32, bw3 * 0.80, 27, 5, 'rgba(40,60,90,.30)', 1.2, null);
-  /* 右边仍要一台滚筒洗衣机，不然洗衣店看不出在洗衣 */
-  drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
+  /* 座面：蓝色软垫，前缘亮边 + 一圈描边 */
+  fillRR(x - bw3 / 2, sy - 5, bw3, 10, 4.4, '#6FA8DC');
+  fillRR(x - bw3 / 2 + 1.5, sy - 5, bw3 - 3, 3.4, 1.7, 'rgba(255,255,255,.45)');
+  strokeRR(x - bw3 / 2, sy - 5, bw3, 10, 4.4, 'rgba(40,60,90,.32)', 1.2, null);
+  /* 右边一台滚筒洗衣机，不然洗衣店看不出在洗衣。
+     位置从 0.40w 挪到 0.50w：原来压在椅子右端上，像把机器摆到了座面上 */
+  drawBizProp('laundry', x + w * 0.50, sy + 20, seat.g ? 1 : 0.82);
   if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
 }
 
@@ -6833,9 +7025,24 @@ function drawFlowerSeat(seat, x, w, sy, idx){
 }
 
 /* 扎花桌（前景）：桌面散着花材、剪刀、包装纸，桌上一束扎好的花 */
+/* 扎花桌（前景）：桌上摊着花材、剪刀、包装纸卷，中间一束扎好的花，左边一只插花玻璃瓶。
+   上一版只有三朵 2.8 的小花 + 两道交叉线（远看是个 X），整张桌子像空的；
+   现在把"花店在干嘛"画出来：瓶插枝、手扎花束、包装纸、指环剪刀 */
 function drawFlowerTable(seat, idx){
   var x = seat.x, w = seat.cw || 96, sy = seat.sy;
   var dw = w * 0.92, topY = sy - 4;
+  /* 圆头五瓣小花：花头/花束/散瓣共用 */
+  function blossom(bx, by, r, col, core){
+    ctx.fillStyle = col;
+    for (var p5 = 0; p5 < 5; p5++){
+      var an5 = p5 * 1.2566 - 0.6;
+      ctx.beginPath();
+      ctx.ellipse(bx + Math.cos(an5) * r * 0.80, by + Math.sin(an5) * r * 0.80, r * 0.64, r * 0.54, an5, 0, 6.283);
+      ctx.fill();
+    }
+    ctx.fillStyle = core || '#FFF3B0';
+    ctx.beginPath(); ctx.arc(bx, by, r * 0.40, 0, 6.283); ctx.fill();
+  }
   ctx.fillStyle = 'rgba(74,61,99,.12)';
   ctx.beginPath(); ctx.ellipse(x, sy + 26, dw * 0.42, 5.6, 0, 0, 6.283); ctx.fill();
   /* 桌腿：木色，前两后一 */
@@ -6847,43 +7054,82 @@ function drawFlowerTable(seat, idx){
   fillRR(x - dw / 2, topY + 6, dw, 14, 3, '#C9A87F');
   fillRR(x - dw / 2, topY + 6, dw, 2.6, 1.4, 'rgba(255,255,255,.32)');
   strokeRR(x - dw / 2, topY, dw, 20, 3.4, 'rgba(74,61,99,.28)', 1.3, null);
-  /* 桌面上：包装纸卷（右侧） */
-  fillRR(x + dw * 0.26, topY - 7, 8, 8, 4, '#FFFFFF');
-  fillRR(x + dw * 0.26 + 1, topY - 6, 6, 6, 3, '#F4C6D6');
-  /* 剪刀（左侧，斜放） */
-  ctx.strokeStyle = '#8E9AB4'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x - dw * 0.30, topY + 1); ctx.lineTo(x - dw * 0.18, topY - 3.5);
-  ctx.moveTo(x - dw * 0.29, topY - 3); ctx.lineTo(x - dw * 0.19, topY + 1.5);
-  ctx.stroke();
-  /* 散落的花枝：三支，花头 + 花茎 + 叶 */
-  [[-0.05, 0.02, '#FF8FB1'], [0.05, -0.02, '#FFD85E'], [-0.14, -0.02, '#B7A6D9']].forEach(function(fb){
-    var fx2 = x + dw * fb[0], fy2 = topY + fb[1] * 6;
-    ctx.strokeStyle = '#7FAF6C'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(fx2 - 7, fy2 + 3); ctx.lineTo(fx2 + 5, fy2 - 2); ctx.stroke();
+
+  /* --- 左：插花玻璃瓶（瓶身 + 水面 + 反光 + 三枝花） --- */
+  var vx = x - dw * 0.29;
+  fillRR(vx - 6, topY - 15, 12, 15.4, 4, 'rgba(196,230,248,.82)');
+  fillRR(vx - 4.8, topY - 7.6, 9.6, 7.2, 2.4, 'rgba(134,198,236,.62)');
+  ctx.save(); ctx.globalAlpha = 0.75; ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(vx - 4.2, topY - 13.4, 1.7, 10.4); ctx.restore();
+  strokeRR(vx - 6, topY - 15, 12, 15.4, 4, 'rgba(70,110,150,.36)', 1.1, null);
+  fillRR(vx - 4.4, topY - 17.4, 8.8, 3, 1.4, '#D5EAF8');
+  [[-6.4, -28.4, '#FF8FB1'], [0.6, -32.4, '#FFD85E'], [6.8, -27.4, '#B7A6D9']].forEach(function(sl){
+    ctx.strokeStyle = '#7FAF6C'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(vx, topY - 15);
+    ctx.quadraticCurveTo(vx + sl[0] * 0.35, topY - 22, vx + sl[0], topY + sl[1]); ctx.stroke();
     ctx.fillStyle = '#8FC97A';
-    ctx.beginPath(); ctx.ellipse(fx2 - 3, fy2 + 2.4, 3.4, 1.8, -0.4, 0, 6.283); ctx.fill();
-    ctx.fillStyle = fb[2];
-    for (var pt = 0; pt < 5; pt++){
-      var an = pt * 1.257;
-      ctx.beginPath(); ctx.ellipse(fx2 + 6 + Math.cos(an) * 3, fy2 - 2.4 + Math.sin(an) * 3, 2.8, 2.4, an, 0, 6.283); ctx.fill();
-    }
-    ctx.fillStyle = '#FFF3B0';
-    ctx.beginPath(); ctx.arc(fx2 + 6, fy2 - 2.4, 1.5, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(vx + sl[0] * 0.52 + 2.2, topY + sl[1] * 0.5, 3, 1.6, 0.55, 0, 6.283); ctx.fill();
+    blossom(vx + sl[0], topY + sl[1], 4.0, sl[2]);
   });
-  /* 扎好的花束立在桌右后：锥形包装 + 探出的花 */
-  fillRR(x + dw * 0.10, topY - 13, 11, 14, 4, '#FBF3E4');
-  ctx.strokeStyle = 'rgba(120,96,140,.28)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(x + dw * 0.10, topY - 13); ctx.lineTo(x + dw * 0.10 + 5.5, topY + 1); ctx.stroke();
-  [['#FF8FB1', -3, -17], ['#FFD85E', 3, -18], ['#B7A6D9', 0, -14]].forEach(function(bd){
-    ctx.fillStyle = bd[0];
-    ctx.beginPath(); ctx.arc(x + dw * 0.10 + 5.5 + bd[1], topY + bd[2], 2.8, 0, 6.283); ctx.fill();
+
+  /* --- 中间偏右：一束扎好的花（锥形包装纸 + 五朵探出纸口的花 + 丝带结） --- */
+  var bx = x + dw * 0.11, by = topY;
+  ctx.beginPath();
+  ctx.moveTo(bx - 11.5, by - 15);
+  ctx.lineTo(bx + 11.5, by - 15);
+  ctx.lineTo(bx + 4.2, by + 1.6);
+  ctx.lineTo(bx - 4.2, by + 1.6);
+  ctx.closePath();
+  ctx.fillStyle = '#FBF3E4'; ctx.fill();
+  ctx.strokeStyle = 'rgba(120,96,140,.34)'; ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.save(); ctx.globalAlpha = 0.45; ctx.strokeStyle = '#D9C4A6'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(bx - 7.4, by - 12); ctx.lineTo(bx - 1.8, by + 0.4);
+  ctx.moveTo(bx + 7.4, by - 12); ctx.lineTo(bx + 1.8, by + 0.4);
+  ctx.stroke(); ctx.restore();
+  /* 探出纸口的花：两片叶垫底 */
+  ctx.fillStyle = '#8FC97A';
+  ctx.beginPath(); ctx.ellipse(bx - 8.4, by - 17.4, 4.4, 2.2, -0.7, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(bx + 8.2, by - 17.6, 4.4, 2.2, 0.7, 0, 6.283); ctx.fill();
+  blossom(bx - 10, by - 19.4, 4.0, '#FFD85E');
+  blossom(bx + 10, by - 19.6, 4.0, '#FF8FB1');
+  blossom(bx - 4.4, by - 23.4, 4.4, '#FF8FB1');
+  blossom(bx + 4.6, by - 24.4, 4.4, '#FFD85E');
+  blossom(bx, by - 28, 4.8, '#B7A6D9');
+  /* 丝带结：腰上一圈带子 + 中间一结 + 两条飘带 */
+  fillRR(bx - 6.4, by - 9.4, 12.8, 3.4, 1.6, '#F2A3C0');
+  fillRR(bx - 2.6, by - 10.6, 5.2, 5.4, 2, '#E886AA');
+  ctx.fillStyle = '#F2A3C0';
+  ctx.beginPath(); ctx.moveTo(bx - 1.4, by - 6.6); ctx.lineTo(bx - 6.4, by - 2.4); ctx.lineTo(bx - 2.2, by - 2.8); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(bx + 1.4, by - 6.6); ctx.lineTo(bx + 6.4, by - 2.4); ctx.lineTo(bx + 2.2, by - 2.8); ctx.closePath(); ctx.fill();
+
+  /* --- 右：两卷包装纸（粉 / 蓝） --- */
+  fillRR(x + dw * 0.30, topY - 7.4, 9.4, 8.4, 4.2, '#FFFFFF');
+  fillRR(x + dw * 0.30 + 1, topY - 6.4, 7.4, 6.4, 3.2, '#F4C6D6');
+  fillRR(x + dw * 0.30 + 8.4, topY - 5.6, 8.6, 6.6, 3.3, '#FFFFFF');
+  fillRR(x + dw * 0.30 + 9.4, topY - 4.8, 6.6, 5, 2.5, '#BFE3F5');
+
+  /* --- 桌面上散落的花瓣 --- */
+  [[-0.40, 0.6, '#FFB3C9'], [-0.06, 3.6, '#FFE08A'], [0.26, 3.2, '#C9B8EC'], [0.20, -1.2, '#FFB3C9']].forEach(function(pe){
+    ctx.fillStyle = pe[2];
+    ctx.beginPath(); ctx.ellipse(x + dw * pe[0], topY + pe[1], 2.8, 1.7, pe[0] * 2.4, 0, 6.283); ctx.fill();
   });
-  /* 空座：桌角座号牌 */
+
+  /* --- 左前：指环剪刀（两片刃 + 两只指环） --- */
+  var scx = x - dw * 0.20, scy = topY + 2.4;
+  ctx.strokeStyle = '#8E9AB4'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(scx - 7, scy - 3.4); ctx.lineTo(scx + 4.4, scy + 1.4);
+  ctx.moveTo(scx - 6.2, scy + 2.4); ctx.lineTo(scx + 4.6, scy - 2.6);
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(scx + 7, scy - 2.6, 2.5, 0, 6.283); ctx.stroke();
+  ctx.beginPath(); ctx.arc(scx + 7.2, scy + 2.4, 2.5, 0, 6.283); ctx.stroke();
+
+  /* 空座：桌子前立面上贴一块座号牌（不另占桌面） */
   if (!seat.g){
-    fillRR(x - dw * 0.40, topY - 9, 15, 9, 4, 'rgba(255,255,255,.95)');
-    strokeRR(x - dw * 0.40, topY - 9, 15, 9, 4, 'rgba(74,61,99,.30)', 1, null);
-    txt(String((idx || 0) + 1), x - dw * 0.40 + 7.5, topY - 4.4, 8.5, 'rgba(43,46,78,.55)', 900, 'center');
+    fillRR(x - 8, topY + 7.4, 16, 10.4, 4, 'rgba(255,255,255,.92)');
+    strokeRR(x - 8, topY + 7.4, 16, 10.4, 4, 'rgba(74,61,99,.30)', 1, null);
+    txt(String((idx || 0) + 1), x, topY + 12.8, 8.5, 'rgba(43,46,78,.55)', 900, 'center');
   }
 }
 
@@ -6942,71 +7188,117 @@ function drawHairSeat(seat, x, w, sy, idx){
 
 /* 照相馆：拍摄台（木箱 + 台面地毯）+ 左后一盏反光伞，右边三脚架相机。
    上一版用"垂到地的背景纸卷"当道具，24px 宽的纸筒在手机上看像一根白柱子，弃掉 */
+/* 照相馆：影棚三件套 —— 身后一块垂到地的背景纸（顶上横轴），客人坐圆木凳，
+   左后方一只方形柔光箱，右前方三脚架相机。
+   上一版每个工位竖着一把白色反光伞、客人坐一只木箱，一排三把伞像沙滩遮阳伞，
+   认不出是照相馆：先把家具本体换成"影棚"，人再往上一坐才成立 */
 function drawPhotoSeat(seat, x, w, sy, idx){
   var sw = shopSw();
-  var pw = w * 0.80;
-  /* 台子的影子 */
-  ctx.fillStyle = 'rgba(74,61,99,.13)';
-  ctx.beginPath(); ctx.ellipse(x, sy + 20, pw * 0.50, 6, 0, 0, 6.283); ctx.fill();
-  /* 木箱：前立面 + 顶面，箱子四角包铁 */
-  fillRR(x - pw / 2, sy - 1, pw, 17, 3, '#C9A87F');
-  fillRR(x - pw / 2, sy - 4, pw, 5.4, 2.4, '#E4C9A5');
-  strokeRR(x - pw / 2, sy - 1, pw, 17, 3, 'rgba(74,61,99,.28)', 1.2, null);
-  /* 木纹：三道短竖线 */
-  ctx.save(); ctx.globalAlpha = 0.22; ctx.strokeStyle = '#8E6F4C'; ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (var gp = -1; gp <= 1; gp++){
-    ctx.moveTo(x + gp * pw * 0.20, sy + 1.5); ctx.lineTo(x + gp * pw * 0.20 + 1.2, sy + 15);
-  }
-  ctx.stroke(); ctx.restore();
-  /* 角铁 */
-  ctx.fillStyle = 'rgba(120,110,130,.55)';
-  ctx.fillRect(x - pw / 2 + 1.6, sy - 1, 3.6, 17);
-  ctx.fillRect(x + pw / 2 - 5.2, sy - 1, 3.6, 17);
-  /* 台面地毯：压在箱子上，客人就坐这上面 */
-  fillRR(x - pw * 0.44, sy - 7, pw * 0.88, 6.4, 3, mixLight(sw, 0.34));
-  fillRR(x - pw * 0.44, sy - 7, pw * 0.88, 2.2, 1.1, 'rgba(255,255,255,.45)');
-  /* 反光伞：伞杆从左侧地面竖起来，伞面在客人左后上方张着，朝客人开口。
-     伞要够大（36 宽）才认得出，上一版 26 宽像个台灯罩 */
-  var ux = x - w * 0.34, uTopY = sy - 38;
-  ctx.strokeStyle = '#8E9AB4'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(ux - 2, sy + 22); ctx.lineTo(ux, uTopY + 2); ctx.stroke();
-  ctx.fillStyle = 'rgba(74,61,99,.16)';
-  ctx.beginPath(); ctx.ellipse(ux - 2, sy + 23, 8, 3.2, 0, 0, 6.283); ctx.fill();
-  /* 伞面：开口朝右下的浅弧 + 波浪伞边 + 四根伞骨 */
+  var bwd = Math.min(w * 0.68, 64);          /* 背景纸宽 */
+  /* 顶边压在等位墩下沿附近：再高就会插进等位格（第一排只让出这么一条） */
+  var bTop = sy - 58, bBot = sy + 13;
+  var bcol = ['#FFE2EE', '#DCEFFF', '#FFF3C6', '#DDF3E5', '#ECE1FF', '#FFE8D3'][idx % 6];
+
+  /* ---- 背景纸：落地影 → 纸面（带两道竖褶的明暗）→ 纸脚向前卷出的弧 → 顶上横轴 ---- */
+  ctx.fillStyle = 'rgba(74,61,99,.10)';
+  ctx.beginPath(); ctx.ellipse(x, bBot + 1.6, bwd * 0.52, 4.6, 0, 0, 6.283); ctx.fill();
+  fillRR(x - bwd / 2, bTop, bwd, bBot - bTop, 4, bcol);
   ctx.save();
-  ctx.translate(ux, uTopY); ctx.rotate(0.30);
+  ctx.beginPath(); ctx.rect(x - bwd / 2, bTop, bwd, bBot - bTop); ctx.clip();
+  var bg = ctx.createLinearGradient(x - bwd / 2, 0, x + bwd / 2, 0);
+  bg.addColorStop(0, 'rgba(255,255,255,.34)');
+  bg.addColorStop(0.42, 'rgba(255,255,255,0)');
+  bg.addColorStop(1, 'rgba(74,61,99,.12)');
+  ctx.fillStyle = bg; ctx.fillRect(x - bwd / 2, bTop, bwd, bBot - bTop);
+  ctx.globalAlpha = 0.12; ctx.strokeStyle = '#6E5E8C'; ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.moveTo(-19, 9);
-  ctx.quadraticCurveTo(-19, -13, 0, -16);
-  ctx.quadraticCurveTo(19, -13, 19, 9);
-  /* 伞边：三个下垂的小弧，做出布的波浪 */
-  ctx.quadraticCurveTo(12, 13, 6.3, 8.4);
-  ctx.quadraticCurveTo(0, 13, -6.3, 8.4);
-  ctx.quadraticCurveTo(-12.5, 13, -19, 9);
-  ctx.closePath();
-  ctx.fillStyle = '#FFFDF6'; ctx.fill();
-  ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1.2; ctx.stroke();
-  /* 伞骨 */
-  ctx.strokeStyle = 'rgba(130,120,145,.40)'; ctx.lineWidth = 0.9;
-  ctx.beginPath();
-  ctx.moveTo(0, -13); ctx.lineTo(0, 8);
-  ctx.moveTo(0, -13); ctx.lineTo(-9, 9.5);
-  ctx.moveTo(0, -13); ctx.lineTo(9, 9.5);
-  ctx.moveTo(0, -13); ctx.lineTo(-18, 8.6);
-  ctx.moveTo(0, -13); ctx.lineTo(18, 8.6);
+  ctx.moveTo(x - bwd * 0.17, bTop + 5); ctx.lineTo(x - bwd * 0.16, bBot - 4);
+  ctx.moveTo(x + bwd * 0.19, bTop + 5); ctx.lineTo(x + bwd * 0.18, bBot - 4);
   ctx.stroke();
-  /* 伞尖 + 伞沿卷口 */
-  fillRR(-1.6, -20, 3.2, 5, 1.6, '#B9C2D8');
-  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6;
-  ctx.beginPath(); ctx.moveTo(-18.6, 8.4); ctx.quadraticCurveTo(0, 6.6, 18.6, 8.4); ctx.stroke();
   ctx.restore();
-  /* 伞打出来的光：一片很淡的暖色落在台子上，不做成硬边三角 */
-  ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = '#FFE9A8';
-  ctx.beginPath(); ctx.ellipse(ux + 14, sy + 2, 26, 9, -0.18, 0, 6.283); ctx.fill();
+  /* 纸脚：向前卷到地上的一圈浅色 + 上沿一道白弧（纸是弯下来的，不是一块立板） */
+  ctx.fillStyle = mixLight(bcol, 0.5);
+  ctx.beginPath(); ctx.ellipse(x, bBot - 1.6, bwd * 0.50, 5.0, 0, 0, 6.283); ctx.fill();
+  ctx.save(); ctx.globalAlpha = 0.40; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(x, bBot - 1.6, bwd * 0.50, 5.0, 0, 3.34, 6.08); ctx.stroke();
   ctx.restore();
-  /* 右下方：三脚架 + 大画幅相机（沿用业态道具） */
-  drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
+  strokeRR(x - bwd / 2, bTop, bwd, bBot - bTop, 4, 'rgba(74,61,99,.16)', 1.1, null);
+  /* 顶部横轴：木杆 + 两头轴头 + 一道高光 */
+  fillRR(x - bwd / 2 - 4.5, bTop - 5.4, bwd + 9, 5.8, 2.9, '#C9A380');
+  ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = '#FFF1D8';
+  ctx.fillRect(x - bwd / 2 - 1.5, bTop - 4.6, bwd + 3, 1.4); ctx.restore();
+  strokeRR(x - bwd / 2 - 4.5, bTop - 5.4, bwd + 9, 5.8, 2.9, 'rgba(74,61,99,.28)', 1.1, null);
+  ctx.fillStyle = '#9A7452';
+  ctx.beginPath(); ctx.arc(x - bwd / 2 - 3.6, bTop - 2.5, 3.0, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + bwd / 2 + 3.6, bTop - 2.5, 3.0, 0, 6.283); ctx.fill();
+  ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#FFF1D8';
+  ctx.beginPath(); ctx.arc(x - bwd / 2 - 4.2, bTop - 3.2, 1.1, 0, 6.283); ctx.fill();
+  ctx.restore();
+
+  /* ---- 圆木凳：客人坐这儿，凳面就在 sy-11 那一线 ---- */
+  var stY = sy - 11;
+  fillRR(x - w * 0.17, stY + 1, 5, 21, 2, '#B4855A');
+  fillRR(x + w * 0.17 - 5, stY + 1, 5, 21, 2, '#B4855A');
+  ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#FFF1D8';
+  ctx.fillRect(x - w * 0.17 + 1.2, stY + 2.4, 1.2, 17);
+  ctx.fillRect(x + w * 0.17 - 3.8, stY + 2.4, 1.2, 17);
+  ctx.restore();
+  fillRR(x - w * 0.235, stY - 0.6, w * 0.47, 6.6, 3.2, '#B4855A');
+  ctx.fillStyle = '#DDB57F';
+  ctx.beginPath(); ctx.ellipse(x, stY - 1.2, w * 0.235, 4.8, 0, 0, 6.283); ctx.fill();
+  ctx.save(); ctx.globalAlpha = 0.6; ctx.fillStyle = '#FFF1D8';
+  ctx.beginPath(); ctx.ellipse(x - w * 0.06, stY - 2.6, w * 0.12, 1.9, 0, 0, 6.283); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalAlpha = 0.22; ctx.strokeStyle = '#8E6A46'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.ellipse(x, stY - 1.2, w * 0.15, 3.0, 0, 0, 6.283); ctx.stroke(); ctx.restore();
+
+  /* ---- 左后：方形柔光箱（灯）。黑框 + 发光面 + 十字灯布褶 ---- */
+  var lx3 = x - w * 0.405, lBase = sy + 21, lTop = sy - 28;
+  ctx.fillStyle = 'rgba(74,61,99,.14)';
+  ctx.beginPath(); ctx.ellipse(lx3, lBase + 1, 9, 3, 0, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = '#98A3BB'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(lx3, lTop + 2); ctx.lineTo(lx3 - 1, lBase - 2);
+  ctx.moveTo(lx3 - 1, lBase - 6); ctx.lineTo(lx3 - 7.5, lBase);
+  ctx.moveTo(lx3, lBase - 6); ctx.lineTo(lx3 + 7, lBase);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(lx3 + 4, lTop - 7); ctx.rotate(0.34);
+  fillRR(-12.5, -11.5, 25, 23, 3.6, '#4B4462');
+  fillRR(-9.8, -8.8, 19.6, 17.6, 2.4, '#FFF9E4');
+  var lgd = ctx.createRadialGradient(0, 0, 1, 0, 0, 11);
+  lgd.addColorStop(0, 'rgba(255,255,255,.95)'); lgd.addColorStop(1, 'rgba(255,236,170,0)');
+  ctx.fillStyle = lgd; ctx.beginPath(); ctx.ellipse(0, 0, 9.2, 8.2, 0, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(205,172,108,.42)'; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(0, -8.8); ctx.lineTo(0, 8.8); ctx.moveTo(-9.8, 0); ctx.lineTo(9.8, 0); ctx.stroke();
+  ctx.restore();
+  /* 灯打出来的一片暖光（软边，不做硬三角） */
+  ctx.save(); ctx.globalAlpha = 0.20;
+  var lgg = ctx.createRadialGradient(lx3 + 12, lTop - 4, 2, lx3 + 12, lTop - 4, 40);
+  lgg.addColorStop(0, 'rgba(255,240,190,.85)'); lgg.addColorStop(1, 'rgba(255,240,190,0)');
+  ctx.fillStyle = lgg; ctx.beginPath(); ctx.ellipse(lx3 + 12, lTop - 4, 40, 30, 0, 0, 6.283); ctx.fill();
+  ctx.restore();
+
+  /* ---- 右前：三脚架相机（云台 + 机身 + 镜头 + 红灯） ---- */
+  var camX = x + w * 0.40, camB = sy + 23;
+  ctx.fillStyle = 'rgba(74,61,99,.14)';
+  ctx.beginPath(); ctx.ellipse(camX, camB + 1, 12, 3.4, 0, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = '#8E9AB4'; ctx.lineWidth = 2.1; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(camX, camB - 22); ctx.lineTo(camX - 10, camB);
+  ctx.moveTo(camX, camB - 22); ctx.lineTo(camX + 10, camB);
+  ctx.moveTo(camX, camB - 22); ctx.lineTo(camX + 1.6, camB + 3);
+  ctx.stroke();
+  fillRR(camX - 3.2, camB - 28, 6.4, 7, 1.8, '#6E7A96');
+  fillRR(camX - 11, camB - 41, 22, 15, 3.8, '#4A3D63');
+  fillRR(camX - 9.4, camB - 39.6, 18.8, 4.2, 2.1, '#63538A');
+  fillRR(camX - 3.6, camB - 44.4, 7.2, 5, 1.6, '#3E3456');
+  ctx.fillStyle = '#2B2440'; ctx.beginPath(); ctx.arc(camX, camB - 33, 6.4, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#8FC6F0'; ctx.beginPath(); ctx.arc(camX, camB - 33, 4.4, 0, 6.283); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.arc(camX - 1.5, camB - 34.4, 1.4, 0, 6.283); ctx.fill();
+  ctx.fillStyle = '#FF6B7A'; ctx.beginPath(); ctx.arc(camX + 7.2, camB - 38.6, 1.5, 0, 6.283); ctx.fill();
+  fillRR(camX - 9.4, camB - 38.2, 4.2, 2.4, 1, '#FFF3C4');
+
   if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
 }
 function drawSeat(seat, idx){
