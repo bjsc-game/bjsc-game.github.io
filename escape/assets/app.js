@@ -3012,6 +3012,10 @@ function interact(){
     if(G.hasCard){
       G.doorOpen = true; G.doorK = 0;
       SND.click(); SND.creak();
+      /* 门一动就扬一层灰，远看也知道这扇门刚刚转开了 */
+      for(var dp = 0; dp < 6; dp++){
+        puffs.push({ x: P.x + Math.cos(P.face) * (38 + dp * 7), y: P.y + Math.sin(P.face) * (46 + dp * 6) + (dp % 2 ? 8 : -6), t: -dp * 0.05, life: 1.5 });
+      }
       toast('「咔哒。」门开了。声音在走廊里传得有点远。', 3);
       noiseAt(P.x, P.y, 280);
     }else{
