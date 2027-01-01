@@ -6323,14 +6323,14 @@ var GUEST_SPR_PXK = 4.554, GUEST_LIE_SC = 0.56, GUEST_SPR_S = 0.82;
 /* v119 接触点校准：贴纸坐姿是 3/4 朝左坐（臀在格内右下、腿垂在左下），
    直接沿用旧矢量鞋底基准会悬在椅子上方/偏右。下表是以贴纸源像素记的「着座接触点」：
    坐姿每人臀部底点（按各人胖瘦/裙摆量），盘腿坐腿团底心，横躺内容包围盒中心 [cx,cy,w,h]。 */
-var GUEST_SIT_C = [[325,435],[325,430],[320,432],[335,408],[318,420],[278,420],[315,412],[300,420],[315,412],[315,415],[318,412],[312,414]];
+var GUEST_SIT_C = [[251,434],[254,424],[247,432],[244,410],[250,418],[244,424],[244,410],[243,396],[255,440],[238,407],[255,415],[254,411]];
 var GUEST_CROSS_C = [256, 488];
 var GUEST_LIE_C = [[255.5,378.5,500,236],[255.5,380.5,500,232],[255.5,382.5,486,228],[255.5,351.5,500,290],[255.5,362.5,488,268],[255.5,365.5,500,262],[255.5,370,498,253],[255.5,378,470,237],[255.5,369.5,480,254],[255.5,372,492,249],[255.5,363,500,267],[255,368.5,479,256]];
 /* 每位街坊坐/盘腿贴纸内容顶端到着座点的距离（已含 0.82 缩放，单位 k） */
-var GUEST_TOPC = {"0":{"sit":70.4,"cross":72.92},"1":{"sit":68.42,"cross":75.45},"2":{"sit":66.26,"cross":70.04},"3":{"sit":66.26,"cross":72.92},"4":{"sit":66.98,"cross":71.66},"5":{"sit":66.8,"cross":74.73},"6":{"sit":66.26,"cross":70.04},"7":{"sit":66.98,"cross":71.48},"8":{"sit":66.62,"cross":71.84},"9":{"sit":67.88,"cross":74.73},"10":{"sit":66.44,"cross":69.86},"11":{"sit":65.18,"cross":69.68}};
+var GUEST_TOPC = {"0":{"sit":70.22,"cross":72.92},"1":{"sit":67.16,"cross":75.27},"2":{"sit":66.08,"cross":70.04},"3":{"sit":66.62,"cross":72.92},"4":{"sit":66.62,"cross":71.66},"5":{"sit":67.52,"cross":74.73},"6":{"sit":65.9,"cross":70.04},"7":{"sit":62.66,"cross":71.48},"8":{"sit":71.66,"cross":71.84},"9":{"sit":66.44,"cross":74.73},"10":{"sit":66.98,"cross":69.86},"11":{"sit":64.64,"cross":69.68}};
 /* 各店座椅贴图画出来的「坐面接触点」相对 seat.x / seat.sy 的偏移（家具 k=1）：
    hair 椅垫中心 / stationery 圆凳 / pharmacy 绿凳 / laundry 沙发座 / photo 木凳 / pet 宠物店小方凳 */
-var SEAT_CAL = { hair: [-1, -7], stationery: [10, 4], pharmacy: [0, -2], laundry: [0, 1], photo: [24, -4], pet: [-9.5, -14] };
+var SEAT_CAL = { hair: [-1, -6.5], stationery: [-2.8, 3.2], pharmacy: [0, -1.5], laundry: [0, 1], photo: [-1.6, 2.8], pet: [-8.5, -14] };
 function guestSprOf(g){
   if (!g || g.gid == null) return null;
   var rid = Math.floor(g.gid);
@@ -6397,7 +6397,8 @@ function drawGuestSpr(g, img, rid, x, y, sc, opts){
     vx = tx + (256 - C[0]) * q;              /* 贴纸人物视觉中心（接触点校准后会偏左，叠加层跟着走） */
     var tc = GUEST_TOPC[rid] || {};
     topY = ty - (pose === 'sit' ? (tc.sit || 67) : (tc.cross || 72)) * k;
-    footY = ty;
+    /* 大客户金色地光画在脚底/座沿下方，不能落在 ty（坐面接触点）上糊成一团橙斑压着客人的腿 */
+    footY = ty + (pose === 'sit' ? 10 : 4) * k;
   } else {
     /* 没给接触点校准的调用方（拖动中/图鉴头像/回退等）沿用旧口径 */
     if (!opts.ghost && !sit){
@@ -7226,7 +7227,10 @@ function drawNeedBubble(g){
      表情是这版新做的，不能被气泡盖住 */
   /* 宠物店的美容台在客人右手边，气泡挂右边会把台上的猫整个盖住，这家店改挂左边 */
   var bsgn = (SHOP.biz && SHOP.biz.key === 'pet') ? -1 : 1;
-  var s = 13, bx = g.x + (g.sprVX || 0) + 27 * bsgn, by = g.y - 66 + Math.sin(SHOP.t * 2.4 + g.x) * 1.2;
+  /* v120：按贴纸校准后的头顶算需求牌锚点，并跟着宽屏/矮屏缩放（sprNK）；旧矢量回退走原来的 g.y-66 */
+  var nk = g.sprNK || 1;
+  var s = 13 * nk, bx = (g.sprNX != null ? g.sprNX : (g.x + (g.sprVX || 0))) + 27 * nk * bsgn,
+      by = (g.sprNY != null ? g.sprNY : (g.y - 66)) + Math.sin(SHOP.t * 2.4 + g.x) * 1.2 * nk;
   fillRR(bx - s, by - s, s * 2, s * 2, 6, PAL.paper);
   strokeRR(bx - s, by - s, s * 2, s * 2, 6, shopSw(), 1.2);
   ctx.fillStyle = PAL.paper;
@@ -9938,6 +9942,7 @@ function drawShop(){
   /* 客人：等位格里坐着 → 工位上服务 → 起身走人 */
   SHOP.guests.forEach(function(g){
     if (g.st === 'drag') return;
+    g.sprNX = null; g.sprNY = null; g.sprNK = 1;
     /* 站着/走动的客人比坐着的画小一号：等位墩子只有 66 宽，人一大多就像蹲在上面 */
     /* 等位时也画 66：原来 44 太小，拖起来忽然变 78，像换了个客人 */
     var sc = (g.st === 'sit' || g.st === 'serve') ? (GEO.seatSc || 78) : 66;
@@ -9950,6 +9955,16 @@ function drawShop(){
        六个人都记着"屏幕中间"，画出来就是六个人叠在同一列（用户看到的"客人叠在一起"）。
        这里每帧对一次位，逻辑坐标也就跟着正了 */
     if (seatObj){ g.x = seatObj.x; g.y = seatObj.y; }
+    /* v120：宽屏/矮屏上家具贴图按 sprK(w) 放大或等位墩按 waitW 重画时，客人也跟着家具同比例缩放，
+       否则 1280 宽屏里 78px 的小人坐在 1.26 倍大椅子上、等位客坐在 2 倍大墩子上，明显偏小 */
+    var seatK1 = seatObj ? sprK(seatObj.cw || GEO.seatW) : 1;
+    if (onSeat && seatObj){
+      sc = (GEO.seatSc || 78) * seatK1;
+    } else if ((g.st === 'wait' || g.st === 'enter') && g.slot >= 0 && SHOP.benchX[g.slot] != null){
+      var bkK = SHOP.biz.key;
+      if (bkK === 'yoga' && spr('wait_cushion')) sc = 66 * (Math.min(GEO.waitW * 1.02, 50) / 46.92);
+      else if (bkK !== 'yoga' && spr('wait_seat')) sc = 66 * (GEO.waitW / 46);
+    }
     var baseY = seatObj ? seatObj.sy : g.y;
     var up = onSeat ? 14 : ((g.st === 'wait' || g.st === 'enter') ? 24 : 0);
     var gy = baseY - up;
@@ -9960,7 +9975,7 @@ function drawShop(){
       if (guestSprOf(g)){
         /* v119 贴纸：横躺内容中心对到床垫睡眠面中心，缩到床长以内、顺床面斜度微转 0.24rad，身下压接触影 */
         var sKspa = sprK(seatObj.cw || GEO.seatW);
-        drawGuest(g, seatObj.x, seatObj.sy, 80, {
+        drawGuest(g, seatObj.x, seatObj.sy, 80 * sKspa, {
           lie: true, outline: true,
           lieAt: [seatObj.x - 1.5 * sKspa, seatObj.sy - 4 * sKspa],
           lieScale: 0.56, lieRot: 0.24,
@@ -9976,10 +9991,12 @@ function drawShop(){
       });
       ctx.restore();
       }
-      drawNameTag(g.name, seatObj.x, bedTop2 + 27, 66, 1, g.ret ? '熟客' : '');
-      drawGuestBars(g, seatObj.x - bwid2 * 0.30, bedTop2 - 31, 68);
-      drawSayBubble(g, seatObj.x, bedTop2 - 34, 66);
+      drawNameTag(g.name, seatObj.x, bedTop2 + 27 * sKspa, 66 * sKspa, 1, g.ret ? '熟客' : '');
+      drawGuestBars(g, seatObj.x - bwid2 * 0.30, bedTop2 - 31 * sKspa, 68 * sKspa);
+      drawSayBubble(g, seatObj.x, bedTop2 - 34 * sKspa, 66 * sKspa);
+      g.sprNK = sKspa; g.sprNY = bedTop2 - 32 * sKspa; g.sprNX = seatObj.x;
       drawNeedBubble(g);
+      g.sprNK = 1; g.sprNY = null; g.sprNX = null;
       return;
     }
     /* 宠物店的客人都带着自家猫狗：画在人之前、摆在墩子右半边，只露出头和半截身子，
@@ -10054,12 +10071,13 @@ function drawShop(){
       sprVdx = guestAxisDx(g, sprCross ? 'cross' : 'sit', sc);
       var tct = GUEST_TOPC[gid1] || {};
       sprTopY = sprCal[1] + 1.5 * kk1 - (sprCross ? (tct.cross || 72) : (tct.sit || 67)) * kk1;
+      g.sprNY = sprTopY + 24 * kk1; g.sprNK = kk1;
     }
     g.sprVX = sprVdx;
     var bubY = sprCal ? (sprTopY - 12 * (sc / 78)) : ((g.st === 'sit' || g.st === 'serve') ? gy - sc * 1.75 : gy - sc * 1.32);
     drawSayBubble(g, g.x + sprVdx, bubY, sc);
     if (g.st === 'sit' || g.st === 'serve') drawNeedBubble(g);
-    g.sprVX = 0;
+    g.sprVX = 0; g.sprNY = null; g.sprNX = null; g.sprNK = 1;
   });
 
   /* 前景道具：自习室的书桌要压住客人大腿，"坐在桌后"才有桌子的感觉。
