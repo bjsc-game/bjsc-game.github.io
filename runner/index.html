@@ -2078,6 +2078,9 @@ function step(dt){
   if (S.magnet > 0) S.magnet = Math.max(0, S.magnet - real);
   if (S.giant > 0) S.giant = Math.max(0, S.giant - real);
   if (S.rocket > 0) S.rocket = Math.max(0, S.rocket - real);
+  // 冲刺 / 火箭飞行期间恒定附带磁铁吸金（计时跟着冲刺/火箭一起走）
+  if (S.dash > 0) S.magnet = Math.max(S.magnet, S.dash);
+  if (S.rocket > 0) S.magnet = Math.max(S.magnet, S.rocket);
   // 冲刺 / 火箭飞行结束：给一段安全落台保护（下方正对断口不至于直接坠渊）
   if ((dashWas && S.dash <= 0) || (rocketWas && S.rocket <= 0)){ S.landAssist = 1.8; S.assistY = 0; }
   if (S.double > 0) S.double = Math.max(0, S.double - real);
@@ -2133,17 +2136,7 @@ function step(dt){
     S.glide = false;
   }
 
-  // 火箭飞行：悬停在高空，期间无敌
-  if (S.rocket > 0){
-    S.jump = Math.max(S.jump, 0.60);
-    S.jumpV = 0;
-  }
-
-  // 主动冲刺彗星：飘在半空高速前冲，冲刺结束后自然落回地面；开局助跑（startDash）保持地面
-  if (S.dash > 0){
-    S.jump = Math.max(S.jump, 0.55);
-    S.jumpV = 0;
-  }
+  // 火箭飞行 / 冲刺：悬浮抬升在落台逻辑之后统一处理（见下方“漂浮前进”段）
 
   // 多层平台：收集覆盖玩家的跑道板（z 窗口含提前 0.06 落点宽容 / 延后 0.025 离台宽容），按高度从高到低判落脚
   var plats = [];
@@ -2185,6 +2178,15 @@ function step(dt){
       S.jump = Math.max(S.jump, S.assistY + 0.04); S.jumpV = 0;
     }
   }
+  // 火箭飞行 / 主动冲刺：全程离地漂浮前冲——相对所站平台再抬 0.55（火箭 0.60），脚下没台时至少离地 0.55；
+  // 期间无敌（障碍撞碎/穿过、不落深渊），计时结束由 landAssist 接回平台
+  if (S.rocket > 0 || S.dash > 0){
+    var _fH = S.rocket > 0 ? 0.60 : 0.55;
+    var _fBase = S.onPlatform ? S.onPlatform.py : 0;
+    if (S.jump < _fBase + _fH) S.jump = _fBase + _fH;
+    S.jumpV = 0;
+  }
+
   // 深渊：脚下没有任何平台且已掉到最低跑道面以下 → 出局（护盾不挡）
   if (!S.onPlatform && S.jump < -0.15 && S.landAssist <= 0 && S.rocket <= 0 && S.dash <= 0 && S.startDash <= 0 && !S.inBonus){
     if (!pitFall('掉下深渊 · 直接出局！')) return;
@@ -2383,7 +2385,7 @@ function step(dt){
           else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A', 'top'); updateHud(); sfxHeart(); }
           else if (o.pkind === 'star'){ var sm = activeHero().starMult; var sv = Math.round(5 * sm); S.coins += sv; toast('+' + sv + ' 分', '#FFD24A', 'top'); updateHud(); sfxCoin(); }
           else if (o.pkind === 'giant'){ S.giant = 8; toast('巨人化 · 撞碎障碍！', '#FFB14A', 'top'); sfxPower(); }
-          else if (o.pkind === 'rocket'){ S.rocket = 5; toast('火箭升空 · 无敌飞行！', '#7CC7FF', 'top'); sfxDash(); }
+          else if (o.pkind === 'rocket'){ S.rocket = 5; S.magnet = Math.max(S.magnet, 5); toast('火箭升空 · 无敌吸金飞行！', '#7CC7FF', 'top'); sfxDash(); }
           else if (o.pkind === 'double'){ S.double = 10; toast('双倍金币 · 10 秒！', '#FFD24A', 'top'); sfxPower(); }
           else if (o.pkind === 'revive'){ S.revive = 1; toast('复活机会已储备！', '#6FCB4E', 'top'); sfxHeart(); }
           S.props = (S.props || 0) + 1;
@@ -4738,11 +4740,16 @@ function drawPlayerSide(){
   var lift = S.jump * ph * 1.85;
   var y = gy - lift;
   var gscale = S.giant > 0 ? 1.45 : 1;
+  // 冲刺 / 火箭：漂浮前冲——纯视觉的上下浮动（不动物理高度）
+  var flying = S.rocket > 0 || S.dash > 0;
+  var nowS = performance.now() / 1000;
+  var bobY = flying ? Math.sin(nowS * 4.6) * ph * 0.075 : 0;
+  var bobRot = flying ? Math.sin(nowS * 4.6 + 0.8) * 0.055 : 0;
 
   // 火箭飞行：脚下喷射焰
   if (S.rocket > 0){
     ctx.save();
-    ctx.translate(GEO.sideX, y);
+    ctx.translate(GEO.sideX, y - bobY);
     var fl = ph * (0.22 + Math.sin(performance.now() / 70) * 0.06);
     ctx.fillStyle = 'rgba(255,177,74,.9)';
     ctx.beginPath(); ctx.moveTo(-ph * 0.12, ph * 0.05); ctx.lineTo(0, ph * 0.05 + fl); ctx.lineTo(ph * 0.12, ph * 0.05); ctx.closePath(); ctx.fill();
@@ -4765,33 +4772,35 @@ function drawPlayerSide(){
   var phase = S.dist * 0.46;
   var airborne = !S.onPlatform && S.jump > 0.06;   // 站在平台上算着地，不按空中处理
   var rising = airborne && S.jumpV > 0;
-  var runBob = airborne ? 0 : Math.abs(Math.sin(phase)) * ph * 0.03;
+  var runBob = (airborne || flying) ? 0 : Math.abs(Math.sin(phase)) * ph * 0.03;
   var swingA = airborne ? (rising ? 0.5 : 0.18) : Math.sin(phase);
   var swingB = airborne ? (rising ? -0.3 : -0.1) : Math.sin(phase + Math.PI);
 
   // 受击无敌帧：闪烁隐身
   if (S.inv > 0 && Math.floor(performance.now() / 90) % 2 === 0) return;
 
-  // 程序化 Q 版小人：跑 / 跳 / 滑铲 / 滑翔 / 彗星冲刺
+  // 程序化 Q 版小人：跑 / 跳 / 滑铲 / 滑翔 / 漂浮冲刺（fly）
   var pose = S.glide ? 'glide' : (airborne ? 'jump' : 'run');
-  if (S.dash > 0) pose = 'comet';
+  if (flying) pose = 'fly';
   var look = lookOf(activeHero().id);
   ctx.save();
-  ctx.translate(GEO.sideX, y - runBob);
+  ctx.translate(GEO.sideX, y - runBob - bobY);
   var sqE = S.landSq;
   var sxE = (1 - sqE * 0.28) * gscale, syE = (1 + sqE * 0.34) * gscale;
   if (S.jumpV > 2.4){ syE = 1.06 * gscale; sxE = 0.96 * gscale; }
   ctx.scale(sxE, syE);
-  ctx.rotate(pose === 'comet' ? -0.22 : (airborne ? -0.08 : -0.05));
+  ctx.rotate(flying ? (-0.20 + bobRot) : (airborne ? -0.08 : -0.05));
   if (S.hurt > 0) ctx.rotate(0.09);
   if (S.glide && !look.wing && !look.magic) drawGlideWings(ph);
-  if (pose === 'comet') drawCometTrail(ph);
+  if (S.dash > 0) drawCometTrail(ph);
   var hid = activeHero().id;
   // 空中上升/下坠统一用起跳帧；落地动作（jump 第 2 帧）只在着地瞬间（landSq 计时内）才播放
   var landed = pose === 'run' && S.landSq > 0;
-  var spIdx = landed ? 1 : (pose === 'jump' ? 0 : Math.floor(phase));
-  var sp = spriteFrame(hid, landed ? 'jump' : pose, spIdx);
-  if (sp) drawSpriteImg(sp, ph); else drawChibi(look, pose);
+  // 冲刺 / 火箭漂浮：套用成品精灵的“起跳帧”（jump_0），不再走程序化小人
+  var spPose = flying ? 'jump' : (landed ? 'jump' : pose);
+  var spIdx = flying ? 0 : (landed ? 1 : (pose === 'jump' ? 0 : Math.floor(phase)));
+  var sp = spriteFrame(hid, spPose, spIdx);
+  if (sp) drawSpriteImg(sp, ph); else drawChibi(look, flying ? 'comet' : pose);
   if (S.glide && look.magic) drawPeachGlide(ph);
   ctx.restore();
   if (!airborne && !S.onPlatform && S.speed > 8){
