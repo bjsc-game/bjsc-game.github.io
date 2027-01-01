@@ -25,6 +25,9 @@
   var CHIP = D.chip || 'br';
   var ADMIN = String(D.admin || '3205862');
 
+  /* 老师测试入口：一个预留的独立账号，不与任何学生账号共用存档 */
+  var T_ID = 'teacher', T_NAME = '龙龙老师', T_PWD = String(D.tpwd || ADMIN);
+
   var K_ACC = 'AG_A::' + GAME;
   var K_SES = 'AG_S::' + GAME;
   var PFX = 'AGx::' + GAME + '::';          /* 账号数据的命名空间前缀 */
@@ -40,7 +43,12 @@
   function byName(n) { n = String(n || '').trim(); var l = accs(); for (var i = 0; i < l.length; i++) if (l[i].name === n) return l[i]; return null; }
   function byId(id) { var l = accs(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function sid() { return RAW.getItem(K_SES) || ''; }
-  function cur() { var id = sid(); return id ? byId(id) : null; }
+  function cur() {
+    var id = sid();
+    if (!id) return null;
+    if (id === T_ID) return { id: T_ID, name: T_NAME, teacher: true };
+    return byId(id);
+  }
   function newId() { return 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
   /* ---------- 存储隔离：把 localStorage 换成"带账号前缀"的视图 ---------- */
@@ -118,6 +126,7 @@
     '.ag-chip.br{right:8px;bottom:8px}.ag-chip.bl{left:8px;bottom:8px}',
     '.ag-who{font-size:13px;line-height:1.8;margin:2px 0 0}',
     '.ag-who b{font-size:15px}',
+    '.ag-tip-sep{opacity:.45;margin:0 6px}',
     /* 手机横屏这种矮屏：整张卡压缩，保证登录按钮一定在屏内 */
     '@media (max-height:560px){.ag-root{padding:10px}.ag-card{padding:14px 14px 10px;border-radius:18px}',
     '.ag-title{font-size:16px;margin:8px 0 2px}.ag-sub{font-size:11px;line-height:1.5;margin:0 0 8px}',
@@ -158,6 +167,16 @@
         '<button class="ag-btn ghost" id="agBack">返回登录</button>' +
         '<p class="ag-tip">密码丢了不要紧，可以用管理员密码重置</p>';
     }
+    if (mode === 'teacher') {
+      return '<span class="ag-badge">' + esc(NAME) + '</span>' +
+        '<div class="ag-title">老师测试入口</div>' +
+        '<p class="ag-sub">输入老师密码，进的是单独的测试账号（' + esc(T_NAME) + '），存档独立、和学生的进度完全分开。</p>' +
+        '<label class="ag-lab" for="agAdmin">老师密码</label>' +
+        '<input id="agAdmin" class="ag-in ag-pwd" type="password" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="老师密码">' +
+        '<p class="ag-err" id="agErr"></p>' +
+        '<button class="ag-btn" id="agDo">进入老师测试账号</button>' +
+        '<button class="ag-btn ghost" id="agBack">返回登录</button>';
+    }
     if (mode === 'reset') {
       return '<span class="ag-badge">' + esc(NAME) + '</span>' +
         '<div class="ag-title">重置密码</div>' +
@@ -182,7 +201,8 @@
       '<p class="ag-err" id="agErr"></p>' +
       '<button class="ag-btn" id="agDo">登录开始玩</button>' +
       '<button class="ag-btn ghost" id="agReg">注册新账号</button>' +
-      '<p class="ag-tip"><span class="ag-link" id="agForgot">忘记密码？用管理员密码重置</span></p>';
+      '<p class="ag-tip"><span class="ag-link" id="agForgot">忘记密码？用管理员密码重置</span>' +
+      '<span class="ag-tip-sep">·</span><span class="ag-link" id="agTeacher">老师入口</span></p>';
   }
 
   function render() {
@@ -216,6 +236,8 @@
     if (reg) reg.onclick = function () { mode = 'reg'; render(); };
     var fg = document.getElementById('agForgot');
     if (fg) fg.onclick = function () { mode = 'reset'; render(); };
+    var tc = document.getElementById('agTeacher');
+    if (tc) tc.onclick = function () { mode = 'teacher'; render(); };
     var pass = [document.getElementById('agName'), document.getElementById('agPwd'), document.getElementById('agPwd2'), document.getElementById('agAdmin')];
     pass.forEach(function (el) {
       if (!el) return;
@@ -227,11 +249,21 @@
 
   function submit() {
     var name = val('agName'), pwd = val('agPwd');
+    if (mode === 'teacher') {
+      if (String(val('agAdmin')) !== T_PWD) { err('老师密码不对'); return; }
+      try {
+        RAW.setItem(K_SES, T_ID);
+        RAW.setItem('AG_T::' + GAME, '1');
+      } catch (e) {}
+      location.reload();
+      return;
+    }
     if (mode === 'reg') {
       var p2 = val('agPwd2');
       if (name.length < 1) { err('先起一个账号名'); return; }
       if (!pwdOk(pwd)) { err('密码要 4~8 位数字'); return; }
       if (pwd !== p2) { err('两次密码不一样'); return; }
+      if (name === T_NAME) { err('这个名字是老师测试号专用的，换一个'); return; }
       if (byName(name)) { err('这个账号名已经有人用了，换一个'); return; }
       var acc = { id: newId(), name: name, pwd: hash(pwd), at: Date.now() };
       var list = accs(); list.push(acc); saveAccs(list);
@@ -251,6 +283,7 @@
       if (e2) e2.textContent = '密码已重置，用新密码登录';
       return;
     }
+    if (name === T_NAME) { err('老师测试账号请从下面的「老师入口」进'); return; }
     var hit = byName(name);
     if (!hit) { err('没有这个账号，先注册一个'); return; }
     if (!pwdOk(pwd) && !pwd) { err('请输入密码'); return; }
@@ -260,7 +293,7 @@
 
   /* ---------- 登录后的账号小按钮 / 面板 ---------- */
   function logout() {
-    try { RAW.removeItem(K_SES); } catch (e) {}
+    try { RAW.removeItem(K_SES); RAW.removeItem('AG_T::' + GAME); } catch (e) {}
     location.reload();
   }
 
@@ -272,9 +305,11 @@
     wrap.innerHTML = '<div class="ag-card">' +
       '<span class="ag-badge">' + esc(NAME) + '</span>' +
       '<div class="ag-title">当前账号</div>' +
-      '<p class="ag-who">《' + esc(NAME) + '》<br><b>' + esc(a.name) + '</b></p>' +
-      '<p class="ag-sub" style="margin-top:10px">这个账号的进度只有你能看到；换账号就会读到那个人自己的存档。</p>' +
-      '<button class="ag-btn ghost" id="agSwap">切换账号</button>' +
+      '<p class="ag-who">《' + esc(NAME) + '》<br><b>' + esc(a.name) + (a.teacher ? ' · 教师测试' : '') + '</b></p>' +
+      (a.teacher
+        ? '<p class="ag-sub" style="margin-top:10px">这是老师的独立测试账号，存档单独一份，学生账号看不到它、它也拿不到学生的进度。</p>'
+        : '<p class="ag-sub" style="margin-top:10px">这个账号的进度只有你能看到；换账号就会读到那个人自己的存档。</p>') +
+      '<button class="ag-btn ghost" id="agSwap">' + (a.teacher ? '换学生账号' : '切换账号') + '</button>' +
       '<button class="ag-btn ghost" id="agOut">退出登录</button>' +
       '<button class="ag-btn" id="agClose">继续玩</button>' +
       '</div>';
@@ -292,7 +327,7 @@
     b.className = 'ag-chip ' + (CHIP === 'bl' ? 'bl' : 'br');
     b.type = 'button';
     b.title = '账号：' + cur().name;
-    b.textContent = '👤';
+    b.textContent = cur().teacher ? '师' : '👤';
     b.onclick = panel;
     chipEl = b;
     document.body.appendChild(b);
@@ -312,8 +347,8 @@
   function bootChip() { chip(); }
 
   window.__AG = me
-    ? { game: GAME, account: { id: me.id, name: me.name }, logout: logout, panel: panel }
-    : { game: GAME, account: null, logout: logout, panel: panel };
+    ? { game: GAME, account: { id: me.id, name: me.name }, teacher: !!me.teacher, logout: logout, panel: panel }
+    : { game: GAME, account: null, teacher: false, logout: logout, panel: panel };
 
   /* 有的游戏启动时会清空/重写 body，把门或头像一起抹掉——掉了就自己挂回去 */
   function reattach() {
