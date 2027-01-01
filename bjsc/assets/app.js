@@ -307,7 +307,27 @@ function hashCell(r, c){
   h = (h^(h>>>13))*1274126177>>>0;
   return (h>>>0)/4294967295;
 }
-function buildObstacles(grid, usedSet){
+function buildEventObstacles(mapId, grid, used){
+  const layout = EVENT_OBS_GRID[mapId]; if(!layout) return null;
+  const block = new Set(), cave = new Set();
+  for(let r=1;r<GRID_ROWS-1;r++){
+    const row = layout[r] || '';
+    for(let c=1;c<GRID_COLS-1;c++){
+      const ch = row[c] || '.';
+      if(ch !== '#' && ch !== '~') continue;
+      const k = cellKey(r,c);
+      if(grid.set.has(k) || used.has(k)) continue;   // 路径格/已生成槽位格永不让障碍占位
+      if(ch === '#') block.add(k); else cave.add(k);
+    }
+  }
+  return { block, cave };
+}
+function buildObstacles(grid, usedSet, mapId){
+  const id = mapId || (typeof B !== 'undefined' && B && B.map ? B.map.id : '');
+  if(id && typeof EVENT_OBS_GRID !== 'undefined' && EVENT_OBS_GRID[id]){
+    const usedEv = usedSet || new Set((B && B.slots || []).filter(s=>s.r!=null&&s.c!=null).map(s=>cellKey(s.r,s.c)));
+    return buildEventObstacles(id, grid, usedEv);
+  }
   const block = new Set(), cave = new Set();
   const used = usedSet || new Set((B && B.slots || []).filter(s=>s.r!=null&&s.c!=null).map(s=>cellKey(s.r,s.c)));
   const adjDirs = [[1,0],[-1,0],[0,1],[0,-1]];
@@ -1022,6 +1042,8 @@ function sampleBgAvg(mi){
 }
 /* 按背景平均色生成方格配色：暖底配冷格、冷底配暖格；亮背景压深格、暗背景提亮格 */
 function gridPalette(){
+  // 活动图使用专属国风配色（不跟主线同一套自适应灰蓝/暖棕方格）
+  if(typeof EVENT_PAL !== 'undefined' && B && B.map && EVENT_PAL[B.map.id]) return EVENT_PAL[B.map.id];
   const a=BG_SAMPLE.avg;
   let baseA='rgba(120,146,172,.22)', baseB='rgba(120,146,172,.12)';
   let line='rgba(214,232,248,.50)';
@@ -2978,14 +3000,14 @@ function pickQuestion(d){
 /* ================= 剧情故事系统 ================= */
 /* 活动/剧情地图：独立于推层层序，复用守城战斗框架，不参与层数推进与图鉴计数 */
 const EVENT_MAPS = [
-  {id:'evt_cny1', name:'长街初雪', buffName:'瑞雪兆年', buffIcon:'❄️', buffDesc:'新岁初雪，路面微滑；敌人移速 −5%，考验开局布防。'},
-  {id:'evt_cny2', name:'灯市灯谜', buffName:'灯火迷离', buffIcon:'🏮', buffDesc:'双路灯市，敌人分兵而行；多路同时压境。'},
-  {id:'evt_cny3', name:'桃符朱门', buffName:'朱门春帖', buffIcon:'🀧', buffDesc:'沿巷折行而入，路线迂回，给我方留足输出时间。'},
-  {id:'evt_cny4', name:'桥畔烟花', buffName:'烟花映水', buffIcon:'🎆', buffDesc:'双路交叉，烟花升空时敌人短暂提速。'},
-  {id:'evt_cny5', name:'暗香梅坞', buffName:'梅影横斜', buffIcon:'🌸', buffDesc:'蛇形长路，穿行梅坞；敌人生命 +10%。'},
-  {id:'evt_cny6', name:'酒肆高朋', buffName:'高朋满座', buffIcon:'🍶', buffDesc:'三路来客齐聚城门，波次更密，考验驻守密度。'},
-  {id:'evt_cny7', name:'诗剑留痕', buffName:'剑走诗行', buffIcon:'🗡️', buffDesc:'双路折回，剑气所至敌人移速 +10%。'},
-  {id:'evt_cny8', name:'岁守归人', buffName:'岁夜守关', buffIcon:'🏮', buffDesc:'终局三路汇合，强敌压境；守住这一关，便是团圆。'},
+  {id:'evt_cny1', name:'长街初雪', buffName:'瑞雪兆年', buffIcon:'❄️', buffDesc:'新岁初雪，长街直道覆雪打滑；敌人移速 −5%，先把第一盏灯守稳。'},
+  {id:'evt_cny2', name:'灯市灯谜', buffName:'灯火迷离', buffIcon:'🏮', buffDesc:'双路灯市，敌人分兵而行；击杀金币 +10%，每答对一题另外 +2 金币（灯谜赏钱）。'},
+  {id:'evt_cny3', name:'桃符朱门', buffName:'朱门春帖', buffIcon:'🀧', buffDesc:'朱门贴了新桃符，英雄装填 −12%；巷路三折，路长正好层层布防。'},
+  {id:'evt_cny4', name:'桥畔烟花', buffName:'烟花映水', buffIcon:'🎆', buffDesc:'双路交叉过桥；每 17 秒烟花升空 4 秒，期间敌人移速 +22%，桥边水洼可把敌人推落。'},
+  {id:'evt_cny5', name:'暗香梅坞', buffName:'梅影横斜', buffIcon:'🌸', buffDesc:'蛇形长路穿行梅坞；敌人生命 +10%，英雄射程 +8%，适合远程沿弯布防。'},
+  {id:'evt_cny6', name:'酒肆高朋', buffName:'高朋满座', buffIcon:'🍶', buffDesc:'三路来客齐聚城门，每波敌人 +2，击杀金币 +15%：来客多，赏钱也多。'},
+  {id:'evt_cny7', name:'诗剑留痕', buffName:'剑走诗行', buffIcon:'🗡️', buffDesc:'双路折回，剑意助阵；敌人移速 +10%，英雄射程 +10%。'},
+  {id:'evt_cny8', name:'岁守归人', buffName:'岁夜守关', buffIcon:'🏮', buffDesc:'终局三路汇合，城外水洼可推敌落水；敌人生命 +15%、移速 +8%，末波有精英压境，击杀金币 +10%。'},
 ];
 const EVENT_ROUTES = {
   evt_cny1: [[[0.95,0.50],[0.10,0.50]]],
@@ -2996,6 +3018,44 @@ const EVENT_ROUTES = {
   evt_cny6: [[[0.95,0.16],[0.60,0.16],[0.46,0.34],[0.14,0.34]],[[0.95,0.52],[0.64,0.52],[0.50,0.52],[0.14,0.52]],[[0.95,0.88],[0.60,0.88],[0.46,0.66],[0.14,0.66]]],
   evt_cny7: [[[0.95,0.24],[0.60,0.24],[0.44,0.44],[0.66,0.64],[0.30,0.64],[0.12,0.44]],[[0.95,0.78],[0.62,0.78],[0.48,0.58],[0.12,0.58]]],
   evt_cny8: [[[0.95,0.14],[0.58,0.14],[0.44,0.34],[0.13,0.50]],[[0.95,0.50],[0.60,0.50],[0.46,0.50],[0.13,0.50]],[[0.95,0.86],[0.58,0.86],[0.44,0.66],[0.13,0.50]]],
+};
+/* ===== 瑞雪兆丰年 · 活动战斗地图独立设计（v242） =====
+   活动图不再套用主线通用障碍/配色，逐图手排障碍格（9×10：'#' 障碍物、'~' 水洼坑杀）、
+   独立国风配色、主题障碍道具与节日氛围层；机制与主线地图词条一一对应。 */
+Object.assign(MAP_MODS, {
+  evt_cny1: { eSpd:0.95 },
+  evt_cny2: { answerGold:2, gold:1.10 },
+  evt_cny3: { tCd:0.88 },
+  evt_cny4: { firework:0.22 },
+  evt_cny5: { eHp:1.10, range:1.08 },
+  evt_cny6: { pack:2, gold:1.15 },
+  evt_cny7: { eSpd:1.10, range:1.10 },
+  evt_cny8: { eHp:1.15, eSpd:1.08, gold:1.10, eliteFinal:1 },
+});
+const EVENT_OBS_GRID = {
+  evt_cny1: ['..........','..#....#..','.......#..','..........','..........','..........','..#.......','..#....#..','..........'],
+  evt_cny2: ['..........','..........','..........','..#....#..','....##....','..#....#..','..........','..........','..........'],
+  evt_cny3: ['..........','.###......','..........','......##..','..........','.....##...','..........','......##..','..........'],
+  evt_cny4: ['..........','...#......','.......~~.','.......~..','........#.','..~~......','....~.....','....#.....','..........'],
+  evt_cny5: ['..........','..#....#..','..........','.....#....','........#.','......#...','..#.......','.......#..','..........'],
+  evt_cny6: ['..........','..##......','..........','.......##.','..........','..##......','..........','.......##.','..........'],
+  evt_cny7: ['..........','..........','..##......','......##..','.......#..','.......#..','..........','..........','..........'],
+  evt_cny8: ['..........','..##......','......##..','....~..##.','..........','....~.#...','.......##.','..##......','..........'],
+};
+const EVENT_PAL = {
+  evt_cny1: {baseA:'rgba(186,214,236,.20)',baseB:'rgba(150,188,216,.12)',line:'rgba(232,244,255,.52)',pathA:'rgba(72,92,116,.62)',pathB:'rgba(108,130,154,.48)',pathLine:'rgba(255,214,140,.38)'},
+  evt_cny2: {baseA:'rgba(150,92,42,.24)',baseB:'rgba(120,72,34,.15)',line:'rgba(255,206,120,.50)',pathA:'rgba(92,40,26,.62)',pathB:'rgba(140,68,34,.46)',pathLine:'rgba(255,196,96,.44)'},
+  evt_cny3: {baseA:'rgba(180,190,200,.18)',baseB:'rgba(140,150,164,.11)',line:'rgba(248,224,210,.48)',pathA:'rgba(118,36,34,.60)',pathB:'rgba(156,58,48,.42)',pathLine:'rgba(255,196,130,.42)'},
+  evt_cny4: {baseA:'rgba(70,110,150,.20)',baseB:'rgba(52,86,124,.12)',line:'rgba(190,224,255,.46)',pathA:'rgba(28,48,76,.64)',pathB:'rgba(46,74,104,.46)',pathLine:'rgba(255,204,116,.42)'},
+  evt_cny5: {baseA:'rgba(190,178,196,.17)',baseB:'rgba(152,142,164,.10)',line:'rgba(255,228,236,.48)',pathA:'rgba(84,76,96,.60)',pathB:'rgba(120,104,126,.44)',pathLine:'rgba(255,170,188,.40)'},
+  evt_cny6: {baseA:'rgba(160,118,66,.20)',baseB:'rgba(126,90,48,.12)',line:'rgba(255,222,160,.46)',pathA:'rgba(92,58,28,.62)',pathB:'rgba(132,88,44,.46)',pathLine:'rgba(255,210,120,.42)'},
+  evt_cny7: {baseA:'rgba(100,140,112,.18)',baseB:'rgba(72,108,86,.11)',line:'rgba(210,240,214,.44)',pathA:'rgba(40,62,54,.62)',pathB:'rgba(68,94,80,.46)',pathLine:'rgba(230,240,200,.38)'},
+  evt_cny8: {baseA:'rgba(72,92,138,.22)',baseB:'rgba(48,64,106,.14)',line:'rgba(255,210,140,.48)',pathA:'rgba(64,30,34,.64)',pathB:'rgba(110,44,40,.46)',pathLine:'rgba(255,190,100,.44)'},
+};
+const EVENT_PROP = {
+  evt_cny1:{block:'snowstall'}, evt_cny2:{block:'lantern'}, evt_cny3:{block:'wall'},
+  evt_cny4:{block:'rail',cave:'water'}, evt_cny5:{block:'plum'}, evt_cny6:{block:'barrel'},
+  evt_cny7:{block:'bamboo'}, evt_cny8:{block:'gate',cave:'water'},
 };
 /* 章节：type=main 主线（默认开放） / event 限时活动（按 s/e 日期窗口）。
    节点 node：{id,title,mapId,intro:[{who,text}],outro:[{who,text}],reward:{items,shards}}
@@ -10836,7 +10896,7 @@ function startBattle(mapId, hard, endless, lvOverride){
   // v241 先生成槽位、再让障碍避开槽位格：避免洞穴/禁区把槽位挤光（尤其地面位只剩 1 个，放不下人）
   const _slots = makeSlots(_grid, null, team);
   const _usedSlotCells = new Set(_slots.filter(s=>s.r!=null&&s.c!=null).map(s=>cellKey(s.r,s.c)));
-  const _obs = buildObstacles(_grid, _usedSlotCells);
+  const _obs = buildObstacles(_grid, _usedSlotCells, bmap.id);
   B = {
     layer: evtIdx>=0?1:layer, lvInMap: evtIdx>=0?1:lvInMap(layer), wave: 1, wavesPerLayer: 3,
     hearts: wallHearts(D.wallLv||1), heartsCap: wallHearts(D.wallLv||1),
@@ -10849,7 +10909,7 @@ function startBattle(mapId, hard, endless, lvOverride){
     fx: [], sparks: [], pulses: [], banner: null, storms: [], shield: 0, goldWind: null, cdSpeed: null,
     stacks: {}, emberNext: 0,
     team, time: 0, lastSpawn: 0, waveSpawned: 0, waveTotal: 0,
-    map: bmap, mapIdx, storyCtx: _sctx,
+    map: bmap, mapIdx, evtIdx, storyCtx: _sctx,
     diff: endless ? 1.32 : (evtIdx>=0 ? (1.05+evtIdx*0.02) : (1 + mapIdx*0.03)),
     dlv: (evtIdx>=0||endless) ? 1 : (mapIdx + (lvInMap(layer)-1)/LV_PER_MAP),
     endless: !!endless, hard: false,
@@ -10985,7 +11045,9 @@ function renderBattleShell(){
 }
 
 function deployStatText(){
-  return `🗺 ${B.map.name} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.slots.filter(s=>s.tower).length}/${B.slots.length}`;
+  // 活动图 buff 名只在宽屏信息头展示，窄屏手机保持原排版，避免把「🛡 驻守 N/M」挤成省略号
+  const _evtTag = (B.map && /^evt_cny/.test(B.map.id) && window.innerWidth >= 1000) ? ` · ${B.map.buffIcon||''} ${B.map.buffName||''}` : '';
+  return `🗺 ${B.map.name}${_evtTag} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.slots.filter(s=>s.tower).length}/${B.slots.length}`;
 }
 function renderBuildbar(){
   const el = document.getElementById('bDeployStat'); if(el && B) el.innerHTML = deployStatText();
@@ -12379,7 +12441,9 @@ function spawnEnemies(waveNo, size){
   const _lvIn = B.lvInMap||1;
   const lvHp = 1 + (_lvIn-1)*0.030, lvSpd = 1 + (_lvIn-1)*0.006;   // 同图 10 关的关卡内递进
   for(let i=0;i<size;i++){
-    const elite = isEliteWave && i===0;
+    const _finalElite = waveNo>=3 && B.mod && B.mod.eliteFinal && !B.finalEliteSpawned && i===0;
+    const elite = (isEliteWave && i===0) || _finalElite;
+    if(_finalElite) B.finalEliteSpawned = true;
     const defs = elite ? ENEMIES_ELITE : (ENEMIES_NORMAL.normal || ENEMIES_NORMAL);
     let def = (Array.isArray(defs) && defs.length) ? defs[Math.floor(Math.random()*defs.length)] : null;
     // 库为空或取不到定义时回退最基础杂兵，避免后续读取 undefined 崩溃
@@ -12395,7 +12459,7 @@ function spawnEnemies(waveNo, size){
       progress: -i*0.15 - Math.random()*0.02,
       yJit: (Math.random()-0.5)*0.02,
       hp, maxHp: hp,
-      speed: (0.032 * spdMul * (0.96 + (B.mapIdx||0)*0.008) * (B.eSpdMul||1) * minorSpd * lvSpd) / 1000,   // 视觉速度：整条路约 38–42 秒走完
+      speed: (0.032 * spdMul * (0.96 + ((B.evtIdx!=null && B.evtIdx>=0) ? B.evtIdx : (B.mapIdx||0))*0.008) * (B.eSpdMul||1) * minorSpd * lvSpd) / 1000,   // 视觉速度：整条路约 38–42 秒走完；活动图按 0–7 序号取速，不跟主线第 50 张图的快节奏
       rate: 0.86 / ((ROUTE_GEOM[lane] && ROUTE_GEOM[lane].len) || 0.86),
       alive: true, slowUntil: 0, slowPct: 0, off: 0,
     });
@@ -12538,6 +12602,11 @@ function updateBattle(dt, now){
     if(!B.tide) B.tide = { next: 20000, until: 0 };
     if(B.time > B.tide.next){ B.tide.until = B.time + 6000; B.tide.next = B.time + 26000; B.banner = {text:'🌊 涨潮 · 敌人全线加速', life:1.6}; }
   }
+  // 活动图「桥畔烟花」：每 17 秒烟花升空 4 秒，期间敌人短暂提速 22%（和潮汐错开节奏，配专属烟花横幅）
+  if(B.mod && B.mod.firework){
+    if(!B.fw) B.fw = { next: 9000, until: 0 };
+    if(B.time > B.fw.next){ B.fw.until = B.time + 4000; B.fw.next = B.time + 17000; B.banner = {text:'🎆 烟花升空 · 敌人短暂提速', life:1.5}; }
+  }
   /* 【节奏】层数加成原来按 1+0.015L 线性爬，50 层就到 1.7 倍，再乘地图的移速机制和高难，
      叠加后敌人比题还快。改成带封顶的缓增（最高 1.40），再给一个总速度上限。 */
   const layerRamp = 1 + Math.min(0.40, Math.max(0, layer()-1)*0.009);
@@ -12546,7 +12615,8 @@ function updateBattle(dt, now){
   const readGrace = (B.time < (B.qGrace||0)) ? 0.50 : (B.qPending ? 0.72 : 1);
   let speedMul = layerRamp * readGrace
     * (B.layer>1 && !B.adult && B.time >= (B.fireUntil||0) ? 1.45 : 1)
-    * (B.tide && B.time < B.tide.until ? (1+(B.mod.tide||0)) : 1);   // 机关熄火时敌人趁虚冲城（成年模式不熄火）
+    * (B.tide && B.time < B.tide.until ? (1+(B.mod.tide||0)) : 1)   // 机关熄火时敌人趁虚冲城（成年模式不熄火）
+    * (B.fw && B.time < B.fw.until ? (1+(B.mod.firework||0)) : 1);   // 活动图烟花升空：短暂提速
   speedMul = Math.min(speedMul, B.rogue ? 3.2 : 2.05);
   const waveStall = B.time - (B.waveStart||0);
   const stallRush = (B.layer>1 && waveStall > 150000) ? 3 : 1;   // 同一波超过 150 秒未清完，剩余敌人强行推进，避免僵局
@@ -13047,10 +13117,11 @@ function answer(k, btn){
       B.fireUntil = B.time + ((B.layer<=4?38000:30000) + Math.min(15000, (B.combo-1)*1500)) * (B.fireMul||1);   // 前期层更宽容，深层更吃答题   // 答题续火力，连对越长越持久
     }
     const bonus = Math.min(36, (B.combo-1)*4);
-    addGold(26 + bonus);
+    const _ansExtra = (B.mod && B.mod.answerGold) ? B.mod.answerGold : 0;   // 活动图「灯市灯谜」：答对灯谜额外赏钱
+    addGold(26 + bonus + _ansExtra);
     B.expGain += 10;
     // 答对回能量已随法力移除（技能冷却制）
-    fb.innerHTML = `<span style="color:var(--ok)">✔ 答对了！连对 ×${B.combo}，火力全开，+${26+bonus} 金币</span>` + (q['解析']?`<br><span class="small" style="color:#8b8069">${q['解析']}</span>`:'');
+    fb.innerHTML = `<span style="color:var(--ok)">✔ 答对了！连对 ×${B.combo}，火力全开，+${26+bonus+_ansExtra} 金币${_ansExtra?`（灯谜赏钱 +${_ansExtra}）`:''}</span>` + (q['解析']?`<br><span class="small" style="color:#8b8069">${q['解析']}</span>`:'');
     const qc = document.getElementById('qText');
     if(qc){ qc.classList.remove('ok'); void qc.offsetWidth; qc.classList.add('ok'); }
     // 答对齐射：对全场造成真实伤害（连对越高越猛）
@@ -13741,11 +13812,112 @@ function onCanvasClick(e){
 }
 function towerPos(t){ return {x:t.slot.x, y:t.slot.y}; }
 /* 网格地砖层：方舟式平行四边形格，通路石板带，障碍/洞穴标注 */
+/* 活动图主题障碍道具：雪堆摊位 / 红灯笼 / 桃符砖墙 / 桥栏 / 梅树 / 酒坛 / 竹丛 / 朱漆灯柱，水洼为可推落的水坑 */
+function drawEventProp(ctx, p, r, c, kind, gw, gh){
+  const x=p.x, y=p.y;
+  ctx.save();
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  if(kind==='water'){
+    const rx=gw*0.34, ry=gh*0.30;
+    const g=ctx.createRadialGradient(x-rx*0.25,y-ry*0.3,1,x,y,rx);
+    g.addColorStop(0,'rgba(96,170,222,.92)'); g.addColorStop(1,'rgba(24,70,116,.92)');
+    ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.fillStyle=g; ctx.fill();
+    ctx.strokeStyle='rgba(170,226,255,.75)'; ctx.lineWidth=1.4; ctx.stroke();
+    ctx.strokeStyle='rgba(220,242,255,.45)'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.ellipse(x-gw*0.06,y-gh*0.04,rx*0.45,ry*0.38,0,0.2,Math.PI*1.5); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x+gw*0.08,y+gh*0.06,rx*0.25,ry*0.18,0,0.1,Math.PI*1.4); ctx.stroke();
+    ctx.restore(); return;
+  }
+  if(kind==='snowstall'){
+    const w=gw*0.54, h=gh*0.36;
+    ctx.fillStyle='rgba(82,50,32,.92)'; ctx.fillRect(x-w/2, y-gh*0.10, w, h);
+    ctx.fillStyle='rgba(58,34,22,.85)'; ctx.fillRect(x-w/2+1, y+h-gh*0.10-2, w-2, 2);
+    ctx.beginPath(); ctx.ellipse(x,y-gh*0.14,w*0.58,h*0.42,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(232,244,252,.94)'; ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.65)'; ctx.lineWidth=1; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x+gw*0.12,y-gh*0.18,gw*0.075,gh*0.12,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(224,66,48,.95)'; ctx.fill();
+    ctx.strokeStyle='rgba(255,212,120,.9)'; ctx.lineWidth=1; ctx.stroke();
+  } else if(kind==='lantern'){
+    ctx.strokeStyle='rgba(64,38,20,.92)'; ctx.lineWidth=Math.max(1.5,gw*0.045);
+    ctx.beginPath(); ctx.moveTo(x-gw*0.24,y-gh*0.30); ctx.lineTo(x+gw*0.24,y-gh*0.30); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x,y-gh*0.30); ctx.lineTo(x,y-gh*0.18); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x,y+gh*0.02,gw*0.155,gh*0.24,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(216,54,40,.96)'; ctx.fill();
+    ctx.strokeStyle='rgba(255,204,110,.95)'; ctx.lineWidth=1.2; ctx.stroke();
+    ctx.fillStyle='rgba(255,208,112,.95)';
+    ctx.fillRect(x-gw*0.10,y-gh*0.25,gw*0.20,gh*0.07);
+    ctx.fillRect(x-gw*0.10,y+gh*0.21,gw*0.20,gh*0.07);
+    ctx.strokeStyle='rgba(255,204,110,.9)'; ctx.lineWidth=1.2;
+    ctx.beginPath(); ctx.moveTo(x,y+gh*0.28); ctx.lineTo(x,y+gh*0.40); ctx.stroke();
+  } else if(kind==='wall'){
+    const w=gw*0.56, h=gh*0.42;
+    ctx.fillStyle='rgba(116,122,132,.92)'; ctx.fillRect(x-w/2,y-h*0.42,w,h);
+    ctx.strokeStyle='rgba(206,212,220,.45)'; ctx.lineWidth=1; ctx.strokeRect(x-w/2,y-h*0.42,w,h);
+    ctx.beginPath(); ctx.moveTo(x-w/2,y); ctx.lineTo(x+w/2,y); ctx.moveTo(x-w*0.18,y-h*0.42); ctx.lineTo(x-w*0.18,y); ctx.moveTo(x+w*0.20,y); ctx.lineTo(x+w*0.20,y+h*0.58); ctx.stroke();
+    ctx.fillStyle='rgba(238,246,252,.85)'; ctx.fillRect(x-w*0.52,y-h*0.58,w*1.04,h*0.16);
+    ctx.save(); ctx.translate(x+w*0.18,y+gh*0.03); ctx.rotate(Math.PI/4);
+    ctx.fillStyle='rgba(198,42,36,.96)'; ctx.fillRect(-gw*0.12,-gw*0.12,gw*0.24,gw*0.24);
+    ctx.strokeStyle='rgba(255,210,120,.9)'; ctx.lineWidth=1; ctx.strokeRect(-gw*0.12,-gw*0.12,gw*0.24,gw*0.24);
+    ctx.restore();
+    ctx.fillStyle='rgba(255,230,170,.95)'; ctx.font=`bold ${Math.max(8,Math.round(gh*0.24))}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('福',x+w*0.18,y+gh*0.03);
+  } else if(kind==='rail'){
+    const w=gw*0.28, h=gh*0.52;
+    ctx.fillStyle='rgba(92,100,112,.94)'; ctx.fillRect(x-w/2,y-h*0.45,w,h);
+    ctx.fillStyle='rgba(224,236,246,.9)'; ctx.beginPath(); ctx.ellipse(x,y-h*0.45,w*0.64,gh*0.11,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(206,216,226,.45)'; ctx.lineWidth=1; ctx.strokeRect(x-w/2,y-h*0.45,w,h);
+    ctx.fillStyle='rgba(204,62,48,.9)'; ctx.fillRect(x-w*0.62,y-h*0.06,w*1.24,gh*0.08);
+  } else if(kind==='plum'){
+    ctx.strokeStyle='rgba(86,52,44,.95)'; ctx.lineWidth=Math.max(1.8,gw*0.055);
+    ctx.beginPath(); ctx.moveTo(x-gw*0.08,y+gh*0.32); ctx.quadraticCurveTo(x+gw*0.02,y, x-gw*0.12,y-gh*0.26); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x,y-gh*0.04); ctx.quadraticCurveTo(x+gw*0.14,y-gh*0.14,x+gw*0.22,y-gh*0.26); ctx.stroke();
+    const dots=[[-0.16,-0.28],[0.02,-0.16],[0.22,-0.27],[-0.12,0.02],[0.12,-0.02]];
+    dots.forEach(([dx,dy],i)=>{
+      ctx.beginPath(); ctx.arc(x+gw*dx,y+gh*dy,gw*(i%2?0.082:0.10),0,Math.PI*2);
+      ctx.fillStyle=i%2?'rgba(255,196,212,.95)':'rgba(242,120,154,.95)'; ctx.fill();
+      ctx.fillStyle='rgba(255,230,160,.9)'; ctx.beginPath(); ctx.arc(x+gw*dx+1,y+gh*dy-1,Math.max(1,gw*0.025),0,Math.PI*2); ctx.fill();
+    });
+    ctx.fillStyle='rgba(244,250,255,.85)'; ctx.beginPath(); ctx.ellipse(x-gw*0.18,y-gh*0.33,gw*0.11,gh*0.05,0,0,Math.PI*2); ctx.fill();
+  } else if(kind==='barrel'){
+    const w=gw*0.34, h=gh*0.46;
+    ctx.fillStyle='rgba(130,78,42,.96)'; ctx.beginPath(); ctx.ellipse(x,y,w/2,h/2,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(232,188,96,.85)'; ctx.lineWidth=Math.max(1.2,gw*0.035);
+    ctx.beginPath(); ctx.ellipse(x,y,w/2,h/2,0,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x,y-h*0.12,w*0.42,h*0.16,0,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x,y+h*0.14,w*0.42,h*0.16,0,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='rgba(240,248,255,.85)'; ctx.beginPath(); ctx.ellipse(x,y-h*0.30,w*0.34,h*0.10,0,0,Math.PI*2); ctx.fill();
+  } else if(kind==='bamboo'){
+    [-0.14,0.10].forEach((dx,i)=>{
+      const bx=x+gw*dx;
+      ctx.strokeStyle='rgba(68,124,76,.96)'; ctx.lineWidth=Math.max(1.8,gw*0.06);
+      ctx.beginPath(); ctx.moveTo(bx,y+gh*0.36); ctx.lineTo(bx+(i?gw*0.03:-gw*0.02),y-gh*0.38); ctx.stroke();
+      ctx.strokeStyle='rgba(188,228,170,.75)'; ctx.lineWidth=1.2;
+      for(let j=0;j<3;j++){ const ny=y-gh*0.26+j*gh*0.24; ctx.beginPath(); ctx.moveTo(bx-gw*0.05,ny); ctx.lineTo(bx+gw*0.05,ny); ctx.stroke(); }
+    });
+    ctx.fillStyle='rgba(150,204,130,.92)';
+    ctx.beginPath(); ctx.ellipse(x-gw*0.22,y-gh*0.20,gw*0.14,gh*0.07,-0.6,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x+gw*0.22,y-gh*0.05,gw*0.14,gh*0.07,0.5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(244,250,255,.82)'; ctx.beginPath(); ctx.ellipse(x,y-gh*0.32,gw*0.24,gh*0.06,0,0,Math.PI*2); ctx.fill();
+  } else if(kind==='gate'){
+    ctx.fillStyle='rgba(96,38,30,.96)'; ctx.fillRect(x-gw*0.07,y-gh*0.05,gw*0.14,gh*0.40);
+    ctx.fillStyle='rgba(212,168,84,.96)'; ctx.fillRect(x-gw*0.13,y+gh*0.30,gw*0.26,gh*0.08);
+    ctx.strokeStyle='rgba(72,30,24,.95)'; ctx.lineWidth=Math.max(1.5,gw*0.04);
+    ctx.beginPath(); ctx.moveTo(x,y-gh*0.05); ctx.lineTo(x,y-gh*0.20); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x,y-gh*0.24,gw*0.17,gh*0.20,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(220,58,42,.98)'; ctx.fill();
+    ctx.strokeStyle='rgba(255,208,116,.95)'; ctx.lineWidth=1.3; ctx.stroke();
+    ctx.fillStyle='rgba(255,208,116,.95)'; ctx.fillRect(x-gw*0.115,y-gh*0.42,gw*0.23,gh*0.065); ctx.fillRect(x-gw*0.115,y-gh*0.08,gw*0.23,gh*0.065);
+    ctx.fillStyle='rgba(255,228,156,.92)'; ctx.beginPath(); ctx.arc(x,y-gh*0.24,gw*0.055,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
 function drawGrid(ctx, W, H){
   const grid = B.grid || rasterizeRoutes();
-  if(!B.obstacles) B.obstacles = buildObstacles(grid);
+  if(!B.obstacles) B.obstacles = buildObstacles(grid, null, B.map && B.map.id);
   const obs = B.obstacles;
   const pal = gridPalette();
+  const evp = (typeof EVENT_PROP !== 'undefined' && B.map) ? EVENT_PROP[B.map.id] : null;
   axLayout(W, H);
   const inner = (r,c,k)=>{
     const P=axProject(r,c,0);
@@ -13770,24 +13942,30 @@ function drawGrid(ctx, W, H){
       return;
     }
     traceCell(ctx, inner(r,c,0.96));
-    if(block)      ctx.fillStyle='rgba(20,26,36,.72)';
-    else if(cave)  ctx.fillStyle='rgba(16,22,32,.66)';
+    if(block)      ctx.fillStyle = evp ? 'rgba(22,20,26,.55)' : 'rgba(20,26,36,.72)';
+    else if(cave)  ctx.fillStyle = evp ? 'rgba(10,28,44,.50)' : 'rgba(16,22,32,.66)';
     else           ctx.fillStyle = even ? pal.baseA : pal.baseB;
     ctx.fill();
     ctx.strokeStyle=pal.line; ctx.lineWidth=1.2; ctx.stroke();
     if(block){
-      const sx=AX.gw*0.20, sy=AX.gh*0.20;
-      ctx.strokeStyle='rgba(240,150,70,.92)'; ctx.lineWidth=2;
-      ctx.beginPath();
-      ctx.moveTo(p.x-sx,p.y-sy); ctx.lineTo(p.x+sx,p.y+sy);
-      ctx.moveTo(p.x+sx,p.y-sy); ctx.lineTo(p.x-sx,p.y+sy);
-      ctx.stroke();
+      if(evp){ drawEventProp(ctx, p, r, c, evp.block, AX.gw, AX.gh); }
+      else {
+        const sx=AX.gw*0.20, sy=AX.gh*0.20;
+        ctx.strokeStyle='rgba(240,150,70,.92)'; ctx.lineWidth=2;
+        ctx.beginPath();
+        ctx.moveTo(p.x-sx,p.y-sy); ctx.lineTo(p.x+sx,p.y+sy);
+        ctx.moveTo(p.x+sx,p.y-sy); ctx.lineTo(p.x-sx,p.y+sy);
+        ctx.stroke();
+      }
     } else if(cave){
-      ctx.beginPath(); ctx.ellipse(p.x,p.y,AX.gw*0.26,AX.gh*0.26,0,0,Math.PI*2);
-      ctx.fillStyle='rgba(8,12,18,.80)'; ctx.fill();
-      ctx.strokeStyle='rgba(120,150,180,.35)'; ctx.lineWidth=1.2; ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(p.x,p.y,AX.gw*0.13,AX.gh*0.13,0,0,Math.PI*2);
-      ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fill();
+      if(evp){ drawEventProp(ctx, p, r, c, evp.cave||'water', AX.gw, AX.gh); }
+      else {
+        ctx.beginPath(); ctx.ellipse(p.x,p.y,AX.gw*0.26,AX.gh*0.26,0,0,Math.PI*2);
+        ctx.fillStyle='rgba(8,12,18,.80)'; ctx.fill();
+        ctx.strokeStyle='rgba(120,150,180,.35)'; ctx.lineWidth=1.2; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(p.x,p.y,AX.gw*0.13,AX.gh*0.13,0,0,Math.PI*2);
+        ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fill();
+      }
     }
   });
 }
@@ -13840,6 +14018,91 @@ function drawBattleBackdrop(ctx,W,H){
   vb.addColorStop(0,'rgba(8,14,22,.38)'); vb.addColorStop(1,'rgba(8,14,22,0)');
   ctx.fillStyle = vb; ctx.fillRect(0,H*0.85,W,H*0.15);
 }
+/* 活动图节日氛围层：夜景灯晕 / 桥畔烟花 / 梅坞落瓣 / 竹影飘叶（背景层，静态缓存之上、动态每帧） */
+function drawEventBackdropFx(ctx, W, H){
+  const id = B && B.map ? B.map.id : '';
+  if(!id || id.indexOf('evt_cny') !== 0) return;
+  const t = B.time || 0;
+  if(id==='evt_cny2' || id==='evt_cny6' || id==='evt_cny8'){
+    const n = id==='evt_cny2' ? 14 : 9;
+    ctx.save();
+    for(let i=0;i<n;i++){
+      const x = ((i*173+53)%1000)/1000*W;
+      const y = (0.07+((i*97)%420)/1000*0.30)*H;
+      const pulse = 0.5+0.5*Math.sin(t/620+i*1.3);
+      const r = Math.max(7, Math.min(26, W*0.018*(0.65+((i*31)%50)/100)));
+      ctx.fillStyle = `rgba(255,150,66,${(0.05+0.035*pulse).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = `rgba(255,206,126,${(0.10+0.06*pulse).toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(x,y,r*0.38,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  if(id==='evt_cny4'){
+    const cols=['255,196,96','255,124,138','136,212,255'];
+    ctx.save();
+    for(let i=0;i<3;i++){
+      const ph = ((t/4600 + i*0.37) % 1);
+      if(ph > 0.62) continue;
+      const k = ph/0.62;
+      const cx = W*(0.16+0.32*i+0.03*Math.sin(i*2.1));
+      const cy = H*(0.09+0.045*Math.cos(i*1.7));
+      const R = Math.min(W,H)*(0.070+0.022*i);
+      const col = cols[i%3];
+      ctx.globalAlpha = (1-k)*0.85;
+      for(let j=0;j<12;j++){
+        const ang = j/12*Math.PI*2 + i*0.7;
+        const rr = R*(0.22+0.78*k);
+        const x = cx+Math.cos(ang)*rr, y = cy+Math.sin(ang)*rr*0.72;
+        ctx.strokeStyle = `rgba(${col},0.42)`; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(cx+Math.cos(ang)*rr*0.42, cy+Math.sin(ang)*rr*0.72*0.42); ctx.lineTo(x,y); ctx.stroke();
+        ctx.fillStyle = `rgba(${col},0.92)`;
+        ctx.beginPath(); ctx.arc(x,y,Math.max(1.2, 1.9*(1-k*0.4)),0,Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  if(id==='evt_cny5'){
+    ctx.save();
+    for(let i=0;i<12;i++){
+      const yy = ((i*97 + t*0.028)%1000)/1000*H;
+      const xx = ((i*137 + Math.sin(t/1500+i)*110) % W + W) % W;
+      ctx.save(); ctx.translate(xx,yy); ctx.rotate(t/900+i);
+      ctx.fillStyle = 'rgba(255,178,198,.55)';
+      ctx.beginPath(); ctx.ellipse(0,0,Math.max(2,W*0.0044),Math.max(1,W*0.0023),0,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  if(id==='evt_cny7'){
+    ctx.save();
+    for(let i=0;i<10;i++){
+      const yy = ((i*113 + t*0.034)%1000)/1000*H;
+      const xx = ((i*151 + Math.sin(t/1600+i*1.7)*95) % W + W) % W;
+      ctx.save(); ctx.translate(xx,yy); ctx.rotate(0.7*Math.sin(t/1100+i));
+      ctx.fillStyle = 'rgba(150,204,132,.42)';
+      ctx.beginPath(); ctx.ellipse(0,0,Math.max(4,W*0.006),Math.max(1.5,W*0.0021),0,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+/* 活动图前景飘雪：瑞雪兆丰年的轻雪粒子，低透明度不挡棋子/血条 */
+function drawEventForegroundFx(ctx, W, H){
+  const id = B && B.map ? B.map.id : '';
+  if(!id || id.indexOf('evt_cny') !== 0) return;
+  const t = B.time || 0;
+  ctx.save();
+  for(let i=0;i<18;i++){
+    const yy = ((i*83 + t*0.042*(1+(i%3)*0.16))%1000)/1000*H;
+    const xx = ((i*167 + Math.sin(t/1300+i*1.9)*24 + W*2)%W);
+    const r = Math.max(1, Math.min(3, W*0.0017*(0.6+(i%4)*0.25)));
+    ctx.globalAlpha = 0.30 + 0.20*Math.sin(t/800+i*1.4);
+    ctx.fillStyle = '#f4fbff';
+    ctx.beginPath(); ctx.arc(xx,yy,r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
 function drawBattle(){
   const cv = document.getElementById('battleCanvas'); if(!cv) return;
   const W = cv.clientWidth||CW, H = cv.clientHeight||CH;
@@ -13870,6 +14133,8 @@ function drawBattle(){
     B._staticKey = sKey;
   }
   ctx.drawImage(sc, 0, 0, W, H);
+  // 活动图节日氛围层（灯晕/烟花/落瓣/竹叶）
+  drawEventBackdropFx(ctx, W, H);
   // 本图行军路线：出怪口脉动标记（动态，每帧画）
   drawRouteHints(ctx, W, H);
   // 多路多城：每条路线终点各立一座城墙，所有城墙共享同一道血量（顶部 HUD 统一显示）
@@ -14319,6 +14584,8 @@ function drawBattle(){
       return true;
     });
   }
+  // 活动图前景飘雪
+  drawEventForegroundFx(ctx, W, H);
   // 来袭横幅
   if(B.banner && B.banner.life>0){
     B.banner.life -= 0.012;
@@ -16491,7 +16758,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '241';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '242';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
