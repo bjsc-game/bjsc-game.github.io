@@ -84,6 +84,8 @@
 
   /* ---------- 已登录：装隔离视图直接放行；未登录：写盘先入临时空间、再盖登录门 ---------- */
   var me = cur();
+  /* 老师账号 = 全解锁 + 无限资源（assets/teacher-perks.js 读这个标记） */
+  try { window.AG_TEACHER = !!(me && me.teacher); window.AG_TEACHER_GAME = GAME; } catch (e) {}
   if (me) {
     installShim(PFX + me.id + '::');
   } else {
