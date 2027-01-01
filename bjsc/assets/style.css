@@ -2958,3 +2958,12 @@ body.land #page_relations.active .story-tabs{column-span:all;-webkit-column-span
 .sc-spot.sc-entry.locked .sc-tag{color:#5d6877;background:rgba(238,243,250,.9);border-color:rgba(0,0,0,.16)}
 .sc-spot.sc-entry.locked .sc-tag i{color:#6b7788}
 .sc-spot.sc-entry.locked:hover .sc-tag{background:#f4f7fb;color:#3d4857}
+
+/* ===== v229 边境古城区 11 地块整图：矮屏把路线条提到顶部、隐藏页内标题，让整张区域图占满可用高度 ===== */
+.sm-area-wrap .sm-route{max-width:calc(100vw - 32px)}
+@media (max-height:620px){
+  .sm-area-wrap .sm-head{display:none}
+  .sm-area-wrap .sm-route{top:6px;left:10px;max-width:calc(100vw - 32px)}
+  .sm-area-wrap .sm-map-tag{font-size:10px;padding:2px 7px}
+  .sm-area-wrap .sm-map-tag i{font-size:8.5px}
+}

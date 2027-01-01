@@ -16281,7 +16281,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '228';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '229';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -17892,21 +17892,29 @@ function subLockTip(id){
   if(CHAIN_SUB_ISLANDS[m.blockId] && prev) return `先打通「${prev.name}」任意一关后开启`;
   return '随主线推进到对应章节后开启';
 }
-/* 城门区整张区域图 + 三块多边形地块（与大地图同一套做法：一张整图一次显示，多边形单独切块） */
-const SUB_AREA_BASE='art/wm/area_gate.webp';
+/* 边境古城区整张区域图 + 11 块多边形地块（与大地图同一套做法：一张整图一次显示，多边形单独切块） */
+const SUB_AREA_BASE='art/wm/area_city.webp';
 const SUB_AREA_POLY={
-  gate:[[1320,0],[1920,0],[1920,1080],[1060,1080],[1040,930],[1150,780],[1100,640],[1280,580],[1370,470],[1300,320],[1380,160]],
-  gstreet:[[680,0],[1320,0],[1380,160],[1300,320],[1370,470],[1280,580],[1100,640],[1150,780],[1040,930],[1060,1080],[780,1080],[650,780],[720,620],[640,470],[700,300],[620,140]],
-  gnotice:[[0,0],[680,0],[620,140],[700,300],[640,470],[720,620],[650,780],[780,1080],[0,1080]]
+  gate:[[1000,670],[1035,620],[1120,650],[1230,650],[1380,640],[1400,760],[1600,770],[1750,780],[1920,760],[1920,1080],[930,1080],[930,900],[955,850],[955,760]],
+  gstreet:[[560,335],[690,340],[720,370],[1005,345],[1012,400],[1005,520],[1035,620],[1000,670],[955,760],[955,850],[930,900],[760,890],[690,850],[690,790],[640,740],[660,640],[650,560],[590,530],[560,530]],
+  gnotice:[[470,542],[590,530],[650,560],[660,640],[640,740],[560,750],[480,690],[430,620]],
+  nighttheater:[[0,0],[300,0],[300,150],[480,235],[540,320],[560,335],[560,530],[470,542],[330,560],[0,560]],
+  backstage:[[300,0],[690,0],[690,340],[560,335],[540,320],[480,235],[300,150]],
+  stage:[[690,0],[985,0],[985,125],[1005,345],[720,370],[690,340]],
+  wulin:[[1400,0],[1920,0],[1920,380],[1640,390],[1570,400],[1450,395],[1360,380],[1310,300],[1340,200],[1400,110]],
+  twinhall:[[1005,345],[1250,330],[1310,300],[1360,380],[1380,520],[1380,640],[1230,650],[1120,650],[1035,620],[1005,520],[1012,400]],
+  gearworks:[[1360,380],[1450,395],[1570,400],[1640,390],[1920,380],[1920,760],[1750,780],[1600,770],[1400,760],[1380,640],[1380,520]],
+  shadowwalk:[[0,560],[330,560],[470,542],[430,620],[480,690],[560,750],[640,740],[690,790],[690,850],[760,890],[930,900],[930,1080],[0,1080]],
+  bridge:[[985,0],[1400,0],[1400,110],[1340,200],[1310,300],[1250,330],[1005,345],[985,125]]
 };
-const SUB_AREA_TAG={ gate:[70,70], gstreet:[50,45], gnotice:[18,52] };
+const SUB_AREA_TAG={ gate:[60.42,79.63], gstreet:[43.23,55.56], gnotice:[28.65,61.11], nighttheater:[16.15,36.11], backstage:[25.52,20.37], stage:[43.75,23.61], wulin:[78.13,29.17], twinhall:[61.98,46.30], gearworks:[85.42,54.17], shadowwalk:[16.67,73.15], bridge:[60.94,17.13] };
 let SM_AREA_BOUND=false;
 function smAreaFit(){
   const wrap=document.querySelector('.sm-area'); if(!wrap) return;
   const map=wrap.querySelector('.sm-map'); if(!map) return;
   const w=wrap.clientWidth, h=wrap.clientHeight; if(!w||!h) return;
   const compact=window.innerHeight<=620;
-  const topPad=compact?112:150, sidePad=10, botPad=8;
+  const topPad=compact?48:150, sidePad=compact?6:10, botPad=8;
   const box=containBox(w-sidePad*2, Math.max(120,h-topPad-botPad), 1920, 1080);
   map.style.left=Math.round((w-box.w)/2)+'px';
   map.style.top=Math.round(topPad+(h-topPad-botPad-box.h)/2)+'px';
@@ -17933,17 +17941,16 @@ function subMapPage(){
   };
   const areaMode=Object.prototype.hasOwnProperty.call(SUB_AREA_POLY,m.id);
   if(areaMode){
-    const names=Object.keys(SUB_AREA_POLY).map(id=>(SUBMAPS[id]||{}).name).filter(Boolean).join(' · ');
     host.innerHTML=`
     <div class="sm-wrap sm-area-wrap">
       <div class="sm-head">
         <div class="sm-title">${m.block}</div>
-        <div class="sm-sub">${names} · 点地块进入实景</div>
+        <div class="sm-sub">共 ${Object.keys(SUB_AREA_POLY).length} 处地点 · 点多边形地块或名牌进入实景</div>
       </div>
       ${routeHtml}
       <div class="sm-area">
         <div class="sm-map">
-          <img class="sm-map-base" src="${SUB_AREA_BASE}?v=227" alt="">
+          <img class="sm-map-base" src="${SUB_AREA_BASE}?v=229" alt="">
           <svg class="sm-map-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
             <defs>
               <filter id="smGlow" x="-20%" y="-20%" width="140%" height="140%">
