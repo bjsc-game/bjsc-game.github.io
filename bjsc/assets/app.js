@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '185';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '186';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16525,10 +16525,10 @@ function wmFit(){
   if(!map||!st) return;
   const w=map.clientWidth, h=map.clientHeight;
   if(!w||!h) return;
-  // 整图入屏：宽高都装得下（不裁切、不放大超过原图像素），四周留深空底
-  const k=Math.min(w/WM_MAP_W, h/WM_MAP_H, 1);
-  WM_PAN.w=w; WM_PAN.h=h; WM_PAN.W=WM_MAP_W*k; WM_PAN.H=WM_MAP_H*k;
-  WM_PAN.x=0; WM_PAN.y=0;
+  // 铺满屏幕：按 cover 取较大缩放比，超出部分靠拖动查看，任何屏幕比例都不留深空边
+  const k=Math.max(w/WM_MAP_W, h/WM_MAP_H);
+  WM_PAN.w=w; WM_PAN.h=h; WM_PAN.W=Math.round(WM_MAP_W*k); WM_PAN.H=Math.round(WM_MAP_H*k);
+  WM_PAN.x=Math.round((w-WM_PAN.W)/2); WM_PAN.y=Math.round((h-WM_PAN.H)/2);
   if(!WM_PAN.inited){ WM_PAN.inited=true; }
   wmApplyPan();
   if(WM_PAN.W>w+2||WM_PAN.H>h+2){
@@ -16546,8 +16546,10 @@ function wmBindPan(){
   map.dataset.pan='1';
   let sx=0, sy=0, ox=0, oy=0, drag=false;
   map.addEventListener('pointerdown',e=>{
-    if(e.button&&e.button!==0) return;
+    // 触摸 pointerdown 的 button 为 -1，不能按鼠标条件挡掉，否则手机上完全拖不动
+    if(e.pointerType==='mouse' && e.button) return;
     drag=true; WM_PAN.moved=false; sx=e.clientX; sy=e.clientY; ox=WM_PAN.x; oy=WM_PAN.y;
+    try{ map.setPointerCapture(e.pointerId); }catch(err){}
   });
   map.addEventListener('pointermove',e=>{
     if(!drag) return;
@@ -16615,7 +16617,7 @@ function worldMapPage(){
     const idx=Number(t.dataset.tag), isl=WM_ISLANDS[idx];
     t.onmouseenter=()=>setHot(idx,true);
     t.onmouseleave=()=>setHot(idx,false);
-    t.onclick=()=>go(isl);
+    t.onclick=()=>{ if(WM_PAN.moved) return; go(isl); };
   });
   host.querySelectorAll('g.wm-reg').forEach(g=>{
     const idx=Number(g.dataset.reg), isl=WM_ISLANDS[idx];

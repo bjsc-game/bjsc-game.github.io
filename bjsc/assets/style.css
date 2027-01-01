@@ -2532,3 +2532,45 @@ body:has(#page_scene.active) .site-credit{display:none}
   backdrop-filter:blur(6px);transition:background .18s,border-color .18s;white-space:nowrap}
 .sm-switch button:hover{background:rgba(60,44,22,.92);border-color:rgba(255,206,120,.55)}
 .sm-switch button i{font-style:normal;font-size:10px;opacity:.6;margin-left:5px}
+
+/* ===== v186 移动端/横屏适配修正 ===== */
+/* 1) 登录、存档等直接渲染进 #app 的整页：此前 #app 没有滚动容器，矮横屏下按钮被裁且完全滑不动 */
+#app:has(.saves-wrap){overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* 2) 全屏层用动态视口高度，避免移动浏览器工具栏把 100vh 撑出屏外 */
+.sm-wrap,.sc-wrap{height:100vh;height:100dvh}
+/* 3) 世界大地图：手势交给地图自己，别让浏览器当成滚动/缩放 */
+.wm-map{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+/* 手机横屏（矮高度）统一收紧 */
+@media (max-height:520px){
+  .saves-wrap{padding:4px 4px 12px}
+  .saves-logo{padding:2px 0 0}
+  .saves-logo img{max-width:280px;max-height:52px;width:auto}
+  .saves-sub{font-size:11px;margin-top:2px}
+  .login-card{margin:6px auto 0;padding:10px 13px 8px;border-radius:14px}
+  .login-label{font-size:12px;margin-bottom:3px}
+  .login-card .login-input{padding:6px 10px;font-size:13.5px;border-radius:10px}
+  .login-card #loginErr{min-height:14px;margin:4px 2px 0}
+  .login-card .btn{padding:8px 14px;font-size:14px;border-radius:10px}
+  .login-card .mt12{margin-top:7px!important}
+  .saves-wrap .small{font-size:10.5px;line-height:1.5}
+  body.land #page_saves.active{padding-top:4px}
+  /* 首页：矮横屏允许整体纵向滚动，不再压扁主功能格 */
+  body.land #page_home.active{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+  body.land #page_home .home-shell{min-height:0;height:auto}
+  body.land #page_home .home-body{flex:0 0 auto;align-items:stretch}
+  body.land #page_home .home-main{flex:0 0 48%}
+  body.land #page_home .home-art{min-height:0}
+  /* 岛块页：切换条改横排贴底，不再竖向占掉半屏 */
+  .sm-switch{left:10px;right:10px;bottom:50px;flex-direction:row;flex-wrap:wrap;gap:5px;max-width:calc(100% - 20px);align-items:center}
+  .sm-switch::before{display:none}
+  .sm-switch button{font-size:10.5px;padding:4px 9px}
+  .sm-name{bottom:8px;font-size:11.5px;padding:3px 10px;gap:5px}
+  .sm-enter{bottom:32px;font-size:10.5px;padding:4px 12px;letter-spacing:2px}
+  .sm-head{top:58px;left:10px;max-width:86vw}
+  .sc-head{top:58px}
+  .sc-nn{font-size:10.5px;bottom:-20px}
+}
+/* 世界图页：去掉页内边距，地图真正铺满（此前 100vw + 负边距会多出 5px 横向溢出） */
+#page_worldmap.active{padding:0;max-width:none}
+#page_worldmap .wm-wrap{width:100%;max-width:none;margin-left:0;min-height:0;height:100%}
