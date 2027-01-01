@@ -2634,3 +2634,21 @@ body.land .shop-main .poolstage.wide .pimg,.poolstage.wide .pimg{object-position
   .wm-p-foot{margin-top:6px;padding-top:6px}
   .wm-p-back{padding:5px 16px;font-size:12px}
 }
+
+/* ===== v203 商城招募/契印：预览卡按视口缩放，预览图+按钮一页放下不用下拉 ===== */
+/* 卡池预览：横幅高度随视口收缩，给下方标题/概率/单抽十连按钮留足固定空间，首屏全可见 */
+body.land #page_shop .shop-main .poolviewer{display:flex;flex-direction:column;height:auto;max-height:none;min-height:0}
+body.land #page_shop .shop-main .poolviewer .poolstage.wide:not(.pick){
+  flex:0 0 auto;height:clamp(140px,calc(100vh - 380px),420px);aspect-ratio:auto;max-height:none;margin:0}
+body.land #page_shop .shop-main .poolviewer .poolstage.wide:not(.pick) .pimg{object-fit:cover;object-position:center 18%}
+body.land #page_shop .shop-main .poolviewer .poolinfo{flex:0 0 auto;padding-top:10px;padding-bottom:10px}
+body.land #page_shop .shop-main .poolviewer .poolbtns{margin-top:8px}
+/* 契印页：横幅收矮，给单抽/十连按钮留出固定位置（概率说明卡在矮屏本来就会隐藏） */
+body.land #page_shop .shop-main .cone-banner{height:clamp(130px,calc(100vh - 400px),360px);aspect-ratio:auto;max-height:none;object-fit:cover;object-position:center 42%;flex:0 0 auto}
+/* 非横版（窄屏/竖屏）：预览图同样压矮一点，别把按钮顶到下一屏 */
+.poolstage.wide:not(.pick){max-height:min(40vh,400px)}
+.cone-banner{max-height:38vh}
+@media (max-height:430px){
+  body.land #page_shop .poolinfo .chips{display:none}
+  body.land #page_shop .poolinfo{padding-top:6px;padding-bottom:6px}
+}
