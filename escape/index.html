@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://bjsc-game.github.io/escape/">
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=195">
+<link rel="stylesheet" href="assets/style.css?v=196">
 </head>
 <body>
 <div id="app">
@@ -52,7 +52,7 @@
       <div class="meter" title="手电电量"><i id="barBat" class="bat"></i><b>灯</b></div>
       <div class="meter sight" title="她的警觉：条满了她就追你"><i id="barSight" class="sight"></i><b>觉</b></div>
       <div class="meter" title="体力：跑起来会掉；喘上了要回到三成才能再跑"><i id="barSta" class="sta"></i><b>力</b></div>
-      <div class="chalk-num" id="chalkNum" title="粉笔：扔出去制造声响">粉笔 ×0</div>
+      <div class="chalk-num" id="chalkNum" title="粉笔：按住看抛物线，松开扔出去">粉笔 ×0</div>
     </div>
 
     <div class="bottom">
@@ -71,7 +71,7 @@
         <svg class="st s-crouch" viewBox="0 0 24 24"><circle cx="13.4" cy="6.2" r="2.6" fill="currentColor" stroke="none"/><path d="M12.8 9.4 9.8 12.8h5.2" stroke-width="2.4"/><path d="M9.8 12.8v4.6H7.4" stroke-width="2.4"/><path d="M16.4 12.8l1.4 4.6" stroke-width="2.4" opacity=".55"/></svg>
         <b class="st-tag" id="stTag">走</b>
       </button>
-      <button class="tbtn" id="bChalk" aria-label="扔粉笔" title="扔粉笔">
+      <button class="tbtn" id="bChalk" aria-label="粉笔：按住瞄准" title="按住瞄准，松开扔出去">
         <svg viewBox="0 0 24 24"><path d="M7.4 16.6 15.6 8.4" stroke-width="4"/><path d="M11.4 19.8 19 12.2" stroke-width="2.2" opacity=".45"/><path d="M5.8 19.8h3.4" stroke-width="1.8" opacity=".6"/></svg>
       </button>
       <!-- v180：躲闪键（对应手柄 RB / 键盘空格）——朝走的方向瞬移一小段，落地很响 -->
@@ -208,7 +208,7 @@
           <button class="pick on" data-n="3">3 题</button>
           <button class="pick" data-n="5">5 题</button>
         </div>
-        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各一组题，一次答完、全对才开；中途不提示对错，答完发现错了会亮「密码好像不对哦」，锁自锁十几秒并且出声，它会顺着声音过来。<br>蹲着走（Ctrl / C）没声音，但慢——注意：蹲不隐身，她的眼睛照样看得见你。她的视野只有正前方的一小条（左右各 35°；开闸后放到 54°——不过合闸那一下灯会先把她晃住三四秒，之后她的眼睛还要十几秒才慢慢适应到全亮档），而且她到一个观察点会原地左右扫两次、再慢慢转身走开；所以从她背后蹲着溜过去才是正路，正面贴着走一样会被抓。扔粉笔能把她的耳朵引开。手机上一个「步态」键就够：点一下切走→跑→蹲。</p>
+        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各一组题，一次答完、全对才开；中途不提示对错，答完发现错了会亮「密码好像不对哦」，锁自锁十几秒并且出声，它会顺着声音过来。<br>蹲着走（Ctrl / C）没声音，但慢——注意：蹲不隐身，她的眼睛照样看得见你。她的视野只有正前方的一小条（左右各 35°；开闸后放到 54°——不过合闸那一下灯会先把她晃住三四秒，之后她的眼睛还要十几秒才慢慢适应到全亮档），而且她到一个观察点会原地左右扫两次、再慢慢转身走开；所以从她背后蹲着溜过去才是正路，正面贴着走一样会被抓。粉笔按住不放会先画出一条抛物线和落点圈，松开才扔出去——落点出声，把她的耳朵引开。手机上一个「步态」键就够：点一下切走→跑→蹲。</p>
       </div>
 
       <button class="btn primary" id="btnStart">进楼</button>
@@ -272,7 +272,7 @@
         <div><b>空格</b><span>躲闪：瞬间挪一小段，有声音</span></div>
         <div><b>F</b><span>手电开关（照到她会惊动她；也能把巡逻的幽灵引过来）</span></div>
         <div><b>E</b><span>拾取 / 答题开锁 / 躲起来 / 开门</span></div>
-        <div><b>Q</b><span>扔粉笔，把脚步声引开</span></div>
+        <div><b>Q</b><span>按住看抛物线，松开扔粉笔（落点出声把人引开）</span></div>
         <div><b>1-4</b><span>答题时选选项</span></div>
         <div><b>Esc</b><span>暂停</span></div>
       </div>
@@ -280,7 +280,7 @@
         <div><b>左摇杆 / 十字键</b><span>移动</span></div>
         <div><b>A</b><span>互动：拾取 / 答题开锁 / 躲起来 / 开门</span></div>
         <div><b>B</b><span>手电开关（照到她会惊动她；也能把巡逻的幽灵引过来）</span></div>
-        <div><b>X</b><span>扔粉笔，把脚步声引开</span></div>
+        <div><b>X</b><span>按住看抛物线（左摇杆挪落点），松开扔粉笔</span></div>
         <div><b>Y</b><span>步态：走 ⇄ 蹲（不再切到跑）</span></div>
         <div><b>RT</b><span>跑（声音大，耗体力）</span></div>
         <div><b>RB</b><span>躲闪：瞬间挪一小段，有声音</span></div>
@@ -306,7 +306,7 @@
           <div class="krow"><b>空格</b><span>躲闪：瞬间挪一小段，有声音</span></div>
           <div class="krow"><b>E</b><span>互动：开门、答题、躲、捡东西</span></div>
           <div class="krow"><b>F</b><span>手电开关（照到她会惊动她；也能把巡逻的幽灵引过来）</span></div>
-          <div class="krow"><b>Q</b><span>扔粉笔（制造声响）</span></div>
+          <div class="krow"><b>Q</b><span>按住瞄准抛粉笔（制造声响），松开扔出</span></div>
           <div class="krow"><b>1 - 4</b><span>答题时选选项</span></div>
           <div class="krow"><b>Esc</b><span>暂停</span></div>
           <div class="krow"><b>H</b><span>呼出 / 收起这个面板</span></div>
@@ -317,7 +317,7 @@
           <div class="krow"><b>左摇杆</b><span>按哪儿当圆心，往哪儿推就往哪儿走，推满加速</span></div>
           <div class="krow"><b>首页 · 操作设置</b><span>手柄的大小、位置、左手模式都在局外调</span></div>
           <div class="krow"><b>门</b><span>互动</span></div>
-          <div class="krow"><b>步态 · 粉笔</b><span>步态键点一下轮回走→跑→蹲；粉笔点一下扔出去</span></div>
+          <div class="krow"><b>步态 · 粉笔</b><span>步态键点一下轮回走→跑→蹲；粉笔按住瞄准、拖摇杆挪落点，松开扔出去</span></div>
           <div class="krow"><b>躲闪</b><span>大拇指旁的 » 键：朝走的方向瞬移一小段，落地很响（用一次歇一秒）</span></div>
           <div class="krow"><b>右上角手电图标</b><span>手电开关搬到了顶栏，拇指区只剩四个键</span></div>
           </div>
@@ -325,7 +325,7 @@
           <div class="krow"><b>左摇杆 / 十字键</b><span>走动</span></div>
           <div class="krow"><b>A</b><span>互动</span></div>
           <div class="krow"><b>B</b><span>手电</span></div>
-          <div class="krow"><b>X</b><span>粉笔</span></div>
+          <div class="krow"><b>X</b><span>粉笔（按住瞄准，松开扔出）</span></div>
           <div class="krow"><b>Y</b><span>步态：走 ⇄ 蹲（不再切到跑）</span></div>
           <div class="krow"><b>RT</b><span>跑（耗体力）</span></div>
           <div class="krow"><b>RB</b><span>躲闪：瞬间挪一小段，有声音</span></div>
@@ -347,7 +347,7 @@
         <li><b>灯</b>总闸平时是关着的：整层几乎全黑，只有你身边一小圈和手电那一束是亮的，而且这圈光跟着你走。手电的光扫到她身上，会被她发现、过来看；扫到巡逻的幽灵，它会僵一下、朝光飘过来，一直照着（约一秒半）才抬手喊人——闪一下就收能把它引离巡逻路线；电量也有限。</li>
         <li><b>闸</b>楼梯间的总闸缺一根保险丝（在 2F 档案室配电柜）。装上、合闸 → 开闸：整层灯全亮、校门通电。可她跟着变强：视距×1.42、视野从左右各 35° 放到 54°，桌下和长椅下也藏不住了。合闸前先想好路线。</li>
         <li><b>躲</b>课桌下、黑板后、储物柜、书架后、柜台下、长椅下都能钻。柜子和柜门最安全，桌下最容易被掀开——开闸后灯全亮，桌下和长椅下直接失效。</li>
-        <li><b>声</b>跑起来最快（RT），也最吵、耗体力；喘上了要回到三成体力才能再跑。走路脚步能传五格左右；蹲行没声。躲闪（空格 / RB / 手机上的 » 键）一下挪一小段，落地很响。粉笔扔出去，能让它去追一个空响。</li>
+        <li><b>声</b>跑起来最快（RT），也最吵、耗体力；喘上了要回到三成体力才能再跑。走路脚步能传五格左右；蹲行没声。躲闪（空格 / RB / 手机上的 » 键）一下挪一小段，落地很响。粉笔按住会画出抛物线和落点圈，松开才飞出去，落地才响——让它去追一个空响。</li>
         <li><b>眼</b>关闸时她的视野窄（左右各 35°），而且是靠一层一层的扫视看路：走到观察点停下、左右各扫两次、再转身走。蹲只抹掉脚步声，不会让她看不见你——绕到她背后，才是能过去的那条线；开闸后她的视野放到左右各 54°，看你也更远。</li>
         <li><b>图</b>每层有一个房间放着这一层的平面图，捡到之后左上角才会有小地图。</li>
       </ul>
@@ -357,7 +357,7 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=195"></script>
+<script src="assets/app.js?v=196"></script>
 <script>
 /* 老师测试入口：学生看不到，首页左下角一块看不见的热区，点开要密码 */
 window.TEACHER_GATE = {

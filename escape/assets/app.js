@@ -721,6 +721,14 @@ var puffs = [];
 var figure = null;
 var cam = {x:0, y:0};
 
+/* v196：粉笔抛物线投掷 —— 按住粉笔键进瞄准态（画抛物线 + 落点圈），松开才真的扔出去。
+   AIM.on 期间玩家站住不动，P.face 跟着落点方向走；SHOTS 是飞在空中的粉笔，CHALK_REST 是落地后留在地上的粉笔头。 */
+var AIM = { on:false, src:'', t:0, ang:0, dist:0, tx:0, ty:0, blocked:false, hinted:false };
+var SHOTS = [];
+var CHALK_REST = [];
+var MOUSE = { x:0, y:0, t:-999, on:false };
+var CHALK_MIN_D = 86, CHALK_MAX_D = 300;
+
 var lastT = 0, dpr = 1, vw = 0, vh = 0;
 var worldCv = null, exploredCv = null, exploredCx = null, lightCv = null, lightCx = null;
 var mainCtx = null;
@@ -2051,6 +2059,7 @@ function resetGame(){
   loadStashes(G.floor);
   items.forEach(function(it, i){ it.taken = false; it.ph = (i * 1.7) % 6.3; if(it.rest) it.restT = it.rest; });
   puffs = []; figure = null;
+  if(typeof AIM !== 'undefined'){ AIM.on = false; SHOTS = []; CHALK_REST = []; }   /* v196 */
 
   G.elapsed = 0; G.hasCard = false; G.hasKey = false; G.doorOpen = false;
   G.hits = 0; G.iframes = 0; G.hurtPulse = 0; G.pantT = 0; P.hurt = 0; G.plans = {}; G.planHint = {};
@@ -2096,7 +2105,7 @@ function bindInput(){
     if(k === 'f' || k === 'F') toggleLight();
     if(k === 'e' || k === 'E') interact();
     if(k === ' '){ e.preventDefault(); doDodge(); }   /* v178：空格 = 躲闪（原来和 E 一样是互动） */
-    if(k === 'q' || k === 'Q') throwChalk();
+    if(k === 'q' || k === 'Q'){ if(!e.repeat) chalkAimStart('kb'); }   /* v196：按住瞄准，松开扔（keyup 里触发） */
     if(k === 'Escape'){ if(G.state === 'play') pauseGame(); else if(G.state === 'paused') resumeGame(); }
     if(k === 'h' || k === 'H') toggleKeys();
     if(G.state === 'quiz'){
@@ -2114,7 +2123,20 @@ function bindInput(){
     if(k === 'd' || k === 'D' || k === 'ArrowRight') input.right = 0;
     if(k === 'Shift') input.run = false;
     if(k === 'Control' || k === 'c' || k === 'C') input.crouch = false;
+    if(k === 'q' || k === 'Q') chalkAimRelease('kb');   /* v196：松开才把粉笔扔出去 */
   });
+
+  /* v196：电脑上用鼠标指哪落哪（画布 CSS 大小和逻辑像素可能被缩放，这里按比例换算）。
+     挂在 window 上：HUD 的透明层盖在画布上面时，画布自己收不到 mousemove */
+  window.addEventListener('mousemove', function(e){
+    var c = el.canvas;
+    if(!c || !c.getBoundingClientRect) return;
+    var r = c.getBoundingClientRect();
+    if(!r.width || !r.height) return;
+    MOUSE.x = (e.clientX - r.left) * (vw / r.width);
+    MOUSE.y = (e.clientY - r.top) * (vh / r.height);
+    MOUSE.t = G.elapsed; MOUSE.on = true;
+  }, {passive:true});
 
   /* 虚拟摇杆：按下的那一点就是圆心，之后只看"手指相对它挪了多少"。
      以前用圆圈在屏幕上的几何中心当圆心，靠 getBoundingClientRect 换算；
@@ -2176,7 +2198,15 @@ function bindInput(){
   if(el.bDodge) el.bDodge.addEventListener('click', function(e){ e.preventDefault(); doDodge(); });
   el.btnLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
   el.bAct.addEventListener('click', function(e){ e.preventDefault(); interact(); });
-  el.bChalk.addEventListener('click', function(e){ e.preventDefault(); throwChalk(); });
+  /* v196：粉笔键 = 按住瞄准（画抛物线，拖摇杆挪落点），松开扔出去 */
+  if(el.bChalk){
+    el.bChalk.addEventListener('pointerdown', function(e){ e.preventDefault(); chalkAimStart('btn'); el.bChalk.classList.add('down'); }, {passive:false});
+    var bChalkUp = function(e){ if(e) e.preventDefault(); el.bChalk.classList.remove('down'); chalkAimRelease('btn'); };
+    el.bChalk.addEventListener('pointerup', bChalkUp);
+    el.bChalk.addEventListener('pointercancel', bChalkUp);
+    el.bChalk.addEventListener('pointerleave', function(e){ if(el.bChalk.classList.contains('down')) bChalkUp(e); });
+    el.bChalk.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+  }
 }
 
 /* 步态：走 → 跑 → 蹲 → 走。蹲压过跑（蹲着不能跑），跟键盘的语义一致 */
@@ -2415,7 +2445,10 @@ function pollGamepad(){
   if(G.state === 'play'){
     edge('a', padPressed(gp, 0), function(){ interact(); });
     edge('b', padPressed(gp, 1), function(){ toggleLight(); });
-    edge('x', padPressed(gp, 2), function(){ throwChalk(); });
+    /* v196：手柄 X 也是按住瞄准（左摇杆挪落点），松开扔出去 */
+    var xHeld = padPressed(gp, 2);
+    edge('x', xHeld, function(){ chalkAimStart('pad'); });
+    if(!xHeld && AIM.on && AIM.src === 'pad'){ chalkAimRelease('pad'); }
     edge('y', padPressed(gp, 3), function(){ padToggleStance(); });
     edge('rb', padPressed(gp, 5), function(){ doDodge(); });
     edge('start', padPressed(gp, 9), function(){ pauseGame(); });
@@ -2476,7 +2509,7 @@ var GUIDE_STEPS = [
   { need:function(){ return !!G.gcrouch; },
     kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 切到「蹲」：脚步没声，但走得慢。再按一下 Y 站起来。'}, touch:{k:'步态', t:'点一下步态键，从「走」切到「跑」再切到「蹲」。蹲着没声音。'}},
   { need:function(){ return !!G.gchalk; },
-    kb:{k:'Q', t:'按 Q 扔粉笔。声音会把它引走，走廊就空出来了。'}, pad:{k:'X', t:'按 X 扔粉笔。声音会把它引走，走廊就空出来了。'}, touch:{k:'粉笔', t:'点粉笔键扔出去。声音会把它引走，走廊就空出来了。'}},
+    kb:{k:'Q', t:'按住 Q 看抛物线、挪落点，松开就扔出去。声音会把它引走。'}, pad:{k:'X', t:'按住 X 看抛物线、左摇杆挪落点，松开就扔出去。声音会把它引走。'}, touch:{k:'粉笔', t:'按住粉笔键看抛物线、摇杆挪落点，松开扔出去。声音会把它引走。'}},
   { need:function(){ return !!G.ghide; },
     kb:{k:'E', t:'最后一步：贴到课桌或柜子边按 E 钻进去，等它走开。'}, pad:{k:'A', t:'最后一步：贴到课桌或柜子边按 A 钻进去，等它走开。'}, touch:{k:'门', t:'最后一步：贴到课桌或柜子边点门钻进去，等它走开。'}}
 ];
@@ -2616,6 +2649,7 @@ function refreshSaves(){
 
 function pauseGame(){
   if(G.state !== 'play') return;
+  AIM.on = false;   /* v196：暂停时把没扔出去的瞄准取消掉 */
   G.state = 'paused';
   syncDeviceUI();
   showOverlay('ovPause');
@@ -3099,22 +3133,212 @@ function toggleLight(){
   SND.click();
 }
 
-function throwChalk(){
-  if(G.state !== 'play') return;
-  G.gchalk = true;
+/* v196：粉笔改「按住瞄准 → 松开扔出」。
+   - 按住：Q / 手柄 X / 触屏粉笔键 → 进 AIM 态，画一条抛物线 + 落点圈；
+   - 落点怎么挪：摇杆（推得越远越远）/ 方向键（按住越久越远）/ 电脑上鼠标指哪落哪；
+   - 松开：粉笔实体沿这条抛物线飞过去，落地才出声（puff + noiseAt + 脆响），半路撞墙就贴着墙根落地；
+   - 还没攒够粉笔时按住只提示，不进瞄准态。 */
+function chalkAimStart(src){
+  if(G.state !== 'play' || G.hiding || G.climbing || G.fade) return;
+  if(AIM.on){ return; }
   if(G.chalk <= 0){ toast('口袋里没有粉笔了——讲台上那盒还剩几支。', 2.2); return; }
-  G.chalk--;
-  var tx = P.x + Math.cos(P.face) * 240, ty = P.y + Math.sin(P.face) * 240;
-  puffs.push({x:tx, y:ty, t:0, life:1.6});
-  noiseAt(tx, ty, 430);
-  SND.noise(0.18, 'bandpass', 1600, 2, 0.09, 700);
+  AIM.on = true; AIM.src = src || ''; AIM.t = 0;
+  AIM.ang = P.face; AIM.dist = CHALK_MIN_D;
+  AIM.tx = P.x + Math.cos(AIM.ang) * AIM.dist;
+  AIM.ty = P.y + Math.sin(AIM.ang) * AIM.dist;
+  AIM.blocked = false;
+  if(!AIM.hinted){
+    AIM.hinted = true;
+    if(src === 'btn') toast('按住不放就是瞄准：拖左边摇杆挪落点，松开就扔出去。', 3.0);
+    else if(src === 'pad') toast('按住 X 瞄准：左摇杆挪落点，松开就扔出去。', 3.0);
+    else toast('按住 Q 瞄准：鼠标指哪落哪（或方向键），松开就扔出去。', 3.0);
+  }
+  SND.click();
   updateHud();
+}
+function chalkAimCancel(){ AIM.on = false; }
+function chalkAimRelease(src){
+  if(!AIM.on) return;
+  if(src && AIM.src && src !== AIM.src) return;
+  AIM.on = false;
+  if(G.state !== 'play' || G.hiding || G.climbing || G.fade) return;
+  if(G.chalk <= 0) return;
+  fireChalk(AIM.tx, AIM.ty);
+}
+function fireChalk(tx, ty){
+  G.chalk--;
+  G.gchalk = true;
+  var dx = tx - P.x, dy = ty - P.y, dist = Math.hypot(dx, dy);
+  if(dist < 1){ dx = Math.cos(P.face); dy = Math.sin(P.face); dist = CHALK_MIN_D; tx = P.x + dx * dist; ty = P.y + dy * dist; }
+  P.face = Math.atan2(dy, dx);   /* 出手时人朝落点 */
+  SHOTS.push({ x0:P.x, y0:P.y - 18, tx:tx, ty:ty, t:0, dur:0.30 + dist / 950, h:26 + dist * 0.17,
+               ang:Math.random() * 6.3, spin:(Math.random() < 0.5 ? -1 : 1) * (9 + Math.random() * 5) });
+  SND.noise(0.09, 'highpass', 2300, 1.1, 0.04, 5000);   /* 出手一声轻的“嗖” */
+  updateHud();
+}
+function updateAim(dt){
+  if(!AIM.on) return;
+  if(G.state !== 'play' || G.hiding || G.climbing || G.fade || G.chalk <= 0){ AIM.on = false; return; }
+  AIM.t += dt;
+  var sx = input.jx + (input.px || 0), sy = input.jy + (input.py || 0);
+  var sm = Math.hypot(sx, sy);
+  var kx = (input.right ? 1 : 0) - (input.left ? 1 : 0), ky = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+  var km = Math.hypot(kx, ky);
+  var dist;
+  if(sm > 0.18){
+    /* 摇杆：方向 = 抛物线的方向，推出去的幅度就是扔多远 */
+    AIM.ang = Math.atan2(sy, sx);
+    dist = CHALK_MIN_D + (CHALK_MAX_D - CHALK_MIN_D) * Math.min(1, sm);
+  }else if(km > 0){
+    /* 方向键：方向定住，按住越久越远（约 0.85 秒蓄满） */
+    AIM.ang = Math.atan2(ky, kx);
+    dist = CHALK_MIN_D + (CHALK_MAX_D - CHALK_MIN_D) * Math.min(1, AIM.t / 0.85);
+  }else if(MOUSE.on){
+    /* 鼠标：落点直接指到指针处，超射程就贴着最远射程 */
+    var mdx = MOUSE.x + cam.x - P.x, mdy = MOUSE.y + cam.y - P.y, md = Math.hypot(mdx, mdy);
+    if(md > 4){
+      AIM.ang = Math.atan2(mdy, mdx);
+      dist = Math.max(CHALK_MIN_D, Math.min(CHALK_MAX_D, md));
+    }else dist = CHALK_MIN_D;
+  }else{
+    /* 什么方向都没给：顺着朝向，按住越久越远 */
+    dist = CHALK_MIN_D + (CHALK_MAX_D - CHALK_MIN_D) * Math.min(1, AIM.t / 0.85);
+  }
+  /* 撞墙/家具：从身体往前打一条射线，打到就停在墙前（留 12px 余量，别嵌进格子里） */
+  var hit = rayDist(P.x, P.y, AIM.ang, dist + 16);
+  var lim = Math.max(6, hit - 10);
+  AIM.blocked = hit < dist + 14;
+  AIM.dist = Math.min(dist, lim);
+  AIM.tx = P.x + Math.cos(AIM.ang) * AIM.dist;
+  AIM.ty = P.y + Math.sin(AIM.ang) * AIM.dist;
+  P.face = AIM.ang;
+}
+function updateShots(dt){
+  for(var i = SHOTS.length - 1; i >= 0; i--){
+    var s = SHOTS[i];
+    s.t += dt;
+    if(s.t < s.dur) continue;
+    SHOTS.splice(i, 1);
+    /* 落地：烟圈 + 脆响 + 引鬼；落点周围另外留一截粉笔头和几粒碎屑 */
+    puffs.push({x:s.tx, y:s.ty, t:0, life:1.6});
+    for(var b = 0; b < 5; b++){
+      var a = Math.random() * 6.3, sp = 14 + Math.random() * 24;
+      CHALK_REST.push({ x:s.tx + Math.cos(a) * sp, y:s.ty + Math.sin(a) * sp * 0.62, ang:Math.random() * 3.14, t:0, life:5 + Math.random() * 4, big:false });
+    }
+    CHALK_REST.push({ x:s.tx, y:s.ty - 1.5, ang:Math.random() * 3.14, t:0, life:10, big:true });
+    noiseAt(s.tx, s.ty, 430);
+    SND.noise(0.18, 'bandpass', 1600, 2, 0.09, 700);
+    SND.noise(0.05, 'highpass', 4200, 1.6, 0.05, 60);
+  }
+  for(var j = CHALK_REST.length - 1; j >= 0; j--){
+    CHALK_REST[j].t += dt;
+    if(CHALK_REST[j].t > CHALK_REST[j].life) CHALK_REST.splice(j, 1);
+  }
+}
+/* 画在暗场之上（跟视野锥同一层）：抛物线是给玩家读的信息，不该被压黑 */
+function drawChalkLayer(ctx){
+  var t = G.elapsed;
+  /* 落在地上慢慢淡掉的粉笔头和碎屑 */
+  for(var r = 0; r < CHALK_REST.length; r++){
+    var c = CHALK_REST[r];
+    var fade = Math.min(1, (c.life - c.t) / 1.4);
+    var ww = c.big ? 8.4 : 4.0, hh = c.big ? 3.4 : 2.2;
+    ctx.save();
+    ctx.globalAlpha = fade * (c.big ? 0.95 : 0.8);
+    ctx.translate(c.x, c.y); ctx.rotate(c.ang);
+    ctx.fillStyle = 'rgba(0,0,0,.32)';
+    ctx.beginPath(); ctx.ellipse(0.8, 1.6, ww * 0.6, hh * 0.8, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#F2EEE2';
+    roundRectPath(ctx, -ww / 2, -hh / 2, ww, hh, 1.2); ctx.fill();
+    ctx.fillStyle = 'rgba(132,124,106,.55)';
+    ctx.fillRect(-ww / 2 + 0.6, hh / 2 - 0.9, ww - 1.2, 0.9);
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ctx.fillRect(-ww / 2 + 1.0, -hh / 2 + 0.5, ww * 0.45, 0.8);
+    ctx.restore();
+  }
+  /* 飞在空中的粉笔：残影点 + 地面投影 + 翻滚的粉笔本体 */
+  for(var i = 0; i < SHOTS.length; i++){
+    var s = SHOTS[i];
+    var k = Math.min(1, s.t / s.dur);
+    ctx.save();
+    for(var g = 1; g <= 5; g++){
+      var kk = k - g * 0.04;
+      if(kk <= 0) break;
+      var gx = s.x0 + (s.tx - s.x0) * kk, gy = s.y0 + (s.ty - s.y0) * kk;
+      var gh2 = 4 * s.h * kk * (1 - kk);
+      ctx.fillStyle = 'rgba(250,244,226,' + (0.36 - g * 0.06).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(gx, gy - gh2, 2.3 - g * 0.28, 0, 6.3); ctx.fill();
+    }
+    var px = s.x0 + (s.tx - s.x0) * k, py = s.y0 + (s.ty - s.y0) * k;
+    var lift = 4 * s.h * k * (1 - k);
+    var shk = 1 - Math.min(0.55, (lift / (s.h + 1)) * 0.6);
+    ctx.fillStyle = 'rgba(0,0,0,' + (0.36 * shk).toFixed(3) + ')';
+    ctx.beginPath(); ctx.ellipse(px, py + 4, 7.4 * shk, 3.0 * shk, 0, 0, 6.3); ctx.fill();
+    /* 粉笔周围一圈淡淡的亮晕，暗处也看得出东西在飞 */
+    var gl = ctx.createRadialGradient(px, py - lift, 1, px, py - lift, 15);
+    gl.addColorStop(0, 'rgba(255,246,214,.30)');
+    gl.addColorStop(1, 'rgba(255,246,214,0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(px, py - lift, 15, 0, 6.3); ctx.fill();
+    ctx.translate(px, py - lift);
+    ctx.rotate(s.ang + s.t * s.spin);
+    ctx.fillStyle = '#F8F4E8';
+    roundRectPath(ctx, -6.4, -2.7, 12.8, 5.4, 1.8); ctx.fill();
+    ctx.strokeStyle = 'rgba(30,26,20,.5)'; ctx.lineWidth = 1;
+    roundRectPath(ctx, -6.4, -2.7, 12.8, 5.4, 1.8); ctx.stroke();
+    ctx.fillStyle = 'rgba(120,110,92,.62)';
+    ctx.fillRect(-5.8, 1.1, 11.6, 1.3);
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    ctx.fillRect(-4.4, -2.1, 6.4, 1.2);
+    ctx.restore();
+  }
+  /* 瞄准态：抛物线 + 落点圈 */
+  if(AIM.on){
+    var dx = AIM.tx - P.x, dy = AIM.ty - P.y;
+    var dist = Math.hypot(dx, dy);
+    var H = 26 + dist * 0.17;
+    var n = Math.max(9, Math.round(dist / 16));
+    var col = AIM.blocked ? '255,150,132' : '255,244,214';
+    ctx.save();
+    for(var q = 1; q <= n; q++){
+      var kq = q / (n + 1);
+      var qx = P.x + dx * kq, qy = P.y + dy * kq;
+      var lift2 = 4 * H * kq * (1 - kq);
+      ctx.fillStyle = 'rgba(' + col + ',' + (0.26 + 0.58 * (1 - kq * 0.5)).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(qx, qy - lift2, 2.6 - kq * 0.8, 0, 6.3); ctx.fill();
+      if(q % 2 === 0){
+        ctx.fillStyle = 'rgba(0,0,0,' + (0.30 * (1 - lift2 / (H + 1)) * (1 - kq * 0.35)).toFixed(3) + ')';
+        ctx.beginPath(); ctx.ellipse(qx, qy + 2, 3.4, 1.5, 0, 0, 6.3); ctx.fill();
+      }
+    }
+    /* 出手点那一小截，指明是从手里出去的 */
+    ctx.strokeStyle = 'rgba(' + col + ',.8)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(P.x, P.y - 18);
+    ctx.lineTo(P.x + Math.cos(AIM.ang) * 18, P.y + Math.sin(AIM.ang) * 18 - 22); ctx.stroke();
+    /* 落点圈：虚线椭圆微微呼吸 + 中心十字 + 一截下垂虚线接回地面 */
+    var pul = 1 + Math.sin(t * 7.5) * 0.07;
+    var rx = 15.5 * pul, ry = 8.4 * pul;
+    ctx.fillStyle = 'rgba(' + col + ',.20)';
+    ctx.beginPath(); ctx.ellipse(AIM.tx, AIM.ty, rx, ry, 0, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + col + ',.96)'; ctx.lineWidth = 2.2;
+    ctx.setLineDash([6, 5]); ctx.lineDashOffset = -t * 28;
+    ctx.beginPath(); ctx.ellipse(AIM.tx, AIM.ty, rx, ry, 0, 0, 6.3); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(' + col + ',.96)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(AIM.tx - 4.5, AIM.ty); ctx.lineTo(AIM.tx + 4.5, AIM.ty);
+    ctx.moveTo(AIM.tx, AIM.ty - 3); ctx.lineTo(AIM.tx, AIM.ty + 3); ctx.stroke();
+    ctx.strokeStyle = 'rgba(' + col + ',.55)'; ctx.lineWidth = 1.4; ctx.setLineDash([2, 4]);
+    ctx.beginPath(); ctx.moveTo(AIM.tx, AIM.ty); ctx.lineTo(AIM.tx, AIM.ty - 14); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
 }
 
 /* v178：RB / 空格 —— 躲闪：朝当前移动方向（站着就是面朝方向）瞬间挪一小段，落地很响 */
 function doDodge(){
   if(G.state !== 'play' || G.hiding || G.climbing || G.fade) return;
   if((P.dashCd || 0) > 0) return;
+  AIM.on = false;   /* v196：躲闪优先，把瞄准撤掉 */
   var ax = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.jx + (input.px || 0);
   var ay = (input.down ? 1 : 0) - (input.up ? 1 : 0) + input.jy + (input.py || 0);
   var len = Math.hypot(ax, ay), dx, dy;
@@ -3452,11 +3676,13 @@ function update(dt){
   if(G.pantT > 0) G.pantT = Math.max(0, G.pantT - dt);
   updateFade(dt);
   if(G.fade){ updateHud(); return; }   /* 换层的黑场里谁都不动 */
+  updateAim(dt);                       /* v196：先算抛物线落点，再让 updatePlayer 冻住脚步 */
   updatePlayer(dt);
   if(G.doorOpen && G.doorK < 1) G.doorK = Math.min(1, G.doorK + dt * 1.05);   /* v179：约 0.95s 转开，看得清 */
   updateHunter(dt);
   updateGhosts(dt);
   updatePuffs(dt);
+  updateShots(dt);                     /* v196：空中的粉笔飞完 → 落地出声 */
   updateItemRespawn(dt);
   updateTriggers();
   updateHorror(dt);
@@ -3502,6 +3728,7 @@ function updatePlayer(dt){
   var ay = (input.down ? 1 : 0) - (input.up ? 1 : 0) + input.jy + (input.py || 0);
   var len = Math.hypot(ax, ay);
   if(len > 1){ ax /= len; ay /= len; len = 1; }
+  if(AIM.on){ ax = 0; ay = 0; len = 0; }   /* v196：瞄准里站住不动，P.face 由 updateAim 跟着落点方向走 */
 
   P.moving = len > 0.14 && !G.hiding;
   if(P.moving) P.face = Math.atan2(ay, ax);
@@ -4357,6 +4584,11 @@ function render(){
   ctx.translate(-cx, -cy);
   drawVisionCones(ctx);
   ctx.restore();
+  /* v196：粉笔的抛物线、飞行中的粉笔、地上的粉笔头也画在暗场之上 */
+  ctx.save();
+  ctx.translate(-cx, -cy);
+  drawChalkLayer(ctx);
+  ctx.restore();
   drawWarm(ctx, cx, cy);
   drawFigure(ctx, cx, cy);
   drawVignette(ctx);
@@ -4553,7 +4785,7 @@ HERO3D.meta = {"S":4.0,"yaws":[0,45,90,135,180],"W":2048,"H":1940,"anims":{"idle
 (function(){
   var im = new Image();
   im.onload = function(){ HERO3D.img = im; HERO3D.anims = HERO3D.meta.anims; HERO3D.ok = true; };
-  im.src = 'assets/hero3d.png?v=195';
+  im.src = 'assets/hero3d.png?v=196';
 })();
 
 /* v180：躲藏用的小图——3渲2 深蹲侧面那组（yaw 90）预先压暗一点烘成一张小画布，
@@ -7857,7 +8089,7 @@ ROBE3D.meta = {"S":4.0,"W":1024,"pals":["cool","warm","hot"],"anims":{"drift":[[
 (function(){
   var im = new Image();
   im.onload = function(){ ROBE3D.img = im; ROBE3D.anims = ROBE3D.meta.anims; ROBE3D.ok = true; };
-  im.src = 'assets/robe3d.png?v=195';
+  im.src = 'assets/robe3d.png?v=196';
 })();
 
 function drawRobeSprite(ctx, fr, S, dx, dy, sc, al){
@@ -7925,7 +8157,7 @@ GHOST3D.meta = {"S":4.0,"yaws":[0,90],"anims":{"float":[[[346,542,133,265,-65,-2
 (function(){
   var im = new Image();
   im.onload = function(){ GHOST3D.img = im; GHOST3D.anims = GHOST3D.meta.anims; GHOST3D.ok = true; };
-  im.src = 'assets/ghost3d.png?v=195';
+  im.src = 'assets/ghost3d.png?v=196';
 })();
 
 /* v195：处决特写用的模型动画帧 —— 同一套女鬼低模（escape3d/ghost3d.py 的 EXEC_ANIMS）→ export_exec.py →
@@ -7936,7 +8168,7 @@ GHOST3D_EXEC.meta = {"S":6.0,"yaws":[0],"anims":{"lunge":[[[200,2661,195,394,-97
 (function(){
   var im = new Image();
   im.onload = function(){ GHOST3D_EXEC.img = im; GHOST3D_EXEC.anims = GHOST3D_EXEC.meta.anims; GHOST3D_EXEC.ok = true; };
-  im.src = 'assets/ghost3d_exec.png?v=195';
+  im.src = 'assets/ghost3d_exec.png?v=196';
 })();
 
 function drawHunter3D(ctx, o){
@@ -9123,7 +9355,7 @@ function updateHud(){
     if(el.barSta.parentNode) el.barSta.parentNode.classList.toggle('low', P.sta < 26 || !!G.winded);
   }
   el.chalkNum.textContent = '粉笔 ' + G.chalk + ' / ' + CHALK_MAX;
-  el.chalkNum.title = G.radioT > 0 ? ('广播还在响：她 ' + Math.ceil(G.radioT) + ' 秒内不会回头') : '粉笔：扔出去制造声响';
+  el.chalkNum.title = G.radioT > 0 ? ('广播还在响：她 ' + Math.ceil(G.radioT) + ' 秒内不会回头') : '粉笔：按住看抛物线，松开扔出去（落点出声把人引走）';
   el.chipCard.classList.toggle('on', G.hasCard);
   el.chipKey.classList.toggle('on', G.hasKey);
   el.clock.textContent = fmtTime(G.elapsed);
@@ -9438,6 +9670,10 @@ if(document.readyState === 'loading'){
     adapt:function(){ return +powerAdapt().toFixed(3); },
     dazzle:function(){ return +AI.dazzleT.toFixed(2); },
     dodge:function(){ P.dashCd = 0; doDodge(); },
+    /* v196：粉笔瞄准自测口 */
+    aim:function(){ return AIM; }, shots:function(){ return SHOTS; }, rest:function(){ return CHALK_REST; },
+    ray:function(a, m){ return rayDist(P.x, P.y, a, m || 600); },
+    chalkDown:function(s){ chalkAimStart(s || 'kb'); }, chalkUp:function(s){ chalkAimRelease(s || 'kb'); },
     light:function(v){ P.light = v === undefined ? !P.light : !!v; syncStance(); },
     diff:function(k){ QUIZ.hard = k; G.hard = k; },
     ai:function(st){ AI.state = st; AI.peeking = null; AI.peekT = 0; AI.path = []; AI.sight = 0; AI.lostT = 0; if(st === 'search') AI.waitT = 0.12; },
