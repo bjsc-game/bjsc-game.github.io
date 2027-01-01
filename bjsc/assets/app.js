@@ -15892,7 +15892,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '208';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '209';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16840,7 +16840,7 @@ function worldMapPage(){
         <button class="wm-back" type="button" id="wmBack">‹ 返回</button>
         <div class="wm-title">边境大陆</div>
       </div>
-      <div class="wm-sub">已开辟 ${opened} / ${total} 块 · 点大陆上的区块查看地点与人物</div>
+      <div class="wm-sub">已开辟 ${opened} / ${total} 块 · 点大陆上的区块直接进入该区小地图</div>
     </div>
     <div class="wm-map" id="wmMap">
       <div class="wm-stage" id="wmStage">
@@ -16866,7 +16866,7 @@ function worldMapPage(){
                    style="left:${t[0]/WM_MAP_W*100}%;top:${t[1]/WM_MAP_H*100}%">${i.name}</button>`;}).join('')}
       </div>
     </div>
-    <div class="wm-foot">九块地貌顺着山脊与河道自然过渡；点任意区块看地点与人物，未开辟的要等主线推进。</div>
+    <div class="wm-foot">九块地貌顺着山脊与河道自然过渡；点任意区块直接进对应小地图，未开辟的要等主线推进。</div>
   </div>`;
   const map=host.querySelector('.wm-map');
   const wmBack=host.querySelector('#wmBack');
@@ -16880,7 +16880,15 @@ function worldMapPage(){
     if(t) t.classList.toggle('hot',on);
     paint();
   };
-  const go=isl=>{ if(!wmIslandOpen(isl)){ toast(`${isl.name}还没开辟，要让主线先推进到那里`); return; } wmOpenDetail(isl); };
+  /* 点大地图区块直接进该区小地图（不再弹地点/人物详情面板）；一个区块有多张小地图时进上次看的那张，其余在小地图页底部切换 */
+  const go=isl=>{
+    if(!wmIslandOpen(isl)){ toast(`${isl.name}还没开辟，要让主线先推进到那里`); return; }
+    const subs=subsOfBlock(isl.id);
+    if(!subs.length){ toast(`${isl.name}的小地图还在绘制中`); return; }
+    const last=WM_LAST_SUB[isl.id];
+    const pick=subs.find(x=>x.id===last) ? last : subs[0].id;
+    openSubMap(pick);
+  };
   host.querySelectorAll('[data-tag]').forEach(t=>{
     const idx=Number(t.dataset.tag), isl=WM_ISLANDS[idx];
     t.onmouseenter=()=>setHot(idx,true);
@@ -17280,8 +17288,10 @@ function subsOfBlock(blockId){
     return (ia<0?99:ia)-(ib<0?99:ib);
   });
 }
+const WM_LAST_SUB={};
 function openSubMap(id){
   const m=subById(id); if(!m){ toast('这片区域的小地图还没开辟'); return; }
+  WM_LAST_SUB[m.blockId]=id;
   SUB_CUR=id; go('submap');
 }
 function openScene(id){
