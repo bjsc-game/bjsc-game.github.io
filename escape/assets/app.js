@@ -436,7 +436,7 @@ function makeGhosts(F){
   for(var i = 0; i < gp.length; i++){
     GHOSTS.push({ x:(gp[i][0] + 0.5) * TILE, y:(gp[i][1] + 0.5) * TILE, face:0,
                   pi:i % gp.length, path:gp, alert:0, warm:0, pause:0,
-                  look:null, lookT:0, range:168,
+                  look:null, lookT:0, litT:0, litSum:0, litCool:0, range:168,
                   bob:Math.random() * 6.3, spd:50 + i * 6 });
   }
 }
@@ -3803,8 +3803,37 @@ function updateGhosts(dt){
     var g = GHOSTS[i];
     g.bob += dt * 1.5;
     if(g.warm > 0) g.warm = Math.max(0, g.warm - dt);
-    if(g.alert > 0){ g.alert = Math.max(0, g.alert - dt); continue; }
-    /* 被粉笔引开：沿路线飘过去看，这段时间它压根不理你 */
+    /* v181：手电的光也会惊动巡逻的它——光锥扫到（中间没墙挡着），它就僵一下、转头朝光这边飘过来看；
+       一直照着（累计 1.5 秒）或者贴脸照（<40px）它才抬手喊人。闪一下就收，它就只是被引过去转两圈（头顶「?」），
+       趁它离开巡逻路线那几秒过去 */
+    var gLit = false, gLitD = 0;
+    if(G.state === 'play' && P.light && P.bat > 0){
+      var hK = G.hiding ? 0.34 : 1, hF = G.hiding ? 0.7 : 1;
+      var ldx = g.x - P.x, ldy = g.y - P.y; gLitD = Math.hypot(ldx, ldy);
+      if(gLitD > 1 && gLitD < 322 * hK){
+        var lang = Math.abs(angDiff(Math.atan2(ldy, ldx), P.face));
+        if(lang < 0.62 * hF * 0.92 && hasLOS(P.x, P.y, g.x, g.y)) gLit = true;
+      }
+    }
+    if(g.alert > 0){ g.alert = Math.max(0, g.alert - dt); g.litT = 0; g.litSum = 0; continue; }
+    if(gLit){
+      if(!(g.litT > 0) && !(g.litSum > 0)){
+        toast('手电的光扫到巡逻的它了——它僵了一下，转头朝光这边飘过来。', 2.4);
+        SND.noise(0.06, 'bandpass', 1900, 0.8, 0.10, 300);
+      }
+      g.litSum = (g.litSum || 0) + dt; g.litT = 0.5; g.litCool = 0;
+      g.look = { x: P.x, y: P.y };
+      g.lookT = Math.max(g.lookT || 0, 3.0);
+      g.pause = 0;
+      if(g.litSum > 1.5 || gLitD < 40){ ghostScream(g); g.litSum = 0; continue; }
+    }else{
+      g.litT = Math.max(0, (g.litT || 0) - dt);
+      if(g.litSum > 0){
+        g.litCool = (g.litCool || 0) + dt;
+        if(g.litCool > 0.9){ g.litSum = 0; g.litCool = 0; }
+      }
+    }
+    /* 被粉笔引开 / 被手电的光引过来：沿路线飘过去看，这段时间它压根不理你 */
     if(g.lookT > 0 && g.look){
       g.lookT -= dt;
       var lx = g.look.x, ly = g.look.y;
@@ -3863,6 +3892,7 @@ function updateGhosts(dt){
 /* 它不咬人：抬手一喊，整层的鬼老师都被叫过来 */
 function ghostScream(g){
   g.alert = 1.6; g.warm = 6.0;
+  g.look = null; g.lookT = 0; g.litSum = 0; g.litT = 0;   /* 喊完了就不再被光/声牵着走，回巡逻 */
   G.alarm = 2.8;
   SND.noise(0.55, 'bandpass', 700, 2.4, 0.13, 240);
   toast('它没有扑上来——它只是抬手朝楼道喊了一声。', 3.0);
@@ -7599,8 +7629,9 @@ function drawGhostSide(ctx, k, o, dir){
 function drawPatrolGhost(ctx, g){
   var fl = Math.sin(g.bob) * 2.7;
   var hot = g.alert > 0;
-  var a = hot ? 0.96 : 0.50;
-  var tint = hot ? '255,128,104' : '200,224,246';
+  var glit = !hot && (g.litT || 0) > 0;   /* v181：被手电照着——整体提亮、偏暖白，一眼看出"它被光照到了" */
+  var a = hot ? 0.96 : (glit ? 0.68 : 0.50);
+  var tint = hot ? '255,128,104' : (glit ? '255,240,206' : '200,224,246');
 
   /* 速度做平滑，用来拖身后的残影；幽灵飘得太"实"就不像幽灵了 */
   var mvx = (g._lx == null) ? 0 : (g.x - g._lx), mvy = (g._ly == null) ? 0 : (g.y - g._ly);
@@ -8971,7 +9002,12 @@ function updateHud(){
     if(!h && P.crouch) h = coarsePointer() ? '蹲行：脚步没声，但走得慢（再点两下步态键起身）' : '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
     if(!h){
       for(var hi = 0; hi < GHOSTS.length; hi++){
-        if(GHOSTS[hi].lookT > 0){ h = '它被声音引走了 —— 趁现在过走廊'; break; }
+        if(GHOSTS[hi].lookT > 0){
+          h = (GHOSTS[hi].litT > 0 || (GHOSTS[hi].litSum || 0) > 0)
+            ? '它被手电的光引过来了 —— 别一直照着，趁它转圈时绕过去'
+            : '它被声音引走了 —— 趁现在过走廊';
+          break;
+        }
       }
     }
     if(!h && nearLockedDoor() && !G.doorOpen) h = G.hasCard ? 'E 刷卡开门' : '门锁着，先找门禁卡';
