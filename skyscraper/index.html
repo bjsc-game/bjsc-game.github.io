@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=117 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=118 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -916,7 +916,8 @@ function dexLookNorm(v){
     hairCol: (typeof v.hairCol === 'string' && v.hairCol ? v.hairCol : '#20263A'),
     acc: Math.max(0, Math.min(3, Math.floor(num(v.acc, 0)))),
     bodyH: Math.max(0.8, Math.min(1.1, num(v.bodyH, 1))),
-    female: v.female ? 1 : 0
+    female: v.female ? 1 : 0,
+    gid: (v.gid != null && v.gid >= 0 && v.gid < 12) ? Math.floor(num(v.gid, -1)) : -1
   };
 }
 
@@ -2895,11 +2896,69 @@ var SHAPE_DIM = {
 var CLOTH = ['c1','c2','c3','c4','c5','c6','c7','c8','c9','c10'];
 var HAIRC = ['#20263A','#2A2438','#57432E','#7A4A2A','#3B3357','#4A3B2A'];
 
+
+/* ---------- v118：客人贴纸图集（12 位常驻街坊，一人一张 2×2 四姿势图） ----------
+   图集 guest_<id>.webp 每张 1024²：左上站 / 右上坐 / 左下盘腿坐 / 右下横躺（SPA）。
+   未加载 / 删图时 drawGuest 自动回退原来的程序化矢量，两边并存。
+   GUEST_NAME2ID 把名字池里的 29 个名字固定到 12 位街坊身上，同名永远同一张脸；
+   旧档里没记 gid 的 look 用 guestRosterByLook 按性别/体型/衣色哈希补一个，保证熟客不换脸。 */
+var GUEST_ROSTER = [
+  /* 0 马大叔 */ { kind:'uncle', female:0, look:{ shape:'round', cloth:'#33456B', skin:'#FFD9B6', hair:0, hairCol:'#20263A', acc:1, bodyH:1,    female:0 } },
+  /* 1 刘大爷 */ { kind:'uncle', female:0, look:{ shape:'tall',  cloth:'#E3CDA2', skin:'#F3C08E', hair:5, hairCol:'#B9B3AE', acc:1, bodyH:0.94, female:0 } },
+  /* 2 张大姨 */ { kind:'aunt',  female:1, look:{ shape:'bun',   cloth:'#8A5BA6', skin:'#FFD9B6', hair:1, hairCol:'#8C8078', acc:0, bodyH:1,    female:1 } },
+  /* 3 李阿姨 */ { kind:'aunt',  female:1, look:{ shape:'curly', cloth:'#E2603C', skin:'#FFE3C8', hair:4, hairCol:'#6B3E22', acc:0, bodyH:1,    female:1 } },
+  /* 4 小明   */ { kind:'kid',   female:0, look:{ shape:'kid',   cloth:'#FFD24C', skin:'#FFD9B6', hair:0, hairCol:'#20263A', acc:0, bodyH:0.84, female:0 } },
+  /* 5 小芳   */ { kind:'kid',   female:1, look:{ shape:'twin',  cloth:'#FFA8BC', skin:'#FFE3C8', hair:2, hairCol:'#20263A', acc:3, bodyH:0.84, female:1 } },
+  /* 6 小林   */ { kind:'teen',  female:0, look:{ shape:'slim',  cloth:'#9BDCC0', skin:'#FFD9B6', hair:0, hairCol:'#20263A', acc:1, bodyH:1,    female:0 } },
+  /* 7 婷婷   */ { kind:'teen',  female:1, look:{ shape:'tall',  cloth:'#B9E09A', skin:'#FFE3C8', hair:3, hairCol:'#6B3E22', acc:2, bodyH:1,    female:1 } },
+  /* 8 林小姐 */ { kind:'lady',  female:1, look:{ shape:'curly', cloth:'#E8614D', skin:'#FFE3C8', hair:4, hairCol:'#5C3A22', acc:0, bodyH:1,    female:1 } },
+  /* 9 苏女士 */ { kind:'lady',  female:1, look:{ shape:'bun',   cloth:'#E8B23C', skin:'#FFD9B6', hair:1, hairCol:'#4A3B2A', acc:0, bodyH:1,    female:1 } },
+  /* 10 黄先生*/ { kind:'guy',   female:0, look:{ shape:'round', cloth:'#5E9E58', skin:'#F3C08E', hair:0, hairCol:'#7A4A2A', acc:0, bodyH:1,    female:0 } },
+  /* 11 阿凯  */ { kind:'guy',   female:0, look:{ shape:'tall',  cloth:'#3F76B8', skin:'#FFD9B6', hair:0, hairCol:'#20263A', acc:0, bodyH:1,    female:0 } }
+];
+var GUEST_NAME2ID = {
+  '马大叔':0, '周大叔':0, '刘大爷':1, '陈大爷':1, '老吴':1,
+  '张大姨':2, '李阿姨':3, '王婶':2, '赵大妈':3, '孙大姐':2,
+  '小明':4, '小芳':5, '小雨':5, '阿宝':4, '点点':5,
+  '小林':6, '阿杰':6, '婷婷':7, '小美':7, '陈晨':6,
+  '林小姐':8, '苏女士':9, '安然':8, '小鹿':9,
+  '黄先生':10, '阿凯':11, '大力':10, '韩哥':11
+};
+/* 每个 gid 各姿势在图集里内容最高处（单位 k，相对调用锚点 y）：给心情条/进度条定位用 */
+var GUEST_TOP = {"0": {"stand": -98.0, "sit": -81.3, "cross": -76.7}, "1": {"stand": -98.0, "sit": -80.0, "cross": -79.8}, "2": {"stand": -98.0, "sit": -76.9, "cross": -73.2}, "3": {"stand": -98.0, "sit": -82.2, "cross": -76.7}, "4": {"stand": -98.0, "sit": -80.4, "cross": -75.2}, "5": {"stand": -98.0, "sit": -80.2, "cross": -78.9}, "6": {"stand": -98.0, "sit": -81.3, "cross": -73.2}, "7": {"stand": -98.0, "sit": -80.4, "cross": -75.0}, "8": {"stand": -98.0, "sit": -81.7, "cross": -75.4}, "9": {"stand": -98.0, "sit": -82.6, "cross": -78.9}, "10": {"stand": -98.0, "sit": -81.5, "cross": -73.0}, "11": {"stand": -98.0, "sit": -79.5, "cross": -72.8}};
+function guestApplyRoster(g, rid){
+  var r = GUEST_ROSTER[rid] || GUEST_ROSTER[0], lk = r.look;
+  g.gid = rid;
+  g.shape = lk.shape; g.cloth = lk.cloth; g.skin = lk.skin;
+  g.hair = lk.hair; g.hairCol = lk.hairCol; g.acc = lk.acc; g.bodyH = lk.bodyH;
+}
+/* 旧档 look（没有 gid）：按性别 → 名字档 → 体型/发色/衣色哈希，稳定落到某位街坊 */
+function guestRosterByLook(lk, kind){
+  if (lk && lk.gid != null && lk.gid >= 0 && lk.gid < GUEST_ROSTER.length) return Math.floor(lk.gid);
+  var fem = (lk && lk.female) ? 1 : 0;
+  var cand = [];
+  for (var i = 0; i < GUEST_ROSTER.length; i++) if (GUEST_ROSTER[i].female === fem) cand.push(i);
+  if (kind){
+    var kk = cand.filter(function(i){ return GUEST_ROSTER[i].kind === kind; });
+    if (kk.length) cand = kk;
+  } else if (lk && (lk.bodyH || 1) <= 0.9){
+    var kd = cand.filter(function(i){ return GUEST_ROSTER[i].kind === 'kid'; });
+    if (kd.length) cand = kd;
+  }
+  var h = 7;
+  if (lk){
+    h = (lk.hair || 0) * 7 + String(lk.cloth || '').length * 13 + Math.round((lk.bodyH || 1) * 100) + (lk.acc || 0) * 5;
+  }
+  return cand[Math.abs(h) % cand.length];
+}
+
 /* 把图鉴里存的长相套到客人身上（熟客回访、同名老街坊都得是同一张脸） */
-function guestUseLook(g, lk){
+function guestUseLook(g, lk, kind){
   g.shape = lk.shape; g.cloth = lk.cloth; g.skin = lk.skin;
   g.hair = lk.hair; g.hairCol = lk.hairCol; g.acc = lk.acc; g.bodyH = lk.bodyH;
   g.female = lk.female ? 1 : 0;
+  /* v118：熟客/同名老街坊固定同一张贴纸脸；旧 look 没记 gid 就按这套长相补一个 */
+  g.gid = guestRosterByLook(lk, kind || g.kind || '');
 }
 function newGuest(skipSpecial){
   var g_id = ++GID;   /* 用序号轮换衣服颜色，保证相邻客人不撞色 */
@@ -2940,14 +2999,14 @@ function newGuest(skipSpecial){
   }
   if (retD){
     /* 长相照图鉴里存的来：衣服/发型/配件/体型都跟上次一模一样，玩家一眼认得出"又是她" */
-    guestUseLook(g, retD.look); g.kind = retD.kind || 'teen';
+    guestUseLook(g, retD.look, retD.kind || 'teen'); g.kind = retD.kind || 'teen';
     g.name = retNm; g.ret = 1; g.retWhy = 'pick';
   } else {
   /* 名字：街坊感比"客人1/客人2"强得多，也让回头客能被认出来。
      头衔决定长相（发型/体型/配色），不然标了"刘大爷"还是一张小学生的脸 */
   var NAMEPOOL = {
-    uncle:[['马大叔',0],['周大叔',0],['刘大爷',0],['陈大爷',1],['老吴',0]],
-    aunt:[['张大姨',1],['李阿姨',1],['王婶',1],['赵大妈',0],['孙大姐',0]],
+    uncle:[['马大叔',0],['周大叔',0],['刘大爷',0],['陈大爷',0],['老吴',0]],
+    aunt:[['张大姨',1],['李阿姨',1],['王婶',1],['赵大妈',1],['孙大姐',1]],
     kid:[['小明',0],['小芳',1],['小雨',1],['阿宝',0],['点点',1]],
     teen:[['小林',0],['阿杰',0],['婷婷',1],['小美',1],['陈晨',0]],
     lady:[['林小姐',1],['苏女士',1],['安然',1],['小鹿',1]],
@@ -2969,15 +3028,19 @@ function newGuest(skipSpecial){
   if (exD && exD.look){
     /* 名字撞上图鉴里见过的客人（只来过 1 次的、或这一档名字全是熟客时）：还是那张脸、那个名字的性别，
        同名客人换了张脸玩家会以为图鉴记错人；来过 2 次以上的直接算熟客回访 */
-    guestUseLook(g, exD.look); g.kind = exD.kind || kk;
+    guestUseLook(g, exD.look, exD.kind || kk); g.kind = exD.kind || kk;
     if ((exD.n || 0) >= 2){ g.ret = 1; g.retWhy = 'pool'; retD = exD; }
   } else {
-  /* 小孩矮一截、老人微驼、青年挺一点 —— 只有名字没有身形差，站一排还是像复制粘贴 */
-  g.bodyH = kk === 'kid' ? 0.84 : (kk === 'uncle' && np[1] === 0 && Math.random() < 0.5 ? 0.94 : 1);
-  if (kk === 'uncle') { g.hair = Math.random() < 0.5 ? 0 : 5; g.acc = 1; }        /* 大叔不是光头就是短寸，常见老花镜 */
-  else if (kk === 'aunt') { g.hair = pick([1, 4, 5]); g.acc = pick([0, 0, 1]); }   /* 大姨丸子头/大波浪 */
-  else if (kk === 'kid') { g.hair = pick([1, 2, 3]); g.acc = pick([2, 3]); }
-  else if (kk === 'teen') { g.hair = pick([0, 2, 3, 4]); g.acc = pick([0, 2]); }
+  /* v118：新客按名字直接落到某位街坊的贴纸档（名字对应哪位街坊见 GUEST_NAME2ID）；
+     女生名字却指到男街坊（或反过来）时按性别重挑一个。贴纸没加载时这套 look 字段就是旧矢量的长相 */
+  var rid0 = GUEST_NAME2ID[np[0]];
+  if (rid0 == null || (GUEST_ROSTER[rid0] && GUEST_ROSTER[rid0].female !== (np[1] ? 1 : 0))){
+    var cc0 = [];
+    for (var ri0 = 0; ri0 < GUEST_ROSTER.length; ri0++) if (GUEST_ROSTER[ri0].female === (np[1] ? 1 : 0)) cc0.push(ri0);
+    var kc0 = cc0.filter(function(i){ return GUEST_ROSTER[i].kind === kk; });
+    rid0 = (kc0.length ? kc0 : cc0)[(g_id + (np[0].length)) % (kc0.length ? kc0.length : cc0.length)];
+  }
+  guestApplyRoster(g, rid0);
   }
   }
   /* 多点订单：一单要 1~3 件东西，必须按顺序给。
@@ -3039,7 +3102,7 @@ function newGuest(skipSpecial){
   if (g.sigHit) g.pay = Math.round(g.pay * 1.28);
   g.exp = 4 + tier * 3 + (g.order.length - 1) * 2 + (vip ? 6 : 0) + (loyal ? 3 : 0) + (retD ? 4 : 0) + (g.sigHit ? 2 : 0);
   /* 记下这张脸（图鉴按名字存，下次回访照着一模一样长） */
-  g.look = { shape: g.shape, cloth: g.cloth, skin: g.skin, hair: g.hair, hairCol: g.hairCol, acc: g.acc, bodyH: g.bodyH || 1, female: g.female ? 1 : 0 };
+  g.look = { shape: g.shape, cloth: g.cloth, skin: g.skin, hair: g.hair, hairCol: g.hairCol, acc: g.acc, bodyH: g.bodyH || 1, female: g.female ? 1 : 0, gid: (g.gid != null ? g.gid : guestRosterByLook(g, g.kind)) };
   return g;
 }
 var GID = 0;
@@ -6249,6 +6312,106 @@ function drawNameTag(name, x, y, sc, alpha, badge){
    效果：脸、扣子、围布这些「正面」的东西向左移 R·sinθ，近侧（左）轮廓略胀、远侧（右）略收，
    竖直线仍然竖直（不像 rotate 那样整个人歪）；名字牌不跟着转，由调用方单独竖直补画。
    th>0 = 向屏幕左边转。 */
+
+/* ---------- v118：客人贴纸（12 位街坊 × 4 姿势图集） ----------
+   画法与店员一致的双轨：SPR['guest_<gid>'] 加载成功就画贴纸，没加载/删图回退原程序化 drawGuest。
+   图集 1024²：左上站(0,0) / 右上坐(512,0) / 左下盘腿(0,512) / 右下横躺(512,512)，
+   每格 512²，内容以「底部 row 500、水平 col 256」对齐，换算比例 PXK=4.554 源像素/k。
+   锚点沿用旧矢量口径：站（y+3k=鞋底）/ 坐（y+19.5k=垂腿鞋底）/ 盘腿（y+15.5k=腿团下沿）；
+   躺姿单独由 SPA 分支按床心摆放（x,y 直接给中心点，LIE_SC 收一点以放得进美容床）。 */
+var GUEST_SPR_PXK = 4.554, GUEST_LIE_SC = 0.74, GUEST_SPR_S = 0.82;
+function guestSprOf(g){
+  if (!g || g.gid == null) return null;
+  var rid = Math.floor(g.gid);
+  if (!(rid >= 0 && rid < 12)) return null;
+  return spr('guest_' + rid);
+}
+function drawGuestSpr(g, img, rid, x, y, sc, opts){
+  opts = opts || {};
+  var k = sc / 78;
+  var pose = opts.lie ? 'lie' : ((opts.sit && opts.cross) ? 'cross' : (opts.sit ? 'sit' : 'stand'));
+  var sit = !!opts.sit, stand = !!opts.stand;
+  var dim = SHAPE_DIM[g.shape] || SHAPE_DIM.round;
+  var bw = dim.bw * k, bh = dim.bh * k, hr = dim.hr * k;
+  if (g.bodyH && g.bodyH !== 1){ bh *= g.bodyH; hr *= (0.92 + 0.08 * g.bodyH); bw *= 0.96; }
+  var u = k / GUEST_SPR_PXK;
+  var S = GUEST_SPR_S;                     /* 贴纸比旧矢量高，整体收 18% 才不压住椅子/桌子，也跟 66px 的店员成比例 */
+  ctx.save();
+  if (opts.alpha != null) ctx.globalAlpha = opts.alpha;
+
+  if (pose === 'lie'){
+    ctx.drawImage(img, 512, 512, 512, 512, x - 256 * u * GUEST_LIE_SC, y - 256 * u * GUEST_LIE_SC, 512 * u * GUEST_LIE_SC, 512 * u * GUEST_LIE_SC);
+    ctx.restore();
+    return;
+  }
+  /* 站姿脚下影：跟旧矢量同款两层椭圆（坐/盘腿不投地上，免得墩面一团黑） */
+  if (!opts.ghost && !sit){
+    var sa = (opts.alpha != null ? opts.alpha : 1);
+    ctx.save();
+    ctx.globalAlpha = sa * 0.16; ctx.fillStyle = '#2A2438';
+    ctx.beginPath(); ctx.ellipse(x, y + 5 * k, bw * 0.86 * S, 6.2 * k, 0, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = sa * 0.34; ctx.fillStyle = '#1A1626';
+    ctx.beginPath(); ctx.ellipse(x, y + 4 * k, bw * 0.62 * S, 4 * k, 0, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+  var nod = opts.nod || 0;
+  var sx = (pose === 'sit') ? 512 : 0, sy = (pose === 'cross') ? 512 : 0;
+  var byK = pose === 'sit' ? 19.5 : (pose === 'cross' ? 15.5 : 3);
+  var size = 512 * u * S;
+  ctx.drawImage(img, sx, sy, 512, 512, x - size / 2, (y + (byK * S + nod * 0.35) * k) - 500 * u * S, size, size);
+
+  /* 以下叠加层沿用旧 drawGuest 的位置口径：心情条 / 服务进度 / 大客户·熟客·邻居标记 */
+  var gt = GUEST_TOP[rid] || {};
+  var topK0 = pose === 'stand' ? -98 : (pose === 'sit' ? (gt.sit != null ? gt.sit : -81) : (gt.cross != null ? gt.cross : -75));
+  var topK = topK0 * S;
+  var barTop = y + topK * k - 5 * k;
+  if (!opts.ghost && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
+    var mw = 22 * k, mx = x - mw / 2, my = barTop;
+    fillRR(mx - 1.3 * k, my - 1.3 * k, mw + 2.6 * k, 6 * k, 3 * k, 'rgba(255,255,255,.94)');
+    fillRR(mx, my, mw, 3.4 * k, 1.7 * k, 'rgba(74,61,99,.16)');
+    var mc = g.mood > 70 ? PAL.jade : g.mood > 35 ? PAL.warm : PAL.red;
+    ctx.save();
+    if (g.mood <= 35) ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(SHOP.t * 5 + g.x));
+    fillRR(mx, my, Math.max(0.5, mw * (g.mood / 100)), 3.4 * k, 2 * k, mc);
+    ctx.restore();
+  }
+  if (g.st === 'serve'){
+    var pw = 40 * k, px = x - pw / 2, py = barTop - 13 * k;
+    fillRR(px - 1.2, py - 1.2, pw + 2.4, 6.9 * k, 3.4 * k, 'rgba(255,255,255,.9)');
+    strokeRR(px - 1.2, py - 1.2, pw + 2.4, 6.9 * k, 3.4 * k, 'rgba(120,96,140,.28)', 1, null);
+    fillRR(px, py, pw, 4.5 * k, 2.5 * k, 'rgba(74,61,99,.18)');
+    fillRR(px, py, pw * g.prog, 4.5 * k, 2.5 * k, PAL.warm2);
+    if (g.sat) txt('★', px + pw + 8 * k, py + 3.2 * k, 11 * k, PAL.gold, 900, 'center');
+    if (g.prog < 0.96){
+      ctx.save();
+      ctx.globalAlpha = 0.35 + 0.35 * Math.sin(SHOP.t * 9);
+      ctx.fillStyle = PAL.warm2;
+      for (var sp = 0; sp < 3; sp++){
+        var ang = SHOP.t * 2.4 + sp * 2.09;
+        ctx.beginPath();
+        ctx.arc(x + Math.cos(ang) * (bw * 1.05), y + (topK + 44) * k + Math.sin(ang) * bh * 0.6, 1.7 * k, 0, 6.283);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+  if (!opts.ghost){
+    var embY = y + (topK + 11) * k;
+    if (g.vip){
+      var glow = 0.34 + 0.14 * Math.sin((SHOP.t || 0) * 2.8 + g.x * 0.05);
+      var fyK = (pose === 'stand' ? 6 : (pose === 'sit' ? 19.5 : 15.5)) * S;
+      ctx.save();
+      ctx.globalAlpha = glow; ctx.fillStyle = PAL.gold;
+      ctx.beginPath(); ctx.ellipse(x, y + fyK * k, bw * 0.74 * S, 7 * k, 0, 0, 6.283); ctx.fill();
+      ctx.restore();
+      emoji('👑', x - 27 * k, embY, Math.round(15 * k));
+    }
+    if (g.loyal) emoji('💗', x - 27 * k, embY, Math.round(14 * k));
+    if (g.nbr) emoji('🍭', x - 28 * k, embY - 2 * k, Math.round(15 * k));
+  }
+  ctx.restore();
+}
+
 var GUEST_TURN_A = null, GUEST_TURN_B = null;
 function drawGuestTurned(g, cx, gy, sc, opts, th){
   var m = (ctx.getTransform ? ctx.getTransform() : null) || { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
@@ -6300,6 +6463,9 @@ function drawGuest(g, x, y, sc, opts){
   /* 坐标一旦是 NaN/undefined，下面 createLinearGradient 会直接抛错，整帧黑掉。
      客人刚生成、还没定座位时确实会有这种中间态，这里直接跳过这一帧 */
   if (!isFinite(x) || !isFinite(y) || !isFinite(sc)) return;
+  /* v118：有贴纸图集就走贴纸（含微左转 drawGuestTurned 的离屏重采样、图鉴头像），没图落回旧矢量 */
+  var gspr = guestSprOf(g);
+  if (gspr){ drawGuestSpr(g, gspr.img, Math.floor(g.gid), x, y, sc, opts); return; }
   window.__dg = window.__dg || {}; var __k = (g.id||'?')+'@'+Math.round(x)+','+Math.round(y);
   window.__dg[__k] = (window.__dg[__k]||0)+1;
   var k = sc / 78;
@@ -8388,91 +8554,103 @@ function drawFlowerTable(seat, idx){
    换图一定要改 URL 上的 ?v=（SW 对图片长缓存 120 天），并把 head.html 的版本号一起抬 */
 var SPR = {};
 var SPR_LIST = {
-  seat_hair: 'art/seat_hair.webp?v=117',
-  seat_yoga: 'art/seat_yoga.webp?v=117',
-  seat_spa: 'art/seat_spa.webp?v=117',
-  seat_stationery: 'art/seat_stationery.webp?v=117',
-  seat_laundry: 'art/seat_laundry.webp?v=117',
-  seat_photo: 'art/seat_photo.webp?v=117',
-  seat_pharmacy: 'art/seat_pharmacy.webp?v=117',
-  fg_study: 'art/fg_study.webp?v=117',
-  fg_flower: 'art/fg_flower.webp?v=117',
-  fg_dining: 'art/fg_dining.webp?v=117',
-  prop_pet: 'art/prop_pet.webp?v=117',
-  prop_petstool: 'art/prop_petstool.webp?v=117',
-  prop_laundry: 'art/prop_laundry.webp?v=117',
-  prop_hair: 'art/prop_hair.webp?v=117',
-  wall_hair: 'art/wall_hair.webp?v=117',
-  wall_cake: 'art/wall_cake.webp?v=117',
-  wall_spa: 'art/wall_spa.webp?v=117',
-  wall_study: 'art/wall_study.webp?v=117',
-  wall_stationery: 'art/wall_stationery.webp?v=117',
-  wall_chicken: 'art/wall_chicken.webp?v=117',
-  wall_milktea: 'art/wall_milktea.webp?v=117',
-  wall_flower: 'art/wall_flower.webp?v=117',
-  wall_pet: 'art/wall_pet.webp?v=117',
-  wall_photo: 'art/wall_photo.webp?v=117',
-  wall_laundry: 'art/wall_laundry.webp?v=117',
-  wall_yoga: 'art/wall_yoga.webp?v=117',
-  wall_pharmacy: 'art/wall_pharmacy.webp?v=117',
-  wall_noodle: 'art/wall_noodle.webp?v=117',
-  wall_hotpot: 'art/wall_hotpot.webp?v=117',
-  wait_seat: 'art/wait_seat.webp?v=117',
-  wait_cushion: 'art/wait_cushion.webp?v=117',
-  ic_bag: 'art/ic_bag.webp?v=117',
-  ic_bell: 'art/ic_bell.webp?v=117',
-  ic_berry: 'art/ic_berry.webp?v=117',
-  ic_boba: 'art/ic_boba.webp?v=117',
-  ic_bone: 'art/ic_bone.webp?v=117',
-  ic_book: 'art/ic_book.webp?v=117',
-  ic_bottle: 'art/ic_bottle.webp?v=117',
-  ic_brush: 'art/ic_brush.webp?v=117',
-  ic_bubble: 'art/ic_bubble.webp?v=117',
-  ic_candle: 'art/ic_candle.webp?v=117',
-  ic_card: 'art/ic_card.webp?v=117',
-  ic_chicken: 'art/ic_chicken.webp?v=117',
-  ic_claw: 'art/ic_claw.webp?v=117',
-  ic_cola: 'art/ic_cola.webp?v=117',
-  ic_cone: 'art/ic_cone.webp?v=117',
-  ic_cream: 'art/ic_cream.webp?v=117',
-  ic_cup: 'art/ic_cup.webp?v=117',
-  ic_disc: 'art/ic_disc.webp?v=117',
-  ic_dryer: 'art/ic_dryer.webp?v=117',
-  ic_egg: 'art/ic_egg.webp?v=117',
-  ic_eraser: 'art/ic_eraser.webp?v=117',
-  ic_flower: 'art/ic_flower.webp?v=117',
-  ic_fries: 'art/ic_fries.webp?v=117',
-  ic_jar: 'art/ic_jar.webp?v=117',
-  ic_lamp: 'art/ic_lamp.webp?v=117',
-  ic_mat: 'art/ic_mat.webp?v=117',
-  ic_milk: 'art/ic_milk.webp?v=117',
-  ic_notes: 'art/ic_notes.webp?v=117',
-  ic_pencil: 'art/ic_pencil.webp?v=117',
-  ic_petal: 'art/ic_petal.webp?v=117',
-  ic_pudding: 'art/ic_pudding.webp?v=117',
-  ic_ruler: 'art/ic_ruler.webp?v=117',
-  ic_sauce: 'art/ic_sauce.webp?v=117',
-  ic_tool: 'art/ic_tool.webp?v=117',
-  ic_towel: 'art/ic_towel.webp?v=117',
-  ic_vase: 'art/ic_vase.webp?v=117',
-  ic_wrap: 'art/ic_wrap.webp?v=117',
-  biz_hair: 'art/biz_hair.webp?v=117',
-  biz_cake: 'art/biz_cake.webp?v=117',
-  biz_stationery: 'art/biz_stationery.webp?v=117',
-  biz_milktea: 'art/biz_milktea.webp?v=117',
-  biz_spa: 'art/biz_spa.webp?v=117',
-  biz_flower: 'art/biz_flower.webp?v=117',
-  biz_study: 'art/biz_study.webp?v=117',
-  biz_yoga: 'art/biz_yoga.webp?v=117',
-  biz_pet: 'art/biz_pet.webp?v=117',
-  biz_chicken: 'art/biz_chicken.webp?v=117',
-  biz_laundry: 'art/biz_laundry.webp?v=117',
-  biz_pharmacy: 'art/biz_pharmacy.webp?v=117',
-  biz_noodle: 'art/biz_noodle.webp?v=117',
-  biz_photo: 'art/biz_photo.webp?v=117',
-  biz_hotpot: 'art/biz_hotpot.webp?v=117',
-  crew_serve: 'art/crew_serve.webp?v=117',
-  crew_cash: 'art/crew_cash.webp?v=117'
+  seat_hair: 'art/seat_hair.webp?v=118',
+  seat_yoga: 'art/seat_yoga.webp?v=118',
+  seat_spa: 'art/seat_spa.webp?v=118',
+  seat_stationery: 'art/seat_stationery.webp?v=118',
+  seat_laundry: 'art/seat_laundry.webp?v=118',
+  seat_photo: 'art/seat_photo.webp?v=118',
+  seat_pharmacy: 'art/seat_pharmacy.webp?v=118',
+  fg_study: 'art/fg_study.webp?v=118',
+  fg_flower: 'art/fg_flower.webp?v=118',
+  fg_dining: 'art/fg_dining.webp?v=118',
+  prop_pet: 'art/prop_pet.webp?v=118',
+  prop_petstool: 'art/prop_petstool.webp?v=118',
+  prop_laundry: 'art/prop_laundry.webp?v=118',
+  prop_hair: 'art/prop_hair.webp?v=118',
+  wall_hair: 'art/wall_hair.webp?v=118',
+  wall_cake: 'art/wall_cake.webp?v=118',
+  wall_spa: 'art/wall_spa.webp?v=118',
+  wall_study: 'art/wall_study.webp?v=118',
+  wall_stationery: 'art/wall_stationery.webp?v=118',
+  wall_chicken: 'art/wall_chicken.webp?v=118',
+  wall_milktea: 'art/wall_milktea.webp?v=118',
+  wall_flower: 'art/wall_flower.webp?v=118',
+  wall_pet: 'art/wall_pet.webp?v=118',
+  wall_photo: 'art/wall_photo.webp?v=118',
+  wall_laundry: 'art/wall_laundry.webp?v=118',
+  wall_yoga: 'art/wall_yoga.webp?v=118',
+  wall_pharmacy: 'art/wall_pharmacy.webp?v=118',
+  wall_noodle: 'art/wall_noodle.webp?v=118',
+  wall_hotpot: 'art/wall_hotpot.webp?v=118',
+  wait_seat: 'art/wait_seat.webp?v=118',
+  wait_cushion: 'art/wait_cushion.webp?v=118',
+  ic_bag: 'art/ic_bag.webp?v=118',
+  ic_bell: 'art/ic_bell.webp?v=118',
+  ic_berry: 'art/ic_berry.webp?v=118',
+  ic_boba: 'art/ic_boba.webp?v=118',
+  ic_bone: 'art/ic_bone.webp?v=118',
+  ic_book: 'art/ic_book.webp?v=118',
+  ic_bottle: 'art/ic_bottle.webp?v=118',
+  ic_brush: 'art/ic_brush.webp?v=118',
+  ic_bubble: 'art/ic_bubble.webp?v=118',
+  ic_candle: 'art/ic_candle.webp?v=118',
+  ic_card: 'art/ic_card.webp?v=118',
+  ic_chicken: 'art/ic_chicken.webp?v=118',
+  ic_claw: 'art/ic_claw.webp?v=118',
+  ic_cola: 'art/ic_cola.webp?v=118',
+  ic_cone: 'art/ic_cone.webp?v=118',
+  ic_cream: 'art/ic_cream.webp?v=118',
+  ic_cup: 'art/ic_cup.webp?v=118',
+  ic_disc: 'art/ic_disc.webp?v=118',
+  ic_dryer: 'art/ic_dryer.webp?v=118',
+  ic_egg: 'art/ic_egg.webp?v=118',
+  ic_eraser: 'art/ic_eraser.webp?v=118',
+  ic_flower: 'art/ic_flower.webp?v=118',
+  ic_fries: 'art/ic_fries.webp?v=118',
+  ic_jar: 'art/ic_jar.webp?v=118',
+  ic_lamp: 'art/ic_lamp.webp?v=118',
+  ic_mat: 'art/ic_mat.webp?v=118',
+  ic_milk: 'art/ic_milk.webp?v=118',
+  ic_notes: 'art/ic_notes.webp?v=118',
+  ic_pencil: 'art/ic_pencil.webp?v=118',
+  ic_petal: 'art/ic_petal.webp?v=118',
+  ic_pudding: 'art/ic_pudding.webp?v=118',
+  ic_ruler: 'art/ic_ruler.webp?v=118',
+  ic_sauce: 'art/ic_sauce.webp?v=118',
+  ic_tool: 'art/ic_tool.webp?v=118',
+  ic_towel: 'art/ic_towel.webp?v=118',
+  ic_vase: 'art/ic_vase.webp?v=118',
+  ic_wrap: 'art/ic_wrap.webp?v=118',
+  biz_hair: 'art/biz_hair.webp?v=118',
+  biz_cake: 'art/biz_cake.webp?v=118',
+  biz_stationery: 'art/biz_stationery.webp?v=118',
+  biz_milktea: 'art/biz_milktea.webp?v=118',
+  biz_spa: 'art/biz_spa.webp?v=118',
+  biz_flower: 'art/biz_flower.webp?v=118',
+  biz_study: 'art/biz_study.webp?v=118',
+  biz_yoga: 'art/biz_yoga.webp?v=118',
+  biz_pet: 'art/biz_pet.webp?v=118',
+  biz_chicken: 'art/biz_chicken.webp?v=118',
+  biz_laundry: 'art/biz_laundry.webp?v=118',
+  biz_pharmacy: 'art/biz_pharmacy.webp?v=118',
+  biz_noodle: 'art/biz_noodle.webp?v=118',
+  biz_photo: 'art/biz_photo.webp?v=118',
+  biz_hotpot: 'art/biz_hotpot.webp?v=118',
+  crew_serve: 'art/crew_serve.webp?v=118',
+  crew_cash: 'art/crew_cash.webp?v=118',
+  guest_0: 'art/guest_0.webp?v=118',
+  guest_1: 'art/guest_1.webp?v=118',
+  guest_2: 'art/guest_2.webp?v=118',
+  guest_3: 'art/guest_3.webp?v=118',
+  guest_4: 'art/guest_4.webp?v=118',
+  guest_5: 'art/guest_5.webp?v=118',
+  guest_6: 'art/guest_6.webp?v=118',
+  guest_7: 'art/guest_7.webp?v=118',
+  guest_8: 'art/guest_8.webp?v=118',
+  guest_9: 'art/guest_9.webp?v=118',
+  guest_10: 'art/guest_10.webp?v=118',
+  guest_11: 'art/guest_11.webp?v=118'
 };
 /* 工位贴图盒：矢量绘制的外包框（1x，相对 座心 x / 坐面 sy）＝ [x0, y0, w, h]，运行时探针量的。
    贴图按 2x 存，等比塞进盒子里（水平居中、底边对齐盒底）；SPR_FIT='w' 的按宽铺满 */
@@ -9725,6 +9903,13 @@ function drawShop(){
        表情、装扮、脸都跟着转过去才自然；心情条与需求气泡要单独按屏幕坐标补画 */
     if (onSeat && SHOP.biz && SHOP.biz.key === 'spa' && seatObj){
       var bedTop2 = seatObj.sy - 10, bwid2 = (seatObj.cw || 96) * 0.98;
+      if (guestSprOf(g)){
+        /* v118 贴纸：横躺图直接按床心摆（不再转画布），人物中心略靠左让出枕头位 */
+        var kLie = 80 / 78;
+        drawGuest(g, seatObj.x + bwid2 * 0.02, bedTop2 + 1, 80, {
+          lie: true, outline: true, alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
+        });
+      } else {
       ctx.save();
       ctx.translate(seatObj.x + bwid2 * 0.44, bedTop2 - 11);
       ctx.rotate(-Math.PI / 2);
@@ -9733,6 +9918,7 @@ function drawShop(){
         alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
       });
       ctx.restore();
+      }
       drawNameTag(g.name, seatObj.x, bedTop2 + 27, 66, 1, g.ret ? '熟客' : '');
       drawGuestBars(g, seatObj.x - bwid2 * 0.30, bedTop2 - 31, 68);
       drawSayBubble(g, seatObj.x, bedTop2 - 34, 66);
@@ -10671,7 +10857,7 @@ var DEX_EM = { uncle:'🧔', aunt:'👩‍🦱', kid:'🧒', teen:'🧑', lady:'
 var DEX_AV = {};
 function dexAvatar(nm, d){
   var lk = d.look;
-  var key = nm + '|' + (lk ? [lk.shape, lk.cloth, lk.skin, lk.hair, lk.hairCol, lk.acc, lk.bodyH, lk.female].join(',') : 'x');
+  var key = nm + '|' + (lk ? [lk.shape, lk.cloth, lk.skin, lk.hair, lk.hairCol, lk.acc, lk.bodyH, lk.female, lk.gid].join(',') : 'x');
   if (DEX_AV[key]) return DEX_AV[key];
   var c = document.createElement('canvas'); c.width = 96; c.height = 104;
   var b = c.getContext('2d');
@@ -10682,7 +10868,11 @@ function dexAvatar(nm, d){
   if (lk) for (var k in lk) g[k] = lk[k];
   var sCtx = ctx, sShop = SHOP;
   ctx = b; if (!SHOP) SHOP = { t: 0, f: null, biz: null, guests: [], seats: [], drag: null };
-  try { drawGuest(g, 48, 99, 96, { ghost: true }); } catch (e) {}
+  /* v118：贴纸站姿比旧矢量高，缩到 74 号才能整个放进 96×104 头像框；没贴纸仍按原尺寸画矢量 */
+  try {
+    if (guestSprOf(g)) drawGuest(g, 48, 96, 74, { ghost: true });
+    else drawGuest(g, 48, 99, 96, { ghost: true });
+  } catch (e) {}
   ctx = sCtx; SHOP = sShop;
   DEX_AV[key] = c.toDataURL();
   return DEX_AV[key];
