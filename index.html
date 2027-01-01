@@ -4,13 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#FDF6E9">
-<meta name="description" content="边境游戏站·班级游戏厅：收录边境守城、逃离自习室、百卡乱斗等答题与策略网页小游戏，点开即玩，手机可玩。">
-<meta name="keywords" content="网页小游戏,答题游戏,班级游戏,边境守城,逃离自习室,百卡乱斗,在线小游戏">
-<link rel="canonical" href="https://bjsc-game.github.io/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="边境游戏站·班级游戏厅">
-<meta property="og:description" content="答题守城、潜行解密、卡牌乱斗等网页小游戏合集，点开即玩。">
-<meta property="og:url" content="https://bjsc-game.github.io/">
 <!-- SITE:LOBBY v1 -->
 <title>边境游戏站 · 班级游戏厅</title>
 <style>
@@ -25,16 +18,10 @@ body{
   font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
   color:var(--ink); background:#FDF6E9; font-size:15px; line-height:1.6;
 }
-.bg{position:fixed;inset:0;z-index:0;background:#FDF6E9}
-/* 背景图会跟着「最近在玩的游戏」换：两层淡入淡出，避免切换时闪白 */
-.bg .bgimg{position:absolute;inset:0;background-position:center;background-size:cover;
-  background-repeat:no-repeat;opacity:0;transition:opacity .55s ease}
-.bg .bgimg.on{opacity:1}
-.bg::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;
-  background:linear-gradient(180deg, rgba(253,248,238,var(--veil1,.26)), rgba(250,241,222,var(--veil2,.20)));
-  transition:background .45s ease}
-/* 底图会跟着游戏换，深色标题压在图上要加米白描边，什么画面都能读清 */
-.hero h1,.sec h2,.sec span,.game .cap{text-shadow:0 1px 0 rgba(253,248,238,.92),0 0 10px rgba(253,248,238,.8)}
+.bg{position:fixed;inset:0;z-index:0;
+  background:linear-gradient(180deg, rgba(253,248,238,.60), rgba(250,241,222,.54)),
+    url("/bjsc/art/bg_land.webp") center/cover no-repeat;
+}
 .wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:22px 16px 40px}
 
 /* 头部 */
@@ -73,9 +60,9 @@ body{
 }
 .game:active .thumb{transform:scale(.985);box-shadow:0 4px 12px rgba(90,66,30,.20)}
 .game .thumb img{width:86%;height:86%;object-fit:contain;display:block}
-/* 守城：没有独立封面，铺边境守城专属大厅像素图（bg_hall，游戏内首页/战斗回顾仍用 bg_land） */
+/* 守城：没有独立封面，铺首页森林横图 */
 .game .thumb.thumb-sc{
-  background-image:linear-gradient(180deg, rgba(35,47,24,.42), rgba(35,47,24,.52)), url("/bjsc/art/bg_hall.webp?v=bgh1");
+  background-image:linear-gradient(180deg, rgba(35,47,24,.42), rgba(35,47,24,.52)), url("/bjsc/art/bg_land.webp");
 }
 .game .thumb .ver{
   position:absolute;right:9px;bottom:8px;font-size:11px;font-weight:800;color:#fff;
@@ -95,6 +82,21 @@ body{
   .game .thumb .ver{font-size:10px;padding:1.5px 6px;right:7px;bottom:6px}
   .game.soon .thumb .tagl{font-size:9.5px;padding:1.5px 6px;right:6px;bottom:6px}
 }
+.game.soon .thumb .tagl{
+  position:absolute;right:8px;bottom:7px;font-size:10.5px;font-weight:800;color:#fff;
+  background:rgba(70,60,44,.5);border-radius:7px;padding:2px 7px;backdrop-filter:blur(3px);
+}
+
+/* 预留位：未上线的游戏 */
+.slot{
+  border:2px dashed #E0D0B2;border-radius:20px;background:rgba(255,255,255,.42);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+  padding:30px 18px;text-align:center;color:#A08E72;min-height:214px;
+}
+.slot .ico{font-size:26px;opacity:.55}
+.slot b{font-size:14.5px;color:#8B7A66}
+.slot span{font-size:12px;line-height:1.6;max-width:230px}
+
 /* 预告位：未上线，不可点击 */
 .game.soon{cursor:default;background:linear-gradient(180deg,#FBF7EE,#F6EDDA);border-color:#EBDCC0}
 .game.soon:active{transform:none;box-shadow:var(--shadow)}
@@ -111,70 +113,10 @@ body{
 /* 页脚 */
 .foot{margin-top:30px;text-align:center;font-size:12px;color:#A08E72;line-height:1.9}
 .foot .rule{display:block;height:1px;background:linear-gradient(90deg,transparent,#E7D8BC,transparent);margin:0 0 14px}
-
-/* 底图很暗时（夜里的自习室这种）整个大厅切夜间调：压深色幕布、文字转浅，
-   比一味加米白遮罩更能留住画面的阴森感 */
-body.night{background:#0E1016}
-body.night .bg::after{background:linear-gradient(180deg, rgba(10,12,18,.42), rgba(8,10,16,.6))}
-body.night .hero h1{color:#F7EFE1;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 18px rgba(0,0,0,.55)}
-body.night .sec h2{color:#F3E9D7;text-shadow:0 1px 0 rgba(0,0,0,.5)}
-body.night .sec span{color:#C5B79F;text-shadow:0 1px 0 rgba(0,0,0,.5)}
-body.night .game .cap{color:#EDE3D0;text-shadow:0 1px 3px rgba(0,0,0,.7)}
-body.night .game.soon .cap{color:#9C9081}
-body.night .foot{color:#A99A86}
-body.night .foot .mail{color:#D9C9AF}
-body.night .foot .rule{background:linear-gradient(90deg,transparent,#4A4640,transparent)}
-body.night .game .thumb{box-shadow:0 8px 20px rgba(0,0,0,.5)}.foot .mail{color:#8B7A66;text-decoration:underline}
-.game.soon .thumb .tagl{
-  position:absolute;right:8px;bottom:7px;font-size:10.5px;font-weight:800;color:#fff;
-  background:rgba(70,60,44,.5);border-radius:7px;padding:2px 7px;backdrop-filter:blur(3px);
-}
-
-/* 预留位：未上线的游戏 */
-.slot{
-  border:2px dashed #E0D0B2;border-radius:20px;background:rgba(255,255,255,.42);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;
-  padding:30px 18px;text-align:center;color:#A08E72;min-height:214px;
-}
-.slot .ico{font-size:26px;opacity:.55}
-.slot b{font-size:14.5px;color:#8B7A66}
-.slot span{font-size:12px;line-height:1.6;max-width:230px}
-
-/* 横屏手机矮屏（高 ≤ 520）：大厅整体收紧，标题并排一行、卡片改小一排多列，一屏能看全 6 款可玩 + 3 款预告 */
-@media (orientation:landscape) and (max-height:520px){
-  .wrap{max-width:100%;padding:6px 14px calc(8px + env(safe-area-inset-bottom))}
-  .hero{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 0 2px}
-  .hero .badge{font-size:10px;padding:1.5px 8px;border-width:1px;flex:0 0 auto}
-  .hero h1{font-size:21px;line-height:1.25;margin:0}
-  .resume{margin:5px 0 2px;padding:5px 10px;gap:8px;border-radius:12px}
-  .resume .ri{width:26px;height:26px;flex:0 0 26px;font-size:14px;border-radius:8px}
-  .resume .rt b{font-size:12px}
-  .resume .rt span{font-size:10px}
-  .resume .ra{font-size:11px;padding:4px 10px;border-radius:8px}
-  .sec{margin:7px 2px 5px}
-  .sec h2{font-size:14px}
-  .sec span{font-size:10.5px}
-  .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-  .game .thumb{border-radius:10px;box-shadow:0 4px 10px rgba(90,66,30,.18)}
-  .game .thumb img{width:82%;height:82%}
-  .game .cap{margin-top:4px;font-size:11.5px}
-  .game .thumb .ver{font-size:8.5px;padding:0 5px;right:5px;bottom:4px;border-radius:5px}
-  .game.soon .thumb .tagl{font-size:8.5px;padding:1px 5px;right:5px;bottom:4px;border-radius:5px}
-  .foot{margin-top:7px;font-size:9px;line-height:1.45}
-  .foot .rule{margin:0 0 4px}
-}
-/* 横屏手机且带「继续上次」条时再矮一点（高 ≤ 384）：页脚与标题行距再收一档，保证一屏到底不裁字 */
-@media (orientation:landscape) and (max-height:384px){
-  .sec{margin:5px 2px 4px}
-  .resume{margin:4px 0 1px;padding:4px 10px}
-  .grid{gap:7px}
-  .game .cap{margin-top:3px;font-size:11px}
-  .foot{margin-top:5px;font-size:8.5px;line-height:1.35}
-}
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"><i class="bgimg" id="bgA"></i><i class="bgimg" id="bgB"></i></div>
+<div class="bg" aria-hidden="true"></div>
 <div class="wrap">
 
   <!-- ===== 头部 ===== -->
@@ -191,12 +133,10 @@ body.night .game .thumb{box-shadow:0 8px 20px rgba(0,0,0,.5)}.foot .mail{color:#
   <div class="grid" id="gameGrid"></div>
 
   <!-- ===== 页脚 ===== -->
-  <footer class="foot">
+  <p class="foot">
     <span class="rule"></span>
-    <div>进度存在本机浏览器 · 首次进入要账号和密码，忘了找老师重置</div>
-    <div>创作者联系：<a class="mail" href="mailto:1694940527@qq.com">1694940527@qq.com</a></div>
-    <div>本作品全部内容由豆包 AI 协助生成，仅供班级教学使用，不用于商业用途；如存在雷同或涉嫌侵权，请联系管理员删除。</div>
-  </footer>
+    进度存在本机浏览器 · 首次进入要账号和密码，忘了找老师重置
+  </p>
 </div>
 
 <script>
@@ -206,9 +146,6 @@ body.night .game .thumb{box-shadow:0 8px 20px rgba(0,0,0,.5)}.foot .mail{color:#
    - thumb：封面图路径（相对本站根目录）
    - verSrc：版本号来源页面，默认取 href + "index.html"；大厅会自动读取里面的 ?v=NN
    - verFallback：读取失败时的兜底版本号（可不填，不填就不显示角标）
-   - bg：大厅背景图（可不填；不填就用 cover，封面没有就用缩略图）
-   「最近在玩的游戏」由大厅自己记录：从大厅点进哪个游戏，下次打开就把那个游戏
-   的画面铺成背景，没记录时用边境守城的大厅全景图。
    例：{key:'pinyin', href:'/pinyin/', name:'拼音大冒险',
         desc:'...', tags:['语文','作答闯关'], thumb:'/pinyin/art/cover.webp'}
 ============================================ */
@@ -219,8 +156,7 @@ var GAMES = [
     name:'边境守城',
     desc:'答对题才有火力，守住城墙、养英雄、建家园。语文数学都能出题。',
     tags:['答题守城','英雄养成','全班共用'],
-    thumb:'../bjsc/art/128.webp',
-    bg:'../bjsc/art/bg_hall.webp?v=bgh1'
+    thumb:'../bjsc/art/128.webp'
   },
   {
     key:'escape',
@@ -229,8 +165,7 @@ var GAMES = [
     desc:'熄灯后从教学楼逃出去：答题开锁、钻桌底躲追捕，别让「AI罪」看见你。',
     tags:['微恐潜行','答题解密','单人'],
     cover:'../escape/art/cover.jpg',
-    title:'../escape/art/title.webp',
-    bg:'../escape/art/bg_hall.webp?v=bgh2'
+    title:'../escape/art/title.webp'
   },
   {
     key:'cards',
@@ -239,8 +174,7 @@ var GAMES = [
     desc:'组卡组、算回合，用卡牌随从与对手一决高下。',
     tags:['回合制','卡牌对战'],
     cover:'../cards/art/cover.jpg',
-    title:'../cards/art/title.webp',
-    bg:'../cards/art/bg_hall.webp?v=bgh1'
+    title:'../cards/art/title.webp'
   },
   {
     key:'runner',
@@ -249,30 +183,27 @@ var GAMES = [
     desc:'横屏侧视跑酷：跳过小狗、木箱、锥桶，滑铲钻过横杆。跳进金色圆环慢动作答题，答对冲刺并获得磁铁与护盾，答错摔一跤减速。',
     tags:['跑酷','限时答题','道具冲刺'],
     cover:'../runner/art/cover.webp',
-    title:'../runner/art/title.webp',
-    bg:'../runner/art/bg_hall.webp?v=bgh1'
+    title:'../runner/art/title.webp'
   },
   {
     key:'academy',
-    href:'https://4mnzfy8ga7uyj.doubao.link/app/app_17n0geu6h8p',
+    soon:true,
     icon:'🐉',
-    name:'龙学院',
+    name:'龙学园',
     desc:'白天在学园里种田、照料小龙，晚上带它们去野外探索：一边过日子，一边收集伙伴。',
     tags:['休闲养成','宠物收集','模拟经营'],
-    cover:'../academy/art/cover.webp?v=pix3',
-    title:'../academy/art/title.webp?v=pix3',
-    verFallback:'v1'
+    cover:'../academy/art/cover.webp',
+    title:'../academy/art/title.webp'
   },
   {
     key:'skyscraper',
-    href:'../skyscraper/',
+    soon:true,
     icon:'🏢',
     name:'摩天大楼',
-    desc:'一层一店：理发、奶茶、花店…十种店随你开。进货、雇店员、每天打烊结算，答对题还能免单赚更多。',
-    tags:['单店经营','答题免单','竖屏'],
+    desc:'规划楼层、招揽商户与住户，把一栋大楼经营成城市地标。',
+    tags:['模拟经营','建造养成'],
     cover:'../skyscraper/art/cover.webp',
-    title:'../skyscraper/art/title.webp',
-    bg:'../skyscraper/art/bg_hall.webp?v=bgh1'
+    title:'../skyscraper/art/title.webp'
   },
   {
     key:'heroes',
@@ -327,7 +258,7 @@ function renderGames(){
       continue;
     }
     online++;
-    html += '<a class="game" data-key="' + g.key + '" href="' + g.href + '">' +
+    html += '<a class="game" href="' + g.href + '">' +
       '<div class="thumb' + scCls + '"' + coverStyle + '>' +
         '<img src="' + pic + '" alt="' + g.name + '">' +
         '<span class="ver" data-ver-for="' + g.key + '" hidden></span></div>' +
@@ -373,115 +304,15 @@ function renderResume(){
     try{ if(localStorage.getItem('bjsc_v1_saves') && GAMES[i].key==='bjsc') hit = GAMES[i]; }catch(e){}
   }
   if(!hit){ box.innerHTML = ''; return; }
-  box.innerHTML = '<a class="resume" data-key="' + hit.key + '" href="' + hit.href + '">' +
+  box.innerHTML = '<a class="resume" href="' + hit.href + '">' +
     '<div class="ri">🎮</div>' +
     '<div class="rt"><b>继续上次：' + hit.name + '</b><span>这台设备上还留着你的进度</span></div>' +
     '<div class="ra">接着玩</div></a>';
 }
 
-/* ================= 大厅背景：跟着最近在玩的游戏换 =================
-   - 点进某个游戏时把 key 记到 localStorage（bjsc_last_game）
-   - 下次打开大厅，就用那个游戏的画面铺底；没有记录就回落到边境守城全景
-   - 两层淡入淡出，换图不闪白
-================================================================= */
-var LAST_KEY = 'bjsc_last_game';
-var DEFAULT_BG = '../bjsc/art/bg_hall.webp?v=bgh1';
-var bgLayers = [$('bgA'), $('bgB')], bgTop = 0, bgCur = '';
-var bgLum = {};
-
-/* 背景一暗，米色遮罩就得压厚一点，不然标题和列表看不清；亮图保持通透 */
-function fitVeil(url){
-  var paint = function(lum){
-    var k = lum < 0 ? 1 : Math.min(1, Math.max(0, (150 - lum) / 70));
-    var a = 0.26 + k * 0.26;
-    var bg = document.querySelector('.bg');
-    bg.style.setProperty('--veil1', a.toFixed(2));
-    bg.style.setProperty('--veil2', (a * 0.77).toFixed(2));
-    /* 图太暗（夜景类）就整页切夜间调，靠浅色文字保可读，别把画面压成灰雾 */
-    document.body.classList.toggle('night', lum >= 0 && lum < 95);
-  };
-  if(url in bgLum) return paint(bgLum[url]);
-  var im = new Image();
-  im.onload = function(){
-    var lum = -1;
-    try{
-      var c = document.createElement('canvas'); c.width = 32; c.height = 18;
-      var x = c.getContext('2d'); x.drawImage(im, 0, 0, 32, 18);
-      var d = x.getImageData(0, 0, 32, 18).data, s = 0;
-      for(var i=0;i<d.length;i+=4) s += d[i]*0.299 + d[i+1]*0.587 + d[i+2]*0.114;
-      lum = s / (32 * 18);
-    }catch(e){}
-    bgLum[url] = lum;
-    paint(lum);
-  };
-  im.onerror = function(){ bgLum[url] = -1; paint(-1); };
-  im.src = url;
-}
-
-function gameBgOf(key){
-  for(var i=0;i<GAMES.length;i++){
-    var g = GAMES[i];
-    if(g.key === key) return g.bg || g.cover || g.thumb || DEFAULT_BG;
-  }
-  return DEFAULT_BG;
-}
-
-function applyBackdrop(key){
-  var url = gameBgOf(key);
-  if(url === bgCur) return;
-  var el = bgLayers[bgTop ^ 1], old = bgLayers[bgTop];
-  /* 新图直接铺到上层再淡入：还没加载完的地方是透明的，露出下面的旧图，不会闪白 */
-  el.style.zIndex = 2;
-  el.style.backgroundImage = 'url("' + url + '")';
-  el.classList.add('on');
-  if(old){
-    old.style.zIndex = 1;
-    setTimeout(function(){ old.classList.remove('on'); }, 380);
-  }
-  bgTop ^= 1; bgCur = url;
-  fitVeil(url);
-}
-
-function rememberGame(key){
-  try{ localStorage.setItem(LAST_KEY, key); }catch(e){}
-  applyBackdrop(key);
-}
-
-function lastGameKey(){
-  var k = '';
-  try{ k = localStorage.getItem(LAST_KEY) || ''; }catch(e){}
-  if(!k){ try{ if(localStorage.getItem('bjsc_v1_saves')) k = 'bjsc'; }catch(e){} }
-  return k;
-}
-
-/* 点到卡片 / 继续上次，先记下来再跳走 */
-document.addEventListener('click', function(e){
-  var t = e.target;
-  var a = t && t.closest ? t.closest('a[data-key]') : null;
-  if(a) rememberGame(a.getAttribute('data-key'));
-}, true);
-
 renderGames();
 renderResume();
-applyBackdrop(lastGameKey());
 fillVersions();
-
-/* 老用户手上是旧版 Service Worker 时，新版 SW 接管后自动刷一次，
-   不然改完站他还是看着上一版（大厅踩过好几次"线上还是旧版"） */
-(function(){
-  if(!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
-  var done = false;
-  navigator.serviceWorker.addEventListener('controllerchange', function(){
-    if(done) return;
-    try{
-      if(sessionStorage.getItem('sw_reloaded') === '1') return;
-      sessionStorage.setItem('sw_reloaded', '1');
-    }catch(e){}
-    done = true;
-    location.reload();
-  });
-})();
 </script>
-<script src="/assets/offline-cache.js?v=3"></script>
 </body>
 </html>

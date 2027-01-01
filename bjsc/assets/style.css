@@ -2469,27 +2469,27 @@ html,body{overflow-x:hidden}
 @keyframes scPulse{0%,100%{transform:scale(.9);opacity:.85}50%{transform:scale(1.12);opacity:1}}
 .sc-npc{position:absolute;z-index:7;transform:translate(-50%,-100%);background:none;border:0;padding:0;
   cursor:pointer;display:flex;flex-direction:column;align-items:center;transition:transform .18s}
-/* 立绘：俯视压缩 + 贴场景的暖灰调 */
+/* 立绘：俯视压缩 + 贴场景的暖灰调 + 轮廓落影 */
 .sc-npc img{height:calc(var(--h,120) * var(--k,1) * 1px);width:auto;display:block;position:relative;z-index:1;
   transform:translateY(calc(var(--k,1) * 2px)) scaleY(.95);transform-origin:50% 100%;
-  filter:saturate(.8) contrast(1.02) brightness(.9) sepia(.06)}
+  filter:drop-shadow(0 4px 3px rgba(0,0,0,.42)) saturate(.8) contrast(1.02) brightness(.9) sepia(.06)}
 /* 站在背光/阴影里的人再压暗一档 */
-.sc-npc.dim img{filter:saturate(.68) contrast(1) brightness(.74) sepia(.1)}
+.sc-npc.dim img{filter:drop-shadow(0 4px 3px rgba(0,0,0,.42)) saturate(.68) contrast(1) brightness(.74) sepia(.1)}
 /* 主投影：光源在右上，影子朝左下斜拖 */
-.sc-npc::before{content:'';position:absolute;left:44%;bottom:-4px;transform:translateX(-50%) skewX(-26deg);z-index:0;
-  width:180%;height:calc(var(--h,120) * var(--k,1) * 1px * .26 + 9px);border-radius:50%;
-  background:radial-gradient(closest-side, rgba(12,10,6,.98) 0%, rgba(14,11,7,.78) 32%, rgba(17,14,9,.36) 60%, rgba(20,17,12,0) 88%);
-  filter:blur(1.5px)}
+.sc-npc::before{content:'';position:absolute;left:42%;bottom:-6px;transform:translateX(-50%) skewX(-24deg);z-index:0;
+  width:200%;height:calc(var(--h,120) * var(--k,1) * 1px * .23 + 12px);border-radius:50%;
+  background:radial-gradient(closest-side, rgba(8,6,3,.98) 0%, rgba(10,7,4,.82) 34%, rgba(13,10,6,.4) 62%, rgba(16,13,9,0) 90%);
+  filter:blur(2.4px)}
 /* 接触阴影：紧贴鞋底那一圈最暗 */
-.sc-npc::after{content:'';position:absolute;left:50%;bottom:-1px;transform:translateX(-50%) scaleY(.48);z-index:0;
-  width:62%;height:calc(var(--h,120) * var(--k,1) * 1px * .14 + 5px);border-radius:50%;
-  background:radial-gradient(closest-side, rgba(6,5,3,.96), rgba(8,7,4,.6) 56%, rgba(10,9,6,0) 100%);
-  filter:blur(.9px)}
+.sc-npc::after{content:'';position:absolute;left:50%;bottom:-2px;transform:translateX(-50%) scaleY(.48);z-index:0;
+  width:70%;height:calc(var(--h,120) * var(--k,1) * 1px * .17 + 7px);border-radius:50%;
+  background:radial-gradient(closest-side, rgba(4,3,2,.98), rgba(6,5,3,.66) 56%, rgba(8,7,4,0) 100%);
+  filter:blur(1.5px)}
 .sc-npc:hover{transform:translate(-50%,-100%) scale(1.03)}
-.sc-npc:hover img{filter:saturate(.86) contrast(1.04) brightness(1)}
-.sc-npc:hover.dim img{filter:saturate(.74) contrast(1.02) brightness(.86)}
-.sc-nn{position:absolute;bottom:-24px;z-index:2;font-size:11.5px;font-weight:800;color:#f4f7fb;white-space:nowrap;
-  text-shadow:0 2px 8px rgba(0,0,0,.95), 0 0 3px rgba(0,0,0,.9)}
+.sc-npc:hover img{filter:drop-shadow(0 4px 3px rgba(0,0,0,.42)) saturate(.86) contrast(1.04) brightness(1)}
+.sc-npc:hover.dim img{filter:drop-shadow(0 4px 3px rgba(0,0,0,.42)) saturate(.74) contrast(1.02) brightness(.86)}
+.sc-nn{position:absolute;bottom:-25px;z-index:2;font-size:12px;font-weight:800;color:#f4f7fb;white-space:nowrap;
+  text-shadow:0 2px 8px rgba(0,0,0,.98), 0 0 4px rgba(0,0,0,.95)}
 @media (max-height:560px){
   .sc-head{padding:5px 9px 6px}
   .sc-head b{font-size:14px}
@@ -2885,7 +2885,7 @@ body.land #page_relations.active .story-tabs{column-span:all;-webkit-column-span
 .sm-route button.lock{opacity:.52;border-style:dashed;color:#c4cfdd}
 .sm-route button.lock .sr-dot{background:rgba(150,165,185,.5)}
 .sm-arrow{flex:0 0 auto;color:#8fa3bd;font-size:11px;opacity:.65}
-.sc-npc.ava img{height:calc(var(--h,120) * var(--k,1) * 1px * .68);width:calc(var(--h,120) * var(--k,1) * 1px * .68);
+.sc-npc.ava img{height:calc(var(--h,120) * var(--k,1) * 1px * .9);width:calc(var(--h,120) * var(--k,1) * 1px * .9);
   border-radius:50%;object-fit:cover;border:2px solid rgba(255,226,160,.88);
   box-shadow:0 4px 14px rgba(0,0,0,.55);transform:translateY(calc(var(--k,1) * 2px));background:#101722}
 .sc-npc.ava::before{width:86%;bottom:-8px;height:calc(var(--h,120) * var(--k,1) * 1px * .15 + 6px);
