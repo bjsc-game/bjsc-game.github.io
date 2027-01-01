@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=103 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=104 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -6508,6 +6508,8 @@ function drawMeal(key, cx, cy, alpha){
   ctx.save(); ctx.globalAlpha = a;
   if (key === 'noodle'){
     /* 白瓷大碗 + 黄汤 + 面条 + 斜搭的筷子 */
+    ctx.fillStyle = 'rgba(74,61,99,.12)';   /* 碗底落在桌面上的软影 */
+    ctx.beginPath(); ctx.ellipse(cx, cy + 6.6, 16, 4.4, 0, 0, 6.283); ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath(); ctx.ellipse(cx, cy, 15, 6.4, 0, 0, 6.283); ctx.fill();
     ctx.beginPath(); ctx.moveTo(cx - 15, cy); ctx.quadraticCurveTo(cx, cy + 13.5, cx + 15, cy); ctx.closePath(); ctx.fill();
@@ -6529,6 +6531,8 @@ function drawMeal(key, cx, cy, alpha){
     mealSteam(cx, cy - 7, 0.62);
   } else if (key === 'hotpot'){
     /* 铜锅：两口耳 + 红汤 + 漂浮的料 */
+    ctx.fillStyle = 'rgba(74,61,99,.13)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 8.6, 18, 4.6, 0, 0, 6.283); ctx.fill();
     ctx.fillStyle = '#C4573C';
     ctx.beginPath(); ctx.moveTo(cx - 17, cy); ctx.quadraticCurveTo(cx, cy + 16, cx + 17, cy); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#E4714F';
@@ -6543,59 +6547,150 @@ function drawMeal(key, cx, cy, alpha){
     fillRR(cx + 15.5, cy - 3, 5, 5.6, 2.2, '#8C3A2A');
     mealSteam(cx, cy - 9, 0.66);
   } else if (key === 'chicken'){
-    /* 炸鸡桶 + 一支鸡腿 + 汽水 */
-    ctx.fillStyle = '#E8503F';
-    ctx.beginPath(); ctx.moveTo(cx - 11, cy - 8); ctx.lineTo(cx + 11, cy - 8);
-    ctx.lineTo(cx + 8.5, cy + 9); ctx.lineTo(cx - 8.5, cy + 9); ctx.closePath(); ctx.fill();
-    fillRR(cx - 11.5, cy - 8, 23, 4.4, 2, '#FFFFFF');
-    ctx.strokeStyle = 'rgba(74,61,99,.28)'; ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.moveTo(cx - 11, cy - 8); ctx.lineTo(cx + 11, cy - 8); ctx.stroke();
-    /* 桶口露出一支鸡腿 */
-    ctx.fillStyle = '#E2A24A'; ctx.beginPath(); ctx.ellipse(cx - 2, cy - 9.5, 5.6, 3.4, -0.35, 0, 6.283); ctx.fill();
-    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(cx + 3, cy - 11); ctx.lineTo(cx + 9, cy - 14.5); ctx.stroke();
-    /* 汽水杯 */
+    /* 炸鸡桶：两支鸡腿斜探出桶口 + 红白条纹桶身 + 一杯可乐 */
+    ctx.fillStyle = 'rgba(74,61,99,.13)';
+    ctx.beginPath(); ctx.ellipse(cx - 1, cy + 9.6, 13.4, 3.4, 0, 0, 6.283); ctx.fill();
+    /* 汽水杯（在桶右后方） */
     ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath(); ctx.moveTo(cx + 12, cy - 9); ctx.lineTo(cx + 18.5, cy - 9);
-    ctx.lineTo(cx + 17, cy + 4); ctx.lineTo(cx + 13.5, cy + 4); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.strokeStyle = '#7FD8C6'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(cx + 17, cy - 6); ctx.lineTo(cx + 19.5, cy - 14); ctx.stroke();
-  } else if (key === 'cake'){
-    /* 白盘 + 一块奶油蛋糕 + 樱桃 + 叉子 */
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath(); ctx.ellipse(cx, cy + 2, 16, 5.4, 0, 0, 6.283); ctx.fill();
-    ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1.1; ctx.stroke();
-    ctx.fillStyle = '#F7D9A0';
-    ctx.beginPath(); ctx.moveTo(cx - 9, cy + 1); ctx.lineTo(cx + 6, cy + 1);
-    ctx.lineTo(cx + 6, cy - 9); ctx.lineTo(cx - 9, cy - 9); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath(); ctx.moveTo(cx - 9.6, cy - 8); ctx.quadraticCurveTo(cx - 1.5, cy - 14.5, cx + 6.6, cy - 8); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#FF8FB1';
-    ctx.beginPath(); ctx.moveTo(cx - 3, cy - 4); ctx.lineTo(cx + 6, cy - 4); ctx.lineTo(cx + 6, cy - 7); ctx.lineTo(cx - 3, cy - 7); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#E8503F'; ctx.beginPath(); ctx.arc(cx - 1.5, cy - 13, 2.6, 0, 6.283); ctx.fill();
-    ctx.strokeStyle = '#9C8FBC'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(cx + 10, cy + 3); ctx.lineTo(cx + 15, cy - 8); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(cx + 13.2, cy - 8.4); ctx.lineTo(cx + 16.6, cy - 8.4); ctx.stroke();
-  } else if (key === 'milktea'){
-    /* 奶茶杯 + 珍珠 + 吸管 + 杯套 */
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath(); ctx.moveTo(cx - 8, cy - 12); ctx.lineTo(cx + 8, cy - 12);
-    ctx.lineTo(cx + 6, cy + 8); ctx.lineTo(cx - 6, cy + 8); ctx.closePath(); ctx.fill();
-    ctx.save(); ctx.globalAlpha = a * 0.85;
-    ctx.fillStyle = '#C79A6B';
-    ctx.beginPath(); ctx.moveTo(cx - 7.3, cy - 6); ctx.lineTo(cx + 7.3, cy - 6);
-    ctx.lineTo(cx + 6, cy + 8); ctx.lineTo(cx - 6, cy + 8); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(74,61,99,.55)';
-    for (var b = 0; b < 5; b++){ ctx.beginPath(); ctx.arc(cx - 4.4 + b * 2.2, cy + 5.6 - (b % 2) * 1.6, 4.0, 0, 6.283); ctx.fill(); }
+    ctx.beginPath(); ctx.moveTo(cx + 9.6, cy - 10); ctx.lineTo(cx + 17.4, cy - 10);
+    ctx.lineTo(cx + 15.8, cy + 4); ctx.lineTo(cx + 11.2, cy + 4); ctx.closePath(); ctx.fill();
+    ctx.save(); ctx.globalAlpha = a * 0.88; ctx.fillStyle = '#8A5A3C';
+    ctx.beginPath(); ctx.moveTo(cx + 11.3, cy - 5.8); ctx.lineTo(cx + 16.4, cy - 5.8);
+    ctx.lineTo(cx + 15.4, cy + 2.6); ctx.lineTo(cx + 11.8, cy + 2.6); ctx.closePath(); ctx.fill();
     ctx.restore();
+    fillRR(cx + 12.2, cy - 4.6, 2.2, 2.2, 0.7, 'rgba(255,255,255,.6)');
+    fillRR(cx + 14.4, cy - 1.2, 1.8, 1.8, 0.6, 'rgba(255,255,255,.45)');
+    ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx + 9.6, cy - 10); ctx.lineTo(cx + 11.2, cy + 4);
+    ctx.moveTo(cx + 17.4, cy - 10); ctx.lineTo(cx + 15.8, cy + 4); ctx.stroke();
+    ctx.fillStyle = '#E8503F';
+    ctx.beginPath(); ctx.moveTo(cx + 12.4, cy - 16.4); ctx.lineTo(cx + 15.4, cy - 16.4);
+    ctx.lineTo(cx + 15.8, cy - 10); ctx.lineTo(cx + 12, cy - 10); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#E8503F'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx + 14, cy - 14); ctx.lineTo(cx + 15.4, cy - 20); ctx.stroke();
+    /* 两支鸡腿：炸衣椭圆 + 左上受光 + 骨柄和骨节（先画，桶口压住下缘） */
+    var drumstick = function(dx2, dy2, ang, boneLen){
+      ctx.save(); ctx.translate(cx + dx2, cy + dy2); ctx.rotate(ang);
+      ctx.strokeStyle = '#FFF7EA'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(0, -2 - boneLen); ctx.stroke();
+      ctx.fillStyle = '#FFF7EA';
+      ctx.beginPath(); ctx.arc(-1.5, -2 - boneLen, 1.7, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(1.5, -2 - boneLen, 1.7, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#DFA046';
+      ctx.beginPath(); ctx.ellipse(0, 1.6, 6.4, 5.4, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(74,61,99,.24)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(0, 1.6, 6.4, 5.4, 0, 0, 6.283); ctx.stroke();
+      ctx.fillStyle = '#F3C373';
+      ctx.beginPath(); ctx.ellipse(-1.6, -0.4, 3.2, 2.4, -0.4, 0, 6.283); ctx.fill();
+      ctx.restore();
+    };
+    drumstick(-5.4, -11.6, -0.42, 6.2);
+    drumstick(2.6, -12.2, 0.30, 5.6);
+    /* 桶身：上宽下窄的梯形 */
+    ctx.fillStyle = '#E04A3B';
+    ctx.beginPath(); ctx.moveTo(cx - 12, cy - 8.4); ctx.lineTo(cx + 8.6, cy - 8.4);
+    ctx.lineTo(cx + 5.8, cy + 9.6); ctx.lineTo(cx - 9.2, cy + 9.6); ctx.closePath(); ctx.fill();
+    /* 竖向白条两道（随梯形收窄） */
+    ctx.save(); ctx.globalAlpha = a * 0.9; ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.moveTo(cx - 7.6, cy - 8.4); ctx.lineTo(cx - 4.4, cy - 8.4);
+    ctx.lineTo(cx - 5.2, cy + 9.6); ctx.lineTo(cx - 7.8, cy + 9.6); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - 0.8, cy - 8.4); ctx.lineTo(cx + 1.8, cy - 8.4);
+    ctx.lineTo(cx + 0.6, cy + 9.6); ctx.lineTo(cx - 1.6, cy + 9.6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    /* 桶口白边（压住鸡腿根）+ 底边一道暗边 */
+    fillRR(cx - 12.6, cy - 8.8, 21.8, 4.2, 2, '#FFFFFF');
+    strokeRR(cx - 12.6, cy - 8.8, 21.8, 4.2, 2, 'rgba(74,61,99,.22)', 1, null);
+    ctx.save(); ctx.globalAlpha = a * 0.22; fillRR(cx - 8.8, cy + 7.4, 14.2, 2.2, 1.1, '#7A1E1A'); ctx.restore();
+  } else if (key === 'cake'){
+    /* 白盘 + 粉釉小蛋糕（胚体有夹层、淋面有滴落、顶上一颗草莓）+ 小叉子。
+       整体比 cy 下移 2.6px：草莓顶原来顶到客人嘴巴上，像长了绿胡子 */
+    ctx.save(); ctx.translate(0, 2.6);
+    ctx.fillStyle = 'rgba(74,61,99,.12)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 6.8, 19, 4.6, 0, 0, 6.283); ctx.fill();
+    /* 白瓷盘：外沿 + 内圈一道浅紫压线 */
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 4.4, 19, 6.4, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.24)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 4.4, 19, 6.4, 0, 0, 6.283); ctx.stroke();
+    ctx.strokeStyle = 'rgba(180,164,208,.42)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 4.4, 13.6, 4.4, 0, 0, 6.283); ctx.stroke();
+    /* 蛋糕侧面：海绵胚（底边圆角） */
+    fillRR(cx - 11.4, cy - 12.4, 22.8, 15.8, 4.6, '#F6CE8E');
+    /* 胚体的两道夹层：奶油白 + 草莓粉 */
+    fillRR(cx - 11.2, cy - 3.8, 22.4, 2.6, 1.2, '#FFF4E0');
+    fillRR(cx - 11.2, cy + 0.6, 22.4, 2.2, 1.1, '#FFD3E0');
+    /* 粉色淋面：盖住上半 + 三道滴落（左侧短、中间最长、右侧中等） */
+    fillRR(cx - 11.8, cy - 13, 23.6, 7.4, 3.4, '#FFA9C4');
+    fillRR(cx - 11.4, cy - 9.6, 3, 5.4, 1.5, '#FFA9C4');
+    fillRR(cx - 1.6, cy - 8.4, 3, 7.6, 1.5, '#FFA9C4');
+    fillRR(cx + 7.6, cy - 9.6, 3, 5, 1.5, '#FFA9C4');
+    /* 淋面左上高光 */
+    fillRR(cx - 8.8, cy - 12.2, 5, 3.6, 1.8, 'rgba(255,255,255,.42)');
+    /* 顶面：一圈奶白奶油 */
+    ctx.fillStyle = '#FFF7F0';
+    ctx.beginPath(); ctx.ellipse(cx, cy - 12.8, 11, 3.7, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.20)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 12.8, 11, 3.7, 0, 0, 6.283); ctx.stroke();
+    /* 草莓：心形红果 + 绿蒂 + 高光 */
+    ctx.fillStyle = '#E8503F';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 13.6);
+    ctx.bezierCurveTo(cx + 3.9, cy - 15, cx + 3.9, cy - 19.2, cx, cy - 20.3);
+    ctx.bezierCurveTo(cx - 3.9, cy - 19.2, cx - 3.9, cy - 15, cx, cy - 13.6);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#F4A6A0';
+    ctx.beginPath(); ctx.ellipse(cx - 1.5, cy - 18.2, 1.5, 2.2, 0.2, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#4FA468';
+    ctx.beginPath(); ctx.ellipse(cx - 2.3, cy - 19.9, 2.3, 1.2, -0.5, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + 2.3, cy - 19.9, 2.3, 1.2, 0.5, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, cy - 20.7, 1.5, 1.7, 0, 0, 6.283); ctx.fill();
+    /* 小叉子：斜插在盘子右边 */
+    ctx.strokeStyle = '#B7A8D6'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx + 13.4, cy + 3.8); ctx.lineTo(cx + 17.6, cy - 8.2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx + 15.2, cy - 8.4); ctx.lineTo(cx + 19.4, cy - 8.4); ctx.stroke();
+    ctx.restore();
+  } else if (key === 'milktea'){
+    /* 奶茶杯：白杯壁 + 奶盖顶 + 杯底五颗小珍珠（原来五颗 r=4 的圆叠成一坨紫球）+ 紫吸管 */
+    ctx.fillStyle = 'rgba(74,61,99,.13)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 8.8, 10, 3.2, 0, 0, 6.283); ctx.fill();
+    /* 杯身 */
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.moveTo(cx - 8.4, cy - 12); ctx.lineTo(cx + 8.4, cy - 12);
+    ctx.lineTo(cx + 6.4, cy + 8.4); ctx.lineTo(cx - 6.4, cy + 8.4); ctx.closePath(); ctx.fill();
+    /* 奶茶液体：上浅下深 */
+    ctx.save(); ctx.globalAlpha = a * 0.92;
+    ctx.fillStyle = '#D9AE7E';
+    ctx.beginPath(); ctx.moveTo(cx - 7.7, cy - 6.6); ctx.lineTo(cx + 7.7, cy - 6.6);
+    ctx.lineTo(cx + 6.2, cy + 7.2); ctx.lineTo(cx - 6.2, cy + 7.2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#C79260';
+    ctx.beginPath(); ctx.moveTo(cx - 6.9, cy + 1); ctx.lineTo(cx + 6.9, cy + 1);
+    ctx.lineTo(cx + 6.2, cy + 7.2); ctx.lineTo(cx - 6.2, cy + 7.2); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    /* 珍珠：杯底两排小圆点（r=1.5，带一点高光），不再是五大颗叠成一坨 */
+    ctx.save(); ctx.globalAlpha = a * 0.92; ctx.fillStyle = '#5B4030';
+    [[-3.6, 5.2], [-0.1, 5.6], [3.4, 5.0], [-1.9, 2.6], [1.6, 2.4]].forEach(function(pt){
+      ctx.beginPath(); ctx.arc(cx + pt[0], cy + pt[1], 1.55, 0, 6.283); ctx.fill();
+    });
+    ctx.fillStyle = 'rgba(255,255,255,.45)';
+    ctx.beginPath(); ctx.arc(cx - 0.6, cy + 5.0, 0.6, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + 1.1, cy + 1.9, 0.55, 0, 6.283); ctx.fill();
+    ctx.restore();
+    /* 杯壁描边 + 左壁一条竖高光 */
     ctx.strokeStyle = 'rgba(74,61,99,.26)'; ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.moveTo(cx - 8, cy - 12); ctx.lineTo(cx - 6, cy + 8);
-    ctx.moveTo(cx + 8, cy - 12); ctx.lineTo(cx + 6, cy + 8); ctx.stroke();
-    fillRR(cx - 8.6, cy - 14, 17.2, 3.4, 1.6, mixLight(shopSw(), 0.2));
-    ctx.strokeStyle = '#8E7FB8'; ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(cx + 2, cy - 16); ctx.lineTo(cx + 5.5, cy - 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - 8.4, cy - 12); ctx.lineTo(cx - 6.4, cy + 8.4);
+    ctx.moveTo(cx + 8.4, cy - 12); ctx.lineTo(cx + 6.4, cy + 8.4); ctx.stroke();
+    fillRR(cx - 6.2, cy - 4.4, 2, 10.4, 1, 'rgba(255,255,255,.55)');
+    /* 奶盖：封口膜白边 + 里面一层奶白椭圆 */
+    fillRR(cx - 9.4, cy - 14, 18.8, 3.6, 1.6, mixLight(shopSw(), 0.2));
+    ctx.fillStyle = '#FFF7EA';
+    ctx.beginPath(); ctx.ellipse(cx, cy - 12.6, 7.4, 2.2, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.20)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 12.6, 7.4, 2.2, 0, 0, 6.283); ctx.stroke();
+    /* 吸管：从奶盖斜插进杯里 */
+    ctx.strokeStyle = '#8E7FB8'; ctx.lineWidth = 2.3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx + 1.6, cy - 20); ctx.lineTo(cx + 4.6, cy - 4); ctx.stroke();
   }
+
   ctx.restore();
 }
 
