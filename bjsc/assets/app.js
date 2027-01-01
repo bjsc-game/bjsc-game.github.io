@@ -695,8 +695,13 @@ function mats(){ D.mats = D.mats || {}; return D.mats; }
 /* 未成年模式：木材/矿石/结晶统一折算为「万能素材」，成年模式保留原素材分类 */
 const UNIFY_MATS=['wood','stone','iron','copper','mithril','cryE','cryR','cryM'];
 function unifyMat(k){ if(isMinorMode && isMinorMode() && UNIFY_MATS.includes(k)) return 'gemstone'; return k; }
-function matHave(k){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem') return D.gems; if(k==='crystal' && isTeacherName(D.name)) return 999999; return m[k]||0; }
-function matAdd(k,n){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem'){ D.gems+=n; return; } if(k==='crystal' && isTeacherName(D.name)) return; m[k]=(m[k]||0)+n; }
+/* 抽卡券/契印晶石持有上限 999（点券不设上限） */
+const MAT_CAP = { beer:999, wine:999, crystal:999 };
+function matHave(k){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem') return D.gems; return m[k]||0; }
+function matAdd(k,n){ const m=mats(); k=unifyMat(k); if(k==='coins'||k==='gem'){ D.gems+=n; return; }
+  m[k]=(m[k]||0)+n;
+  const cap=MAT_CAP[k]; if(cap && m[k]>cap) m[k]=cap;
+}
 function matSpend(cost){ // 返回 true 表示扣除成功
   if(isMinorMode && isMinorMode()){
     const unified={};
@@ -2254,6 +2259,9 @@ function sanitizeSave(raw){
     let g=0;
     UNIFY_MATS.forEach(k=>{ g+=(d.mats[k]||0); delete d.mats[k]; });
     if(g>0) d.mats.gemstone=(d.mats.gemstone||0)+g;
+  }
+  if(d.mats && typeof d.mats==='object'){
+    Object.keys(MAT_CAP).forEach(function(k){ if(typeof d.mats[k]==='number' && d.mats[k]>MAT_CAP[k]) d.mats[k]=MAT_CAP[k]; });
   }
   d.saveVersion = SAVE_VERSION;
   return d;
@@ -7009,12 +7017,12 @@ const _shopRender = function(){
   if(SHOP_TAB==='buy'){
     document.getElementById('page_shop').innerHTML = tabBar + `
     <div class="walletbar">${isMinorMode()?`<span class="witem"><em class="wn">${itemIc('23','🔷')}万能素材</em><b class="wv">${matHave('gemstone')}</b></span>`:`<span class="witem"><em class="wn">${itemIc('09','🍺')}啤酒</em><b class="wv">${matHave('beer')}</b></span><span class="witem"><em class="wn">${itemIc('10','🍾')}红酒</em><b class="wv">${matHave('wine')}</b></span><span class="witem"><em class="wn">${itemIc('22','🔮')}晶石</em><b class="wv">${matHave('crystal')}</b></span>`}<span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span></div>
-    <div class="matgrid">${shopBuyList().map(b=>{const it=ITEM_BY_KEY[b.k],have=matHave(b.k),p=shopPriceOf(b);return `
+    <div class="matgrid">${shopBuyList().map(b=>{const it=ITEM_BY_KEY[b.k],have=matHave(b.k),p=shopPriceOf(b),cap=MAT_CAP[b.k]||0,over=cap&&(have+b.n>cap);return `
       <div class="matcard">
         ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${it.emoji||(it.name||'').slice(0,1)}</div>`}
         <div class="matname">${it.name} ×${b.n}${(p<b.price)?'<span class="dsc">🔥周五5折</span>':''}</div>
-        <div class="matsub">持有 ${have}${b.wk?` · 本周还可买 ${buyLeftOf(b)}`:''}</div>
-        <button class="btn orange sm" data-buy="${b.k}" data-n="${b.n}" data-price="${p}" ${(D.gems<p||buyLeftOf(b)<=0)?'disabled':''}>${buyLeftOf(b)<=0?'本周已购满':(p<b.price?`${p} 点券 <s style="opacity:.55">${b.price}</s>`:p+' 点券')}</button>
+        <div class="matsub">持有 ${have}/${cap||'∞'}${b.wk?` · 本周还可买 ${buyLeftOf(b)}`:''}</div>
+        <button class="btn orange sm" data-buy="${b.k}" data-n="${b.n}" data-price="${p}" ${(D.gems<p||buyLeftOf(b)<=0||over)?'disabled':''}>${buyLeftOf(b)<=0?'本周已购满':over?`已达上限 ${cap}`:(p<b.price?`${p} 点券 <s style="opacity:.55">${b.price}</s>`:p+' 点券')}</button>
       </div>`;}).join('')}</div>
     <div class="recordcard"><b>💡 说明</b>${isMinorMode()
       ?`<p class="small mt8">万能素材用来升级和突破英雄；点券可以直接在这里招募。打通新关卡会随机送你一张英雄卡，认真答题、往前推层就能攒到资源。</p>`
@@ -7024,6 +7032,8 @@ const _shopRender = function(){
       const k=b.dataset.buy,n=+b.dataset.n,price=+b.dataset.price;
       const item = shopBuyList().find(x=>x.k===k && x.n===n);
       if(item && buyLeftOf(item)<=0){ toast('这一档本周已经买满了，下周再来'); return; }
+      const _cap=MAT_CAP[k];
+      if(_cap && matHave(k)+n>_cap){ toast(`${ITEM_BY_KEY[k].name}已达上限 ${_cap}`); return; }
       if(D.gems<price){ toast('点券不足'); return; }
       const _y=savePageScroll();
       D.gems-=price; matAdd(k,n);
@@ -15679,7 +15689,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '203';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '204';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16050,7 +16060,8 @@ window.RES_VER = '203';   // 资源版本指纹：发版递增，强制破旧缓
       D.wallLv = 10;
       D.mats = D.mats || {};
       ['wood','stone','iron','copper','mithril'].forEach(function(k){ D.mats[k]=99999; });
-      ['scroll','beer','wine','sweep','tea','feed','cryE','cryR','cryM'].forEach(function(k){ D.mats[k]=9999; });
+      ['scroll','sweep','tea','feed','cryE','cryR','cryM'].forEach(function(k){ D.mats[k]=9999; });
+      D.mats.beer=MAT_CAP.beer; D.mats.wine=MAT_CAP.wine; D.mats.crystal=MAT_CAP.crystal;
       D.stamina = D.stamina || {}; D.stamina.cur = 100; D.stamina.t = Date.now();
 
       /* 4) 武器全给 */
