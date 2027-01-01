@@ -16262,7 +16262,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '226';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '227';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16944,7 +16944,7 @@ const WM_POLY={
 };
 
 const WM_ISLANDS = [
-  { id:'gate', name:'城门区', tag:'迷雾古城', pos:[20,56], size:[28,21], open:true, c:['#d3cab2','#8b8068'],
+  { id:'gate', name:'沙丘戈壁', tag:'沙漠 · 戈壁', pos:[20,56], size:[28,21], c:['#d3cab2','#8b8068'],
     places:[
       { id:'gate_tower', name:'城门楼', lines:[
         '城门楼上的砖缝里塞着旧年的箭杆，风一过就轻轻响。垛口下新抹的灰还没干透。',
@@ -17047,7 +17047,7 @@ const WM_ISLANDS = [
       { id:'meteor', name:'陨星', hero:'meteor', sub:'从星海归来的旅人', lines:[{who:'meteor',text:'星环转一圈是一年。可有人等不到一年，就要把旧事翻出来。'},{who:'meteor',text:'我见过那卷旧约。纸很旧，字很稳。'}] } ],
     fort:{ name:'星环观星台', mapId:'starring', chapter:'main_ch11' } },
 
-  { id:'city', name:'城内设施', tag:'永夜剧院 · 幕后 · 舞台 · 武林 · 双生回廊 · 齿轮工坊 · 幽影长廊 · 舰桥', pos:[38,36], size:[22,18], c:['#d8cfc0','#8b7f6a'],
+  { id:'city', name:'边境古城区', tag:'迷雾古城 · 城门楼 · 古城窄街 · 告示墙 · 城内设施', pos:[38,36], size:[22,18], open:true, c:['#d8cfc0','#8b7f6a'],
     places:[
       { id:'city_theater', name:'台口旧灯', lines:['灯罩上积着厚灰，灯芯却被人修剪过，光很稳。','灯座上刻着戏班的旧名，末班班主的姓被人摸得发亮。'] },
       { id:'city_archive', name:'府库旧档室', lines:['木架一直顶到梁，每只木匣都编过号。','最上层的匣子里，放着一封按了玄鸟纹的信和半枚边城旧印。'] } ],
@@ -17421,7 +17421,7 @@ function wmOpenDetail(isl){
 /* ---------- 小地图层：岛式地图块（虚空背景）→ 全屏实景地图（NPC 进驻） ---------- */
 const SUBMAPS = {
   gate: {
-    id:'gate', blockId:'gate', block:'城门区 · 迷雾古城', name:'城门楼', code:'MW',
+    id:'gate', blockId:'city', block:'边境古城区 · 迷雾古城', name:'城门楼', code:'MW',
     scene:'art/wm/sub/mistcity_scene.webp',
     desc:'城墙正门的城楼，旗是去年换的，布已经晒成灰白。雪水断流、城墙四修，缺口的新石比旁边浅一截。',
     spots:[
@@ -17442,7 +17442,7 @@ const SUBMAPS = {
     ]
   },
   gstreet: {
-    id:'gstreet', blockId:'gate', block:'城门区 · 古城窄街', name:'古城窄街', code:'ZJ',
+    id:'gstreet', blockId:'city', block:'边境古城区 · 古城窄街', name:'古城窄街', code:'ZJ',
     scene:'art/wm/sub/gstreet_scene.webp',
     desc:'城楼往里，青石板窄街被两边木楼夹着，雾从街尾漫上来，旧铺面的门板还半掩着。',
     spots:[
@@ -17460,7 +17460,7 @@ const SUBMAPS = {
     ]
   },
   gnotice: {
-    id:'gnotice', blockId:'gate', block:'城门区 · 告示墙', name:'告示墙', code:'GS',
+    id:'gnotice', blockId:'city', block:'边境古城区 · 告示墙', name:'告示墙', code:'GS',
     scene:'art/wm/sub/gnotice_scene.webp',
     desc:'城墙根下立着一面告示墙，一墙告示压着旧告示，纸角被风雨卷起；旁边石墙渗水，积成一洼。',
     spots:[
@@ -17478,7 +17478,7 @@ const SUBMAPS = {
     ]
   },
   desert: {
-    id:'desert', blockId:'field', block:'郊野原野 · 沙漠', name:'沙漠', code:'SM',
+    id:'desert', blockId:'gate', block:'沙丘戈壁 · 沙漠', name:'沙漠', code:'SM',
     isle:'art/wm/sub/desert_isle.webp', scene:'art/wm/sub/desert_scene.webp',
     desc:'商道断在水里。井比粮贵，一桶水能换半车货，商队就在井边等着，等成一片帐篷。',
     spots:[
@@ -17756,14 +17756,14 @@ const SUBMAPS = {
   cosmos: {"id": "cosmos", "blockId": "star", "block": "星海 · 宇宙", "name": "宇宙", "code": "YZ", "isle": "art/wm/sub/cosmos_isle.webp", "scene": "art/wm/sub/cosmos_scene.webp", "desc": "星海深处光线稀疏，浮在空中的旧观星台残骸像一座倒悬的城。", "spots": [{"id": "cosmos_1", "name": "倒悬台基", "x": 26, "y": 44, "lines": ["台基倒着漂在空中，石缝里长出一层薄薄的星苔。", "台基上的星图被重新描过，线条用的是新墨。"]}, {"id": "cosmos_2", "name": "星图石壁", "x": 66, "y": 36, "lines": ["石壁上刻满星路，几条新刻的路线指向边城方向。", "壁角留着一行小字：三年前，粮未至。"]}], "people": [{"id": "xingdou", "name": "星斗", "sub": "观星辨轨的少年", "x": 65, "y": 82, "h": 240, "show": "always", "lines": [{"who": "xingdou", "text": "星星不说话，可它们的路从不骗人。"}, {"who": "xingdou", "text": "旧观星台的人把星路改了又改，是想让后来的人还能找到北。"}]}]},
   wormhole: {"id": "wormhole", "blockId": "star", "block": "星海 · 虫洞回廊", "name": "虫洞回廊", "code": "CD", "isle": "art/wm/sub/wormhole_isle.webp", "scene": "art/wm/sub/wormhole_scene.webp", "desc": "回廊弯成一道半圆，两侧嵌着观测窗，窗里映着别的时节，走久了会觉得脚步声慢半拍。", "spots": [{"id": "wormhole_1", "name": "主时窗", "x": 48, "y": 36, "lines": ["主窗的窗轴被人动过，刻度歪了一格。", "窗里映着三年前的雪，雪里立着一面完整的玄鸟旗。"]}, {"id": "wormhole_2", "name": "旧观测窗", "x": 24, "y": 52, "lines": ["这扇窗映着边城的夏夜，灯影比现在密。", "窗框上刻着对时的年号，字迹很新，像刚补上去。"]}], "people": [{"id": "zhongbiaojiang", "name": "钟表匠", "sub": "校时窗的老匠", "x": 66, "y": 80, "h": 240, "show": "always", "lines": [{"who": "zhongbiaojiang", "text": "窗轴差一格，历法就错一年。有人想把这一格拨回去。"}, {"who": "zhongbiaojiang", "text": "我没拦。拨回去看到的东西，未必是他们想要的。"}]}]},
   heaven: {"id": "heaven", "blockId": "star", "block": "星海 · 天堂", "name": "天堂", "code": "TT", "isle": "art/wm/sub/heaven_isle.webp", "scene": "art/wm/sub/heaven_scene.webp", "desc": "天堂浮在星海尽头，云与光是静止的，连风都不从这里经过，旧石门半开着，门内一片安静。", "spots": [{"id": "heaven_1", "name": "旧石门", "x": 50, "y": 36, "lines": ["石门上的浮雕是玄鸟引路，鸟尾接着一段看不见的路。", "门缝里透出的光很暖，照在石阶上不像人间灯火。"]}, {"id": "heaven_2", "name": "静水台", "x": 26, "y": 54, "lines": ["台面是一池静水，水面平得没有一丝纹。", "水里映着边城的城楼，檐角的灯还亮着。"]}], "people": [{"id": "baihe", "name": "白鹤", "sub": "守在天堂门前的白衣人", "x": 68, "y": 80, "h": 240, "show": "always", "lines": [{"who": "baihe", "text": "这里收留过很多回不来的人。名字留在这里，人就不算白走。"}, {"who": "baihe", "text": "门一直开着。能不能进来，不在我，在他们自己。"}]}]},
-  nighttheater: {"id": "nighttheater", "blockId": "city", "block": "城内设施 · 永夜剧院", "name": "永夜剧院", "code": "YY", "isle": "art/wm/sub/nighttheater_isle.webp", "scene": "art/wm/sub/nighttheater_scene.webp", "desc": "剧院里永远是夜，台口的旧灯一明一暗，幕布蒙着灰，台下空无一人。", "spots": [{"id": "nighttheater_1", "name": "台口旧灯", "x": 28, "y": 42, "lines": ["灯罩上积着厚灰，灯芯却被人修剪过，光很稳。", "灯座上刻着戏班的旧名，末班班主的姓被人摸得发亮。"]}, {"id": "nighttheater_2", "name": "撬开的暗门", "x": 66, "y": 58, "lines": ["台下地板的暗门被撬开一半，边上留着新脚印。", "门下的暗道有风往上灌，吹得幕布轻轻晃。"]}], "people": [{"id": "dengyuzhe", "name": "灯语者", "sub": "认得旧灯的守夜人", "x": 56, "y": 82, "h": 240, "show": "always", "lines": [{"who": "dengyuzhe", "text": "这灯认旧人手。点灯的人，指法和我师父一模一样。"}, {"who": "dengyuzhe", "text": "这条暗道通着府库底下，是老班主临终前才肯说的。"}]}]},
-  backstage: {"id": "backstage", "blockId": "city", "block": "城内设施 · 幕后", "name": "幕后", "code": "MH", "isle": "art/wm/sub/backstage_isle.webp", "scene": "art/wm/sub/backstage_scene.webp", "desc": "后台堆满旧箱与戏服，镜子蒙着布，一条窄道从道具架后面一直通到墙根。", "spots": [{"id": "backstage_1", "name": "戏服箱", "x": 26, "y": 46, "lines": ["箱里的戏服叠得整齐，最上面压着一件旧军服，颜色被洗得发白。", "军服领口绣着玄鸟纹，针脚并不精细，像是自己补的。"]}, {"id": "backstage_2", "name": "镜后暗槽", "x": 64, "y": 40, "lines": ["蒙布被掀开一半，镜后露出一道只能侧身过的暗槽。", "槽口的灰被擦掉了，一路通向更深处。"]}], "people": [{"id": "magician", "name": "魔术师", "sub": "戏台旧人", "x": 44, "y": 82, "h": 240, "show": "always", "lines": [{"who": "magician", "text": "台前变戏法，台下藏暗道，这才叫完整的戏园子。"}, {"who": "magician", "text": "这条道我小时候钻过。那时只当是好玩的，没想到有一天要用来追人。"}]}]},
-  stage: {"id": "stage", "blockId": "city", "block": "城内设施 · 舞台", "name": "舞台", "code": "WT", "isle": "art/wm/sub/stage_isle.webp", "scene": "art/wm/sub/stage_scene.webp", "desc": "舞台空着，聚光灯却还亮着一盏，照在台心一层薄灰上，能看清凌乱的鞋印。", "spots": [{"id": "stage_1", "name": "台心灯圈", "x": 46, "y": 42, "lines": ["灯光照出的圆里满是鞋印，有几双鞋跟带着铁掌。", "脚印在台心转了一圈，像有人在这里等过什么。"]}, {"id": "stage_2", "name": "侧幕吊索", "x": 24, "y": 36, "lines": ["吊索换了新绳，旧绳被割断扔在一边。", "绳结打法很特别，是旧军捆辎重用的手法。"]}], "people": [{"id": "lumiere", "name": "卢米埃尔", "sub": "收拾放映机的老人", "x": 66, "y": 80, "h": 240, "show": "always", "lines": [{"who": "lumiere", "text": "灯一亮，影子就说话。看影子比看人省事。"}, {"who": "lumiere", "text": "这几个月夜里总有人来借灯，借完不还，只留一袋粮。"}]}]},
-  wulin: {"id": "wulin", "blockId": "city", "block": "城内设施 · 武林", "name": "武林", "code": "WL", "isle": "art/wm/sub/wulin_isle.webp", "scene": "art/wm/sub/wulin_scene.webp", "desc": "武馆的木门半掩着，院里石锁石担摆得整齐，墙上还留着历年比武的红纸。", "spots": [{"id": "wulin_1", "name": "练武石锁", "x": 26, "y": 46, "lines": ["石锁被举得发亮，最大的那只刻着旧边军的徽记。", "锁底压着一张招徒的红纸，日期是今年冬天。"]}, {"id": "wulin_2", "name": "兵器架", "x": 64, "y": 40, "lines": ["架上长枪都去了枪头，只余白蜡杆，杆身却擦得很勤。", "架脚藏着两把短刃，刃口是新开的，尺寸不是武馆常用的。"]}], "people": [{"id": "chixiao", "name": "赤霄", "sub": "武馆教头", "x": 35, "y": 82, "h": 240, "show": "always", "lines": [{"who": "chixiao", "text": "武馆教的是强身，不是杀人。可这年头，强身也得会挡刀。"}, {"who": "chixiao", "text": "来借场子的人，我说过：只借院子，不借名声。"}]}]},
-  twinhall: {"id": "twinhall", "blockId": "city", "block": "城内设施 · 双生回廊", "name": "双生回廊", "code": "SS", "isle": "art/wm/sub/twinhall_isle.webp", "scene": "art/wm/sub/twinhall_scene.webp", "desc": "两条一样的走道隔着一面水墙，人在一边走，另一边也跟着动，脚步声叠成两倍。", "spots": [{"id": "twinhall_1", "name": "水墙中缝", "x": 50, "y": 34, "lines": ["水墙薄得能映出人影，影子却总比人慢上一步。", "缝里嵌着一排铜片，能听见轻轻的水流声。"]}, {"id": "twinhall_2", "name": "西侧走道", "x": 24, "y": 56, "lines": ["走道尽头是一扇旧木门，门环上缠着红布。", "地上有拖箱子的痕迹，划痕一直延伸到暗处。"]}], "people": [{"id": "shuangsheng", "name": "双声", "sub": "守回廊的双生姐妹", "x": 68, "y": 80, "h": 240, "show": "always", "lines": [{"who": "shuangsheng", "text": "两条路，一头连着戏台，一头连着府库。"}, {"who": "shuangsheng", "text": "走过的人脚步声很轻，像怕吵醒什么。"}]}]},
-  gearworks: {"id": "gearworks", "blockId": "city", "block": "城内设施 · 齿轮工坊", "name": "齿轮工坊", "code": "CL", "isle": "art/wm/sub/gearworks_isle.webp", "scene": "art/wm/sub/gearworks_scene.webp", "desc": "工坊里铜轮咬铁链，最大的闭锁轮连着城门闸，轮一转，整座城门就跟着应声。", "spots": [{"id": "gearworks_1", "name": "闭锁大轮", "x": 46, "y": 38, "lines": ["大轮的齿被磨得发亮，其中一齿是新换的。", "轮轴上缠着铁链，链节上刻着历次修闸的年号。"]}, {"id": "gearworks_2", "name": "工具长案", "x": 26, "y": 52, "lines": ["案上摊着拆下来的齿轮和量尺，摆得很整齐。", "案角压着一张拆轮顺序图，画得比工坊旧图还细。"]}], "people": [{"id": "xiubujiang", "name": "修补匠", "sub": "修理旧机关的后生", "x": 66, "y": 86, "h": 240, "show": "always", "lines": [{"who": "xiubujiang", "text": "轮子跟人一样，缺一齿就转不顺。"}, {"who": "xiubujiang", "text": "他们拆轮子的时候手很稳，不像是要坏这扇门。"}]}]},
-  shadowwalk: {"id": "shadowwalk", "blockId": "city", "block": "城内设施 · 幽影长廊", "name": "幽影长廊", "code": "YL", "isle": "art/wm/sub/shadowwalk_isle.webp", "scene": "art/wm/sub/shadowwalk_scene.webp", "desc": "长廊藏在地底，两侧石壁渗着水，灯火照不进去，只能凭脚步声辨人远近。", "spots": [{"id": "shadowwalk_1", "name": "石壁灯龛", "x": 26, "y": 44, "lines": ["灯龛空着，积灰上有人用手指画了一只玄鸟。", "龛底的灯油还没干透，显然刚被取走过。"]}, {"id": "shadowwalk_2", "name": "廊底暗门", "x": 64, "y": 48, "lines": ["暗门虚掩着，门后透出极细的一线灯光。", "门槛上落着新草鞋带起的泥，泥色发白，是雪原的土。"]}], "people": [{"id": "jianyingren", "name": "剪影人", "sub": "长廊守灯人", "x": 35, "y": 82, "h": 240, "show": "always", "lines": [{"who": "jianyingren", "text": "这廊子里的影子比人多。可今晚进来的，都是真的。"}, {"who": "jianyingren", "text": "他们走得很稳，像是回自己家。"}]}]},
-  bridge: {"id": "bridge", "blockId": "city", "block": "城内设施 · 舰桥", "name": "舰桥", "code": "JQ", "isle": "art/wm/sub/bridge_isle.webp", "scene": "art/wm/sub/bridge_scene.webp", "desc": "旧舰桥横跨库楼之间，铁桥面走起来咚咚响，炮架早已拆走，只剩一圈旧炮位。", "spots": [{"id": "bridge_1", "name": "舰桥中段", "x": 46, "y": 38, "lines": ["桥面铁板被脚步磨得发亮，铆钉却一颗颗重新敲过。", "桥栏上刻着一道旧水线，旁边的字已经磨平了。"]}, {"id": "bridge_2", "name": "桥尾旧炮位", "x": 26, "y": 54, "lines": ["炮位空着，只剩一圈圆形底座，底座里嵌着几枚旧弹壳。", "炮位旁堆着几只防水木箱，箱盖上印着府库旧记。"]}], "people": [{"id": "bulwark", "name": "坚垒", "sub": "守过舰桥的老兵", "x": 66, "y": 80, "h": 240, "show": "always", "lines": [{"who": "bulwark", "text": "这桥我守过。窄，正好一个一个过。"}, {"who": "bulwark", "text": "今天站这儿，身后就是府库的旧档。"}]}]},
+  nighttheater: {"id": "nighttheater", "blockId": "city", "block": "边境古城区 · 永夜剧院", "name": "永夜剧院", "code": "YY", "isle": "art/wm/sub/nighttheater_isle.webp", "scene": "art/wm/sub/nighttheater_scene.webp", "desc": "剧院里永远是夜，台口的旧灯一明一暗，幕布蒙着灰，台下空无一人。", "spots": [{"id": "nighttheater_1", "name": "台口旧灯", "x": 28, "y": 42, "lines": ["灯罩上积着厚灰，灯芯却被人修剪过，光很稳。", "灯座上刻着戏班的旧名，末班班主的姓被人摸得发亮。"]}, {"id": "nighttheater_2", "name": "撬开的暗门", "x": 66, "y": 58, "lines": ["台下地板的暗门被撬开一半，边上留着新脚印。", "门下的暗道有风往上灌，吹得幕布轻轻晃。"]}], "people": [{"id": "dengyuzhe", "name": "灯语者", "sub": "认得旧灯的守夜人", "x": 56, "y": 82, "h": 240, "show": "always", "lines": [{"who": "dengyuzhe", "text": "这灯认旧人手。点灯的人，指法和我师父一模一样。"}, {"who": "dengyuzhe", "text": "这条暗道通着府库底下，是老班主临终前才肯说的。"}]}]},
+  backstage: {"id": "backstage", "blockId": "city", "block": "边境古城区 · 幕后", "name": "幕后", "code": "MH", "isle": "art/wm/sub/backstage_isle.webp", "scene": "art/wm/sub/backstage_scene.webp", "desc": "后台堆满旧箱与戏服，镜子蒙着布，一条窄道从道具架后面一直通到墙根。", "spots": [{"id": "backstage_1", "name": "戏服箱", "x": 26, "y": 46, "lines": ["箱里的戏服叠得整齐，最上面压着一件旧军服，颜色被洗得发白。", "军服领口绣着玄鸟纹，针脚并不精细，像是自己补的。"]}, {"id": "backstage_2", "name": "镜后暗槽", "x": 64, "y": 40, "lines": ["蒙布被掀开一半，镜后露出一道只能侧身过的暗槽。", "槽口的灰被擦掉了，一路通向更深处。"]}], "people": [{"id": "magician", "name": "魔术师", "sub": "戏台旧人", "x": 44, "y": 82, "h": 240, "show": "always", "lines": [{"who": "magician", "text": "台前变戏法，台下藏暗道，这才叫完整的戏园子。"}, {"who": "magician", "text": "这条道我小时候钻过。那时只当是好玩的，没想到有一天要用来追人。"}]}]},
+  stage: {"id": "stage", "blockId": "city", "block": "边境古城区 · 舞台", "name": "舞台", "code": "WT", "isle": "art/wm/sub/stage_isle.webp", "scene": "art/wm/sub/stage_scene.webp", "desc": "舞台空着，聚光灯却还亮着一盏，照在台心一层薄灰上，能看清凌乱的鞋印。", "spots": [{"id": "stage_1", "name": "台心灯圈", "x": 46, "y": 42, "lines": ["灯光照出的圆里满是鞋印，有几双鞋跟带着铁掌。", "脚印在台心转了一圈，像有人在这里等过什么。"]}, {"id": "stage_2", "name": "侧幕吊索", "x": 24, "y": 36, "lines": ["吊索换了新绳，旧绳被割断扔在一边。", "绳结打法很特别，是旧军捆辎重用的手法。"]}], "people": [{"id": "lumiere", "name": "卢米埃尔", "sub": "收拾放映机的老人", "x": 66, "y": 80, "h": 240, "show": "always", "lines": [{"who": "lumiere", "text": "灯一亮，影子就说话。看影子比看人省事。"}, {"who": "lumiere", "text": "这几个月夜里总有人来借灯，借完不还，只留一袋粮。"}]}]},
+  wulin: {"id": "wulin", "blockId": "city", "block": "边境古城区 · 武林", "name": "武林", "code": "WL", "isle": "art/wm/sub/wulin_isle.webp", "scene": "art/wm/sub/wulin_scene.webp", "desc": "武馆的木门半掩着，院里石锁石担摆得整齐，墙上还留着历年比武的红纸。", "spots": [{"id": "wulin_1", "name": "练武石锁", "x": 26, "y": 46, "lines": ["石锁被举得发亮，最大的那只刻着旧边军的徽记。", "锁底压着一张招徒的红纸，日期是今年冬天。"]}, {"id": "wulin_2", "name": "兵器架", "x": 64, "y": 40, "lines": ["架上长枪都去了枪头，只余白蜡杆，杆身却擦得很勤。", "架脚藏着两把短刃，刃口是新开的，尺寸不是武馆常用的。"]}], "people": [{"id": "chixiao", "name": "赤霄", "sub": "武馆教头", "x": 35, "y": 82, "h": 240, "show": "always", "lines": [{"who": "chixiao", "text": "武馆教的是强身，不是杀人。可这年头，强身也得会挡刀。"}, {"who": "chixiao", "text": "来借场子的人，我说过：只借院子，不借名声。"}]}]},
+  twinhall: {"id": "twinhall", "blockId": "city", "block": "边境古城区 · 双生回廊", "name": "双生回廊", "code": "SS", "isle": "art/wm/sub/twinhall_isle.webp", "scene": "art/wm/sub/twinhall_scene.webp", "desc": "两条一样的走道隔着一面水墙，人在一边走，另一边也跟着动，脚步声叠成两倍。", "spots": [{"id": "twinhall_1", "name": "水墙中缝", "x": 50, "y": 34, "lines": ["水墙薄得能映出人影，影子却总比人慢上一步。", "缝里嵌着一排铜片，能听见轻轻的水流声。"]}, {"id": "twinhall_2", "name": "西侧走道", "x": 24, "y": 56, "lines": ["走道尽头是一扇旧木门，门环上缠着红布。", "地上有拖箱子的痕迹，划痕一直延伸到暗处。"]}], "people": [{"id": "shuangsheng", "name": "双声", "sub": "守回廊的双生姐妹", "x": 68, "y": 80, "h": 240, "show": "always", "lines": [{"who": "shuangsheng", "text": "两条路，一头连着戏台，一头连着府库。"}, {"who": "shuangsheng", "text": "走过的人脚步声很轻，像怕吵醒什么。"}]}]},
+  gearworks: {"id": "gearworks", "blockId": "city", "block": "边境古城区 · 齿轮工坊", "name": "齿轮工坊", "code": "CL", "isle": "art/wm/sub/gearworks_isle.webp", "scene": "art/wm/sub/gearworks_scene.webp", "desc": "工坊里铜轮咬铁链，最大的闭锁轮连着城门闸，轮一转，整座城门就跟着应声。", "spots": [{"id": "gearworks_1", "name": "闭锁大轮", "x": 46, "y": 38, "lines": ["大轮的齿被磨得发亮，其中一齿是新换的。", "轮轴上缠着铁链，链节上刻着历次修闸的年号。"]}, {"id": "gearworks_2", "name": "工具长案", "x": 26, "y": 52, "lines": ["案上摊着拆下来的齿轮和量尺，摆得很整齐。", "案角压着一张拆轮顺序图，画得比工坊旧图还细。"]}], "people": [{"id": "xiubujiang", "name": "修补匠", "sub": "修理旧机关的后生", "x": 66, "y": 86, "h": 240, "show": "always", "lines": [{"who": "xiubujiang", "text": "轮子跟人一样，缺一齿就转不顺。"}, {"who": "xiubujiang", "text": "他们拆轮子的时候手很稳，不像是要坏这扇门。"}]}]},
+  shadowwalk: {"id": "shadowwalk", "blockId": "city", "block": "边境古城区 · 幽影长廊", "name": "幽影长廊", "code": "YL", "isle": "art/wm/sub/shadowwalk_isle.webp", "scene": "art/wm/sub/shadowwalk_scene.webp", "desc": "长廊藏在地底，两侧石壁渗着水，灯火照不进去，只能凭脚步声辨人远近。", "spots": [{"id": "shadowwalk_1", "name": "石壁灯龛", "x": 26, "y": 44, "lines": ["灯龛空着，积灰上有人用手指画了一只玄鸟。", "龛底的灯油还没干透，显然刚被取走过。"]}, {"id": "shadowwalk_2", "name": "廊底暗门", "x": 64, "y": 48, "lines": ["暗门虚掩着，门后透出极细的一线灯光。", "门槛上落着新草鞋带起的泥，泥色发白，是雪原的土。"]}], "people": [{"id": "jianyingren", "name": "剪影人", "sub": "长廊守灯人", "x": 35, "y": 82, "h": 240, "show": "always", "lines": [{"who": "jianyingren", "text": "这廊子里的影子比人多。可今晚进来的，都是真的。"}, {"who": "jianyingren", "text": "他们走得很稳，像是回自己家。"}]}]},
+  bridge: {"id": "bridge", "blockId": "city", "block": "边境古城区 · 舰桥", "name": "舰桥", "code": "JQ", "isle": "art/wm/sub/bridge_isle.webp", "scene": "art/wm/sub/bridge_scene.webp", "desc": "旧舰桥横跨库楼之间，铁桥面走起来咚咚响，炮架早已拆走，只剩一圈旧炮位。", "spots": [{"id": "bridge_1", "name": "舰桥中段", "x": 46, "y": 38, "lines": ["桥面铁板被脚步磨得发亮，铆钉却一颗颗重新敲过。", "桥栏上刻着一道旧水线，旁边的字已经磨平了。"]}, {"id": "bridge_2", "name": "桥尾旧炮位", "x": 26, "y": 54, "lines": ["炮位空着，只剩一圈圆形底座，底座里嵌着几枚旧弹壳。", "炮位旁堆着几只防水木箱，箱盖上印着府库旧记。"]}], "people": [{"id": "bulwark", "name": "坚垒", "sub": "守过舰桥的老兵", "x": 66, "y": 80, "h": 240, "show": "always", "lines": [{"who": "bulwark", "text": "这桥我守过。窄，正好一个一个过。"}, {"who": "bulwark", "text": "今天站这儿，身后就是府库的旧档。"}]}]},
 };
 function subShowOK(p){
   if(!p || p.show==='always') return true;
@@ -17774,7 +17774,7 @@ function subShowOK(p){
   return true;
 }
 function subById(id){ return SUBMAPS[id] || null; }
-const SUB_BLOCK_ORDER=['gate','gstreet','gnotice','desert','grass','hourglass','tomb','saltflat','forest','bramble','cave','roottree','crystal','hp','cx','hy','dq','silentsnow','frostlake','tundra','snowridge','plateau','windplateau','auroraplain','forgeheart','meltworks','rustfort','lavarift','bloodaltar','lava','abyss','cloudstairs','thundertower','floatingstones','reason','thundercloud','finalgate','stardust','starring','moon','mars','cosmos','wormhole','heaven','nighttheater','backstage','stage','wulin','twinhall','gearworks','shadowwalk','bridge'];
+const SUB_BLOCK_ORDER=['gate', 'gstreet', 'gnotice', 'nighttheater', 'backstage', 'stage', 'wulin', 'twinhall', 'gearworks', 'shadowwalk', 'bridge', 'desert', 'grass', 'hourglass', 'tomb', 'saltflat', 'forest', 'bramble', 'cave', 'roottree', 'crystal', 'hp', 'cx', 'hy', 'dq', 'silentsnow', 'frostlake', 'tundra', 'snowridge', 'plateau', 'windplateau', 'auroraplain', 'forgeheart', 'meltworks', 'rustfort', 'lavarift', 'bloodaltar', 'lava', 'abyss', 'cloudstairs', 'thundertower', 'floatingstones', 'reason', 'thundercloud', 'finalgate', 'stardust', 'starring', 'moon', 'mars', 'cosmos', 'wormhole', 'heaven'];
 /* 每张小地图的城楼（登楼选关）对应的 MAPS 区域图：大地图 → 小地图 → 实景 → 城楼 → 10 关 */
 const SUB_TOWER_MAP={gate:'fogcity',gstreet:'fogcity',gnotice:'fogcity',desert:'desert',grass:'grassland',hourglass:'sandglass',tomb:'sandtomb',saltflat:'saltflat',forest:'forest',bramble:'bramble',cave:'cave',roottree:'rootcourt',crystal:'crystalcave',hp:'lake',cx:'tideharbor',hy:'deepsea',dq:'tidebreak',silentsnow:'silentsnow',frostlake:'frostlake',tundra:'tundra',snowridge:'snowridge',plateau:'plateau',windplateau:'windplateau',auroraplain:'auroraplain',forgeheart:'forgeheart',meltworks:'meltworks',rustfort:'rustfort',lavarift:'lavarift',bloodaltar:'bloodaltar',lava:'lava',abyss:'abyss',cloudstairs:'cloudstairs',thundertower:'thundertower',floatingstones:'floatingstones',reason:'reason',thundercloud:'thundercloud',finalgate:'finalgate',stardust:'stardust',starring:'starring',moon:'moon',mars:'mars',cosmos:'cosmos',wormhole:'wormhole',heaven:'heaven',nighttheater:'nighttheater',backstage:'backstage',stage:'stage',wulin:'wulin',twinhall:'twinhall',gearworks:'gearworks',shadowwalk:'shadowwalk',bridge:'bridge'};
 /* 作战入口虫洞在每张实景图上的落点（x%,y%）：贴地放在空处，避开人物与地点光点 */
@@ -17782,15 +17782,15 @@ const SUB_WORM_POS={gate:[50,49],gstreet:[66,66],gnotice:[26,68],desert:[87,58],
 
 /* 新五区路线：岛内小地图按顺序连通，通关当前图任意一关即开启下一处 */
 const SUB_CHAIN={
-  gate:['gate','gstreet','gnotice'],
-  field:['desert','grass','hourglass','tomb','saltflat'],
+  gate:['desert'],
+  field:['grass','hourglass','tomb','saltflat'],
   wood:['forest','bramble','cave','roottree','crystal'],
   lake:['hp','cx','hy','dq'],
   north:['silentsnow','frostlake','tundra','snowridge','plateau','windplateau','auroraplain'],
   lava:['forgeheart','meltworks','rustfort','lavarift','bloodaltar','lava','abyss'],
   sky:['cloudstairs','thundertower','floatingstones','reason','thundercloud','finalgate'],
   star:['stardust','starring','moon','mars','cosmos','wormhole','heaven'],
-  city:['nighttheater','backstage','stage','wulin','twinhall','gearworks','shadowwalk','bridge']
+  city:['gate','gstreet','gnotice','nighttheater','backstage','stage','wulin','twinhall','gearworks','shadowwalk','bridge']
 };
 const CHAIN_SUB_ISLANDS={gate:1,field:1,wood:1,lake:1,north:1,lava:1,sky:1,star:1,city:1};
 function subUnlocked(id){
@@ -17805,7 +17805,7 @@ function subChainUnlockAfterClear(mapId){
   if(!D || !mapId) return '';
   let sid=''; for(const k in SUB_TOWER_MAP){ if(SUB_TOWER_MAP[k]===mapId){ sid=k; break; } }
   if(!sid || !SUBMAPS[sid]) return '';
-  const bl=SUBMAPS[sid].blockId; if(!CHAIN_SUB_ISLANDS[bl] || bl==='gate') return '';
+  const bl=SUBMAPS[sid].blockId; if(!CHAIN_SUB_ISLANDS[bl]) return '';
   const curMi=MAPS.findIndex(x=>x.id===mapId);
   if(curMi<0 || mapClearedCount(curMi)<1) return '';
   const next=subChainNext(sid); if(!next) return '';
@@ -17870,7 +17870,7 @@ function smFit(){
 function subLockTip(id){
   const m=SUBMAPS[id]; if(!m) return '';
   const chain=SUB_CHAIN[m.blockId]||[]; const k=chain.indexOf(id); const prev=k>0?SUBMAPS[chain[k-1]]:null;
-  if(CHAIN_SUB_ISLANDS[m.blockId] && m.blockId!=='gate' && prev) return `先打通「${prev.name}」任意一关后开启`;
+  if(CHAIN_SUB_ISLANDS[m.blockId] && prev) return `先打通「${prev.name}」任意一关后开启`;
   return '随主线推进到对应章节后开启';
 }
 /* 城门区整张区域图 + 三块多边形地块（与大地图同一套做法：一张整图一次显示，多边形单独切块） */
@@ -17887,7 +17887,7 @@ function smAreaFit(){
   const map=wrap.querySelector('.sm-map'); if(!map) return;
   const w=wrap.clientWidth, h=wrap.clientHeight; if(!w||!h) return;
   const compact=window.innerHeight<=620;
-  const topPad=compact?40:62, sidePad=10, botPad=8;
+  const topPad=compact?112:150, sidePad=10, botPad=8;
   const box=containBox(w-sidePad*2, Math.max(120,h-topPad-botPad), 1920, 1080);
   map.style.left=Math.round((w-box.w)/2)+'px';
   map.style.top=Math.round(topPad+(h-topPad-botPad-box.h)/2)+'px';
@@ -17898,40 +17898,57 @@ function subMapPage(){
   renderTop(m.block, true);
   const host=document.getElementById('page_submap'); if(!host) return;
   const chain=SUB_CHAIN[m.blockId]||[m.id];
-  const areaMode=(m.blockId==='gate');
+  const routeHtml = chain.length>1 ? `<div class="sm-route">${chain.map((id,k)=>{
+      const x=SUBMAPS[id]; if(!x) return '';
+      const un=subUnlocked(id), cur=id===m.id;
+      const cls=(cur?' cur':'')+(un?'':' lock');
+      return `<button class="${cls.trim()}" data-jump="${id}" title="${un?(x.name+' · '+x.code):(x.name+' · '+subLockTip(id))}">${cur?'':'<span class="sr-dot"></span>'}${x.name}<i>${x.code}</i>${un?'':'🔒'}</button>`;
+    }).join('<span class="sm-arrow">›</span>')}</div>` : '';
+  const routeBind=()=>{
+    host.querySelectorAll('[data-jump]').forEach(x=>x.onclick=e=>{
+      e.stopPropagation(); const id=x.dataset.jump;
+      if(id===m.id) return;
+      if(!subUnlocked(id)){ toast('「'+(SUBMAPS[id]||{}).name+'」尚未开启：'+subLockTip(id)); return; }
+      openSubMap(id);
+    });
+  };
+  const areaMode=Object.prototype.hasOwnProperty.call(SUB_AREA_POLY,m.id);
   if(areaMode){
-    const names=chain.map(id=>(SUBMAPS[id]||{}).name).filter(Boolean).join(' · ');
+    const names=Object.keys(SUB_AREA_POLY).map(id=>(SUBMAPS[id]||{}).name).filter(Boolean).join(' · ');
     host.innerHTML=`
     <div class="sm-wrap sm-area-wrap">
       <div class="sm-head">
         <div class="sm-title">${m.block}</div>
         <div class="sm-sub">${names} · 点地块进入实景</div>
       </div>
+      ${routeHtml}
       <div class="sm-area">
         <div class="sm-map">
-          <img class="sm-map-base" src="${SUB_AREA_BASE}?v=225" alt="">
+          <img class="sm-map-base" src="${SUB_AREA_BASE}?v=227" alt="">
           <svg class="sm-map-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
             <defs>
               <filter id="smGlow" x="-20%" y="-20%" width="140%" height="140%">
                 <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#ffc762" flood-opacity="0.95"/>
               </filter>
             </defs>
-            ${chain.map(id=>{
+            ${Object.keys(SUB_AREA_POLY).map(id=>{
               const x=SUBMAPS[id]; if(!x) return '';
-              const pts=(SUB_AREA_POLY[id]||[]).map(p=>p[0]+','+p[1]).join(' ');
+              const pts=SUB_AREA_POLY[id].map(p=>p[0]+','+p[1]).join(' ');
               const lock=subUnlocked(id)?'':' lock';
-              return `<g class="sm-poly${lock}" data-poly="${id}">
+              const cur=id===m.id?' cur':'';
+              return `<g class="sm-poly${lock}${cur}" data-poly="${id}">
                 <polygon class="sp-fill" points="${pts}"/>
                 <polygon class="sp-line" points="${pts}"/>
                 <polygon class="sp-hit" points="${pts}"/>
               </g>`;
             }).join('')}
           </svg>
-          ${chain.map(id=>{
+          ${Object.keys(SUB_AREA_POLY).map(id=>{
             const x=SUBMAPS[id]; if(!x) return '';
             const t=SUB_AREA_TAG[id]||[960,540];
             const lock=subUnlocked(id)?'':' lock';
-            return `<button class="sm-map-tag${lock}" data-tag="${id}" style="left:${t[0]}%;top:${t[1]}%">${x.name}<i>${x.code}</i></button>`;
+            const cur=id===m.id?' cur':'';
+            return `<button class="sm-map-tag${lock}${cur}" data-tag="${id}" style="left:${t[0]}%;top:${t[1]}%">${x.name}<i>${x.code}</i></button>`;
           }).join('')}
         </div>
       </div>
@@ -17951,15 +17968,10 @@ function subMapPage(){
       window.addEventListener('resize',re);
       window.addEventListener('orientationchange',()=>setTimeout(re,260));
     }
+    routeBind();
     smAreaFit();
     return;
   }
-  const routeHtml = chain.length>1 ? `<div class="sm-route">${chain.map((id,k)=>{
-      const x=SUBMAPS[id]; if(!x) return '';
-      const un=subUnlocked(id), cur=id===m.id;
-      const cls=(cur?' cur':'')+(un?'':' lock');
-      return `<button class="${cls.trim()}" data-jump="${id}" title="${un?(x.name+' · '+x.code):(x.name+' · '+subLockTip(id))}">${cur?'':'<span class="sr-dot"></span>'}${x.name}<i>${x.code}</i>${un?'':'🔒'}</button>`;
-    }).join('<span class="sm-arrow">›</span>')}</div>` : '';
   host.innerHTML=`
   <div class="sm-wrap">
     <div class="sm-head">
@@ -17986,12 +17998,7 @@ function subMapPage(){
     window.addEventListener('orientationchange',()=>setTimeout(re,260));
   }
   smFit();
-  host.querySelectorAll('[data-jump]').forEach(x=>x.onclick=e=>{
-    e.stopPropagation(); const id=x.dataset.jump;
-    if(id===m.id) return;
-    if(!subUnlocked(id)){ toast('「'+(SUBMAPS[id]||{}).name+'」尚未开启：'+subLockTip(id)); return; }
-    openSubMap(id);
-  });
+  routeBind();
 }
 PAGES.submap = subMapPage;
 

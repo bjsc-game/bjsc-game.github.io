@@ -3013,3 +3013,8 @@ body.land #page_relations.active .story-tabs{column-span:all;-webkit-column-span
   .sm-map{border-radius:10px}
   .sm-map-tag{font-size:10px;padding:2px 8px}
 }
+
+/* v227 边境古城区（城门三块多边形 + 城内设施同区）当前选中态 */
+.sm-poly.cur .sp-fill{fill:rgba(255,204,110,.11)}
+.sm-poly.cur .sp-line{stroke:#ffd685;stroke-width:5;stroke-dasharray:none;filter:url(#smGlow)}
+.sm-map-tag.cur{box-shadow:0 6px 14px rgba(0,0,0,.45),0 0 14px rgba(255,196,90,.75);outline:2px solid rgba(255,244,214,.85);outline-offset:1px}
