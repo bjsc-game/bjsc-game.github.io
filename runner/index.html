@@ -736,6 +736,7 @@ var S = {
   landAssist: 0, assistY: 0,   // 复活/飞行结束后的安全落台保护（等平台滑到脚下）
   trk: null,                   // 多层平台跑道生成器状态 { cur, sp, mt }
   parts: [],
+  fx: [], slashT: 0, fxT: 0,   // 技能特效粒子（冲击环/月牙剑气/碎障碎片/持续粒子）
   objs: [], nextGap: 0, sinceSpawn: 0, nextRing: 0,
   timeScale: 1,
   quiz: null,              // {q,t,locked,shown}
@@ -1436,8 +1437,8 @@ function startGame(){
   S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null; S.skillDur = 0;
   S.peach = 0; S.peachT = 0; S.soulT = 0;
   applyCarriedProps();
-  S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.landAssist = 0; S.assistY = 0; S.parts = []; S.floats = [];
-  S.fade = 0; S.fadeDir = 0;
+  S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.landAssist = 0; S.assistY = 0; S.parts = []; S.floats = []; S.fx = []; S.slashT = 0; S.fxT = 0;
+  S.fade = 0; S.fadeDir = 0; S.fadeCb = null;   // 重开时清掉未完成的淡入淡出回调，避免奖励关再进不去
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = S.speed * 10;   // 首个答题环约 10 秒后出现（按时间换算）
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
   S.energy = 0; S.inBonus = false; S.bonus = 0;
@@ -1461,7 +1462,7 @@ function startGame(){
 
 function endGame(){
   S.running = false;
-  S.objs = []; S.floats = []; S.parts = []; S.glide = false;
+  S.objs = []; S.floats = []; S.parts = []; S.fx = []; S.slashT = 0; S.fxT = 0; S.glide = false;
   hideGuide();
   stopBGM();
   $('hud').classList.remove('on');
@@ -1507,7 +1508,7 @@ $('pauseBtn').addEventListener('click', function(){
 
 function toHome(){
   S.running = false; S.paused = false; S.quiz = null;
-  S.objs = []; S.floats = []; S.parts = [];
+  S.objs = []; S.floats = []; S.parts = []; S.fx = []; S.slashT = 0; S.fxT = 0;
   hideGuide();
   stopBGM();
   S.screen = 'home';
@@ -1557,6 +1558,12 @@ function obstaclesToCoins(tier){
     if (o.type !== 'obstacle') continue;
     o.type = 'coin'; o.tier = sp ? 5 : tier; o.special = sp || null;
     o.chain = null; o.py = o.py || 0; o.lane = 1;
+    // 转化瞬间：原障碍位置炸出一圈专属色光 + 火花（玩家一眼看到「障碍→高分币」）
+    var fx = sideX(o.z), fy = GEO.sideGround - GEO.playerH * (0.5 + (o.baseY || 0) * 2.2);
+    var fc = (sp && SPECIAL_FXCOL[sp]) || '#FFD24A';
+    fxRing(fx, fy, fc, 10, 120, 0.42, 6);
+    fxBurst(fx, fy, [fc, '#FFF6D8', '#FFFFFF'], 12, 320, 'spark', 8, { life: 0.55, drag: 0.92, g: 180 });
+    fxBurst(fx, fy, [fc, '#FFFFFF'], 6, 240, 'confetti', 10, { life: 0.7, drag: 0.94, g: 420, vy0: -120 });
   }
 }
 /* 每帧被动：分场景霸体 / 残血冲刺 / 桃花生成 */
@@ -1608,6 +1615,7 @@ function doSkill(){
   }
   S.skillCD = h.cd || 10;
   S.skillDur = S.skillActive;
+  spawnSkillCast(h.act);   // 释放瞬间特效：冲击环 + 专属粒子（剑类甩出贯穿月牙剑气）
   kickSkillBtn();
   haptic(20); updateHud();
 }
@@ -2632,6 +2640,7 @@ function step(dt){
     haptic(8);
   }
   passivePass(real);
+  skillFxTick(real, d);   // 技能持续特效：剑气/花瓣/雪花/彩带/紫方块/齿轮/光点
 
   // 主动冲刺彗星：整个角色裹进蓝色光弹 + 超长拖尾星屑；开局助跑/技能段保留普通光粒
   var cometOn = S.dash > 0;
@@ -2833,19 +2842,42 @@ function step(dt){
         }
       } else if (o.type === 'obstacle'){
         if (S.rocket > 0) continue;
-        if (S.phase > 0) continue;                          // 粒子世界：直接穿过障碍
+        if (S.phase > 0){
+          // 粒子世界：直接穿过障碍，穿过的瞬间在障碍上炸开紫色像素环
+          if (!o.fxPh){
+            o.fxPh = 1;
+            var fpx = sideX(o.z), fpy = GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2);
+            fxRing(fpx, fpy, '#C26DF0', 12, 150, 0.36, 6);
+            fxBurst(fpx, fpy, ['#C26DF0', '#EBD6FF', '#8E5BFF'], 12, 300, 'pix', 12, { life: 0.55, drag: 0.93 });
+          }
+          continue;
+        }
         if (S.startDash > 0 || S.inBonus || S.buff > 0 || S.dash > 0 || S.giant > 0){
           // 开局冲刺 / 奖励关 / 霸体 / 冲刺 / 巨人化：直接撞碎障碍，不受伤害
-          o.hit = true;
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2), 10);
-          S.objs.splice(i, 1);
+          var sxm = sideX(o.z), sym = GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2);
+          var _act = activeHero().act, _sfk = skillFxKind();
+          if ((_act === 'dash' || _act === 'sword') && !S.inBonus){
+            // 鲁班·百机变「破障变高分齿轮」/ 李白·将进酒「破障变高分酒壶」：障碍就地转专属高分币
+            o.type = 'coin'; o.tier = 5; o.special = _act === 'dash' ? 'gear' : 'goblet';
+            o.chain = null; o.py = o.py || 0; o.lane = 1;
+            var _sc = SPECIAL_FXCOL[o.special] || '#FFD24A';
+            fxRing(sxm, sym, _sc, 10, 130, 0.4, 6);
+            fxBurst(sxm, sym, [_sc, '#FFFFFF', '#FFE17A'], 12, 360, 'spark', 8, { life: 0.5, drag: 0.92, g: 160 });
+            if (_act === 'dash') fxBurst(sxm, sym, [_sc, '#7CC7FF'], 6, 260, 'gear', 13, { life: 0.75, drag: 0.93, g: 260 });
+          } else {
+            S.objs.splice(i, 1);
+          }
+          spawnSmashFx(sxm, sym, _sfk, o.kind === 'high' ? '#C9D4E0' : '#E8B070');
           continue;
         }
         if (S.inv > 0) continue;
         // 李白·将进酒：撞障自动击破不碎心，变高分酒壶
         if (activeHero().act === 'sword'){
           o.type = 'coin'; o.tier = 5; o.special = 'goblet'; o.chain = null; o.py = o.py || 0; o.lane = 1;
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2), 10);
+          var sxg = sideX(o.z), syg = GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2);
+          fxRing(sxg, syg, '#E8C39A', 10, 140, 0.4, 6);
+          fxBurst(sxg, syg, ['#FFFFFF', '#BFE3FF', '#E8C39A'], 12, 420, 'spark', 9, { life: 0.45, drag: 0.91 });
+          spawnSmashFx(sxg, syg, 'sword', o.kind === 'high' ? '#C9D4E0' : '#E8B070');
           continue;
         }
         if (!sameLane) continue;
@@ -2892,7 +2924,7 @@ function step(dt){
           if (S.hearts <= 0) return;
         } else if (S.dash > 0 || S.giant > 0 || S.buff > 0){
           o.hit = true;                       // 冲刺 / 巨人 / 霸体撞碎障碍
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2), 12);
+          spawnSmashFx(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2), skillFxKind(), o.kind === 'high' ? '#C9D4E0' : '#E8B070');
           S.objs.splice(i, 1);
         }
       }
@@ -3044,6 +3076,387 @@ function drawFloats(){
   }
   ctx.restore();
   ctx.globalAlpha = 1;
+}
+
+/* ===================== 角色技能特效系统（S.fx：冲击环 / 月牙剑气 / 碎障碎片 / 技能持续粒子） ===================== */
+var SKILL_FXCOL = {
+  dash:['#7CC7FF', '#E6F6FF'], giant:['#FF9ECF', '#FFE0F0'], phase:['#C26DF0', '#EBD6FF'],
+  coinstorm:['#FFD24A', '#FFF3C4'], sword:['#BFE3FF', '#FFFFFF'], screen:['#FFB3E6', '#FFF0FA'],
+  shard:['#9ADBFF', '#EAF8FF']
+};
+var SPECIAL_FXCOL = { goblet:'#E8C39A', gear:'#C3D2DB', film:'#D9A870', ice:'#9ADBFF', peach:'#FF8FC4', petal:'#FF6FC9' };
+function gearPath(g, rOut, rIn, teeth){
+  g.beginPath();
+  for (var i = 0; i < teeth; i++){
+    var a0 = i * 6.2832 / teeth, step = 6.2832 / teeth;
+    if (i === 0) g.moveTo(Math.cos(a0 - step * 0.28) * rIn, Math.sin(a0 - step * 0.28) * rIn);
+    g.lineTo(Math.cos(a0 - step * 0.16) * rOut, Math.sin(a0 - step * 0.16) * rOut);
+    g.lineTo(Math.cos(a0 + step * 0.16) * rOut, Math.sin(a0 + step * 0.16) * rOut);
+    g.lineTo(Math.cos(a0 + step * 0.28) * rIn, Math.sin(a0 + step * 0.28) * rIn);
+  }
+  g.closePath();
+}
+function fxAdd(p){ if (S.fx.length < 300) S.fx.push(p); }
+function fxRing(x, y, col, r0, r1, life, lw){
+  fxAdd({ k:'ring', x:x, y:y, r:r0, vr:Math.max(1, (r1 - r0) / Math.max(0.05, life)), lw:lw || 4, col:col, life:life, max:life });
+}
+function fxBurst(x, y, col, n, spd, kind, size, opts){
+  opts = opts || {};
+  for (var i = 0; i < n; i++){
+    var a = opts.dir !== undefined ? opts.dir + (Math.random() - 0.5) * (opts.spread || 1) : Math.random() * 6.2832;
+    var v = spd * (0.45 + Math.random() * 0.75);
+    var lf = (opts.life || 0.5) * (0.7 + Math.random() * 0.6);
+    fxAdd({ k: kind || 'spark', x: x + (Math.random() - 0.5) * (opts.jx || 8), y: y + (Math.random() - 0.5) * (opts.jy || 8),
+      vx: Math.cos(a) * v, vy: Math.sin(a) * v + (opts.vy0 || 0),
+      g: opts.g !== undefined ? opts.g : 0, drag: opts.drag !== undefined ? opts.drag : 0.999,
+      rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 9,
+      size: (size || 7) * (0.7 + Math.random() * 0.6), col: (typeof col === 'string' ? col : col[(Math.random() * col.length) | 0]),
+      life: lf, max: lf });
+  }
+}
+/* 当前生效的技能特效种类（释放中优先 S.skillKind；被动/奖励关按状态推断） */
+function skillFxKind(){
+  if (S.skillActive > 0 && S.skillKind) return S.skillKind;
+  if (S.giant > 0) return 'giant';
+  if (S.phase > 0) return 'phase';
+  if (S.dash > 0) return 'dash';
+  if (S.inBonus){
+    var a = activeHero().act;
+    if (a === 'screen' || a === 'giant' || a === 'coinstorm') return a;
+  }
+  return null;
+}
+/* 释放瞬间：冲击环 + 放射火花 + 按技能的种类粒子 / 弹道 */
+function spawnSkillCast(kind){
+  var ph = GEO.playerH;
+  var x = GEO.sideX, y = GEO.sideGround - ph * (0.55 + S.jump * 2.2);
+  var c = SKILL_FXCOL[kind] || ['#FFFFFF', '#FFFFFF'];
+  S.flash = Math.max(S.flash || 0, 0.55);
+  S.fxT = 0.45;
+  fxRing(x, y, c[0], ph * 0.2, ph * 2.6, 0.5, 10);
+  fxRing(x, y, c[1], ph * 0.1, ph * 1.7, 0.36, 6);
+  fxBurst(x, y, [c[0], c[1], '#FFFFFF'], 22, 620, 'spark', 9, { life: 0.6, drag: 0.94, g: 260 });
+  if (kind === 'sword'){
+    // 将进酒：一道贯穿全屏的大月牙剑气（向右斩出）+ 十字斩闪
+    fxAdd({ k:'slash', x:x + ph * 0.3, y:y, vx:1500 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, size:ph * 0.96, col:c[0], life:0.9, max:0.9 });
+    S.slashT = Math.max(S.slashT, 0.10);
+    fxBurst(x + ph * 0.5, y, ['#FFFFFF', c[0]], 2, 1, 'slashx', ph * 0.55, { dir: 0, spread: 0.001, life: 0.34, drag: 0.5 });
+    fxBurst(x, y, ['#FFFFFF', c[0]], 16, 900, 'spark', 10, { dir: 0, spread: 2.0, life: 0.42, drag: 0.9 });
+  } else if (kind === 'dash'){
+    fxBurst(x, y, [c[0], '#C3D2DB'], 16, 520, 'gear', 15, { life: 0.7, drag: 0.93, g: 180 });
+  } else if (kind === 'giant'){
+    fxBurst(x, y, ['#FF8FC4', '#FFC2E0', '#FFE6F4'], 26, 430, 'petal', 15, { life: 1.1, drag: 0.95, g: -90, vy0: -110 });
+  } else if (kind === 'phase'){
+    fxBurst(x, y, ['#C26DF0', '#EBD6FF', '#8E5BFF'], 30, 560, 'pix', 14, { life: 0.7, drag: 0.93 });
+  } else if (kind === 'coinstorm'){
+    fxBurst(x, y, ['#FFD24A', '#FF7AC8', '#7CE0FF', '#8CFF9E', '#FFF3C4'], 42, 680, 'confetti', 13, { life: 1.0, drag: 0.92, g: 420, vy0: -260 });
+  } else if (kind === 'screen'){
+    fxBurst(x, y, ['#FFB3E6', '#FFF0FA', '#FFE17A'], 24, 480, 'spark', 10, { life: 0.8, drag: 0.94, g: 60 });
+  } else if (kind === 'shard'){
+    fxBurst(x, y, ['#9ADBFF', '#EAF8FF'], 28, 500, 'snow', 14, { life: 0.9, drag: 0.93, g: 80 });
+  }
+}
+/* 撞碎障碍：障碍碎片 + 冲击环 + 技能专属粒子 + 剑类斩击闪 */
+function spawnSmashFx(x, y, kind, baseCol){
+  var ph = GEO.playerH;
+  var c = SKILL_FXCOL[kind] || ['#FFE17A', '#FFF3C4'];
+  fxBurst(x, y, [baseCol || '#E8B070', '#B9814A', '#F6D7A8', '#8B5E34'], 18, 520, 'debris', 15, { life: 0.7, drag: 0.93, g: 950, vy0: -300, jx: 18, jy: 30 });
+  fxRing(x, y, c[0], ph * 0.14, ph * 1.45, 0.34, 11);
+  fxRing(x, y, '#FFFFFF', ph * 0.05, ph * 0.9, 0.24, 6);
+  fxBurst(x, y, [c[1], c[0], '#FFFFFF'], 18, 520, 'spark', 10, { life: 0.48, drag: 0.92, g: 200 });
+  if (kind === 'sword'){
+    fxBurst(x, y, ['#FFFFFF', '#BFE3FF'], 2, 1, 'slashx', ph * 0.66, { dir: 0, spread: 0.001, life: 0.26, drag: 0.3 });
+    fxBurst(x, y, ['#BFE3FF', '#FFFFFF'], 10, 620, 'spark', 10, { dir: 0, spread: 1.6, life: 0.4, drag: 0.9 });
+  } else if (kind === 'dash'){
+    fxBurst(x, y, ['#C3D2DB', '#7CC7FF'], 10, 400, 'gear', 14, { life: 0.7, drag: 0.93, g: 300 });
+  } else if (kind === 'giant'){
+    fxBurst(x, y, ['#FF8FC4', '#FFC2E0'], 12, 380, 'petal', 14, { life: 0.9, drag: 0.94, g: 40 });
+  } else if (kind === 'phase'){
+    fxBurst(x, y, ['#C26DF0', '#EBD6FF'], 12, 380, 'pix', 12, { life: 0.6, drag: 0.93 });
+  } else if (kind === 'coinstorm'){
+    fxBurst(x, y, ['#FFD24A', '#FF7AC8', '#7CE0FF', '#8CFF9E'], 14, 480, 'confetti', 12, { life: 0.8, drag: 0.92, g: 380 });
+  } else if (kind === 'shard'){
+    fxBurst(x, y, ['#9ADBFF', '#EAF8FF'], 12, 380, 'snow', 13, { life: 0.8, drag: 0.93, g: 60 });
+  } else if (kind === 'screen'){
+    fxBurst(x, y, ['#FFB3E6', '#FFF0FA'], 12, 420, 'spark', 9, { life: 0.6, drag: 0.93 });
+  }
+}
+/* 每帧驱动：持续发射 + 粒子积分 + 月牙剑气扫到金币/障碍爆火花 */
+function skillFxTick(real, d){
+  var ph = GEO.playerH;
+  var px = GEO.sideX, py = GEO.sideGround - ph * (0.55 + S.jump * 2.2);
+  var kind = skillFxKind();
+  if (kind){
+    S.fxT -= real;
+    if (S.fxT <= 0){
+      S.fxT = 0.085;
+      if (kind === 'giant'){
+        fxAdd({ k:'petal', x: px + (Math.random() - 0.5) * ph * 1.5, y: py + (Math.random() - 0.5) * ph * 0.9, vx: -40 - Math.random() * 90, vy: -50 - Math.random() * 80, g: -40, drag: 0.99, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 4, size: 8 + Math.random() * 7, col: Math.random() < 0.5 ? '#FF8FC4' : '#FFC2E0', life: 1.0, max: 1.0 });
+      } else if (kind === 'shard'){
+        fxAdd({ k:'snow', x: px + (Math.random() - 0.5) * ph * 1.6, y: py + (Math.random() - 0.5) * ph * 0.9, vx: -60 - Math.random() * 110, vy: 20 + Math.random() * 60, g: 30, drag: 0.99, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 5, size: 7 + Math.random() * 6, col: Math.random() < 0.5 ? '#9ADBFF' : '#EAF8FF', life: 0.75, max: 0.75 });
+      } else if (kind === 'phase'){
+        fxAdd({ k:'pix', x: px + ph * (0.4 + Math.random() * 1.3), y: py + (Math.random() - 0.5) * ph * 1.3, vx: -260 - Math.random() * 340, vy: (Math.random() - 0.5) * 40, g: 0, drag: 0.995, rot: 0, vr: 0, size: 6 + Math.random() * 9, col: Math.random() < 0.5 ? '#C26DF0' : (Math.random() < 0.5 ? '#EBD6FF' : '#8E5BFF'), life: 0.55, max: 0.55 });
+      } else if (kind === 'dash'){
+        fxAdd({ k:'gear', x: px - 20 + (Math.random() - 0.5) * ph * 0.5, y: py + (Math.random() - 0.5) * ph * 0.9, vx: -200 - Math.random() * 260, vy: -30 + Math.random() * 40, g: 120, drag: 0.99, rot: Math.random() * 6.28, vr: 7 + Math.random() * 8, size: 7 + Math.random() * 6, col: Math.random() < 0.5 ? '#C3D2DB' : '#7CC7FF', life: 0.7, max: 0.7 });
+      } else if (kind === 'sword'){
+        fxAdd({ k:'spark', x: px + (Math.random() - 0.5) * ph * 1.3, y: py + (Math.random() - 0.5) * ph * 1.0, vx: -120 - Math.random() * 160, vy: -40 + Math.random() * 80, g: 0, drag: 0.98, rot: 0, vr: 0, size: 5 + Math.random() * 5, col: Math.random() < 0.5 ? '#FFFFFF' : '#BFE3FF', life: 0.45, max: 0.45 });
+      } else if (kind === 'coinstorm'){
+        fxAdd({ k:'confetti', x: px + (Math.random() - 0.5) * W * 0.9, y: -16, vx: -120 - Math.random() * 200, vy: 120 + Math.random() * 220, g: 200, drag: 0.995, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 10, size: 9 + Math.random() * 6, col: ['#FFD24A', '#FF7AC8', '#7CE0FF', '#8CFF9E', '#FFF3C4', '#B9A7FF'][(Math.random() * 6) | 0], life: 1.15, max: 1.15 });
+        if (Math.random() < 0.6){
+          fxAdd({ k:'spark', x: px + (Math.random() - 0.5) * ph * 1.6, y: py + (Math.random() - 0.5) * ph * 1.1, vx: -60 + Math.random() * 120, vy: -60 - Math.random() * 120, g: 160, drag: 0.99, rot: 0, vr: 0, size: 6 + Math.random() * 4, col: '#FFF3C4', life: 0.5, max: 0.5 });
+        }
+      } else if (kind === 'screen'){
+        fxAdd({ k:'spark', x: px + (Math.random() - 0.5) * W * 0.7, y: py + (Math.random() - 0.5) * ph * 2.4, vx: -90 - Math.random() * 160, vy: -30 - Math.random() * 60, g: 0, drag: 0.99, rot: 0, vr: 0, size: 5 + Math.random() * 5, col: Math.random() < 0.5 ? '#FFB3E6' : '#FFF0FA', life: 0.75, max: 0.75 });
+      }
+    }
+  }
+  // 李白·将进酒：自动持续向右甩出月牙剑气（贯穿全屏）
+  if (kind === 'sword'){
+    S.slashT -= real;
+    if (S.slashT <= 0){
+      S.slashT = 0.26;
+      fxAdd({ k:'slash', x: px + ph * 0.35, y: py + (Math.random() - 0.5) * ph * 0.3, vx: 1250 + S.speed * 0.7, vy: 0, g: 0, drag: 1, rot: 0, vr: 0, size: ph * (0.80 + Math.random() * 0.18), col: '#BFE3FF', life: 0.85, max: 0.85 });
+    }
+  }
+  for (var i = S.fx.length - 1; i >= 0; i--){
+    var p = S.fx[i];
+    p.life -= d;
+    if (p.life <= 0){ S.fx.splice(i, 1); continue; }
+    if (p.k === 'ring'){ p.r += p.vr * d; continue; }
+    p.vy += (p.g || 0) * d;
+    if (p.drag && p.drag !== 1){ var dr = Math.pow(p.drag, d * 60); p.vx *= dr; p.vy *= dr; }
+    p.x += p.vx * d; p.y += p.vy * d;
+    if (p.vr) p.rot += p.vr * d;
+    if (p.k === 'slash' && S.running){
+      for (var j = 0; j < S.objs.length; j++){
+        var o = S.objs[j];
+        if (o.type !== 'coin' || o.fxCut) continue;
+        if (o.z <= 0.55 || o.z >= 1.35) continue;
+        var ox = sideX(o.z), oy = GEO.sideGround - GEO.playerH * (1.02 + (o.baseY || 0) * 2.2) - (o.py || 0);
+        if (p.x > ox - ph * 0.55 && Math.abs(p.y - oy) < ph * 1.05){
+          o.fxCut = 1;
+          fxBurst(ox, oy, ['#FFFFFF', '#BFE3FF', '#FFD24A'], 10, 420, 'spark', 8, { life: 0.4, drag: 0.9 });
+          fxRing(ox, oy, '#FFE17A', 6, 70, 0.26, 4);
+        }
+      }
+    }
+  }
+  if (S.fx.length > 320) S.fx.splice(0, S.fx.length - 320);
+}
+/* 环绕在角色身边的技能光环（画在角色之后、盾气泡之前） */
+function drawSkillAura(kind){
+  if (!kind) return;
+  var ph = GEO.playerH, gs = S.giant > 0 ? 1.45 : 1;
+  var cx = GEO.sideX, cy = GEO.sideGround - ph * (0.52 + S.jump * 2.2);
+  var T = performance.now() / 1000;
+  ctx.save();
+  if (kind === 'giant'){
+    for (var i = 0; i < 6; i++){
+      var a = T * 1.7 + i * 1.047, rr = ph * 0.62 * gs;
+      ctx.save(); ctx.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.6); ctx.rotate(a * 1.5 + T * 2);
+      ctx.globalAlpha = 0.82; ctx.fillStyle = i % 2 ? '#FF8FC4' : '#FFC2E0';
+      ctx.beginPath(); ctx.ellipse(0, 0, ph * 0.09, ph * 0.052, 0, 0, 6.2832); ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === 'shard'){
+    for (var i = 0; i < 6; i++){
+      var a = T * 2.2 + i * 1.047, rr = ph * 0.56;
+      ctx.save(); ctx.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.5); ctx.rotate(a + T * 0.8);
+      ctx.globalAlpha = 0.88; ctx.fillStyle = i % 2 ? '#9ADBFF' : '#EAF8FF';
+      ctx.beginPath(); ctx.moveTo(0, -ph * 0.075); ctx.lineTo(ph * 0.038, 0); ctx.lineTo(0, ph * 0.075); ctx.lineTo(-ph * 0.038, 0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 0.4; ctx.strokeStyle = '#9ADBFF'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(cx, cy, ph * 0.56, ph * 0.28, 0, 0, 6.2832); ctx.stroke();
+  } else if (kind === 'dash'){
+    for (var i = 0; i < 2; i++){
+      var a = T * 3.6 + i * 3.1416, rr = ph * 0.44;
+      ctx.save(); ctx.translate(cx + Math.cos(a) * rr * 0.72 - ph * 0.1, cy + Math.sin(a) * rr * 0.52); ctx.rotate(T * 5 * (i ? -1 : 1));
+      ctx.globalAlpha = 0.7;
+      gearPath(ctx, ph * 0.115, ph * 0.085, 8); ctx.fillStyle = i ? '#C3D2DB' : '#7CC7FF'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, ph * 0.032, 0, 6.2832); ctx.fillStyle = 'rgba(16,40,64,.65)'; ctx.fill();
+      ctx.restore();
+    }
+  } else if (kind === 'sword'){
+    ctx.globalAlpha = 0.6; ctx.strokeStyle = '#BFE3FF'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    for (var i = 0; i < 3; i++){
+      var off = Math.sin(T * 6 + i * 2.1) * ph * 0.12;
+      ctx.beginPath(); ctx.arc(cx - ph * 0.1, cy + off, ph * (0.38 + i * 0.09), -0.95, 0.95); ctx.stroke();
+    }
+  } else if (kind === 'coinstorm'){
+    for (var i = 0; i < 5; i++){
+      var a = T * 2.5 + i * 1.2566, rr = ph * 0.58;
+      ctx.globalAlpha = 0.95;
+      star(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.5, ph * 0.055, T * 3 + i);
+    }
+  } else if (kind === 'phase'){
+    for (var i = 0; i < 8; i++){
+      var a = T * 1.9 + i * 0.785, rr = ph * 0.52;
+      ctx.globalAlpha = 0.72; ctx.fillStyle = i % 2 ? '#C26DF0' : '#EBD6FF';
+      ctx.fillRect(cx + Math.cos(a) * rr - 4, cy + Math.sin(a) * rr * 0.55 - 4, 8, 8);
+    }
+  } else if (kind === 'screen'){
+    for (var i = 0; i < 4; i++){
+      var a = T * 1.6 + i * 1.5708, rr = ph * 0.55;
+      ctx.save(); ctx.translate(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.5); ctx.rotate(Math.sin(T * 2 + i) * 0.3);
+      ctx.globalAlpha = 0.85; ctx.fillStyle = i % 2 ? '#FFB3E6' : '#FFF0FA';
+      ctx.fillRect(-5, -7, 10, 14);
+      ctx.fillStyle = 'rgba(60,20,50,.55)'; ctx.fillRect(-5, -4, 2.4, 2.4); ctx.fillRect(-5, 1.6, 2.4, 2.4);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+/* S.fx 粒子绘制（环 / 月牙剑气 / 十字斩闪 / 彩带 / 花瓣 / 齿轮 / 雪花 / 紫方块 / 碎片 / 火花） */
+function drawFxParts(){
+  if (!S.fx.length) return;
+  ctx.save();
+  for (var i = 0; i < S.fx.length; i++){
+    var p = S.fx[i], t = Math.max(0, p.life / p.max);
+    if (p.k === 'ring'){
+      var rr0 = Math.max(1, p.r);
+      ctx.strokeStyle = p.col;
+      ctx.globalAlpha = t * 0.32; ctx.lineWidth = Math.max(2, p.lw * 3.4 * t);
+      ctx.beginPath(); ctx.arc(p.x, p.y, rr0, 0, 6.2832); ctx.stroke();
+      ctx.globalAlpha = t * 0.95; ctx.lineWidth = Math.max(1.5, p.lw * t);
+      ctx.beginPath(); ctx.arc(p.x, p.y, rr0, 0, 6.2832); ctx.stroke();
+      continue;
+    }
+    if (p.k === 'slash'){
+      var sz = p.size * (0.62 + 0.38 * Math.min(1, (p.max - p.life) / 0.08));
+      // 残影（2 层，淡蓝）→ 主体月牙（浅蓝）→ 白色刃芯（更细）
+      for (var g = 2; g >= 0; g--){
+        var ox = -g * sz * 0.34;
+        ctx.globalAlpha = t * (g === 0 ? 1 : 0.34 - g * 0.12);
+        // 外圈发光描边
+        ctx.strokeStyle = g === 0 ? '#7CC7FF' : p.col;
+        ctx.lineWidth = sz * (g === 0 ? 0.10 : 0.07);
+        ctx.beginPath(); ctx.arc(p.x + ox, p.y, sz * 1.02, -0.93, 0.93); ctx.stroke();
+        // 月牙主体
+        ctx.fillStyle = g === 0 ? p.col : '#DCEFFF';
+        ctx.beginPath();
+        ctx.arc(p.x + ox, p.y, sz, -0.95, 0.95);
+        ctx.arc(p.x + ox - sz * 0.34, p.y, sz * 0.97, 0.88, -0.88, true);
+        ctx.closePath(); ctx.fill();
+        if (g === 0){
+          // 白色刃芯：贴着外弧的一道细月牙
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, sz * 0.985, -0.90, 0.90);
+          ctx.arc(p.x - sz * 0.12, p.y, sz * 0.92, 0.86, -0.86, true);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      continue;
+    }
+    if (p.k === 'slashx'){
+      var r = p.size * (1.15 - t * 0.5);
+      ctx.globalAlpha = t * 0.95; ctx.strokeStyle = '#FFFFFF'; ctx.lineCap = 'round';
+      ctx.lineWidth = 3.5 * t + 1;
+      ctx.beginPath(); ctx.moveTo(p.x - r, p.y - r * 0.7); ctx.lineTo(p.x + r, p.y + r * 0.7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.x - r * 0.6, p.y + r * 0.85); ctx.lineTo(p.x + r * 0.6, p.y - r * 0.85); ctx.stroke();
+      continue;
+    }
+    ctx.globalAlpha = t;
+    if (p.k === 'confetti'){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+      ctx.fillStyle = p.col; ctx.fillRect(-p.size * 0.7, -p.size * 0.34, p.size * 1.4, p.size * 0.68);
+      ctx.restore(); continue;
+    }
+    if (p.k === 'petal'){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+      ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.5)';
+      ctx.beginPath(); ctx.ellipse(-p.size * 0.2, -p.size * 0.12, p.size * 0.42, p.size * 0.18, 0, 0, 6.2832); ctx.fill();
+      ctx.restore(); continue;
+    }
+    if (p.k === 'gear'){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+      gearPath(ctx, p.size, p.size * 0.74, 8); ctx.fillStyle = p.col; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, p.size * 0.32, 0, 6.2832); ctx.fillStyle = 'rgba(16,30,44,.6)'; ctx.fill();
+      ctx.restore(); continue;
+    }
+    if (p.k === 'snow'){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+      ctx.strokeStyle = p.col; ctx.lineWidth = Math.max(1, p.size * 0.28); ctx.lineCap = 'round';
+      for (var sa = 0; sa < 3; sa++){
+        var ang = sa * Math.PI / 3;
+        ctx.beginPath(); ctx.moveTo(-Math.cos(ang) * p.size, -Math.sin(ang) * p.size); ctx.lineTo(Math.cos(ang) * p.size, Math.sin(ang) * p.size); ctx.stroke();
+      }
+      ctx.restore(); continue;
+    }
+    if (p.k === 'pix'){
+      ctx.fillStyle = p.col; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); continue;
+    }
+    if (p.k === 'debris'){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+      ctx.fillStyle = p.col; ctx.fillRect(-p.size * 0.6, -p.size * 0.4, p.size * 1.2, p.size * 0.8);
+      ctx.restore(); continue;
+    }
+    ctx.fillStyle = p.col;
+    ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.6, p.size * t), 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+/* 全屏技能叠加（画在角色与物件之后、受击/闪白遮罩之前） */
+function drawSkillScreen(kind){
+  if (!kind) return;
+  var T = performance.now() / 1000;
+  ctx.save();
+  if (kind === 'phase'){
+    ctx.fillStyle = 'rgba(150,70,230,.14)'; ctx.fillRect(0, 0, W, H);
+    for (var i = 0; i < 5; i++){
+      var yy = ((T * (140 + i * 37) + i * 173) % (H + 40)) - 20;
+      ctx.fillStyle = i % 2 ? 'rgba(196,120,255,.24)' : 'rgba(120,220,255,.20)';
+      ctx.fillRect(0, yy, W, 3 + i);
+    }
+    // 横向细扫描线（像素风）
+    ctx.fillStyle = 'rgba(200,150,255,.14)';
+    for (var sy = 0; sy < H; sy += 6) ctx.fillRect(0, sy, W, 1.5);
+    var gg = ctx.createLinearGradient(0, 0, W * 0.16, 0);
+    gg.addColorStop(0, 'rgba(180,90,255,.30)'); gg.addColorStop(1, 'rgba(180,90,255,0)');
+    ctx.fillStyle = gg; ctx.fillRect(0, 0, W * 0.16, H);
+    var gg2 = ctx.createLinearGradient(W, 0, W * 0.84, 0);
+    gg2.addColorStop(0, 'rgba(180,90,255,.30)'); gg2.addColorStop(1, 'rgba(180,90,255,0)');
+    ctx.fillStyle = gg2; ctx.fillRect(W * 0.84, 0, W * 0.16, H);
+  } else if (kind === 'screen'){
+    var bh = H * 0.085;
+    ctx.fillStyle = 'rgba(24,14,30,.82)';
+    ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+    var holeW = bh * 0.52, holeH = bh * 0.42, gap = holeW * 1.55, off = (T * 90) % gap;
+    ctx.fillStyle = 'rgba(255,240,220,.85)';
+    for (var x = -gap + off; x < W + gap; x += gap){
+      roundRect(x, bh * 0.29, holeW, holeH, 3); ctx.fill();
+      roundRect(x, H - bh + bh * 0.29, holeW, holeH, 3); ctx.fill();
+    }
+    var beam = ctx.createLinearGradient(0, 0, W * 0.55, H);
+    beam.addColorStop(0, 'rgba(255,220,245,.22)'); beam.addColorStop(1, 'rgba(255,220,245,0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * 0.55, 0); ctx.lineTo(W * 0.30, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.36, W / 2, H / 2, H * 0.95);
+    vg.addColorStop(0, 'rgba(255,180,230,0)'); vg.addColorStop(1, 'rgba(255,140,210,.24)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+  } else if (kind === 'shard'){
+    var vg2 = ctx.createRadialGradient(W / 2, H / 2, H * 0.30, W / 2, H / 2, H * 1.0);
+    vg2.addColorStop(0, 'rgba(150,220,255,0)'); vg2.addColorStop(1, 'rgba(120,200,255,.32)');
+    ctx.fillStyle = vg2; ctx.fillRect(0, 0, W, H);
+  } else if (kind === 'coinstorm'){
+    var vg3 = ctx.createRadialGradient(W / 2, H / 2, H * 0.38, W / 2, H / 2, H * 1.0);
+    vg3.addColorStop(0, 'rgba(255,210,74,0)'); vg3.addColorStop(1, 'rgba(255,190,60,.24)');
+    ctx.fillStyle = vg3; ctx.fillRect(0, 0, W, H);
+  } else if (kind === 'giant'){
+    var vg4 = ctx.createRadialGradient(W / 2, H / 2, H * 0.40, W / 2, H / 2, H * 1.0);
+    vg4.addColorStop(0, 'rgba(255,150,200,0)'); vg4.addColorStop(1, 'rgba(255,140,200,.22)');
+    ctx.fillStyle = vg4; ctx.fillRect(0, 0, W, H);
+  } else {
+    var vg5 = ctx.createRadialGradient(W / 2, H / 2, H * 0.42, W / 2, H / 2, H * 1.0);
+    vg5.addColorStop(0, 'rgba(150,215,255,0)'); vg5.addColorStop(1, 'rgba(120,200,255,.18)');
+    ctx.fillStyle = vg5; ctx.fillRect(0, 0, W, H);
+  }
+  ctx.restore();
 }
 
 /* 场景轮换：按里程分段切换主题（天空 / 远山 / 草地 / 氛围色） */
@@ -3794,11 +4207,13 @@ function drawWorldSide(){
     for (var i2 = 0; i2 < behind.length; i2++) drawObjSide(behind[i2]);
 
     drawPlayerSide();
+    if (S.running) drawSkillAura(skillFxKind());
     if (S.shield > 0) drawShieldBubble();
     GATE_PASS = 2;
     for (var i2 = 0; i2 < front.length; i2++) drawObjSide(front[i2]);
     GATE_PASS = 0;
     drawParts();
+    drawFxParts();
     drawFloats();
   }
   ctx.restore();
@@ -3818,6 +4233,8 @@ function drawWorldSide(){
     }
     ctx.restore();
   }
+
+  if (S.running) drawSkillScreen(skillFxKind());   // 技能全屏叠加：紫罩故障条 / 胶片齿孔条 / 冰蓝角晕
 
   if (S.hurt > 0 || S.flash > 0){
     ctx.fillStyle = S.hurt > 0 ? 'rgba(240,90,70,' + (0.14 * S.hurt) + ')' : 'rgba(255,225,120,' + (0.35 * S.flash) + ')';
@@ -6185,6 +6602,85 @@ function colA(col, a){                     // 支持 #RRGGBB 与 rgb(...) 两种
   var n = parseInt(col.slice(1), 16);
   return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
 }
+/* 专属高分币中心徽记：清酒壶 / 齿轮 / 胶卷盘 / 六角冰晶 / 桃花 / 花瓣（不再用通用五角星） */
+var SPECIAL_ICON = { goblet:1, gear:1, film:1, ice:1, peach:1, petal:1 };
+function drawSpecialEmblem(g, sp, cx, cy, R, pal){
+  g.save();
+  g.translate(cx, cy);
+  g.scale(R / 46, R / 46);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  var C = pal.C, Sd = pal.S;
+  function fs(lw){ g.fillStyle = C; g.fill(); g.lineWidth = lw || 2.4; g.strokeStyle = Sd; g.stroke(); }
+  if (sp === 'gear'){
+    // 齿轮：8 齿 + 中心轴孔 + 高光
+    gearPath(g, 20, 14.6, 8); fs(2.2);
+    g.beginPath(); g.arc(0, 0, 6.2, 0, 6.2832); g.fillStyle = pal.M; g.fill(); g.lineWidth = 2.2; g.strokeStyle = Sd; g.stroke();
+    g.beginPath(); g.arc(0, 0, 2.6, 0, 6.2832); g.fillStyle = Sd; g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(0, 0, 16.4, -2.5, -1.5); g.stroke();
+  } else if (sp === 'film'){
+    // 胶卷盘：圆盘 + 5 个卷孔 + 轴心
+    g.beginPath(); g.arc(0, 0, 19.4, 0, 6.2832); fs(2.6);
+    for (var i = 0; i < 5; i++){
+      var a = -Math.PI / 2 + i * 1.2566;
+      g.beginPath(); g.arc(Math.cos(a) * 10.6, Math.sin(a) * 10.6, 4.6, 0, 6.2832);
+      g.fillStyle = pal.M; g.fill(); g.lineWidth = 1.8; g.strokeStyle = Sd; g.stroke();
+    }
+    g.beginPath(); g.arc(0, 0, 4.4, 0, 6.2832); g.fillStyle = C; g.fill(); g.lineWidth = 2; g.strokeStyle = Sd; g.stroke();
+    g.beginPath(); g.arc(0, 0, 1.6, 0, 6.2832); g.fillStyle = Sd; g.fill();
+  } else if (sp === 'goblet'){
+    // 清酒壶：壶身 + 壶颈 + 壶盖钮 + 壶嘴 + 壶把
+    g.beginPath(); g.moveTo(-11, 3); g.quadraticCurveTo(-15.5, 13, -8.5, 18); g.lineTo(8.5, 18); g.quadraticCurveTo(15.5, 13, 11, 3); g.closePath(); fs(2.4);
+    g.beginPath(); g.rect(-6.4, -5, 12.8, 9); fs(2.2);
+    g.beginPath(); g.ellipse(0, -6.2, 9.4, 3.1, 0, 0, 6.2832); fs(2.2);
+    g.beginPath(); g.arc(0, -11, 2.7, 0, 6.2832); fs(2);
+    g.beginPath(); g.moveTo(-9, 5); g.lineTo(-19, 0.5); g.lineTo(-18, 6); g.lineTo(-8, 10.5); g.closePath(); fs(2);
+    g.lineWidth = 4.6; g.strokeStyle = Sd; g.beginPath(); g.arc(10.5, 7.5, 7.2, -1.2, 1.15); g.stroke();
+    g.lineWidth = 2.2; g.strokeStyle = C; g.beginPath(); g.arc(10.5, 7.5, 7.2, -1.2, 1.15); g.stroke();
+    g.strokeStyle = Sd; g.lineWidth = 2; g.beginPath(); g.moveTo(-6, 10.5); g.lineTo(6, 10.5); g.stroke();
+  } else if (sp === 'ice'){
+    // 六角冰晶：6 根主枝 + 分叉 + 中心六边形
+    g.strokeStyle = C; g.lineWidth = 3.4;
+    for (var i = 0; i < 6; i++){
+      var a = i * Math.PI / 3 - Math.PI / 2;
+      var dx = Math.cos(a), dy = Math.sin(a);
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(dx * 19, dy * 19); g.stroke();
+      for (var s = -1; s <= 1; s += 2){
+        var a2 = a + s * 0.62;
+        g.beginPath(); g.moveTo(dx * 12.5, dy * 12.5); g.lineTo(dx * 12.5 + Math.cos(a2) * 5.4, dy * 12.5 + Math.sin(a2) * 5.4); g.stroke();
+        g.beginPath(); g.moveTo(dx * 16.2, dy * 16.2); g.lineTo(dx * 16.2 + Math.cos(a2) * 3.6, dy * 16.2 + Math.sin(a2) * 3.6); g.stroke();
+      }
+    }
+    g.beginPath();
+    for (var i = 0; i < 6; i++){ var a = i * Math.PI / 3; var px = Math.cos(a) * 5.6, py = Math.sin(a) * 5.6; if (!i) g.moveTo(px, py); else g.lineTo(px, py); }
+    g.closePath(); g.fillStyle = C; g.fill(); g.lineWidth = 2; g.strokeStyle = Sd; g.stroke();
+  } else if (sp === 'peach'){
+    // 桃花：五瓣 + 花心 + 花蕊
+    for (var i = 0; i < 5; i++){
+      var a = i * 1.2566 - Math.PI / 2;
+      g.save(); g.rotate(a + Math.PI / 2);
+      g.beginPath(); g.ellipse(0, -11.6, 5.6, 8.6, 0, 0, 6.2832); fs(2.2);
+      g.restore();
+    }
+    g.beginPath(); g.arc(0, 0, 4.8, 0, 6.2832); g.fillStyle = '#FFD24A'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = Sd; g.stroke();
+    for (var i = 0; i < 5; i++){
+      var a = i * 1.2566 - Math.PI / 2 + 0.3;
+      g.beginPath(); g.arc(Math.cos(a) * 8.6, Math.sin(a) * 8.6, 1.5, 0, 6.2832); g.fillStyle = '#FFF3C4'; g.fill();
+    }
+  } else if (sp === 'petal'){
+    // 玫瑰花瓣：不对称水滴 + 中脉高光
+    g.beginPath();
+    g.moveTo(2, -19.5);
+    g.bezierCurveTo(15, -15, 17.5, 2, 4, 17.5);
+    g.bezierCurveTo(-13, 13.5, -16.5, -8, -3, -17.5);
+    g.bezierCurveTo(-1.5, -19, 0, -20, 2, -19.5);
+    g.closePath(); fs(2.4);
+    g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(1, -13); g.quadraticCurveTo(9, 0, 3, 11); g.stroke();
+    g.beginPath(); g.moveTo(-4, -10); g.quadraticCurveTo(-8, 1, -2, 9); g.stroke();
+  }
+  g.restore();
+}
 function coinSprite(tier, sp){
   var key = tier + '|' + (sp || '');
   var c = COIN_SPR[key];
@@ -6214,17 +6710,21 @@ function coinSprite(tier, sp){
   g.beginPath(); g.arc(cx, cy, R * 0.66, -0.4, Math.PI + 0.4); g.stroke();
   g.strokeStyle = colA(pal.H, 0.92);
   g.beginPath(); g.arc(cx, cy, R * 0.66, Math.PI - 0.3, 6.2832 + 0.3); g.stroke();
-  // 5) 中心五角星徽记（C 亮色 + 细描边）
-  g.beginPath();
-  for (var i = 0; i < 10; i++){
-    var a = -Math.PI / 2 + i * Math.PI / 5;
-    var rr = i % 2 ? R * 0.175 : R * 0.40;
-    var px = cx + Math.cos(a) * rr, py = cy + R * 0.015 + Math.sin(a) * rr;
-    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+  // 5) 中心徽记：专属高分币画各自专属图标（酒壶/齿轮/胶卷/冰晶/桃花/花瓣），普通币画五角星
+  if (tier === 5 && sp && SPECIAL_ICON[sp]){
+    drawSpecialEmblem(g, sp, cx, cy, R, pal);
+  } else {
+    g.beginPath();
+    for (var i = 0; i < 10; i++){
+      var a = -Math.PI / 2 + i * Math.PI / 5;
+      var rr = i % 2 ? R * 0.175 : R * 0.40;
+      var px = cx + Math.cos(a) * rr, py = cy + R * 0.015 + Math.sin(a) * rr;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fillStyle = pal.C; g.fill();
+    g.lineJoin = 'round'; g.lineWidth = R * 0.055; g.strokeStyle = colA(pal.S, 0.9); g.stroke();
   }
-  g.closePath();
-  g.fillStyle = pal.C; g.fill();
-  g.lineJoin = 'round'; g.lineWidth = R * 0.055; g.strokeStyle = colA(pal.S, 0.9); g.stroke();
   // 6) 左上高光弧 + 右下反光弧
   g.lineCap = 'round';
   g.lineWidth = R * 0.085; g.strokeStyle = 'rgba(255,255,255,.62)';
