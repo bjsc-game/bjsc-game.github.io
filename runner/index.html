@@ -1133,7 +1133,7 @@ $('achClose').addEventListener('click', function(){ $('achSheet').classList.remo
 var COIN_VALUE = [0, 1, 2, 3, 5, 8];
 var COIN_COLOR = ['', '#C98A4B', '#C7D2DC', '#FFD24A', '#FF7AD9', '#B9A7FF'];
 var COIN_FILL  = ['', '#E0A872', '#E4ECF2', '#FFE082', '#FFB3E6', '#D9CEFF'];
-function energyGain(v){ return v * 1.2; }   // 约 83 枚基础币充满能量槽，避免奖励关触发过频
+function energyGain(v){ return v * 0.8; }   // 约 125 枚基础币充满能量槽，奖励关再放慢些触发
 
 function score(){
   var h = activeHero();
@@ -4552,7 +4552,7 @@ function drawPlayerSide(){
   if (S.sliding > 0){ drawSideSlide(y); return; }
 
   var phase = S.dist * 0.46;
-  var airborne = S.jump > 0.06;
+  var airborne = !S.onPlatform && S.jump > 0.06;   // 站在平台上算着地，不按空中处理
   var rising = airborne && S.jumpV > 0;
   var runBob = airborne ? 0 : Math.abs(Math.sin(phase)) * ph * 0.03;
   var swingA = airborne ? (rising ? 0.5 : 0.18) : Math.sin(phase);
@@ -4576,12 +4576,14 @@ function drawPlayerSide(){
   if (S.glide && !look.wing && !look.magic) drawGlideWings(ph);
   if (pose === 'comet') drawCometTrail(ph);
   var hid = activeHero().id;
-  var spIdx = pose === 'jump' ? (rising ? 0 : 1) : Math.floor(phase);
-  var sp = spriteFrame(hid, pose, spIdx);
+  // 空中上升/下坠统一用起跳帧；落地动作（jump 第 2 帧）只在着地瞬间（landSq 计时内）才播放
+  var landed = pose === 'run' && S.landSq > 0;
+  var spIdx = landed ? 1 : (pose === 'jump' ? 0 : Math.floor(phase));
+  var sp = spriteFrame(hid, landed ? 'jump' : pose, spIdx);
   if (sp) drawSpriteImg(sp, ph); else drawChibi(look, pose);
   if (S.glide && look.magic) drawPeachGlide(ph);
   ctx.restore();
-  if (!airborne && S.speed > 8){
+  if (!airborne && !S.onPlatform && S.speed > 8){
     ctx.save();
     ctx.globalAlpha = 0.35; ctx.fillStyle = 'rgba(255,255,255,.9)';
     for (var d3 = 0; d3 < 3; d3++){
