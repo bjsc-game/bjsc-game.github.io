@@ -762,6 +762,7 @@ var S = {
   magnet: 0, shield: 0,
   giant: 0, rocket: 0, double: 0, revive: 0,
   buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null, skillDur: 0, lbCd: 0,   // lbCd：李白被动「诗剑护体」内置冷却（6s）
+  ice: 0, iceDur: 0, iceFade: 0, iceGrace: 0, landSoft: 0,   // 帕拉莎·碎心：冰封深渊剩余秒数 / 总时长 / 碎冰淡出 / 碎冰期托底宽限 / 宽限落台（放宽平台长度要求）
   peach: 0, peachT: 0, soulT: 0,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
   onPlatform: null,
@@ -978,7 +979,7 @@ var HEROES = [
   {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD42s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:42, act:'phase', revive:1, starMult:1.5, bonusMult:1.2},
   {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD35s）；被动：残血全速冲刺，破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:35, act:'dash', glide:true, bonusMult:1.2, special:'gear'},
   {id:'lumiere',   name:'卢米埃尔', rarity:'UR',   art:'art/hero/lumiere.webp',    skill:'影戏重演', desc:'3段跳，滑铲期间霸体。主动·影戏重演：进入放映时间并获得磁铁（CD35s）；被动：奖励时间替换为放映时间，金币变高分胶卷，累积×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:35, act:'screen', bonusMult:1.5, special:'film'},
-  {id:'parasha',    name:'帕拉莎',   rarity:'UR',   art:'art/hero/parasha.webp',    skill:'碎心',     desc:'3段跳，跳跃期间霸体。主动·碎心：自碎1心不致死，22秒障碍变高分冰晶、坑洞填平（CD52s）；被动：每损1心收集效率×1.3，损心得12秒冲刺+1层盾。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:52, act:'shard', soulMult:1.3, special:'ice'},
+  {id:'parasha',    name:'帕拉莎',   rarity:'UR',   art:'art/hero/parasha.webp',    skill:'碎心',     desc:'3段跳，跳跃期间霸体。主动·碎心：自碎1心不致死，22秒障碍变高分冰晶、深渊铺满可踏冰面（CD52s）；被动：每损1心收集效率×1.3，损心得12秒冲刺+1层盾。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:52, act:'shard', soulMult:1.3, special:'ice'},
   {id:'zhezhi',     name:'折枝',     rarity:'UR',   art:'art/hero/zhezhi.webp',     skill:'山寺桃花开', desc:'2段跳，长按滑翔。主动·山寺桃花开：进入花开时节并巨大化，维持到离开后6秒（CD40s）；被动：奖励时间替换为花开时节，金币变高分桃花，每10秒生成桃花，6枚桃花得6秒巨大化。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:40, act:'giant', glide:true, special:'peach'}
 ];
 var RARITY_META = {UR:{c:'#C26DF0',label:'UR'},SSR:{c:'#F5A623',label:'SSR'},SR:{c:'#4FB3F0',label:'SR'},R:{c:'#9AA5B1',label:'R'}};
@@ -1470,6 +1471,7 @@ function startGame(){
   S.magnet = activeHero().magnet; S.shield = 0;
   S.giant = 0; S.rocket = 0; S.double = 0; S.revive = activeHero().revive ? 1 : 0;
   S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null; S.skillDur = 0; S.lbCd = 0;
+  S.ice = 0; S.iceDur = 0; S.iceFade = 0; S.iceGrace = 0; S.landSoft = 0;
   S.peach = 0; S.peachT = 0; S.soulT = 0;
   applyCarriedProps();
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.landAssist = 0; S.assistY = 0; S.parts = []; S.floats = []; S.fx = []; S.slashT = 0; S.fxT = 0; S.fwT = 0; S.stripT = 0;
@@ -1498,6 +1500,7 @@ function startGame(){
 function endGame(){
   S.running = false;
   S.objs = []; S.floats = []; S.parts = []; S.fx = []; S.slashT = 0; S.fxT = 0; S.fwT = 0; S.stripT = 0; S.glide = false;
+  S.ice = 0; S.iceFade = 0; S.iceGrace = 0; S.landSoft = 0;
   hideGuide();
   stopBGM();
   $('hud').classList.remove('on');
@@ -1544,6 +1547,7 @@ $('pauseBtn').addEventListener('click', function(){
 function toHome(){
   S.running = false; S.paused = false; S.quiz = null;
   S.objs = []; S.floats = []; S.parts = []; S.fx = []; S.slashT = 0; S.fxT = 0; S.fwT = 0; S.stripT = 0;
+  S.ice = 0; S.iceFade = 0; S.iceGrace = 0; S.landSoft = 0;
   hideGuide();
   stopBGM();
   S.screen = 'home';
@@ -1646,7 +1650,8 @@ function doSkill(){
     case 'shard':
       if (S.hearts > 1) S.hearts = Math.max(1, S.hearts - 1);
       obstaclesToCoins(4); S.buff = Math.max(S.buff, 22); S.skillActive = 22;
-      toast('碎心 · 冰晶护体！', '#9ADBFF', 'top'); sfxHit(); break;
+      S.ice = 22; S.iceDur = 22; S.iceFade = 0;   // 碎心：冰面铺满深渊 22 秒（断口上可踏冰而过）
+      toast('碎心 · 冰封深渊！', '#9ADBFF', 'top'); sfxHit(); break;
   }
   S.skillCD = h.cd || 10;
   S.skillDur = S.skillActive;
@@ -2686,6 +2691,30 @@ function step(dt){
   if (S.buff > 0) S.buff = Math.max(0, S.buff - real);
   if (S.phase > 0) S.phase = Math.max(0, S.phase - real);
   if (S.skillActive > 0) S.skillActive = Math.max(0, S.skillActive - real);
+  // 碎心冰面：持续期内覆盖深渊；到期瞬间沿渊口崩碎一排冰棱，碎冰动画（0.9s）里冰面仍托住玩家，
+  // 期间若滑到真实平台就正常接管；动画结束还悬在断口上，则交给放宽条件的落台保护接住下一块平台
+  if (S.ice > 0){
+    S.ice = Math.max(0, S.ice - real);
+    if (S.ice <= 0){
+      S.iceFade = 0.9; S.iceGrace = 0.9;
+      var _gyI = GEO.sideGround;
+      for (var _fi = 0; _fi < 18; _fi++){
+        fxAdd({ k:'iceshard', x: Math.random() * W, y: _gyI + 6, vx: (Math.random() - 0.5) * 170, vy: -70 - Math.random() * 200,
+          g: 540, drag: 0.97, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 7,
+          size: 5 + Math.random() * 7, col: _fi % 2 ? '#CDEEFF' : '#9ADBFF', life: 0.55 + Math.random() * 0.3, max: 0.85 });
+      }
+      fxBurst(GEO.sideX, _gyI, ['#9ADBFF', '#EAF8FF', '#FFFFFF'], 10, 300, 'snow', 11, { life: 0.6, drag: 0.95, g: 40 });
+    }
+  } else {
+    if (S.iceFade > 0) S.iceFade = Math.max(0, S.iceFade - real);
+    if (S.iceGrace > 0){
+      S.iceGrace = Math.max(0, S.iceGrace - real);
+      if (S.iceGrace <= 0 && S.onPlatform && S.onPlatform._ice){
+        S.onPlatform = null; S.jumpV = 0;
+        S.landAssist = Math.max(S.landAssist, 1.6); S.assistY = S.jump; S.landSoft = 1;
+      }
+    }
+  }
   if (S.skillCD > 0) S.skillCD = Math.max(0, S.skillCD - real);
   if (S.lbCd > 0) S.lbCd = Math.max(0, S.lbCd - real);
   if (S.hurt > 0) S.hurt = Math.max(0, S.hurt - real);
@@ -2711,7 +2740,7 @@ function step(dt){
   if (S.landSq > 0) S.landSq = Math.max(0, S.landSq - real);
   if (S.shake > 0) S.shake = Math.max(0, S.shake - real);
   if (S.jumpBuf > 0) S.jumpBuf = Math.max(0, S.jumpBuf - d);
-  if (S.landAssist > 0) S.landAssist = Math.max(0, S.landAssist - real);
+  if (S.landAssist > 0){ S.landAssist = Math.max(0, S.landAssist - real); if (S.landAssist <= 0) S.landSoft = 0; }
 
   var groundedBefore = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0 || S.onPlatform;
 
@@ -2749,6 +2778,7 @@ function step(dt){
     plats.push(po);
   }
   if (S.inBonus) plats.push({ type: 'platform', py: 0, z: 1, halfZ: 99, style: 'floor', _virt: true });
+  if ((S.ice > 0 || S.iceGrace > 0) && !S.inBonus) plats.push({ type: 'platform', py: 0, z: 1, halfZ: 99, style: 'ice', _virt: true, _ice: true });   // 碎心：冰封深渊，整层 0 高度可踏冰面（含碎冰宽限期）
   if (plats.length > 1) plats.sort(function(pa, pb){ return pb.py - pa.py; });
   // 火箭 / 主动冲刺：飞行期间不站台、不判落台，统一由下方“固定飞行高度”接管
   var flyingNow = S.rocket > 0 || S.dash > 0;
@@ -2759,6 +2789,13 @@ function step(dt){
       var holdOp = op._virt || (op.z - ohz <= 1 + 0.025 && op.z + ohz >= 1 - 0.06);
       if (holdOp && S.jump >= op.py - 0.06){
         S.jump = op.py; S.jumpV = 0; S.assistY = op.py;
+        // 站在冰面上时：同层真实平台从脚下经过就静默切回真实平台（碎心结束时更稳）
+        if (op._ice){
+          for (var pk2 = 0; pk2 < plats.length; pk2++){
+            var rp2 = plats[pk2];
+            if (!rp2._ice && Math.abs(rp2.py - op.py) <= 0.03){ S.onPlatform = rp2; break; }
+          }
+        }
       } else { S.onPlatform = null; }
     }
     if (!S.onPlatform && S.landAssist <= 0){
@@ -2779,12 +2816,13 @@ function step(dt){
     var apl = null;
     for (var ak = 0; ak < plats.length; ak++){
       var ap0 = plats[ak];
-      if ((1.025 - (ap0.z - (ap0.halfZ || 0.12))) >= 0.34){ apl = ap0; break; }
+      var _minRem = S.landSoft ? 0.08 : 0.34;   // 碎心碎冰后的落台宽限：连空中细石也接得住
+      if ((1.025 - (ap0.z - (ap0.halfZ || 0.12))) >= _minRem){ apl = ap0; break; }
     }
     if (apl){
       var _agap = apl.py - S.jump;
       if (Math.abs(_agap) <= 0.03){
-        S.jump = apl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = apl; S.landSq = 0.16; S.assistY = apl.py; S.landAssist = 0;
+        S.jump = apl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = apl; S.landSq = 0.16; S.assistY = apl.py; S.landAssist = 0; S.landSoft = 0;
         spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * apl.py * 2.2, 8);
       } else {
         S.jump += _agap * Math.min(1, d * 11); S.jumpV = 0; S.assistY = S.jump;
@@ -5395,6 +5433,7 @@ function drawWorldSide(){
   // 深渊上沿压影与雾光
   ctx.fillStyle = 'rgba(8,10,26,.34)'; ctx.fillRect(0, trackTop, W, Math.max(3, 5 * sc2));
   ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(0, trackTop - 2, W, 2);
+  drawIceSheet(trackTop, sc2, ph);   // 碎心：冰封深渊（冰面铺在 0 层跑道高度，罩住断口，垫在平台与角色之下）
   // 氛围粒子：花瓣 / 落叶 / 萤火虫 / 光斑（奖励关走星屑）
   if (S.inBonus){
     drawAmbientKind({ ambient:'motes', ambCol:['#FFE9A8','#FFFFFF','#FFB7E6'] }, 1, trackTop, sc2);
@@ -5635,6 +5674,282 @@ function drawAbyss(trackTop, sc2, tm){
     ctx.beginPath(); ctx.arc(px2, py2, 1.2 + (k % 3) * 0.9, 0, 6.2832); ctx.fill();
   }
   ctx.globalAlpha = 1;
+}
+
+/* 帕拉莎·碎心：冰封深渊——技能持续期间，在 0 层跑道高度（GEO.sideGround）横贯全屏铺一整片冰面，
+   断口处可直接踩冰而过；释放时自角色脚下向两侧冻结蔓延，结束瞬间裂成冰板下沉淡出 */
+function drawIceSheet(trackTop, sc2, ph){
+  if (S.inBonus) return;
+  var active = S.ice > 0, fadeT = S.iceFade > 0 ? Math.min(1, S.iceFade / 0.9) : 0;
+  if (!active && fadeT <= 0) return;
+  var surf = GEO.sideGround;                     // 0 层平台面 = 人物落脚线
+  var thick = ph * 0.40;                         // 冰体断面厚度（悬在深渊上的冰层）
+  var elapsed = S.iceDur > 0 ? (S.iceDur - S.ice) : 1;
+  var grow = active ? Math.min(1, elapsed / 0.55) : 1;
+  var alpha = active ? 1 : fadeT;
+  var fall = active ? 0 : (1 - fadeT);           // 收尾碎裂进度 0→1
+  var T = performance.now() / 1000;
+  var wxo = S.dist * 19;                         // 冰纹随世界左移
+  var cx = GEO.sideX + ph * 0.35;
+  var edgeL = Math.max(-40, cx - grow * (cx + 60));
+  var edgeR = Math.min(W + 40, cx + grow * (W - cx + 60));
+  var aL = alpha;
+
+  // —— 单块冰体画法（active 时画一遍；碎裂时按冰板分块各画一遍）——
+  function paintBody(am){
+    // ① 冰体本体：霜白顶 → 冰蓝 → 深蓝半透明；下沿随世界坐标垂出起伏冰舌
+    var ig = ctx.createLinearGradient(0, surf, 0, surf + thick);
+    ig.addColorStop(0, 'rgba(240,252,255,.97)');
+    ig.addColorStop(0.14, 'rgba(184,236,255,.94)');
+    ig.addColorStop(0.48, 'rgba(116,202,250,.86)');
+    ig.addColorStop(0.82, 'rgba(64,152,232,.72)');
+    ig.addColorStop(1, 'rgba(34,102,198,.60)');
+    ctx.fillStyle = ig;
+    ctx.beginPath(); ctx.moveTo(-8, surf);
+    for (var xb = -8; xb <= W + 8; xb += 11){
+      var wx = xb + wxo;
+      var tth = thick * (0.70 + 0.15 * Math.abs(Math.sin(wx * 0.021 + 0.6)) + 0.10 * Math.abs(Math.sin(wx * 0.0067)));
+      ctx.lineTo(xb, surf + tth);
+    }
+    ctx.lineTo(W + 8, surf); ctx.closePath(); ctx.fill();
+
+    // ② 冰体内部（裁在冰厚内）：晶面切块 + 冻结层纹 + 裂纹 + 封冻雪花 + 气泡
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-8, surf, W + 16, thick * 0.98); ctx.clip();
+    // 多边形晶面：明暗交错的冰晶切面（随世界滚动）
+    var fper = 150, foff = wxo % fper;
+    for (var fi = -1; fi <= W / fper + 1; fi++){
+      var fx0 = fi * fper - foff + inkHash(fi, 51) * 60;
+      var fh0 = inkHash(fi, 52), fw0 = 30 + inkHash(fi, 53) * 44;
+      ctx.globalAlpha = am * (fh0 > 0.5 ? 0.14 : 0.10);
+      ctx.fillStyle = fh0 > 0.5 ? '#FFFFFF' : '#1C5BB4';
+      ctx.beginPath();
+      ctx.moveTo(fx0, surf + 2);
+      ctx.lineTo(fx0 + fw0, surf + 2);
+      ctx.lineTo(fx0 + fw0 + fh0 * 26 - 10, surf + thick * (0.55 + fh0 * 0.4));
+      ctx.lineTo(fx0 + fh0 * 18 - 8, surf + thick * (0.62 - fh0 * 0.2));
+      ctx.closePath(); ctx.fill();
+    }
+    // 冻结层纹
+    for (var ly = 0; ly < 3; ly++){
+      ctx.globalAlpha = am * (0.24 - ly * 0.05);
+      ctx.fillStyle = ly % 2 ? '#FFFFFF' : '#1E62BE';
+      ctx.fillRect(0, surf + thick * (0.16 + ly * 0.22), W, Math.max(1, thick * 0.045));
+    }
+    // 裂纹：主裂（每 300px 一道，斜劈带折线）+ 细裂，白霜边 + 深蓝芯
+    var per = 300, offc = wxo % per;
+    for (var ci = -1; ci <= W / per + 1; ci++){
+      var bx = ci * per - offc + inkHash(ci, 7) * per * 0.4;
+      var px3 = bx, py3 = surf + 3;
+      var ang = 0.55 + inkHash(ci, 8) * 0.5;
+      var pts = [[px3, py3]];
+      for (var sg2 = 0; sg2 < 5; sg2++){
+        var segLen = thick * (0.16 + inkHash(ci * 7 + sg2, 11) * 0.10);
+        px3 += Math.cos(ang) * segLen * (1 + inkHash(ci * 5 + sg2, 12) * 0.5);
+        py3 += Math.sin(ang) * segLen * 0.8 + segLen * 0.35;
+        ang += (inkHash(ci * 3 + sg2, 13) - 0.5) * 0.9;
+        pts.push([px3, py3]);
+      }
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.globalAlpha = am * 0.42; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(2.2, ph * 0.022);
+      ctx.beginPath(); pts.forEach(function(pt3, ix3){ ix3 ? ctx.lineTo(pt3[0], pt3[1]) : ctx.moveTo(pt3[0], pt3[1]); }); ctx.stroke();
+      ctx.globalAlpha = am * 0.72; ctx.strokeStyle = '#144E9E'; ctx.lineWidth = Math.max(1.1, ph * 0.011);
+      ctx.beginPath(); pts.forEach(function(pt3, ix3){ ix3 ? ctx.lineTo(pt3[0], pt3[1]) : ctx.moveTo(pt3[0], pt3[1]); }); ctx.stroke();
+      // 支叉
+      var br = pts[2];
+      if (br){
+        ctx.globalAlpha = am * 0.55; ctx.strokeStyle = '#144E9E'; ctx.lineWidth = Math.max(1, ph * 0.008);
+        ctx.beginPath(); ctx.moveTo(br[0], br[1]);
+        var bxp = br[0] + 12 + inkHash(ci, 15) * 12, byp = br[1] + thick * 0.20;
+        ctx.lineTo((br[0] + bxp) / 2 + 3, (br[1] + byp) / 2); ctx.lineTo(bxp, byp); ctx.stroke();
+      }
+    }
+    // 细裂（更短、更淡，每 190px 一道）
+    var per2 = 190, offc2 = wxo % per2;
+    for (var cj = -1; cj <= W / per2 + 1; cj++){
+      var dx0 = cj * per2 - offc2 + inkHash(cj, 61) * 80, dy0 = surf + thick * (0.2 + inkHash(cj, 62) * 0.3);
+      var dl = thick * (0.16 + inkHash(cj, 63) * 0.2), da = 0.9 + inkHash(cj, 64) * 0.9;
+      ctx.globalAlpha = am * 0.5; ctx.strokeStyle = '#F2FCFF'; ctx.lineWidth = Math.max(1, ph * 0.009);
+      ctx.beginPath(); ctx.moveTo(dx0, dy0);
+      ctx.lineTo(dx0 + Math.cos(da) * dl * 0.5, dy0 + Math.sin(da) * dl * 0.35);
+      ctx.lineTo(dx0 + Math.cos(da + 0.5) * dl, dy0 + Math.sin(da + 0.5) * dl * 0.75); ctx.stroke();
+    }
+    // 封冻在冰里的雪花（六出星，随世界滚动 + 微微闪）
+    var sper = 235, soff = wxo % sper;
+    for (var si = -1; si <= W / sper + 1; si++){
+      var sx2 = si * sper - soff + inkHash(si, 71) * 120;
+      var sy2 = surf + thick * (0.26 + inkHash(si, 72) * 0.52);
+      var sr2 = 3.4 + inkHash(si, 73) * 4.2;
+      var rot2 = inkHash(si, 74) * 1.05;
+      var tw = 0.55 + 0.35 * Math.abs(Math.sin(T * 1.6 + si * 2.1));
+      ctx.save(); ctx.translate(sx2, sy2); ctx.rotate(rot2);
+      ctx.globalAlpha = am * tw; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(1, sr2 * 0.28); ctx.lineCap = 'round';
+      for (var aa = 0; aa < 3; aa++){
+        var ag2 = aa * Math.PI / 3;
+        ctx.beginPath(); ctx.moveTo(-Math.cos(ag2) * sr2, -Math.sin(ag2) * sr2); ctx.lineTo(Math.cos(ag2) * sr2, Math.sin(ag2) * sr2); ctx.stroke();
+        // 小枝
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ag2) * sr2 * 0.62, Math.sin(ag2) * sr2 * 0.62);
+        ctx.lineTo(Math.cos(ag2) * sr2 * 0.62 + Math.cos(ag2 + 1.1) * sr2 * 0.32, Math.sin(ag2) * sr2 * 0.62 + Math.sin(ag2 + 1.1) * sr2 * 0.32);
+        ctx.moveTo(Math.cos(ag2) * sr2 * 0.62, Math.sin(ag2) * sr2 * 0.62);
+        ctx.lineTo(Math.cos(ag2) * sr2 * 0.62 + Math.cos(ag2 - 1.1) * sr2 * 0.32, Math.sin(ag2) * sr2 * 0.62 + Math.sin(ag2 - 1.1) * sr2 * 0.32);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // 封冻气泡
+    for (var bi = -1; bi <= W / 140 + 1; bi++){
+      var qx = bi * 140 - (wxo % 140) + inkHash(bi, 81) * 110;
+      var qy = surf + thick * (0.30 + inkHash(bi, 82) * 0.44);
+      var qr = 1.8 + inkHash(bi, 83) * 3.2;
+      ctx.globalAlpha = am * 0.5; ctx.strokeStyle = '#EAF8FF'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(qx, qy, qr, 0, 6.2832); ctx.stroke();
+      ctx.globalAlpha = am * 0.55; ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.arc(qx - qr * 0.3, qy - qr * 0.3, qr * 0.28, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+    ctx.globalAlpha = am;
+
+    // ③ 冰体下沿的垂挂冰锥（悬在渊上，长短交错）
+    var iper = 58, ioff = wxo % iper;
+    for (var ii = -1; ii <= W / iper + 1; ii++){
+      var ix0 = ii * iper - ioff + inkHash(ii, 91) * 30;
+      var iwx = ix0 + wxo;
+      var ibase = thick * (0.70 + 0.15 * Math.abs(Math.sin(iwx * 0.021 + 0.6)) + 0.10 * Math.abs(Math.sin(iwx * 0.0067)));
+      var ilen = thick * (0.10 + inkHash(ii, 92) * 0.28) * (inkHash(ii, 93) > 0.35 ? 1 : 0.45);
+      var iw2 = 5 + inkHash(ii, 94) * 6;
+      var igc = ctx.createLinearGradient(0, surf + ibase - 3, 0, surf + ibase + ilen);
+      igc.addColorStop(0, 'rgba(196,238,255,.92)');
+      igc.addColorStop(0.55, 'rgba(124,204,250,.80)');
+      igc.addColorStop(1, 'rgba(58,144,230,.45)');
+      ctx.fillStyle = igc;
+      ctx.beginPath();
+      ctx.moveTo(ix0 - iw2, surf + ibase - 4);
+      ctx.lineTo(ix0 + iw2, surf + ibase - 4);
+      ctx.lineTo(ix0 + (inkHash(ii, 95) - 0.5) * 4, surf + ibase + ilen);
+      ctx.closePath(); ctx.fill();
+      // 冰锥高光棱
+      ctx.globalAlpha = am * 0.65; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(ix0 - iw2 * 0.35, surf + ibase - 2); ctx.lineTo(ix0 - iw2 * 0.1, surf + ibase + ilen * 0.72); ctx.stroke();
+      ctx.globalAlpha = am;
+    }
+
+    // ④ 冰面表层：顶部积雪脊 + 霜白亮线 + 随世界滚动的柔光反光带
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
+    ctx.beginPath(); ctx.moveTo(-4, surf + 3.5);
+    for (var xs3 = -4; xs3 <= W + 12; xs3 += 11){
+      var wx3 = xs3 + wxo;
+      var hh3 = 1.3 + 3.0 * Math.abs(Math.sin(wx3 * 0.017 + 1.1)) * Math.abs(Math.sin(wx3 * 0.0043));
+      ctx.lineTo(xs3, surf - hh3);
+    }
+    ctx.lineTo(W + 12, surf + 3.5); ctx.closePath(); ctx.fill();
+    var sg3 = ctx.createLinearGradient(0, surf - 2, 0, surf + 9);
+    sg3.addColorStop(0, 'rgba(255,255,255,.97)'); sg3.addColorStop(0.5, 'rgba(214,244,255,.9)'); sg3.addColorStop(1, 'rgba(154,219,255,.30)');
+    ctx.fillStyle = sg3; ctx.fillRect(0, surf - 1, W, 9);
+    for (var sh = 0; sh < 5; sh++){
+      var hx = W - ((sh * 247 + wxo * 1.35) % (W + 360)) + 180;
+      var hw = 90 + (sh % 3) * 44;
+      var hg = ctx.createLinearGradient(hx - hw / 2, 0, hx + hw / 2, 0);
+      hg.addColorStop(0, 'rgba(255,255,255,0)'); hg.addColorStop(0.5, 'rgba(255,255,255,.50)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = hg; ctx.fillRect(hx - hw / 2, surf - 1.5, hw, 3.4);
+    }
+
+    // ⑤ 冰面星芒：随世界滚动 + 呼吸明灭的四芒闪光
+    for (var st = 0; st < 18; st++){
+      var sxw = W - ((st * 113 + wxo + 40) % (W + 60)) + 30;
+      var syw = surf + 5 + inkHash(st, 31) * thick * 0.55;
+      var twk = Math.abs(Math.sin(T * 2.1 + st * 1.7));
+      if (twk < 0.22) continue;
+      var ss = (3.0 + inkHash(st, 32) * 4.6) * (0.5 + 0.5 * twk);
+      ctx.save(); ctx.translate(sxw, syw); ctx.rotate(twk * 0.5);
+      ctx.globalAlpha = am * (0.35 + 0.6 * twk);
+      ctx.fillStyle = st % 3 === 0 ? '#FFFFFF' : '#D8F4FF';
+      ctx.beginPath();
+      ctx.moveTo(0, -ss); ctx.quadraticCurveTo(0, 0, ss, 0); ctx.quadraticCurveTo(0, 0, 0, ss);
+      ctx.quadraticCurveTo(0, 0, -ss, 0); ctx.quadraticCurveTo(0, 0, 0, -ss);
+      ctx.fill();
+      if (st % 4 === 0){
+        ctx.globalAlpha = am * (0.25 + 0.4 * twk);
+        ctx.beginPath(); ctx.arc(0, 0, ss * 1.9, 0, 6.2832); ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = am;
+  }
+
+  ctx.save();
+  // 释放初期：以角色为中心向两侧冻结蔓延（前沿做成晶棱锯齿）
+  if (grow < 1){
+    var jag = function(x, y){ return x + Math.sin(y * 0.09 + x * 0.02) * 7 + Math.sin(y * 0.031) * 4; };
+    ctx.beginPath();
+    ctx.moveTo(jag(edgeL, 0), 0);
+    for (var y1 = 0; y1 <= H; y1 += 24) ctx.lineTo(jag(edgeL, y1), y1);
+    for (var y2 = H; y2 >= 0; y2 -= 24) ctx.lineTo(jag(edgeR, y2), y2);
+    ctx.closePath(); ctx.clip();
+  }
+  ctx.globalAlpha = alpha;
+
+  // 冰下寒雾：往深渊里打一层冰蓝反光，托出整片冰湖浮在渊上
+  var fog = ctx.createLinearGradient(0, surf, 0, surf + thick * 3.4);
+  fog.addColorStop(0, 'rgba(158,224,255,.46)');
+  fog.addColorStop(0.32, 'rgba(112,192,250,.20)');
+  fog.addColorStop(1, 'rgba(90,160,240,0)');
+  ctx.fillStyle = fog; ctx.fillRect(0, surf, W, thick * 3.4);
+  // 冰面寒汽：贴着表面往上升的一层冷雾
+  var mist = ctx.createLinearGradient(0, surf - 26, 0, surf + 2);
+  var mw = 0.55 + 0.25 * Math.sin(T * 1.4);
+  mist.addColorStop(0, 'rgba(200,240,255,0)');
+  mist.addColorStop(0.7, 'rgba(200,240,255,' + (0.16 * mw).toFixed(3) + ')');
+  mist.addColorStop(1, 'rgba(226,248,255,' + (0.26 * mw).toFixed(3) + ')');
+  ctx.fillStyle = mist; ctx.fillRect(0, surf - 26, W, 28);
+
+  if (fall <= 0){
+    paintBody(alpha);
+    // 蔓延前沿亮边（推进时高亮）
+    if (grow < 1){
+      if (edgeL > -40){
+        var eg = ctx.createLinearGradient(edgeL, 0, edgeL + 46, 0);
+        eg.addColorStop(0, 'rgba(236,252,255,.96)'); eg.addColorStop(1, 'rgba(154,219,255,0)');
+        ctx.globalAlpha = 1; ctx.fillStyle = eg; ctx.fillRect(edgeL - 6, surf - 10, 52, thick + 16);
+      }
+      if (edgeR < W + 40){
+        var eg2 = ctx.createLinearGradient(edgeR, 0, edgeR - 46, 0);
+        eg2.addColorStop(0, 'rgba(236,252,255,.96)'); eg2.addColorStop(1, 'rgba(154,219,255,0)');
+        ctx.globalAlpha = 1; ctx.fillStyle = eg2; ctx.fillRect(edgeR - 46, surf - 10, 52, thick + 16);
+      }
+    }
+  } else {
+    // 收尾碎裂：竖向裂缝张开的 11 块冰板，各自倾斜下坠淡出
+    var cn2 = 10, cuts = [];
+    for (var ck = 0; ck <= cn2; ck++){
+      cuts.push(W * (ck + 0.5) / (cn2 + 1) + (inkHash(ck, 41) - 0.5) * 60);
+    }
+    cuts.unshift(-30); cuts.push(W + 30);
+    for (var ci2 = 0; ci2 <= cn2; ci2++){
+      var xl = cuts[ci2], xr = cuts[ci2 + 1], wch = xr - xl;
+      if (wch <= 2) continue;
+      var hsh = inkHash(ci2, 44);
+      var ft = Math.max(0, Math.min(1, (fall - hsh * 0.22) / 0.78));
+      var mx = (xl + xr) / 2;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(xl + fall * 3, 0, wch - fall * 6, H); ctx.clip();
+      ctx.translate(mx, surf + thick * 0.5);
+      ctx.rotate((hsh - 0.5) * 0.34 * ft);
+      ctx.translate(-mx, -(surf + thick * 0.5) + ft * ft * ph * (0.16 + hsh * 0.5));
+      ctx.globalAlpha = alpha * (1 - ft * 0.45);
+      paintBody(alpha * (1 - ft * 0.45));
+      ctx.restore();
+    }
+    // 裂缝暗线（板缝）
+    ctx.globalAlpha = alpha * Math.min(1, fall * 1.6) * 0.85;
+    ctx.fillStyle = '#0E3163';
+    for (var ck2 = 0; ck2 <= cn2; ck2++){
+      var lx = cuts[ck2 + 1];
+      ctx.beginPath(); ctx.moveTo(lx - 1.2 - fall * 2, surf - 1); ctx.lineTo(lx + 1.2 + fall * 2, surf - 1);
+      ctx.lineTo(lx + (inkHash(ck2, 42) - 0.5) * 20 + fall * 3, surf + thick * (0.55 + fall * 0.35)); ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 /* 悬浮跑板块（多层平台）：红色塑胶面 + 滚动白虚线 + 混凝土侧壁 + 端头黄黑断面 + 板底冷光 */
