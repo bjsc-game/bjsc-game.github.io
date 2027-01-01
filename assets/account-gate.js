@@ -27,7 +27,6 @@
 
   var K_ACC = 'AG_A::' + GAME;
   var K_SES = 'AG_S::' + GAME;
-  var K_MIG = 'AG_M::' + GAME + '::';
   var PFX = 'AGx::' + GAME + '::';          /* 账号数据的命名空间前缀 */
   var TMP = 'AGtmp::' + GAME + '::';        /* 未登录时页面写盘先落这里，别污染真存档 */
 
@@ -71,29 +70,13 @@
     } catch (e) { /* 个别浏览器不让改写：照常能玩，只是不隔离 */ }
   }
 
-  /* 老玩家：首次登录这个账号时，把本机原来那份没分账号的进度收进来 */
-  function migrate(id) {
-    var flag = K_MIG + id;
-    /* 老存档只归第一个登录的人：这台机器原来的进度给最早建号的同学，
-     * 之后再来注册的人从空档开始，不会看到别人的进度 */
-    if (RAW.getItem('AG_MIGD::' + GAME) === '1' || RAW.getItem(flag) === '1') return;
-    var dst = PFX + id + '::', n = 0;
-    for (var i = 0; i < RAW.length; i++) {
-      var k = RAW.key(i);
-      if (!k || k.indexOf('AG') === 0 || k.indexOf('AGx::') === 0) continue;
-      if (RAW.getItem(dst + k) !== null) continue;
-      var v = RAW.getItem(k);
-      if (v === null) continue;
-      RAW.setItem(dst + k, v); n++;
-    }
-    if (n) { RAW.setItem(flag, '1'); RAW.setItem('AG_MIGD::' + GAME, '1'); }
-    else RAW.setItem('AG_MIGD::' + GAME, '1');
-  }
+  /* 这几款游戏此前没有账号体系、也就没有"已注册的老玩家"（只有《边境守城》有），
+   * 所以不做老存档迁移：每个账号一律从零开始，本机以前那份没分账号的进度不再启用。
+   * 那些旧键原样留在本机不动，既不读也不往任何账号里塞。 */
 
   /* ---------- 已登录：装隔离视图直接放行；未登录：写盘先入临时空间、再盖登录门 ---------- */
   var me = cur();
   if (me) {
-    migrate(me.id);
     installShim(PFX + me.id + '::');
   } else {
     installShim(TMP + 'guest::');
@@ -191,7 +174,7 @@
     }
     return '<span class="ag-badge">' + esc(NAME) + '</span>' +
       '<div class="ag-title">登录你的账号</div>' +
-      '<p class="ag-sub">先登录才能玩。每个游戏各有一套账号，进度按账号分开存，别人登不进你的档。</p>' +
+      '<p class="ag-sub">先登录才能玩。每款游戏各一套账号，进度跟着账号走、互相看不到；新账号从零开始。</p>' +
       '<label class="ag-lab" for="agName">账号名</label>' +
       '<input id="agName" class="ag-in" type="text" maxlength="12" autocomplete="off" autocapitalize="off" placeholder="你的账号名">' +
       '<label class="ag-lab" for="agPwd">密码</label>' +
@@ -219,8 +202,7 @@
 
   function enter(acc) {
     try {
-      RAW.setItem(K_SES, acc.id);
-      migrate(acc.id);
+      RAW.setItem(K_SES, acc.id);   /* 新账号一律空档，不继承本机旧进度 */
     } catch (e) {}
     location.reload();
   }
