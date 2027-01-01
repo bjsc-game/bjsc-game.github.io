@@ -648,13 +648,21 @@ var G = {
   doorK:0             /* v179：铁门转开的进度 0→1 */
 };
 var P = {x:0, y:0, face:-Math.PI/2, light:true, bat:70, sta:100, noise:0, moving:false, run:false, crouch:false, stepAcc:0, hideSpot:null, animPh:0, dashCd:0};
-var AI = {x:0, y:0, face:Math.PI, state:'patrol', path:[], target:null, think:0, sight:0, lastSeen:null, lostT:0, waitT:0, patrolI:0, hearT:0, floor:0, followT:0, litT:0};
+var AI = {x:0, y:0, face:Math.PI, state:'patrol', path:[], target:null, think:0, sight:0, lastSeen:null, lostT:0, waitT:0, patrolI:0, hearT:0, floor:0, followT:0, litT:0, dazzleT:0};
 /* ================= 追捕强度：她的视距 / 听觉 / 步速 / 掀柜狠劲 ================= */
 var DIFF = {
   easy:{ label:'宽松', sight:0.84, hear:0.80, spd:0.92, peek:0.55 },
   std :{ label:'标准', sight:1.00, hear:1.00, spd:1.00, peek:1.00 },
   hard:{ label:'噩梦', sight:1.18, hear:1.32, spd:1.12, peek:1.45 }
 };
+/* v180：开闸缓冲。灯全亮的第一下先把她晃住（POWER_DAZZLE 秒：定在原地、看不见也听不见），
+   之后视距 ×1.42 与视锥 ±54° 不是立刻吃满，而是在 POWER_ADAPT 秒里从关闸档慢慢爬到全亮档。
+   powerAdapt(): 0 = 关闸档，1 = 全亮档（没开闸恒为 0）。 */
+var POWER_DAZZLE = 3.4, POWER_ADAPT = 18;
+function powerAdapt(){
+  if(!G.fused) return 0;
+  return clamp(((G.powerT || 0) - POWER_DAZZLE) / POWER_ADAPT, 0, 1);
+}
 var items = [];
 var ITEM_STATE = [];   /* 每层地上东西的"拿没拿/回补进度"，换层再回来不会刷新 */
 var STASH = [];              /* v179：当前层能翻的抽屉 / 柜子 / 货架（电池藏在里面） */
@@ -702,7 +710,7 @@ function searchStash(st){
     spares++;
     toast('拉开' + st.label + '——一节电池，手电还够亮，先揣兜里。', 3.2);
   }else{
-    P.bat = Math.min(100, P.bat + 35);
+    P.bat = Math.min(100, P.bat + 40);
     toast('拉开' + st.label + '——一节电池，换上，手电又亮了一点。', 3.2);
   }
   updateHud();
@@ -936,7 +944,7 @@ function boot(){
   el.canvas = $('game');
   mainCtx = el.canvas.getContext('2d');
   ['hud','touch','chipFloor','chipCard','chipKey','chipAI','barSight','barSta','clock','barBat','chalkNum','mm','mmCv','mmFloor','hint','toast','flash',
-   'joy','joyKnob','bChalk','bAct','bStance','stTag','btnLight','rotHint','guide','guideI','guideK','guideT','guideSkip',
+   'joy','joyKnob','bChalk','bAct','bStance','bDodge','stTag','btnLight','rotHint','guide','guideI','guideK','guideT','guideSkip',
    'btnKeys','btnKeysClose','ovKeys','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
@@ -2055,7 +2063,7 @@ function resetGame(){
   G.hideKind = ''; G.hideSafe = 30; G.solved = {}; G.jam = {}; G.usedQ = {}; G.hiddenCaught = false;
   G.hallucT = 24;
   G.doorK = 0;
-  G.fused = false; G.powerK = 0; G.spotted = 0; G.peeks = {}; G.winded = false; P.dashCd = 0; P.animPh = 0; AI.litT = 0;
+  G.fused = false; G.powerK = 0; G.powerT = 0; G.spotted = 0; G.peeks = {}; G.winded = false; P.dashCd = 0; P.animPh = 0; AI.litT = 0; AI.dazzleT = 0;
   buildSafeSpots();
   G.hard = QUIZ.hard || 'std';
   P.crouch = false;
@@ -2164,6 +2172,8 @@ function bindInput(){
   /* 手机上「跑」和「蹲」合成一个步态键：点一下 走→跑→蹲→走
      键盘和手柄还是各按各的（Shift 按住跑、Ctrl 蹲），互不影响 */
   if(el.bStance) el.bStance.addEventListener('click', function(e){ e.preventDefault(); cycleStance(); });
+  /* v180：拇指区第 4 个键——躲闪（= 手柄 RB / 键盘空格） */
+  if(el.bDodge) el.bDodge.addEventListener('click', function(e){ e.preventDefault(); doDodge(); });
   el.btnLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
   el.bAct.addEventListener('click', function(e){ e.preventDefault(); interact(); });
   el.bChalk.addEventListener('click', function(e){ e.preventDefault(); throwChalk(); });
@@ -2201,6 +2211,12 @@ function syncStance(){
   el.bStance.classList.toggle('on', st !== 'walk');
   if(el.stTag) el.stTag.textContent = st === 'run' ? '跑' : st === 'crouch' ? '蹲' : '走';
   if(el.btnLight) el.btnLight.classList.toggle('on', !!P.light);
+  if(el.bDodge){
+    /* v180：躲闪键冷却——压暗 + 键底一条进度条从空回满（和 RB 的 1.1s 同一个 cd） */
+    var dc = P.dashCd || 0;
+    el.bDodge.classList.toggle('cd', dc > 0.02);
+    el.bDodge.style.setProperty('--cdp', Math.round(clamp(1 - dc / 1.1, 0, 1) * 100) + '%');
+  }
 }
 
 function bindDom(){
@@ -2866,7 +2882,7 @@ function applyRun(r){
   G.hasCard = !!r.hasCard; G.hasKey = !!r.hasKey; G.doorOpen = !!r.doorOpen;
   G.doorK = G.doorOpen ? 1 : 0;
   G.chalk = r.chalk || 0;
-  G.hasFuse = !!r.hasFuse; G.fused = !!(r.fused || r.powerOn); G.powerK = G.fused ? 1 : 0; G.winded = false; P.dashCd = 0; P.animPh = 0;
+  G.hasFuse = !!r.hasFuse; G.fused = !!(r.fused || r.powerOn); G.powerK = G.fused ? 1 : 0; G.powerT = G.fused ? 999 : 0; G.winded = false; P.dashCd = 0; P.animPh = 0; AI.dazzleT = 0;
   G.spotted = r.spotted || 0;
   G.solved = r.solved || {};
   G.plans = r.plans || {};
@@ -2991,10 +3007,17 @@ function interact(){
        代价是：灯一亮她看得更远、更宽，桌下和长椅下也藏不住了。 */
     G.hasFuse = false;
     G.fused = true;
+    G.powerT = 0;
     SND.click(); SND.creak();
     noiseAt(P.x, P.y, 300);
-    AI.sight = Math.min(1.5, AI.sight + 0.25);
-    toast('闸刀推上去，「嗡」的一声，整层的顶灯全亮。校门通电了——可她也看得更远、更宽，桌下和长椅下再也藏不住。', 4.6);
+    /* v180：开闸缓冲——灯猛地亮起来先把她晃住（dazzle），不再是一瞬间就把代价吃满；
+       她正追着你的时候也会被这一下晃停，够你转身钻回暗处 */
+    AI.sight = 0;
+    AI.dazzleT = POWER_DAZZLE;
+    AI.path = [];
+    AI.peeking = null; AI.peekAt = null; AI.peekKey = null;
+    if(AI.state === 'chase'){ AI.state = 'search'; AI.chaseT = 0; AI.waitT = 2.6; }
+    toast('闸刀推上去，「嗡」的一声，整层的顶灯全亮。校门通电了——灯晃得她抬手挡了一下眼，趁这几秒走。等她的眼睛缓过来，会看得更远更宽，桌下和长椅下也藏不住。', 5.4);
     updateHud();
     return;
   }
@@ -3050,7 +3073,7 @@ function pickItem(it){
     G.hasKey = true;
     toast('钥匙串上多了一把没见过的钥匙。校门那把。', 3.6);
   }else if(it.t === 'battery'){
-    P.bat = Math.min(100, P.bat + 35);
+    P.bat = Math.min(100, P.bat + 40);
     toast('手电又亮了一点。', 2);
   }else if(it.t === 'plan'){
     G.plans[G.floor] = 1;
@@ -3421,6 +3444,7 @@ function update(dt){
   var pkTgt = G.fused ? 1 : 0;
   if(G.powerK == null) G.powerK = pkTgt;
   G.powerK += (pkTgt - G.powerK) * Math.min(1, dt * 1.7);
+  if(G.fused) G.powerT = (G.powerT == null ? 0 : G.powerT) + dt;   /* v180：开闸后计时，供 powerAdapt() 用 */
   if(G.iframes > 0){
     G.iframes = Math.max(0, G.iframes - dt);
     if(G.iframes === 0 && G.hurtPulse) G.hurtPulse = 0;
@@ -3515,9 +3539,9 @@ function updatePlayer(dt){
   /* 蹲着走是静步：鞋底蹭地，她基本听不见；站着走 v178 从 120 提到 180（听得到范围更大）、跑起来 300 */
   P.noise = G.hiding ? 0 : (P.moving ? (P.run ? 300 : (P.crouch ? 0 : 180)) : 0);
 
-  if(P.light && P.bat > 0) P.bat = Math.max(0, P.bat - 1.05 * dt);
+  if(P.light && P.bat > 0) P.bat = Math.max(0, P.bat - 0.62 * dt);   /* v180：1.05→0.62/s，满电约 160 秒（原来 95 秒）掉得太快 */
   if(P.bat <= 0 && P.light){
-    if(spares > 0){ spares--; P.bat = 40; toast('手电灭了——摸出兜里的电池换上，又亮起来。', 2.4); }
+    if(spares > 0){ spares--; P.bat = 45; toast('手电灭了——摸出兜里的电池换上，又亮起来。', 2.4); }
     else { P.light = false; toast('手电灭了。', 1.8); }
   }
 
@@ -3896,13 +3920,23 @@ function updateHunter(dt){
     }
     return;
   }
+  /* v180：开闸缓冲第一步——刚被灯晃到：定在原地、看不见也听不见，sight 飞快掉光 */
+  if(AI.dazzleT > 0){
+    AI.dazzleT = Math.max(0, AI.dazzleT - dt);
+    AI.sight = Math.max(0, AI.sight - dt * 1.8);
+    AI.path = [];
+    AI.peeking = null; AI.peekAt = null; AI.peekKey = null;
+    if(AI.dazzleT === 0) toast('她的眼睛适应了灯光——从现在起她看得更远、更宽。', 2.8);
+    return;
+  }
   var D = DIFF[G.hard] || DIFF.std;
   var d = Math.hypot(P.x - AI.x, P.y - AI.y);
   var lit = P.light && P.bat > 0;
   var sightMul = D.sight;
+  var adK = powerAdapt();   /* v180：0=关闸档 … 1=全亮档（开闸后慢慢适应到这里） */
   /* v178：总闸改成「开闸」——闸合上灯全亮，她看得更远（视距×1.42）、视野更宽（±54° 而不是 ±35°）；
-     关着闸（默认）整层黑，只有手电那一束亮，她基本靠听和贴身认人。 */
-  if(G.fused) sightMul *= 1.42;
+     关着闸（默认）整层黑，只有手电那一束亮，她基本靠听和贴身认人。v180 起这两项按 adK 渐进吃满 */
+  if(G.fused) sightMul *= (1 + 0.42 * adK);
   /* 开闸后灯全亮：躲在桌下 / 长椅下不再算藏好，她会像看见站着的人一样看见你 */
   var hideOk = G.hiding && !(G.fused && (G.hideKind === 'desk' || G.hideKind === 'bench'));
   var range = hideOk ? (G.hideSafe || 30) : (lit ? 340 * sightMul : 180 * sightMul);
@@ -3916,7 +3950,7 @@ function updateHunter(dt){
     return;
   }
   var ang = Math.abs(angDiff(Math.atan2(P.y - AI.y, P.x - AI.x), AI.face));
-  var inAngle = ang < (G.fused ? 0.95 : 0.62) || d < 34;
+  var inAngle = ang < (0.62 + 0.33 * adK) || d < 34;   /* v180：±35.5° → ±54.4° 随 adK 展开 */
   var sees = d < range && inAngle && hasLOS(AI.x, AI.y, P.x, P.y);
 
   if(sees){
@@ -4492,6 +4526,34 @@ HERO3D.meta = {"S":4.0,"W":2048,"H":1943,"yaws":[0,45,90,135,180],"anims":{"idle
   im.src = 'assets/hero3d.png?v=178';
 })();
 
+/* v180：躲藏用的小图——3渲2 深蹲侧面那组（yaw 90）预先压暗一点烘成一张小画布，
+   缩在桌板 / 柜台底下时不会比周围亮一截；建一次就缓存，换图（img 变了）会重建 */
+function hero3dHid(){
+  var hf = HERO3D.anims && HERO3D.anims['crouch'] && HERO3D.anims['crouch'][2];
+  if(!hf || !hf.length || !HERO3D.img) return null;
+  if(HERO3D.hid && HERO3D.hid.src === HERO3D.img) return HERO3D.hid;
+  var L = 1e9, T = 1e9, R = -1e9, B = -1e9, i, f;
+  for(i = 0; i < hf.length; i++){
+    f = hf[i];
+    L = Math.min(L, f[4]); T = Math.min(T, f[5]);
+    R = Math.max(R, f[4] + f[2]); B = Math.max(B, f[5] + f[3]);
+  }
+  var W0 = Math.max(1, R - L), H0 = Math.max(1, B - T), cvs = [];
+  for(i = 0; i < hf.length; i++){
+    f = hf[i];
+    var cv = document.createElement('canvas');
+    cv.width = W0; cv.height = H0;
+    var hc = cv.getContext('2d');
+    hc.drawImage(HERO3D.img, f[0], f[1], f[2], f[3], f[4] - L, f[5] - T, f[2], f[3]);
+    hc.globalCompositeOperation = 'source-atop';
+    hc.fillStyle = 'rgba(14,21,32,.30)';
+    hc.fillRect(0, 0, W0, H0);
+    cvs.push(cv);
+  }
+  HERO3D.hid = { src: HERO3D.img, cvs: cvs, x: L, y: T, w: W0, h: H0, n: hf.length };
+  return HERO3D.hid;
+}
+
 function drawPlayer3D(ctx){
   var t = G.elapsed;
   var moving = P.moving && !G.hiding;
@@ -4534,7 +4596,25 @@ function drawPlayer3D(ctx){
   var flip = idx > 4;
 
   var an, i;
-  if(P.crouch){
+  if(G.hiding){
+    /* v180：躲起来用 3渲2 的深蹲帧缩成一团——只出侧面那套（yaw 90），左右按脸的方向镜像；
+       横向 0.86、纵向 0.80 再往下沉 3.4px，比蹲着还矮一截，像缩在桌板 / 柜台底下 */
+    var hd = hero3dHid(), Sh = HERO3D.S;
+    ctx.save();
+    ctx.translate(0, 3.4);
+    ctx.scale(fx >= 0 ? 0.86 : -0.86, 0.80);
+    if(hd){
+      var hi = Math.floor((((t / 2.9) % 1) + 1) % 1 * hd.n);
+      ctx.drawImage(hd.cvs[hi], 0, 0, hd.w, hd.h, hd.x / Sh, hd.y / Sh, hd.w / Sh, hd.h / Sh);
+    }else{
+      var hf = HERO3D.anims['crouch'][2];
+      var frh = hf[Math.floor((((t / 2.9) % 1) + 1) % 1 * hf.length)];
+      ctx.drawImage(HERO3D.img, frh[0], frh[1], frh[2], frh[3], frh[4] / Sh, frh[5] / Sh, frh[2] / Sh, frh[3] / Sh);
+    }
+    ctx.restore();
+    ctx.restore();
+    return;
+  } else if(P.crouch){
     an = moving ? 'cwalk' : 'crouch';
     if(moving) yi = 2;                 /* 蹲行只出一套侧面帧（yaw 90），另一侧走镜像 */
     i = moving ? Math.floor((((ph / 6.2832) % 1) + 1) % 1 * HERO3D.anims['cwalk'][2].length)
@@ -4567,7 +4647,7 @@ function drawPlayer3D(ctx){
 }
 
 function drawPlayer(ctx){
-  if(HERO3D.ok && !G.hiding){ drawPlayer3D(ctx); return; }
+  if(HERO3D.ok){ drawPlayer3D(ctx); return; }   /* v180：躲藏也用 3渲2 帧了，不再掉回 2D 手绘 */
   var t = G.elapsed;
   var moving = P.moving && !G.hiding;
   var ph = moving ? (P.animPh || 0) : 0;
@@ -8845,9 +8925,15 @@ function updateHud(){
   var away = AI.floor !== G.floor;
   if(el.chipAI){
     var stTxt = {patrol:'巡逻', investigate:'循声', search:'搜索', chase:'追你', sweep:'逐屋查', sweepWalk:'上楼梯', sweepOff:'查房'}[AI.state] || '巡逻';
+    var hAd = powerAdapt();
+    var daz = !away && G.fused && AI.dazzleT > 0;
+    var adp = !away && G.fused && !daz && hAd < 0.999;   /* v180：开闸后她还在适应灯光——面板上看得见进度 */
+    if(daz) stTxt = '被灯晃到';
+    else if(adp) stTxt = '适应灯光 ' + Math.round(hAd * 100) + '%';
     el.chipAI.textContent = away ? ('她：' + (AI.floor > G.floor ? '楼上' : '楼下')) : '她：' + stTxt;
     el.chipAI.classList.toggle('chase', !away && AI.state === 'chase');
     el.chipAI.classList.toggle('alert', !away && (AI.state === 'investigate' || AI.state === 'search' || AI.state === 'sweep' || AI.state === 'sweepWalk'));
+    el.chipAI.classList.toggle('dazzle', !!(daz || adp));
   }
   if(el.barSight) el.barSight.style.transform = 'scaleX(' + clamp(away ? 0 : AI.sight, 0, 1) + ')';
   drawMinimap();
@@ -9007,7 +9093,7 @@ function refreshCtrlPanel(){
   }
   if(el.pvBtns){
     var b = Math.round(CTRL.btn * sc);
-    el.pvBtns.style.gridTemplateColumns = 'repeat(3,' + b + 'px)';
+    el.pvBtns.style.gridTemplateColumns = 'repeat(4,' + b + 'px)';
     el.pvBtns.style.gridTemplateRows = b + 'px';
     el.pvBtns.style.left = CTRL.lefty ? Math.round(CTRL.bx * 0.7) + 'px' : 'auto';
     el.pvBtns.style.right = CTRL.lefty ? 'auto' : Math.round(CTRL.bx * 0.7) + 'px';
@@ -9136,7 +9222,10 @@ if(document.readyState === 'loading'){
       for(var i = 0; i < 4; i++){ if(ks[i] !== q.k){ answerQ(ks[i]); return true; } }
       return false; },
     gate:function(){ G.state = 'play'; G.hasKey = true; P.x = 35.5 * TILE; P.y = 24.6 * TILE; openQuiz('gate'); },
-    fuse:function(){ G.fused = true; G.powerK = 1; updateHud(); },
+    fuse:function(){ G.fused = true; G.powerK = 1; G.powerT = 999; AI.dazzleT = 0; updateHud(); },
+    power:function(t){ G.powerT = t; updateHud(); },
+    adapt:function(){ return +powerAdapt().toFixed(3); },
+    dazzle:function(){ return +AI.dazzleT.toFixed(2); },
     dodge:function(){ P.dashCd = 0; doDodge(); },
     light:function(v){ P.light = v === undefined ? !P.light : !!v; syncStance(); },
     diff:function(k){ QUIZ.hard = k; G.hard = k; },
@@ -9145,7 +9234,7 @@ if(document.readyState === 'loading'){
     safe:function(){ return SAFE_SPOT; },
     reveal:function(){ exploredCx.fillStyle = 'rgba(236,244,252,0.46)'; exploredCx.fillRect(0, 0, WW, WH); },
     los:function(ax, ay, bx, by){ return hasLOS(ax, ay, bx, by); },   /* 自测用：两点之间有没有被墙挡 */
-    info:function(){ return { ai:AI.state, sight:+AI.sight.toFixed(2), peeking:AI.peeking, peekKey:AI.peekKey, power:G.fused, pk:+(G.powerK||0).toFixed(2), winded:!!G.winded, sta:+P.sta.toFixed(1), crouch:P.crouch, run:P.run, noise:P.noise, spotted:G.spotted, peeks:Object.keys(G.peeks).length, litT:+(AI.litT||0).toFixed(2) }; },
+    info:function(){ return { ai:AI.state, sight:+AI.sight.toFixed(2), peeking:AI.peeking, peekKey:AI.peekKey, power:G.fused, pk:+(G.powerK||0).toFixed(2), adapt:+powerAdapt().toFixed(2), dazzle:+(AI.dazzleT||0).toFixed(2), winded:!!G.winded, sta:+P.sta.toFixed(1), crouch:P.crouch, run:P.run, noise:P.noise, spotted:G.spotted, peeks:Object.keys(G.peeks).length, litT:+(AI.litT||0).toFixed(2), bat:+P.bat.toFixed(1) }; },
     start:startGame,
     exec:startExec,
     ghost:function(ctx, k, o){ drawGhost(ctx, k, o); },
