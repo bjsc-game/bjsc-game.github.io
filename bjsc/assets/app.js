@@ -16165,7 +16165,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '215';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '216';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -17658,7 +17658,231 @@ function scFit(){
   wrap.style.setProperty('--k', (box.h/1080).toFixed(4));
   tintWrapBg(wrap, img.getAttribute('src'), iw, ih, 'brightness(.94) saturate(1.02)');
 }
+/* ===== v216 实景地图登楼入口：Canvas 绘制的螺旋虫洞门（带景深、旋臂、吸积环与星屑） ===== */
+let SC_WORM_RAF=0;
+function scWormStop(){ if(SC_WORM_RAF){ try{ cancelAnimationFrame(SC_WORM_RAF); }catch(e){} SC_WORM_RAF=0; } }
+function scWormInit(cv, opt){
+  if(!cv) return;
+  opt=opt||{};
+  const ctx=cv.getContext('2d'); if(!ctx) return;
+  const W=480, H=520;
+  cv.width=W; cv.height=H;
+  const cx=W/2, cy=242, Rx=154, Ry=194;
+  const reduced=(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const pal = opt.locked
+    ? {a:'#9fb5cf', b:'#6b7f9e', c:'#dbe7f5', hot:'#cbd8e8', dim:0.58}
+    : (opt.cleared
+      ? {a:'#7ff5d2', b:'#2aa7d8', c:'#f4ffe4', hot:'#ffe6a2', dim:1}
+      : {a:'#62e8ff', b:'#7a58ff', c:'#f0fbff', hot:'#ffd27a', dim:1});
+  const spd=(opt.locked?0.22:(opt.cleared?0.86:1))*(reduced?0.22:1);
+  const rgba=(hex,al)=>{ const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16); return `rgba(${r},${g},${b},${al})`; };
+  // 固定种子：被吸入的星屑
+  const seeds=[]; let sd=20260101;
+  const rnd=()=>{ sd=(sd*1664525+1013904223)>>>0; return sd/4294967296; };
+  for(let i=0;i<110;i++){
+    seeds.push({a0:rnd()*Math.PI*2, r0:rnd(), spd:0.30+rnd()*0.85, inw:0.07+rnd()*0.16, sz:0.8+rnd()*2.1,
+      col: rnd()<0.2?2:(rnd()<0.55?0:1), tw:rnd()*6.283});
+  }
+  // 外缘能量丝
+  const wisps=[]; for(let i=0;i<46;i++) wisps.push({a:rnd()*Math.PI*2, len:0.06+rnd()*0.16, w:0.5+rnd()*1.1, ph:rnd()*6.283, sp:0.5+rnd()*1.2});
+  function ell(x,y,rx,ry,al,col,comp){
+    ctx.save(); ctx.globalCompositeOperation=comp||'lighter'; ctx.translate(x,y); ctx.scale(1,ry/rx);
+    const g=ctx.createRadialGradient(0,0,0,0,0,rx);
+    g.addColorStop(0, rgba(col,al)); g.addColorStop(0.45, rgba(col,al*0.42)); g.addColorStop(0.78, rgba(col,al*0.12)); g.addColorStop(1, rgba(col,0));
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,rx,0,Math.PI*2); ctx.fill(); ctx.restore();
+  }
+  function rimPoint(th, k){
+    const wob=1 + 0.016*Math.sin(th*7 + (k||0)) + 0.009*Math.sin(th*13 - (k||0)*1.7);
+    return [cx+Math.cos(th)*Rx*wob, cy+Math.sin(th)*Ry*wob];
+  }
+  function tick(ms){
+    if(!cv.isConnected || !cv.offsetParent){ SC_WORM_RAF=0; return; }
+    const T=ms/1000*spd;
+    const pulse=0.86+0.14*Math.sin(T*1.8);
+    ctx.clearRect(0,0,W,H);
+    ctx.globalCompositeOperation='source-over';
+
+    // 落地阴影与地面受光（光从门底往外泄）
+    ctx.save(); ctx.translate(cx, cy+Ry*0.94); ctx.scale(1,0.24);
+    let g=ctx.createRadialGradient(0,0,Rx*0.2,0,0,Rx*1.35);
+    g.addColorStop(0,'rgba(0,0,0,.66)'); g.addColorStop(0.66,'rgba(0,0,0,.36)'); g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,Rx*1.35,0,Math.PI*2); ctx.fill(); ctx.restore();
+    ell(cx, cy+Ry*0.93, Rx*1.65, Ry*0.34, 0.30*pal.dim*pulse, pal.b, 'lighter');
+    ell(cx, cy+Ry*0.93, Rx*1.05, Ry*0.20, 0.26*pal.dim*pulse, pal.a, 'lighter');
+
+    // 外圈大光晕
+    ell(cx, cy, Rx*1.85, Ry*1.42, 0.32*pal.dim*pulse, pal.a, 'lighter');
+    ell(cx, cy-8, Rx*1.34, Ry*1.26, 0.26*pal.dim, pal.b, 'lighter');
+
+    // 门内暗底（深空）
+    ctx.save(); ctx.translate(cx,cy); ctx.scale(1, Ry/Rx);
+    g=ctx.createRadialGradient(-10,-14,4,0,0,Rx*1.0);
+    g.addColorStop(0,'#000104'); g.addColorStop(0.30,'#02040f'); g.addColorStop(0.55,'#060b20');
+    g.addColorStop(0.78, rgba(pal.b, opt.locked?0.26:0.40));
+    g.addColorStop(0.93, rgba(pal.a, opt.locked?0.26:0.42));
+    g.addColorStop(1, rgba(pal.b,0));
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,Rx,0,Math.PI*2); ctx.fill(); ctx.restore();
+
+    // 外缘能量丝（从门边向外飘散）
+    ctx.globalCompositeOperation='lighter';
+    wisps.forEach(w=>{
+      const fl=0.35+0.65*Math.abs(Math.sin(T*1.6*w.sp+w.ph));
+      const th=w.a + 0.05*Math.sin(T*0.6+w.ph);
+      const p0=rimPoint(th,1), p1=rimPoint(th+0.018,1);
+      const dx=p1[0]-cx, dy=p1[1]-cy, L=Math.hypot(dx,dy)||1;
+      const ex=p1[0]+dx/L*Rx*w.len*(0.6+0.7*fl), ey=p1[1]+dy/L*Ry*w.len*(0.6+0.7*fl);
+      const lg=ctx.createLinearGradient(p1[0],p1[1],ex,ey);
+      lg.addColorStop(0, rgba(w.w>1.1?pal.c:pal.a, 0.75*fl*pal.dim)); lg.addColorStop(1, rgba(pal.b,0));
+      ctx.strokeStyle=lg; ctx.lineWidth=w.w; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(p1[0],p1[1]); ctx.lineTo(ex,ey); ctx.stroke();
+    });
+
+    // 漏斗内壁：一层层向深处收缩的椭圆环，产生纵深
+    const vx=cx-16, vy=cy-26; // 消失点偏左上
+    for(let i=9;i>=0;i--){
+      const u=(i+1)/10;                 // 1 外 -> 0.1 内
+      const sc=1 - 0.86*Math.pow(u,1.05); // 收缩比例（i=9 最里）
+      const ox=vx+(cx-vx)*sc, oy=vy+(cy-vy)*sc;
+      const rx=Rx*sc, ry=Ry*sc;
+      const dir=(i%2?-1:1);
+      const baseAng=T*(0.45+0.95*Math.max(0,sc))*dir + i*1.37;
+      for(let j=0;j<3;j++){
+        const a0=baseAng+j*2.094, span=0.72+0.5*sc;
+        ctx.beginPath(); ctx.ellipse(ox,oy,Math.max(2,rx),Math.max(2,ry),0,a0,a0+span);
+        const col=i%2?pal.b:pal.a;
+        ctx.strokeStyle=rgba(col, (0.10+0.40*sc)*pal.dim);
+        ctx.lineWidth=2.2+5.2*sc;
+        ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(ox,oy,Math.max(2,rx),Math.max(2,ry),0,a0+0.12,a0+span*0.72);
+        ctx.strokeStyle=rgba(i%3===0?pal.c:pal.a, (0.18+0.58*sc)*pal.dim);
+        ctx.lineWidth=0.9+1.7*sc;
+        ctx.stroke();
+      }
+    }
+
+    // 主螺旋臂：由门缘卷入喉部（带景深的椭圆坐标）
+    const arms=4, turns=2.9, steps=118;
+    for(let k=0;k<arms;k++){
+      const base=k*Math.PI*2/arms + T*0.25;
+      const primary=k<2;
+      const pts=[];
+      for(let i=0;i<=steps;i++){
+        const u=i/steps;
+        const r=0.10+0.905*Math.pow(u,1.04);
+        const th=base + turns*Math.PI*2*u - T*(1.15+u*1.0) + Math.log(u+0.12)*0.55;
+        pts.push([cx+Math.cos(th)*Rx*r, cy+Math.sin(th)*Ry*r, u, th]);
+      }
+      // 宽臂晕
+      ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+      ctx.lineCap='round'; ctx.lineJoin='round';
+      const armCol=k%2?pal.b:pal.a;
+      ctx.strokeStyle=rgba(armCol,(primary?(opt.locked?0.10:0.17):0.08)*pal.dim); ctx.lineWidth=primary?30:19; ctx.stroke();
+      ctx.strokeStyle=rgba(armCol,(primary?(opt.locked?0.18:0.32):0.14)*pal.dim); ctx.lineWidth=primary?13:8; ctx.stroke();
+      // 分段亮芯：越靠中段越亮、越细
+      for(let i=2;i<steps;i++){
+        const p=pts[i], q=pts[i+1]; if(!q) break;
+        const u=(p[2]+q[2])/2;
+        const band=Math.sin(Math.PI*Math.min(1,Math.pow(u,0.9)));
+        const shimmer=0.62+0.38*Math.sin(T*3.2 + k*1.7 + u*10);
+        const a=(primary?0.90:0.42)*band*shimmer*pal.dim;
+        ctx.beginPath(); ctx.moveTo(p[0],p[1]); ctx.lineTo(q[0],q[1]);
+        ctx.strokeStyle=rgba(u<0.42?pal.c:(k%2?pal.b:pal.a), a);
+        ctx.lineWidth=Math.max(0.6, (primary?4.2:2.3)*band);
+        ctx.stroke();
+      }
+      // 沿臂高速流入的亮珠
+      if(primary) for(let j=0;j<2;j++){
+        let u=((T*0.20 + k*0.31 + j*0.5)%1);
+        const r=0.10+0.905*Math.pow(u,1.04);
+        const th=base + turns*Math.PI*2*u - T*(1.15+u*1.0) + Math.log(u+0.12)*0.55;
+        const hx=cx+Math.cos(th)*Rx*r, hy=cy+Math.sin(th)*Ry*r;
+        const hr=22+20*u;
+        ctx.save(); ctx.globalCompositeOperation='lighter';
+        const hg=ctx.createRadialGradient(hx,hy,0,hx,hy,hr);
+        hg.addColorStop(0,'rgba(255,255,255,.95)'); hg.addColorStop(0.24,rgba(pal.c,.8*pal.dim)); hg.addColorStop(0.55,rgba(pal.a,.26*pal.dim)); hg.addColorStop(1,rgba(pal.a,0));
+        ctx.fillStyle=hg; ctx.beginPath(); ctx.arc(hx,hy,hr,0,Math.PI*2); ctx.fill(); ctx.restore();
+      }
+    }
+
+    // 星屑螺旋吸入
+    seeds.forEach(p=>{
+      const a=p.a0 + T*p.spd*1.2;
+      let r=p.r0 - ((T*p.inw)%1); if(r<0.04) r+=1;
+      const fade=Math.min(1,(r-0.03)/0.14)*Math.min(1,(1-r)/0.16);
+      const tw=0.55+0.45*Math.sin(T*2.8+p.tw);
+      const x=cx+Math.cos(a)*Rx*r, y=cy+Math.sin(a)*Ry*r;
+      ctx.fillStyle=rgba(p.col===2?pal.hot:(p.col?pal.c:pal.a), (0.30+0.62*tw)*fade*pal.dim);
+      ctx.beginPath(); ctx.arc(x,y,p.sz*(0.75+0.45*tw),0,Math.PI*2); ctx.fill();
+    });
+
+    // 喉部：深邃黑洞 + 高亮事件视界环
+    ctx.save(); ctx.translate(vx, vy);
+    ctx.globalCompositeOperation='source-over';
+    ctx.save(); ctx.scale(1,1.22);
+    g=ctx.createRadialGradient(0,0,0,0,0,86);
+    g.addColorStop(0,'#000000'); g.addColorStop(0.50,'#000105'); g.addColorStop(0.68,'rgba(2,4,12,.96)');
+    g.addColorStop(0.80,rgba(pal.b,0.45*pal.dim)); g.addColorStop(0.92,rgba(pal.a,0.22*pal.dim)); g.addColorStop(1,rgba(pal.a,0));
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,86,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+    ctx.globalCompositeOperation='lighter';
+    const rl=ctx.createLinearGradient(-60,-70,60,70);
+    rl.addColorStop(0,rgba(pal.c,0.96*pal.dim)); rl.addColorStop(0.42,rgba(pal.a,0.78*pal.dim)); rl.addColorStop(1,rgba(pal.b,0.28*pal.dim));
+    for(let i=0;i<3;i++){
+      ctx.beginPath(); ctx.ellipse(0,0,40+i*5,50+i*6,0, -0.9+i*0.4, Math.PI*1.25+i*0.4);
+      ctx.strokeStyle=i===0?rl:rgba(pal.a, (0.20-i*0.05)*pal.dim); ctx.lineWidth=i===0?3.2:6+i*4; ctx.lineCap='round'; ctx.stroke();
+    }
+    ctx.restore();
+
+    // 门缘：完整亮环（带轻微波动，避免像规整矢量圆）
+    ctx.globalCompositeOperation='lighter';
+    const drawRim=(scl,lw,al,col)=>{
+      ctx.beginPath();
+      for(let i=0;i<=180;i++){
+        const th=i/180*Math.PI*2;
+        const wob=scl*(1 + 0.013*Math.sin(th*7+T*2.2) + 0.008*Math.sin(th*13-T*3.1));
+        const x=cx+Math.cos(th)*Rx*wob, y=cy+Math.sin(th)*Ry*wob;
+        i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+      }
+      ctx.closePath(); ctx.strokeStyle=rgba(col,al*pal.dim); ctx.lineWidth=lw; ctx.lineJoin='round'; ctx.stroke();
+    };
+    drawRim(1.0, 26, 0.10, pal.b);
+    drawRim(1.0, 14, 0.22, pal.a);
+    drawRim(0.995, 6.5, 0.42, pal.a);
+    drawRim(0.985, 2.3, 0.96, pal.c);
+    // 内缘反光
+    drawRim(0.955, 1.4, 0.34, pal.c);
+
+    // 门缘上的绕行光点（椭圆轨迹）
+    for(let i=0;i<3;i++){
+      const th=T*(0.85+i*0.31)+i*2.2;
+      const x=cx+Math.cos(th)*Rx*0.985, y=cy+Math.sin(th)*Ry*0.985;
+      const rr=12-i*2;
+      const og=ctx.createRadialGradient(x,y,0,x,y,rr*1.8);
+      og.addColorStop(0,'rgba(255,255,255,.98)'); og.addColorStop(0.3,rgba(i===1?pal.hot:pal.c,.85*pal.dim)); og.addColorStop(1,rgba(pal.a,0));
+      ctx.fillStyle=og; ctx.beginPath(); ctx.arc(x,y,rr*1.8,0,Math.PI*2); ctx.fill();
+    }
+
+    // 星芒
+    const flares=[[-0.72,-0.42,0.9],[0.66,0.36,0.78],[-0.30,0.72,0.55],[0.55,-0.68,0.5]];
+    flares.forEach(([ux,uy,s],i)=>{
+      const fx=cx+ux*Rx, fy=cy+uy*Ry;
+      const tw=0.55+0.45*Math.sin(T*2.1+i*2.3);
+      const rr=20*s*(0.8+0.4*tw)*(0.6+0.4*pal.dim);
+      const fg=ctx.createRadialGradient(fx,fy,0,fx,fy,rr*2.3);
+      fg.addColorStop(0,'rgba(255,255,255,.96)'); fg.addColorStop(0.25,rgba(pal.c,.78*pal.dim)); fg.addColorStop(0.62,rgba(pal.a,.24*pal.dim)); fg.addColorStop(1,rgba(pal.a,0));
+      ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(fx,fy,rr*2.3,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle=rgba(pal.c,.55*pal.dim*tw); ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(fx-rr*2.2,fy); ctx.lineTo(fx+rr*2.2,fy); ctx.moveTo(fx,fy-rr*1.5); ctx.lineTo(fx,fy+rr*1.5); ctx.stroke();
+    });
+
+    ctx.globalCompositeOperation='source-over';
+    SC_WORM_RAF=requestAnimationFrame(tick);
+  }
+  scWormStop();
+  SC_WORM_RAF=requestAnimationFrame(ms=>{ ctx.clearRect(0,0,W,H); tick(ms); });
+}
 function scenePage(){
+  scWormStop();
   const m=subById(SUB_CUR)||SUBMAPS.gate;
   renderTop(m.name, true);
   const host=document.getElementById('page_scene'); if(!host) return;
@@ -17675,18 +17899,12 @@ function scenePage(){
         </button>`).join('')}
       ${(()=>{const t=subTowerInfo(m); if(!t) return ''; const wp=SUB_WORM_POS[m.id]||[78,70];
         return `<button class="sc-worm${t.cleared?' cleared':''}${t.unlocked?'':' locked'}" data-tower="1" style="left:${wp[0]}%;top:${wp[1]}%" title="登楼作战 · ${t.code}-1 ~ ${t.code}-${LV_PER_MAP}">
-          <span class="wr-aura"></span>
-          <span class="wr-orbit o1"></span><span class="wr-orbit o2"></span>
-          <span class="wr-disk">
-            <span class="wr-arms"></span>
-            <span class="wr-swirl s1"></span><span class="wr-swirl s2"></span>
-            <span class="wr-hole"></span>
-          </span>
+          <canvas class="wr-canvas"></canvas>
           <span class="wr-lab">⚔ 登楼作战<i>${!t.unlocked?'主线未解锁':(t.cleared?'已破十关':('已通 '+t.passed+'/'+LV_PER_MAP))}</i></span>
         </button>`;})()}
     </div>
     <div class="sc-head"><b>${m.name}</b><i>${m.block}</i><span>${m.desc}</span></div>
-    <div class="sc-foot">点人物对话 · 点闪动的地名查看地点 · 点螺旋虫洞登楼作战</div>
+    <div class="sc-foot">点人物对话 · 点闪动的地名查看地点 · 点虫洞门登楼作战</div>
   </div>`;
   const wrap=host.querySelector('.sc-wrap');
   const img=host.querySelector('.sc-img');
@@ -17704,7 +17922,12 @@ function scenePage(){
     if(lines.length) showStoryDialog(lines, ()=>{}, {bg:m.scene, title:m.name, sub:s.name});
   });
   const tw=host.querySelector('[data-tower]');
-  if(tw) tw.onclick=()=>{ const t=subTowerInfo(m); if(t) openLvMap(t.mapId); };
+  if(tw){
+    const _t0=subTowerInfo(m);
+    const _cv=tw.querySelector('.wr-canvas');
+    if(_cv&&_t0){ _cv.style.visibility='hidden'; requestAnimationFrame(()=>{ _cv.style.visibility=''; try{ scWormInit(_cv,{locked:!_t0.unlocked, cleared:_t0.cleared}); }catch(e){} }); }
+    tw.onclick=()=>{ const t=subTowerInfo(m); if(t) openLvMap(t.mapId); };
+  }
   host.querySelectorAll('[data-npc]').forEach(b=>b.onclick=()=>{
     const p=people.find(x=>x.id===b.dataset.npc); if(!p) return;
     const fig=wmFig(p.id);
