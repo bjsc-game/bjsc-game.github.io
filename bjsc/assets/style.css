@@ -727,12 +727,12 @@ body.land .sealwall{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 .poolstage:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(180deg,rgba(247,241,231,.72) 0%,rgba(247,241,231,0) 14%,rgba(247,241,231,0) 86%,rgba(247,241,231,.8) 100%)}
 .poolstage .pbg{position:absolute;inset:-32px;background-size:cover;background-position:center;filter:blur(44px) saturate(1.02);opacity:.5;transform:scale(1.1);z-index:0}
 .poolstage .pimg{position:relative;width:100%;height:100%;object-fit:cover;display:block;z-index:1}
-.poolstage.wide{height:auto;aspect-ratio:2 / 1;max-height:min(56vh,520px);margin:0 auto}.poolstage.wide .pimg{object-fit:cover;object-position:center}body.land #page_shop.active{display:flex;flex-direction:column;overflow:hidden}
+.poolstage.wide{height:auto;aspect-ratio:2 / 1;max-height:min(56vh,520px);margin:0 auto}.poolstage.wide .pimg{object-fit:cover;object-position:center 12%}body.land #page_shop.active{display:flex;flex-direction:column;overflow:hidden}
 body.land #page_shop .poolviewer{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 body.land #page_shop .poolinfo{flex:0 0 auto}
 body.land #page_shop .recordcard{flex:0 0 auto;max-height:132px;overflow:auto}
 body.land .poolstage.wide{aspect-ratio:2/1;width:100%;height:auto;max-height:min(56vh,520px);flex:0 0 auto;min-height:0;margin:0 auto}
-body.land .poolstage.wide .pimg{object-position:center}
+body.land .poolstage.wide .pimg{object-position:center 12%}
 @media (max-height:800px){
   body.land #page_shop .recordcard{display:none}
 }
@@ -2613,3 +2613,6 @@ body.land #page_submap.active>.sm-wrap,body.land #page_scene.active>.sc-wrap,bod
   .gacha.single .g-slot{width:min(40vw,52vh,240px)}
   .gacha.single .g-grid,.gacha.one .g-detail{margin-bottom:30px;padding-bottom:0}
 }
+
+/* ===== v190 招募横幅：容器被 max-height 压扁时图片偏下一点，别把右边角色的头截掉 ===== */
+body.land .shop-main .poolstage.wide .pimg,.poolstage.wide .pimg{object-position:center 12%}
