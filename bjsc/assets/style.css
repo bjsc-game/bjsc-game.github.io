@@ -2688,7 +2688,8 @@ body.land #page_shop .shop-main .cone-banner{height:clamp(130px,calc(100vh - 400
   -webkit-mask-composite:source-in;
   mask-image:linear-gradient(90deg, rgba(0,0,0,0) 0%, #000 17%, #000 84%, rgba(0,0,0,0) 100%), linear-gradient(180deg, rgba(0,0,0,0) 0%, #000 11%, #000 80%, rgba(0,0,0,0) 100%);
   mask-composite:intersect}
-.sd-figure.npc{height:94%}
+.sd-figure.npc{height:calc(94% * var(--fig-scale,1))}
+.sd-figure.npc.small{margin-bottom:clamp(84px,15vh,120px)}
 .sd-figure.npc img{height:100%;max-width:44vw;object-fit:contain;object-position:bottom center;
   filter:drop-shadow(0 16px 24px rgba(0,0,0,.6))}
 .sd-bottom{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;pointer-events:none;

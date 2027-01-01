@@ -3815,6 +3815,13 @@ const STORY_GEN_LINES = {
   cny7:'将军：诗与剑都到了，我们也该动身了。',
   cny8:'将军：最后一关。列阵，守到天明！',
 };
+/* 对话里的站场人物统一用透明背景站姿立绘：优先用世界地图 NPC 已经抠好的 art/wm/* 立绘，其次用首页透明立绘兜底；都没有就只出证件照，不再用带背景的角色立绘 */
+const STORY_CUT_ART = { archer:'art/909.webp' };
+const STORY_FIG_SCALE = { ruibao:0.42 };   // 瑞宝是猫，按实景比例缩到人形约 0.42；其余站姿默认与人形同高
+function storyStandee(who){
+  if(typeof WM_FIG!=='undefined' && WM_FIG[who]) return WM_FIG[who];
+  return STORY_CUT_ART[who] || '';
+}
 function storyCastOf(L){
   const who=(L&&L.who)||'narr', h=HERO_MAP[who];
   const isNarr = (who==='narr' && !L.fig && !L.whoName);
@@ -3825,7 +3832,9 @@ function storyCastOf(L){
   if(h){
     let ava=''; try{ ava=heroAvaUrl(who)||''; }catch(e){}
     if(!ava) ava=heroThumbSrc(h)||'';
-    return {who, name, art:heroArtSrc(h)||'', ava, kind:'hero', narr:false};
+    const cut=storyStandee(who);
+    if(cut) return {who, name, art:cut+'?v='+(window.RES_VER||''), ava, kind:'npc', narr:false, scale:STORY_FIG_SCALE[who]||1};
+    return {who, name, art:'', ava, kind:'none', narr:false};
   }
   return {who, name, art:'', ava:'', kind:'none', narr:false};
 }
@@ -3872,7 +3881,8 @@ function showStoryDialog(lines, onDone, opts){
       const key=c.kind+'|'+c.who+'|'+c.art;
       if(key!==lastActorKey){
         lastActorKey=key;
-        elActor.innerHTML=`<div class="sd-figure ${c.kind==='hero'?'hero':'npc'}"><img src="${c.art}" alt="${c.name}" draggable="false"></div>`;
+        const _sc=(c.scale||1);
+        elActor.innerHTML=`<div class="sd-figure ${c.kind==='hero'?'hero':'npc'}${_sc<0.8?' small':''}"${_sc!==1?` style="--fig-scale:${_sc}"`:''}><img src="${c.art}" alt="${c.name}" draggable="false"></div>`;
       }
     } else if(!c.narr){ lastActorKey=''; elActor.innerHTML=''; }
     // 名字牌
@@ -15882,7 +15892,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '207';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '208';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
