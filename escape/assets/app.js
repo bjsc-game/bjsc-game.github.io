@@ -6222,37 +6222,7 @@ function drawGhostSide(ctx, k, o, dir){
     ctx.stroke();
   }
 
-  /* ---------- 0) 远侧手臂 + 腋下那叠试卷：挂在身背后，先行绘制，被裙子和身子挡住一部分 ---------- */
-  var pSway = Math.sin(ph * 0.8) * 0.7 + drag * 0.35;
-  /* 纸垛：在后腰外侧斜挂下来，纸角参差、边上有厚度 */
-  for(var psi = 0; psi < 4; psi++){
-    var pv = (psi - 1.5) * 0.85;
-    var pkx = -9.4 - pv * 0.45 + pSway * 0.35, pky = -29.4 - pv * 0.55;
-    ctx.fillStyle = psi % 2 ? 'rgba(228,224,212,.94)' : 'rgba(196,190,176,.94)';
-    poly(ctx, [
-      [pkx - 4.6, pky + 0.4],
-      [pkx + 0.9, pky - 0.3],
-      [pkx + 1.9, pky + 10.2],
-      [pkx - 3.9, pky + 10.9]
-    ]); ctx.fill();
-    ctx.strokeStyle = 'rgba(92,86,78,.34)'; ctx.lineWidth = 0.3; ctx.stroke();
-  }
-  /* 纸上的红笔：批注线与一个大红叉 */
-  ctx.strokeStyle = 'rgba(186,30,32,.72)'; ctx.lineWidth = 0.42;
-  ctx.beginPath(); ctx.moveTo(-13.6 + pSway * 0.3, -26.6); ctx.lineTo(-10.0 + pSway * 0.3, -26.9); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-13.7 + pSway * 0.3, -24.6); ctx.lineTo(-10.0 + pSway * 0.3, -24.9); ctx.stroke();
-  ctx.strokeStyle = 'rgba(196,26,28,.85)'; ctx.lineWidth = 0.62;
-  ctx.beginPath(); ctx.moveTo(-13.2 + pSway * 0.3, -23.6); ctx.lineTo(-10.6 + pSway * 0.3, -21.4); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-10.6 + pSway * 0.3, -23.6); ctx.lineTo(-13.2 + pSway * 0.3, -21.4); ctx.stroke();
-  /* 远侧手臂：肩在后背线上，肘朝后拐，小臂横过来把纸垛夹在腋下 */
-  var fshX = -6.6, fshY = -38.4, felX = -8.4, felY = -32.2, fhdX = -10.2, fhdY = -27.4;
-  seg(ctx, fshX, fshY, felX, felY, 2.9, 2.2, '#6E0C16');
-  seg(ctx, felX, felY, fhdX, fhdY, 2.2, 1.7, '#590A11');
-  /* 袖子的一道冷边，让它在暗里也有转折 */
-  ctx.strokeStyle = 'rgba(255,176,164,.12)'; ctx.lineWidth = 0.6;
-  ctx.beginPath(); ctx.moveTo(fshX - 0.4, fshY + 0.8); ctx.lineTo(felX - 0.6, felY - 0.6); ctx.stroke();
-  /* 夹住纸垛的手 */
-  gripHand(ctx, fhdX, fhdY, 1.05, '#A09B91', '#6C6860', 0.74);
+  /* ---------- 0) 远侧那只手不画：侧视时它整条都在身子后面，看不见 ---------- */
 
   /* ---------- 2) 裙：侧视 A 字，后摆比前摆长，走动时拖尾甩开 ---------- */
   var hemF = 10.4 + step * 1.9 + bob * 0.4;      /* 前摆随跨步前后 */
@@ -6672,51 +6642,94 @@ function drawGhostSide(ctx, k, o, dir){
   ctx.beginPath(); ctx.ellipse(4.0, hy2 - 1.9, 0.82, 0.6, 0.1, 0, 6.3); ctx.fill();
   ctx.restore();   /* 头/发的收束 */
 
-  /* ---------- 9) 近侧手臂：肩在前胸线上，肘外拐，手攥戒尺垂在身前 ---------- */
-  var swing = Math.sin(ph + 0.6) * (ch ? 1.7 : 1.0);
-  var s2x = 4.6, s2y = -39.0;
-  var e2x = 7.4 + swing * 0.35, e2y = -33.0;
-  var h2x = 7.8 + swing * 0.9, h2y = -27.4 + Math.abs(swing) * 0.25;
-  /* 肩头：一个圆出来的肩包，不是方方块 */
-  var shg2 = ctx.createRadialGradient(s2x + 0.4, s2y - 0.8, 0.6, s2x, s2y, 3.4);
-  shg2.addColorStop(0, '#D2414C'); shg2.addColorStop(0.6, '#A91726'); shg2.addColorStop(1, '#6E0A15');
+  /* ---------- 9) 朝镜头的这侧手臂：右视图露右手（执戒尺），左视图露左手（抱试卷），另侧被身子挡掉 ---------- */
+  var swing = Math.sin(ph + 0.6) * (ch ? 1.4 : 0.8);
+  var shX = 2.6, shY = -38.4;
+  /* 肩包：圆出来的肩，不能是方角 */
+  var shg2 = ctx.createRadialGradient(shX + 1.0, shY - 0.9, 0.5, shX, shY, 3.0);
+  shg2.addColorStop(0, '#D2414C'); shg2.addColorStop(0.62, '#A91726'); shg2.addColorStop(1, '#6E0A15');
   ctx.fillStyle = shg2;
-  ctx.beginPath(); ctx.ellipse(s2x - 0.2, s2y + 0.4, 2.9, 2.6, -0.18, 0, 6.3); ctx.fill();
-  /* 上臂、小臂：比躯干暗一档，往肘处收窄，才从亮胸前浮出来 */
-  seg(ctx, s2x - 0.2, s2y + 1.4, e2x, e2y, 2.5, 1.85, '#8A1220');
-  seg(ctx, e2x, e2y, h2x, h2y, 1.85, 1.45, '#700E19');
-  /* 臂与躯干之间的那道暗缝：没有它，胳膊就像贴上去的一块板 */
-  ctx.strokeStyle = 'rgba(14,0,3,.55)'; ctx.lineWidth = 0.9;
-  ctx.beginPath(); ctx.moveTo(s2x - 1.5, s2y + 0.4); ctx.quadraticCurveTo(e2x - 1.7, e2y + 0.4, h2x - 1.4, h2y - 1.6); ctx.stroke();
-  /* 上臂前缘一道受光棱 */
-  ctx.strokeStyle = 'rgba(255,190,178,.26)'; ctx.lineWidth = 0.75;
-  ctx.beginPath(); ctx.moveTo(s2x + 1.1, s2y + 0.5); ctx.quadraticCurveTo(e2x + 1.1, e2y + 0.6, e2x + 0.9, e2y - 0.4); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,190,178,.18)'; ctx.lineWidth = 0.6;
-  ctx.beginPath(); ctx.moveTo(e2x + 1.0, e2y + 0.2); ctx.lineTo(h2x + 0.7, h2y - 0.4); ctx.stroke();
-  /* 肘后一小段暗，把肘的拐折交代出来 */
-  ctx.fillStyle = 'rgba(20,0,4,.34)';
-  poly(ctx, [[e2x - 2.1, e2y - 1.0], [e2x - 0.6, e2y - 0.6], [e2x - 0.8, e2y + 1.6], [e2x - 2.0, e2y + 1.2]]); ctx.fill();
-  /* 袖口翻边 */
-  ctx.fillStyle = 'rgba(20,2,6,.55)';
-  poly(ctx, [[h2x - 1.5, h2y - 2.4], [h2x + 1.2, h2y - 2.2], [h2x + 1.1, h2y - 0.8], [h2x - 1.5, h2y - 1.0]]); ctx.fill();
-  /* 戒尺：尺身从拳里穿过去，尺尾露在手后面 */
-  var ang2 = 1.24 + swing * 0.05;
-  ctx.save();
-  ctx.translate(h2x, h2y);
-  ctx.rotate(ang2);
-  var rg2 = ctx.createLinearGradient(0, -1.1, 0, 1.1);
-  rg2.addColorStop(0, '#9C723E'); rg2.addColorStop(0.5, '#6E4A27'); rg2.addColorStop(1, '#2C1B0B');
-  ctx.fillStyle = rg2;
-  poly(ctx, [[-4.4, -1.0], [13.8, -0.8], [14.1, 0.9], [-4.4, 1.1]]); ctx.fill();
-  ctx.fillStyle = '#E4C079';
-  poly(ctx, [[-4.2, -1.2], [-2.2, -1.1], [-2.2, 1.2], [-4.2, 1.3]]); ctx.fill();
-  ctx.strokeStyle = 'rgba(40,20,6,.42)'; ctx.lineWidth = 0.35;
-  ctx.beginPath(); ctx.moveTo(2.2, -0.2); ctx.lineTo(13.2, -0.1); ctx.stroke();
-  ctx.fillStyle = 'rgba(96,10,8,.72)';
-  poly(ctx, [[8.0, 0.2], [11.2, 0.3], [11.0, 0.9], [7.8, 0.8]]); ctx.fill();
-  ctx.restore();
-  /* 手：攥在尺身上 */
-  gripHand(ctx, h2x, h2y, ang2, '#A09B91', '#6C6860', 0.82);
+  ctx.beginPath(); ctx.ellipse(shX + 0.2, shY + 0.4, 2.35, 2.15, -0.16, 0, 6.3); ctx.fill();
+
+  /* 一条手臂：肩→肘→腕用一条平滑外轮廓画，肘在后、手在前；不是两个方块拼起来 */
+  function armShape(sx, sy, ex, ey, wx, wy, ws, we, ww){
+    var d1x = ex - sx, d1y = ey - sy, L1 = Math.hypot(d1x, d1y) || 1;
+    var d2x = wx - ex, d2y = wy - ey, L2 = Math.hypot(d2x, d2y) || 1;
+    var n1x = -d1y / L1, n1y = d1x / L1;       /* 指向背后：肘的凸侧 */
+    var n2x = -d2y / L2, n2y = d2x / L2;
+    ctx.beginPath();
+    ctx.moveTo(sx + n1x * ws, sy + n1y * ws);
+    ctx.quadraticCurveTo(ex + n1x * we, ey + n1y * we, wx + n2x * ww, wy + n2y * ww);
+    ctx.lineTo(wx - n2x * ww, wy - n2y * ww);           /* 腕端（会被手盖住） */
+    ctx.quadraticCurveTo(ex - n1x * we, ey - n1y * we, sx - n1x * ws, sy - n1y * ws);
+    ctx.closePath();
+    var ag = ctx.createLinearGradient(sx + n1x * ws, sy, sx - n1x * ws, sy);
+    ag.addColorStop(0, '#5E0A15'); ag.addColorStop(0.55, '#7A1120'); ag.addColorStop(1, '#8C1826');
+    ctx.fillStyle = ag; ctx.fill();
+    /* 只在外缘描一道细线，内缘贴身子不描，才不像剪下来的贴片 */
+    ctx.strokeStyle = 'rgba(26,0,5,.40)'; ctx.lineWidth = 0.45;
+    ctx.beginPath();
+    ctx.moveTo(sx + n1x * ws, sy + n1y * ws);
+    ctx.quadraticCurveTo(ex + n1x * we, ey + n1y * we, wx + n2x * ww, wy + n2y * ww);
+    ctx.stroke();
+    return { n1x: n1x, n1y: n1y, n2x: n2x, n2y: n2y };
+  }
+
+  if(dir > 0){
+    /* ===== 右视图：她的右手执戒尺 ===== */
+    var e2x = 1.5 + swing * 0.18, e2y = -30.8;
+    var h2x = 5.0 + swing * 0.45, h2y = -24.2 + Math.abs(swing) * 0.15;
+    armShape(shX + 0.2, shY + 0.6, e2x, e2y, h2x, h2y, 2.3, 1.55, 1.15);
+    /* 袖口的收口 */
+    ctx.fillStyle = 'rgba(22,2,7,.40)';
+    poly(ctx, [[h2x - 1.2, h2y - 1.8], [h2x + 0.6, h2y - 1.6], [h2x + 0.5, h2y - 0.5], [h2x - 1.2, h2y - 0.7]]); ctx.fill();
+    /* 戒尺：从拳里穿出，尺尾露在手后 */
+    var ang2 = 1.22 + swing * 0.05;
+    ctx.save();
+    ctx.translate(h2x, h2y); ctx.rotate(ang2);
+    var rg2 = ctx.createLinearGradient(0, -1.0, 0, 1.0);
+    rg2.addColorStop(0, '#9C723E'); rg2.addColorStop(0.5, '#6E4A27'); rg2.addColorStop(1, '#2C1B0B');
+    ctx.fillStyle = rg2;
+    poly(ctx, [[-3.6, -0.9], [12.8, -0.75], [13.1, 0.8], [-3.6, 1.0]]); ctx.fill();
+    ctx.fillStyle = '#E4C079';
+    poly(ctx, [[-3.4, -1.1], [-1.6, -1.0], [-1.6, 1.1], [-3.4, 1.2]]); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,20,6,.40)'; ctx.lineWidth = 0.3;
+    ctx.beginPath(); ctx.moveTo(2.0, -0.2); ctx.lineTo(12.2, -0.1); ctx.stroke();
+    ctx.fillStyle = 'rgba(96,10,8,.66)';
+    poly(ctx, [[7.4, 0.15], [10.4, 0.25], [10.2, 0.8], [7.2, 0.7]]); ctx.fill();
+    ctx.restore();
+    gripHand(ctx, h2x, h2y, ang2, '#A09B91', '#6C6860', 0.78);
+  } else {
+    /* ===== 左视图：她的左手把一叠试卷夹在肋下，右手在远侧看不见 ===== */
+    var pSw = Math.sin(ph * 0.8) * 0.55;
+    var e3x = 2.2 + swing * 0.16, e3y = -31.2;
+    var h3x = 5.8 + swing * 0.32, h3y = -25.4 + Math.abs(swing) * 0.15;
+    /* 上臂先画，再试卷压上去，最后小臂和手 */
+    armShape(shX + 0.2, shY + 0.6, e3x, e3y, e3x + 0.4, e3y - 1.2, 2.3, 1.6, 1.5);
+    for(var psi = 0; psi < 5; psi++){
+      var pv = (psi - 2) * 0.76;
+      var pkx = 4.6 + pv * 0.40 + pSw * 0.28, pky = -31.4 - pv * 0.34;
+      ctx.fillStyle = psi % 2 ? 'rgba(232,228,216,.96)' : 'rgba(200,194,180,.96)';
+      poly(ctx, [
+        [pkx + 0.4, pky + 0.4],
+        [pkx + 6.2, pky + 1.2],
+        [pkx + 5.8, pky + 9.4],
+        [pkx - 0.2, pky + 8.6]
+      ]); ctx.fill();
+      ctx.strokeStyle = 'rgba(92,86,78,.28)'; ctx.lineWidth = 0.28; ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(186,30,32,.66)'; ctx.lineWidth = 0.38;
+    ctx.beginPath(); ctx.moveTo(6.2, -28.8); ctx.lineTo(10.0, -28.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6.1, -27.2); ctx.lineTo(9.9, -26.8); ctx.stroke();
+    ctx.strokeStyle = 'rgba(196,26,28,.8)'; ctx.lineWidth = 0.55;
+    ctx.beginPath(); ctx.moveTo(6.5, -26.1); ctx.lineTo(8.9, -24.0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8.9, -26.1); ctx.lineTo(6.5, -24.0); ctx.stroke();
+    /* 纸上先落一道臂影，小臂再压下来，手捏住纸垛下缘 */
+    ctx.fillStyle = 'rgba(40,20,18,.14)';
+    ctx.beginPath(); ctx.ellipse(6.2, -26.2, 2.4, 3.6, 0.32, 0, 6.3); ctx.fill();
+    armShape(e3x, e3y - 0.4, e3x + 1.0, e3y + 2.2, h3x, h3y, 1.6, 1.45, 1.15);
+    gripHand(ctx, h3x, h3y, 0.72, '#A09B91', '#6C6860', 0.72);
+  }
 
   ctx.restore();
 }
