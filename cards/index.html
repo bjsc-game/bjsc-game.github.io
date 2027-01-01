@@ -16,8 +16,8 @@
 <meta property="og:description" content="百卡乱斗：组卡组、算回合，用卡牌随从与元素技能和对手一决高下的回合制卡牌网页游戏，答题赢资源，点开即玩。">
 <meta property="og:url" content="https://bjsc-game.github.io/cards/">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=77">
-<link rel="stylesheet" href="assets/duel.css?v=77">
+<link rel="stylesheet" href="assets/style.css?v=78">
+<link rel="stylesheet" href="assets/duel.css?v=78">
 </head>
 <body>
 <div id="app">
@@ -124,15 +124,17 @@
       <p>七元素 · <b id="shCount">111</b> 张英雄卡 · 三英雄元素骰对战</p>
     </div>
     <button class="sh-play" id="shPlay">
-      <b>开始对战</b><i id="shDeckInfo">牌组 30/30</i>
+      <span class="pl-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 19.4 17 7"/><path d="M15.6 4.4h4.4V8.8"/><path d="M11.2 8.6 4.6 15.2"/><path d="M4.6 15.2v4.2h4.2"/></svg></span>
+      <span class="pl-txt"><b>开始对战</b><i id="shDeckInfo">牌组 30/30</i></span>
+      <span class="pl-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.4 15.6 12 9 18.6"/></svg></span>
     </button>
     <div class="sh-quick">
       <button class="sh-scope" id="shScope" title="赛前选科范围（备用）">
-        <span class="sc-i">题</span><b id="shScopeTxt">出题范围</b><em>改</em>
+        <span class="sc-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 3.4h8.2L19 8v12.6H6.2z"/><path d="M14.4 3.4v4.8H19"/><path d="M9 12.6h6.2M9 16h4.2"/></svg></span><b id="shScopeTxt">出题范围</b><em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 7.6h12.4"/><path d="M13.4 4.4 16.6 7.6l-3.2 3.2"/><path d="M20.2 16.4H7.8"/><path d="M10.6 13.2 7.4 16.4l3.2 3.2"/></svg>改</em>
       </button>
       <button class="sh-hero" id="shHero" title="选择英雄，英雄技能每回合能用一次">
         <span class="sh-face"><img id="shHeroImg" src="../bjsc/art/781.webp" alt="" onerror="this.remove()"></span>
-        <b id="shHeroName">焰心</b><i id="shHeroSkill">灼击 1 点</i><em>换</em>
+        <b id="shHeroName">焰心</b><i id="shHeroSkill">灼击 1 点</i><em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.8 7.6h12.4"/><path d="M13.4 4.4 16.6 7.6l-3.2 3.2"/><path d="M20.2 16.4H7.8"/><path d="M10.6 13.2 7.4 16.4l3.2 3.2"/></svg>换</em>
       </button>
     </div>
     <div class="sh-entries">
@@ -141,12 +143,12 @@
       <button class="sh-entry" data-go="coll"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.4C10.3 5 8.2 4.4 5.6 4.4v13.2c2.6 0 4.7.6 6.4 2 1.7-1.4 3.8-2 6.4-2V4.4c-2.6 0-4.7.6-6.4 2z"/><path d="M12 6.4v13.2"/></svg></span><b>图鉴</b><i id="shCollN">0/111</i></button>
       <button class="sh-entry" data-go="deck"><span class="ei"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7.6 4.4h7.6a2 2 0 0 1 2 2v8.2"/><rect x="4.4" y="7.6" width="11.2" height="13" rx="2.2"/><path d="M7.4 12h5.2M7.4 15.4h3.2"/></svg></span><b>组卡</b><i id="shDeckN">0 张</i></button>
     </div>
-    <p class="sh-prog"><button class="sh-howto" id="shHowto">怎么玩</button><span id="shProg">胜 0 场 · 收藏 0/111</span><button class="sh-daily" id="shDaily"><b>任务 0/3</b></button></p>
+    <p class="sh-prog"><button class="sh-howto" id="shHowto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M9.5 9.4c.25-1.55 1.3-2.35 2.75-2.35 1.5 0 2.6.95 2.6 2.3 0 1.55-1.85 2-2.5 3.1-.2.35-.3.8-.3 1.35"/><circle cx="12" cy="17" r=".95" fill="currentColor" stroke="none"/></svg>怎么玩</button><span id="shProg">胜 0 场 · 收藏 0/111</span><button class="sh-daily" id="shDaily"><span class="d-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.6 9.4 17 19 6.8"/></svg></span><b>任务 0/3</b></button></p>
   </div>
 
   <div class="sh-sheet hide" id="shSheet">
     <div class="sh-sheet-in">
-      <div class="sh-sheet-hd"><b id="shSheetTitle"></b><button class="sh-x" id="shSheetClose">×</button></div>
+      <div class="sh-sheet-hd"><b id="shSheetTitle"></b><button class="sh-x" id="shSheetClose" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6.6 6.6 17.4 17.4"/><path d="M17.4 6.6 6.6 17.4"/></svg></button></div>
       <div class="sh-sheet-bd" id="shSheetBody"></div>
       <div class="sh-sheet-ft" id="shSheetFoot"></div>
     </div>
@@ -156,11 +158,11 @@
   <div class="sh-detail hide" id="shDetail"></div>
 </div>
 
-<script src="assets/quiz-bank.js?v=77"></script>
-<script src="assets/app.js?v=77"></script>
-<script src="assets/meta.js?v=77"></script>
-<script src="assets/skills.js?v=77"></script>
-<script src="assets/duel.js?v=77"></script>
+<script src="assets/quiz-bank.js?v=78"></script>
+<script src="assets/app.js?v=78"></script>
+<script src="assets/meta.js?v=78"></script>
+<script src="assets/skills.js?v=78"></script>
+<script src="assets/duel.js?v=78"></script>
 <div class="site-credit" style="margin:16px 12px 12px;padding:10px 12px;text-align:center;color:#777;font-size:11.5px;line-height:1.7;border:1px solid rgba(120,110,90,.18);border-radius:12px;background:rgba(255,255,255,.55);">
   <div>创作者联系：<a href="mailto:1694940527@qq.com" style="color:#555;text-decoration:underline;">1694940527@qq.com</a></div>
   <div>本作品全部内容由豆包 AI 协助生成，仅供班级教学使用，不用于商业用途；如存在雷同或涉嫌侵权，请联系管理员删除。</div>

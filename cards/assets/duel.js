@@ -13,6 +13,7 @@
   const ATTACH = { fire:1, water:1, lightning:1, nature:1 };  // 四元素可附着；机械不附着也不反应；神圣与暗影不附着
   const EL_DOT = { fire:'#e2603f', water:'#3f8fd2', mech:'#8a8f98', lightning:'#a06ad6', nature:'#43a06a', heaven:'#d8a63c', dream:'#7b5c8e' };
   const SK = window.BC_SKILLS || {};                 // 每张英雄卡自己的技能（由 skills.js 生成）
+  const ICO = window.BCI || function(){ return ''; }; // v78 图标库（meta.js 提供）
   const ROLL_N = 3, QUIZ_MAX = 3;	// 每回合基础骰 3 枚；答题最多再拿 3 枚万能骰
 
   /* 对局音效：开源 CC0 音效文件（assets/snd/*.ogg）。文件缺失时回退 app.js 的合成音，保证不出错 */
@@ -1299,25 +1300,33 @@
     if(!ch) return '';
     const cost = function(kind){
       const c = costOfSkill(kind, ch);
-      return c.n1 + '同色' + (c.nAny ? '+' + c.nAny : '');
+      return c.n1 + '同色' + (c.nAny ? ' + ' + c.nAny : '');
     };
     const full = ch.charge >= ch.max;
     const atkOk = canUse(0, i, 'atk'), skOk = canUse(0, i, 'skill');
     const canSwitch = S.phase === 'act' && S.turn === 0 && S.sides[0].dice.length >= 1;
-    /* v73：三个键各配一个矢量小图标（矛 / 元素四芒星 / 双向箭头），不再只有文字 */
-    const IC = {
-      atk: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2l3.5 8.4H8.5z"/><path d="M11.1 10.4h1.8V21h-1.8z"/><path d="M8.2 21h7.6v1.7H8.2z"/></svg>',
-      skill: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.3 6.4 6.4 2.3-6.4 2.3L12 20l-2.3-6.4L3.3 11.3l6.4-2.3z"/></svg>',
-      sw: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7.6h12.4V4.4L21 9.4l-5.6 5V11.2H3z"/><path d="M21 16.4H8.6v-3.2L3 18.2l5.6 5v-3.2H21z"/></svg>'
-    };
     const elCol = EL_DOT[ch.el] || '#3f7fd0';
-    return '<button class="sk ' + (atkOk ? '' : 'off') + '" data-k="atk">' +
-        '<span class="sk-ic" style="color:#cf5a34">' + IC.atk + '</span><b>普通攻击</b><i>' + cost('atk') + '</i></button>' +
-      '<button class="sk ' + (skOk ? '' : 'off') + (full ? ' boost' : '') + '" data-k="skill">' +
-        '<span class="sk-ic" style="color:' + elCol + '">' + IC.skill + '</span>' +
-        '<em>' + ch.charge + '/' + ch.max + '</em><b class="sk-name">' + esc(ch.sk ? ch.sk.n : '技能') + '</b><i>' + (full ? '3 同色 · 强化' : cost('skill')) + '</i></button>' +
-      '<button class="sk sw ' + (canSwitch ? '' : 'off') + '" data-k="switch">' +
-        '<span class="sk-ic" style="color:#3f7fd0">' + IC.sw + '</span><b>切换</b><i>1 任意</i></button>';
+    /* v78：三个键换成「图标托板 + 名称/消耗 + 充能点」的实体按键，可用时按元素色点亮，不可用时压灰加锁 */
+    const pips = (function(){
+      let out = '';
+      for(let k = 0; k < ch.max; k++){
+        out += '<i class="pp' + (k < ch.charge ? ' on' : '') + '"></i>';
+      }
+      return '<span class="sk-pips">' + out + '</span>';
+    })();
+    return '<button class="sk atk' + (atkOk ? '' : ' off') + '" data-k="atk" title="普通攻击（1 同色骰）" style="--skc:#cf5a34">' +
+        '<span class="sk-badge">' + ICO('sword') + '</span>' +
+        '<span class="sk-txt"><b>普通攻击</b><i>' + cost('atk') + '</i></span>' +
+      '</button>' +
+      '<button class="sk skl' + (skOk ? '' : ' off') + (full ? ' boost' : '') + '" data-k="skill" title="' + esc(ch.sk ? ch.sk.n : '技能') + (full ? '（充能满 · 3 同色强化）' : '（3 同色骰）') + '" style="--skc:' + elCol + '">' +
+        '<span class="sk-badge">' + ICO('star') + '</span>' +
+        '<span class="sk-txt"><b class="sk-name">' + esc(ch.sk ? ch.sk.n : '技能') + '</b><i>' + (full ? '3 同色 · 强化' : cost('skill')) + '</i></span>' +
+        pips +
+      '</button>' +
+      '<button class="sk sw' + (canSwitch ? '' : ' off') + '" data-k="switch" title="切换出战角色（1 任意骰）" style="--skc:#3f7fd0">' +
+        '<span class="sk-badge">' + ICO('swap') + '</span>' +
+        '<span class="sk-txt"><b>切换</b><i>1 任意</i></span>' +
+      '</button>';
   }
 
   function fitHand(){
@@ -1343,7 +1352,10 @@
     const availH = window.innerHeight - (topEl ? topEl.getBoundingClientRect().height : 0) - padY;
     const h = function(sel){ const e = document.querySelector(sel); return e ? e.getBoundingClientRect().height : 0; };
     const band1 = h('.dl-side.foe .dl-band'), band2 = h('.dl-side.mine .dl-band');
-    const dice = h('.dl-dicewrap'), foot = h('.dl-foot'), tools = h('.dl-tools'), hand = h('#dlHand');
+    /* v78：调和/结束回合并进 .dl-foot 同一行后，工具条高度已算在 foot 里，不再重复扣 */
+    const toolsEl = document.querySelector('.dl-tools');
+    const toolsInFoot = !!(toolsEl && toolsEl.closest && toolsEl.closest('.dl-foot'));
+    const dice = h('.dl-dicewrap'), foot = h('.dl-foot'), tools = toolsInFoot ? 0 : h('.dl-tools'), hand = h('#dlHand');
     const isGrid = cs.display === 'grid';
     /* 横屏双栏：左列只有两排角色 + 两条窄带，中间的骰子/手牌/按钮都挪到右列了，
        所以可用高度不该再扣它们，卡片能比单栏模式大一圈 */
@@ -1363,10 +1375,10 @@
     let w = Math.round(Math.max(52, Math.min(cap, Math.min(byH, byW))));
     arena.style.setProperty('--dlc-w', w + 'px');
     /* 估算有误差时按实际溢出再收一轮，保证底部按钮不出屏 */
-    for(let i = 0; i < 3; i++){
-      const tl = document.querySelector('.dl-tools');
+    for(let i = 0; i < 6; i++){
+      const tl = document.querySelector('.dl-foot') || document.querySelector('.dl-tools');
       if(!tl) break;
-      const over = tl.getBoundingClientRect().bottom - window.innerHeight + 6;
+      const over = tl.getBoundingClientRect().bottom - window.innerHeight + 2;
       if(over <= 0) break;
       /* 溢出由「我方那半区」的底边决定，缩 1px 卡宽只让底边上移 0.74px，
          所以按 over/0.74 一次收干净（v73 加了回合目标条后 2 轮不够用） */
@@ -1437,10 +1449,10 @@
     if(qe){
       if(S.q && !S.q.done){
         qe.className = 'dl-quest';
-        qe.innerHTML = '<i>本回合目标</i><b>' + esc(S.q.txt) + '</b><em>' + (S.cnt[S.q.k] || 0) + '/' + S.q.need + '</em>';
+        qe.innerHTML = '<span class="q-ic">' + ICO('flag') + '</span><i>本回合目标</i><b>' + esc(S.q.txt) + '</b><em>' + (S.cnt[S.q.k] || 0) + '/' + S.q.need + '</em>';
       } else if(S.q && S.q.done){
         qe.className = 'dl-quest done';
-        qe.innerHTML = '<i>目标达成</i><b>+1 万能骰</b>';
+        qe.innerHTML = '<span class="q-ic">' + ICO('check') + '</span><i>目标达成</i><b>+1 万能骰</b>';
       } else { qe.className = 'dl-quest'; qe.innerHTML = ''; }
     }
     $('dlCoreRound').textContent = S.round;
@@ -1455,9 +1467,12 @@
     if(qbtn){
       qbtn.style.display = (S.phase === 'roll') ? '' : 'none';
       qbtn.disabled = QI.asked >= QUIZ_MAX;
-      qbtn.textContent = '答题 ' + QI.asked + '/' + QUIZ_MAX + (QI.asked >= QUIZ_MAX ? ' 已答完' : ' +万能骰');
+      qbtn.innerHTML = ICO('quiz') + '<b>答题 ' + QI.asked + '/' + QUIZ_MAX + '</b><i>' + (QI.asked >= QUIZ_MAX ? '已答完' : '+1 万能骰') + '</i>';
     }
     $('dlMeld').className = 'dl-tool' + (S.meld ? ' on' : '');
+    /* v78：投掷阶段还不能攻击/用技能，三枚大键先收起来，省下高度也省得一排灰块糊在底下 */
+    const footEl = document.querySelector('.dl-foot');
+    if(footEl) footEl.classList.toggle('rollphase', S.phase === 'roll');
     $('dlMask').className = 'dl-mask' + (S.phase === 'act' && S.turn === 1 ? ' show' : '');
     const hint = (function(){
       if(S.over) return '';
@@ -1469,7 +1484,9 @@
       if(!any) return '骰子不够，可以调和换骰或结束回合';
       return '打技能会交给对手，打牌/调和还能继续动';
     })();
-    $('dlHint').textContent = hint;
+    $('dlHint').innerHTML = hint ? ICO('help') + '<i>' + esc(hint) + '</i>' : '';
+    /* v78：阶段切换会显示/收起按钮、收放技能键，行高变了要再量一次，否则底部按键会被顶出屏幕 */
+    fitArena();
   }
 
   /* 动画与数字 */
@@ -1537,7 +1554,7 @@
       '<div class="dl-bg"><img src="assets/art/battle-bg.webp" alt=""></div>',
       '<div class="dl-veil"></div>',
       '<header class="dl-top">',
-        '<button class="dl-icon" id="dlBack" title="返回大厅">←</button>',
+        '<button class="dl-icon" id="dlBack" title="返回大厅">' + ICO('back') + '</button>',
         '<div class="dl-title"><b>百卡乱斗</b><i id="dlRound">第 1 回合</i></div>',
         '<span class="dl-phase" id="dlPhase">投掷阶段</span>',
         '<button class="dl-icon" id="dlSfx" title="音效：开"><svg viewBox="0 0 24 24" aria-hidden="true">' +
@@ -1545,8 +1562,8 @@
           '<path class="wv" d="M14.4 8.6c1.5 1.2 1.5 5.2 0 6.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' +
           '<path class="wv2" d="M17.2 6.5c2.6 2 2.6 9 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>' +
           '<path class="slash" d="M5.5 18.5L18.5 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></button>',
-        '<button class="dl-icon" id="dlHelp" title="规则">?</button>',
-        '<button class="dl-icon wide" id="dlRestart">重开</button>',
+        '<button class="dl-icon" id="dlHelp" title="规则">' + ICO('help') + '</button>',
+        '<button class="dl-icon wide" id="dlRestart" title="重新开一局">' + ICO('again') + '<b>重开</b></button>',
       '</header>',
       '<div class="dl-arena">',
         '<section class="dl-side foe">',
@@ -1561,15 +1578,20 @@
         '</section>',
         '<section class="dl-side mine">',
           '<div class="dl-chars" id="dlMyChars"></div>',
-          '<div class="dl-band"><span class="dl-sups" id="dlMySup"></span><span class="dl-meta" id="dlMyMeta">手牌 5 · 牌库 25</span></div>',
+          '<div class="dl-band"><span class="dl-sups" id="dlMySup"></span><span class="dl-meta" id="dlMyMeta">手牌 5 · 牌库 25</span><span class="dl-hint" id="dlHint"></span></div>',
           '<div class="dl-dicewrap"><div class="dl-dice" id="dlDice"></div>',
-            '<div class="dl-rollbtns"><button id="dlQuiz" class="dl-mini quiz">答题 0/3</button><button id="dlRoll" class="dl-mini">重投</button><button id="dlGo" class="dl-mini go">开始行动</button></div>',
+            '<div class="dl-rollbtns">' +
+              '<button id="dlQuiz" class="dl-mini quiz">' + ICO('quiz') + '<b>答题 0/3</b></button>' +
+              '<button id="dlRoll" class="dl-mini">' + ICO('again') + '<b>重投</b></button>' +
+              '<button id="dlGo" class="dl-mini go">' + ICO('go') + '<b>开始行动</b></button>' +
+            '</div>',
           '</div>',
           '<div class="dl-hand" id="dlHand"></div>',
-          '<div class="dl-foot"><div class="dl-skills" id="dlSkills"></div></div>',
-          '<div class="dl-tools"><span class="dl-hint" id="dlHint"></span>',
-            '<button class="dl-tool" id="dlMeld">调和</button>',
-            '<button class="dl-end" id="dlEnd">结束回合</button></div>',
+          '<div class="dl-foot"><div class="dl-skills" id="dlSkills"></div>' +
+            '<div class="dl-tools">' +
+              '<button class="dl-tool" id="dlMeld">' + ICO('meld') + '<b>调和</b></button>' +
+              '<button class="dl-end" id="dlEnd">' + ICO('flag') + '<b>结束回合</b></button>' +
+            '</div></div>',
         '</section>',
         '<div class="dl-mask" id="dlMask"><span>对手行动中…</span></div>',
       '</div>',

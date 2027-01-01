@@ -814,3 +814,188 @@ dt-skill{}
   32%{transform:scale(1.22);filter:brightness(1.35)}
   100%{transform:scale(1);filter:brightness(1)}
 }
+
+/* ===================== v78 · 按键与 HUD 美术（统一按键皮肤） =====================
+   口径：按键一律「图标 + 文字 + 厚度」，不再出现「一个字当图形」「纯文字胶囊贴边」。
+   厚度 = 顶部内高光 + 底部内暗边 + 外投影；按下下沉 1~2px。 */
+
+/* —— 顶栏：圆形图标键 —— */
+.dl-top .dl-icon{width:38px;height:38px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  color:#e8f4ff;background:linear-gradient(180deg,rgba(30,52,80,.88),rgba(11,23,41,.92));
+  border:1px solid rgba(172,210,247,.62);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.36),inset 0 -2px 0 rgba(0,0,0,.32),0 4px 12px -6px rgba(3,12,28,.9);
+  transition:transform .14s,filter .14s}
+.dl-top .dl-icon:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.dl-top .dl-icon:active{transform:translateY(1px);box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
+.dl-icon .bci{width:19px;height:19px}
+.dl-top .dl-icon.wide{width:auto;height:38px;border-radius:999px;gap:6px;padding:0 13px 0 11px}
+.dl-icon.wide .bci{width:15px;height:15px}
+.dl-icon.wide b{font-size:12.5px;font-weight:800;letter-spacing:.5px}
+
+/* —— 底部：技能三键 + 调和/结束 同一行 —— */
+.dl-foot{display:flex;align-items:center;gap:10px}
+.dl-skills{display:flex;align-items:stretch;justify-content:center;gap:8px;flex:1 1 auto;min-width:0}
+.sk{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;flex:1 1 0;min-width:0;max-width:222px;min-height:56px;
+  padding:8px 11px;border-radius:14px;text-align:left;overflow:hidden;cursor:pointer;color:#eaf4ff;flex-wrap:nowrap;
+  background:linear-gradient(180deg,rgba(30,52,80,.94),rgba(11,22,38,.95));
+  border:1px solid rgba(163,203,244,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),inset 0 -2px 0 rgba(0,0,0,.4),0 7px 16px -9px rgba(2,12,28,.92);
+  transition:transform .14s,filter .14s,box-shadow .18s}
+.sk::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.16;
+  background:radial-gradient(130% 92% at 50% -10%,var(--skc,#5aa8e8),transparent 62%)}
+.sk-badge{position:relative;width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.44),rgba(255,255,255,.04) 56%),var(--skc,#5aa8e8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.62),inset 0 -2px 0 rgba(0,0,0,.22),0 4px 10px -5px var(--skc,#5aa8e8)}
+.sk-badge .bci{width:19px;height:19px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.sk-txt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.sk-txt b{font-size:13px;font-weight:800;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sk-txt i{font-size:10px;font-style:normal;color:#9fbcd8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sk-pips{position:relative;display:flex;align-items:center;gap:3px;margin-left:auto;flex:none}
+.sk-pips .pp{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.sk-pips .pp.on{background:var(--skc,#5aa8e8);box-shadow:0 0 8px var(--skc,#5aa8e8),inset 0 0 0 1px rgba(255,255,255,.75)}
+.sk:not(.off):hover{transform:translateY(-1px);filter:brightness(1.1)}
+.sk:not(.off):active{transform:translateY(1px);box-shadow:inset 0 2px 7px rgba(0,0,0,.5)}
+.sk.off{filter:grayscale(.85) brightness(.84);opacity:.92;cursor:not-allowed}
+.sk.off .sk-badge{box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.sk.boost{border-color:rgba(255,209,102,.92);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -2px 0 rgba(0,0,0,.32),0 0 0 1px rgba(255,209,102,.4),0 8px 22px -10px rgba(255,182,64,.95);
+  animation:skBoost 2s ease-in-out infinite}
+.sk.boost .sk-txt i{color:#ffd98a}
+@keyframes skBoost{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
+
+/* —— 调和 / 结束回合：贴右下成一组的实体键 —— */
+.dl-tools{margin-top:0;flex:0 0 auto;gap:8px;align-items:center}
+.dl-tool,.dl-end{display:inline-flex;align-items:center;gap:6px;
+  background:linear-gradient(180deg,rgba(30,52,80,.94),rgba(12,24,42,.95));
+  border:1px solid rgba(170,208,246,.6);color:#eaf4ff;font-weight:800;letter-spacing:.4px;border-radius:12px;white-space:nowrap;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -2px 0 rgba(0,0,0,.25),0 5px 12px -6px rgba(2,12,28,.8);
+  transition:transform .14s,filter .14s,box-shadow .18s}
+.dl-tool .bci,.dl-end .bci{width:15px;height:15px}
+.dl-tool b,.dl-end b{font-size:12.5px}
+.dl-tool:hover,.dl-end:hover:not(:disabled){filter:brightness(1.09);transform:translateY(-1px)}
+.dl-tool:active,.dl-end:active:not(:disabled){transform:translateY(1px)}
+.dl-tool.on{background:linear-gradient(180deg,#ffd166,#efa935);color:#241703;border-color:rgba(255,226,150,.95);
+  box-shadow:0 0 0 1px rgba(255,209,102,.5),inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px -7px rgba(230,170,60,.95)}
+.dl-end{padding:10px 15px;border:1px solid rgba(184,226,255,.62);
+  background:linear-gradient(180deg,#4ea8ef,#2f7cd1);color:#f4fbff}
+.dl-end:disabled{filter:grayscale(.55);opacity:.5;cursor:not-allowed}
+
+/* —— 投掷阶段三枚小键：答题 / 重投 / 开始行动 —— */
+.dl-mini{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:10px;font-weight:800;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -2px 0 rgba(0,0,0,.22),0 4px 10px -6px rgba(2,12,28,.75);
+  transition:transform .14s,filter .14s}
+.dl-mini .bci{width:14px;height:14px}
+.dl-mini b{font-size:11.5px;font-weight:800;letter-spacing:.2px}
+.dl-mini i{font-size:9px;font-style:normal;font-weight:700;opacity:.75}
+.dl-mini.quiz{background:linear-gradient(180deg,#6e59a8,#4a3c78);color:#efe7ff;border:1px solid rgba(198,178,255,.62)}
+.dl-mini.go{background:linear-gradient(180deg,#ffd166,#eea93a);color:#241703;border:1px solid rgba(255,228,152,.95);
+  box-shadow:0 3px 0 #a9741d,0 8px 18px -8px rgba(230,170,60,.95),inset 0 1px 0 rgba(255,255,255,.6)}
+.dl-mini.go:hover{filter:brightness(1.06)}
+.dl-mini.go:active{transform:translateY(2px);box-shadow:0 1px 0 #a9741d,inset 0 1px 3px rgba(0,0,0,.3)}
+
+/* —— 回合目标条：加旗标图标 —— */
+.dl-quest{gap:6px}
+.dl-quest .q-ic{display:grid;place-items:center;width:15px;height:15px;color:#b8892a;flex:none}
+.dl-quest .q-ic .bci{width:13px;height:13px}
+.dl-quest.done .q-ic{color:#3f9a5f}
+
+/* —— 操作提示挪到「我方」信息条里，不再和按键挤在角落 —— */
+.dl-band .dl-hint{flex:1 1 auto;min-width:0;text-align:right;padding:0 1px 0 6px;font-size:10.5px;font-weight:700;color:#4a6b8c;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 0 rgba(255,255,255,.72)}
+
+/* —— 各档屏幕收缩 —— */
+@media (max-width:1100px){
+  .sk{min-height:50px;padding:7px 9px;gap:7px;max-width:230px}
+  .sk-badge{width:30px;height:30px;border-radius:10px}
+  .sk-badge .bci{width:17px;height:17px}
+  .sk-txt b{font-size:12px}
+}
+@media (max-width:900px){
+  .dl-band .dl-hint{display:none}
+  .sk-txt i{font-size:9.5px}
+  .dl-tool b,.dl-end b{font-size:11.5px}
+  .dl-end{padding:9px 12px}
+}
+@media (max-width:640px){
+  .dl-top .dl-icon{width:33px;height:33px}
+  .dl-top .dl-icon.wide{height:33px;padding:0 11px 0 9px}
+  .dl-icon.wide b{font-size:11.5px}
+  .dl-skills{gap:5px}
+  .sk{flex-direction:column;justify-content:center;gap:3px;min-height:62px;padding:7px 4px;text-align:center}
+  .sk-txt{align-items:center}
+  .sk-txt b{font-size:11px}
+  .sk-txt i{display:none}
+  .sk-badge{width:26px;height:26px;border-radius:9px}
+  .sk-badge .bci{width:15px;height:15px}
+  .sk-pips{position:absolute;top:7px;right:7px;margin:0}
+  .dl-tool,.dl-end{padding:8px 10px;border-radius:10px;gap:4px}
+  .dl-tool .bci,.dl-end .bci{width:13px;height:13px}
+  .dl-tool b,.dl-end b{font-size:10.5px}
+  .dl-mini{padding:6px 8px}
+  .dl-mini b{font-size:10.5px}
+  .dl-mini i{display:none}
+}
+@media (max-width:440px){
+  .dl-tools{flex-direction:row;gap:6px}
+  .dl-tool,.dl-end{width:auto;justify-content:center}
+}
+
+/* v78 第二轮：底部留白、提示行带图标、战斗日志别再白字糊在白雾上 */
+.dl-side.mine{padding-bottom:8px}
+.dl-band .dl-hint{display:flex;align-items:center;justify-content:flex-end;gap:5px}
+.dl-band .dl-hint svg{width:12px;height:12px;flex:none;opacity:.85}
+.dl-band .dl-hint i{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl-log{color:#22384f;text-shadow:none;font-weight:700}
+.dl-log p{text-shadow:none}
+.dl-log p:last-child{color:#0c2136;text-shadow:none;font-weight:900}
+
+/* v78 第三轮：骰子与三枚小键必须同一行（换行会把底部按键顶出屏幕），阶段胶囊不被挤掉 */
+.dl-dicewrap{flex-wrap:nowrap;row-gap:0}
+.dl-dice{flex:1 1 auto;min-width:0}
+.dl-rollbtns{flex:0 0 auto;margin-left:auto}
+.dl-top .dl-title{flex:0 1 auto;min-width:0}
+.dl-top .dl-phase{flex:0 0 auto}
+@media (max-width:760px){
+  .dl-dicewrap{flex-wrap:wrap}
+  .dl-rollbtns{width:100%;justify-content:flex-end}
+}
+
+/* v78：投掷阶段收起三枚技能键（这阶段还不能打） */
+.dl-foot.rollphase .dl-skills{display:none}
+.dl-foot:not(.rollphase) .dl-skills{animation:skIn .18s ease-out both}
+@keyframes skIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* v78：技能键收起时工具键仍靠右、底部行高保持稳定（免得卡牌尺寸在阶段切换时跳） */
+.dl-foot{justify-content:flex-end}
+.dl-foot.rollphase{min-height:50px}
+
+/* v78：320 这类超窄机竖向，投掷阶段把工具键再压一档，保证底部不出屏 */
+@media (max-width:400px){
+  .dl-foot.rollphase{min-height:0}
+  .dl-tool,.dl-end{padding:7px 9px;border-radius:9px}
+  .dl-tool b,.dl-end b{font-size:10px}
+  .dl-tool .bci,.dl-end .bci{width:12px;height:12px}
+  .dl-mini{padding:6px 7px;border-radius:8px}
+  .dl-mini b{font-size:10px}
+  .dl-dicewrap{gap:6px}
+}
+
+/* v78：窄屏技能键改「内容撑高」，别让 62px 的死高度把名字裁掉 */
+@media (max-width:640px){
+  .sk{min-height:0;padding:8px 4px 9px;gap:4px}
+  .sk-txt b{font-size:11.5px;line-height:1.15;letter-spacing:0}
+  .sk-badge{width:25px;height:25px;border-radius:8px}
+  .sk-badge .bci{width:15px;height:15px}
+}
+@media (max-width:400px){
+  .sk-txt b{font-size:10.5px}
+  .sk{padding:7px 3px 8px}
+}
+
+/* v78：超窄屏技能键退成「图标 + 一行首字」，名字放 title 里（卡面技能条已有全名） */
+@media (max-width:400px){
+  .sk-txt{width:100%;align-items:center}
+  .sk-txt b{font-size:9px;letter-spacing:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dl-end{padding:7px 8px}
+  .dl-end b,.dl-tool b{font-size:9.5px}
+}

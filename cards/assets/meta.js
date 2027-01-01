@@ -11,6 +11,41 @@ const CARDS = B.HEROES;
 const HERO = {};
 CARDS.forEach(function(h){ HERO[h.id] = h; });
 
+/* v78 图标库：按键一律「图标 + 文字」，不再拿一个字当图形用。
+   线性描边风（1.9 stroke、圆头），颜色吃 currentColor，尺寸跟字号。 */
+const ICO_PATH = {
+  back:  '<path d="M15 4.8 7.6 12 15 19.2"/><path d="M7.6 12h11"/>',
+  close: '<path d="M6.6 6.6 17.4 17.4"/><path d="M17.4 6.6 6.6 17.4"/>',
+  help:  '<circle cx="12" cy="12" r="8.6"/><path d="M9.5 9.4c.25-1.55 1.3-2.35 2.75-2.35 1.5 0 2.6.95 2.6 2.3 0 1.55-1.85 2-2.5 3.1-.2.35-.3.8-.3 1.35"/><circle cx="12" cy="17" r=".95" fill="currentColor" stroke="none"/>',
+  again: '<path d="M19.4 12a7.4 7.4 0 1 1-2.4-5.45"/><path d="M19.6 4.4v4.6h-4.6"/>',
+  sword: '<path d="M12 20.4V9.4"/><path d="M12 3.4l3.5 6h-7z"/><path d="M7.8 20.4h8.4"/>',
+  star:  '<path d="M12 3.2 14.3 9.7 20.8 12 14.3 14.3 12 20.8 9.7 14.3 3.2 12 9.7 9.7z"/>',
+  swap:  '<path d="M3.8 7.6h12.4"/><path d="M13.4 4.4 16.6 7.6l-3.2 3.2"/><path d="M20.2 16.4H7.8"/><path d="M10.6 13.2 7.4 16.4l3.2 3.2"/>',
+  quiz:  '<rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4.4"/><path d="M9.4 9.6c.2-1.3 1.15-2 2.5-2 1.35 0 2.35.8 2.35 1.95 0 1.35-1.6 1.7-2.15 2.65-.15.3-.25.7-.25 1.1"/><circle cx="12" cy="16.4" r=".9" fill="currentColor" stroke="none"/>',
+  go:    '<path d="M7.4 4.8 18.2 12 7.4 19.2z" fill="currentColor" stroke="none"/>',
+  meld:  '<path d="M6.4 9.3A6.1 6.1 0 0 1 18.1 8"/><path d="M18.4 3.8V8h-4.2"/><path d="M17.6 14.7A6.1 6.1 0 0 1 5.9 16"/><path d="M5.6 20.2V16h4.2"/>',
+  flag:  '<path d="M5.8 3.6v16.8"/><path d="M5.8 5.2h11.6l-2.5 3.6 2.5 3.6H5.8z"/>',
+  check: '<path d="M5 12.6 9.4 17 19 6.8"/>',
+  clock: '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.3 2"/>',
+  scope: '<path d="M6.2 3.4h8.2L19 8v12.6H6.2z"/><path d="M14.4 3.4v4.8H19"/><path d="M9 12.6h6.2M9 16h4.2"/>',
+  spark: '<path d="M12 2.6l2.3 6.5 6.5 2.3-6.5 2.3L12 20.2l-2.3-6.5L3.2 11.4l6.5-2.3z"/><circle cx="18.6" cy="5" r="1.1" fill="currentColor" stroke="none"/>',
+  coin:  '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.4v9.2"/><path d="M14.6 9.4h-3.2a1.75 1.75 0 0 0 0 3.5h1.4a1.75 1.75 0 0 1 0 3.5H9.4"/>',
+  lock:  '<rect x="5.2" y="10.2" width="13.6" height="9.6" rx="2.6"/><path d="M8.4 10.2V7.9a3.6 3.6 0 0 1 7.2 0v2.3"/>',
+  arrow: '<path d="M6 12h10.4"/><path d="M12.6 7.6 17 12l-4.4 4.4"/>',
+  dice:  '<rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4.2"/><circle cx="8.6" cy="8.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="8.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.4" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.15" fill="currentColor" stroke="none"/>',
+  deck:  '<path d="M8 3.8h8a2 2 0 0 1 2 2v10.4"/><rect x="4" y="7.4" width="9.6" height="12.8" rx="2"/><path d="M6.6 11.4h4.4M6.6 14.6h2.8"/>',
+  pack:  '<rect x="6.4" y="3.4" width="11.2" height="17.2" rx="2.2"/><path d="M6.4 7.6h11.2" stroke-dasharray="1.8 1.7"/><path d="M12 11.6l1.2 2.4 2.6.4-1.9 1.9.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.9 2.6-.4z"/>',
+  shop:  '<path d="M4.6 9h14.8l-1.2 9.7a2 2 0 0 1-2 1.8H7.8a2 2 0 0 1-2-1.8L4.6 9z"/><path d="M8.6 9V6.9a3.4 3.4 0 0 1 6.8 0V9"/>',
+  book:  '<path d="M12 6.4C10.3 5 8.2 4.4 5.6 4.4v13.2c2.6 0 4.7.6 6.4 2 1.7-1.4 3.8-2 6.4-2V4.4c-2.6 0-4.7.6-6.4 2z"/><path d="M12 6.4v13.2"/>',
+  sound: '<path d="M4 9.2h2.8L11 5.6v12.8L6.8 14.8H4z"/><path d="M14.4 8.6c1.5 1.2 1.5 5.2 0 6.4"/><path d="M17.2 6.5c2.6 2 2.6 9 0 11"/>'
+};
+window.BCI = function(n, extra){
+  const d = ICO_PATH[n];
+  if(!d) return '';
+  return '<svg class="bci ' + (extra || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+};
+const I = window.BCI;
+
 /* v21 开包音效：六段成品素材（塑料撕裂 / 两半飞开气流 / R·SR·SSR·UR 四档爆光）
    走 WebAudio 解码播放，和画面同一条时间线；素材在 assets/pack/snd/。 */
 const PK_SND = (function(){
@@ -426,6 +461,39 @@ window.addEventListener('resize', function(){
 const TITLES = { pack:"卡包", shop:"商城", coll:"图鉴", deck:"组卡", play:"玩法", quiz:"知识练习范围", hero:"选择英雄", setup:"开打前", quest:"今日任务" };
 let sheetKind = null;
 
+/* v78：面板里的按钮按文案自动补图标（一次改造覆盖所有 sheet 的按钮，不用逐个模板改） */
+const BTN_ICO_RULES = [
+  [/开打|开一局|进去打|开始对战/, 'go'],
+  [/推荐/, 'star'],
+  [/重置|再来|重来/, 'again'],
+  [/再开一包/, 'pack'],
+  [/存档|存$|存方案|^存/, 'check'],
+  [/收下|知道了|好了|确定|回头开打/, 'check'],
+  [/兑换|星尘/, 'spark'],
+  [/金币/, 'coin'],
+  [/清空/, 'close'],
+  [/教学|怎么玩|玩法|规则/, 'help'],
+  [/换|更换|换英雄/, 'swap'],
+  [/清点|收藏|图鉴/, 'book'],
+  [/开包|卡包/, 'pack']
+];
+function decorateButtons(root){
+  if(!root) return;
+  root.querySelectorAll('button').forEach(function(b){
+    if(b.querySelector('svg')) return;
+    if(b.classList.contains('sh-tab') || b.classList.contains('qz-chip') || b.classList.contains('hf-chip') || b.classList.contains('dk-slot')) return;
+    const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+    if(!t || t.length > 14) return;
+    for(let i = 0; i < BTN_ICO_RULES.length; i++){
+      if(BTN_ICO_RULES[i][0].test(t)){
+        const ic = I(BTN_ICO_RULES[i][1]);
+        if(ic) b.insertAdjacentHTML('afterbegin', ic);
+        break;
+      }
+    }
+  });
+}
+
 function openSheet(kind){
   sheetKind = kind;
   $("shSheetTitle").textContent = TITLES[kind] || "";
@@ -434,8 +502,22 @@ function openSheet(kind){
   $("shSheet").classList.remove("hide");
   $("shSheetBody").scrollTop = 0;
   ({ pack:renderPack, shop:renderShop, coll:renderColl, deck:renderDeck, play:renderPlay, quiz:renderQuiz, hero:renderHeroPicker, setup:renderSetup, quest:renderQuest })[kind]();
+  decorateButtons($("shSheet"));
 }
 function closeSheet(){ $("shSheet").classList.add("hide"); sheetKind = null; }
+
+/* v78：面板每次重渲染（切 tab / 买卡 / 翻页）都补一次图标，图标不会掉 */
+(function watchBtns(){
+  if(!window.MutationObserver) return;
+  const obs = new MutationObserver(function(){
+    decorateButtons($("shSheet"));
+    decorateButtons($("shReveal"));
+  });
+  ["shSheet", "shReveal"].forEach(function(id){
+    const el = document.getElementById(id);
+    if(el) obs.observe(el, { childList: true, subtree: true });
+  });
+})();
 
 /* --- 卡包 --- */
 function renderPack(){
@@ -487,13 +569,14 @@ function bindPackTiles(){
 }
 
 /* --- 今日任务（v74）--- */
+const DQ_ICO = { g: 'sword', q: 'quiz', r: 'star' };   /* v78：任务条目前的小圆按任务类型放图标 */
 function renderQuest(){
   const st = dailyState();
   const rows = DAILY_DEF.map(function(d){
     const done = !!st["d" + d.k];
     const cur = Math.min(d.n, st[d.k]|0);
     return '<div class="dq-row' + (done ? " on" : "") + '">' +
-        '<span class="dq-ic">' + (done ? "✓" : "") + '</span>' +
+        '<span class="dq-ic">' + I(done ? "check" : (DQ_ICO[d.k] || "check")) + '</span>' +
         '<div class="dq-tx"><b>' + d.t + '</b><i>' + d.d + '</i></div>' +
         '<div class="dq-pg"><span><i style="width:' + Math.round(cur / d.n * 100) + '%"></i></span><em>' + cur + '/' + d.n + '</em></div>' +
         '<span class="dq-rw">+' + DAILY_GOLD + '</span>' +
@@ -926,7 +1009,7 @@ function openFunc(id){
           : "打出后立刻结算，然后进弃牌堆；事件牌不换手，可以接着打别的。") + '</p>' +
         '<p class="dt-note2">功能牌不进卡包、不用收集：每局按牌组规模随机混入，骰子够就能打。</p>' +
       '</div>' +
-      '<button class="sh-x dt-x" id="dtClose">×</button>' +
+      '<button class="sh-x dt-x" id="dtClose" aria-label="关闭">' + I("close") + '</button>' +
     '</div>';
   $("shDetail").classList.remove("hide");
   $("dtClose").onclick = closeDetail;
@@ -969,7 +1052,7 @@ function renderDetail(){
         '</button>' +
         '<p class="dt-dust2">目前星尘 ' + S.dust + '</p>' +
       '</div>' +
-      '<button class="sh-x dt-x" id="dtClose">×</button>' +
+      '<button class="sh-x dt-x" id="dtClose" aria-label="关闭">' + I("close") + '</button>' +
     '</div>';
   $("dtClose").onclick = closeDetail;
   $("dtCraft").onclick = function(){
@@ -1081,7 +1164,7 @@ function renderDeck(){
       '<div class="dk-num"><b>' + S.deck.length + '</b><span>/ ' + SIZE + ' 张</span></div>' +
       '<div class="dk-curve">' + bars + '</div>' +
       '<div class="dk-avg">平均<br><b>' + (avgCost() || 0).toFixed(1) + '</b> 点</div>' +
-      '<button class="dk-clear" id="dkClear">清空</button>' +
+      '<button class="dk-clear" id="dkClear">' + I("close") + '<b>清空</b></button>' +
     '</div>' +
     (bad ? '<p class="sh-warn">' + bad + '</p>' : '<p class="sh-note">牌组能用，点「开始对战」就能打。</p>') +
     '<p class="dk-lead">出战就看牌组最前面 3 张：1 号首发，2/3 号替补。点后面的英雄可以「提为首发」，点 × 移出牌组。手牌是固定的 30 张事件/支援牌，不用组。</p>' +
