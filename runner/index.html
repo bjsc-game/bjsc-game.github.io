@@ -3703,8 +3703,8 @@ function drawPeachGlide(ph){
     ctx.stroke();
   }
   ctx.restore();
-  // 环绕桃花瓣：沿椭圆轨道绕身体漂浮、自转
-  var petals = 6, cx = 0, cy = -ph * 0.45, rx = ph * 0.72, ry = ph * 0.55;
+  // 桃花瓣：沿腰腹水平扁环在身体两侧环绕漂浮、自转
+  var petals = 6, cx = 0, cy = -ph * 0.30, rx = ph * 0.62, ry = ph * 0.16;
   var cols = ['#FF6FB0', '#FFB6D8', '#FF8FC4'];
   for (var i = 0; i < petals; i++){
     var a = i * Math.PI * 2 / petals + t * 1.1;
