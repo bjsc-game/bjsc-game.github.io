@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=110 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=111 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -7006,6 +7006,7 @@ function drawSeatSlotHint(seat, x, sy, idx, col, chip){
 /* 瑜伽：一张铺开的垫子 + 一颗靠垫。垫面就在屁股底下，人不是悬空的 */
 function drawYogaSeat(seat, x, w, sy, idx){
   var sw = shopSw();
+  if (seatSpr('seat_yoga', seat, x, w, sy, idx)) return;
   var padW = w * 0.86, padH = 12;
   var px0 = x - padW / 2, py0 = sy - 11;
   /* 先画垫子后面的东西（卷垫、瑜伽砖），垫子会压住它们的下半截，才像"摆在垫子后面" */
@@ -7759,6 +7760,7 @@ function drawDiningTable(seat, x, w, sy, idx){
   var apronH = Math.max(9, tw * 0.10);
   var legW = Math.max(5, tw * 0.055);
 
+  if (!drawSprBox('fg_dining', x, sy, sprK(w))){
   /* 地面影子（椭圆压在地砖上，桌面才有重量） */
   ctx.save();
   ctx.fillStyle = 'rgba(74,61,99,.15)';
@@ -7807,6 +7809,15 @@ function drawDiningTable(seat, x, w, sy, idx){
   fillRR(x + rx * 0.50 - 0.4, ty - ry * 0.90, 5.4, 3, 1.2, '#E8DCC8');
   ctx.fillStyle = 'rgba(255,255,255,.5)';
   ctx.fillRect(x + rx * 0.50 + 1, ty - ry * 0.74, 1.2, 5);
+  } else if (!seat.g){
+    /* 贴图桌挡住了台下座位号：在桌前重贴一颗奶油小圆点号（空位才显示） */
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,251,244,.90)';
+    ctx.beginPath(); ctx.arc(x, sy + 14.5, 7, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.14)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+    txt(String((idx || 0) + 1), x, sy + 15, 9.5, 'rgba(43,46,78,.66)', 900, 'center');
+  }
 
   /* 不画胳膊和手了：程序化人物的胳膊被桌子挡在身后，补画的两条胳膊再细也像"另外长出来的"，
      不如就让桌面横在客人身前——遮挡关系本身已经说明了"人坐在桌后吃饭" */
@@ -7870,6 +7881,7 @@ function drawGuestBars(g, cx, topY, sc){
 /* SPA：美容床。客人是躺着做脸的，不能再让他坐椅子上 */
 function drawSpaBed(seat, x, w, sy, idx){
   var sw = shopSw();
+  if (seatSpr('seat_spa', seat, x, w, sy, idx)) return;
   var bw = w * 0.98, topY = sy - 10;
   /* 地上的影子：床比人宽，影子顺着床走 */
   ctx.fillStyle = 'rgba(74,61,99,.13)';
@@ -7917,6 +7929,16 @@ function drawStudySeat(seat, x, w, sy, idx){
 /* 书桌（前景）：桌沿压在客人腿上，桌上摊书 + 台灯 + 笔筒 */
 function drawStudyDesk(seat, idx){
   var x = seat.x, w = seat.cw || 96, sy = seat.sy;
+  /* 贴图书桌：空座的小座号牌照旧画（贴图桌面挡掉了地上的虚线圈） */
+  if (spr('fg_study')){
+    drawSprBox('fg_study', x, sy, sprK(w));
+    if (!seat.g){
+      fillRR(x + w * 0.30, sy - 7.5, 15, 9, 4, 'rgba(255,255,255,.95)');
+      strokeRR(x + w * 0.30, sy - 7.5, 15, 9, 4, 'rgba(74,61,99,.30)', 1, null);
+      txt(String((idx || 0) + 1), x + w * 0.30 + 7.5, sy - 3, 8.5, 'rgba(43,46,78,.55)', 900, 'center');
+    }
+    return;
+  }
   /* 桌面抬到腰眼下：再低就让客人小腿从桌子前面露出来，像"站在桌后"而不是坐着 */
   var dw = w * 0.94, topY = sy - 5;
   /* 桌腿 */
@@ -8033,6 +8055,7 @@ function drawStool(cx, sy, wd, kind, sw){
 /* 文具店：斜靠墙的方格展示板，摆着笔记本、笔筒、尺子 */
 function drawStationerySeat(seat, x, w, sy, idx){
   var sw = shopSw();
+  if (seatSpr('seat_stationery', seat, x, w, sy, idx)) return;
   drawStool(x, sy, w * 0.42, 'square', sw);
   /* 展示板：木框 + 两块隔板，货品直接坐在板上。
      上一版把三格填成浅色圆角块，远看像一块手机屏 —— 展示架要有"板"和"货"的层次 */
@@ -8074,6 +8097,7 @@ function drawStationerySeat(seat, x, w, sy, idx){
 /* 药房：玻璃药柜 + 高脚凳。柜子在左边，脑袋在右边，互不遮挡 */
 function drawPharmacySeat(seat, x, w, sy, idx){
   var sw = shopSw();
+  if (seatSpr('seat_pharmacy', seat, x, w, sy, idx)) return;
   drawStool(x, sy, w * 0.44, 'high', sw);
   var cw2 = 30, cx2 = x - w * 0.40, top2 = sy - 36;   /* 柜脚也踩地，别悬在半空 */
   /* 柜体：白框 + 玻璃门，玻璃用浅蓝 + 斜向反光 */
@@ -8121,6 +8145,13 @@ function drawPharmacySeat(seat, x, w, sy, idx){
    （深蓝框 + 浅蓝包面 + 上沿受光 + 底边压缝），才是"等人洗衣服的软椅" */
 function drawLaundrySeat(seat, x, w, sy, idx){
   var sw = shopSw();
+  /* 贴图分支：连排软椅用贴图；右边洗衣机(drawBizProp)和空位号照旧代码画 */
+  if (spr('seat_laundry')){
+    drawSprBox('seat_laundry', x, sy, sprK(w));
+    drawBizProp('laundry', x + w * 0.50, sy + 20, seat.g ? 1 : 0.82);
+    if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw, true);
+    return;
+  }
   var bw3 = w * 0.72;
   /* 地面影子 */
   ctx.fillStyle = 'rgba(74,61,99,.12)';
@@ -8168,6 +8199,7 @@ function drawFlowerSeat(seat, x, w, sy, idx){
    现在把"花店在干嘛"画出来：瓶插枝、手扎花束、包装纸、指环剪刀 */
 function drawFlowerTable(seat, idx){
   var x = seat.x, w = seat.cw || 96, sy = seat.sy;
+  if (drawSprBox('fg_flower', x, sy, sprK(w))) return;
   var dw = w * 0.92, topY = sy - 4;
   /* 圆头五瓣小花：花头/花束/散瓣共用 */
   function blossom(bx, by, r, col, core){
@@ -8277,8 +8309,53 @@ function drawFlowerTable(seat, idx){
    换图一定要改 URL 上的 ?v=（SW 对图片长缓存 120 天），并把 head.html 的版本号一起抬 */
 var SPR = {};
 var SPR_LIST = {
-  seat_hair: 'art/seat_hair.webp?v=110'
+  seat_hair: 'art/seat_hair.webp?v=111',
+  seat_yoga: 'art/seat_yoga.webp?v=111',
+  seat_spa: 'art/seat_spa.webp?v=111',
+  seat_stationery: 'art/seat_stationery.webp?v=111',
+  seat_laundry: 'art/seat_laundry.webp?v=111',
+  seat_photo: 'art/seat_photo.webp?v=111',
+  seat_pharmacy: 'art/seat_pharmacy.webp?v=111',
+  fg_study: 'art/fg_study.webp?v=111',
+  fg_flower: 'art/fg_flower.webp?v=111',
+  fg_dining: 'art/fg_dining.webp?v=111'
 };
+/* 工位贴图盒：矢量绘制的外包框（1x，相对 座心 x / 坐面 sy）＝ [x0, y0, w, h]，运行时探针量的。
+   贴图按 2x 存，等比塞进盒子里（水平居中、底边对齐盒底）；SPR_FIT='w' 的按宽铺满 */
+var SPR_BOX = {
+  seat_yoga:       [-41.3, -24, 83, 27],
+  seat_spa:        [-53.3, -24, 101, 54],
+  seat_stationery: [-11.3, -31, 62, 57],
+  seat_laundry:    [-35.3, -34, 70, 61],
+  seat_photo:      [-49.3, -64, 99, 91],
+  seat_pharmacy:   [-54.3, -53, 70, 77],
+  fg_flower:       [-44.3, -42, 89, 73],
+  fg_study:        [-45.3, -26, 91, 55],
+  fg_dining:       [-38.3, -35, 77, 64]
+};
+var SPR_FIT = { seat_yoga: 'w' };
+/* 布局缩放：宽屏一排 4 个时 cw=150，贴图不能照原大（会小得可怜），也封顶别大过头 */
+function sprK(w){ return Math.max(0.88, Math.min(1.26, (w || 94.67) / 94.67)); }
+/* 把贴图按盒子画出来（等比塞进盒内 / 指定按宽按高）；没图返回 false */
+function drawSprBox(key, x, sy, k, fit){
+  var sp = spr(key), b = SPR_BOX[key];
+  if (!sp || !b) return false;
+  var bw = b[2] * k, bh = b[3] * k;
+  var sw = sp.w / 2, sh = sp.h / 2;
+  var s = Math.min(bw / sw, bh / sh);
+  var fm = fit || SPR_FIT[key];
+  if (fm === 'w') s = bw / sw; else if (fm === 'h') s = bh / sh;
+  var dw = sw * s, dh = sh * s;
+  ctx.drawImage(sp.img, x + b[0] * k + (bw - dw) / 2, sy + b[1] * k + (bh - dh), dw, dh);
+  return true;
+}
+/* 座位家具通用贴图分支：画贴图 + 空位虚线号（奶油小圆点）；没图返回 false 走矢量 */
+function seatSpr(key, seat, x, w, sy, idx){
+  if (!spr(key)) return false;
+  drawSprBox(key, x, sy, sprK(w));
+  if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, shopSw(), true);
+  return true;
+}
 function sprLoad(){
   for (var k in SPR_LIST){
     (function(k, url){
@@ -8367,6 +8444,7 @@ function drawHairSeat(seat, x, w, sy, idx){
    认不出是照相馆：先把家具本体换成"影棚"，人再往上一坐才成立 */
 function drawPhotoSeat(seat, x, w, sy, idx){
   var sw = shopSw();
+  if (seatSpr('seat_photo', seat, x, w, sy, idx)) return;
   var bwd = Math.min(w * 0.68, 64);          /* 背景纸宽 */
   /* 顶边压在等位墩下沿附近：再高就会插进等位格（第一排只让出这么一条） */
   var bTop = sy - 58, bBot = sy + 13;
