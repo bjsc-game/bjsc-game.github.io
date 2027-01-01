@@ -8,12 +8,12 @@
 <link rel="icon" href="data:,">
 <!-- 版本 ?v=1 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
-<meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳进金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
+<meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
 <link rel="canonical" href="https://bjsc-game.github.io/runner/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="学跑校园 · 边境游戏站">
-<meta property="og:description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳进金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
+<meta property="og:description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta property="og:url" content="https://bjsc-game.github.io/runner/">
 <style>
 :root{
@@ -543,7 +543,7 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
   </div>
   <div class="brand">
     <img class="brandLogo" src="art/title.webp" alt="学跑校园">
-    <p>跳进圆环 → 限时答题 → 答对冲刺，答错减速</p>
+    <p>跳起来穿过圆环 → 限时答题 → 答对冲刺，答错减速</p>
   </div>
 
   <div class="homeMain">
@@ -571,7 +571,7 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
     </div>
     <div class="hgroup">
       <div class="htitle">⭕ 圆环答题 · 三颗心</div>
-      <div class="hitem"><span class="ic">💡</span><div><b>跳进圆环再答题</b><p>慢动作四选一、限时 15 秒：答对冲刺加速 + 磁铁 + 护盾；答错、超时只减速不掉心</p></div></div>
+      <div class="hitem"><span class="ic">💡</span><div><b>跳起来穿过圆环再答题</b><p>站在地上跑过不算，要起跳从环中间穿过去才触发（不想答可以不跳）；慢动作四选一、限时 15 秒：答对冲刺加速 + 磁铁 + 护盾；答错、超时只减速不掉心</p></div></div>
       <div class="hitem"><span class="ic">❤️</span><div><b>三颗心 · 无尽跑</b><p>只有撞障碍、掉坑里才掉心；答错、超时只减速不掉心，用完结束；跑得越远分越高</p></div></div>
     </div>
   </div>
@@ -2030,9 +2030,12 @@ function tObj(o, t){
   // 按“抵达时刻 t”摆放一件设计好的物件；障碍/跳板自动避开答题环（与环相距 < 0.46z 就不放）
   var zAbs = tz(t);
   if (o.type === 'obstacle' || o.type === 'spring'){
+    var rsp = S.trk ? S.trk.sp : 0.32;
     for (var k = 0; k < S.objs.length; k++){
       var rr = S.objs[k];
-      if (rr.type === 'ring' && Math.abs(zAbs - rr.z) < 0.46) return false;
+      if (rr.type !== 'ring') continue;
+      // 环前（zAbs 更大，先遇到）留 1.08s 助跑，环后留 0.78s 落地（含加速漂移余量），中间不放障碍/跳板
+      if (zAbs >= rr.z ? (zAbs - rr.z < rsp * 1.08) : (rr.z - zAbs < rsp * 0.78)) return false;
     }
   }
   o.zAbs = zAbs;
@@ -2426,29 +2429,45 @@ function genTrackChunk(){
   if (window.__TRK_TEST) t.log.push({ id: c.id, z0: z0, T: res[0], d: Math.round(S.dist) });
 }
 
-/* 答题环落点：找一段完整平台、前后 0.42z 内没有障碍/跳板/台边的地方（找不到兜底放 0 处） */
-function addRing(){
-  for (var k = 0; k < 8; k++){
-    var off = k === 0 ? 0 : 0.22 + k * 0.17, z = -off;
-    var pl = platAt(z);
-    if (!pl) continue;
-    var hz = pl.halfZ || 0.12;
-    if (z - 0.14 < pl.z - hz + 0.05 || z + 0.14 > pl.z + hz - 0.05) continue;
-    var ok = true;
-    for (var j = 0; j < S.objs.length; j++){
-      var q = S.objs[j];
-      if (q.type === 'obstacle' || q.type === 'spring'){ if (Math.abs(q.z - z) < 0.44){ ok = false; break; } }
-      else if (q.type === 'platform' && q.style === 'track'){
-        if (Math.abs(q.py - pl.py) > 0.1) continue;
-        var qhz = q.halfZ || 0.12;
-        if (Math.abs(q.z - pl.z) < 0.01 && Math.abs(qhz - hz) < 0.001) continue;   // 就是脚下这块板本身
-        if (q.z - qhz < z + 0.20 && q.z + qhz > z - 0.20){ ok = false; break; }      // 同层板端太近
-      }
-    }
-    if (ok){ addObj({ type: 'ring', lane: 1, zOff: -z, baseY: pl.py }); return; }
+/* 答题环落点检查：z 必须落在一段平直主路的「干净空档」——
+   · 环前 0.56s（助跑/起跳）到环后 0.45s（落地）整段都在同一层台面上，不跨断口
+   · 环正上方及起跳弧线范围内没有更高层平台（不会卡在平台底下钻不过去）
+   · 环前 0.95s、环后 0.60s 内没有任何障碍 / 跳板 / 别的圆环（不会贴在滑铲横杆或障碍后面）
+   · 还在已生成台面的里侧（离生成游标留 0.75s，避免下一段平台/上层台盖到环上）
+   通过则返回脚下那块平台，否则返回 null */
+function ringSpotOk(z){
+  var zs = Math.max(0.06, S.speed / 28);                 // 每秒推进的 z 距离
+  var pl = platAt(z);
+  if (!pl) return null;
+  var hz = pl.halfZ || 0.12;
+  if (Math.abs(z - pl.z) > hz - 0.10) return null;      // 离台边太近
+  for (var t = -0.45; t <= 0.561; t += 0.11){
+    var pp = platAt(z + t * zs);                        // t>0 是靠玩家一侧（环前），t<0 是环后
+    if (!pp || Math.abs(pp.py - pl.py) > 0.03) return null;
   }
-  var fp = platAt(0);
-  addObj({ type: 'ring', lane: 1, zOff: 0, baseY: fp ? fp.py : 0 });
+  for (var i = 0; i < S.objs.length; i++){
+    var o = S.objs[i];
+    if (o.type === 'platform'){
+      if (o.py > pl.py + 0.01){
+        var ohz = o.halfZ || 0.12;
+        if (o.z - ohz < z + 0.50 * zs && o.z + ohz > z - 0.40 * zs) return null;   // 头顶有高台
+      }
+    } else if (o.type === 'obstacle' || o.type === 'spring' || o.type === 'pit' || o.type === 'ring'){
+      if (o.z > z - 0.60 * zs && o.z < z + 0.95 * zs) return null;
+    }
+  }
+  if (S.trk && z < S.trk.cur + 0.75 * zs) return null;
+  return pl;
+}
+function addRing(){
+  var zs = Math.max(0.06, S.speed / 28);
+  // 候选：环前 0.55s 起、每 0.08s 一个，一路扫到 5.35s 前（都在已生成的台面里）；取第一个完全干净的位置
+  for (var k = 0; k < 60; k++){
+    var z = -(0.55 + k * 0.08) * zs;
+    var pl = ringSpotOk(z);
+    if (pl){ addObj({ type: 'ring', lane: 1, zOff: -z, baseY: pl.py }); return true; }
+  }
+  return false;      // 前方暂时没有干净空档：不硬塞，由调用方稍后重试
 }
 
 function ri(n){ return Math.floor(Math.random() * n); }
@@ -2468,10 +2487,12 @@ function addObj(o){
   }
   // 危险物避让圆环：与场内答题环太近时，危险物后移到圆环之后，保留起跳空档
   if (['obstacle','spring'].includes(o.type)){
+    var osp = S.trk ? S.trk.sp : 0.32;
     for (var k = 0; k < S.objs.length; k++){
       var rr = S.objs[k];
-      if (rr.type === 'ring' && Math.abs(o.z - rr.z) < 0.38){
-        o.z = Math.min(o.z, rr.z - 0.45);
+      if (rr.type !== 'ring') continue;
+      if (o.z > rr.z - osp * 0.78 && o.z < rr.z + osp * 1.08){
+        o.z = rr.z - osp * 0.88;      // 挪到环后 0.88s（含加速漂移余量），给起跳/穿环/落地让出空档
       }
     }
   }
@@ -2727,8 +2748,8 @@ function step(dt){
   if (!S.inBonus && S.startDash <= 0){
     S.nextRing -= d * S.speed;
     if (S.nextRing <= 0){
-      S.nextRing = S.speed * (18 + Math.random() * 10);   // 答题环：约 18~28 秒一次，偶尔做一题不打断流畅度
-      addRing();                                         // 落到一段完整平台、前后让开障碍与台边
+      if (addRing()) S.nextRing = S.speed * (18 + Math.random() * 10);   // 答题环：约 18~28 秒一次，偶尔做一题不打断流畅度
+      else S.nextRing = S.speed * 0.30;                                  // 前方没有干净空档：0.30 秒后再试，绝不硬塞
     }
   }
 
@@ -2771,7 +2792,9 @@ function step(dt){
     // 拾取物（金币/圆环/道具）判定窗口更宽，障碍窗口更贴合脚下
     var isPickup = o.type === 'coin' || o.type === 'ring' || o.type === 'power';
     var lo, hi;
-    if (isPickup){
+    if (o.type === 'ring'){
+      lo = 0.95; hi = 1.05;         // 圆环：只认贴着环面的那一小段，必须从环洞穿过去
+    } else if (isPickup){
       lo = 0.80; hi = 1.10;
     } else if (o.type === 'obstacle'){
       lo = 0.93; hi = 1.04;         // 障碍判定窗收窄一点：单跳必须“全程高于障碍”才不会误伤，留出起跳容错
@@ -2868,11 +2891,13 @@ function step(dt){
           S.objs.splice(i, 1);
         }
       } else if (o.type === 'ring'){
-        // 答题门：环心在身体上部，站立/滑铲/跃起穿过均可触发，不再强制跳至半空
-        if (sameLane){
+        // 答题门：必须「跳起来从环洞穿过去」——站在地上走过去 / 滑铲钻过去 / 二段跳从环顶飞过 都不触发（不想答可直接跑过）
+        var relR = S.jump - oBase;
+        if (sameLane && !S.onPlatform && S.sliding <= 0 && S.jumpV !== 0 && relR >= 0.10 && relR <= 0.70){
           o.hit = true;
           S.objs.splice(i, 1);
           S.flash = 0.6;
+          fxRing(GEO.sideX, GEO.sideGround - GEO.playerH * (ringLift(oBase) + oBase * 2.2), '#FFD24A', 12, 120, 0.36, 6);
           sfxRing();
           openQuiz();
         }
@@ -5058,6 +5083,13 @@ function drawWorldSide(){
 }
 
 /* 横屏物件 */
+/* 答题环环心离所在平台面的高度（单位：ph）：
+   默认抬到 1.28——站着走过时人头顶只到环下沿附近（0.75ph 起才是环洞），单跳穿环（jump≈0.30，身体 0.71~1.71ph）正好从环洞里穿过；
+   最高层平台（1.24）离画面上沿太近，按可用空间压低（最低 0.95），避免环顶出屏 */
+function ringLift(baseY){
+  var ph = GEO.playerH, oy = GEO.sideGround - ph * (baseY || 0) * 2.2, ry = ph * 0.53;
+  return Math.min(1.28, Math.max(0.95, (oy - ry - 8) / ph));
+}
 function drawObjSide(o){
   var ph = GEO.playerH, gy = GEO.sideGround;
   var hz0 = o.halfZ || 0.12;
@@ -5096,10 +5128,11 @@ function drawObjSide(o){
 
   if (o.type === 'ring'){
     // 朝人物的扁椭圆门：竖向长轴、横向压扁（门平面垂直于奔跑方向）
+    // 环心高度见 ringLift()：默认 1.28 身高（环洞 0.75~1.81ph），最高层按屏内空间压低
     var rr = ph * 0.50 * s;
     var ry = rr * 1.06, rx = rr * 0.40;
     ctx.save();
-    ctx.translate(x, oy - ph * 1.02 * s);
+    ctx.translate(x, oy - ph * ringLift(o.baseY) * s);
     var pulse = 1 + Math.sin(performance.now() / 220) * 0.05;
     ctx.scale(pulse, pulse);
     // 门体厚度后层（右后缘，营造 3D 门感）
