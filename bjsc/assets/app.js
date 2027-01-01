@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '183';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '184';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16386,7 +16386,9 @@ const WM_FIG={
   zhushi:'art/wm/zhushi.webp', yanshang:'art/wm/yanshang.webp',
   yaoli:'art/wm/yaoli.webp', muheng:'art/wm/muheng.webp',
   kuanggong:'art/wm/kuanggong.webp', penjing:'art/wm/penjing.webp',
-  shuijing:'art/wm/shuijing.webp'
+  shuijing:'art/wm/shuijing.webp',
+  yuren:'art/wm/yuren.webp', hanghaishi:'art/wm/hanghaishi.webp',
+  meirenyu:'art/wm/meirenyu.webp', xiuqiao:'art/wm/xiuqiao.webp'
 };
 function wmFig(id){ return WM_FIG[id]||null; }
 /* 整块大陆底图 + 九块拼图轮廓（像素坐标，沿白缝描边，拼图边缘不规整） */
@@ -16468,8 +16470,14 @@ const WM_ISLANDS = [
               { who:'yaoli', text:'密林里最难的不是找药，是认药。分不清的那一丛，往往就要命。' },
               { who:'yaoli', text:'药有药性，毒有毒理。两样都得懂，才敢伸手采。' } ] } ] },
 
-  { id:'lake', name:'湖畔港', tag:'湖泊 · 潮汐港湾 · 海洋', pos:[62,37], size:[24,19], c:['#9ed0d8','#3f7d8c'],
-    places:['栈桥','沉船残骸'], npcs:['航海士','美人鱼'] },
+  { id:'lake', name:'湖畔港', tag:'湖泊 · 潮汐港湾 · 海洋', pos:[62,37], size:[24,19], c:['#9ed0d8','#3f7d8c'], open:true,
+    places:[ { id:'deck', name:'湖心木台', lines:['木台四角系着断绳，绳结是水手打的，本地人不这么打。',
+                                                '从台上往下看，水底有一圈发暗的轮廓，形状太规整，不像石头。'] },
+             { id:'wreck', name:'沉船残骸', lines:['退潮才露出来的船肋，一根根朝上，像一排没写完的字。',
+                                                   '船号刻在船尾横梁上，被盐水啃掉了一半，剩下的部分还能对上港湾的旧档。'] } ],
+    npcs:[ { id:'hanghaishi', name:'航海士', sub:'掌潮位的人', lines:[
+              { who:'hanghaishi', text:'潮水不骗人，骗人的是记潮的人。刻痕在柱子上，谁都能改。' },
+              { who:'hanghaishi', text:'这港口的船越造越小。不是造不出大的，是不敢。' } ] } ] },
 
   { id:'north', name:'北境雪原', tag:'冰封湖面 · 冰原 · 高原 · 疾风高原', pos:[18,17], size:[26,21], c:['#eaf2f8','#a3b8cb'],
     places:['废弃哨塔','冰封湖面'], npcs:['燧人','衡玑'] },
@@ -16909,6 +16917,78 @@ const SUBMAPS = {
         { who:'shuijing', text:'晶子里有东西。不是鬼，是影像——往年发生过的事，被封在里面出不来。' },
         { who:'shuijing', text:'敲晶要顺着纹走，逆着敲会裂一脸。我这条疤就是这么来的。' } ] }
     ]
+  },
+  hp: {
+    id:'hp', blockId:'lake', block:'湖畔港 · 湖泊', name:'湖泊', code:'HP',
+    isle:'art/wm/sub/hp_isle.webp', scene:'art/wm/sub/hp_scene.webp',
+    desc:'水面上浮着一条木栈，栈头连着一座湖心亭。芦苇长到人腰高，风一过就全低下头去。',
+    spots:[
+      { id:'deck', name:'湖心木台', x:60, y:32, lines:[
+        '木台四角各钉着一只铁环，环上系着断绳，绳头打的是水手的结。',
+        '台板的缝里长出过草，又被踩平了。有人常年在这儿站着。' ] },
+      { id:'ferry', name:'芦苇渡', x:31, y:36, lines:[
+        '芦苇渡只有一块歪斜的木牌，牌上没字，画了一只向右的箭头。',
+        '水边系着一条小舟，舟底积了半船雨水。桨不在舟上。' ] }
+    ],
+    people:[
+      { id:'yuren', name:'渔人', sub:'湖上的老渔人 · 常驻', x:46, y:74, h:150, show:'always', lines:[
+        { who:'yuren', text:'这湖底下有钟。水浅的时候能听见，水一深就没了。' },
+        { who:'yuren', text:'我打了三十年鱼，网拉上来过木头、铁环、半张脸的面具。就是没拉上来过钟。' } ] }
+    ]
+  },
+  cx: {
+    id:'cx', blockId:'lake', block:'湖畔港 · 潮汐港湾', name:'潮汐港湾', code:'CX',
+    isle:'art/wm/sub/cx_isle.webp', scene:'art/wm/sub/cx_scene.webp',
+    desc:'码头铺着大块条石，石缝里全是贝壳。潮水一天两次退下去，露出底下的船骸。',
+    spots:[
+      { id:'pier', name:'栈桥尽头', x:76, y:46, lines:[
+        '栈桥尽头最后一根木桩刻着深度，刻痕一层压一层，最深的一道是新添的。',
+        '桥头的系缆桩被磨出一道深槽，缆绳常年磨同一处。' ] },
+      { id:'post', name:'潮位刻柱', x:54, y:54, lines:[
+        '石柱上的刻度分成十二格，最上面三格被凿平了，凿得很整齐，像有人不想让人看见。',
+        '柱脚缠着一圈红布，布已经褪成粉色，绳子还是新的。' ] }
+    ],
+    people:[
+      { id:'hanghaishi', name:'航海士', sub:'掌潮位的航海士 · 常驻', x:40, y:74, h:148, show:'always', lines:[
+        { who:'hanghaishi', text:'潮位一年比一年高。不是我记错，是柱子上的刻痕自己往上挪。' },
+        { who:'hanghaishi', text:'退潮那天你去看船骸。看得清船号的人，才知道这港湾沉过几回。' } ] }
+    ]
+  },
+  hy: {
+    id:'hy', blockId:'lake', block:'湖畔港 · 海洋', name:'海洋', code:'HY',
+    isle:'art/wm/sub/hy_isle.webp', scene:'art/wm/sub/hy_scene.webp',
+    desc:'礁石被浪啃出层层平台。灯塔还亮着，断桅歪在一边，海那边什么也看不见。',
+    spots:[
+      { id:'lighthouse', name:'礁石灯塔', x:58, y:26, lines:[
+        '灯塔的台阶被盐腐蚀得发白。灯还是亮的，没人知道谁在点。',
+        '门锁着，锁孔里塞了海草。窗上有人用指甲刻了一行字，刻得极浅。' ] },
+      { id:'mast', name:'断桅', x:64, y:52, lines:[
+        '断桅横在礁石上，桅身有一道整齐的锯口，不是风浪弄断的。',
+        '桅上还挂着半张帆，帆角绣着一个已经认不出的纹章。' ] }
+    ],
+    people:[
+      { id:'meirenyu', name:'美人鱼', sub:'礁上的海族 · 常驻', x:44, y:74, h:152, show:'always', lines:[
+        { who:'meirenyu', text:'海那边的国在下沉。你们看不见，我们听得见——石头滚进水里，一直响。' },
+        { who:'meirenyu', text:'灯别熄。灯一熄，水里那些等着上岸的东西就会以为可以上来了。' } ] }
+    ]
+  },
+  dq: {
+    id:'dq', blockId:'lake', block:'湖畔港 · 潮涌断桥', name:'潮涌断桥', code:'DQ',
+    isle:'art/wm/sub/dq_isle.webp', scene:'art/wm/sub/dq_scene.webp',
+    desc:'桥断在两国之间。半截桥墩还立着，缆索架上的绳一根根换过，桥面始终没接上。',
+    spots:[
+      { id:'pier2', name:'半截桥墩', x:26, y:30, lines:[
+        '桥墩断口整齐，砌石里夹着铁榫。断的时候是先拆的，不是塌的。',
+        '墩上留着一条旧桥面的痕，痕宽三尺，正好一个人走。' ] },
+      { id:'cable', name:'缆索架', x:70, y:38, lines:[
+        '缆索架上的木轮转得很顺，说明常有人来上油。绳是新换的，接头打得很讲究。',
+        '架子下面堆着一小捆备用的绳，捆得整整齐齐，还压了块石头防潮。' ] }
+    ],
+    people:[
+      { id:'xiuqiao', name:'修桥匠人', sub:'守着桥头的匠人 · 常驻', x:46, y:74, h:152, show:'always', lines:[
+        { who:'xiuqiao', text:'这桥修过七回，断了七回。第八回我不修了，我先问清楚是谁在拆。' },
+        { who:'xiuqiao', text:'桥断了不是坏事。至少从这边过去的东西，得先在这儿停一停。' } ] }
+    ]
   }
 };
 function subShowOK(p){
@@ -16920,7 +17000,7 @@ function subShowOK(p){
   return true;
 }
 function subById(id){ return SUBMAPS[id] || null; }
-const SUB_BLOCK_ORDER=['desert','grass','hourglass','tomb','saltflat','forest','bramble','cave','roottree','crystal'];
+const SUB_BLOCK_ORDER=['desert','grass','hourglass','tomb','saltflat','forest','bramble','cave','roottree','crystal','hp','cx','hy','dq'];
 function subsOfBlock(blockId){
   const all=Object.values(SUBMAPS).filter(m=>m.blockId===blockId);
   return all.sort((a,b)=>{
