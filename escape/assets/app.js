@@ -6703,32 +6703,32 @@ function drawGhostSide(ctx, k, o, dir){
     /* ===== 左视图：她的左手把一叠试卷夹在肋下，右手在远侧看不见 ===== */
     var pSw = Math.sin(ph * 0.8) * 0.55;
     var e3x = 2.2 + swing * 0.16, e3y = -31.2;
-    var h3x = 5.8 + swing * 0.32, h3y = -25.4 + Math.abs(swing) * 0.15;
+    var h3x = 6.2 + swing * 0.30, h3y = -24.2 + Math.abs(swing) * 0.15;
     /* 上臂先画，再试卷压上去，最后小臂和手 */
     armShape(shX + 0.2, shY + 0.6, e3x, e3y, e3x + 0.4, e3y - 1.2, 2.3, 1.6, 1.5);
     for(var psi = 0; psi < 5; psi++){
       var pv = (psi - 2) * 0.76;
-      var pkx = 4.6 + pv * 0.40 + pSw * 0.28, pky = -31.4 - pv * 0.34;
+      var pkx = 6.6 + pv * 0.36 + pSw * 0.26, pky = -27.2 - pv * 0.30;
       ctx.fillStyle = psi % 2 ? 'rgba(232,228,216,.96)' : 'rgba(200,194,180,.96)';
       poly(ctx, [
-        [pkx + 0.4, pky + 0.4],
-        [pkx + 6.2, pky + 1.2],
-        [pkx + 5.8, pky + 9.4],
-        [pkx - 0.2, pky + 8.6]
+        [pkx - 0.2, pky + 0.4],
+        [pkx + 5.6, pky + 1.2],
+        [pkx + 5.2, pky + 9.2],
+        [pkx - 0.8, pky + 8.4]
       ]); ctx.fill();
       ctx.strokeStyle = 'rgba(92,86,78,.28)'; ctx.lineWidth = 0.28; ctx.stroke();
     }
     ctx.strokeStyle = 'rgba(186,30,32,.66)'; ctx.lineWidth = 0.38;
-    ctx.beginPath(); ctx.moveTo(6.2, -28.8); ctx.lineTo(10.0, -28.4); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(6.1, -27.2); ctx.lineTo(9.9, -26.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(7.4, -25.4); ctx.lineTo(11.2, -25.0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(7.3, -23.8); ctx.lineTo(11.1, -23.4); ctx.stroke();
     ctx.strokeStyle = 'rgba(196,26,28,.8)'; ctx.lineWidth = 0.55;
-    ctx.beginPath(); ctx.moveTo(6.5, -26.1); ctx.lineTo(8.9, -24.0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(8.9, -26.1); ctx.lineTo(6.5, -24.0); ctx.stroke();
-    /* 纸上先落一道臂影，小臂再压下来，手捏住纸垛下缘 */
-    ctx.fillStyle = 'rgba(40,20,18,.14)';
-    ctx.beginPath(); ctx.ellipse(6.2, -26.2, 2.4, 3.6, 0.32, 0, 6.3); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(7.7, -22.7); ctx.lineTo(10.1, -20.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(10.1, -22.7); ctx.lineTo(7.7, -20.6); ctx.stroke();
+    /* 纸上先落一道臂影，小臂再压下来，手捏住纸垛上缘 */
+    ctx.fillStyle = 'rgba(40,20,18,.12)';
+    ctx.beginPath(); ctx.ellipse(6.4, -25.0, 2.2, 1.9, 0.42, 0, 6.3); ctx.fill();
     armShape(e3x, e3y - 0.4, e3x + 1.0, e3y + 2.2, h3x, h3y, 1.6, 1.45, 1.15);
-    gripHand(ctx, h3x, h3y, 0.72, '#A09B91', '#6C6860', 0.72);
+    gripHand(ctx, h3x, h3y, 0.52, '#A09B91', '#6C6860', 0.74);
   }
 
   ctx.restore();
@@ -6975,8 +6975,23 @@ function drawHunter(ctx){
   ctx.save();
   ctx.translate(AI.x, AI.y + Math.sin(t * 0.8) * 1.4);
   drawShadow(ctx, 0, 6.5, 17, 6.8, chase ? 0.6 : 0.44);
+  /* 转身：方向一翻，先横向收窄再展开成新的侧面，别像照镜子一样硬切 */
+  if(AI._lastSDir == null) AI._lastSDir = sideDir;
+  if(AI._lastSDir !== sideDir){ AI._lastSDir = sideDir; AI._turnAt = G.elapsed; }
+  var sqFlip = 1;
+  if(AI._turnAt != null){
+    var tu = (G.elapsed - AI._turnAt) / 0.26;
+    if(tu < 1) sqFlip = 0.16 + 0.84 * Math.sin(Math.max(0.0, tu) * Math.PI / 2);
+    else AI._turnAt = null;
+  }
+  /* 正面↔侧面之间也收一下，避免原地"啪"地换一张图 */
+  var sqSide = 1, sd = AI._side;
+  if(sd > 0.22 && sd < 0.78) sqSide = 0.46 + 0.54 * (Math.abs(sd - 0.5) / 0.28);
+  var sq = Math.min(sqFlip, sqSide);
   if(AI._side > 0.5){
+    if(sq < 0.985){ ctx.save(); ctx.scale(sq, 1); }
     drawGhostSide(ctx, 1.05, {t:t, chase:chase, speed:hsp, trail:htr}, sideDir);
+    if(sq < 0.985) ctx.restore();
   } else {
     drawGhost(ctx, 1.05, {t:t, chase:chase, sway:Math.sin(t) * (chase ? 2.6 : 1.2),
                           speed:hsp, trail:htr});
