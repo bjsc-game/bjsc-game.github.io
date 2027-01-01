@@ -6967,10 +6967,10 @@ function shopBuyList(){
   }
   return BUY_LIST;
 }
-/* 每周五：抽卡券（啤酒/红酒）5 折。不弹窗、不横幅、不预告，只在商品卡上挂标签，玩家自己发现 */
+/* 每周五「疯狂星期五」：啤酒/红酒/契印晶石 5 折。不弹窗、不横幅、不预告，只在商品卡上挂标签，玩家自己发现 */
 function isFriDay(){ try{ return new Date().getDay()===5; }catch(e){ return false; } }
 function shopPriceOf(b){
-  const tk = (b.k==='beer' || b.k==='wine');
+  const tk = (b.k==='beer' || b.k==='wine' || b.k==='crystal');
   return (tk && isFriDay()) ? Math.round(b.price*0.5) : b.price;
 }
 function ticketOf(pool){ return pool.startsWith('lim_') ? 'wine' : 'beer'; }
@@ -15689,7 +15689,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '204';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '205';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
