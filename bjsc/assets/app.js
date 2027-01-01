@@ -1086,15 +1086,18 @@ function skillCinematic(h, label){
     <div class="skx-burst b1"></div><div class="skx-burst b2"></div><div class="skx-burst b3"></div>
     <div class="skx-flash"></div>`;
   document.body.appendChild(d);
-  B.cineUntil = Math.max(B.cineUntil||0, B.time + life - 260);
   skxParticles(d, ec, life, ur ? 1.32 : 1.08);
   d.style.opacity = '1';
   setTimeout(()=>{ d.style.transition='opacity .3s ease'; d.style.opacity='0'; }, Math.max(0, life-330));
   setTimeout(()=>d.remove(), life+40);
-  const at = B.time + Math.max(0, life-380);
-  B.shake = {amp: ur?10:6, from:at, until:at+(ur?480:320)};
-  const ys = ur ? [0.28,0.52,0.78] : [0.56];
-  (B.ripples = B.ripples||[]).push({t0:at, dur: ur?980:640, ys, color:ec, hot: ur?1:0.6});
+  /* 战斗外的演出（抽卡卡片/图鉴预览）没有战斗状态 B，跳过冲击波与震屏 */
+  if(typeof B!=='undefined' && B){
+    B.cineUntil = Math.max(B.cineUntil||0, B.time + life - 260);
+    const at = B.time + Math.max(0, life-380);
+    B.shake = {amp: ur?10:6, from:at, until:at+(ur?480:320)};
+    const ys = ur ? [0.28,0.52,0.78] : [0.56];
+    (B.ripples = B.ripples||[]).push({t0:at, dur: ur?980:640, ys, color:ec, hot: ur?1:0.6});
+  }
 }
 
 /* ---------- 七属性（伤害）体系 ---------- */
@@ -2118,7 +2121,7 @@ const GOLD_PER_KILL = {normal:4,elite:10};
 const GROUP_SIZE = wave => Math.min(6, 4 + Math.floor((wave-1)/3)); // 每组4-6只随波次递增
 const PLAYER_LEVEL_MAX = 60;
 const RARITY_OF = h => h.limited ? 'UR' : (h.star===5?'SSR':h.star===4?'SR':'R');
-/* 技能演出视频仅 UR（限定）英雄保留；SSR/SR/R 一律走系统卡片动画，不播 mp4 */
+/* 技能演出统一走系统卡片动画（UR 全屏 / SSR 中幅 / SR·R 小窗），不播 mp4 视频 */
 function hasCine(h){ return !!(h && h.limited); }
 const ELEM_NAME = {emotion:'情感',reason:'理性',memory:'记忆',fire:'火炎',water:'水冰',nature:'自然',mech:'机械',heaven:'天穹',dream:'梦魇',lightning:'雷电',star:'星辰'};
 const ELEM_CLS = {emotion:'emotion',reason:'reason',memory:'memory'};
@@ -7829,228 +7832,22 @@ function renderHeroDetail(id){
   const back = pg&&pg.querySelector('[data-hdback]');
   if(back) back.onclick = ()=>go('heroes');
 }
-/* ---------- 技能演出视频（vidpack 延迟解析） ---------- */
-window.VID = {};
-window.__VID_STATE = 2;
-function ensureVidPack(){ return true; }
-function __ensureVidPackUnused(){
-  return true;
-  var txt = el.textContent || '';
-  var arr = txt.split('\n');
-  for(var i=0;i<arr.length;i++){
-    var L = arr[i];
-    if(!L) continue;
-    var q = L.indexOf('\t');
-    if(q < 1) continue;
-    var hid = L.slice(0,q), b64 = L.slice(q+1);
-    if(hid && b64) window.VID[hid] = 'data:video/mp4;base64,' + b64;
-  }
-  el.textContent = '';
-  try{ el.parentNode.removeChild(el); }catch(e){}
-  window.__VID_STATE = 2;
-  return true;
-}
-/* 站点模式（http/https）直接按需请求 videos/<id>.mp4，不再解析 50MB 内嵌包；
-   单文件 / file:// 才解析 vidpack 的 base64，两者互为兜底。 */
-function svIsHttp(){
-  try{ return location.protocol==='http:' || location.protocol==='https:'; }catch(e){ return false; }
-}
-function svResolve(id){
-  var sk='';
-  try{ sk = wornSkinKey(id) || ''; }catch(e){ sk=''; }
-  return { skin: sk, hero: id, skinSrc: sk ? ('skin_'+sk) : '' };
-}
-function svDataSrc(id){
-  if(!ensureVidPack()) return '';
-  var r = svResolve(id);
-  if(r.skinSrc && window.VID && window.VID[r.skinSrc]) return window.VID[r.skinSrc];
-  return (window.VID && window.VID[id]) || '';
-}
-function svHas(id){
-  if(!HERO_MAP[id]) return false;
-  if(svIsHttp()) return true;
-  return !!svDataSrc(id);
-}
-
-var __svMask = null;
-function __svStyle(){
-  if(document.getElementById('svStyle')) return;
-  var st = document.createElement('style');
-  st.id = 'svStyle';
-  st.textContent = [
-    '.svMask{position:fixed;inset:0;z-index:99999;background:#0a0708;display:flex;align-items:center;justify-content:center;padding:10px;animation:svIn .18s ease-out}',
-    '@keyframes svIn{from{opacity:0}to{opacity:1}}',
-    '.svBox{width:min(96vw,470px);max-height:97vh;display:flex;flex-direction:column;gap:8px;position:relative}',
-    '.svTop{position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:10px}',
-    '.svTitle{flex:1;min-width:0;font-size:13.5px;line-height:1.4;color:#ffe6b8;font-weight:700}',
-    '.svX{width:34px;height:34px;flex:none;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.45);color:#f3ead9;font-size:16px;line-height:1;cursor:pointer}',
-    '.svX:active{background:rgba(255,255,255,.22)}',
-    '.svStage{position:relative;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 18px 46px rgba(0,0,0,.55)}',
-    '.svStage video{display:block;width:100%;max-height:78vh;object-fit:contain;background:#000}',
-    '.svUnmute{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:7px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.34);background:rgba(0,0,0,.55);color:#fff;font-size:12.5px;cursor:pointer;z-index:4;animation:svIn .2s ease-out}',
-    '.svBar{height:4px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}',
-    '.svFill{height:100%;width:0%;background:linear-gradient(90deg,#f6c453,#e08a35);transition:width .12s linear}',
-    '.svTip{font-size:11.5px;color:#b3a893;text-align:center;letter-spacing:.02em}',
-    '.svBigPlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:46px;color:rgba(255,255,255,.9);text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none}',
-    '.svMask.paused .svBigPlay{display:flex}',
-    '.svLoad{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#cfc4ae;background:#0b0806}',
-    '.svMask.playing .svLoad{display:none}',
-    '.svSkip{position:absolute;right:10px;bottom:10px;padding:8px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.34);background:rgba(0,0,0,.46);color:#fff;font-size:13px;cursor:pointer;z-index:3}',
-    '.svSkip:active{background:rgba(0,0,0,.7)}',
-    '.sv-gacha{background:radial-gradient(circle at 50% 42%,#4a2c10 0%,#1a0d05 46%,#07060a 100%)}',
-    '.svMask.full{padding:0;background:#000}',
-    '.svMask.full .svBox{width:100%;max-height:100%;height:100%;gap:0}',
-    '.svMask.full .svStage{border-radius:0;box-shadow:none;flex:1;display:flex;min-height:0}',
-    '.svMask.full .svStage video{width:100%;height:100%;max-height:100%;object-fit:contain}',
-    '.svMask.full .svBigPlay{font-size:40px}',
-    '.svMask.sv-detail .svBox, .svMask.sv-gacha .svBox{width:100%;max-height:100%;height:100%;gap:0}',
-    '.svMask.sv-detail .svStage, .svMask.sv-gacha .svStage{border-radius:0;box-shadow:none;flex:1;display:flex;min-height:0}',
-    '.svMask.sv-detail .svStage video, .svMask.sv-gacha .svStage video{width:100%;height:100%;max-height:100%;object-fit:contain}',
-    '.sv-battle{background:transparent;inset:auto;left:6px;top:0;bottom:0;z-index:900;display:flex;align-items:center;justify-content:flex-start;animation:none;padding:0}',
-    '.sv-battle .svBox{width:min(26vh,280px);aspect-ratio:9/16;max-height:100%;gap:0}',
-    '.sv-battle .svStage{border-radius:0;box-shadow:none;flex:1;display:flex;min-height:0}',
-    '.sv-battle .svStage video{width:100%;height:100%;max-height:100%;object-fit:cover;object-position:center}',
-    '.sv-battle .svLoad{background:transparent}',
-    'body.svLock{overflow:hidden}'
-  ].join('\n');
-  document.head.appendChild(st);
-}
-function closeSkillVideo(){
-  if(!__svMask) return;
-  var m = __svMask; __svMask = null;
-  try{
-    var v = m.querySelector('video');
-    if(v){ v.pause(); v.removeAttribute('src'); try{ v.load(); }catch(e){} }
-  }catch(e){}
-  try{ m.parentNode.removeChild(m); }catch(e){}
-  document.body.classList.remove('svLock');
-  try{ if(m.__done) m.__done(); }catch(e){}
-}
+/* ---------- 技能演出：统一走系统卡片动画（UR 全屏 / SSR 中幅 / SR·R 小窗），已移除全部 mp4 视频资源 ---------- */
+function closeSkillVideo(){}
 window.closeSkillVideo = closeSkillVideo;
 function playSkillVideo(id, opts){
   opts = opts || {};
   var h = HERO_MAP[id];
   if(!h){ toast('英雄不存在'); return; }
-  var mode = opts.mode || 'detail';
-  var useUrl = svIsHttp();
-  var cached = null;
-  function dataOf(){ if(cached===null){ try{ cached = svDataSrc(id); }catch(e){ cached=''; } } return cached; }
-  if(!useUrl && !dataOf()){ toast(h.name+'的技能演出还没做好'); return; }
-  closeSkillVideo();
-  __svStyle();
-  var full = false;
-  var battle = mode === 'battle';   // 规则18：对局左侧小窗；其余模式无框全屏
-  var mask = document.createElement('div');
-  mask.className = 'svMask sv-' + mode + (full ? ' full' : '');
-  var head = mode==='detail' ? '<div class="svTop"><button class="svX" type="button">✕</button></div>' : '';
-  var bar = '';
-  var tip = '';
-  var skip = '';
-  mask.innerHTML = '<div class="svBox">'
-    + head
-    + '<div class="svStage"><video playsinline webkit-playsinline preload="auto"></video><div class="svLoad">技能演算中…</div><div class="svBigPlay">▶</div>' + skip + '</div>'
-    + bar + tip
-    + '</div>';
-  document.body.appendChild(mask);
-  document.body.classList.add('svLock');
-  __svMask = mask;
-  var v = mask.querySelector('video');
-  var fill = mask.querySelector('.svFill');
-  var stage = mask.querySelector('.svStage');
-  var doneCalled = false, guard = null;
-  function fire(){
-    if(doneCalled) return;
-    doneCalled = true;
-    if(guard){ clearTimeout(guard); guard = null; }
-    if(opts.onEnd){ try{ opts.onEnd(); }catch(e){} }
-  }
-  mask.__done = fire;
-  function finish(){ closeSkillVideo(); fire(); }
-  /* 演出音轨：自带音轨的 mp4 用画面里的声音；纯画面素材仍走音效引擎打点 */
-  var svNext = 1.2, svEnded = false, svHasAudio = null;
-  v.volume = 0.92;
-  function svSfx(fn){ if(svHasAudio) return; try{ if(window.Sfx && typeof Sfx[fn]==='function') Sfx[fn](); }catch(e){} }
-  function svProbe(){
-    if(svHasAudio!==null) return;
-    if(v.webkitAudioDecodedByteCount>0 || v.mozHasAudio===true){ svHasAudio = true; return; }
-    if(v.currentTime > 1.4){ svHasAudio = false; }
-  }
-  function svTick(){
-    svProbe();
-    if(svHasAudio===false){
-      var dur = v.duration || 6;
-      if(v.currentTime >= svNext && svNext < dur - 1.3){ svSfx('skillPulse'); svNext = v.currentTime + 1.35; }
-      if(!svEnded && v.currentTime >= Math.max(0.6, dur - 1.2)){ svEnded = true; svSfx('skillEnd'); }
-    }
-  }
-  v.addEventListener('playing', ()=>{ mask.classList.add('playing'); mask.classList.remove('paused'); svProbe(); if(svHasAudio===false) svSfx('skillShow'); });
-  v.addEventListener('timeupdate', ()=>{
-    if(fill&&v.duration) fill.style.width = (v.currentTime/v.duration*100).toFixed(1)+'%';
-    svTick();
-    if(opts.maxSecs && v.currentTime >= opts.maxSecs){ svSfx('skillEnd'); finish(); }
-  });
-  v.addEventListener('ended', ()=>{
-    if(fill) fill.style.width = '100%';
-    if(mode==='detail'){ mask.classList.add('ended'); mask.classList.remove('playing'); }
-    else setTimeout(finish, 240);
-  });
-  var r = svResolve(id);
-  var fbStage = 0; // 0 皮肤url 1 本体url 2 base64
-  function svRetryPlay(){ try{ var pr=v.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(e){} }
-  v.addEventListener('error', ()=>{
-    if(fbStage===0 && r.skinSrc){ fbStage=1; v.src='videos/'+r.hero+'.mp4'; svRetryPlay(); return; }
-    if(fbStage<=1){ var d=dataOf(); if(d){ fbStage=2; v.src=d; svRetryPlay(); return; } }
-    var ld = mask.querySelector('.svLoad');
-    if(ld){ ld.textContent = '视频加载失败'; ld.style.display = 'flex'; }
-    setTimeout(finish, 900);
-  });
-  var _svX = mask.querySelector('.svX'); if(_svX) _svX.onclick = finish;
-  var _svSkip = mask.querySelector('.svSkip'); if(_svSkip) _svSkip.onclick = (e)=>{ e.stopPropagation(); finish(); };
-  stage.onclick = ()=>{
-    if(mask.classList.contains('ended')){ try{ v.currentTime=0; v.play(); }catch(e){} mask.classList.remove('ended'); svNext=1.2; svEnded=false; return; }
-    if(v.paused){ try{ v.play(); }catch(e){} } else { try{ v.pause(); }catch(e){} }
-  };
-  v.src = useUrl ? (r.skinSrc ? ('videos/'+r.skinSrc+'.mp4') : ('videos/'+r.hero+'.mp4')) : dataOf();
-  svBoot();
-  function svBoot(){
-    var pr = null;
-    try{ pr = v.play(); }catch(e){}
-    if(pr && pr.catch){
-      pr.catch(function(){
-        if(v.muted) return;
-        v.muted = true;
-        try{ var p2 = v.play(); if(p2 && p2.catch) p2.catch(function(){}); }catch(e){}
-        if(!mask.querySelector('.svUnmute')){
-          var ub = document.createElement('div');
-          ub.className = 'svUnmute';
-          ub.textContent = '🔊 点亮开启声音';
-          ub.onclick = function(ev){ ev.stopPropagation(); v.muted = false; v.volume = 0.92; ub.remove(); try{ v.play(); }catch(e){} };
-          stage.appendChild(ub);
-        }
-      });
-    }
-  }
-  if(mode!=='detail') guard = setTimeout(finish, mode==='battle' ? 13000 : 14000);
-  var esc = function(ev){ if(ev.key==='Escape'){ finish(); document.removeEventListener('keydown', esc); } };
-  document.addEventListener('keydown', esc);
+  skillCinematic(h, h.skillName);
+  try{ if(window.Sfx && typeof Sfx.skillShow==='function') Sfx.skillShow(); }catch(e){}
+  var life = SKILL_TIER(h)===2 ? 2280 : (SKILL_TIER(h)===1 ? 1760 : 1150);
+  if(opts.onEnd) setTimeout(function(){ try{ opts.onEnd(); }catch(e){} }, life);
 }
 window.playSkillVideo = playSkillVideo;
 
-/* 战斗内技能演出：每局每位英雄第一次放大招播一次，播完自动恢复战斗 */
-function battleSkillShow(h){
-  try{
-    if(!B || !B.running || B.paused) return;
-    if(typeof D!=='undefined' && D.opts && D.opts.svBattle===0) return;
-    B.svShown = B.svShown || {};
-    if(B.svShown[h.id]) return;
-    if(!hasCine(h)) return;
-    if(!svHas(h.id)) return;
-    B.svShown[h.id] = 1;
-    B.paused = true;
-    playSkillVideo(h.id, {mode:'battle', maxSecs:10.4, title:h.name + ' · ' + h.skillName,
-      onEnd:function(){ try{ if(B) B.paused = false; }catch(e){} }});
-  }catch(e){ try{ if(B) B.paused = false; }catch(e2){} }
-}
+/* 战斗内技能演出：已由 castSkill 内的 skillCinematic 统一承担，不再额外播视频 */
+function battleSkillShow(h){ return; }
 function showHeroModal(id){ go('herodetail', id); }
 window.showHeroModal = showHeroModal;
 
@@ -10479,7 +10276,6 @@ function renderBattleShell(){
         </div>
         <div class="pinfo-row2">
           <button class="rushbtn" id="rushBtn">⏩ 催战</button>
-          <button class="rushbtn" id="svToggle">🎬 演出 ${D.opts&&D.opts.svBattle===0?'关':'开'}</button>
           <span class="firechip" id="bFire">🔥 火力全开</span>
         </div>
         <div class="pinfo-row3"><span class="bs-deploy" id="bDeployStat"></span></div>
@@ -10502,14 +10298,6 @@ function renderBattleShell(){
   renderSkillBtns();
   document.getElementById('quitBattle').onclick = ()=>endBattle(false);
   document.getElementById('rushBtn').onclick = ()=>rushWave();
-  const svt = document.getElementById('svToggle');
-  if(svt) svt.onclick = ()=>{
-    D.opts = D.opts || {};
-    D.opts.svBattle = (D.opts.svBattle===0) ? 1 : 0;
-    try{ writeSaveData(currentSaveId(), D); }catch(e){}
-    svt.textContent = '🎬 演出 ' + (D.opts.svBattle===0?'关':'开');
-    toast(D.opts.svBattle===0 ? '战斗内技能演出已关闭' : '战斗内技能演出已开启');
-  };
   updateWaveLine();
   const cv = document.getElementById('battleCanvas');
   cv.addEventListener('click', onCanvasClick);
@@ -15891,7 +15679,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '200';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '201';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16114,7 +15902,7 @@ window.RES_VER = '200';   // 资源版本指纹：发版递增，强制破旧缓
       seq.forEach(function(f,i){ tone(f, 0.19, 'sine', 0.09, i*0.085); });
       if(r === 'UR' || r === 'SSR') noise(2600, 0.05, 0.36, 0.1, 1.5);
     },
-    /* 技能演出配音（演出视频是纯画面没有音轨，这三声现场合成） */
+    /* 技能演出配音（系统卡片动画音效现场合成） */
     skillShow: function(){
       tone(72, 0.55, 'sine', 0.16, 0, 44);
       noise(300, 0.055, 0.4, 0, 0.6);
