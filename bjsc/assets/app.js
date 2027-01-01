@@ -16281,7 +16281,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '233';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '234';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -17318,7 +17318,7 @@ function worldMapPage(){
                    style="left:${t[0]/WM_MAP_W*100}%;top:${t[1]/WM_MAP_H*100}%">${i.name}</button>`;}).join('')}
       </div>
     </div>
-    <div class="wm-foot">九块地貌顺着山脊与河道自然过渡；点地块直进小地图。各区随主线剧情推进到哪儿就开到哪儿，每区小地图沿路线逐张打通。</div>
+    <div class="wm-foot">九块地貌顺着山脊与河道自然过渡；点地块进入对应小地图（郊野原野直接进入草原实景）。各区随主线剧情推进到哪儿就开到哪儿，每区小地图沿路线逐张打通。</div>
   </div>`;
   const map=host.querySelector('.wm-map');
   const wmBack=host.querySelector('#wmBack');
@@ -17399,8 +17399,8 @@ function wmOpenDetail(isl){
     </div>
     <div class="wm-p-sec"><b>城楼</b>${fort}${(()=>{
       const subs=subsOfBlock(isl.id); if(!subs.length) return '';
-      if(subs.length===1){ const m=subs[0]; return `<button class="wm-enter" data-submap="${m.id}">
-        <span class="we-ic">🗺️</span><span class="we-main"><b>进入 ${m.name}</b><i>岛式地图块 · 实景地图 · NPC 常驻</i></span><span class="we-go">进地图 ›</span></button>`; }
+      if(subs.length===1){ const m=subs[0]; const direct=isl.id==='field'; return `<button class="wm-enter" data-submap="${m.id}">
+        <span class="we-ic">${direct?'🏞️':'🗺️'}</span><span class="we-main"><b>进入 ${m.name}${direct?'实景':''}</b><i>${direct?'实景地图 · NPC 常驻':'岛式地图块 · 实景地图 · NPC 常驻'}</i></span><span class="we-go">${direct?'进实景 ›':'进地图 ›'}</span></button>`; }
       return `<div class="wm-subgrid">${subs.map(m=>`<button class="wm-enter sm" data-submap="${m.id}" title="进入 ${m.name}">
         <span class="we-main"><b>${m.name}</b><i>${m.code} · 10 关</i></span><span class="we-go">›</span></button>`).join('')}</div>`;
     })()}</div>
@@ -17862,6 +17862,8 @@ const WM_LAST_SUB={};
 function openSubMap(id){
   const m=subById(id); if(!m){ toast('这片区域的小地图还没开辟'); return; }
   WM_LAST_SUB[m.blockId]=id;
+  /* 郊野原野暂不做小地图层：点进去直接进草原实景 */
+  if(m.blockId==='field'){ openScene(id); return; }
   SUB_CUR=id; go('submap');
 }
 function openScene(id){
