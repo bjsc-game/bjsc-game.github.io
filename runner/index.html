@@ -2558,7 +2558,7 @@ function makeOffscreen(w, h){
   c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
   return c;
 }
-function clearRenderCaches(){ MID_TILE_CACHE = {}; MID_CACHE_ORDER = []; SPR_CACHE = {}; TRACK_TILE = null; BG_CACHE = null; }
+function clearRenderCaches(){ MID_TILE_CACHE = {}; MID_CACHE_ORDER = []; SPR_CACHE = {}; TRACK_TILE = null; BG_CACHE = null; COIN_SPR = {}; }
 function glowSprite(col){
   var sp = SPR_CACHE[col];
   if (sp) return sp;
@@ -3329,8 +3329,7 @@ function drawObjSide(o){
     var tier = o.tier || 1;
     var cy = gy - ph * 1.02 + (o.py || 0);
     var cr = Math.max(11, (12 + tier * 2.2) * s);
-    var ang = o.spin + performance.now() / 380;
-    drawCoin(x + (o.px || 0), cy, cr, tier, ang, s, o.special);
+    drawCoin(x + (o.px || 0), cy, cr, tier, s, o.special);
     return;
   }
 
@@ -4855,7 +4854,7 @@ function shadeHex(hex){
   return 'rgb(' + r + ',' + g + ',' + b + ')';
 }
 
-/* ---------- 像素金币：程序化逐像素点绘，正反面绕垂直轴水平旋转 ---------- */
+/* ---------- 圆形金币：离屏烘焙一次 + 静态不旋转（去掉逐格 fillRect / shadowBlur 与翻转相位，逐帧只 drawImage） ---------- */
 var COIN_PAL = {
   1:{K:'#7A4A1E',M:'#C98A4B',H:'#EBB57E',S:'#8A5527',C:'#FFE3C2'},
   2:{K:'#6E7E8E',M:'#C7D2DC',H:'#F0F6FA',S:'#8A99A8',C:'#FFFFFF'},
@@ -4863,28 +4862,8 @@ var COIN_PAL = {
   4:{K:'#9C3F86',M:'#FF7AD9',H:'#FFC2EC',S:'#C94FA8',C:'#FFF0FA'},
   5:{K:'#6A58A8',M:'#B9A7FF',H:'#E6DEFF',S:'#7A68B8',C:'#FFFFFF'}
 };
-// 8×8 正面：外圈描边 + 中心亮色纹
-var COIN_FRONT = [
-  '.KKKKKK.',
-  'KHMMMMSK',
-  'KMMMMMMK',
-  'KMMCCMMK',
-  'KMMCCMMK',
-  'KMMMMMMK',
-  'KSMMMMHK',
-  '.KKKKKK.'
-];
-// 8×8 背面：光背内环纹
-var COIN_BACK = [
-  '.KKKKKK.',
-  'KMMMMMMK',
-  'KMSMMSMK',
-  'KMMKKMMK',
-  'KMMKKMMK',
-  'KMSMMSMK',
-  'KMMMMMMK',
-  '.KKKKKK.'
-];
+var COIN_SPR = {};                         // key: tier|special → 预烘焙离屏画布
+var COIN_SPR_R = 46, COIN_SPR_PAD = 26;    // 烘焙金币半径 / 外圈柔光外扩（像素）
 function coinPalette(tier, sp){
   var pal = COIN_PAL[tier] || COIN_PAL[1];
   if (tier === 5 && sp && SPECIAL_COLOR[sp]){
@@ -4893,31 +4872,66 @@ function coinPalette(tier, sp){
   }
   return pal;
 }
-function drawCoin(cx, cy, cr, tier, ang, s, sp){
-  tier = tier || 1; s = s || 1;
+function colA(col, a){                     // 支持 #RRGGBB 与 rgb(...) 两种写法的半透明色
+  var m = /^rgb\((\d+),(\d+),(\d+)\)$/.exec(col);
+  if (m) return 'rgba(' + m[1] + ',' + m[2] + ',' + m[3] + ',' + a + ')';
+  var n = parseInt(col.slice(1), 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function coinSprite(tier, sp){
+  var key = tier + '|' + (sp || '');
+  var c = COIN_SPR[key];
+  if (c) return c;
   var pal = coinPalette(tier, sp);
-  var N = 8, cell = (cr * 2) / N;
-  var sx = Math.cos(ang);                 // 绕垂直轴匀速水平旋转
-  var back = sx < 0;
-  var w = Math.min(1, Math.abs(sx));
-  if (w < 0.16) w = 0.16;                 // 最窄保留侧边厚度
-  var mat = back ? COIN_BACK : COIN_FRONT;
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.shadowColor = 'rgba(255,200,80,.55)';
-  ctx.shadowBlur = 10 * s;
-  ctx.scale(w, 1);
-  if (back) ctx.scale(-1, 1);              // 背面镜像
-  for (var y = 0; y < N; y++){
-    var row = mat[y];
-    for (var x = 0; x < N; x++){
-      var ch = row[x];
-      if (ch === '.') continue;
-      ctx.fillStyle = pal[ch] || pal.M;
-      ctx.fillRect((x - N / 2) * cell, (y - N / 2) * cell, cell, cell);
-    }
+  var R = COIN_SPR_R, SZ = (R + COIN_SPR_PAD) * 2, cx = SZ / 2, cy = SZ / 2;
+  c = makeOffscreen(SZ, SZ);
+  var g = c.getContext('2d');
+  // 1) 外圈柔光（烘焙进精灵，运行时不带 shadowBlur）
+  var gl = g.createRadialGradient(cx, cy, R * 0.76, cx, cy, R + COIN_SPR_PAD);
+  gl.addColorStop(0, colA(pal.M, 0.42));
+  gl.addColorStop(0.55, colA(pal.M, 0.15));
+  gl.addColorStop(1, colA(pal.M, 0));
+  g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, R + COIN_SPR_PAD, 0, 6.2832); g.fill();
+  // 2) 圆形币身：左上打光的径向渐变（高光 H → 主色 M → 暗部 S）
+  var bg = g.createRadialGradient(cx - R * 0.34, cy - R * 0.36, R * 0.06, cx, cy, R * 1.08);
+  bg.addColorStop(0, pal.H);
+  bg.addColorStop(0.44, pal.M);
+  bg.addColorStop(1, pal.S);
+  g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, R * 0.915, 0, 6.2832); g.fill();
+  // 3) 外轮廓粗描边（K），外沿正好到 R
+  g.lineWidth = R * 0.17; g.strokeStyle = pal.K;
+  g.beginPath(); g.arc(cx, cy, R * 0.915, 0, 6.2832); g.stroke();
+  // 4) 内圈压纹：下半暗、上半亮，做出币缘凹槽
+  g.lineWidth = R * 0.075;
+  g.strokeStyle = colA(pal.S, 0.72);
+  g.beginPath(); g.arc(cx, cy, R * 0.66, -0.4, Math.PI + 0.4); g.stroke();
+  g.strokeStyle = colA(pal.H, 0.92);
+  g.beginPath(); g.arc(cx, cy, R * 0.66, Math.PI - 0.3, 6.2832 + 0.3); g.stroke();
+  // 5) 中心五角星徽记（C 亮色 + 细描边）
+  g.beginPath();
+  for (var i = 0; i < 10; i++){
+    var a = -Math.PI / 2 + i * Math.PI / 5;
+    var rr = i % 2 ? R * 0.175 : R * 0.40;
+    var px = cx + Math.cos(a) * rr, py = cy + R * 0.015 + Math.sin(a) * rr;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
   }
-  ctx.restore();
+  g.closePath();
+  g.fillStyle = pal.C; g.fill();
+  g.lineJoin = 'round'; g.lineWidth = R * 0.055; g.strokeStyle = colA(pal.S, 0.9); g.stroke();
+  // 6) 左上高光弧 + 右下反光弧
+  g.lineCap = 'round';
+  g.lineWidth = R * 0.085; g.strokeStyle = 'rgba(255,255,255,.62)';
+  g.beginPath(); g.arc(cx, cy, R * 0.78, Math.PI * 1.08, Math.PI * 1.42); g.stroke();
+  g.lineWidth = R * 0.06; g.strokeStyle = colA(pal.H, 0.45);
+  g.beginPath(); g.arc(cx, cy, R * 0.82, Math.PI * 0.16, Math.PI * 0.38); g.stroke();
+  COIN_SPR[key] = c;
+  return c;
+}
+function drawCoin(cx, cy, cr, tier, s, sp){
+  tier = tier || 1;
+  var spr = coinSprite(tier, sp);
+  var ext = cr * ((COIN_SPR_R + COIN_SPR_PAD) / COIN_SPR_R);
+  ctx.drawImage(spr, cx - ext, cy - ext, ext * 2, ext * 2);
 }
 
 function star(x, y, r, rot){
