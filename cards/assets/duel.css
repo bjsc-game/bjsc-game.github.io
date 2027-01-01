@@ -1007,6 +1007,6 @@ dt-skill{}
   .dl-foot{justify-content:space-between}
   .dl-skills{justify-content:flex-start;flex:0 0 auto}
   .dl-tools{justify-content:flex-end;margin-left:auto}
-  .dl-foot .sk{flex:0 0 auto;min-width:150px;max-width:196px}
+  .dl-foot .sk{flex:0 0 auto;min-width:172px;max-width:196px}
   .dl-skills{flex:0 0 auto;min-width:0}
 }
