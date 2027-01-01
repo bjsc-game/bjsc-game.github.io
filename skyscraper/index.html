@@ -2,10 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<script src="/assets/account-gate.js?v=4" data-game="skyscraper" data-name="摩天大楼" data-accent="#e08a3c" data-theme="light" data-chip="bl"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=109 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=110 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -6979,7 +6978,7 @@ function drawNeedBubble(g){
 /* ---------- 店面 ---------- */
 
 /* 空座提示：虚线圈 + 座号。抽出来给非椅子类家具复用 */
-function drawSeatSlotHint(seat, x, sy, idx, col){
+function drawSeatSlotHint(seat, x, sy, idx, col, chip){
   var cab = 60;
   if (seat.g) return;
   ctx.save();
@@ -6991,6 +6990,16 @@ function drawSeatSlotHint(seat, x, sy, idx, col){
   ctx.globalAlpha = 0.26; ctx.fillStyle = col || shopSw();
   ctx.beginPath(); ctx.ellipse(x, sy + 10, cab * 0.66, 12, 0, 0, 6.283); ctx.fill();
   ctx.restore();
+  if (chip){
+    /* 贴图椅子的金属底盘是深灰，半透明深字压上去看不清：先垫一颗奶油小圆点再写号 */
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,251,244,.90)';
+    ctx.beginPath(); ctx.arc(x, sy + 14.5, 7, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(74,61,99,.14)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+    txt(String((idx || 0) + 1), x, sy + 15, 9.5, 'rgba(43,46,78,.66)', 900, 'center');
+    return;
+  }
   txt(String((idx || 0) + 1), x, sy + 14, 9.5, 'rgba(43,46,78,.40)', 900, 'center');
 }
 
@@ -8263,11 +8272,46 @@ function drawFlowerTable(seat, idx){
 }
 
 
+/* ---------- Q版美术贴图（逐步替换矢量）：有图用图，没图照旧走矢量 ----------
+   SPR 按 key 存已加载完的 Image；图还在路上或加载失败 → spr() 返回 null，drawXxx 走原矢量分支。
+   换图一定要改 URL 上的 ?v=（SW 对图片长缓存 120 天），并把 head.html 的版本号一起抬 */
+var SPR = {};
+var SPR_LIST = {
+  seat_hair: 'art/seat_hair.webp?v=110'
+};
+function sprLoad(){
+  for (var k in SPR_LIST){
+    (function(k, url){
+      var im = new Image();
+      im.onload = function(){ SPR[k] = { img: im, w: im.naturalWidth, h: im.naturalHeight }; };
+      im.src = url;
+    })(k, SPR_LIST[k]);
+  }
+}
+function spr(k){ return SPR[k] || null; }
+
 /* 理发店：理发转椅。金属底盘 + 气杆 + 厚软包靠背 + 扶手 + 脚踏板，
    不再是"咖啡馆沙发"那种软包椅 */
 function drawHairSeat(seat, x, w, sy, idx){
   var sw = shopSw();
   var cw3 = w * 0.54;
+  /* Q版贴图分支：2x 精灵（高≈146 → 1x 73），底边＝底盘底(sy+26.5)、横向居中(x)。
+     地面软影 / 右边推车道具 / 空位虚线圈照旧由代码画，贴图只画椅子本体 */
+  var sp = spr('seat_hair');
+  if (sp){
+    /* 宽度随工位 cw 略放（390 宽 cw=94.67 → k=1；1280 一排 4 个 cw=150 → k 封顶 1.26，
+       不封顶椅子会高过客人一大截）。垂直方向按"坐面恒定在 sy-9"锚：贴图里坐垫顶面
+       在高度 44% 处，客人坐姿基准（sy-14）才不会被椅子放大带偏 */
+    var k = Math.max(0.88, Math.min(1.26, w / 94.67));
+    var dw = sp.w / 2 * k, dh = sp.h / 2 * k;
+    var topY = sy - 9 - dh * 0.44, botY = topY + dh;
+    ctx.fillStyle = 'rgba(74,61,99,.12)';
+    ctx.beginPath(); ctx.ellipse(x, botY - 2.2 * k, dw * 0.36, 5.0 * k, 0, 0, 6.283); ctx.fill();
+    ctx.drawImage(sp.img, x - dw / 2, topY, dw, dh);
+    drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
+    if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw, true);
+    return;
+  }
   /* 地面影子 + 金属底盘（两层椭圆做出圆盘厚度） */
   ctx.fillStyle = 'rgba(74,61,99,.12)';
   ctx.beginPath(); ctx.ellipse(x, sy + 24, cw3 * 0.62, 5.4, 0, 0, 6.283); ctx.fill();
@@ -11459,6 +11503,7 @@ function frame(now){
 
 /* ---------- 启动 ---------- */
 function boot(){
+  sprLoad();
   readPalette();
   resize();
   buildSky();
