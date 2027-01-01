@@ -2341,11 +2341,11 @@ function step(dt){
   }
   passivePass(real);
 
-  // 主动冲刺彗星：身后拖蓝色火光彗尾；开局助跑/技能段保留普通光粒
+  // 主动冲刺彗星：整个角色裹进蓝色光弹 + 超长拖尾星屑；开局助跑/技能段保留普通光粒
   var cometOn = S.dash > 0;
   if (cometOn){
-    var trailY = GEO.sideGround - GEO.playerH * (0.90 + S.jump);
-    if (Math.random() < 0.85) spawnComet(GEO.sideX - 12, trailY, 3);
+    var trailY = GEO.sideGround - GEO.playerH * (0.5 + S.jump * 1.85);
+    if (Math.random() < 0.92) spawnComet(GEO.sideX - 10, trailY, 4);
   } else if (S.skillActive > 0 || S.rocket > 0 || S.startDash > 0){
     var trailY2 = GEO.sideGround - GEO.playerH * (0.90 + S.jump);
     if (Math.random() < 0.8) spawnTrail(GEO.sideX - 12, trailY2, 2);
@@ -2681,10 +2681,12 @@ function spawnTrail(x, y, n){
   }
 }
 function spawnComet(x, y, n){
+  var ph = GEO.playerH;
   for (var i = 0; i < n; i++){
-    S.parts.push({ x: x + (Math.random() - 0.5) * 10, y: y + (Math.random() - 0.5) * 12,
-      vx: -70 - Math.random() * 80, vy: (Math.random() - 0.5) * 26,
-      life: 0.35 + Math.random() * 0.25, max: 0.6, size: 3 + Math.random() * 3.5, kind: 'comet' });
+    // 彗星粒子：从身侧一路撒到身后 3 个身位，往左高速甩出 → 配合拖尾形成超长星光尾
+    S.parts.push({ x: x - Math.random() * ph * 3.2 + (Math.random() - 0.5) * 14, y: y + (Math.random() - 0.5) * ph * 0.95,
+      vx: -(160 + Math.random() * 260), vy: (Math.random() - 0.5) * 42,
+      life: 0.45 + Math.random() * 0.55, max: 1.0, size: 3.5 + Math.random() * 4.5, kind: 'comet' });
   }
 }
 function updateParts(d){
@@ -2704,8 +2706,12 @@ function drawParts(){
     ctx.fillStyle = col;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.size * t, 0, 6.2832); ctx.fill();
     if (p.kind === 'comet'){
-      ctx.globalAlpha = t * 0.9; ctx.fillStyle = '#EAF6FF';
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * t * 0.45, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = t * 0.32; ctx.fillStyle = '#5FB8FF';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * t * 1.9, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = t * 0.92; ctx.fillStyle = '#7CC7FF';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * t, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = t * 0.95; ctx.fillStyle = '#EAF6FF';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * t * 0.5, 0, 6.2832); ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
@@ -2799,7 +2805,7 @@ function makeOffscreen(w, h){
   c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
   return c;
 }
-function clearRenderCaches(){ MID_TILE_CACHE = {}; MID_CACHE_ORDER = []; SPR_CACHE = {}; TRACK_TILE = null; BG_CACHE = null; COIN_SPR = {}; }
+function clearRenderCaches(){ MID_TILE_CACHE = {}; MID_CACHE_ORDER = []; SPR_CACHE = {}; TRACK_TILE = null; BG_CACHE = null; COIN_SPR = {}; COMET_SPR = { key:'', cv:null, X0:0, Y0:0, Wc:0, Hc:0 }; }
 function glowSprite(col){
   var sp = SPR_CACHE[col];
   if (sp) return sp;
@@ -4824,26 +4830,155 @@ function drawChibiHat(look, hx, hy, hr, ph){
   ctx.restore();
 }
 
-function drawCometTrail(ph){
+function cometRgba(c, a){ return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+/* 主动冲刺·彗星特效：整个角色裹进一颗蓝色光弹（光壳 + 前方弹头 + 外缘光刺），背后甩出一条超长拖尾。
+   性能：静态部分（拖尾羽化层、光壳、光晕、光刺、弹头）在首次用到时按 ph 烘焙进一张离屏图，
+   每帧只 drawImage 一次；运行期只叠加几根流动光丝（纯色短线）和绕壳火花，不再每帧造渐变。 */
+var COMET_SPR = { key:'', cv:null, X0:0, Y0:0, Wc:0, Hc:0 };
+function cometSprite(ph){
+  var key = ph.toFixed(1) + '|' + DPR;
+  if (COMET_SPR.key === key && COMET_SPR.cv) return COMET_SPR;
+  var X0 = -8.5 * ph, X1 = 1.70 * ph, Y0 = -1.68 * ph, Y1 = 0.66 * ph;
+  var Wc = X1 - X0, Hc = Y1 - Y0;
+  var cv = makeOffscreen(Wc * DPR, Hc * DPR), g = cv.getContext('2d');
+  g.setTransform(DPR, 0, 0, DPR, -X0 * DPR, -Y0 * DPR);
+  var yc = -ph * 0.5, bx = 0.04 * ph;
+
+  // 1) 超长拖尾：同一条锥形光带按不同宽度叠 5 层做羽化（中心实、边缘软），往左甩出屏幕
+  function softTail(len, h0, hMid, col, aPeak, bend){
+    var steps = [[1.0, 0.15], [0.82, 0.19], [0.64, 0.24], [0.46, 0.31], [0.28, 0.42]];
+    for (var q = 0; q < steps.length; q++){
+      var sc = steps[q][0], al = steps[q][1] * aPeak;
+      var gr = g.createLinearGradient(0, 0, len, 0);
+      gr.addColorStop(0, cometRgba(col, al));
+      gr.addColorStop(0.28, cometRgba(col, al * 0.94));
+      gr.addColorStop(0.60, cometRgba(col, al * 0.62));
+      gr.addColorStop(0.84, cometRgba(col, al * 0.25));
+      gr.addColorStop(1, cometRgba(col, 0));
+      g.fillStyle = gr;
+      var hh0 = h0 * sc, hhm = hMid * sc;
+      g.beginPath();
+      g.moveTo(-ph * 0.16, yc - hh0);
+      g.bezierCurveTo(len * 0.30, yc - hhm + bend, len * 0.66, yc - hhm * 0.46 + bend, len, yc + bend * 2);
+      g.bezierCurveTo(len * 0.66, yc + hhm * 0.46 - bend, len * 0.30, yc + hhm - bend, -ph * 0.16, yc + hh0);
+      g.closePath(); g.fill();
+    }
+  }
+  softTail(-ph * 8.2, ph * 1.02, ph * 0.76, [36, 126, 255], 0.60, ph * 0.04);   // 外晕
+  softTail(-ph * 6.6, ph * 0.76, ph * 0.50, [66, 164, 255], 0.95, -ph * 0.01);  // 主体光带
+  softTail(-ph * 5.0, ph * 0.42, ph * 0.22, [226, 245, 255], 1.0, 0);           // 白蓝亮芯
+
+  // 2) 包裹全身的光壳：外圈大光晕 + 椭圆光壳（亮边）
+  g.save(); g.translate(bx, yc); g.scale(ph * 1.12, ph * 1.00);
+  var gh = g.createRadialGradient(0, 0, 0.30, 0, 0, 1);
+  gh.addColorStop(0, 'rgba(108,184,255,.18)');
+  gh.addColorStop(0.62, 'rgba(124,199,255,.20)');
+  gh.addColorStop(1, 'rgba(124,199,255,0)');
+  g.fillStyle = gh; g.beginPath(); g.arc(0, 0, 1, 0, 6.2832); g.fill();
+  g.restore();
+  g.save(); g.translate(bx, yc); g.scale(ph * 0.88, ph * 0.76);
+  var gs = g.createRadialGradient(0, -0.06, 0.25, 0, 0, 1);
+  gs.addColorStop(0, 'rgba(130,205,255,.10)');
+  gs.addColorStop(0.62, 'rgba(110,196,255,.26)');
+  gs.addColorStop(0.86, 'rgba(180,232,255,.62)');
+  gs.addColorStop(0.955, 'rgba(244,253,255,.92)');
+  gs.addColorStop(1, 'rgba(190,236,255,0)');
+  g.fillStyle = gs; g.beginPath(); g.arc(0, 0, 1, 0, 6.2832); g.fill();
+  // 壳内静态斜高光（左上到右下的一道柔光）
+  g.save(); g.beginPath(); g.arc(0, 0, 0.985, 0, 6.2832); g.clip();
+  var lg = g.createLinearGradient(-0.72, -1, -0.06, 1);
+  lg.addColorStop(0, 'rgba(255,255,255,0)');
+  lg.addColorStop(0.5, 'rgba(255,255,255,.24)');
+  lg.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = lg; g.fillRect(-1.05, -1.05, 2.1, 2.1);
+  g.restore();
+  g.restore();
+
+  // 3) 光壳外缘放射光刺（朝外喷的短光束）
+  g.lineCap = 'round';
+  for (var k = 0; k < 12; k++){
+    var ang = k * (6.2832 / 12);
+    var ca = Math.cos(ang), sa = Math.sin(ang);
+    var r0 = 0.90, r1 = 0.90 + (k % 2 ? 0.30 : 0.21);
+    var x1 = bx + ca * ph * 0.88 * r0, y1 = yc + sa * ph * 0.76 * r0;
+    var x2 = bx + ca * ph * 0.88 * r1, y2 = yc + sa * ph * 0.76 * r1;
+    var rg = g.createLinearGradient(x1, y1, x2, y2);
+    rg.addColorStop(0, cometRgba([226, 246, 255], k % 2 ? 0.66 : 0.46));
+    rg.addColorStop(1, cometRgba([150, 214, 255], 0));
+    g.strokeStyle = rg; g.lineWidth = Math.max(2, ph * 0.022);
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  }
+
+  // 4) 前方光弹头：从光壳右缘收束成亮尖（人物朝右冲）
+  var noseLen = ph * 1.54;
+  var ng = g.createLinearGradient(bx, 0, noseLen, 0);
+  ng.addColorStop(0, 'rgba(226,246,255,.04)');
+  ng.addColorStop(0.32, 'rgba(210,240,255,.72)');
+  ng.addColorStop(0.78, 'rgba(250,254,255,.96)');
+  ng.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = ng;
+  g.beginPath();
+  g.moveTo(bx - ph * 0.12, yc - ph * 0.46);
+  g.quadraticCurveTo(bx + ph * 0.66, yc - ph * 0.38, noseLen, yc);
+  g.quadraticCurveTo(bx + ph * 0.66, yc + ph * 0.38, bx - ph * 0.12, yc + ph * 0.46);
+  g.closePath(); g.fill();
+
+  COMET_SPR = { key: key, cv: cv, X0: X0, Y0: Y0, Wc: Wc, Hc: Hc };
+  return COMET_SPR;
+}
+
+/* 底层：垫在人物下面 —— 离屏光弹图 + 运行期流动光丝（纯色短线，便宜） */
+function drawCometBack(ph, cx, cy){
+  var sp = cometSprite(ph);
+  ctx.drawImage(sp.cv, cx + sp.X0, cy + sp.Y0, sp.Wc, sp.Hc);
+  var t = performance.now() / 1000;
+  var yc = -ph * 0.5;
   ctx.save();
-  var g = ctx.createLinearGradient(-ph * 0.2, 0, -ph * 1.5, 0);
-  g.addColorStop(0, 'rgba(124,199,255,.55)');
-  g.addColorStop(1, 'rgba(124,199,255,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(-ph * 0.10, -ph * 0.62);
-  ctx.lineTo(-ph * 1.50, -ph * 0.42);
-  ctx.lineTo(-ph * 1.50, -ph * 0.18);
-  ctx.lineTo(-ph * 0.10, -ph * 0.34);
-  ctx.closePath(); ctx.fill();
-  // 亮芯
-  ctx.fillStyle = 'rgba(234,246,255,.5)';
-  ctx.beginPath();
-  ctx.moveTo(-ph * 0.08, -ph * 0.54);
-  ctx.lineTo(-ph * 0.9, -ph * 0.40);
-  ctx.lineTo(-ph * 0.9, -ph * 0.26);
-  ctx.lineTo(-ph * 0.08, -ph * 0.40);
-  ctx.closePath(); ctx.fill();
+  ctx.translate(cx, cy);
+  ctx.lineCap = 'round';
+  for (var i = 0; i < 7; i++){
+    var s = (t * (2.1 + (i % 3) * 0.5) + i * 0.143) % 1;
+    var x0 = -ph * (0.30 + s * 3.7);
+    var ln = ph * (0.75 + (i % 2) * 0.55);
+    var yy = yc + ((i % 5) - 2) * ph * 0.105;
+    ctx.globalAlpha = (1 - s) * 0.9;
+    ctx.strokeStyle = (i % 2) ? '#F6FCFF' : '#D7F0FF';
+    ctx.lineWidth = Math.max(1.6, ph * 0.018);
+    ctx.beginPath(); ctx.moveTo(x0, yy); ctx.lineTo(x0 - ln, yy); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* 前层：盖在人物上面 —— 环绕光壳的两段弧形高光（随前后扫动）+ 绕壳火花，让光束真正“裹住”人物 */
+function drawCometFront(ph, cx, cy){
+  var t = performance.now() / 1000;
+  var yc = -ph * 0.5, bx = 0.04 * ph;
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  ctx.save(); ctx.translate(bx, yc); ctx.scale(ph * 0.88, ph * 0.76);
+  var sweep = Math.sin(t * 3.0) * 0.35;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(244,253,255,.74)'; ctx.lineWidth = 0.06;
+  ctx.beginPath(); ctx.arc(0, 0, 0.935, -2.45 + sweep, -0.55 + sweep); ctx.stroke();
+  ctx.strokeStyle = 'rgba(178,230,255,.50)'; ctx.lineWidth = 0.045;
+  ctx.beginPath(); ctx.arc(0, 0, 0.935, 0.70 + sweep, 2.50 + sweep); ctx.stroke();
+  ctx.restore();
+
+  // 绕壳火花（沿椭圆边缘绕圈 + 十字星芒）
+  for (var i = 0; i < 5; i++){
+    var ang = t * (2.1 + i * 0.32) + i * 1.35;
+    var px = bx + Math.cos(ang) * ph * 0.88 * 0.93;
+    var py = yc + Math.sin(ang) * ph * 0.76 * 0.93;
+    var sz = ph * (0.030 + 0.016 * (i % 2));
+    ctx.fillStyle = 'rgba(236,249,255,.9)';
+    ctx.beginPath(); ctx.arc(px, py, sz, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.62)'; ctx.lineWidth = Math.max(1, ph * 0.011);
+    ctx.beginPath();
+    ctx.moveTo(px - sz * 2.4, py); ctx.lineTo(px + sz * 2.4, py);
+    ctx.moveTo(px, py - sz * 2.4); ctx.lineTo(px, py + sz * 2.4);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
@@ -4908,6 +5043,8 @@ function drawPlayerSide(){
   var pose = S.glide ? 'glide' : (airborne ? 'jump' : 'run');
   if (flying) pose = 'fly';
   var look = lookOf(activeHero().id);
+  // 主动冲刺：彗星底层（长尾 + 光壳 + 弹头）垫在人物下面，前层（弧光高光）盖在人物上面
+  if (S.dash > 0) drawCometBack(ph * gscale, GEO.sideX, y - bobY);
   ctx.save();
   ctx.translate(GEO.sideX, y - runBob - bobY);
   var sqE = S.landSq;
@@ -4917,7 +5054,6 @@ function drawPlayerSide(){
   ctx.rotate(flying ? (-0.20 + bobRot) : (airborne ? -0.08 : -0.05));
   if (S.hurt > 0) ctx.rotate(0.09);
   if (S.glide && !look.wing && !look.magic) drawGlideWings(ph);
-  if (S.dash > 0) drawCometTrail(ph);
   var hid = activeHero().id;
   // 空中上升/下坠统一用起跳帧；落地动作（jump 第 2 帧）只在着地瞬间（landSq 计时内）才播放
   var landed = pose === 'run' && S.landSq > 0;
@@ -4928,6 +5064,7 @@ function drawPlayerSide(){
   if (sp) drawSpriteImg(sp, ph); else drawChibi(look, flying ? 'comet' : pose);
   if (S.glide && look.magic) drawPeachGlide(ph);
   ctx.restore();
+  if (S.dash > 0) drawCometFront(ph * gscale, GEO.sideX, y - bobY);
   if (!airborne && !S.onPlatform && S.speed > 8){
     ctx.save();
     ctx.globalAlpha = 0.35; ctx.fillStyle = 'rgba(255,255,255,.9)';
