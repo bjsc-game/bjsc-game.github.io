@@ -1776,7 +1776,7 @@ function coinRun(n, opts){
         py -= arch * (Math.abs(i - mid) / mid);
       }
     }
-    addObj({ type: 'coin', lane: 1, zOff: i * 0.035, tier: tier, special: sp || null, chain: cid, py: py });
+    addObj({ type: 'coin', lane: 1, zOff: (opts.zOff || 0) + i * 0.035, tier: tier, special: sp || null, chain: cid, py: py });
   }
 }
 
@@ -1836,21 +1836,114 @@ function spawnRow(){
     if (Math.random() < 0.35) coinRun(5, { pattern: 'arch', arch: arch * 0.85 });
   } else if (r < 0.48){
     addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: highPool[ri(highPool.length)] });
-  } else if (r < 0.55){
-    addObj({ type: 'platform', lane: 1, py: 0.30 });
-    coinRun(6, { premium: true, py: GEO.playerH * 0.27 });
-    if (Math.random() < 0.5) addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)], py: GEO.playerH * 0.27, zOff: 0.16 });
-  } else if (r < 0.61){
+  } else if (r < 0.76){
+    spawnTerrain(POW, lowPool, stompPool);
+  } else if (r < 0.81){
     addObj({ type: 'spring', lane: 1 });
-  } else if (r < 0.67){
-    // 施工坑：贴地踩入直接出局，必须跳过
-    addObj({ type: 'pit', lane: 1 });
-  } else if (r < 0.88){
+  } else if (r < 0.90){
     coinRun(8, { pattern: pickPat(), arch: arch });
   } else {
     addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)] });
   }
   return;
+}
+/* 平台 / 坑洞地形阵型（学天天酷跑：多级平台、悬空桥、宽坑与连坑） */
+function platCoinPy(py){ return GEO.playerH * (0.82 - py * 1.85); }   // 平台上方约 0.20ph 的金币高度
+function holdRow(zTail, tailHz){
+  // sinceSpawn 以 speed·dt 累积、z 以 (speed/42)·1.5·dt 推进 → 1z = 28 单位
+  // 本阵型尾部（生成时在 z=-zTail、半宽 tailHz）滑到玩家身侧 1.05+tailHz 后再放下一排
+  var need = 28 * (zTail + 1.05 + (tailHz || 0.10));
+  var baseGap = S.inBonus ? 7 : Math.max(9, 15 - S.dist * 0.015);
+  S.sinceSpawn = Math.min(S.sinceSpawn, baseGap - need);
+}
+function recentHazard(){
+  // 前排刚生成的危险物（还没到玩家身侧）——紧跟坑洞/低障会挤成无解连招，改出平台奖励排
+  for (var i = 0; i < S.objs.length; i++){
+    var o = S.objs[i];
+    if (o.type === 'ring' || o.type === 'coin' || o.type === 'power') continue;
+    if (o.z > 0.10 && o.z < 0.90) return true;
+  }
+  return false;
+}
+function spawnTerrain(POW, lowPool, stompPool){
+  var d = S.dist, ph = GEO.playerH, arch = ph * 0.42;
+  var opts = ['plat', 'plat', 'pit'];
+  if (d >= 200) opts.push('bridge');
+  if (d >= 220) opts.push('stair');
+  if (d >= 300){ opts.push('over'); opts.push('pitWide'); }
+  if (d >= 380) opts.push('doublePit');
+  if (d >= 420) opts.push('twin');
+  if (d >= 480) opts.push('stair3');
+  if (d >= 560) opts.push('triplePit');
+  var pat = opts[ri(opts.length)];
+  // 紧跟上一排危险物时整排后移 0.38z：避免低台踩上就撞低位障碍/横杆、坑洞无缝连跳
+  var shift = recentHazard() ? 0.38 : 0, nBefore = S.objs.length;
+
+  if (pat === 'plat'){
+    addObj({ type: 'platform', lane: 1, py: 0.30, wid: 1.4, style: 'plank', halfZ: 0.12 });
+    coinRun(6, { premium: true, py: platCoinPy(0.30), zOff: -0.02 });
+    if (Math.random() < 0.45) addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)], py: platCoinPy(0.30) + ph * 0.12, zOff: 0.14 });
+    holdRow(0, 0.12);
+  } else if (pat === 'pit'){
+    var hz = 0.058 + Math.random() * 0.026;
+    addObj({ type: 'pit', lane: 1, halfZ: hz });
+    coinRun(5, { pattern: 'arch', arch: arch * 1.05, zOff: -0.055 });
+    holdRow(0, hz);
+  } else if (pat === 'pitWide'){
+    addObj({ type: 'pit', lane: 1, halfZ: 0.10 });
+    coinRun(6, { pattern: 'arch', arch: arch * 1.15, zOff: -0.075 });
+    holdRow(0, 0.10);
+  } else if (pat === 'bridge'){
+    var bwide = d >= 320 && Math.random() < 0.45;
+    addObj({ type: 'pit', lane: 1, halfZ: bwide ? 0.098 : 0.075 });
+    addObj({ type: 'platform', lane: 1, py: 0.30, wid: 1.9, style: 'plank', halfZ: 0.162 });
+    coinRun(7, { premium: true, py: platCoinPy(0.30), zOff: -0.10 });
+    holdRow(0, 0.17);
+  } else if (pat === 'stair' || pat === 'stair3'){
+    var steps = pat === 'stair3' ? 3 : 2;
+    var hts = [0.26, 0.46, 0.64], wids = [1.05, 1.15, 1.35], stys = ['desk', 'plank', 'cloud'];
+    var dz = 0.0219 * S.speed;          // 约 0.61 秒一阶：踩着节奏连跳上台阶
+    var zo = 0;
+    coinRun(4, { pattern: 'arch', arch: arch * 0.95, zOff: -0.10 });
+    for (var si3 = 0; si3 < steps; si3++){
+      var last = si3 === steps - 1;
+      addObj({ type: 'platform', lane: 1, py: hts[si3], wid: wids[si3], style: stys[si3], halfZ: 0.085 * wids[si3], zOff: zo });
+      coinRun(last ? 5 : 3, { premium: last, py: platCoinPy(hts[si3]), zOff: zo - 0.05 });
+      if (last && Math.random() < 0.55) addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)], py: platCoinPy(hts[si3]) + ph * 0.10, zOff: zo + 0.12 });
+      if (!last) zo += dz;
+    }
+    holdRow(zo, 0.085 * wids[steps - 1]);
+  } else if (pat === 'over'){
+    var sv = (Math.random() < 0.5 && stompPool.length) ? stompPool[ri(stompPool.length)] : lowPool[ri(lowPool.length)];
+    addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: sv });
+    addObj({ type: 'platform', lane: 1, py: 0.40, wid: 1.5, style: 'plank', halfZ: 0.128 });
+    coinRun(5, { premium: true, py: platCoinPy(0.40), zOff: -0.03 });
+    holdRow(0, 0.13);
+  } else if (pat === 'doublePit' || pat === 'triplePit'){
+    var n = pat === 'triplePit' ? 3 : 2;
+    var gap = 0.03393 * S.speed;        // 0.95 秒一跳：单跳跨不过去、落地刚好再起跳
+    var prevPit = null;
+    for (var pi3 = 0; pi3 < n; pi3++){
+      var pitObj = { type: 'pit', lane: 1, halfZ: 0.08, zOff: pi3 * gap };
+      if (prevPit){ pitObj.followPit = prevPit; pitObj.followT = 0.95; pitObj.zOff = 0; }   // 后坑按固定 0.95 秒跟随前坑，变速(受伤减速/恢复)也不会挤成无解
+      addObj(pitObj);
+      prevPit = S.objs[S.objs.length - 1];
+      coinRun(4, { pattern: 'arch', arch: arch * 1.05, zOff: pi3 * gap - 0.05 });
+    }
+    holdRow((n - 1) * gap + 0.15, 0.08);
+  } else if (pat === 'twin'){
+    var dz2 = 0.0219 * S.speed;
+    addObj({ type: 'platform', lane: 1, py: 0.30, wid: 1.3, style: 'plank', halfZ: 0.11 });
+    addObj({ type: 'platform', lane: 1, py: 0.56, wid: 1.3, style: 'cloud', halfZ: 0.11, zOff: dz2 });
+    coinRun(4, { py: platCoinPy(0.30), zOff: -0.04 });
+    coinRun(6, { premium: true, py: platCoinPy(0.56), zOff: dz2 - 0.04 });
+    if (Math.random() < 0.5) addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)], py: platCoinPy(0.56) + ph * 0.10, zOff: dz2 + 0.12 });
+    holdRow(dz2, 0.11);
+  }
+  if (shift){
+    for (var sh = nBefore; sh < S.objs.length; sh++) S.objs[sh].z -= shift;
+    S.sinceSpawn -= 28 * shift;
+  }
 }
 function ri(n){ return Math.floor(Math.random() * n); }
 
@@ -1986,25 +2079,32 @@ function step(dt){
     S.jumpV = 0;
   }
 
-  // 半空平台：可站立的浮动平台
-  var plat = null;
+  // 半空平台：可站立的浮动平台（多层/多宽/课桌/云台），从高到低依次判定落点
+  var plats = [];
   for (var pi = 0; pi < S.objs.length; pi++){
     var po = S.objs[pi];
     if (po.type !== 'platform' || po.hit) continue;
-    if (po.z < 0.86 || po.z > 1.08) continue;
-    plat = po; break;
+    var phz0 = po.halfZ || 0.12;
+    if (po.z < 1 - phz0 - 0.12 || po.z > 1 + phz0 + 0.03) continue;
+    plats.push(po);
   }
+  if (plats.length > 1) plats.sort(function(pa, pb){ return pb.py - pa.py; });
   if (S.onPlatform){
     var op = S.onPlatform;
-    if (op.z > 0.86 && op.z < 1.08 && S.jump >= op.py - 0.06){
-      S.jump = op.py; S.jumpV = 0; plat = op;
+    var ohz = op.halfZ || 0.12;
+    if (op.z > 1 - ohz - 0.12 && op.z < 1 + ohz + 0.03 && S.jump >= op.py - 0.06){
+      S.jump = op.py; S.jumpV = 0;
     } else { S.onPlatform = null; }
   }
-  if (plat && !S.onPlatform){
-    if (S.jumpV <= 0 && S.jump <= plat.py + 0.06 && S.jump >= plat.py - 0.22){
-      S.jump = plat.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = plat;
-      S.landSq = 0.18;
-      spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * plat.py * 1.85, 5);
+  if (!S.onPlatform){
+    for (var pk = 0; pk < plats.length; pk++){
+      var pl = plats[pk];
+      if (S.jumpV <= 0 && S.jump <= pl.py + 0.06 && S.jump >= pl.py - 0.12){
+        S.jump = pl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = pl;
+        S.landSq = 0.18;
+        spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * pl.py * 1.85, 5);
+        break;
+      }
     }
   }
 
@@ -2073,6 +2173,7 @@ function step(dt){
     var o = S.objs[i];
     if (o.smash) continue;
     o.z += raw_speed * d * 1.5;
+    if (o.followPit && !o.followPit.dead) o.z = o.followPit.z - o.followT * 0.035714 * S.speed;   // 连坑：按时间间隔跟随前一个坑
     // 被踩乌龟：向跑动方向滑出，沿途撞碎前方障碍（天天酷跑式清障奖励）
     if (o.slide){
       o.z -= 2.4 * d;
@@ -2090,7 +2191,7 @@ function step(dt){
       }
       continue;
     }
-    if (o.z > 1.12){ S.objs.splice(i, 1); continue; }
+    if (o.z > ((o.type === 'platform' || o.type === 'pit') ? 1.56 : 1.12)){ o.dead = true; S.objs.splice(i, 1); continue; }
 
     // 拾取物（金币/圆环/道具）判定窗口更宽，障碍窗口更贴合脚下
     var isPickup = o.type === 'coin' || o.type === 'ring' || o.type === 'power';
@@ -2100,6 +2201,7 @@ function step(dt){
     } else {
       lo = 0.90; hi = 1.06;
     }
+    if (o.type === 'pit'){ var pzH = o.halfZ || 0.08; lo = 0.98 - pzH; hi = 0.98 + pzH; }
 
     // 金币纵向重叠判定：金币必须落在玩家身体高度范围内，站在原地吃不到过高/贴地的币
     var inY = true;
@@ -2232,7 +2334,10 @@ function step(dt){
           else if (stompable && S.jumpV < 0 && S.jump > 0.10) stomp = true;
           else ok = false;
         } else {
-          ok = ((S.sliding > 0 || S.slideGrace > 0) && S.jump < 0.2) || (S.dash > 0) || (S.giant > 0) || (S.buff > 0);
+          // 站在足够高的平台（云台/高阶，py≥0.42）上时，横杆从脚下穿过，不判定碰撞
+          // 站在任何平台上（课桌/木板/云台）或弹簧高飞时，横杆直接从身下穿过，不判定碰撞
+          var overBar = !!(S.onPlatform || S.jump >= 0.56);
+          ok = overBar || ((S.sliding > 0 || S.slideGrace > 0) && S.jump < 0.2) || (S.dash > 0) || (S.giant > 0) || (S.buff > 0);
         }
         if ((S.dash > 0 || S.giant > 0 || S.buff > 0) && !ok) ok = true;      // 冲刺 / 巨人 / 霸体撞碎
         if (stomp){
@@ -3216,7 +3321,7 @@ function drawWorldSide(){
 /* 横屏物件 */
 function drawObjSide(o){
   var ph = GEO.playerH, gy = GEO.sideGround;
-  if (o.z < -0.06 || o.z > 1.14) return;
+  if (o.z < -0.06 || o.z > ((o.type === 'platform' || o.type === 'pit') ? 1.56 : 1.14)) return;
   var x = sideX(o.z);
   var s = 0.80 + 0.20 * Math.min(1, o.z);
 
@@ -3267,11 +3372,11 @@ function drawObjSide(o){
     return;
   }
   if (o.type === 'pit'){
-    drawPit(x, gy, ph, s);
+    drawPit(x, gy, ph, s, o.halfZ);
     return;
   }
   if (o.type === 'platform'){
-    drawPlatform(x, gy, ph, s, o.py);
+    drawPlatform(x, gy, ph, s, o.py, o.wid, o.style);
     return;
   }
 
@@ -3381,35 +3486,88 @@ function drawBarrel(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 半空平台：可站立的浮动木板 */
-function drawPlatform(x, gy, ph, s, py){
-  var pw = ph * 1.40 * s, phh = ph * 0.11 * s;
+/* 半空平台：可站立的浮动平台（木板 / 课桌 / 云台），顶面对齐人物脚底 */
+function drawPlatform(x, gy, ph, s, py, wid, style){
+  wid = wid || 1.4;
+  var pw = ph * 1.40 * s * wid, phh = ph * 0.10 * s;
   var top = gy - ph * py * 1.85;
   ctx.save();
-  ctx.globalAlpha = 0.15; ctx.fillStyle = '#3A2A20';
-  ctx.beginPath(); ctx.ellipse(x, gy + 4, pw * 0.5, 5 * s, 0, 0, 6.2832); ctx.fill();
+  ctx.globalAlpha = 0.14; ctx.fillStyle = '#3A2A20';
+  ctx.beginPath(); ctx.ellipse(x, gy + 4, pw * 0.46, 5 * s, 0, 0, 6.2832); ctx.fill();
   ctx.globalAlpha = 1;
-  var g = ctx.createLinearGradient(0, top - phh, 0, top);
-  g.addColorStop(0, '#C98A4B'); g.addColorStop(1, '#A86A34');
-  ctx.fillStyle = g;
-  roundRect(x - pw / 2, top - phh, pw, phh, 4 * s); ctx.fill();
-  ctx.strokeStyle = '#7A4E24'; ctx.lineWidth = Math.max(1.5, 2 * s);
-  roundRect(x - pw / 2, top - phh, pw, phh, 4 * s); ctx.stroke();
-  ctx.fillStyle = 'rgba(255,235,200,.30)';
-  ctx.fillRect(x - pw / 2, top - phh, pw, phh * 0.35);
-  // 长板木板接缝
-  ctx.strokeStyle = 'rgba(90,55,25,.35)'; ctx.lineWidth = Math.max(1, 1.4 * s);
-  for (var si = 1; si <= 3; si++){
-    var sx = x - pw / 2 + pw * si / 4;
-    ctx.beginPath(); ctx.moveTo(sx, top - phh); ctx.lineTo(sx, top); ctx.stroke();
+  if (style === 'cloud'){
+    // 浮空云台：一排云团，顶面在 top
+    var cr = phh * 1.45, n = Math.max(3, Math.round(pw / (cr * 1.45))), stepX = pw / n;
+    var cg = ctx.createLinearGradient(0, top - cr * 0.2, 0, top + cr * 1.2);
+    cg.addColorStop(0, '#FFFFFF'); cg.addColorStop(1, '#C6D8F4');
+    ctx.fillStyle = cg;
+    for (var ci = 0; ci < n; ci++){
+      var cxx = x - pw / 2 + stepX * (ci + 0.5);
+      ctx.beginPath(); ctx.arc(cxx, top + cr * 0.36, cr * 0.72, 0, 6.2832); ctx.fill();
+    }
+    for (var cj = 0; cj <= n; cj++){
+      ctx.beginPath(); ctx.arc(x - pw / 2 + stepX * cj, top + cr * 0.55, cr * 0.66, 0, 6.2832); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(132,152,212,.38)';
+    roundRect(x - pw / 2 - cr * 0.1, top + cr * 0.86, pw + cr * 0.2, phh * 0.40, phh * 0.2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,231,150,.9)';
+    var sn = Math.max(2, Math.round(n / 2));
+    for (var ck = 0; ck < sn; ck++){
+      var stx = sn > 1 ? x - pw * 0.32 + ck * pw * 0.64 / (sn - 1) : x;
+      ctx.beginPath(); ctx.arc(stx, top + cr * 0.14, 2.2 * s, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+    return;
   }
-  // 底部三角支架
+  if (style === 'desk'){
+    // 课桌：桌面（顶面对齐脚底）+ 桌斗 + 金属桌腿
+    var dg = ctx.createLinearGradient(0, top, 0, top + phh);
+    dg.addColorStop(0, '#E3B579'); dg.addColorStop(1, '#C08A4A');
+    ctx.fillStyle = dg;
+    roundRect(x - pw / 2, top, pw, phh, 3 * s); ctx.fill();
+    ctx.strokeStyle = '#8A5A2C'; ctx.lineWidth = Math.max(1.5, 2 * s);
+    roundRect(x - pw / 2, top, pw, phh, 3 * s); ctx.stroke();
+    ctx.fillStyle = '#9A6A38';
+    roundRect(x - pw * 0.43, top + phh, pw * 0.86, ph * 0.12 * s, 3 * s); ctx.fill();
+    ctx.fillStyle = 'rgba(60,35,15,.28)';
+    ctx.fillRect(x - pw * 0.43 + 3 * s, top + phh + ph * 0.11 * s, pw * 0.86 - 6 * s, 2.4 * s);
+    // 桌斗里露出的书本
+    ctx.fillStyle = '#5AA5E0'; ctx.fillRect(x - pw * 0.30, top + phh + 2 * s, pw * 0.17, ph * 0.055 * s);
+    ctx.fillStyle = '#F2C14E'; ctx.fillRect(x - pw * 0.25, top + phh + 2 * s + ph * 0.018 * s, pw * 0.17, ph * 0.036 * s);
+    // 金属桌腿 + 横撑
+    var legH = ph * 0.22 * s, legW = Math.max(3.5, 5 * s);
+    ctx.fillStyle = '#7C8794';
+    ctx.fillRect(x - pw * 0.40, top + phh, legW, legH);
+    ctx.fillRect(x + pw * 0.40 - legW, top + phh, legW, legH);
+    ctx.fillRect(x - pw * 0.38, top + phh + legH * 0.72, pw * 0.76, legW * 0.6);
+    ctx.restore();
+    return;
+  }
+  // 木板台：台面在 top（脚踩面），板厚向下，桁架挂在板底
+  var g = ctx.createLinearGradient(0, top, 0, top + phh);
+  g.addColorStop(0, '#D29A5C'); g.addColorStop(1, '#A86A34');
+  ctx.fillStyle = g;
+  roundRect(x - pw / 2, top, pw, phh, 4 * s); ctx.fill();
+  ctx.strokeStyle = '#7A4E24'; ctx.lineWidth = Math.max(1.5, 2 * s);
+  roundRect(x - pw / 2, top, pw, phh, 4 * s); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,238,205,.35)';
+  ctx.fillRect(x - pw / 2 + 2 * s, top + 1.5 * s, pw - 4 * s, phh * 0.32);
+  ctx.strokeStyle = 'rgba(90,55,25,.35)'; ctx.lineWidth = Math.max(1, 1.4 * s);
+  var seams = Math.max(2, Math.round(wid * 2.2));
+  for (var si = 1; si < seams; si++){
+    var sx = x - pw / 2 + pw * si / seams;
+    ctx.beginPath(); ctx.moveTo(sx, top + 1); ctx.lineTo(sx, top + phh - 1); ctx.stroke();
+  }
+  ctx.fillStyle = '#6B4A2A';
+  ctx.beginPath(); ctx.arc(x - pw / 2 + 6 * s, top + phh * 0.5, 1.8 * s, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + pw / 2 - 6 * s, top + phh * 0.5, 1.8 * s, 0, 6.2832); ctx.fill();
+  var brH = ph * 0.15 * s;
   ctx.fillStyle = '#8A5A2E';
   ctx.beginPath();
-  ctx.moveTo(x - pw * 0.30, top - phh); ctx.lineTo(x - pw * 0.12, top); ctx.lineTo(x - pw * 0.30, top);
+  ctx.moveTo(x - pw * 0.34, top + phh); ctx.lineTo(x - pw * 0.14, top + phh + brH); ctx.lineTo(x - pw * 0.14, top + phh);
   ctx.closePath(); ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(x + pw * 0.30, top - phh); ctx.lineTo(x + pw * 0.12, top); ctx.lineTo(x + pw * 0.30, top);
+  ctx.moveTo(x + pw * 0.34, top + phh); ctx.lineTo(x + pw * 0.14, top + phh + brH); ctx.lineTo(x + pw * 0.14, top + phh);
   ctx.closePath(); ctx.fill();
   ctx.restore();
 }
@@ -3747,35 +3905,77 @@ function drawSpring(x, gy, ph, s){
 }
 
 /* 施工坑：落地秒杀，必须跳过 */
-function drawPit(x, gy, ph, s){
-  var pw = ph * 0.72 * s, depth = H - gy;
+function drawPit(x, gy, ph, s, halfZ){
+  var hz = halfZ || 0.08;
+  var pw = Math.max(ph * 0.44 * s, hz * 1.52 * W);
+  var depth = H - gy;
   ctx.save();
+  // 坑口外沿压暗
+  ctx.fillStyle = 'rgba(30,18,12,.25)';
+  ctx.fillRect(x - pw / 2 - 6 * s, gy - 1, pw + 12 * s, 5 * s);
+  // 深坑渐变
   var pg = ctx.createLinearGradient(0, gy, 0, gy + depth);
-  pg.addColorStop(0, '#2B1E18'); pg.addColorStop(1, '#120C0A');
+  pg.addColorStop(0, '#3A2A22'); pg.addColorStop(0.45, '#241813'); pg.addColorStop(1, '#0C0806');
   ctx.fillStyle = pg;
   ctx.fillRect(x - pw / 2, gy, pw, depth);
-  ctx.fillStyle = '#7A4A34';
-  ctx.fillRect(x - pw / 2 - 3 * s, gy - 2 * s, 3 * s, 7 * s);
-  ctx.fillRect(x + pw / 2, gy - 2 * s, 3 * s, 7 * s);
-  var st = ph * 0.09 * s;
-  ctx.fillStyle = '#F2C94C';
-  ctx.fillRect(x - pw / 2, gy - st * 0.4, pw, st * 0.4);
-  ctx.fillStyle = 'rgba(40,28,10,.55)';
-  var nSt = Math.max(2, Math.floor(pw / (st * 0.9)));
-  for (var ci = 0; ci < nSt; ci++){
-    ctx.fillRect(x - pw / 2 + ci * st * 0.9, gy - st * 0.4, st * 0.45, st * 0.4);
+  // 两侧坑壁砖墙透视
+  ctx.fillStyle = 'rgba(120,84,62,.55)';
+  ctx.beginPath();
+  ctx.moveTo(x - pw / 2, gy); ctx.lineTo(x - pw / 2 + 9 * s, gy + depth * 0.55); ctx.lineTo(x - pw / 2, gy + depth * 0.55); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x + pw / 2, gy); ctx.lineTo(x + pw / 2 - 9 * s, gy + depth * 0.55); ctx.lineTo(x + pw / 2, gy + depth * 0.55); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(30,18,12,.45)'; ctx.lineWidth = Math.max(1, 1.4 * s);
+  for (var bi = 1; bi <= 4; bi++){
+    var byy = gy + depth * 0.10 * bi;
+    ctx.beginPath(); ctx.moveTo(x - pw / 2, byy); ctx.lineTo(x - pw / 2 + 9 * s * (1 - bi * 0.1), byy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + pw / 2, byy); ctx.lineTo(x + pw / 2 - 9 * s * (1 - bi * 0.1), byy); ctx.stroke();
   }
-  var sx = x - pw / 2 + ph * 0.08 * s, sy = gy - ph * 0.50 * s;
+  // 坑底反光
+  ctx.fillStyle = 'rgba(255,160,90,.10)';
+  ctx.fillRect(x - pw / 2 + 12 * s, gy + depth - 10 * s, pw - 24 * s, 4 * s);
+  // 坑沿断裂跑道碎口（红色塑胶 + 白线断面）
+  ctx.fillStyle = '#D8553C';
+  ctx.beginPath();
+  ctx.moveTo(x - pw / 2, gy - 3 * s); ctx.lineTo(x - pw / 2 - 10 * s, gy - 1 * s); ctx.lineTo(x - pw / 2 - 5 * s, gy + 4 * s); ctx.lineTo(x - pw / 2, gy + 2 * s); ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x + pw / 2, gy - 3 * s); ctx.lineTo(x + pw / 2 + 10 * s, gy - 1 * s); ctx.lineTo(x + pw / 2 + 5 * s, gy + 4 * s); ctx.lineTo(x + pw / 2, gy + 2 * s); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.fillRect(x - pw / 2 - 9 * s, gy - 1.5 * s, 9 * s, 2.2 * s);
+  ctx.fillRect(x + pw / 2, gy - 1.5 * s, 9 * s, 2.2 * s);
+  // 坑口黄黑警示条（斜纹）
+  var st = Math.max(4, ph * 0.07 * s);
+  ctx.fillStyle = '#F2C94C';
+  ctx.fillRect(x - pw / 2, gy - st, pw, st);
+  ctx.fillStyle = 'rgba(40,28,10,.62)';
+  var nSt = Math.max(3, Math.floor(pw / (st * 1.1)));
+  for (var ci = 0; ci < nSt; ci++){
+    var bx = x - pw / 2 + ci * st * 1.1;
+    ctx.beginPath();
+    ctx.moveTo(bx, gy - st); ctx.lineTo(bx + st * 0.5, gy - st); ctx.lineTo(bx + st * 0.9, gy); ctx.lineTo(bx + st * 0.4, gy); ctx.closePath(); ctx.fill();
+  }
+  // 露出的钢筋（坑壁两侧斜插）
+  ctx.strokeStyle = '#8C94A0'; ctx.lineWidth = Math.max(1.5, 2 * s); ctx.lineCap = 'round';
+  for (var ri3 = 0; ri3 < 3; ri3++){
+    var rxL = x - pw / 2 + (4 + ri3 * 7) * s, ryL = gy + depth * 0.52 + ri3 * 5 * s;
+    ctx.beginPath(); ctx.moveTo(rxL, ryL); ctx.lineTo(rxL + (6 + ri3 * 2) * s, ryL - (12 + ri3 * 3) * s); ctx.stroke();
+    var rxR = x + pw / 2 - (4 + ri3 * 7) * s, ryR = gy + depth * 0.50 + ri3 * 6 * s;
+    ctx.beginPath(); ctx.moveTo(rxR, ryR); ctx.lineTo(rxR - (6 + ri3 * 2) * s, ryR - (11 + ri3 * 3) * s); ctx.stroke();
+  }
+  // 施工警示牌（立在坑口上方中间）
+  var sx = x, sy = gy - ph * 0.46 * s;
   ctx.strokeStyle = '#8A6A3A'; ctx.lineWidth = Math.max(2, 3 * s);
-  ctx.beginPath(); ctx.moveTo(sx, sy + ph * 0.30 * s); ctx.lineTo(sx, sy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx, gy - st); ctx.lineTo(sx, sy); ctx.stroke();
+  var bw = ph * 0.42 * s, bh = ph * 0.20 * s;
   ctx.fillStyle = '#F2A03A';
-  roundRect(sx - ph * 0.20 * s, sy - ph * 0.16 * s, ph * 0.40 * s, ph * 0.18 * s, 3 * s); ctx.fill();
+  roundRect(sx - bw / 2, sy - bh, bw, bh, 3 * s); ctx.fill();
   ctx.strokeStyle = '#B5762A'; ctx.lineWidth = Math.max(1, 1.6 * s);
-  roundRect(sx - ph * 0.20 * s, sy - ph * 0.16 * s, ph * 0.40 * s, ph * 0.18 * s, 3 * s); ctx.stroke();
+  roundRect(sx - bw / 2, sy - bh, bw, bh, 3 * s); ctx.stroke();
   ctx.fillStyle = '#5A3A14';
-  ctx.font = 'bold ' + Math.max(9, ph * 0.11 * s) + 'px sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('施工中', sx, sy - ph * 0.07 * s);
+  ctx.beginPath();
+  ctx.moveTo(sx - bh * 0.34, sy - bh * 0.20); ctx.lineTo(sx, sy - bh * 0.80); ctx.lineTo(sx + bh * 0.34, sy - bh * 0.20); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#FFD24A';
+  ctx.fillRect(sx - bh * 0.06, sy - bh * 0.62, bh * 0.12, bh * 0.26);
+  ctx.beginPath(); ctx.arc(sx, sy - bh * 0.30, bh * 0.07, 0, 6.2832); ctx.fill();
   ctx.restore();
 }
 
