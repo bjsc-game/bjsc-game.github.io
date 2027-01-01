@@ -6602,7 +6602,7 @@ function colA(col, a){                     // 支持 #RRGGBB 与 rgb(...) 两种
   var n = parseInt(col.slice(1), 16);
   return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
 }
-/* 专属高分币中心徽记：清酒壶 / 齿轮 / 胶卷盘 / 六角冰晶 / 桃花 / 花瓣（不再用通用五角星） */
+/* 专属高分币中心徽记：清酒壶 / 齿轮 / 胶卷盘 / 六角冰晶 / 桃花 / 扑克牌·红桃A（不再用通用五角星；妄的 key 仍沿用 petal） */
 var SPECIAL_ICON = { goblet:1, gear:1, film:1, ice:1, peach:1, petal:1 };
 function drawSpecialEmblem(g, sp, cx, cy, R, pal){
   g.save();
@@ -6668,16 +6668,48 @@ function drawSpecialEmblem(g, sp, cx, cy, R, pal){
       g.beginPath(); g.arc(Math.cos(a) * 8.6, Math.sin(a) * 8.6, 1.5, 0, 6.2832); g.fillStyle = '#FFF3C4'; g.fill();
     }
   } else if (sp === 'petal'){
-    // 玫瑰花瓣：不对称水滴 + 中脉高光
+    // 妄的专属币：扑克牌（红桃 A）—— 微倾白底圆角卡身 + 中心红桃 + 两角角标（下半张倒置）
+    g.save(); g.rotate(-0.17);
+    var cwid = 23, chei = 32, crad = 3.8, hw = cwid / 2, hh = chei / 2;
     g.beginPath();
-    g.moveTo(2, -19.5);
-    g.bezierCurveTo(15, -15, 17.5, 2, 4, 17.5);
-    g.bezierCurveTo(-13, 13.5, -16.5, -8, -3, -17.5);
-    g.bezierCurveTo(-1.5, -19, 0, -20, 2, -19.5);
-    g.closePath(); fs(2.4);
-    g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(1, -13); g.quadraticCurveTo(9, 0, 3, 11); g.stroke();
-    g.beginPath(); g.moveTo(-4, -10); g.quadraticCurveTo(-8, 1, -2, 9); g.stroke();
+    g.moveTo(-hw + crad, -hh);
+    g.lineTo(hw - crad, -hh); g.quadraticCurveTo(hw, -hh, hw, -hh + crad);
+    g.lineTo(hw, hh - crad); g.quadraticCurveTo(hw, hh, hw - crad, hh);
+    g.lineTo(-hw + crad, hh); g.quadraticCurveTo(-hw, hh, -hw, hh - crad);
+    g.lineTo(-hw, -hh + crad); g.quadraticCurveTo(-hw, -hh, -hw + crad, -hh);
+    g.closePath();
+    g.fillStyle = '#FFFBFE'; g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = Sd; g.stroke();
+    // 内细线框
+    g.beginPath();
+    var iw = hw - 2.4, ih = hh - 2.4, ird = 2.2;
+    g.moveTo(-iw + ird, -ih);
+    g.lineTo(iw - ird, -ih); g.quadraticCurveTo(iw, -ih, iw, -ih + ird);
+    g.lineTo(iw, ih - ird); g.quadraticCurveTo(iw, ih, iw - ird, ih);
+    g.lineTo(-iw + ird, ih); g.quadraticCurveTo(-iw, ih, -iw, ih - ird);
+    g.lineTo(-iw, -ih + ird); g.quadraticCurveTo(-iw, -ih, -iw + ird, -ih);
+    g.closePath();
+    g.lineWidth = 1; g.strokeStyle = 'rgba(255,111,201,.5)'; g.stroke();
+    // 红桃（中心大 + 两角小）
+    var heartAt = function (hx, hy, hs){
+      g.beginPath();
+      g.moveTo(hx, hy + hs * 0.92);
+      g.bezierCurveTo(hx - hs * 1.45, hy - hs * 0.18, hx - hs * 0.74, hy - hs * 1.02, hx, hy - hs * 0.30);
+      g.bezierCurveTo(hx + hs * 0.74, hy - hs * 1.02, hx + hs * 1.45, hy - hs * 0.18, hx, hy + hs * 0.92);
+      g.closePath();
+    };
+    heartAt(0, 1.4, 7.6); g.fillStyle = '#E8385C'; g.fill();
+    g.lineWidth = 1.3; g.strokeStyle = '#8E1F3A'; g.stroke();
+    // 左上 / 右下 角标「A」+ 小红桃
+    g.fillStyle = '#E8385C'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 9.5px Arial, "Helvetica Neue", sans-serif';
+    g.fillText('A', -6.6, -10.4);
+    heartAt(-6.6, -4.9, 2.1); g.fill();
+    g.save(); g.translate(6.6, 10.4); g.rotate(Math.PI);
+    g.fillText('A', 0, 0);
+    heartAt(0, 5.5, 2.1); g.fill();
+    g.restore();
+    g.restore();
   }
   g.restore();
 }
