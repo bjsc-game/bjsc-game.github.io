@@ -6218,11 +6218,11 @@ function drawGhost(ctx, k, o){
                -sdir * 0.03, 1, 22 - ub * 2.5, 1.9,
                bi * 1.7 + sdir, fAmp * 0.5, t, '#04060A', null);
     }
-    for(var ff = 0; ff < 3; ff++){
-      var uu = 0.25 + ff * 0.3;
-      hairLock(ctx, sdir * (6.4 + uu * 6.6), -56 + uu * 8,
-               sdir * (0.30 + uu * 0.42), 1, 19 + ff * 3, 0.85,
-               ff * 2.4 + sdir, fAmp * 1.4, t, 'rgba(24,32,44,.5)', null);
+    for(var ff = 0; ff < 2; ff++){
+      var uu = 0.3 + ff * 0.35;
+      hairLock(ctx, sdir * (6.8 + uu * 5.4), -55 + uu * 7,
+               sdir * (0.14 + uu * 0.16), 1, 12 + ff * 3, 0.7,
+               ff * 2.4 + sdir, fAmp * 0.85, t, 'rgba(20,27,38,.42)', null);
     }
   }
   ctx.restore();
@@ -6797,9 +6797,9 @@ function drawGhostSide(ctx, k, o, dir){
              sbi * 1.6, sAmp * 0.45, t, '#04060A', null);
   }
   for(var sf = 0; sf < 2; sf++){
-    hairLock(ctx, -7.4 - sf * 1.5 + drag * 0.2, -49 + sf * 3.0,
-             -0.16 - sf * 0.06, 1, 15 + sf * 2, 0.9,
-             sf * 2.1, sAmp * 0.75, t, 'rgba(20,28,40,.42)', null);
+    hairLock(ctx, -6.6 - sf * 1.4 + drag * 0.2, -48 + sf * 3.0,
+             -0.08 - sf * 0.04, 1, 11 + sf * 2, 0.75,
+             sf * 2.1, sAmp * 0.5, t, 'rgba(20,28,40,.38)', null);
   }
   /* 额前垂一缕，遮住眼角就好，别糊住整张脸 */
   hairLock(ctx, 1.9, -56.6, 0.05, 1, 13, 1.1, 2.4, sAmp * 0.6, t, '#06080C', 'rgba(120,150,180,.16)');
