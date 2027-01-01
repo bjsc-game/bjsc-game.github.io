@@ -453,7 +453,7 @@ function makeSlots(grid, obs){
   return out;
 }
 const ART_ELEM={emotion:"@@A765@@", reason:"@@A766@@", memory:"@@A767@@"};
-const ART_ITEM={ "01":"@@A241@@","02":"@@A242@@","03":"@@A243@@","04":"@@A244@@","05":"@@A245@@","06":"@@A246@@","07":"@@A247@@","08":"@@A248@@","09":"@@A249@@","10":"@@A250@@","11":"@@A251@@","12":"@@A18@@","13":"@@A19@@","14":"@@A20@@","15":"@@A21@@","16":"@@A22@@","17":"@@A23@@" ,"18":"@@A253@@","19":"@@A685@@","20":"@@A686@@","21":"@@A687@@","22":"@@A18@@","23":"@@A19@@" };
+const ART_ITEM={ "01":"@@A241@@","02":"@@A242@@","03":"@@A243@@","04":"@@A244@@","05":"@@A245@@","06":"@@A246@@","07":"@@A247@@","08":"@@A248@@","09":"@@A249@@","10":"@@A250@@","11":"@@A251@@","12":"@@A18@@","13":"@@A19@@","14":"@@A20@@","15":"@@A21@@","16":"@@A22@@","17":"@@A23@@" ,"18":"@@A253@@","19":"@@A685@@","20":"@@A686@@","21":"@@A687@@","22":"@@A18@@","23":"@@A19@@","24":"@@A949@@" };
 const ITEMS=[
  {id:'01',key:'coin', name:'金币', kind:'货币', desc:'局内货币，战斗中提升英雄实力用。'},
  {id:'02',key:'gem',  name:'点券', kind:'货币', desc:'通用货币，可在商城购买券与材料。'},
@@ -4949,8 +4949,9 @@ function cny2027Key(){
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
 }
 function cny2027State(){
-  if(!D.cny2027 || typeof D.cny2027!=='object') D.cny2027={skin:false,packets:{}};
+  if(!D.cny2027 || typeof D.cny2027!=='object') D.cny2027={skin:false,packets:{},mailed:{}};
   if(!D.cny2027.packets || typeof D.cny2027.packets!=='object') D.cny2027.packets={};
+  if(!D.cny2027.mailed || typeof D.cny2027.mailed!=='object') D.cny2027.mailed={};
   return D.cny2027;
 }
 function cny2027Login(key){
@@ -4959,7 +4960,20 @@ function cny2027Login(key){
   const st=cny2027State(); let gotSkin=false, gotPacket=false;
   const day=CNY2027.days[today]||'';
   if(SKIN[CNY2027.skin] && !skinOwnMap().hero[CNY2027.skin]){ skinOwnMap().hero[CNY2027.skin]=1; st.skin=true; gotSkin=true; }
-  if(day && !st.packets[today]){ st.packets[today]=1; matAdd('hongbao',1); gotPacket=true; }
+  if(day && !st.mailed[today]){
+    /* 节日红包走邮箱：在「任务与邮件 → 邮件」里领取，领取后红包进背包再打开 */
+    const mid='cny2027_'+today;
+    const list=mailInit(D);
+    if(!list.some(m=>m.id===mid)){
+      /* v192 曾把当天红包直接塞进背包：若还没打开就收回，改为邮箱领取 */
+      if(st.packets[today] && matHave('hongbao')>0) matAdd('hongbao',-1);
+      list.unshift({id:mid, from:'边境守城开发组', ttl:'🧧 '+day+'红包',
+        body:'今天是'+day+'，给你寄一个 2027 新年红包，收下后在背包里打开。打开可得：2027 点券、啤酒×10、红酒×10、契印晶石×20、绿茶×10。',
+        items:{hongbao:1}, t:Date.now(), got:false});
+      if(list.length>30) list.length=30;
+    }
+    st.mailed[today]=1; st.packets[today]=1; gotPacket=true;
+  }
   if(gotSkin||gotPacket){ try{ writeSaveData(currentSaveId(), D); }catch(e){} try{ renderRes(); }catch(e){} }
   return {skin:gotSkin,packet:gotPacket,day};
 }
@@ -4976,7 +4990,7 @@ function cny2027Popup(res){
     </div>`);
   if(res.packet) blocks.push(`
     <div style="background:#fff6e6;border:1px dashed #e0a35a;border-radius:12px;padding:10px 12px;text-align:left">
-      <div style="font-weight:800;font-size:13.5px">🧧 ${escT(res.day||'节日')}红包 ×1 <span style="font-weight:400;color:#8b8069;font-size:12px">（已放入背包，记得打开）</span></div>
+      <div style="font-weight:800;font-size:13.5px">🧧 ${escT(res.day||'节日')}红包 ×1 <span style="font-weight:400;color:#8b8069;font-size:12px">（已寄到邮箱：任务与邮件 → 邮件，领取后到背包打开）</span></div>
       <div class="small mt8" style="line-height:1.9;color:#8b6b3a">打开可得：${itemIc('02','💎')} 点券 ×2027 · ${matIc('beer')} 啤酒 ×10 · ${matIc('wine')} 红酒 ×10 · ${matIc('crystal')} 契印晶石 ×20 · ${matIc('tea')} 绿茶 ×10</div>
     </div>`);
   window.__cnyPopupShowing=true;
@@ -15859,13 +15873,13 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '192';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '193';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
-  var URIS = new Array(949);
+  var URIS = new Array(950);
   var PNG = {};
-  for(var i=0;i<949;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp') + '?v=' + RES; }
+  for(var i=0;i<950;i++){ URIS[i] = 'art/' + i + (PNG[i] ? '.png' : '.webp') + '?v=' + RES; }
 
   var TOK = /^@@A(\d+)@@$/;
   var n = 0;
