@@ -13,6 +13,7 @@
 
   var GAME = window.AG_TEACHER_GAME || (location.pathname.split('/').filter(Boolean)[0] || '');
   var BIG = 999999;
+  var cardsShown = false;
 
   var PERKS = {
     /* 逃离自习室：粉笔、手电电量、门禁卡、钥匙、体力（喘） */
@@ -49,6 +50,11 @@
         });
       }
       try { sh.save(); } catch (e) {}
+      /* 首轮解锁后让界面按新数据重画一次（否则金币/图鉴数字还是旧的） */
+      if (!cardsShown) {
+        cardsShown = true;
+        try { if (typeof sh.open === 'function') sh.open(); } catch (e) {}
+      }
       return true;
     },
 
@@ -77,6 +83,9 @@
     }
   };
 
+  /* 有些游戏的数字是渲染时一次性写进 DOM 的，改完存档直接刷一次页面最稳 */
+  var RELOAD = { runner: true, skyscraper: true };
+
   var fn = PERKS[GAME];
   if (!fn) return;
 
@@ -87,6 +96,12 @@
     if (ok) {
       if (!done) {
         done = true;
+        if (RELOAD[GAME]) {
+          try {
+            var RK = 'agperk_re_' + GAME;
+            if (!sessionStorage.getItem(RK)) { sessionStorage.setItem(RK, '1'); location.reload(); return; }
+          } catch (e) {}
+        }
         badge();
         /* 只在前 30 秒内重复补，之后放慢到 2 秒一次，够花就行，别一直抢 UI */
         setInterval(function () { try { fn(); } catch (e) {} }, 2000);
