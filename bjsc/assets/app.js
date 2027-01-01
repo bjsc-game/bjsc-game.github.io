@@ -16262,7 +16262,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '224';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '225';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -17422,7 +17422,6 @@ function wmOpenDetail(isl){
 const SUBMAPS = {
   gate: {
     id:'gate', blockId:'gate', block:'城门区 · 迷雾古城', name:'城门楼', code:'MW',
-    isle:'art/wm/sub/mistcity_isle.webp?v=224',
     scene:'art/wm/sub/mistcity_scene.webp',
     desc:'城墙正门的城楼，旗是去年换的，布已经晒成灰白。雪水断流、城墙四修，缺口的新石比旁边浅一截。',
     spots:[
@@ -17444,7 +17443,6 @@ const SUBMAPS = {
   },
   gstreet: {
     id:'gstreet', blockId:'gate', block:'城门区 · 古城窄街', name:'古城窄街', code:'ZJ',
-    isle:'art/wm/sub/gstreet_isle.webp?v=224',
     scene:'art/wm/sub/gstreet_scene.webp',
     desc:'城楼往里，青石板窄街被两边木楼夹着，雾从街尾漫上来，旧铺面的门板还半掩着。',
     spots:[
@@ -17463,7 +17461,6 @@ const SUBMAPS = {
   },
   gnotice: {
     id:'gnotice', blockId:'gate', block:'城门区 · 告示墙', name:'告示墙', code:'GS',
-    isle:'art/wm/sub/gnotice_isle.webp?v=224',
     scene:'art/wm/sub/gnotice_scene.webp',
     desc:'城墙根下立着一面告示墙，一墙告示压着旧告示，纸角被风雨卷起；旁边石墙渗水，积成一洼。',
     spots:[
@@ -17876,11 +17873,87 @@ function subLockTip(id){
   if(CHAIN_SUB_ISLANDS[m.blockId] && m.blockId!=='gate' && prev) return `先打通「${prev.name}」任意一关后开启`;
   return '随主线推进到对应章节后开启';
 }
+/* 城门区整张区域图 + 三块多边形地块（与大地图同一套做法：一张整图一次显示，多边形单独切块） */
+const SUB_AREA_BASE='art/wm/area_gate.webp';
+const SUB_AREA_POLY={
+  gate:[[1320,0],[1920,0],[1920,1080],[1060,1080],[1040,930],[1150,780],[1100,640],[1280,580],[1370,470],[1300,320],[1380,160]],
+  gstreet:[[680,0],[1320,0],[1380,160],[1300,320],[1370,470],[1280,580],[1100,640],[1150,780],[1040,930],[1060,1080],[780,1080],[650,780],[720,620],[640,470],[700,300],[620,140]],
+  gnotice:[[0,0],[680,0],[620,140],[700,300],[640,470],[720,620],[650,780],[780,1080],[0,1080]]
+};
+const SUB_AREA_TAG={ gate:[70,70], gstreet:[50,45], gnotice:[18,52] };
+let SM_AREA_BOUND=false;
+function smAreaFit(){
+  const wrap=document.querySelector('.sm-area'); if(!wrap) return;
+  const map=wrap.querySelector('.sm-map'); if(!map) return;
+  const w=wrap.clientWidth, h=wrap.clientHeight; if(!w||!h) return;
+  const compact=window.innerHeight<=620;
+  const topPad=compact?40:62, sidePad=10, botPad=8;
+  const box=containBox(w-sidePad*2, Math.max(120,h-topPad-botPad), 1920, 1080);
+  map.style.left=Math.round((w-box.w)/2)+'px';
+  map.style.top=Math.round(topPad+(h-topPad-botPad-box.h)/2)+'px';
+  map.style.width=box.w+'px'; map.style.height=box.h+'px';
+}
 function subMapPage(){
   const m=subById(SUB_CUR)||SUBMAPS.gate;
   renderTop(m.block, true);
   const host=document.getElementById('page_submap'); if(!host) return;
   const chain=SUB_CHAIN[m.blockId]||[m.id];
+  const areaMode=(m.blockId==='gate');
+  if(areaMode){
+    const names=chain.map(id=>(SUBMAPS[id]||{}).name).filter(Boolean).join(' · ');
+    host.innerHTML=`
+    <div class="sm-wrap sm-area-wrap">
+      <div class="sm-head">
+        <div class="sm-title">${m.block}</div>
+        <div class="sm-sub">${names} · 点地块进入实景</div>
+      </div>
+      <div class="sm-area">
+        <div class="sm-map">
+          <img class="sm-map-base" src="${SUB_AREA_BASE}?v=225" alt="">
+          <svg class="sm-map-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+            <defs>
+              <filter id="smGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#ffc762" flood-opacity="0.95"/>
+              </filter>
+            </defs>
+            ${chain.map(id=>{
+              const x=SUBMAPS[id]; if(!x) return '';
+              const pts=(SUB_AREA_POLY[id]||[]).map(p=>p[0]+','+p[1]).join(' ');
+              const lock=subUnlocked(id)?'':' lock';
+              return `<g class="sm-poly${lock}" data-poly="${id}">
+                <polygon class="sp-fill" points="${pts}"/>
+                <polygon class="sp-line" points="${pts}"/>
+                <polygon class="sp-hit" points="${pts}"/>
+              </g>`;
+            }).join('')}
+          </svg>
+          ${chain.map(id=>{
+            const x=SUBMAPS[id]; if(!x) return '';
+            const t=SUB_AREA_TAG[id]||[960,540];
+            const lock=subUnlocked(id)?'':' lock';
+            return `<button class="sm-map-tag${lock}" data-tag="${id}" style="left:${t[0]}%;top:${t[1]}%">${x.name}<i>${x.code}</i></button>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>`;
+    const jump=id=>{
+      if(!subUnlocked(id)){ toast('「'+(SUBMAPS[id]||{}).name+'」尚未开启：'+subLockTip(id)); return; }
+      openScene(id);
+    };
+    host.querySelectorAll('[data-poly]').forEach(g=>{
+      const id=g.dataset.poly;
+      g.addEventListener('click',()=>jump(id));
+    });
+    host.querySelectorAll('[data-tag]').forEach(b=>{ b.addEventListener('click',e=>{ e.stopPropagation(); jump(b.dataset.tag); }); });
+    if(!SM_AREA_BOUND){
+      SM_AREA_BOUND=true;
+      const re=()=>{ try{ smAreaFit(); }catch(e){} };
+      window.addEventListener('resize',re);
+      window.addEventListener('orientationchange',()=>setTimeout(re,260));
+    }
+    smAreaFit();
+    return;
+  }
   const routeHtml = chain.length>1 ? `<div class="sm-route">${chain.map((id,k)=>{
       const x=SUBMAPS[id]; if(!x) return '';
       const un=subUnlocked(id), cur=id===m.id;

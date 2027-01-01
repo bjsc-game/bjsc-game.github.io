@@ -2980,3 +2980,36 @@ body.land #page_relations.active .story-tabs{column-span:all;-webkit-column-span
 @media (max-width:760px){
   .rel-board{height:840px;min-width:1060px}
 }
+
+/* ===== v225 城门区：一张整图 + 多边形切块（同大地图做法） ===== */
+.sm-area-wrap{position:absolute;inset:0}
+.sm-area{position:absolute;inset:0;overflow:hidden}
+.sm-map{position:absolute;left:0;top:0;width:100%;height:100%;isolation:isolate;
+  border-radius:14px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.55);background:#0b0f18}
+.sm-map-base{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill;
+  filter:brightness(.88) saturate(.96)}
+.sm-map-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sm-poly polygon{pointer-events:none}
+.sm-poly .sp-fill{fill:rgba(255,206,120,0);transition:fill .2s ease}
+.sm-poly .sp-line{fill:none;stroke:rgba(255,222,160,.38);stroke-width:3.2;stroke-dasharray:10 8;
+  transition:stroke .2s ease,stroke-width .2s ease,stroke-dasharray .2s;vector-effect:non-scaling-stroke}
+.sm-poly .sp-hit{fill:transparent;pointer-events:all;cursor:pointer}
+.sm-poly:hover .sp-fill,.sm-poly.hot .sp-fill{fill:rgba(255,204,110,.16)}
+.sm-poly:hover .sp-line,.sm-poly.hot .sp-line{stroke:#ffd685;stroke-width:6;stroke-dasharray:none;filter:url(#smGlow)}
+.sm-poly.lock{cursor:not-allowed}
+.sm-poly.lock .sp-line{stroke:rgba(190,200,216,.4)}
+.sm-poly.lock:hover .sp-fill{fill:rgba(160,175,195,.10)}
+.sm-poly.lock:hover .sp-line{stroke:#cfd7e4;stroke-width:4;stroke-dasharray:10 8;filter:none}
+.sm-map-tag{position:absolute;transform:translate(-50%,-50%) skewX(-10deg);z-index:6;
+  border:0;cursor:pointer;background:linear-gradient(180deg,#e8a33c,#c98122);color:#fff;
+  font-weight:800;font-size:12px;padding:4px 12px;border-radius:7px;letter-spacing:1px;
+  white-space:nowrap;box-shadow:0 6px 14px rgba(0,0,0,.45);transition:transform .16s,box-shadow .16s;
+  font-family:inherit;line-height:1.35}
+.sm-map-tag i{font-style:normal;font-size:9.5px;opacity:.78;margin-left:4px;letter-spacing:.5px}
+.sm-map-tag.lock{background:linear-gradient(180deg,#8d94a3,#6c7484);color:#e7e9ee;opacity:.92}
+.sm-map-tag:hover{transform:translate(-50%,-50%) skewX(-10deg) scale(1.08);
+  box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 16px rgba(255,196,90,.9)}
+@media (max-height:620px){
+  .sm-map{border-radius:10px}
+  .sm-map-tag{font-size:10px;padding:2px 8px}
+}
