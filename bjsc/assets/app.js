@@ -16290,7 +16290,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '236';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '237';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -18178,7 +18178,30 @@ function scenePage(){
 }
 PAGES.scene = scenePage;
 
-/* ---------- 瑞雪兆丰年：独立限时地图（一条长街 8 站） ---------- */
+/* ---------- 瑞雪兆丰年：独立限时地图（一张整区图 + 8 块多边形，和区块小地图同一套做法） ---------- */
+const EVT_AREA_POLY={
+  /* 长街初雪：西侧覆雪长街与沿街楼阁 */
+  cny1:[[0,220],[300,230],[300,470],[330,560],[560,600],[560,700],[620,800],[540,930],[460,1000],[400,1080],[0,1080]],
+  /* 灯市灯谜：左中暖灯夜市 */
+  cny2:[[300,230],[580,160],[800,210],[800,360],[720,410],[610,430],[560,520],[560,600],[330,560],[300,470]],
+  /* 桃符朱门：红门春联宅院 */
+  cny3:[[610,430],[720,410],[800,360],[900,380],[960,450],[960,560],[880,610],[740,640],[620,620],[560,600],[560,520]],
+  /* 桥畔烟花：石拱桥、河面与夜空烟花 */
+  cny4:[[800,210],[830,80],[1100,50],[1400,60],[1450,120],[1420,230],[1480,320],[1440,390],[1380,450],[1300,560],[1240,560],[1120,570],[960,560],[960,450],[900,380],[800,360]],
+  /* 暗香梅坞：坡上红梅林 */
+  cny5:[[1240,560],[1300,560],[1380,450],[1440,390],[1480,320],[1640,340],[1760,410],[1840,470],[1860,590],[1760,640],[1620,660],[1500,670],[1380,700],[1260,680],[1240,620]],
+  /* 酒肆高朋：临街酒楼与门前方桌 */
+  cny6:[[960,560],[1120,570],[1240,560],[1240,620],[1260,680],[1380,700],[1500,670],[1560,760],[1480,900],[1320,1020],[1280,1080],[650,1080],[620,1020],[540,930],[620,800],[560,700],[560,600],[620,620],[740,640],[880,610]],
+  /* 诗剑留痕：右下竹林石台 */
+  cny7:[[1500,670],[1620,660],[1760,640],[1860,590],[1920,620],[1920,1080],[1280,1080],[1320,1020],[1480,900],[1560,760]],
+  /* 岁守归人：东北雪夜城楼与万家灯火 */
+  cny8:[[1400,60],[1450,0],[1920,0],[1920,620],[1860,590],[1840,470],[1760,410],[1640,340],[1480,320],[1420,230],[1450,120]]
+};
+const EVT_AREA_TAG={
+  cny1:[10.4,43.5], cny2:[24.5,36.1], cny3:[37.0,48.1], cny4:[56.3,25.0],
+  cny5:[88.2,47.6], cny6:[58.9,73.1], cny7:[88.5,80.6], cny8:[88.5,17.6]
+};
+let EVT_AREA_BOUND=false;
 function evtMapPage(){
   renderTop('瑞雪兆丰年', true);
   const host=document.getElementById('page_evtmap'); if(!host) return;
@@ -18187,27 +18210,72 @@ function evtMapPage(){
   const open=eventDateOpen(ch);
   const w=limWindow({s:ch.s,e:ch.e});
   host.innerHTML=`
-  <div class="ev-wrap">
-    <div class="ev-head">
-      <div><div class="ev-title">瑞雪长街</div>
-        <div class="ev-sub">独立限时地图 · 与主线分开的一条街 · ${open?'开放中':'未开放'} · ${fmtMD(w.start)} – ${fmtMD(w.end)}</div></div>
-      <div class="ev-up">李白 · 同期 UP</div>
+  <div class="sm-wrap sm-area-wrap ev-area-wrap">
+    <div class="sm-head">
+      <div class="sm-title">瑞雪长街 · 瑞雪兆丰年</div>
+      <div class="sm-sub">独立限时地图 · 共 ${ch.nodes.length} 处实景 · ${open?'开放中':'未开放'} · ${fmtMD(w.start)} – ${fmtMD(w.end)}</div>
     </div>
-    <div class="ev-street">
-      ${ch.nodes.map((n,i)=>{
-        const st=storyNodeState(n.id), unlocked=storyNodeUnlocked(ch,i);
-        const map=storyMapById(n.mapId);
-        return `<button class="ev-node ${st.done?'done':''}" data-ev="${i}" ${(!open||!unlocked)?'disabled':''}>
-          <span class="ev-no">${lvCode(n.mapId)}-1</span>
-          <span class="ev-nm">${n.title}</span>
-          <span class="ev-map">第 ${i+1} 站 · ${map?map.name:''}</span>
-          <span class="ev-st">${st.done?'✔ 已过关':(unlocked?'▶ 可挑战':'🔒 通关上一站')}</span>
-        </button>`;
-      }).join('')}
+    <div class="ev-up">李白 · 同期 UP</div>
+    <div class="sm-area">
+      <div class="sm-map">
+        <img class="sm-map-base" src="art/wm/area_evt.webp?v=237" alt="瑞雪长街">
+        <svg class="sm-map-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
+          <defs>
+            <filter id="evGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#ffc762" flood-opacity="0.95"/>
+            </filter>
+          </defs>
+          ${ch.nodes.map((n,i)=>{
+            const st=storyNodeState(n.id), unlocked=storyNodeUnlocked(ch,i);
+            const lock=(!open||!unlocked)?' lock':'';
+            const done=st.done?' done':'';
+            const pts=(EVT_AREA_POLY[n.id]||[]).map(p=>p[0]+','+p[1]).join(' ');
+            return `<g class="sm-poly${lock}${done}" data-ev-poly="${i}">
+              <polygon class="sp-fill" points="${pts}"/>
+              <polygon class="sp-line" points="${pts}"/>
+              <polygon class="sp-hit" points="${pts}"/>
+            </g>`;
+          }).join('')}
+        </svg>
+        ${ch.nodes.map((n,i)=>{
+          const st=storyNodeState(n.id), unlocked=storyNodeUnlocked(ch,i);
+          const map=storyMapById(n.mapId);
+          const t=EVT_AREA_TAG[n.id]||[960,540];
+          const lock=(!open||!unlocked)?' lock':'';
+          const done=st.done?' done':'';
+          const state=!open?'未开放':(st.done?'已通关':(unlocked?'可挑战':'未解锁'));
+          const code=LV_CODE[n.mapId]||'CJ';
+          const mark=(st.done&&!lock)?'<b>✓</b>':'';
+          return `<button class="sm-map-tag${lock}${done}" data-ev-tag="${i}" style="left:${t[0]}%;top:${t[1]}%" title="${n.title} · ${lvCode(n.mapId)}-1 · ${map?map.name:''} · ${state}">${map?map.name:n.title}<i>${code}</i>${mark}</button>`;
+        }).join('')}
+      </div>
     </div>
-    <div class="ev-foot">${open?'活动期：2027 年 1 月 1 日 – 2 月 13 日（春节假期结束）':'活动未开始或已结束，长街还封着。'}</div>
+    <div class="ev-foot">${open?'活动期：2027 年 1 月 1 日 – 2 月 13 日（春节假期结束） · 点多边形地块或名牌进入实景':'活动未开始或已结束，长街还封着。'}</div>
   </div>`;
-  host.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>enterStoryNode('evt_cny2027', Number(b.dataset.ev)));
+  const goEvt=i=>{
+    const n=ch.nodes[i]; if(!n) return;
+    if(!open){ toast('「瑞雪兆丰年」活动未开放'); return; }
+    if(!storyNodeUnlocked(ch,i)){
+      const prev=i>0?ch.nodes[i-1]:null;
+      toast(prev?('先通关上一站「'+prev.title+'」后开启'):'前一站尚未通关');
+      return;
+    }
+    enterStoryNode('evt_cny2027', i);
+  };
+  host.querySelectorAll('[data-ev-poly],[data-ev-tag]').forEach(el=>{
+    el.addEventListener('click',e=>{
+      e.stopPropagation();
+      const v=el.dataset.evPoly!==undefined?el.dataset.evPoly:el.dataset.evTag;
+      goEvt(Number(v));
+    });
+  });
+  if(!EVT_AREA_BOUND){
+    EVT_AREA_BOUND=true;
+    const re=()=>{ try{ smAreaFit(); }catch(e){} };
+    window.addEventListener('resize',re);
+    window.addEventListener('orientationchange',()=>setTimeout(re,260));
+  }
+  smAreaFit();
 }
 PAGES.worldmap = worldMapPage;
 PAGES.evtmap = evtMapPage;

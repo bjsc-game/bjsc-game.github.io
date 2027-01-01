@@ -2967,3 +2967,34 @@ body.land #page_relations.active .story-tabs{column-span:all;-webkit-column-span
   .sm-area-wrap .sm-map-tag{font-size:10px;padding:2px 7px}
   .sm-area-wrap .sm-map-tag i{font-size:8.5px}
 }
+
+/* ===== v237 瑞雪兆丰年小地图：一张整区图 + 8 块多边形（复用 sm-area 体系） ===== */
+#app:has(#page_evtmap.active) .topbar{background:linear-gradient(180deg,rgba(16,21,38,.96),rgba(9,12,22,.94));
+  border-bottom:1px solid rgba(126,160,220,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#app:has(#page_evtmap.active) .topbar .title{color:#E9F0FF}
+#app:has(#page_evtmap.active) .topbar .iconbtn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#EAF1FF}
+body:has(#page_evtmap.active) .site-credit{display:none}
+#page_evtmap.active{position:relative;overflow:hidden;padding:0;max-width:none;margin:0;width:100%;flex:1;min-height:0;
+  background:#0a0d14;column-count:1!important;columns:1!important}
+body.land #page_evtmap.active>.sm-wrap{margin:0}
+.ev-area-wrap .ev-up{position:absolute;right:16px;top:14px;z-index:7;font-size:12px;font-weight:800;color:#eaf1ff;
+  background:rgba(20,32,54,.72);border:1px solid rgba(150,190,250,.35);border-radius:999px;padding:6px 12px;
+  white-space:nowrap;backdrop-filter:blur(6px);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.ev-area-wrap .ev-foot{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:7;
+  max-width:calc(100vw - 30px);padding:4px 14px;border-radius:999px;background:rgba(8,12,22,.58);color:#dfe8f5;
+  font-size:11.5px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+  backdrop-filter:blur(4px);margin:0}
+.ev-area-wrap .sm-map-base{filter:brightness(.9) saturate(1.02)}
+.ev-area-wrap .sm-poly:not(.lock):hover .sp-line{filter:url(#evGlow)}
+.ev-area-wrap .sm-poly.done:not(.lock) .sp-fill{fill:rgba(110,220,160,.07)}
+.ev-area-wrap .sm-poly.done:not(.lock) .sp-line{stroke:rgba(128,232,178,.58);stroke-dasharray:6 7}
+.ev-area-wrap .sm-poly.done:not(.lock):hover .sp-fill{fill:rgba(110,220,160,.15)}
+.ev-area-wrap .sm-poly.done:not(.lock):hover .sp-line{stroke:#8ef0bd;stroke-width:5;stroke-dasharray:none;filter:url(#evGlow)}
+.ev-area-wrap .sm-map-tag.done:not(.lock){background:linear-gradient(180deg,#56b98a,#2f8862);color:#fff}
+.ev-area-wrap .sm-map-tag.done:not(.lock):hover{box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 16px rgba(110,230,170,.8)}
+.ev-area-wrap .sm-map-tag b{font-style:normal;font-size:9.5px;margin-left:3px;opacity:.9}
+@media (max-height:620px){
+  .ev-area-wrap .ev-up{top:8px;right:10px;font-size:10.5px;padding:4px 9px}
+  .ev-area-wrap .ev-foot{display:none}
+  .ev-area-wrap .sm-map-tag b{font-size:8.5px;margin-left:2px}
+}
