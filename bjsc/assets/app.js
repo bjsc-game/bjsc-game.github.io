@@ -2293,6 +2293,31 @@ function fixHeroIds(d){
   /* 持有契印列表：旧契印 def 键一并迁移（保留 uid） */
   if(Array.isArray(d.lightCones)){
     d.lightCones.forEach(c=>{ if(c && LC_ALIAS[c.def]) c.def = LC_ALIAS[c.def]; });
+    /* 旧版“学科通用契印”（lc_<稀有度>_<学科>）等已下线 def：迁移为同稀有度的现役通用契印（战士系，属性同源）；
+       若同款已持有则折算为契印碎片，无法识别的条目直接丢弃，避免契印页渲染崩溃 */
+    const conesOut=[];
+    d.lightCones.forEach(c=>{
+      if(!c || !c.def) return;
+      let def=c.def;
+      if(typeof LIGHT_CONES!=='undefined' && !LIGHT_CONES[def]){
+        const m=/^lc_(green|blue|purple|gold)_/.exec(def);
+        const rar=m?m[1]:'green';
+        const tgt='lc_'+rar+'_warrior';
+        def=(LIGHT_CONES[tgt] && !LIGHT_CONES[tgt].placeholder) ? tgt : 'lc_green_warrior';
+        if(!LIGHT_CONES[def]) return;
+        if(conesOut.some(x=>x.def===def)){
+          const fr=LIGHT_CONES[def].rar==='gold'?5:(LIGHT_CONES[def].rar==='purple'?3:1);
+          d.mats=d.mats||{}; d.mats.coneFrag=(d.mats.coneFrag||0)+fr;
+          return;
+        }
+      }
+      if(typeof LIGHT_CONES!=='undefined' && !LIGHT_CONES[def]) return;
+      c.def=def; conesOut.push(c);
+    });
+    d.lightCones=conesOut;
+    if(d.equipCone && typeof d.equipCone==='object'){
+      Object.keys(d.equipCone).forEach(k=>{ if(!conesOut.some(c=>c.u===d.equipCone[k])) delete d.equipCone[k]; });
+    }
   }
   /* 已拥有 / 已穿戴皮肤：英雄 id 键一并迁移（复合皮肤键原样保留） */
   if(d.skins && typeof d.skins === 'object'){
@@ -7125,7 +7150,7 @@ function renderShopCone(tabBar){
   coneInit();
   const crystal=matHave('crystal');
   const pity=D.conePity||0, purpleLeft=Math.max(0, CONE_GACHA.purplePity-(D.conePurple||0));
-  const cones=(D.lightCones||[]).slice().sort((a,b)=>{ const da=LIGHT_CONES[a.def],db=LIGHT_CONES[b.def]; return CONE_RAR_ORDER[da.rar]-CONE_RAR_ORDER[db.rar]; });
+  const cones=(D.lightCones||[]).filter(c=>c && LIGHT_CONES[c.def]).slice().sort((a,b)=>{ const da=LIGHT_CONES[a.def]||{},db=LIGHT_CONES[b.def]||{}; return (CONE_RAR_ORDER[da.rar]??9)-(CONE_RAR_ORDER[db.rar]??9); });
   const rarLabel={gold:'金',purple:'紫',blue:'蓝',green:'绿'};
   const coneCard=c=>{
     const def=LIGHT_CONES[c.def]; if(!def) return '';
@@ -7173,8 +7198,7 @@ function renderShopCone(tabBar){
   document.querySelectorAll('[data-cone-equip]').forEach(b=>b.onclick=()=>{ openConeEquip(+b.dataset.coneEquip); });
 }
 function openConeEquip(u){
-  const c=coneByUid(u); if(!c){ toast('契印不存在'); return; }
-  const def=LIGHT_CONES[c.def];
+  const c=coneByUid(u); const def=c?LIGHT_CONES[c.def]:null; if(!def){ toast('契印不存在'); return; }
   const list=coneUsableHeroes(def);
   const on=coneOwnerName(u);
   const dimg=def.img?`${def.img}?v=${window.RES_VER||''}`:'';
@@ -9506,6 +9530,13 @@ const LIGHT_CONES = {"lc_green_warrior":{"nm":"战士·微光","ic":"⚔️","ow
 const CONE_GACHA = {gold:0.016, purple:0.055, blue:0.209, green:0.720, goldHard:80, goldSoft:65, softStep:0.05, up:0.5, upGuard:2, purplePity:10};
 function coneInit(){
   if(!Array.isArray(D.lightCones)) D.lightCones=[];
+  /* 运行期兜底：剔除已下线的契印 def（正常存档在 fixHeroIds 里已迁移），并清理悬空装备槽 */
+  if(D.lightCones.some(c=>!c || !LIGHT_CONES[c.def])){
+    D.lightCones=D.lightCones.filter(c=>c && LIGHT_CONES[c.def]);
+    if(D.equipCone && typeof D.equipCone==='object'){
+      Object.keys(D.equipCone).forEach(k=>{ if(!D.lightCones.some(c=>c.u===D.equipCone[k])) delete D.equipCone[k]; });
+    }
+  }
   if(!D.equipCone || typeof D.equipCone!=='object') D.equipCone={};
   if(typeof D.coneSeq!=='number') D.coneSeq=0;
   if(typeof D.conePity!=='number') D.conePity=0;
@@ -9513,7 +9544,7 @@ function coneInit(){
   if(typeof D.conePurple!=='number') D.conePurple=0;
 }
 function coneByUid(u){ return (D.lightCones||[]).find(c=>c.u===u)||null; }
-function coneOfHero(hid){ const u=(D.equipCone||{})[hid]; const c=coneByUid(u); return c?LIGHT_CONES[c.def]:null; }
+function coneOfHero(hid){ const u=(D.equipCone||{})[hid]; const c=coneByUid(u); return c?(LIGHT_CONES[c.def]||null):null; }
 /* 契印职能定向：坦克偏生命、输出位(战/射/法)偏攻击、辅助偏冷却缩减；非输出位不堆暴击暴伤 */
 const CONE_ROLE_BONUS = {
   tank:    {hp:0.25, atk:0.04, crit:0,    critDmg:0,    cd:0.02},
@@ -15751,7 +15782,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '190';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '191';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
