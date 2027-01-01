@@ -1212,12 +1212,14 @@ function gearPath(cx, cy, ro, ri, teeth){
 }
 
 /* 立绘 503 重试一次：GitHub Pages 偶发 503，直接 remove 会变成字母占位 */
+/* v76：Pages 的 CDN 偶发 503 会让卡面变成白板，这里重试 3 次（间隔递增），仍失败才放弃 */
 function artRetry(img){
   if(!img) return;
-  if(img.dataset && img.dataset.r){ img.remove(); return; }
-  try{ img.dataset.r = "1"; }catch(e){}
+  const n = (img.dataset && +img.dataset.r) || 0;
+  if(n >= 3){ img.remove(); return; }
+  try{ img.dataset.r = String(n + 1); }catch(e){}
   const base = String(img.src || "").split("?")[0];
-  setTimeout(function(){ try{ img.src = base + "?r=" + Date.now(); }catch(e){} }, 280);
+  setTimeout(function(){ try{ img.src = base + "?r=" + Date.now(); }catch(e){} }, 300 + n * 900);
 }
 
 function artHtml(c){

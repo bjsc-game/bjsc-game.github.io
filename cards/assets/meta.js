@@ -202,7 +202,7 @@ function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} 
 
 /* ---------- 每日任务（v74）---------- */
 const DAILY_DEF = [
-  { k:"g", n:1, t:"打 1 场对局", d:"胜、负、平都算，投降不算" },
+  { k:"g", n:1, t:"打 1 场对局", d:"胜、负、平都算，中途退出不算" },
   { k:"q", n:8, t:"答对 8 道题", d:"对局投骰阶段答对就计入" },
   { k:"r", n:3, t:"触发 3 次元素反应", d:"两种元素叠在同一目标上" }
 ];
