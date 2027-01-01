@@ -15,7 +15,7 @@
 <meta property="og:url" content="https://bjsc-game.github.io/escape/">
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=118">
+<link rel="stylesheet" href="assets/style.css?v=119">
 </head>
 <body>
 <div id="app">
@@ -201,7 +201,7 @@
           <button class="pick on" data-n="3">3 题</button>
           <button class="pick" data-n="5">5 题</button>
         </div>
-        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各要答对一组题。答错会出声，它会顺着声音过来。<br>蹲着走（Ctrl / C）没声音，但慢——注意：蹲不隐身，她的眼睛照样看得见你。她的视野只有正前方的一小条（左右各 35°），而且她到一个观察点会原地左右扫两次、再慢慢转身走开；所以从她背后蹲着溜过去才是正路，正面贴着走一样会被抓。扔粉笔能把她的耳朵引开。手机上一个「步态」键就够：点一下切走→跑→蹲。</p>
+        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各一组题，一次答完、全对才开；中途不提示对错，答完发现错了会亮「密码好像不对哦」，锁自锁十几秒并且出声，它会顺着声音过来。<br>蹲着走（Ctrl / C）没声音，但慢——注意：蹲不隐身，她的眼睛照样看得见你。她的视野只有正前方的一小条（左右各 35°），而且她到一个观察点会原地左右扫两次、再慢慢转身走开；所以从她背后蹲着溜过去才是正路，正面贴着走一样会被抓。扔粉笔能把她的耳朵引开。手机上一个「步态」键就够：点一下切走→跑→蹲。</p>
       </div>
 
       <button class="btn primary" id="btnStart">进楼</button>
@@ -223,7 +223,7 @@
       <h2 class="qtext" id="qText">…</h2>
       <div class="opts" id="qOpts"></div>
       <p class="qfeed" id="qFeed"></p>
-      <p class="qtip">答错会出声。它听得见。</p>
+      <p class="qtip" id="quizTip">按 1 2 3 4 选。一整组答完才判对错。</p>
     </div>
   </section>
 
@@ -258,7 +258,7 @@
     <div class="sheet">
       <p class="kicker">暂停</p>
       <h1 class="small">先喘口气</h1>
-      <div class="keys">
+      <div class="keys" id="pauseKeysKb">
         <div><b>WASD / 方向键</b><span>移动</span></div>
         <div><b>Shift / 步态键</b><span>跑（声音大，体力掉）</span></div>
         <div><b>F</b><span>手电开关（亮着更容易被看见）</span></div>
@@ -266,6 +266,16 @@
         <div><b>Q</b><span>扔粉笔，把脚步声引开</span></div>
         <div><b>1-4</b><span>答题时选选项</span></div>
         <div><b>Esc</b><span>暂停</span></div>
+      </div>
+      <div class="keys" id="pauseKeysPad" style="display:none">
+        <div><b>左摇杆 / 十字键</b><span>移动</span></div>
+        <div><b>A</b><span>互动：拾取 / 答题开锁 / 躲起来 / 开门</span></div>
+        <div><b>B</b><span>手电开关（亮着更容易被看见）</span></div>
+        <div><b>X</b><span>扔粉笔，把脚步声引开</span></div>
+        <div><b>Y</b><span>步态：走 → 跑 → 蹲</span></div>
+        <div><b>RT / RB</b><span>跑（声音大，体力掉）</span></div>
+        <div><b>A B X Y</b><span>答题时选选项</span></div>
+        <div><b>Start</b><span>暂停 · <b>Back</b> 键位提示</span></div>
       </div>
       <button class="btn primary" id="btnResume">继续</button>
       <button class="btn" id="btnQuit">放弃这一局</button>
@@ -278,7 +288,7 @@
       <p class="kicker">操作方式</p>
       <h1 class="small">键位</h1>
       <div class="kcols">
-        <div class="kcol">
+        <div class="kcol kcol-kb">
           <p class="ktitle">键盘 + 鼠标</p>
           <div class="krow"><b>W A S D</b><span>走动（方向键也行）</span></div>
           <div class="krow"><b>Shift</b><span>跑：快，但很吵</span></div>
@@ -286,23 +296,27 @@
           <div class="krow"><b>E / 空格</b><span>互动：开门、答题、躲、捡东西</span></div>
           <div class="krow"><b>F</b><span>手电开关</span></div>
           <div class="krow"><b>Q</b><span>扔粉笔（制造声响）</span></div>
+          <div class="krow"><b>1 - 4</b><span>答题时选选项</span></div>
           <div class="krow"><b>Esc</b><span>暂停</span></div>
           <div class="krow"><b>H</b><span>呼出 / 收起这个面板</span></div>
         </div>
         <div class="kcol">
+          <div class="ktouch">
           <p class="ktitle">手机触屏</p>
           <div class="krow"><b>左摇杆</b><span>按哪儿当圆心，往哪儿推就往哪儿走，推满加速</span></div>
           <div class="krow"><b>首页 · 操作设置</b><span>手柄的大小、位置、左手模式都在局外调</span></div>
           <div class="krow"><b>门</b><span>互动</span></div>
           <div class="krow"><b>步态 · 粉笔</b><span>步态键点一下轮回走→跑→蹲；粉笔点一下扔出去</span></div>
           <div class="krow"><b>右上角手电图标</b><span>手电开关搬到了顶栏，拇指区只剩三个键</span></div>
-          <p class="ktitle" style="margin-top:14px">手柄</p>
+          </div>
+          <p class="ktitle ktitle-sep">手柄</p>
           <div class="krow"><b>左摇杆 / 十字键</b><span>走动</span></div>
           <div class="krow"><b>A</b><span>互动</span></div>
           <div class="krow"><b>B</b><span>手电</span></div>
           <div class="krow"><b>X</b><span>粉笔</span></div>
           <div class="krow"><b>Y</b><span>步态：走 → 跑 → 蹲</span></div>
           <div class="krow"><b>RT / RB</b><span>跑</span></div>
+          <div class="krow"><b>A B X Y</b><span>答题时选选项</span></div>
           <div class="krow"><b>Start</b><span>暂停 · <b>Back</b> 键位</span></div>
         </div>
       </div>
@@ -315,7 +329,7 @@
       <p class="kicker">怎么玩</p>
       <h1 class="small">四条活路</h1>
       <ul class="rules">
-        <li><b>题</b>抽屉、保险柜、校门都是密码锁，答对一组题才开。答错会出声——声音比你跑得远。</li>
+        <li><b>题</b>抽屉、保险柜、校门都是密码锁：一组题一次答完，全对才开。中途不给对错提示，答完才告诉你「密码好像不对哦」——错了锁自锁十几秒，还会出声，声音比你跑得远。</li>
         <li><b>灯</b>手电只照得亮眼前一束，电量有限。灯亮着你看得清，它也看得清你。</li>
         <li><b>躲</b>课桌下、黑板后、储物柜、书架后、柜台下、长椅下都能钻。柜子和柜门最安全，桌下最容易被掀开。</li>
         <li><b>声</b>跑起来最快，也最吵。粉笔扔出去，能让它去追一个空响。</li>
@@ -328,7 +342,7 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=175"></script>
+<script src="assets/app.js?v=176"></script>
 <script>
 /* 老师测试入口：学生看不到，首页左下角一块看不见的热区，点开要密码 */
 window.TEACHER_GATE = {

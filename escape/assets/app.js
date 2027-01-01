@@ -886,7 +886,7 @@ function boot(){
    'btnKeys','btnKeysClose','ovKeys','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
-   'qOpts','qFeed','poolInfo','btnRules',
+   'qOpts','qFeed','poolInfo','btnRules','pauseKeysKb','pauseKeysPad','quizTip',
    'ovHome','ovSaves','homeMeta','saveCard','saveStat','btnContinue','btnSaves','btnSavesClose',
    'btnSaveLoad','btnSaveDel','btnSaveNew','btnResumeRun',
    'joyzone','tbtns','ovRotate','btnRotLock','btnCtrl','ovCtrl','padPreview','pvJoy','pvBtns',
@@ -2106,8 +2106,8 @@ function pollGamepad(){
   }catch(e){ gp = null; }
   var wasOn = PAD.on;
   PAD.on = !!gp;
-  if(!gp){ input.px = 0; input.py = 0; input.padrun = false; PAD.prev = {}; return; }
-  if(!wasOn) PAD.id = gp.id || '手柄';
+  if(!gp){ input.px = 0; input.py = 0; input.padrun = false; PAD.prev = {}; if(wasOn) syncDeviceUI(); return; }
+  if(!wasOn){ PAD.id = gp.id || '手柄'; syncDeviceUI(); }
   var ax = gp.axes && gp.axes[0] || 0, ay = gp.axes && gp.axes[1] || 0;
   var dz = 0.26;
   var nx = Math.abs(ax) > dz ? (ax - (ax > 0 ? dz : -dz)) / (1 - dz) : 0;
@@ -2133,6 +2133,15 @@ function pollGamepad(){
     edge('back', padPressed(gp, 8), function(){ toggleKeys(); });
   }else if(G.state === 'paused'){
     edge('start', padPressed(gp, 9), function(){ resumeGame(); });
+    /* 键位面板是手柄 Back 呼出来的：再按 Back（或 B）收回去 */
+    edge('back', padPressed(gp, 8), function(){ if(el.ovKeys && el.ovKeys.classList.contains('show')) toggleKeys(); });
+    edge('b', padPressed(gp, 1), function(){ if(el.ovKeys && el.ovKeys.classList.contains('show')) toggleKeys(); });
+  }else if(G.state === 'quiz'){
+    /* v176：手柄答题——面板上四个选项的牌子这时显示成 A B X Y，按哪个就是选哪个 */
+    edge('a', padPressed(gp, 0), function(){ answerQ('A'); });
+    edge('b', padPressed(gp, 1), function(){ answerQ('B'); });
+    edge('x', padPressed(gp, 2), function(){ answerQ('C'); });
+    edge('y', padPressed(gp, 3), function(){ answerQ('D'); });
   }
 }
 
@@ -2147,6 +2156,7 @@ function toggleKeys(){
   }
   keysFromPlay = (G.state === 'play');
   if(keysFromPlay) G.state = 'paused';
+  syncDeviceUI();
   showOverlay('ovKeys');
 }
 
@@ -2300,6 +2310,7 @@ function refreshSaves(){
 function pauseGame(){
   if(G.state !== 'play') return;
   G.state = 'paused';
+  syncDeviceUI();
   showOverlay('ovPause');
 }
 function resumeGame(){
@@ -2853,11 +2864,12 @@ function openQuiz(pid){
   if((G.jam[pid] || 0) > 0){ toast('这道锁被你按死了，再等 ' + Math.ceil(G.jam[pid]) + ' 秒。', 2.2); SND.click(); return; }
   if(!QUIZ.pool.length) buildPool();
   if(!QUIZ.pool.length){ toast('题库没载进来。刷新一下页面再试。', 2.6); return; }
-  QUIZ.run = { pid:pid, need:QUIZ.n, done:0, strikes:0, i:0, busy:false,
-               qs:drawQuestions(Math.max(QUIZ.n, QUIZ.n + 2)) };
+  /* v176：每次答题固定 QUIZ.n 道（一次答完，不补题）；答完一整组才判对错 */
+  QUIZ.run = { pid:pid, need:QUIZ.n, done:0, wrong:0, i:0, busy:false, qs:drawQuestions(QUIZ.n) };
   G.state = 'quiz';
   el.hud.hidden = true;
   el.touch.hidden = true;
+  syncDeviceUI();
   renderQ();
   showOverlay('ovQuiz');
   SND.click();
@@ -2867,16 +2879,18 @@ function renderQ(){
   var run = QUIZ.run;
   if(!run) return;
   var pz = puzzleById(run.pid), q = run.qs[run.i];
-  if(!q){ endQuiz(true); return; }
+  if(!q){ finishQuiz(); return; }
   el.qLock.textContent = pz.name + ' · ' + pz.sub;
-  el.qBar.style.transform = 'scaleX(' + (run.done / run.need) + ')';
-  el.qCount.textContent = '已答对 ' + run.done + ' / ' + run.need + (run.strikes ? ' · 答错 ' + run.strikes + ' 次' : '');
+  el.qBar.style.transform = 'scaleX(' + (run.i / run.need) + ')';
+  el.qCount.textContent = '第 ' + Math.min(run.i + 1, run.need) + ' / ' + run.need + ' 题';
   el.qText.textContent = q.q;
   el.qFeed.textContent = ''; el.qFeed.className = 'qfeed';
+  /* 选项的逻辑编号永远是 A~D（data-o 不变）；手柄在用时，牌子上的字换成手柄的 A B X Y */
+  var tags = usingPad() ? ['A','B','X','Y'] : ['A','B','C','D'];
   var opts = [['A', q.a], ['B', q.b], ['C', q.c], ['D', q.d]];
   var html = '';
   for(var i = 0; i < 4; i++){
-    html += '<button class="opt" data-o="' + opts[i][0] + '"><i>' + opts[i][0] + '</i><span>' + esc(opts[i][1]) + '</span></button>';
+    html += '<button class="opt" data-o="' + opts[i][0] + '"><i>' + tags[i] + '</i><span>' + esc(opts[i][1]) + '</span></button>';
   }
   el.qOpts.innerHTML = html;
   for(var j = 0; j < el.qOpts.children.length; j++){
@@ -2884,47 +2898,50 @@ function renderQ(){
   }
 }
 
+/* v176：答一题不再当场判对错——不标绿、不标红、不说正确答案、答错也不出声，
+   只把刚按下的那项亮一下（中性色）然后进下一题。一整组答完在 finishQuiz 里统一判。 */
 function answerQ(letter){
   var run = QUIZ.run;
   if(!run || run.busy) return;
-  run.busy = true;
+  if(letter !== 'A' && letter !== 'B' && letter !== 'C' && letter !== 'D') return;
   var q = run.qs[run.i];
-  var right = letter === q.k;
+  if(!q){ finishQuiz(); return; }
+  run.busy = true;
+  if(letter === q.k) run.done++; else run.wrong++;
   var btns = el.qOpts.children;
   for(var i = 0; i < btns.length; i++){
-    var L = btns[i].dataset.o;
-    if(L === q.k) btns[i].classList.add('ok');
-    else if(L === letter) btns[i].classList.add('bad');
-    else btns[i].classList.add('dim');
+    btns[i].disabled = true;
+    if(btns[i].dataset.o === letter) btns[i].classList.add('cho');
+    else btns[i].classList.add('muted');
   }
-  if(right){
-    run.done++;
-    SND.click();
-    el.qFeed.className = 'qfeed ok';
-    el.qFeed.textContent = '对了。' + (q.e ? ' ' + q.e : '');
-  }else{
-    run.strikes++;
-    SND.noise(0.3, 'bandpass', 900, 1.6, 0.16, 500);
-    el.qFeed.className = 'qfeed bad';
-    el.qFeed.textContent = '错了，正确的是 ' + q.k + '。' + (q.e ? ' ' + q.e : '') + '（声音已经出去了。）';
-  }
-  el.qBar.style.transform = 'scaleX(' + (run.done / run.need) + ')';
-  el.qCount.textContent = '已答对 ' + run.done + ' / ' + run.need + (run.strikes ? ' · 答错 ' + run.strikes + ' 次' : '');
-
+  SND.click();
+  el.qBar.style.transform = 'scaleX(' + ((run.i + 1) / run.need) + ')';
   setTimeout(function(){
     if(QUIZ.run !== run) return;
     run.busy = false;
-    if(run.strikes >= 3){ jamQuiz(); return; }
-    if(run.done >= run.need){ endQuiz(true); return; }
     run.i++;
-    if(run.i >= run.qs.length) run.qs = run.qs.concat(drawQuestions(1));
+    if(run.i >= run.need){ finishQuiz(); return; }
     renderQ();
-  }, right ? 780 : 1500);
+  }, 360);
 }
 
-/* 按错三次：锁自己锁死，冷却 15 秒，响声很大 */
-function jamQuiz(){
+/* 一整组题答完才判：全对开锁；错一道就亮「密码好像不对哦」，然后锁自锁 15 秒并出声 */
+function finishQuiz(){
   var run = QUIZ.run;
+  if(!run) return;
+  if(run.wrong === 0 && run.done >= run.need){ endQuiz(true); return; }
+  run.busy = true;
+  el.qFeed.className = 'qfeed bad';
+  el.qFeed.textContent = '密码好像不对哦';
+  SND.noise(0.3, 'bandpass', 900, 1.6, 0.14, 500);
+  setTimeout(function(){
+    if(QUIZ.run !== run) return;
+    failQuiz(run);
+  }, 1600);
+}
+
+/* 一组题里有错：锁自己锁死，冷却 15 秒，响声随错题数变大 */
+function failQuiz(run){
   if(!run) return;
   G.jam[run.pid] = 15;
   QUIZ.run = null;
@@ -2932,9 +2949,9 @@ function jamQuiz(){
   el.hud.hidden = false;
   el.touch.hidden = !coarsePointer();
   G.state = 'play';
-  noiseAt(P.x, P.y, 620);
+  noiseAt(P.x, P.y, Math.min(620, 260 + run.wrong * 160));
   SND.stinger();
-  toast('你按错了太多次，锁自己锁死了。这次声音很大——它在往这边走。', 5);
+  toast('密码不对：锁自锁了 15 秒，响声把你这边的位置送出去了。', 4.6);
   updateHud();
 }
 
@@ -2947,7 +2964,7 @@ function endQuiz(ok){
   el.hud.hidden = false;
   el.touch.hidden = !coarsePointer();
   G.state = 'play';
-  if(run.strikes > 0) noiseAt(P.x, P.y, Math.min(600, 220 + run.strikes * 170));
+  if(run.wrong > 0) noiseAt(P.x, P.y, Math.min(600, 220 + run.wrong * 170));
   if(ok && pz){
     G.solved[pz.id] = true;
     SND.click(); SND.creak();
@@ -3037,6 +3054,8 @@ function loop(ts){
     lastT = ts;
     if(!G.rotHold){
       if(G.state === 'play' || G.state === 'winning') update(dt);
+      else if(G.state === 'quiz') pollGamepad();   /* v176：答题面板里也要收手柄 */
+      else if(G.state === 'paused') pollGamepad(); /* v176：暂停/键位面板里也要收手柄（Start 继续、Back/B 收面板） */
       else if(G.state === 'exec') updateExec(dt);
       else if(G.state === 'winanim') updateWinAnim(dt);
     }
@@ -8311,8 +8330,12 @@ function updateHud(){
     else if(!G.fused) h = '目标：1F 楼梯间，把保险丝装进闸刀箱';
     else h = '目标：1F 校门（答题开锁，出去）';
   }
-  /* 手机上没有 E 键，把开头的 "E " 换成"点互动" */
+  /* 手机上没有 E 键，把开头的 "E " 换成"点互动"；手柄在用时换成手柄的 A 键说法 */
   if(h && coarsePointer()) h = h.replace(/^E /, '点「互动」');
+  else if(h && usingPad()){
+    h = h.replace(/^E /, 'A ');
+    h = h.replace('松开 Ctrl / C 起身', '再按 Y 切回走');
+  }
   if(el.hint.textContent !== h){
     el.hint.textContent = h;
     el.hint.classList.toggle('show', !!h);
@@ -8464,6 +8487,18 @@ function coarsePointer(){
   var coarse = m('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !m('(hover: hover)').matches);
   var fine = m('(hover: hover) and (pointer: fine)').matches;
   return !!coarse && !fine;
+}
+
+/* v176：现在是不是在用手柄（手柄在线、且不是手机触屏）。
+   底部提示 / 暂停面板 / 键位面板 / 答题选项目牌都按它切，不再拿鼠键文案糊弄手柄玩家。 */
+function usingPad(){ return !!(PAD.on && !coarsePointer()); }
+function syncDeviceUI(){
+  var p = usingPad();
+  if(el.ovKeys) el.ovKeys.classList.toggle('padmode', p);
+  if(el.pauseKeysKb) el.pauseKeysKb.style.display = p ? 'none' : '';
+  if(el.pauseKeysPad) el.pauseKeysPad.style.display = p ? '' : 'none';
+  if(el.btnKeysClose) el.btnKeysClose.textContent = p ? '知道了（B）' : '知道了（H）';
+  if(el.quizTip) el.quizTip.textContent = p ? '按 A B X Y 选。一整组答完才判对错。' : '按 1 2 3 4 选。一整组答完才判对错。';
 }
 function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
 /* 慢慢转向：不瞬移，每帧最多转 rate*dt 弧度 */
