@@ -3100,6 +3100,10 @@ function fxAdd(p){ if (S.fx.length < 300) S.fx.push(p); }
 function fxRing(x, y, col, r0, r1, life, lw){
   fxAdd({ k:'ring', x:x, y:y, r:r0, vr:Math.max(1, (r1 - r0) / Math.max(0.05, life)), lw:lw || 4, col:col, life:life, max:life });
 }
+/* 地面冲击波：贴地的扁椭圆扩散环（透视感） */
+function fxGroundRing(x, y, col, r0, r1, life, lw){
+  fxAdd({ k:'gring', x:x, y:y, r:r0, vr:Math.max(1, (r1 - r0) / Math.max(0.05, life)), lw:lw || 4, col:col, life:life, max:life });
+}
 function fxBurst(x, y, col, n, spd, kind, size, opts){
   opts = opts || {};
   for (var i = 0; i < n; i++){
@@ -3131,29 +3135,71 @@ function spawnSkillCast(kind){
   var ph = GEO.playerH;
   var x = GEO.sideX, y = GEO.sideGround - ph * (0.55 + S.jump * 2.2);
   var c = SKILL_FXCOL[kind] || ['#FFFFFF', '#FFFFFF'];
-  S.flash = Math.max(S.flash || 0, 0.55);
+  S.flash = Math.max(S.flash || 0, 0.62);
   S.fxT = 0.45;
+  S.shake = Math.max(S.shake || 0, 0.26);
+  // ① 中央爆闪大光晕 + 白热火芯
+  fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size:ph * 2.4, col:c[0], life:0.34, max:0.34 });
+  fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size:ph * 1.15, col:'#FFFFFF', life:0.2, max:0.2 });
+  // ② 双冲击环
   fxRing(x, y, c[0], ph * 0.2, ph * 2.6, 0.5, 10);
   fxRing(x, y, c[1], ph * 0.1, ph * 1.7, 0.36, 6);
+  // ③ 贴地扁椭圆冲击波（两圈）
+  fxGroundRing(x, GEO.sideGround + 2, c[0], ph * 0.3, ph * 3.0, 0.56, 9);
+  fxGroundRing(x, GEO.sideGround + 2, c[1], ph * 0.12, ph * 2.1, 0.44, 5);
+  // ④ 放射光线 12 条
+  for (var ri = 0; ri < 12; ri++){
+    fxAdd({ k:'ray', x:x, y:y, vx:0, vy:0, ang: ri * 0.5236 + Math.random() * 0.2, len: ph * (1.5 + Math.random() * 1.4), w: 5 + Math.random() * 5, col: ri % 3 === 0 ? '#FFFFFF' : (ri % 2 ? c[0] : c[1]), life: 0.30 + Math.random() * 0.16, max: 0.46 });
+  }
+  // ⑤ 放射火花
   fxBurst(x, y, [c[0], c[1], '#FFFFFF'], 22, 620, 'spark', 9, { life: 0.6, drag: 0.94, g: 260 });
+  // ⑥ 四角星屑
+  for (var si2 = 0; si2 < 6; si2++){
+    var sa2 = Math.random() * 6.2832, sr2 = ph * (0.7 + Math.random() * 1.2);
+    fxAdd({ k:'star4', x: x + Math.cos(sa2) * sr2, y: y + Math.sin(sa2) * sr2 * 0.6, vx: -40 - Math.random() * 70, vy: -10 - Math.random() * 30, g: 0, drag: 0.99, rot: Math.random() * 3, vr: 2.2, size: 7 + Math.random() * 6, col: '#FFFFFF', life: 0.42 + Math.random() * 0.22, max: 0.64 });
+  }
   if (kind === 'sword'){
     // 将进酒：一道贯穿全屏的大月牙剑气（向右斩出）+ 十字斩闪
     fxAdd({ k:'slash', x:x + ph * 0.3, y:y, vx:1500 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, size:ph * 0.96, col:c[0], life:0.9, max:0.9 });
     S.slashT = Math.max(S.slashT, 0.10);
     fxBurst(x + ph * 0.5, y, ['#FFFFFF', c[0]], 2, 1, 'slashx', ph * 0.55, { dir: 0, spread: 0.001, life: 0.34, drag: 0.5 });
     fxBurst(x, y, ['#FFFFFF', c[0]], 16, 900, 'spark', 10, { dir: 0, spread: 2.0, life: 0.42, drag: 0.9 });
+    // 追加两道斜向小月牙（一上一下，交叉斩）
+    fxAdd({ k:'slash', x:x + ph * 0.2, y:y - ph * 0.2, vx:1150 + S.speed * 0.6, vy:0, g:0, drag:1, rot:0, vr:0, size:ph * 0.72, col:c[1], ang:-0.28, life:0.78, max:0.78 });
+    fxAdd({ k:'slash', x:x + ph * 0.2, y:y + ph * 0.24, vx:1150 + S.speed * 0.6, vy:0, g:0, drag:1, rot:0, vr:0, size:ph * 0.66, col:c[0], ang:0.26, life:0.78, max:0.78 });
   } else if (kind === 'dash'){
     fxBurst(x, y, [c[0], '#C3D2DB'], 16, 520, 'gear', 15, { life: 0.7, drag: 0.93, g: 180 });
+    for (var di = 0; di < 9; di++){
+      fxAdd({ k:'streak', x: x + (Math.random() - 0.5) * ph * 0.9, y: y + (Math.random() - 0.5) * ph * 1.7, vx: -560, vy: 0, g:0, drag:0.99, len: ph * (1.0 + Math.random() * 1.3), w: 3 + Math.random() * 4, col: di % 2 ? '#FFFFFF' : c[0], life: 0.42 + Math.random() * 0.22, max: 0.64 });
+    }
   } else if (kind === 'giant'){
     fxBurst(x, y, ['#FF8FC4', '#FFC2E0', '#FFE6F4'], 26, 430, 'petal', 15, { life: 1.1, drag: 0.95, g: -90, vy0: -110 });
+    for (var gi2 = 0; gi2 < 5; gi2++){
+      var ga = Math.random() * 6.2832, gr = ph * (0.8 + Math.random() * 1.1);
+      fxAdd({ k:'star4', x: x + Math.cos(ga) * gr, y: y + Math.sin(ga) * gr * 0.6, vx: -30, vy: -40, g: 0, drag: 0.99, rot: Math.random() * 3, vr: 1.8, size: 8 + Math.random() * 5, col: '#FFF0F8', life: 0.5, max: 0.5 });
+    }
   } else if (kind === 'phase'){
     fxBurst(x, y, ['#C26DF0', '#EBD6FF', '#8E5BFF'], 30, 560, 'pix', 14, { life: 0.7, drag: 0.93 });
+    for (var pi = 0; pi < 6; pi++){
+      fxAdd({ k:'streak', x: x + (Math.random() - 0.5) * ph * 2, y: y + (Math.random() - 0.5) * ph * 1.5, vx: -420, vy: 0, g: 0, drag: 0.99, len: ph * (0.9 + Math.random()), w: 5 + Math.random() * 5, col: pi % 2 ? '#EBD6FF' : '#C26DF0', life: 0.3 + Math.random() * 0.15, max: 0.45 });
+    }
   } else if (kind === 'coinstorm'){
     fxBurst(x, y, ['#FFD24A', '#FF7AC8', '#7CE0FF', '#8CFF9E', '#FFF3C4'], 42, 680, 'confetti', 13, { life: 1.0, drag: 0.92, g: 420, vy0: -260 });
+    for (var ci = 0; ci < 6; ci++){
+      var ca = Math.random() * 6.2832, cr = ph * (0.7 + Math.random() * 1.2);
+      fxAdd({ k:'star4', x: x + Math.cos(ca) * cr, y: y + Math.sin(ca) * cr * 0.65, vx: -30, vy: -30, g: 0, drag: 0.99, rot: Math.random() * 3, vr: 2.4, size: 8 + Math.random() * 6, col: '#FFF3C4', life: 0.55 + Math.random() * 0.2, max: 0.75 });
+    }
   } else if (kind === 'screen'){
     fxBurst(x, y, ['#FFB3E6', '#FFF0FA', '#FFE17A'], 24, 480, 'spark', 10, { life: 0.8, drag: 0.94, g: 60 });
+    for (var fi2 = 0; fi2 < 8; fi2++){
+      fxAdd({ k:'film', x: x + (Math.random() - 0.5) * ph * 2.2, y: y + (Math.random() - 0.5) * ph * 1.4, vx: -140 - Math.random() * 170, vy: -70 + Math.random() * 140, g: 120, drag: 0.985, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 7, size: 12 + Math.random() * 8, col: '#FFE9C8', life: 0.85, max: 0.85 });
+    }
   } else if (kind === 'shard'){
     fxBurst(x, y, ['#9ADBFF', '#EAF8FF'], 28, 500, 'snow', 14, { life: 0.9, drag: 0.93, g: 80 });
+    for (var ii2 = 0; ii2 < 10; ii2++){
+      var ia2 = Math.random() * 6.2832, iv2 = 340 + Math.random() * 260;
+      fxAdd({ k:'iceshard', x:x, y:y, vx: Math.cos(ia2) * iv2, vy: Math.sin(ia2) * iv2 - 60, g: 240, drag: 0.95, rot: ia2 + 1.57, vr: (Math.random() - 0.5) * 6, size: 10 + Math.random() * 7, col: ii2 % 2 ? '#CDEEFF' : '#9ADBFF', life: 0.6 + Math.random() * 0.25, max: 0.85 });
+    }
   }
 }
 /* 撞碎障碍：障碍碎片 + 冲击环 + 技能专属粒子 + 剑类斩击闪 */
@@ -3163,6 +3209,8 @@ function spawnSmashFx(x, y, kind, baseCol){
   fxBurst(x, y, [baseCol || '#E8B070', '#B9814A', '#F6D7A8', '#8B5E34'], 18, 520, 'debris', 15, { life: 0.7, drag: 0.93, g: 950, vy0: -300, jx: 18, jy: 30 });
   fxRing(x, y, c[0], ph * 0.14, ph * 1.45, 0.34, 11);
   fxRing(x, y, '#FFFFFF', ph * 0.05, ph * 0.9, 0.24, 6);
+  fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 1.5, col: c[0], life: 0.22, max: 0.22 });
+  S.shake = Math.max(S.shake || 0, 0.16);
   fxBurst(x, y, [c[1], c[0], '#FFFFFF'], 18, 520, 'spark', 10, { life: 0.48, drag: 0.92, g: 200 });
   if (kind === 'sword'){
     fxBurst(x, y, ['#FFFFFF', '#BFE3FF'], 2, 1, 'slashx', ph * 0.66, { dir: 0, spread: 0.001, life: 0.26, drag: 0.3 });
@@ -3198,6 +3246,7 @@ function skillFxTick(real, d){
         fxAdd({ k:'pix', x: px + ph * (0.4 + Math.random() * 1.3), y: py + (Math.random() - 0.5) * ph * 1.3, vx: -260 - Math.random() * 340, vy: (Math.random() - 0.5) * 40, g: 0, drag: 0.995, rot: 0, vr: 0, size: 6 + Math.random() * 9, col: Math.random() < 0.5 ? '#C26DF0' : (Math.random() < 0.5 ? '#EBD6FF' : '#8E5BFF'), life: 0.55, max: 0.55 });
       } else if (kind === 'dash'){
         fxAdd({ k:'gear', x: px - 20 + (Math.random() - 0.5) * ph * 0.5, y: py + (Math.random() - 0.5) * ph * 0.9, vx: -200 - Math.random() * 260, vy: -30 + Math.random() * 40, g: 120, drag: 0.99, rot: Math.random() * 6.28, vr: 7 + Math.random() * 8, size: 7 + Math.random() * 6, col: Math.random() < 0.5 ? '#C3D2DB' : '#7CC7FF', life: 0.7, max: 0.7 });
+        fxAdd({ k:'streak', x: px - ph * 0.1, y: py + (Math.random() - 0.5) * ph * 1.3, vx: -760 - Math.random() * 320, vy: 0, g: 0, drag: 0.995, len: ph * (0.9 + Math.random() * 0.9), w: 2.6 + Math.random() * 3, col: Math.random() < 0.5 ? '#FFFFFF' : '#BFE3FF', life: 0.28, max: 0.28 });
       } else if (kind === 'sword'){
         fxAdd({ k:'spark', x: px + (Math.random() - 0.5) * ph * 1.3, y: py + (Math.random() - 0.5) * ph * 1.0, vx: -120 - Math.random() * 160, vy: -40 + Math.random() * 80, g: 0, drag: 0.98, rot: 0, vr: 0, size: 5 + Math.random() * 5, col: Math.random() < 0.5 ? '#FFFFFF' : '#BFE3FF', life: 0.45, max: 0.45 });
       } else if (kind === 'coinstorm'){
@@ -3207,6 +3256,9 @@ function skillFxTick(real, d){
         }
       } else if (kind === 'screen'){
         fxAdd({ k:'spark', x: px + (Math.random() - 0.5) * W * 0.7, y: py + (Math.random() - 0.5) * ph * 2.4, vx: -90 - Math.random() * 160, vy: -30 - Math.random() * 60, g: 0, drag: 0.99, rot: 0, vr: 0, size: 5 + Math.random() * 5, col: Math.random() < 0.5 ? '#FFB3E6' : '#FFF0FA', life: 0.75, max: 0.75 });
+        if (Math.random() < 0.32){
+          fxAdd({ k:'film', x: px + (Math.random() - 0.3) * W * 0.6, y: py - ph * 0.4 - Math.random() * 40, vx: -120 - Math.random() * 140, vy: 30 + Math.random() * 60, g: 100, drag: 0.99, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 6, size: 11 + Math.random() * 6, col: '#FFE9C8', life: 0.85, max: 0.85 });
+        }
       }
     }
   }
@@ -3215,17 +3267,17 @@ function skillFxTick(real, d){
     S.slashT -= real;
     if (S.slashT <= 0){
       S.slashT = 0.26;
-      fxAdd({ k:'slash', x: px + ph * 0.35, y: py + (Math.random() - 0.5) * ph * 0.3, vx: 1250 + S.speed * 0.7, vy: 0, g: 0, drag: 1, rot: 0, vr: 0, size: ph * (0.80 + Math.random() * 0.18), col: '#BFE3FF', life: 0.85, max: 0.85 });
+      fxAdd({ k:'slash', x: px + ph * 0.35, y: py + (Math.random() - 0.5) * ph * 0.3, vx: 1250 + S.speed * 0.7, vy: 0, g: 0, drag: 1, rot: 0, vr: 0, ang: (Math.random() - 0.5) * 0.14, size: ph * (0.80 + Math.random() * 0.18), col: '#BFE3FF', life: 0.85, max: 0.85 });
     }
   }
   for (var i = S.fx.length - 1; i >= 0; i--){
     var p = S.fx[i];
     p.life -= d;
     if (p.life <= 0){ S.fx.splice(i, 1); continue; }
-    if (p.k === 'ring'){ p.r += p.vr * d; continue; }
-    p.vy += (p.g || 0) * d;
-    if (p.drag && p.drag !== 1){ var dr = Math.pow(p.drag, d * 60); p.vx *= dr; p.vy *= dr; }
-    p.x += p.vx * d; p.y += p.vy * d;
+    if (p.k === 'ring' || p.k === 'gring'){ p.r += p.vr * d; continue; }
+    p.vy = (p.vy || 0) + (p.g || 0) * d;
+    if (p.drag && p.drag !== 1){ var dr = Math.pow(p.drag, d * 60); p.vx = (p.vx || 0) * dr; p.vy *= dr; }
+    p.x += (p.vx || 0) * d; p.y += p.vy * d;
     if (p.vr) p.rot += p.vr * d;
     if (p.k === 'slash' && S.running){
       for (var j = 0; j < S.objs.length; j++){
@@ -3323,8 +3375,33 @@ function drawFxParts(){
       ctx.beginPath(); ctx.arc(p.x, p.y, rr0, 0, 6.2832); ctx.stroke();
       continue;
     }
+    if (p.k === 'gring'){
+      var grx = Math.max(2, p.r), gry = Math.max(1, p.r * 0.30);
+      ctx.strokeStyle = p.col;
+      ctx.globalAlpha = t * 0.32; ctx.lineWidth = Math.max(2, p.lw * 3.2 * t);
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, grx, gry, 0, 0, 6.2832); ctx.stroke();
+      ctx.globalAlpha = t * 0.92; ctx.lineWidth = Math.max(1.5, p.lw * t);
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, grx, gry, 0, 0, 6.2832); ctx.stroke();
+      continue;
+    }
+    if (p.k === 'flash'){
+      var fr = p.size * (1.18 - 0.5 * (1 - t));
+      var fgd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, fr);
+      fgd.addColorStop(0, colA(p.col, 0.6 * t)); fgd.addColorStop(0.5, colA(p.col, 0.22 * t)); fgd.addColorStop(1, colA(p.col, 0));
+      ctx.fillStyle = fgd; ctx.beginPath(); ctx.arc(p.x, p.y, fr, 0, 6.2832); ctx.fill();
+      continue;
+    }
+    if (p.k === 'ray'){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang);
+      var rgd = ctx.createLinearGradient(p.len * 0.12, 0, p.len, 0);
+      rgd.addColorStop(0, colA(p.col, 0)); rgd.addColorStop(0.3, colA(p.col, 0.9 * t)); rgd.addColorStop(1, colA(p.col, 0));
+      ctx.fillStyle = rgd;
+      ctx.beginPath(); ctx.moveTo(p.len * 0.12, 0); ctx.lineTo(p.len, -p.w * (0.4 + 0.6 * (1 - t))); ctx.lineTo(p.len, p.w * (0.4 + 0.6 * (1 - t))); ctx.closePath(); ctx.fill();
+      ctx.restore(); continue;
+    }
     if (p.k === 'slash'){
       var sz = p.size * (0.62 + 0.38 * Math.min(1, (p.max - p.life) / 0.08));
+      if (p.ang){ ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang); ctx.translate(-p.x, -p.y); }
       // 残影（2 层，淡蓝）→ 主体月牙（浅蓝）→ 白色刃芯（更细）
       for (var g = 2; g >= 0; g--){
         var ox = -g * sz * 0.34;
@@ -3348,6 +3425,7 @@ function drawFxParts(){
           ctx.closePath(); ctx.fill();
         }
       }
+      if (p.ang) ctx.restore();
       continue;
     }
     if (p.k === 'slashx'){
@@ -3359,6 +3437,44 @@ function drawFxParts(){
       continue;
     }
     ctx.globalAlpha = t;
+    if (p.k === 'streak'){
+      var sg2 = ctx.createLinearGradient(p.x, p.y, p.x - p.len, p.y);
+      sg2.addColorStop(0, colA(p.col, Math.min(1, t * 1.3) * 0.9)); sg2.addColorStop(1, colA(p.col, 0));
+      ctx.strokeStyle = sg2; ctx.lineWidth = p.w || 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.len, p.y); ctx.stroke();
+      continue;
+    }
+    if (p.k === 'star4'){
+      var sst = Math.min(1, (p.max - p.life) / 0.12), ss = p.size * (0.35 + 0.65 * Math.sin(sst * 1.5708));
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0); ctx.globalAlpha = t;
+      ctx.fillStyle = p.col;
+      ctx.beginPath();
+      ctx.moveTo(0, -ss); ctx.quadraticCurveTo(ss * 0.17, -ss * 0.17, ss, 0);
+      ctx.quadraticCurveTo(ss * 0.17, ss * 0.17, 0, ss);
+      ctx.quadraticCurveTo(-ss * 0.17, ss * 0.17, -ss, 0);
+      ctx.quadraticCurveTo(-ss * 0.17, -ss * 0.17, 0, -ss);
+      ctx.closePath(); ctx.fill();
+      ctx.restore(); continue;
+    }
+    if (p.k === 'film'){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+      var fw = p.size * 1.3, fh = p.size * 0.86;
+      ctx.fillStyle = 'rgba(28,16,34,.86)'; ctx.fillRect(-fw / 2, -fh / 2, fw, fh);
+      ctx.fillStyle = p.col; ctx.fillRect(-fw / 2 + 2.2, -fh / 2 + 2.2, fw - 4.4, fh - 4.4);
+      ctx.fillStyle = 'rgba(36,18,44,.8)';
+      for (var fk = 0; fk < 3; fk++){
+        ctx.fillRect(-fw / 2 + 2 + fk * (fw - 4) / 3 + 1.2, -fh / 2 + 0.6, 2.2, 1.8);
+        ctx.fillRect(-fw / 2 + 2 + fk * (fw - 4) / 3 + 1.2, fh / 2 - 2.4, 2.2, 1.8);
+      }
+      ctx.restore(); continue;
+    }
+    if (p.k === 'iceshard'){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
+      ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.moveTo(0, -p.size); ctx.lineTo(p.size * 0.3, 0); ctx.lineTo(0, p.size); ctx.lineTo(-p.size * 0.3, 0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.restore(); continue;
+    }
     if (p.k === 'confetti'){
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0);
       ctx.fillStyle = p.col; ctx.fillRect(-p.size * 0.7, -p.size * 0.34, p.size * 1.4, p.size * 0.68);
@@ -3416,6 +3532,14 @@ function drawSkillScreen(kind){
     // 横向细扫描线（像素风）
     ctx.fillStyle = 'rgba(200,150,255,.14)';
     for (var sy = 0; sy < H; sy += 6) ctx.fillRect(0, sy, W, 1.5);
+    // 跳动故障块
+    var tk2 = Math.floor(T * 11);
+    for (var gi3 = 0; gi3 < 4; gi3++){
+      var ry2 = ((tk2 * 97 + gi3 * 211) % 100) / 100 * H;
+      var rh2 = 5 + ((tk2 + gi3) % 4) * 5;
+      ctx.fillStyle = gi3 % 2 ? 'rgba(120,220,255,.16)' : 'rgba(200,120,255,.18)';
+      ctx.fillRect(0, ry2, W, rh2);
+    }
     var gg = ctx.createLinearGradient(0, 0, W * 0.16, 0);
     gg.addColorStop(0, 'rgba(180,90,255,.30)'); gg.addColorStop(1, 'rgba(180,90,255,0)');
     ctx.fillStyle = gg; ctx.fillRect(0, 0, W * 0.16, H);
@@ -3447,6 +3571,16 @@ function drawSkillScreen(kind){
     var vg3 = ctx.createRadialGradient(W / 2, H / 2, H * 0.38, W / 2, H / 2, H * 1.0);
     vg3.addColorStop(0, 'rgba(255,210,74,0)'); vg3.addColorStop(1, 'rgba(255,190,60,.24)');
     ctx.fillStyle = vg3; ctx.fillRect(0, 0, W, H);
+    // 金色旋转光芒（以角色为中心）
+    ctx.save(); ctx.translate(GEO.sideX, GEO.sideGround - GEO.playerH * 0.65); ctx.rotate(T * 0.5);
+    for (var bi = 0; bi < 14; bi++){
+      ctx.rotate(6.2832 / 14);
+      var bgd = ctx.createLinearGradient(0, 0, 240, 0);
+      bgd.addColorStop(0, 'rgba(255,225,110,.34)'); bgd.addColorStop(1, 'rgba(255,225,110,0)');
+      ctx.fillStyle = bgd;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(240, -24); ctx.lineTo(240, 24); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
   } else if (kind === 'giant'){
     var vg4 = ctx.createRadialGradient(W / 2, H / 2, H * 0.40, W / 2, H / 2, H * 1.0);
     vg4.addColorStop(0, 'rgba(255,150,200,0)'); vg4.addColorStop(1, 'rgba(255,140,200,.22)');
