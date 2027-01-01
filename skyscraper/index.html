@@ -6324,13 +6324,15 @@ var GUEST_SPR_PXK = 4.554, GUEST_LIE_SC = 0.56, GUEST_SPR_S = 0.82;
    直接沿用旧矢量鞋底基准会悬在椅子上方/偏右。下表是以贴纸源像素记的「着座接触点」：
    坐姿每人臀部底点（按各人胖瘦/裙摆量），盘腿坐腿团底心，横躺内容包围盒中心 [cx,cy,w,h]。 */
 var GUEST_SIT_C = [[251,434],[254,424],[247,432],[244,410],[250,418],[244,424],[244,410],[243,396],[255,440],[238,407],[255,415],[254,411]];
+/* v122：横躺格各自的顺床斜角不同（贴纸主轴实测量 10.6°~19.9°），逐人补转角让身体长轴都对齐床面 0.24rad */
+var GUEST_LIE_ROT = [0.020,0.053,0.029,-0.107,-0.055,0.022,-0.018,0.024,-0.017,-0.003,-0.046,0.004];
 var GUEST_CROSS_C = [256, 488];
 var GUEST_LIE_C = [[255.5,378.5,500,236],[255.5,380.5,500,232],[255.5,382.5,486,228],[255.5,351.5,500,290],[255.5,362.5,488,268],[255.5,365.5,500,262],[255.5,370,498,253],[255.5,378,470,237],[255.5,369.5,480,254],[255.5,372,492,249],[255.5,363,500,267],[255,368.5,479,256]];
 /* 每位街坊坐/盘腿贴纸内容顶端到着座点的距离（已含 0.82 缩放，单位 k） */
 var GUEST_TOPC = {"0":{"sit":70.22,"cross":72.92},"1":{"sit":67.16,"cross":75.27},"2":{"sit":66.08,"cross":70.04},"3":{"sit":66.62,"cross":72.92},"4":{"sit":66.62,"cross":71.66},"5":{"sit":67.52,"cross":74.73},"6":{"sit":65.9,"cross":70.04},"7":{"sit":62.66,"cross":71.48},"8":{"sit":71.66,"cross":71.84},"9":{"sit":66.44,"cross":74.73},"10":{"sit":66.98,"cross":69.86},"11":{"sit":64.64,"cross":69.68}};
 /* 各店座椅贴图画出来的「坐面接触点」相对 seat.x / seat.sy 的偏移（家具 k=1）：
    hair 椅垫中心 / stationery 圆凳 / pharmacy 绿凳 / laundry 沙发座 / photo 木凳 / pet 宠物店小方凳 */
-var SEAT_CAL = { hair: [-1, -6.5], stationery: [-2.8, 3.2], pharmacy: [0, -1.5], laundry: [0, 1], photo: [-1.6, 2.8], pet: [-8.5, -14] };
+var SEAT_CAL = { hair: [-1, -6.5], stationery: [-2.8, 3.2], pharmacy: [0, -1.5], laundry: [4.5, 1], photo: [-1.6, 2.8], pet: [-8.5, -14] };
 function guestSprOf(g){
   if (!g || g.gid == null) return null;
   var rid = Math.floor(g.gid);
@@ -9986,10 +9988,11 @@ function drawShop(){
         /* v121 贴纸：横躺格本身已顺床面斜画约 13°，v119 再叠 0.24rad 会斜成 ~27°、脚滑出床沿；
            改为只补 0.02rad 微调，内容中心仍对床垫睡眠面中心，头枕枕头、脚在床尾内，身下压接触影 */
         var sKspa = sprK(seatObj.cw || GEO.seatW);
+        var lrotd = GUEST_LIE_ROT[Math.floor(g.gid) % 12]; if (lrotd == null) lrotd = 0.02;
         drawGuest(g, seatObj.x, seatObj.sy, 80 * sKspa, {
           lie: true, outline: true,
           lieAt: [seatObj.x - 1.5 * sKspa, seatObj.sy - 4 * sKspa],
-          lieScale: 0.56, lieRot: 0.02,
+          lieScale: 0.56, lieRot: lrotd,
           alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
         });
       } else {
