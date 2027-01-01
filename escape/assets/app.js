@@ -968,6 +968,20 @@ function ngon(ctx, cx, cy, rx, ry, n, rot, j){
   ctx.closePath();
 }
 
+/* 折面内沿的暗压：先裁进多边形，再沿轮廓描一圈宽边，只有内侧那一半留下 —— 平面的形状立刻变成有厚度的柱面 */
+function innerRim(ctx, pts, w, col){
+  ctx.save();
+  poly(ctx, pts); ctx.clip();
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.lineWidth = w * 2; ctx.strokeStyle = col;
+  poly(ctx, pts); ctx.stroke();
+  if(w > 0.6){
+    ctx.lineWidth = w * 1.1; ctx.strokeStyle = col;
+    poly(ctx, pts); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawShadow(ctx, x, y, rx, ry, a){
   var g = ctx.createRadialGradient(x, y, 1, x, y, rx);
   g.addColorStop(0, 'rgba(0,0,0,' + a + ')');
@@ -4183,10 +4197,11 @@ function drawPlayer(ctx){
   var bg = ctx.createLinearGradient(-9, 0, 9, 0);
   bg.addColorStop(0, '#8AA6BE'); bg.addColorStop(0.3, '#5A7488'); bg.addColorStop(0.7, '#2F404D'); bg.addColorStop(1, '#161F27');
   ctx.fillStyle = bg;
-  poly(ctx, [[-4.6, hipY + 1.6], [-5.6, hipY - 2.0], [-5.2, shY + 12.4], [-6.2, shY + 8.6],
-             [-6.6, shY + 3.2], [-5.4, shY - 1.0], [-2.6, shY - 2.9], [0.6, shY - 3.1],
-             [3.6, shY - 2.2], [5.8, shY - 0.4], [6.6, shY + 3.4], [6.2, shY + 8.8],
-             [5.2, shY + 12.6], [5.6, hipY - 2.0], [4.6, hipY + 1.6]]);
+  poly(ctx, [[-4.2, hipY + 1.4], [-5.2, hipY - 0.6], [-5.5, hipY - 2.4], [-5.3, shY + 12.6], [-6.0, shY + 9.6],
+             [-6.4, shY + 5.8], [-6.5, shY + 3.0], [-6.0, shY + 0.6], [-4.8, shY - 1.7], [-3.4, shY - 2.7],
+             [-1.4, shY - 3.2], [0.8, shY - 3.1], [2.8, shY - 2.6], [4.6, shY - 1.6], [5.8, shY - 0.2],
+             [6.4, shY + 2.2], [6.6, shY + 4.6], [6.3, shY + 9.0], [5.6, shY + 12.8], [5.6, hipY - 2.4],
+             [5.3, hipY - 0.4], [4.4, hipY + 1.4], [0.2, hipY + 2.2]]);
   ctx.fill();
   ctx.strokeStyle = 'rgba(176,206,232,.26)'; ctx.lineWidth = 1.1; ctx.stroke();
   /* 肩头两块三角肌的折面，肩才不是一条横线 */
@@ -4202,6 +4217,19 @@ function drawPlayer(ctx){
   poly(ctx, [[-4.4, shY - 2.2], [0.4, shY - 2.8], [0.6, shY + 7.0], [-4.0, shY + 6.4]]); ctx.fill();
   ctx.strokeStyle = 'rgba(10,16,24,.34)'; ctx.lineWidth = 0.9;
   ctx.beginPath(); ctx.moveTo(0.8, shY - 2.6); ctx.quadraticCurveTo(1.4, shY + 6.0, 0.6, hipY - 2.4); ctx.stroke();
+  /* 内沿暗压：衣身从"一块板"变成有厚度的筒 */
+  innerRim(ctx, [[-4.2, hipY + 1.4], [-5.2, hipY - 0.6], [-5.5, hipY - 2.4], [-5.3, shY + 12.6], [-6.0, shY + 9.6],
+                 [-6.4, shY + 5.8], [-6.5, shY + 3.0], [-6.0, shY + 0.6], [-4.8, shY - 1.7], [-3.4, shY - 2.7],
+                 [-1.4, shY - 3.2], [0.8, shY - 3.1], [2.8, shY - 2.6], [4.6, shY - 1.6], [5.8, shY - 0.2],
+                 [6.4, shY + 2.2], [6.6, shY + 4.6], [6.3, shY + 9.0], [5.6, shY + 12.8], [5.6, hipY - 2.4],
+                 [5.3, hipY - 0.4], [4.4, hipY + 1.4], [0.2, hipY + 2.2]], 1.5, 'rgba(6,11,17,.34)');
+  /* 胸廓两侧各一片竖向折面：肋骨撑起来的起伏 */
+  ctx.fillStyle = 'rgba(226,242,255,.07)';
+  poly(ctx, [[-4.6, shY + 1.2], [-2.0, shY + 2.0], [-2.4, shY + 8.2], [-4.9, shY + 7.0]]); ctx.fill();
+  poly(ctx, [[2.6, shY + 1.6], [5.2, shY + 2.4], [5.4, shY + 8.6], [3.0, shY + 7.8]]); ctx.fill();
+  /* 腰上收进去的一条窄暗面 */
+  ctx.fillStyle = 'rgba(8,13,20,.22)';
+  poly(ctx, [[-5.0, shY + 11.6], [0.2, shY + 12.2], [0.2, shY + 15.0], [-4.9, shY + 14.4]]); ctx.fill();
   /* 衣摆的两道折线，交代衣服是套在身上的 */
   ctx.strokeStyle = 'rgba(168,200,226,.16)'; ctx.lineWidth = 0.7;
   ctx.beginPath(); ctx.moveTo(-3.4, shY + 8.4); ctx.quadraticCurveTo(-4.4, shY + 13.0, -3.6, hipY - 1.4); ctx.stroke();
@@ -4239,22 +4267,54 @@ function drawPlayer(ctx){
   ctx.fillStyle = '#C39572';
   poly(ctx, [[-headR * 0.92, headY - 0.4], [-headR * 1.10, headY + 0.2], [-headR * 0.98, headY + 1.8], [-headR * 0.84, headY + 1.4]]); ctx.fill();
   poly(ctx, [[headR * 0.92, headY - 0.4], [headR * 1.10, headY + 0.2], [headR * 0.98, headY + 1.8], [headR * 0.84, headY + 1.4]]); ctx.fill();
-  /* 头发：碎刘海 + 两侧鬓角 */
-  var hair = ctx.createLinearGradient(0, headY - 8, 0, headY + 3);
-  hair.addColorStop(0, '#4A5663'); hair.addColorStop(0.55, '#242E39'); hair.addColorStop(1, '#0E141C');
-  ctx.fillStyle = hair;
-  poly(ctx, [[-headR * 0.96, headY + 1.6], [-headR * 1.02, headY - headR * 0.72], [-headR * 0.52, headY - headR * 1.18],
-             [0.4, headY - headR * 1.30], [headR * 0.60, headY - headR * 1.06], [headR * 1.02, headY - headR * 0.62],
-             [headR * 0.98, headY + 1.8], [headR * 0.62, headY - 0.6], [headR * 0.30, headY + 0.6],
-             [0.0, headY - 1.0], [-headR * 0.34, headY + 0.4], [-headR * 0.60, headY - 0.9]]);
+  /* 头发：碎刘海拆成几撮，每撮自己一片、自己的明暗，不是一顶帽子 */
+  var hairTop = function(pt){
+    var g = ctx.createLinearGradient(0, headY - 9, 0, headY + 2.6);
+    g.addColorStop(0, pt[0]); g.addColorStop(0.55, pt[1]); g.addColorStop(1, pt[2]);
+    return g;
+  };
+  /* 后层（后脑那一圈，最暗） */
+  ctx.fillStyle = hairTop(['#3B4753', '#1B242E', '#0A0F15']);
+  poly(ctx, [[-headR * 1.04, headY + 0.4], [-headR * 1.06, headY - headR * 0.70], [-headR * 0.54, headY - headR * 1.20],
+             [0.4, headY - headR * 1.32], [headR * 0.62, headY - headR * 1.08], [headR * 1.06, headY - headR * 0.60],
+             [headR * 1.02, headY + 0.8], [headR * 0.40, headY - 2.4], [-headR * 0.44, headY - 2.6]]);
   ctx.fill();
-  /* 一缕翘起来的发尖 */
-  poly(ctx, [[headR * 0.06, headY - headR * 1.24], [headR * 0.40, headY - headR * 1.60], [headR * 0.34, headY - headR * 1.06]]);
+  /* 左撮刘海：从眉梢斜切到鬓角 */
+  ctx.fillStyle = hairTop(['#5B6B79', '#2A3542', '#0D131B']);
+  poly(ctx, [[-headR * 1.00, headY + 1.6], [-headR * 1.02, headY - headR * 0.68], [-headR * 0.46, headY - headR * 1.16],
+             [-headR * 0.10, headY - headR * 1.02], [-headR * 0.30, headY - headR * 0.24], [-headR * 0.52, headY + 0.9],
+             [-headR * 0.40, headY + 0.2], [-headR * 0.62, headY - 0.8]]);
   ctx.fill();
-  poly(ctx, [[-headR * 0.26, headY - headR * 1.24], [-headR * 0.60, headY - headR * 1.52], [-headR * 0.44, headY - headR * 1.02]]);
+  ctx.fillStyle = 'rgba(150,176,200,.16)';
+  poly(ctx, [[-headR * 0.94, headY - headR * 0.60], [-headR * 0.52, headY - headR * 1.06], [-headR * 0.38, headY - headR * 0.86], [-headR * 0.86, headY - headR * 0.44]]);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(120,140,160,.28)'; ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(0.4, headY - headR * 1.10); ctx.lineTo(1.0, headY - headR * 0.42); ctx.stroke();
+  /* 右撮刘海：比左边短一点，露出发际的斜度 */
+  ctx.fillStyle = hairTop(['#4C5A68', '#222C38', '#0B1017']);
+  poly(ctx, [[headR * 0.14, headY - headR * 1.14], [headR * 0.62, headY - headR * 1.06], [headR * 1.02, headY - headR * 0.58],
+             [headR * 0.98, headY + 1.2], [headR * 0.74, headY + 0.4], [headR * 0.52, headY - 0.9],
+             [headR * 0.34, headY + 0.3], [headR * 0.22, headY - 0.6]]);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(150,176,200,.13)';
+  poly(ctx, [[headR * 0.30, headY - headR * 1.02], [headR * 0.66, headY - headR * 0.92], [headR * 0.72, headY - headR * 0.68], [headR * 0.38, headY - headR * 0.80]]);
+  ctx.fill();
+  /* 顶上一撮压住发旋 */
+  ctx.fillStyle = hairTop(['#66757F', '#2E3945', '#111821']);
+  poly(ctx, [[-headR * 0.32, headY - headR * 1.24], [headR * 0.16, headY - headR * 1.36], [headR * 0.52, headY - headR * 1.12],
+             [headR * 0.30, headY - headR * 0.94], [-headR * 0.20, headY - headR * 1.02]]);
+  ctx.fill();
+  /* 翘起来的两根发尖 */
+  ctx.fillStyle = '#1E2731';
+  poly(ctx, [[headR * 0.06, headY - headR * 1.22], [headR * 0.42, headY - headR * 1.58], [headR * 0.34, headY - headR * 1.04]]);
+  ctx.fill();
+  poly(ctx, [[-headR * 0.28, headY - headR * 1.22], [-headR * 0.64, headY - headR * 1.50], [-headR * 0.46, headY - headR * 1.00]]);
+  ctx.fill();
+  /* 发丝的分缝：两三道暗线，头发才有走向 */
+  ctx.strokeStyle = 'rgba(8,12,18,.55)'; ctx.lineWidth = 0.55;
+  ctx.beginPath(); ctx.moveTo(-headR * 0.30, headY - headR * 1.08); ctx.quadraticCurveTo(-headR * 0.52, headY - headR * 0.42, -headR * 0.56, headY + 0.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(headR * 0.16, headY - headR * 1.10); ctx.quadraticCurveTo(headR * 0.44, headY - headR * 0.46, headR * 0.56, headY + 0.5); ctx.stroke();
+  ctx.strokeStyle = 'rgba(138,166,190,.20)'; ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.moveTo(headR * 0.02, headY - headR * 1.16); ctx.quadraticCurveTo(headR * 0.20, headY - headR * 0.60, headR * 0.26, headY - headR * 0.10); ctx.stroke();
+
   /* 眉骨阴影 + 眼睛 */
   ctx.fillStyle = 'rgba(76,52,36,.18)';
   poly(ctx, [[-3.8, headY - 2.0], [-0.6, headY - 2.5], [-0.4, headY - 1.4], [-3.6, headY - 1.0]]); ctx.fill();
@@ -4608,6 +4668,15 @@ function drawPlayerSide(ctx, dir, ph, run, crouch){
              [-4.9, shY + 6.0], [-4.5, shY + 2.8]]);
   ctx.fill();
   ctx.strokeStyle = 'rgba(8,12,17,.72)'; ctx.lineWidth = 0.9; ctx.stroke();
+  innerRim(ctx, [[-4.0, shY + 0.4], [3.4, shY - 0.4], [4.8, shY + 2.8], [4.7, shY + 6.4],
+                 [3.9, shY + 10.4], [4.3, hipY - 2.6], [5.4, hipY + 2.6], [3.0, hipY + 3.4],
+                 [-3.6, hipY + 3.6], [-5.2, hipY + 2.2], [-4.4, hipY - 2.2], [-4.6, shY + 10.0],
+                 [-4.9, shY + 6.0], [-4.5, shY + 2.8]], 1.3, 'rgba(6,10,16,.32)');
+  /* 胸前一片、腰侧一片：侧面躯干不是一块平板 */
+  ctx.fillStyle = 'rgba(232,246,255,.09)';
+  poly(ctx, [[1.2, shY + 1.6], [4.2, shY + 2.2], [4.3, shY + 7.4], [1.6, shY + 8.0]]); ctx.fill();
+  ctx.fillStyle = 'rgba(8,13,20,.24)';
+  poly(ctx, [[-4.2, shY + 8.4], [-2.2, shY + 8.8], [-2.6, hipY - 1.0], [-4.4, hipY - 0.4]]); ctx.fill();
   /* 后背受光的一道边 */
   ctx.strokeStyle = 'rgba(168,204,234,.22)'; ctx.lineWidth = 1.0;
   ctx.beginPath(); ctx.moveTo(-4.2, shY + 1.8); ctx.lineTo(-4.7, shY + 8.0);
