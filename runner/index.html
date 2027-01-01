@@ -1302,7 +1302,7 @@ function startGame(){
   applyCarriedProps();
   S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = []; S.floats = [];
   S.fade = 0; S.fadeDir = 0;
-  S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = 20;
+  S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = S.speed * 10;   // 首个答题环约 10 秒后出现（按时间换算）
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
   S.energy = 0; S.inBonus = false; S.bonus = 0;
   S.startDash = 2.2; S.chainSeq = 0; S.chainMap = {};
@@ -2030,7 +2030,7 @@ function step(dt){
   if (!S.inBonus && S.startDash <= 0){
     S.nextRing -= d * S.speed;
     if (S.nextRing <= 0){
-      S.nextRing = 36 + Math.random() * 16;
+      S.nextRing = S.speed * (18 + Math.random() * 10);   // 答题环：约 18~28 秒一次，偶尔做一题不打断流畅度
       // 圆环避让：若身前近处已有障碍/坑/跳板/平台，圆环整体后移到危险之后，保留起跳空档
       var nearHaz = false;
       for (var k = 0; k < S.objs.length; k++){
