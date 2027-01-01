@@ -16281,7 +16281,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '229';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '230';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16963,7 +16963,7 @@ const WM_POLY={
 };
 
 const WM_ISLANDS = [
-  { id:'gate', name:'沙丘戈壁', tag:'沙漠 · 戈壁', pos:[20,56], size:[28,21], c:['#d3cab2','#8b8068'],
+  { id:'gate', name:'沙丘戈壁', tag:'沙漠 · 戈壁 · 沙漏回廊 · 黄沙墓冢 · 盐碱荒滩', pos:[20,56], size:[28,21], c:['#d3cab2','#8b8068'],
     places:[
       { id:'gate_tower', name:'城门楼', lines:[
         '城门楼上的砖缝里塞着旧年的箭杆，风一过就轻轻响。垛口下新抹的灰还没干透。',
@@ -17003,7 +17003,7 @@ const WM_ISLANDS = [
     ],
     fort:{ name:'迷雾古城城楼', mapId:'fogcity', chapter:'main_ch3' } },
 
-  { id:'field', name:'郊野原野', tag:'草原 · 沙漠 · 沙漏回廊 · 黄沙墓冢 · 盐碱荒滩', pos:[46,57], size:[28,21], c:['#c3d99a','#6f9a4f'],
+  { id:'field', name:'郊野原野', tag:'草原', pos:[46,57], size:[28,21], c:['#c3d99a','#6f9a4f'],
     places:[ { id:'stele', name:'商道残碑', lines:['碑上刻的是这条路的名字，字被人凿掉了一半，只剩个"通"字。',
                                                  '碑脚堆着几枚马蹄铁，锈得粘在一起，看不出是哪一年的。'] },
              { id:'cart', name:'弃置的粮车', lines:['粮车歪在路沟里，车辕断了，粮袋被划开、又被翻过一遍，像是有人仔细找过什么。',
@@ -17533,7 +17533,7 @@ const SUBMAPS = {
     ]
   },
   hourglass: {
-    id:'hourglass', blockId:'field', block:'郊野原野 · 沙漏回廊', name:'沙漏回廊', code:'SH',
+    id:'hourglass', blockId:'gate', block:'沙丘戈壁 · 沙漏回廊', name:'沙漏回廊', code:'SH',
     isle:'art/wm/sub/hourglass_isle.webp', scene:'art/wm/sub/hourglass_scene.webp',
     desc:'断柱排成一条走廊，沙从柱缝里往下漏。在这里待久了，会觉得时间过得比外面快。',
     spots:[
@@ -17551,7 +17551,7 @@ const SUBMAPS = {
     ]
   },
   tomb: {
-    id:'tomb', blockId:'field', block:'郊野原野 · 黄沙墓冢', name:'黄沙墓冢', code:'HS',
+    id:'tomb', blockId:'gate', block:'沙丘戈壁 · 黄沙墓冢', name:'黄沙墓冢', code:'HS',
     isle:'art/wm/sub/tomb_isle.webp', scene:'art/wm/sub/tomb_scene.webp',
     desc:'碑林里没有一块碑写着字。旧城被沙埋了半截，盗洞开着，风从洞里往外吹。',
     spots:[
@@ -17569,7 +17569,7 @@ const SUBMAPS = {
     ]
   },
   saltflat: {
-    id:'saltflat', blockId:'field', block:'郊野原野 · 盐碱荒滩', name:'盐碱荒滩', code:'YJ',
+    id:'saltflat', blockId:'gate', block:'沙丘戈壁 · 盐碱荒滩', name:'盐碱荒滩', code:'YJ',
     isle:'art/wm/sub/saltflat_isle.webp', scene:'art/wm/sub/saltflat_scene.webp',
     desc:'白壳滩一直铺到天边。壳下面是软泥，踩重了会陷，横穿的人都知道要走木栈。',
     spots:[
@@ -17793,7 +17793,7 @@ function subShowOK(p){
   return true;
 }
 function subById(id){ return SUBMAPS[id] || null; }
-const SUB_BLOCK_ORDER=['gate', 'gstreet', 'gnotice', 'nighttheater', 'backstage', 'stage', 'wulin', 'twinhall', 'gearworks', 'shadowwalk', 'bridge', 'desert', 'grass', 'hourglass', 'tomb', 'saltflat', 'forest', 'bramble', 'cave', 'roottree', 'crystal', 'hp', 'cx', 'hy', 'dq', 'silentsnow', 'frostlake', 'tundra', 'snowridge', 'plateau', 'windplateau', 'auroraplain', 'forgeheart', 'meltworks', 'rustfort', 'lavarift', 'bloodaltar', 'lava', 'abyss', 'cloudstairs', 'thundertower', 'floatingstones', 'reason', 'thundercloud', 'finalgate', 'stardust', 'starring', 'moon', 'mars', 'cosmos', 'wormhole', 'heaven'];
+const SUB_BLOCK_ORDER=['gate', 'gstreet', 'gnotice', 'nighttheater', 'backstage', 'stage', 'wulin', 'twinhall', 'gearworks', 'shadowwalk', 'bridge', 'desert', 'hourglass', 'tomb', 'saltflat', 'grass', 'forest', 'bramble', 'cave', 'roottree', 'crystal', 'hp', 'cx', 'hy', 'dq', 'silentsnow', 'frostlake', 'tundra', 'snowridge', 'plateau', 'windplateau', 'auroraplain', 'forgeheart', 'meltworks', 'rustfort', 'lavarift', 'bloodaltar', 'lava', 'abyss', 'cloudstairs', 'thundertower', 'floatingstones', 'reason', 'thundercloud', 'finalgate', 'stardust', 'starring', 'moon', 'mars', 'cosmos', 'wormhole', 'heaven'];
 /* 每张小地图的城楼（登楼选关）对应的 MAPS 区域图：大地图 → 小地图 → 实景 → 城楼 → 10 关 */
 const SUB_TOWER_MAP={gate:'fogcity',gstreet:'fogcity',gnotice:'fogcity',desert:'desert',grass:'grassland',hourglass:'sandglass',tomb:'sandtomb',saltflat:'saltflat',forest:'forest',bramble:'bramble',cave:'cave',roottree:'rootcourt',crystal:'crystalcave',hp:'lake',cx:'tideharbor',hy:'deepsea',dq:'tidebreak',silentsnow:'silentsnow',frostlake:'frostlake',tundra:'tundra',snowridge:'snowridge',plateau:'plateau',windplateau:'windplateau',auroraplain:'auroraplain',forgeheart:'forgeheart',meltworks:'meltworks',rustfort:'rustfort',lavarift:'lavarift',bloodaltar:'bloodaltar',lava:'lava',abyss:'abyss',cloudstairs:'cloudstairs',thundertower:'thundertower',floatingstones:'floatingstones',reason:'reason',thundercloud:'thundercloud',finalgate:'finalgate',stardust:'stardust',starring:'starring',moon:'moon',mars:'mars',cosmos:'cosmos',wormhole:'wormhole',heaven:'heaven',nighttheater:'nighttheater',backstage:'backstage',stage:'stage',wulin:'wulin',twinhall:'twinhall',gearworks:'gearworks',shadowwalk:'shadowwalk',bridge:'bridge'};
 /* 作战入口虫洞在每张实景图上的落点（x%,y%）：贴地放在空处，避开人物与地点光点 */
@@ -17801,8 +17801,8 @@ const SUB_WORM_POS={gate:[50,49],gstreet:[66,66],gnotice:[26,68],desert:[87,58],
 
 /* 新五区路线：岛内小地图按顺序连通，通关当前图任意一关即开启下一处 */
 const SUB_CHAIN={
-  gate:['desert'],
-  field:['grass','hourglass','tomb','saltflat'],
+  gate:['desert','hourglass','tomb','saltflat'],
+  field:['grass'],
   wood:['forest','bramble','cave','roottree','crystal'],
   lake:['hp','cx','hy','dq'],
   north:['silentsnow','frostlake','tundra','snowridge','plateau','windplateau','auroraplain'],
