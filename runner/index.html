@@ -378,6 +378,38 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
   .panel.heroPanel{max-width:100%;padding:12px}
   .heroGrid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(150px, calc((86vh - 124px) * 0.75));grid-template-rows:none;gap:10px;overflow-x:auto;overflow-y:hidden;padding-bottom:6px;scrollbar-width:thin}
 }
+/* 横屏手机矮屏（高 ≤ 520）：整个首页按屏收紧——标题缩小、按钮/选项 chip 缩小、右栏单行按钮，
+   一屏放下 出题范围 + 选择英雄 + 道具铺 + 成就 + 开始游戏，不用滚动找开始键 */
+@media (orientation:landscape) and (max-height:520px){
+  #home{padding:calc(4px + env(safe-area-inset-top)) 14px calc(4px + env(safe-area-inset-bottom))}
+  .back{left:8px;top:8px;width:30px;height:30px;font-size:16px}
+  .brand{margin:0 0 3px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  .brandLogo{width:min(150px,21vw)}
+  .brand p{margin-top:0;font-size:10.5px}
+  .homeMain{gap:8px;flex:1 1 auto;min-height:0;align-items:stretch}
+  .homeLeft{gap:3px}
+  .hgroup{padding:4px 8px;border-radius:11px}
+  .htitle{font-size:10px;margin-bottom:1px}
+  .hitem{gap:5px;padding:1px 0}
+  .hitem .ic{font-size:12px;flex:0 0 15px}
+  .hitem b{font-size:10.5px}
+  .hitem p{font-size:9px;line-height:1.25}
+  .hitem kbd{font-size:9.5px;padding:0 4px;white-space:nowrap}
+  .homeRight{gap:5px;justify-content:flex-start;min-height:0}
+  .opts.card{padding:5px 8px;border-radius:12px;box-shadow:0 6px 16px rgba(22,58,92,.2),inset 0 1px 0 rgba(255,255,255,.92)}
+  .optstitle{font-size:10.5px;margin-bottom:2px}
+  .optrow{margin-top:4px;gap:5px}
+  .optlab{font-size:10.5px;flex:0 0 26px}
+  .opts .chips{gap:4px}
+  .chip{font-size:11px;padding:3px 10px}
+  .herobar{gap:4px}
+  .heroEntry{font-size:11.5px;padding:5px 10px;border-radius:10px}
+  .heroEntry .activeName{display:inline;margin-top:0;margin-left:6px;font-size:10px}
+  .wallet{font-size:10.5px;padding:2px 9px}
+  .meta{font-size:10.5px;margin:0}
+  .startbig{font-size:14px;padding:7px;border-radius:12px;margin-top:0;box-shadow:0 3px 0 #3B7E29,0 8px 16px rgba(60,120,40,.32),inset 0 1px 0 rgba(255,255,255,.5)}
+  #home .site-credit{margin:2px 0 0!important;padding:3px 8px!important;font-size:9.5px!important;line-height:1.35!important;border-radius:9px!important}
+}
 
 /* ===================== 答题 ===================== */
 #quiz{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;padding:14px;
@@ -1011,6 +1043,9 @@ var ANSWER_DASH_T = 6.0;
 /* 滑翔手感常量：滑翔期间重力系数（正常 1 → 0.12）、下滑终速（负=向下，单位同 jumpV）；不设时长上限，按住跳跃键在空中一直滑翔 */
 var GLIDE_G = 0.12;
 var GLIDE_VY = -0.10;
+/* 冲刺 / 火箭飞行高度：固定在同一个屏幕高度（单位同 jump，不再叠加所站平台高度）。
+   0.62 刚好贴着一层台面、能从二层台板下方穿过，三层跑道最高处也不会冲出屏幕 */
+var FLY_ALT = 0.62;
 var DEFAULT_HERO = { id:'runner', name:'校园跑者', rarity:'R', mult:1.00, coin:0, magnet:0, revive:0, glide:false, jumps:2, cd:0, act:null };
 function withDefaults(h){
   if (!h) h = DEFAULT_HERO;
@@ -2536,7 +2571,7 @@ function step(dt){
 
   // 滑翔判定（仅带翼英雄被动）：空中按住跳跃键就一直滑翔——无时长上限，本帧重力按 GLIDE_G 缩小
   var glideOk = S.canGlide && S.jump > 0.05 && S.sliding <= 0 && !S.onPlatform &&
-                S.jumpHeld && S.jumpV <= 0.2 && S.rocket <= 0;
+                S.jumpHeld && S.jumpV <= 0.2 && S.rocket <= 0 && S.dash <= 0;
 
   // 跳跃 / 滑铲（多层跑道：脚下没台就一路下落进深渊，不再钳制到 0 层）
   if (S.jump > -1 || S.jumpV !== 0){
@@ -2569,27 +2604,31 @@ function step(dt){
   }
   if (S.inBonus) plats.push({ type: 'platform', py: 0, z: 1, halfZ: 99, style: 'floor', _virt: true });
   if (plats.length > 1) plats.sort(function(pa, pb){ return pb.py - pa.py; });
-  if (S.onPlatform){
-    var op = S.onPlatform;
-    var ohz = op.halfZ || 0.12;
-    var holdOp = op._virt || (op.z - ohz <= 1 + 0.025 && op.z + ohz >= 1 - 0.06);
-    if (holdOp && S.jump >= op.py - 0.06){
-      S.jump = op.py; S.jumpV = 0; S.assistY = op.py;
-    } else { S.onPlatform = null; }
-  }
-  if (!S.onPlatform){
-    for (var pk = 0; pk < plats.length; pk++){
-      var pl = plats[pk];
-      if (S.jumpV <= 0 && S.jump <= pl.py + 0.06 && S.jump >= pl.py - 0.12){
-        S.jump = pl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = pl;
-        S.landSq = 0.18; S.assistY = pl.py;
-        spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * pl.py * 2.2, 5);
-        break;
+  // 火箭 / 主动冲刺：飞行期间不站台、不判落台，统一由下方“固定飞行高度”接管
+  var flyingNow = S.rocket > 0 || S.dash > 0;
+  if (!flyingNow){
+    if (S.onPlatform){
+      var op = S.onPlatform;
+      var ohz = op.halfZ || 0.12;
+      var holdOp = op._virt || (op.z - ohz <= 1 + 0.025 && op.z + ohz >= 1 - 0.06);
+      if (holdOp && S.jump >= op.py - 0.06){
+        S.jump = op.py; S.jumpV = 0; S.assistY = op.py;
+      } else { S.onPlatform = null; }
+    }
+    if (!S.onPlatform && S.landAssist <= 0){
+      for (var pk = 0; pk < plats.length; pk++){
+        var pl = plats[pk];
+        if (S.jumpV <= 0 && S.jump <= pl.py + 0.06 && S.jump >= pl.py - 0.12){
+          S.jump = pl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = pl;
+          S.landSq = 0.18; S.assistY = pl.py;
+          spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * pl.py * 2.2, 5);
+          break;
+        }
       }
     }
   }
-  // 安全落台保护（复活 / 飞行结束）：没踩到台就悬停等前方最近的平台滑到脚下，自动落上去
-  if (S.landAssist > 0 && !S.onPlatform && S.jumpV <= 0){
+  // 安全落台保护（复活 / 飞行结束）：没踩到台就平滑滑到前方最近的平台上（不再瞬间瞬移），快到台面才落台
+  if (!flyingNow && S.landAssist > 0 && !S.onPlatform && S.jumpV <= 0){
     // 只在“还有足够剩余长度（≥0.34z≈半秒）的台面”上落：别挑一块马上到头的板子把人扔在断口前
     var apl = null;
     for (var ak = 0; ak < plats.length; ak++){
@@ -2597,18 +2636,27 @@ function step(dt){
       if ((1.025 - (ap0.z - (ap0.halfZ || 0.12))) >= 0.34){ apl = ap0; break; }
     }
     if (apl){
-      S.jump = apl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = apl; S.landSq = 0.16; S.assistY = apl.py; S.landAssist = 0;
-      spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * apl.py * 2.2, 8);
+      var _agap = apl.py - S.jump;
+      if (Math.abs(_agap) <= 0.03){
+        S.jump = apl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = apl; S.landSq = 0.16; S.assistY = apl.py; S.landAssist = 0;
+        spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * apl.py * 2.2, 8);
+      } else {
+        S.jump += _agap * Math.min(1, d * 11); S.jumpV = 0; S.assistY = S.jump;
+      }
     } else {
       S.jump = Math.max(S.jump, S.assistY + 0.04); S.jumpV = 0;
     }
   }
-  // 火箭飞行 / 主动冲刺：全程离地漂浮前冲——相对所站平台再抬 0.55（火箭 0.60），脚下没台时至少离地 0.55；
-  // 期间无敌（障碍撞碎/穿过、不落深渊），计时结束由 landAssist 接回平台
-  if (S.rocket > 0 || S.dash > 0){
-    var _fH = S.rocket > 0 ? 0.60 : 0.55;
-    var _fBase = S.onPlatform ? S.onPlatform.py : 0;
-    if (S.jump < _fBase + _fH) S.jump = _fBase + _fH;
+  // 火箭飞行 / 主动冲刺：全程离地漂浮前冲——飞到固定屏幕高度 FLY_ALT（0.62），不再叠加所站平台高度；
+  // 从高台起冲时也在约 0.25 秒内平滑降到这个高度，不会随二层平台“突破天际”冲出屏幕；
+  // 期间无敌（障碍撞碎/穿过、不落深渊），计时结束由 landAssist 平滑接回平台
+  if (flyingNow){
+    S.onPlatform = null;
+    var _fup = platAt(1);
+    if (_fup) S.assistY = _fup.py;                 // 记录脚下层，供冲刺途中同层道具/圆环判定沿用
+    var _fdj = FLY_ALT - S.jump;
+    if (Math.abs(_fdj) <= 0.006) S.jump = FLY_ALT;
+    else S.jump += _fdj * Math.min(1, d * 11);
     S.jumpV = 0;
   }
 
@@ -6813,14 +6861,16 @@ function drawPlayerSide(){
     ctx.restore();
   }
 
-  // 影子（落在脚下平台面上；空中按相对高度缩小）
-  var shPy = S.onPlatform ? S.onPlatform.py : (S.landAssist > 0 ? (S.assistY || 0) : 0);
-  var shGy = gy - ph * shPy * 2.2;
-  var sk = 1 - Math.min(0.5, Math.max(0, S.jump - shPy) * 0.85);
-  ctx.save();
-  ctx.globalAlpha = 0.22; ctx.fillStyle = '#3A2A20';
-  ctx.beginPath(); ctx.ellipse(GEO.sideX + 4, shGy + ph * 0.02, ph * 0.30 * sk, ph * 0.075 * sk, 0, 0, 6.2832); ctx.fill();
-  ctx.restore();
+  // 影子（落在脚下平台面上；空中按相对高度缩小；冲刺/火箭飞行时不画地面影，只留光壳与拖尾）
+  if (!flying){
+    var shPy = S.onPlatform ? S.onPlatform.py : (S.landAssist > 0 ? (S.assistY || 0) : 0);
+    var shGy = gy - ph * shPy * 2.2;
+    var sk = 1 - Math.min(0.5, Math.max(0, S.jump - shPy) * 0.85);
+    ctx.save();
+    ctx.globalAlpha = 0.22; ctx.fillStyle = '#3A2A20';
+    ctx.beginPath(); ctx.ellipse(GEO.sideX + 4, shGy + ph * 0.02, ph * 0.30 * sk, ph * 0.075 * sk, 0, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
 
   if (S.sliding > 0){ drawSideSlide(y); return; }
 
