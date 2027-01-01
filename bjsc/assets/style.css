@@ -2998,3 +2998,65 @@ body.land #page_evtmap.active>.sm-wrap{margin:0}
   .ev-area-wrap .ev-foot{display:none}
   .ev-area-wrap .sm-map-tag b{font-size:8.5px;margin-left:2px}
 }
+
+/* ===== v238 手机横屏（矮屏）首页：全部控件收紧，一屏放完不滚动 ===== */
+@media (max-height:520px){
+  body.land .topbar{padding:3px 10px;gap:6px}
+  body.land .topbar .iconbtn{width:26px;height:26px;border-radius:9px;font-size:13px;border-width:1.5px;box-shadow:0 1px 0 #EEDCBC}
+  body.land .topbar .iconbtn img,body.land .topbar .iconbtn span[style]{width:23px!important;height:23px!important;font-size:11px!important}
+  body.land .topbar .title{font-size:13.5px;letter-spacing:.2px}
+  body.land .resbar{padding:3px 10px;gap:5px;flex-wrap:nowrap;overflow:hidden}
+  body.land .resbar span{font-size:10px;padding:1px 7px;gap:2px;border-width:1.5px;line-height:1.35;white-space:nowrap}
+  body.land .resbar span img{width:12px!important;height:12px!important}
+  body.land .resbar .jadecoin{width:11px;height:11px;border-width:1.2px}
+  body.land .resbar .jadecoin::after{width:3.5px;height:3.5px}
+
+  body.land #page_home.active{overflow:hidden!important;padding:4px 10px 5px;height:100%}
+  body.land #page_home .home-shell{gap:3px;height:100%;min-height:0;max-width:1180px}
+  body.land #page_home .home-user{width:48%;max-width:600px;margin-left:auto;padding:2px 8px;gap:5px;border-radius:11px;border-width:1.5px;box-shadow:0 3px 8px rgba(90,70,40,.12);flex:0 0 auto}
+  body.land #page_home .home-user .acct-ava{width:24px;height:24px;flex:0 0 24px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:inset 0 0 0 1.5px #fff}
+  body.land #page_home .home-user .acct-ava .frframewrap{transform:scale(.52);flex:0 0 auto}
+  body.land #page_home .home-user .acct-ava .fravatar>*{width:23px!important;height:23px!important;font-size:11px!important}
+  body.land #page_home .home-user .acct-name{font-size:11px;gap:4px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.land #page_home .home-user .acct-name span{font-size:8px;padding:0 4px;border-width:1px}
+  body.land #page_home .home-user .acct-sub{font-size:8.5px;margin-top:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.land #page_home .home-user .acct-go{width:20px;height:20px;font-size:14px;flex:0 0 20px}
+
+  body.land #page_home .home-body{flex:1;min-height:0;gap:8px;align-items:stretch}
+  body.land #page_home .home-sys{gap:5px;justify-content:center}
+  body.land #page_home .sys-btn{width:42px;padding:4px 2px;border-radius:11px;border-width:1.5px;gap:1px;box-shadow:0 2px 0 #EEDCBC}
+  body.land #page_home .sys-btn:active{transform:translateY(1px);box-shadow:0 1px 0 #EEDCBC}
+  body.land #page_home .sys-btn .sb-ic{font-size:16px}
+  body.land #page_home .sys-btn .sb-nm{font-size:9px;line-height:1.1}
+  body.land #page_home .home-art{min-height:0}
+  body.land #page_home .home-art .hha-art{max-height:100%}
+  body.land #page_home .home-main{flex:0 0 48%;max-width:600px;margin-left:auto;min-height:0;gap:4px}
+  body.land #page_home .home-grid{flex:1;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:4px}
+  body.land #page_home .home-grid .tile.wide{grid-column:1/-1}
+  body.land #page_home .tile{padding:2px 3px;gap:0;border-radius:10px;min-height:0;overflow:hidden;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.16),0 3px 7px rgba(0,0,0,.10)}
+  body.land #page_home .tile:active{transform:translateY(1px)}
+  body.land #page_home .tile .tico{font-size:17px;line-height:1.1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.14))}
+  body.land #page_home .tile .tname{font-size:11px;line-height:1.15;letter-spacing:0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  body.land #page_home .tile .tsub{font-size:8px;line-height:1.1;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.land #page_home .tile.wide{flex-direction:row;justify-content:center;align-items:center;gap:5px;padding:2px 8px}
+  body.land #page_home .tile.wide .tico{font-size:16px}
+  body.land #page_home .tile.wide .tname{font-size:11px}
+  body.land #page_home .tile.wide .tsub{font-size:8px;max-width:72%}
+  /* 未领养桌宠：选宠条压成一横排，给功能格让出一屏 */
+  body.land #page_home .petcard.pick{display:flex;align-items:center;gap:5px;padding:3px 5px;margin:0;border-radius:10px;border-width:1.5px;box-shadow:none;flex:0 0 auto;min-height:0}
+  body.land #page_home .petcard.pick .pk-title{font-size:9px;margin:0;white-space:nowrap;flex:0 0 auto}
+  body.land #page_home .petcard.pick .pk-row{display:flex;gap:4px;flex:1;min-width:0}
+  body.land #page_home .petcard.pick .pk{flex:1;min-width:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;padding:1px 3px;border-radius:8px;border-width:1px}
+  body.land #page_home .petcard.pick .pk img{width:22px;height:22px;max-width:none;border-radius:6px;object-fit:cover;flex:0 0 22px}
+  body.land #page_home .petcard.pick .pk b{font-size:9.5px;white-space:nowrap}
+  body.land #page_home .petcard.pick .pk small,body.land #page_home .petcard.pick .pk-hint{display:none}
+
+  /* 矮横屏：桌宠头像/状态条也缩小，默认位置由脚本挪到立绘区，别盖住功能格 */
+  #petFloat .pf-head{height:58px}
+  #petFloat .pf-bars{width:54px;margin-top:-4px;gap:2px}
+  #petFloat .pf-bar{height:4px}
+  #petFloat .pf-pop{width:216px;padding:8px 10px}
+  #petFloat .pf-hint{margin:4px 0 6px;font-size:11px}
+  #petFloat .pf-nums{margin-bottom:6px;font-size:10px}
+  #petFloat .pfb{padding:5px 4px;font-size:11px}
+}

@@ -3868,7 +3868,7 @@ const STORY_GEN_LINES = {
   ch13_3:'城下是人，城里也是人。先把阵立住，守住这一夜。',
 };
 /* 对话里的站场人物统一用透明背景站姿立绘：优先用世界地图 NPC 已经抠好的 art/wm/* 立绘，其次用首页透明立绘兜底；都没有就只出证件照，不再用带背景的角色立绘 */
-const STORY_CUT_ART = { archer:'art/909.webp' };
+const STORY_CUT_ART = { archer:'art/909.webp', libai:'art/libai_story.webp' };
 const STORY_FIG_SCALE = { ruibao:0.42 };   // 瑞宝是猫，按实景比例缩到人形约 0.42；其余站姿默认与人形同高
 /* 剧情原创人物：无站姿立绘时用头像 + 姓名牌出场 */
 const STORY_EXTRA_CAST = { peizhao:{ name:'裴照', ava:'art/peizhao.webp?v=219', glyph:'裴' } };
@@ -6493,7 +6493,7 @@ function petFloatRender(){
 const PET_POS_KEY='pet_float_pos';
 function petGetPos(){
   let v=null; try{ v=JSON.parse(localStorage.getItem(PET_POS_KEY)||'null'); }catch(e){}
-  if(!v || typeof v.x!=='number') v={x:Math.max(10,innerWidth-124), y:Math.max(120,innerHeight-200), dock:''};
+  if(!v || typeof v.x!=='number') v={x:Math.max(10,innerWidth-124), y:Math.max(120,innerHeight-200), dock:'', _auto:true};
   return v;
 }
 function petSetPos(v){ try{ localStorage.setItem(PET_POS_KEY, JSON.stringify(v)); }catch(e){} }
@@ -6504,6 +6504,16 @@ function petApplyPos(){
   if(v.dock==='l') box.classList.add('dock-l');
   if(v.dock==='r') box.classList.add('dock-r');
   const w=box.offsetWidth||96, h=box.offsetHeight||132;
+  // v238 矮横屏首页：默认位置蹲在立绘区右下，别压住右侧功能格（用户手动拖过则尊重手动位置）
+  if(v._auto && innerWidth>=560 && innerHeight<=520 && document.querySelector('#page_home.active')){
+    const art=document.querySelector('#page_home .home-art');
+    if(art){
+      const ar=art.getBoundingClientRect(), aw=box.offsetWidth||76, ah=box.offsetHeight||84;
+      const ax=Math.round(Math.min(Math.max(ar.right-aw-8, 6), innerWidth-aw-6));
+      const ay=Math.round(Math.max(58, Math.min(innerHeight-ah-8, ar.bottom-ah-4)));
+      box.style.left=ax+'px'; box.style.top=ay+'px'; return;
+    }
+  }
   let x=Math.min(Math.max(v.x,-w*0.30), innerWidth-w*0.55);
   if(v.dock==='l') x=0;
   if(v.dock==='r') x=innerWidth-w;
@@ -6840,7 +6850,7 @@ PAGES.home = function(){
   const tiles = [
     ['worldmap','🗺️','探索边境', (()=>{ try{ const n=wmOpenedCount(); return `大陆全图 · ${n}/${WM_ISLANDS.length} 块已开辟`; }catch(e){ return '大陆全图 · 地点 · 人物 · 城楼'; } })(),'blue'],
     ['evtmap','❄️','瑞雪兆丰年', (()=>{ const ch=STORY_CHAPTERS.find(c=>c.id==='evt_cny2027'); const o=ch&&eventDateOpen(ch); return o? '限时独立地图 · 开放中':'限时独立地图 · 未开放'; })(),'orange'],
-    ['modes','⚔️','战斗回顾', (()=>{ try{ return `已通关 ${lvClearedTotal()} 关 · 快速重温已打过的战斗`; }catch(e){ return '快速重温已打过的战斗'; } })(),'green'],
+    ['modes','⚔️','战斗回顾', (()=>{ try{ return `已通关 ${lvClearedTotal()} 关 · 重温战斗`; }catch(e){ return '快速重温已打过的战斗'; } })(),'green'],
     ['logi','🧰','后勤整备', (()=>{ try{ const t=teamsInit(); const n=(t[D.teamMain||0].team||[]).length; return `编队 ${n} 人 · 背包道具`; }catch(e){ return '英雄 · 背包道具'; } })(),'purple'],
     ['hs','🌾','修缮家园', (()=>{ try{ const n=hsReadyCount(); return `🪙 ${hsCoin()} · ${n? n+' 块地可摘':'可在长'}`; }catch(e){ return '开新田 · 耕种 · 牧场'; } })(),'green'],
     ['shop','🛒','王城商城',`啤酒 ${matHave('beer')} · 红酒 ${matHave('wine')}`,'orange'],
@@ -16290,7 +16300,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '237';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '238';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
