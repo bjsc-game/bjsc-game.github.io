@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=116 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=117 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -8388,74 +8388,91 @@ function drawFlowerTable(seat, idx){
    换图一定要改 URL 上的 ?v=（SW 对图片长缓存 120 天），并把 head.html 的版本号一起抬 */
 var SPR = {};
 var SPR_LIST = {
-  seat_hair: 'art/seat_hair.webp?v=116',
-  seat_yoga: 'art/seat_yoga.webp?v=116',
-  seat_spa: 'art/seat_spa.webp?v=116',
-  seat_stationery: 'art/seat_stationery.webp?v=116',
-  seat_laundry: 'art/seat_laundry.webp?v=116',
-  seat_photo: 'art/seat_photo.webp?v=116',
-  seat_pharmacy: 'art/seat_pharmacy.webp?v=116',
-  fg_study: 'art/fg_study.webp?v=116',
-  fg_flower: 'art/fg_flower.webp?v=116',
-  fg_dining: 'art/fg_dining.webp?v=116',
-  prop_pet: 'art/prop_pet.webp?v=116',
-  prop_petstool: 'art/prop_petstool.webp?v=116',
-  prop_laundry: 'art/prop_laundry.webp?v=116',
-  prop_hair: 'art/prop_hair.webp?v=116',
-  wall_hair: 'art/wall_hair.webp?v=116',
-  wall_cake: 'art/wall_cake.webp?v=116',
-  wall_spa: 'art/wall_spa.webp?v=116',
-  wall_study: 'art/wall_study.webp?v=116',
-  wall_stationery: 'art/wall_stationery.webp?v=116',
-  wall_chicken: 'art/wall_chicken.webp?v=116',
-  wall_milktea: 'art/wall_milktea.webp?v=116',
-  wall_flower: 'art/wall_flower.webp?v=116',
-  wall_pet: 'art/wall_pet.webp?v=116',
-  wall_photo: 'art/wall_photo.webp?v=116',
-  wall_laundry: 'art/wall_laundry.webp?v=116',
-  wall_yoga: 'art/wall_yoga.webp?v=116',
-  wall_pharmacy: 'art/wall_pharmacy.webp?v=116',
-  wall_noodle: 'art/wall_noodle.webp?v=116',
-  wall_hotpot: 'art/wall_hotpot.webp?v=116',
-  wait_seat: 'art/wait_seat.webp?v=116',
-  wait_cushion: 'art/wait_cushion.webp?v=116',
-  ic_bag: 'art/ic_bag.webp?v=116',
-  ic_bell: 'art/ic_bell.webp?v=116',
-  ic_berry: 'art/ic_berry.webp?v=116',
-  ic_boba: 'art/ic_boba.webp?v=116',
-  ic_bone: 'art/ic_bone.webp?v=116',
-  ic_book: 'art/ic_book.webp?v=116',
-  ic_bottle: 'art/ic_bottle.webp?v=116',
-  ic_brush: 'art/ic_brush.webp?v=116',
-  ic_bubble: 'art/ic_bubble.webp?v=116',
-  ic_candle: 'art/ic_candle.webp?v=116',
-  ic_card: 'art/ic_card.webp?v=116',
-  ic_chicken: 'art/ic_chicken.webp?v=116',
-  ic_claw: 'art/ic_claw.webp?v=116',
-  ic_cola: 'art/ic_cola.webp?v=116',
-  ic_cone: 'art/ic_cone.webp?v=116',
-  ic_cream: 'art/ic_cream.webp?v=116',
-  ic_cup: 'art/ic_cup.webp?v=116',
-  ic_disc: 'art/ic_disc.webp?v=116',
-  ic_dryer: 'art/ic_dryer.webp?v=116',
-  ic_egg: 'art/ic_egg.webp?v=116',
-  ic_eraser: 'art/ic_eraser.webp?v=116',
-  ic_flower: 'art/ic_flower.webp?v=116',
-  ic_fries: 'art/ic_fries.webp?v=116',
-  ic_jar: 'art/ic_jar.webp?v=116',
-  ic_lamp: 'art/ic_lamp.webp?v=116',
-  ic_mat: 'art/ic_mat.webp?v=116',
-  ic_milk: 'art/ic_milk.webp?v=116',
-  ic_notes: 'art/ic_notes.webp?v=116',
-  ic_pencil: 'art/ic_pencil.webp?v=116',
-  ic_petal: 'art/ic_petal.webp?v=116',
-  ic_pudding: 'art/ic_pudding.webp?v=116',
-  ic_ruler: 'art/ic_ruler.webp?v=116',
-  ic_sauce: 'art/ic_sauce.webp?v=116',
-  ic_tool: 'art/ic_tool.webp?v=116',
-  ic_towel: 'art/ic_towel.webp?v=116',
-  ic_vase: 'art/ic_vase.webp?v=116',
-  ic_wrap: 'art/ic_wrap.webp?v=116'
+  seat_hair: 'art/seat_hair.webp?v=117',
+  seat_yoga: 'art/seat_yoga.webp?v=117',
+  seat_spa: 'art/seat_spa.webp?v=117',
+  seat_stationery: 'art/seat_stationery.webp?v=117',
+  seat_laundry: 'art/seat_laundry.webp?v=117',
+  seat_photo: 'art/seat_photo.webp?v=117',
+  seat_pharmacy: 'art/seat_pharmacy.webp?v=117',
+  fg_study: 'art/fg_study.webp?v=117',
+  fg_flower: 'art/fg_flower.webp?v=117',
+  fg_dining: 'art/fg_dining.webp?v=117',
+  prop_pet: 'art/prop_pet.webp?v=117',
+  prop_petstool: 'art/prop_petstool.webp?v=117',
+  prop_laundry: 'art/prop_laundry.webp?v=117',
+  prop_hair: 'art/prop_hair.webp?v=117',
+  wall_hair: 'art/wall_hair.webp?v=117',
+  wall_cake: 'art/wall_cake.webp?v=117',
+  wall_spa: 'art/wall_spa.webp?v=117',
+  wall_study: 'art/wall_study.webp?v=117',
+  wall_stationery: 'art/wall_stationery.webp?v=117',
+  wall_chicken: 'art/wall_chicken.webp?v=117',
+  wall_milktea: 'art/wall_milktea.webp?v=117',
+  wall_flower: 'art/wall_flower.webp?v=117',
+  wall_pet: 'art/wall_pet.webp?v=117',
+  wall_photo: 'art/wall_photo.webp?v=117',
+  wall_laundry: 'art/wall_laundry.webp?v=117',
+  wall_yoga: 'art/wall_yoga.webp?v=117',
+  wall_pharmacy: 'art/wall_pharmacy.webp?v=117',
+  wall_noodle: 'art/wall_noodle.webp?v=117',
+  wall_hotpot: 'art/wall_hotpot.webp?v=117',
+  wait_seat: 'art/wait_seat.webp?v=117',
+  wait_cushion: 'art/wait_cushion.webp?v=117',
+  ic_bag: 'art/ic_bag.webp?v=117',
+  ic_bell: 'art/ic_bell.webp?v=117',
+  ic_berry: 'art/ic_berry.webp?v=117',
+  ic_boba: 'art/ic_boba.webp?v=117',
+  ic_bone: 'art/ic_bone.webp?v=117',
+  ic_book: 'art/ic_book.webp?v=117',
+  ic_bottle: 'art/ic_bottle.webp?v=117',
+  ic_brush: 'art/ic_brush.webp?v=117',
+  ic_bubble: 'art/ic_bubble.webp?v=117',
+  ic_candle: 'art/ic_candle.webp?v=117',
+  ic_card: 'art/ic_card.webp?v=117',
+  ic_chicken: 'art/ic_chicken.webp?v=117',
+  ic_claw: 'art/ic_claw.webp?v=117',
+  ic_cola: 'art/ic_cola.webp?v=117',
+  ic_cone: 'art/ic_cone.webp?v=117',
+  ic_cream: 'art/ic_cream.webp?v=117',
+  ic_cup: 'art/ic_cup.webp?v=117',
+  ic_disc: 'art/ic_disc.webp?v=117',
+  ic_dryer: 'art/ic_dryer.webp?v=117',
+  ic_egg: 'art/ic_egg.webp?v=117',
+  ic_eraser: 'art/ic_eraser.webp?v=117',
+  ic_flower: 'art/ic_flower.webp?v=117',
+  ic_fries: 'art/ic_fries.webp?v=117',
+  ic_jar: 'art/ic_jar.webp?v=117',
+  ic_lamp: 'art/ic_lamp.webp?v=117',
+  ic_mat: 'art/ic_mat.webp?v=117',
+  ic_milk: 'art/ic_milk.webp?v=117',
+  ic_notes: 'art/ic_notes.webp?v=117',
+  ic_pencil: 'art/ic_pencil.webp?v=117',
+  ic_petal: 'art/ic_petal.webp?v=117',
+  ic_pudding: 'art/ic_pudding.webp?v=117',
+  ic_ruler: 'art/ic_ruler.webp?v=117',
+  ic_sauce: 'art/ic_sauce.webp?v=117',
+  ic_tool: 'art/ic_tool.webp?v=117',
+  ic_towel: 'art/ic_towel.webp?v=117',
+  ic_vase: 'art/ic_vase.webp?v=117',
+  ic_wrap: 'art/ic_wrap.webp?v=117',
+  biz_hair: 'art/biz_hair.webp?v=117',
+  biz_cake: 'art/biz_cake.webp?v=117',
+  biz_stationery: 'art/biz_stationery.webp?v=117',
+  biz_milktea: 'art/biz_milktea.webp?v=117',
+  biz_spa: 'art/biz_spa.webp?v=117',
+  biz_flower: 'art/biz_flower.webp?v=117',
+  biz_study: 'art/biz_study.webp?v=117',
+  biz_yoga: 'art/biz_yoga.webp?v=117',
+  biz_pet: 'art/biz_pet.webp?v=117',
+  biz_chicken: 'art/biz_chicken.webp?v=117',
+  biz_laundry: 'art/biz_laundry.webp?v=117',
+  biz_pharmacy: 'art/biz_pharmacy.webp?v=117',
+  biz_noodle: 'art/biz_noodle.webp?v=117',
+  biz_photo: 'art/biz_photo.webp?v=117',
+  biz_hotpot: 'art/biz_hotpot.webp?v=117',
+  crew_serve: 'art/crew_serve.webp?v=117',
+  crew_cash: 'art/crew_cash.webp?v=117'
 };
 /* 工位贴图盒：矢量绘制的外包框（1x，相对 座心 x / 坐面 sy）＝ [x0, y0, w, h]，运行时探针量的。
    贴图按 2x 存，等比塞进盒子里（水平居中、底边对齐盒底）；SPR_FIT='w' 的按宽铺满 */
@@ -9207,6 +9224,36 @@ function drawCrew(){
   (SHOP.crew || []).forEach(function(c){ drawCrewman(c, c.x, c.y); });
 }
 
+/* 店员胸口名牌（v117 抽出）：白底小牌 + 按性格画的小标记（快手闪电 / 细心靶心 / 热情爱心），tT = 躯干顶 */
+function drawCrewBadge(x, tT, nat){
+  fillRR(x - 5.4, tT + 4.2, 10.8, 6, 1.8, '#FFFFFF');
+  if (nat){
+    ctx.fillStyle = nat.c;
+    if (nat.k === 'fast'){
+      ctx.beginPath();
+      ctx.moveTo(x + 1.2, tT + 4.8); ctx.lineTo(x - 1.8, tT + 7.5);
+      ctx.lineTo(x - 0.2, tT + 7.5); ctx.lineTo(x - 1.2, tT + 9.8);
+      ctx.lineTo(x + 1.8, tT + 7.0); ctx.lineTo(x + 0.2, tT + 7.0);
+      ctx.closePath(); ctx.fill();
+    } else if (nat.k === 'careful'){
+      ctx.strokeStyle = nat.c; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(x, tT + 7.2, 1.7, 0, 6.283); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, tT + 7.2, 0.65, 0, 6.283); ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(x - 1.05, tT + 6.5, 1.15, 0, 6.283);
+      ctx.arc(x + 1.05, tT + 6.5, 1.15, 0, 6.283);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x - 2.05, tT + 7.1); ctx.lineTo(x + 2.05, tT + 7.1);
+      ctx.lineTo(x, tT + 9.6); ctx.closePath(); ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = PAL.jade;
+    ctx.fillRect(x - 2.6, tT + 6.2, 5.2, 1.2);
+  }
+}
+
 function drawCrewman(c, x, y){
   var sc = 0.62;                       /* 与客人 66/78 的视觉身高对齐 */
   var bob = Math.sin(SHOP.t * 1.6 + (c.i || 0)) * 0.8;
@@ -9225,6 +9272,29 @@ function drawCrewman(c, x, y){
   ctx.globalAlpha = 0.15; ctx.fillStyle = PAL.brd;
   ctx.beginPath(); ctx.ellipse(x, y + 1.5, 15, 4.6, 0, 0, 6.283); ctx.fill();
   ctx.restore();
+
+  /* v117：店员贴纸（服务=围裙白帽 / 收银=马甲绿帽，2x 资源 66px 高）。
+     走路时轻轻颠一下、站立呼吸 bob 减半；胸口性格名牌、干活飘字、头顶等级金点照旧叠加 */
+  var csp = spr(c.role === 'cash' ? 'crew_cash' : 'crew_serve');
+  if (csp){
+    var cH = 66, cW = cH * csp.w / csp.h;
+    var hop = c.walk ? Math.abs(Math.sin(c.walk)) * 1.3 : 0;
+    var ctop = y + 2 - cH - hop;
+    ctx.drawImage(csp.img, x - cW / 2, ctop + bob * 0.45, cW, cH);
+    drawCrewBadge(x, ctop + cH * 0.60 - 7.2, nat);
+    if (c.timer > 0){
+      var labS = c.role === 'cash' ? '¥' : '好嘞';
+      txt(labS, x, ctop - 9 + bob, 8.5, PAL.brd, 900, 'center');
+    }
+    if (lv > 1){
+      var npS = Math.min(4, lv - 1), pwS = 4.4, pyS = ctop - 6 + bob;
+      ctx.fillStyle = PAL.gold;
+      for (var piS = 0; piS < npS; piS++){
+        ctx.beginPath(); ctx.arc(x - (npS - 1) * pwS / 2 + piS * pwS, pyS, 1.45, 0, 6.283); ctx.fill();
+      }
+    }
+    return;
+  }
 
   /* 腿 + 鞋：走动时前后错开，鞋跟贴地 */
   var legCol = mixDark(PAL.jade, 0.55);
@@ -9323,33 +9393,7 @@ function drawCrewman(c, x, y){
     ctx.fillStyle = PAL.jade;
     ctx.fillRect(x - headR + 1.4, hy - headR + 3.4, (headR - 1.4) * 2, 1.6);
   }
-  /* 名牌：胸口一块小白牌，上面按性格画一个小标记（快手⚡ / 细心🎯 / 热情♥） */
-  fillRR(x - 5.4, topTorso + 4.2, 10.8, 6, 1.8, '#FFFFFF');
-  if (nat){
-    ctx.fillStyle = nat.c;
-    if (nat.k === 'fast'){
-      ctx.beginPath();
-      ctx.moveTo(x + 1.2, topTorso + 4.8); ctx.lineTo(x - 1.8, topTorso + 7.5);
-      ctx.lineTo(x - 0.2, topTorso + 7.5); ctx.lineTo(x - 1.2, topTorso + 9.8);
-      ctx.lineTo(x + 1.8, topTorso + 7.0); ctx.lineTo(x + 0.2, topTorso + 7.0);
-      ctx.closePath(); ctx.fill();
-    } else if (nat.k === 'careful'){
-      ctx.strokeStyle = nat.c; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.arc(x, topTorso + 7.2, 1.7, 0, 6.283); ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, topTorso + 7.2, 0.65, 0, 6.283); ctx.fill();
-    } else {
-      ctx.beginPath();
-      ctx.arc(x - 1.05, topTorso + 6.5, 1.15, 0, 6.283);
-      ctx.arc(x + 1.05, topTorso + 6.5, 1.15, 0, 6.283);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(x - 2.05, topTorso + 7.1); ctx.lineTo(x + 2.05, topTorso + 7.1);
-      ctx.lineTo(x, topTorso + 9.6); ctx.closePath(); ctx.fill();
-    }
-  } else {
-    ctx.fillStyle = PAL.jade;
-    ctx.fillRect(x - 2.6, topTorso + 6.2, 5.2, 1.2);
-  }
+  drawCrewBadge(x, topTorso, nat);
 
   /* 头顶状态：干活时冒一下，闲时不打扰 */
   if (c.timer > 0){
@@ -9815,6 +9859,9 @@ function drawShop(){
    ============================================================ */
 function drawBizIcon(key, cx, cy, s){
   if (!(s > 0)) return;
+  /* v117：店招/门贴/大楼卡片上的业态图标走候选2 贴纸（方框 s 居中），没图走原矢量 */
+  var bsp = spr('biz_' + key);
+  if (bsp){ ctx.drawImage(bsp.img, cx - s / 2, cy - s / 2, s, s); return; }
   var u = s / 22;
   ctx.save();
   ctx.translate(cx, cy);
