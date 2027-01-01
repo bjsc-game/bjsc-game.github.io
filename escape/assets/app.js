@@ -4013,7 +4013,7 @@ HERO3D.meta = {"S":4.0,"W":2048,"H":1956,"yaws":[0,45,90,135,180],"anims":{"idle
 (function(){
   var im = new Image();
   im.onload = function(){ HERO3D.img = im; HERO3D.anims = HERO3D.meta.anims; HERO3D.ok = true; };
-  im.src = 'assets/hero3d.png?v=175';
+  im.src = 'assets/hero3d.png?v=177';
 })();
 
 function drawPlayer3D(ctx){
