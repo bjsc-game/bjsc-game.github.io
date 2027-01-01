@@ -45,7 +45,9 @@ LOBBY_SRC = os.path.join(ROOT, 'site', 'lobby.html')
 GAME_DIR = 'bjsc'
 MARK = 'SITE:LOBBY'
 # 老结构可能写在根目录的这些目录，统一并进 bjsc/
-LEGACY_DIRS = ['assets', 'art', 'videos', 'saves']
+# 注意：根目录 assets/ 是 cards/escape/runner 等游戏共用的账号门/全屏/离线/老师权限公共库（被 /assets/... 引用），
+# 不能当成老结构并入 bjsc/ 后删掉，否则全站这些页面会 404。
+LEGACY_DIRS = ['art', 'videos', 'saves']
 
 changed = []
 
