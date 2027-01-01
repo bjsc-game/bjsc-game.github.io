@@ -16281,7 +16281,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '230';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '231';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -17892,8 +17892,12 @@ function subLockTip(id){
   if(CHAIN_SUB_ISLANDS[m.blockId] && prev) return `先打通「${prev.name}」任意一关后开启`;
   return '随主线推进到对应章节后开启';
 }
-/* 边境古城区整张区域图 + 11 块多边形地块（与大地图同一套做法：一张整图一次显示，多边形单独切块） */
-const SUB_AREA_BASE='art/wm/area_city.webp';
+/* 整区一张区域图 + 多边形地块（与大地图同一套做法：一张整图一次显示，多边形单独切块）
+   目前接入：边境古城区（city，11 块）、沙丘戈壁（gate 区块，4 块） */
+const SUB_AREA_IMG={
+  city:{ base:'art/wm/area_city.webp', ver:229 },
+  gate:{ base:'art/wm/area_gate.webp', ver:231 }
+};
 const SUB_AREA_POLY={
   gate:[[1000,670],[1035,620],[1120,650],[1230,650],[1380,640],[1400,760],[1600,770],[1750,780],[1920,760],[1920,1080],[930,1080],[930,900],[955,850],[955,760]],
   gstreet:[[560,335],[690,340],[720,370],[1005,345],[1012,400],[1005,520],[1035,620],[1000,670],[955,760],[955,850],[930,900],[760,890],[690,850],[690,790],[640,740],[660,640],[650,560],[590,530],[560,530]],
@@ -17905,9 +17909,15 @@ const SUB_AREA_POLY={
   twinhall:[[1005,345],[1250,330],[1310,300],[1360,380],[1380,520],[1380,640],[1230,650],[1120,650],[1035,620],[1005,520],[1012,400]],
   gearworks:[[1360,380],[1450,395],[1570,400],[1640,390],[1920,380],[1920,760],[1750,780],[1600,770],[1400,760],[1380,640],[1380,520]],
   shadowwalk:[[0,560],[330,560],[470,542],[430,620],[480,690],[560,750],[640,740],[690,790],[690,850],[760,890],[930,900],[930,1080],[0,1080]],
-  bridge:[[985,0],[1400,0],[1400,110],[1340,200],[1310,300],[1250,330],[1005,345],[985,125]]
+  bridge:[[985,0],[1400,0],[1400,110],[1340,200],[1310,300],[1250,330],[1005,345],[985,125]],
+  /* 沙丘戈壁 4 地块：西侧沙漠绿洲与商队营地 / 北侧沙漏回廊 / 东侧盐碱荒滩 / 南侧黄沙墓冢 */
+  desert:[[0,0],[760,0],[840,120],[800,300],[780,420],[700,480],[780,560],[820,650],[700,780],[620,900],[540,1080],[0,1080]],
+  hourglass:[[760,0],[1330,0],[1360,160],[1400,300],[1340,380],[1320,500],[1300,620],[1250,680],[1120,700],[950,720],[820,740],[700,780],[820,650],[780,560],[700,480],[780,420],[800,300],[840,120]],
+  saltflat:[[1330,0],[1920,0],[1920,650],[1700,660],[1450,680],[1250,680],[1300,620],[1320,500],[1340,380],[1400,300],[1360,160]],
+  tomb:[[700,780],[820,740],[950,720],[1120,700],[1250,680],[1450,680],[1700,660],[1920,650],[1920,1080],[540,1080],[620,900]]
 };
-const SUB_AREA_TAG={ gate:[60.42,79.63], gstreet:[43.23,55.56], gnotice:[28.65,61.11], nighttheater:[16.15,36.11], backstage:[25.52,20.37], stage:[43.75,23.61], wulin:[78.13,29.17], twinhall:[61.98,46.30], gearworks:[85.42,54.17], shadowwalk:[16.67,73.15], bridge:[60.94,17.13] };
+const SUB_AREA_TAG={ gate:[60.42,79.63], gstreet:[43.23,55.56], gnotice:[28.65,61.11], nighttheater:[16.15,36.11], backstage:[25.52,20.37], stage:[43.75,23.61], wulin:[78.13,29.17], twinhall:[61.98,46.30], gearworks:[85.42,54.17], shadowwalk:[16.67,73.15], bridge:[60.94,17.13],
+  desert:[22.4,39.8], hourglass:[58.9,24.1], tomb:[74.5,78.7], saltflat:[85.9,37.0] };
 let SM_AREA_BOUND=false;
 function smAreaFit(){
   const wrap=document.querySelector('.sm-area'); if(!wrap) return;
@@ -17939,25 +17949,27 @@ function subMapPage(){
       openSubMap(id);
     });
   };
-  const areaMode=Object.prototype.hasOwnProperty.call(SUB_AREA_POLY,m.id);
+  const areaCfg=SUB_AREA_IMG[m.blockId];
+  const areaMode=!!(areaCfg && Object.prototype.hasOwnProperty.call(SUB_AREA_POLY,m.id));
   if(areaMode){
+    const areaIds=Object.keys(SUB_AREA_POLY).filter(id=>SUBMAPS[id] && SUBMAPS[id].blockId===m.blockId && SUB_AREA_TAG[id]);
     host.innerHTML=`
     <div class="sm-wrap sm-area-wrap">
       <div class="sm-head">
         <div class="sm-title">${m.block}</div>
-        <div class="sm-sub">共 ${Object.keys(SUB_AREA_POLY).length} 处地点 · 点多边形地块或名牌进入实景</div>
+        <div class="sm-sub">共 ${areaIds.length} 处地点 · 点多边形地块或名牌进入实景</div>
       </div>
       ${routeHtml}
       <div class="sm-area">
         <div class="sm-map">
-          <img class="sm-map-base" src="${SUB_AREA_BASE}?v=229" alt="">
+          <img class="sm-map-base" src="${areaCfg.base}?v=${areaCfg.ver}" alt="">
           <svg class="sm-map-svg" viewBox="0 0 1920 1080" preserveAspectRatio="none">
             <defs>
               <filter id="smGlow" x="-20%" y="-20%" width="140%" height="140%">
                 <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#ffc762" flood-opacity="0.95"/>
               </filter>
             </defs>
-            ${Object.keys(SUB_AREA_POLY).map(id=>{
+            ${areaIds.map(id=>{
               const x=SUBMAPS[id]; if(!x) return '';
               const pts=SUB_AREA_POLY[id].map(p=>p[0]+','+p[1]).join(' ');
               const lock=subUnlocked(id)?'':' lock';
@@ -17969,7 +17981,7 @@ function subMapPage(){
               </g>`;
             }).join('')}
           </svg>
-          ${Object.keys(SUB_AREA_POLY).map(id=>{
+          ${areaIds.map(id=>{
             const x=SUBMAPS[id]; if(!x) return '';
             const t=SUB_AREA_TAG[id]||[960,540];
             const lock=subUnlocked(id)?'':' lock';
