@@ -24,7 +24,7 @@
   }
 
   function reg() {
-    navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(function (r) {
+    navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(function (r) {
       if (r && r.waiting) { try { r.waiting.postMessage('skip'); } catch (e) {} }
       navigator.serviceWorker.ready.then(function (ready) { warm(ready); }).catch(function () {});
     }).catch(function () {

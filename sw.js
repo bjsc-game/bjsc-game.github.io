@@ -13,7 +13,7 @@
  * 改了站要让人看到新版：把 VER 里的日期加一，或在 index.html 里改 ?v=。
  * 这两条都会让 SW 重新安装，旧缓存自动清掉。
  */
-var VER = '2027-01-01b';
+var VER = '2027-01-01c';
 var PREFIX = 'bjsc-';
 var CACHE = PREFIX + VER;
 
@@ -40,7 +40,15 @@ self.addEventListener('activate', function (e) {
       return Promise.all(keys.map(function (k) {
         if (k.indexOf(PREFIX) === 0 && k !== CACHE) return caches.delete(k);
       }));
-    }).then(function () { return self.clients.claim(); })
+    }).then(function () {
+      /* 顺手把大厅预热点上（不等它，装完就算） */
+      caches.open(CACHE).then(function (c) {
+        BOOT.forEach(function (u) {
+          fetch(u, { cache: 'reload' }).then(function (r) { if (r && r.ok) put(c, new Request(u), r.clone()); }).catch(function () {});
+        });
+      }).catch(function () {});
+      return self.clients.claim();
+    })
   );
 });
 
@@ -87,6 +95,8 @@ self.addEventListener('fetch', function (e) {
   try { url = new URL(req.url); } catch (err) { return; }
   /* 只管自己的站，外部（豆包 app、头像 CDN 等）放行 */
   if (url.origin !== self.location.origin) return;
+  /* sw.js 自己绝不进缓存，否则以后改 SW 会被自己的缓存锁住 30 天 */
+  if (url.pathname === '/sw.js') return;
 
   e.respondWith(
     caches.open(CACHE).then(function (cache) {
@@ -128,13 +138,22 @@ self.addEventListener('message', function (e) {
     return;
   }
   if (d && d.type === 'precache' && d.urls && d.urls.length) {
-    var list = BOOT.concat(d.urls).filter(function (u, i, a) { return a.indexOf(u) === i; });
+    /* 这个站常偶发 503，单发一次很可能白跑，所以每个地址最多试 3 次；
+     * 只缓存页面自己报上来的这一页，别在大厅之外再抢带宽去拉首页 */
+    var list = d.urls.filter(function (u, i, a) { return a.indexOf(u) === i; });
+
+    function grab(c, u, n) {
+      return fetch(u, { cache: 'reload' }).then(function (r) {
+        if (r && r.ok) { put(c, new Request(u), r.clone()); return true; }
+        throw new Error('status ' + (r && r.status));
+      }).catch(function () {
+        if (n >= 3) return false;
+        return new Promise(function (s) { setTimeout(s, 1200 * n); }).then(function () { return grab(c, u, n + 1); });
+      });
+    }
+
     e.waitUntil(caches.open(CACHE).then(function (c) {
-      return Promise.all(list.map(function (u) {
-        return fetch(u, { cache: 'reload' })
-          .then(function (r) { if (r && r.ok) { put(c, new Request(u), r.clone()); } })
-          .catch(function () {});
-      }));
+      return Promise.all(list.map(function (u) { return grab(c, u, 1); }));
     }));
   }
 });
