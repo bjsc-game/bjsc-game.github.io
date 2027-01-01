@@ -8424,8 +8424,9 @@ if(document.readyState === 'loading'){
   boot();
 }
 
-/* 调试口子：?dev=1 时暴露给别人手动验流程用（线上正常玩不会触发） */
-if(/[?&]dev/.test(location.search)){
+/* 调试口子：给内部手动验流程用，也给 assets/teacher-gate.js 的老师测试入口用。
+   只是一个引用集合，本身不会自动跑任何流程；入口要输对老师密码才打得开。 */
+(function(){
   window.__esc = {
     G:G, P:P, AI:AI, QUIZ:QUIZ, PUZZLES:PUZZLES, HIDE:HIDE, SND:SND,
     in:function(k, v){ input[k] = v; }, inputRef:function(){ return input; },
@@ -8479,5 +8480,4 @@ if(/[?&]dev/.test(location.search)){
       return out;
     }
   };
-}
-})();
+})();})();
