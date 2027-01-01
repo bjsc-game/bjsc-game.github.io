@@ -6609,92 +6609,198 @@ function drawSpecialEmblem(g, sp, cx, cy, R, pal){
   g.translate(cx, cy);
   g.scale(R / 46, R / 46);
   g.lineJoin = 'round'; g.lineCap = 'round';
-  var C = pal.C, Sd = pal.S;
-  function fs(lw){ g.fillStyle = C; g.fill(); g.lineWidth = lw || 2.4; g.strokeStyle = Sd; g.stroke(); }
+  var C = pal.C, Sd = pal.S, Mc = pal.M;
+  function lg(x0, y0, x1, y1, a, b, c){
+    var gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, a); gr.addColorStop(0.55, b); gr.addColorStop(1, c || b);
+    return gr;
+  }
   if (sp === 'gear'){
-    // 齿轮：8 齿 + 中心轴孔 + 高光
-    gearPath(g, 20, 14.6, 8); fs(2.2);
-    g.beginPath(); g.arc(0, 0, 6.2, 0, 6.2832); g.fillStyle = pal.M; g.fill(); g.lineWidth = 2.2; g.strokeStyle = Sd; g.stroke();
-    g.beginPath(); g.arc(0, 0, 2.6, 0, 6.2832); g.fillStyle = Sd; g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2;
-    g.beginPath(); g.arc(0, 0, 16.4, -2.5, -1.5); g.stroke();
-  } else if (sp === 'film'){
-    // 胶卷盘：圆盘 + 5 个卷孔 + 轴心
-    g.beginPath(); g.arc(0, 0, 19.4, 0, 6.2832); fs(2.6);
+    // 齿轮：10 齿 + 金属渐变 + 内圈凹槽 + 5 个减重孔 + 轮毂轴孔 + 高光弧
+    gearPath(g, 20.6, 15.1, 10);
+    g.fillStyle = lg(-14, -17, 13, 16, '#F4F9FC', C, Mc);
+    g.fill();
+    g.lineWidth = 2.1; g.strokeStyle = Sd; g.stroke();
+    // 内圈凹槽
+    g.beginPath(); g.arc(0, 0, 12.1, 0, 6.2832);
+    g.fillStyle = 'rgba(255,255,255,.2)'; g.fill();
+    g.lineWidth = 1.35; g.strokeStyle = 'rgba(40,60,76,.5)'; g.stroke();
+    // 5 个减重圆孔（深孔 + 右下亮边）
     for (var i = 0; i < 5; i++){
       var a = -Math.PI / 2 + i * 1.2566;
-      g.beginPath(); g.arc(Math.cos(a) * 10.6, Math.sin(a) * 10.6, 4.6, 0, 6.2832);
-      g.fillStyle = pal.M; g.fill(); g.lineWidth = 1.8; g.strokeStyle = Sd; g.stroke();
+      var hx = Math.cos(a) * 8.05, hy = Math.sin(a) * 8.05;
+      g.beginPath(); g.arc(hx, hy, 2.3, 0, 6.2832);
+      g.fillStyle = Sd; g.fill();
+      g.lineWidth = 0.9; g.strokeStyle = 'rgba(255,255,255,.4)'; g.stroke();
     }
-    g.beginPath(); g.arc(0, 0, 4.4, 0, 6.2832); g.fillStyle = C; g.fill(); g.lineWidth = 2; g.strokeStyle = Sd; g.stroke();
-    g.beginPath(); g.arc(0, 0, 1.6, 0, 6.2832); g.fillStyle = Sd; g.fill();
+    // 轮毂
+    g.beginPath(); g.arc(0, 0, 5.4, 0, 6.2832);
+    g.fillStyle = lg(-4, -5, 4, 5, '#FFFFFF', C, Mc); g.fill();
+    g.lineWidth = 1.7; g.strokeStyle = Sd; g.stroke();
+    g.beginPath(); g.arc(0, 0, 2.3, 0, 6.2832); g.fillStyle = Sd; g.fill();
+    // 高光弧
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.7;
+    g.beginPath(); g.arc(0, 0, 17.4, -2.72, -1.88); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(0, 0, 13.3, -2.5, -1.6); g.stroke();
+  } else if (sp === 'film'){
+    // 胶卷盘：外沿台阶 + 盘面渐变 + 6 个卷孔（带内阴影）+ 轮毂 + 螺丝槽 + 高光
+    g.beginPath(); g.arc(0, 0, 19.7, 0, 6.2832);
+    g.fillStyle = lg(-15, -17, 14, 16, '#EDCDA2', C, Mc); g.fill();
+    g.lineWidth = 2.4; g.strokeStyle = Sd; g.stroke();
+    // 内圈台阶
+    g.beginPath(); g.arc(0, 0, 16.4, 0, 6.2832);
+    g.fillStyle = 'rgba(60,38,16,.22)'; g.fill();
+    g.lineWidth = 1.25; g.strokeStyle = 'rgba(255,235,205,.45)'; g.stroke();
+    // 盘面
+    g.beginPath(); g.arc(0, 0, 15.4, 0, 6.2832);
+    g.fillStyle = lg(-12, -13, 11, 13, '#C99A66', C, Mc); g.fill();
+    // 6 个卷孔
+    for (var i = 0; i < 6; i++){
+      var a = -Math.PI / 2 + i * 1.0472 + 0.18;
+      var hx = Math.cos(a) * 9.9, hy = Math.sin(a) * 9.9;
+      g.beginPath(); g.arc(hx, hy, 3.35, 0, 6.2832);
+      g.fillStyle = Sd; g.fill();
+      g.lineWidth = 1.0; g.strokeStyle = 'rgba(255,225,190,.45)'; g.stroke();
+      g.beginPath(); g.arc(hx - 0.8, hy - 0.9, 1.5, 0, 6.2832);
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
+    }
+    // 轮毂
+    g.beginPath(); g.arc(0, 0, 5.2, 0, 6.2832);
+    g.fillStyle = lg(-3, -4, 4, 4, '#F8E2C0', C, Mc); g.fill();
+    g.lineWidth = 1.8; g.strokeStyle = Sd; g.stroke();
+    g.beginPath(); g.arc(0, 0, 2.5, 0, 6.2832); g.fillStyle = 'rgba(70,45,20,.75)'; g.fill();
+    g.beginPath(); g.arc(0, 0, 0.95, 0, 6.2832); g.fillStyle = C; g.fill();
+    // 高光弧
+    g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = 1.7;
+    g.beginPath(); g.arc(0, 0, 18.0, Math.PI * 1.06, Math.PI * 1.38); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(0, 0, 13.4, Math.PI * 1.08, Math.PI * 1.3); g.stroke();
   } else if (sp === 'goblet'){
-    // 清酒壶：壶身 + 壶颈 + 壶盖钮 + 壶嘴 + 壶把
-    g.beginPath(); g.moveTo(-11, 3); g.quadraticCurveTo(-15.5, 13, -8.5, 18); g.lineTo(8.5, 18); g.quadraticCurveTo(15.5, 13, 11, 3); g.closePath(); fs(2.4);
-    g.beginPath(); g.rect(-6.4, -5, 12.8, 9); fs(2.2);
-    g.beginPath(); g.ellipse(0, -6.2, 9.4, 3.1, 0, 0, 6.2832); fs(2.2);
-    g.beginPath(); g.arc(0, -11, 2.7, 0, 6.2832); fs(2);
-    g.beginPath(); g.moveTo(-9, 5); g.lineTo(-19, 0.5); g.lineTo(-18, 6); g.lineTo(-8, 10.5); g.closePath(); fs(2);
-    g.lineWidth = 4.6; g.strokeStyle = Sd; g.beginPath(); g.arc(10.5, 7.5, 7.2, -1.2, 1.15); g.stroke();
-    g.lineWidth = 2.2; g.strokeStyle = C; g.beginPath(); g.arc(10.5, 7.5, 7.2, -1.2, 1.15); g.stroke();
-    g.strokeStyle = Sd; g.lineWidth = 2; g.beginPath(); g.moveTo(-6, 10.5); g.lineTo(6, 10.5); g.stroke();
+    // 清酒壶：壶身（渐变+装饰带+高光）+ 壶颈 + 壶盖 + 盖钮 + 壶嘴 + 壶把
+    // 壶把（先画在壶身后面）
+    g.lineWidth = 4.6; g.strokeStyle = Sd; g.beginPath(); g.arc(9.6, 8.0, 7.0, -1.25, 1.2); g.stroke();
+    g.lineWidth = 2.3; g.strokeStyle = C; g.beginPath(); g.arc(9.6, 8.0, 7.0, -1.25, 1.2); g.stroke();
+    // 壶嘴
+    g.beginPath(); g.moveTo(-8.2, 2.8); g.lineTo(-19.4, -1.6); g.lineTo(-18.4, 2.8); g.lineTo(-9.4, 9.2); g.closePath();
+    g.fillStyle = lg(-18, -1, -8, 8, '#F8E4C6', C, Mc); g.fill();
+    g.lineWidth = 2.0; g.strokeStyle = Sd; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 1.3;
+    g.beginPath(); g.moveTo(-17.6, -0.3); g.lineTo(-9.4, 4.2); g.stroke();
+    // 壶身
+    g.beginPath();
+    g.moveTo(-6.4, 2.0);
+    g.bezierCurveTo(-13.8, 4.6, -14.8, 14.6, -8.2, 18.2);
+    g.quadraticCurveTo(0, 20.4, 8.2, 18.2);
+    g.bezierCurveTo(14.8, 14.6, 13.8, 4.6, 6.4, 2.0);
+    g.closePath();
+    g.fillStyle = lg(-12, 2, 11, 19, '#FBE9CE', C, Mc); g.fill();
+    g.lineWidth = 2.2; g.strokeStyle = Sd; g.stroke();
+    // 装饰带 + 三圆点
+    g.strokeStyle = 'rgba(96,56,22,.5)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(-10.7, 9.6); g.quadraticCurveTo(0, 12.9, 10.7, 9.6); g.stroke();
+    g.fillStyle = 'rgba(255,248,232,.85)';
+    for (var i = -1; i <= 1; i++){ g.beginPath(); g.arc(i * 4.8, 11.9 - Math.abs(i) * 0.8, 1.05, 0, 6.2832); g.fill(); }
+    // 壶身左侧高光
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2.0;
+    g.beginPath(); g.arc(-1.8, 10.4, 8.6, 2.55, 3.55); g.stroke();
+    // 壶颈
+    g.beginPath(); g.rect(-6.4, -4.6, 12.8, 7.2);
+    g.fillStyle = lg(-6, 0, 6, 0, '#F6DFBE', C, Mc); g.fill();
+    g.lineWidth = 2.0; g.strokeStyle = Sd; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.25;
+    g.beginPath(); g.moveTo(-4.4, -3.5); g.lineTo(-4.4, 1.5); g.stroke();
+    // 壶盖
+    g.beginPath(); g.ellipse(0, -5.6, 9.7, 3.2, 0, 0, 6.2832);
+    g.fillStyle = lg(-8, -8, 8, -3, '#FFF1DC', C); g.fill();
+    g.lineWidth = 2.0; g.strokeStyle = Sd; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.3;
+    g.beginPath(); g.ellipse(-2.6, -6.2, 4.4, 1.2, 0.05, Math.PI * 1.05, Math.PI * 1.75); g.stroke();
+    // 盖钮
+    g.beginPath(); g.arc(0, -10.8, 2.8, 0, 6.2832);
+    g.fillStyle = lg(-2, -12, 2, -9, '#FFF4E2', C); g.fill();
+    g.lineWidth = 1.8; g.strokeStyle = Sd; g.stroke();
+    g.beginPath(); g.arc(-0.85, -11.6, 0.85, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill();
   } else if (sp === 'ice'){
-    // 六角冰晶：6 根主枝 + 分叉 + 中心六边形（深色描边打底 + 浅色晶面覆盖，去币身后任何底色上都清楚）
+    // 六角冰晶：6 根主枝 + 分叉（深色描边打底 + 冰蓝渐变 + 白色高光芯）+ 6 个菱形晶尖 + 中心六边形切面 + 星屑
+    var iceGrad = g.createLinearGradient(-15, -17, 15, 17);
+    iceGrad.addColorStop(0, '#FFFFFF'); iceGrad.addColorStop(0.5, C); iceGrad.addColorStop(1, '#86CDF2');
     var iceBranches = function (lw, col){
       g.strokeStyle = col; g.lineWidth = lw;
       for (var i = 0; i < 6; i++){
         var a = i * Math.PI / 3 - Math.PI / 2;
         var dx = Math.cos(a), dy = Math.sin(a);
-        g.beginPath(); g.moveTo(0, 0); g.lineTo(dx * 19, dy * 19); g.stroke();
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(dx * 17.2, dy * 17.2); g.stroke();
         for (var s = -1; s <= 1; s += 2){
           var a2 = a + s * 0.62;
-          g.beginPath(); g.moveTo(dx * 12.5, dy * 12.5); g.lineTo(dx * 12.5 + Math.cos(a2) * 5.4, dy * 12.5 + Math.sin(a2) * 5.4); g.stroke();
-          g.beginPath(); g.moveTo(dx * 16.2, dy * 16.2); g.lineTo(dx * 16.2 + Math.cos(a2) * 3.6, dy * 16.2 + Math.sin(a2) * 3.6); g.stroke();
+          g.beginPath(); g.moveTo(dx * 11.0, dy * 11.0); g.lineTo(dx * 11.0 + Math.cos(a2) * 5.2, dy * 11.0 + Math.sin(a2) * 5.2); g.stroke();
+          g.beginPath(); g.moveTo(dx * 14.0, dy * 14.0); g.lineTo(dx * 14.0 + Math.cos(a2) * 3.4, dy * 14.0 + Math.sin(a2) * 3.4); g.stroke();
         }
       }
     };
-    iceBranches(6.4, Sd);
-    iceBranches(3.4, C);
+    iceBranches(6.6, Sd);
+    iceBranches(4.0, iceGrad);
+    iceBranches(1.25, 'rgba(255,255,255,.85)');
+    // 6 个菱形晶尖
+    for (var i = 0; i < 6; i++){
+      var a = i * Math.PI / 3 - Math.PI / 2;
+      var dx = Math.cos(a), dy = Math.sin(a), px = -dy, py = dx;
+      g.beginPath();
+      g.moveTo(dx * 16.2, dy * 16.2);
+      g.lineTo(dx * 19.2 + px * 2.7, dy * 19.2 + py * 2.7);
+      g.lineTo(dx * 23.6, dy * 23.6);
+      g.lineTo(dx * 19.2 - px * 2.7, dy * 19.2 - py * 2.7);
+      g.closePath();
+      g.fillStyle = iceGrad; g.fill(); g.lineWidth = 1.8; g.strokeStyle = Sd; g.stroke();
+    }
+    // 中心六边形切面
     g.beginPath();
-    for (var i = 0; i < 6; i++){ var a = i * Math.PI / 3; var px = Math.cos(a) * 5.6, py = Math.sin(a) * 5.6; if (!i) g.moveTo(px, py); else g.lineTo(px, py); }
-    g.closePath(); g.fillStyle = C; g.fill(); g.lineWidth = 2; g.strokeStyle = Sd; g.stroke();
+    for (var i = 0; i < 6; i++){ var a = i * Math.PI / 3; var px = Math.cos(a) * 5.8, py = Math.sin(a) * 5.8; if (!i) g.moveTo(px, py); else g.lineTo(px, py); }
+    g.closePath(); g.fillStyle = iceGrad; g.fill(); g.lineWidth = 1.9; g.strokeStyle = Sd; g.stroke();
+    // 切面线（中心 → 顶点）
+    g.strokeStyle = 'rgba(70,130,170,.45)'; g.lineWidth = 0.9;
+    for (var i = 0; i < 6; i++){ var a = i * Math.PI / 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 5.8, Math.sin(a) * 5.8); g.stroke(); }
+    g.beginPath(); g.arc(-1.3, -1.4, 1.5, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.9)'; g.fill();
+    // 星屑
+    g.fillStyle = 'rgba(255,255,255,.92)';
+    [[15.4, -15.4, 1.5], [-17.2, 11.4, 1.2], [16.6, 11.0, 1.0]].forEach(function (s){ g.beginPath(); g.arc(s[0], s[1], s[2], 0, 6.2832); g.fill(); });
   } else if (sp === 'peach'){
-    // 桃花：五瓣 + 花心 + 花蕊
+    // 桃花：5 片带渐变+叶脉的花瓣 + 花蕊 + 渐变花心
     for (var i = 0; i < 5; i++){
-      var a = i * 1.2566 - Math.PI / 2;
-      g.save(); g.rotate(a + Math.PI / 2);
-      g.beginPath(); g.ellipse(0, -11.6, 5.6, 8.6, 0, 0, 6.2832); fs(2.2);
+      g.save(); g.rotate(i * 1.25664);
+      var pg = g.createLinearGradient(0, -2.6, 0, -19);
+      pg.addColorStop(0, '#FF8DC4'); pg.addColorStop(0.5, '#FFBFE0'); pg.addColorStop(1, '#FFF1F9');
+      g.beginPath();
+      g.moveTo(0, -2.4);
+      g.bezierCurveTo(-5.4, -4.8, -7.6, -12.4, -2.9, -17.6);
+      g.quadraticCurveTo(0, -19.8, 2.9, -17.6);
+      g.bezierCurveTo(7.6, -12.4, 5.4, -4.8, 0, -2.4);
+      g.closePath();
+      g.fillStyle = pg; g.fill();
+      g.lineWidth = 1.9; g.strokeStyle = Sd; g.stroke();
+      // 叶脉
+      g.strokeStyle = 'rgba(214,92,148,.42)'; g.lineWidth = 1.0;
+      g.beginPath(); g.moveTo(0, -5.0); g.lineTo(0, -15.2); g.stroke();
+      g.beginPath(); g.moveTo(0, -8.0); g.lineTo(-2.6, -12.0); g.stroke();
+      g.beginPath(); g.moveTo(0, -8.0); g.lineTo(2.6, -12.0); g.stroke();
       g.restore();
     }
-    g.beginPath(); g.arc(0, 0, 4.8, 0, 6.2832); g.fillStyle = '#FFD24A'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = Sd; g.stroke();
-    for (var i = 0; i < 5; i++){
-      var a = i * 1.2566 - Math.PI / 2 + 0.3;
-      g.beginPath(); g.arc(Math.cos(a) * 8.6, Math.sin(a) * 8.6, 1.5, 0, 6.2832); g.fillStyle = '#FFF3C4'; g.fill();
+    // 花蕊
+    for (var i = 0; i < 10; i++){
+      var a = i * 0.6283 + 0.31, r1 = 8.0 + (i % 2) * 1.5;
+      var ex = Math.cos(a) * r1, ey = Math.sin(a) * r1;
+      g.strokeStyle = 'rgba(226,132,52,.8)'; g.lineWidth = 0.95;
+      g.beginPath(); g.moveTo(Math.cos(a) * 3.4, Math.sin(a) * 3.4); g.lineTo(ex, ey); g.stroke();
+      g.beginPath(); g.arc(ex, ey, 1.15, 0, 6.2832); g.fillStyle = '#FFF3BC'; g.fill();
     }
+    // 花心
+    var hg = g.createRadialGradient(-1.2, -1.6, 0.4, 0, 0, 5.0);
+    hg.addColorStop(0, '#FFF8CE'); hg.addColorStop(0.5, '#FFD24A'); hg.addColorStop(1, '#EFA22C');
+    g.beginPath(); g.arc(0, 0, 4.8, 0, 6.2832); g.fillStyle = hg; g.fill();
+    g.lineWidth = 1.6; g.strokeStyle = Sd; g.stroke();
+    g.beginPath(); g.arc(-1.5, -1.7, 1.15, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.8)'; g.fill();
   } else if (sp === 'petal'){
-    // 妄的专属币：扑克牌（红桃 A）—— 微倾白底圆角卡身 + 中心红桃 + 两角角标（下半张倒置）
-    g.save(); g.rotate(-0.17);
-    var cwid = 23, chei = 32, crad = 3.8, hw = cwid / 2, hh = chei / 2;
-    g.beginPath();
-    g.moveTo(-hw + crad, -hh);
-    g.lineTo(hw - crad, -hh); g.quadraticCurveTo(hw, -hh, hw, -hh + crad);
-    g.lineTo(hw, hh - crad); g.quadraticCurveTo(hw, hh, hw - crad, hh);
-    g.lineTo(-hw + crad, hh); g.quadraticCurveTo(-hw, hh, -hw, hh - crad);
-    g.lineTo(-hw, -hh + crad); g.quadraticCurveTo(-hw, -hh, -hw + crad, -hh);
-    g.closePath();
-    g.fillStyle = '#FFFBFE'; g.fill();
-    g.lineWidth = 2.4; g.strokeStyle = Sd; g.stroke();
-    // 内细线框
-    g.beginPath();
-    var iw = hw - 2.4, ih = hh - 2.4, ird = 2.2;
-    g.moveTo(-iw + ird, -ih);
-    g.lineTo(iw - ird, -ih); g.quadraticCurveTo(iw, -ih, iw, -ih + ird);
-    g.lineTo(iw, ih - ird); g.quadraticCurveTo(iw, ih, iw - ird, ih);
-    g.lineTo(-iw + ird, ih); g.quadraticCurveTo(-iw, ih, -iw, ih - ird);
-    g.lineTo(-iw, -ih + ird); g.quadraticCurveTo(-iw, -ih, -iw + ird, -ih);
-    g.closePath();
-    g.lineWidth = 1; g.strokeStyle = 'rgba(255,111,201,.5)'; g.stroke();
-    // 红桃（中心大 + 两角小）
+    // 妄的专属物：扑克牌（红桃 A）—— 两张叠放，前牌微倾；渐变卡身 + 内细线框 + 渐变红桃高光 + 两角角标
     var heartAt = function (hx, hy, hs){
       g.beginPath();
       g.moveTo(hx, hy + hs * 0.92);
@@ -6702,18 +6808,52 @@ function drawSpecialEmblem(g, sp, cx, cy, R, pal){
       g.bezierCurveTo(hx + hs * 0.74, hy - hs * 1.02, hx + hs * 1.45, hy - hs * 0.18, hx, hy + hs * 0.92);
       g.closePath();
     };
-    heartAt(0, 1.4, 7.6); g.fillStyle = '#E8385C'; g.fill();
-    g.lineWidth = 1.3; g.strokeStyle = '#8E1F3A'; g.stroke();
-    // 左上 / 右下 角标「A」+ 小红桃
-    g.fillStyle = '#E8385C'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'bold 9.5px Arial, "Helvetica Neue", sans-serif';
-    g.fillText('A', -6.6, -10.4);
-    heartAt(-6.6, -4.9, 2.1); g.fill();
-    g.save(); g.translate(6.6, 10.4); g.rotate(Math.PI);
+    var cardPath = function (hw, hh, rad){
+      g.beginPath();
+      g.moveTo(-hw + rad, -hh);
+      g.lineTo(hw - rad, -hh); g.quadraticCurveTo(hw, -hh, hw, -hh + rad);
+      g.lineTo(hw, hh - rad); g.quadraticCurveTo(hw, hh, hw - rad, hh);
+      g.lineTo(-hw + rad, hh); g.quadraticCurveTo(-hw, hh, -hw, hh - rad);
+      g.lineTo(-hw, -hh + rad); g.quadraticCurveTo(-hw, -hh, -hw + rad, -hh);
+      g.closePath();
+    };
+    // 底牌
+    g.save(); g.rotate(0.09); g.translate(2.6, 1.8);
+    cardPath(11.2, 15.6, 3.2);
+    g.fillStyle = '#FFE2F2'; g.fill(); g.lineWidth = 2.0; g.strokeStyle = Sd; g.stroke();
+    g.restore();
+    // 前牌
+    g.save(); g.rotate(-0.17);
+    cardPath(11.4, 16, 3.6);
+    g.fillStyle = lg(-11, -16, 11, 16, '#FFFFFF', '#FFF8FC', '#FFE7F3'); g.fill();
+    g.lineWidth = 2.3; g.strokeStyle = Sd; g.stroke();
+    // 内细线框
+    cardPath(9.3, 13.9, 2.4); g.lineWidth = 0.95; g.strokeStyle = 'rgba(255,111,201,.5)'; g.stroke();
+    // 中心红桃（渐变 + 高光）
+    heartAt(0, 1.2, 7.5);
+    g.fillStyle = lg(-6, -7, 6, 8, '#FF6F8D', '#E8385C', '#C4183E'); g.fill();
+    g.lineWidth = 1.25; g.strokeStyle = '#8E1F3A'; g.stroke();
+    g.beginPath(); g.ellipse(-2.9, -1.6, 1.5, 0.95, -0.5, 0, 6.2832); g.fillStyle = 'rgba(255,255,255,.62)'; g.fill();
+    // 角标「A」+ 小红桃（右下倒置）
+    g.fillStyle = '#D92B52'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 9px Arial, "Helvetica Neue", sans-serif';
+    g.fillText('A', -6.5, -10.2);
+    heartAt(-6.5, -4.6, 2.0); g.fill();
+    g.save(); g.translate(6.5, 10.2); g.rotate(Math.PI);
     g.fillText('A', 0, 0);
-    heartAt(0, 5.5, 2.1); g.fill();
+    heartAt(0, 5.4, 2.0); g.fill();
     g.restore();
     g.restore();
+    // 小闪光（左上角外）
+    g.fillStyle = 'rgba(255,255,255,.95)';
+    (function (x, y, s){
+      g.beginPath();
+      g.moveTo(x, y - s); g.quadraticCurveTo(x + s * 0.22, y - s * 0.22, x + s, y);
+      g.quadraticCurveTo(x + s * 0.22, y + s * 0.22, x, y + s);
+      g.quadraticCurveTo(x - s * 0.22, y + s * 0.22, x - s, y);
+      g.quadraticCurveTo(x - s * 0.22, y - s * 0.22, x, y - s);
+      g.closePath(); g.fill();
+    })(-15.4, -14.6, 2.5);
   }
   g.restore();
 }
