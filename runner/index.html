@@ -6639,18 +6639,22 @@ function drawSpecialEmblem(g, sp, cx, cy, R, pal){
     g.lineWidth = 2.2; g.strokeStyle = C; g.beginPath(); g.arc(10.5, 7.5, 7.2, -1.2, 1.15); g.stroke();
     g.strokeStyle = Sd; g.lineWidth = 2; g.beginPath(); g.moveTo(-6, 10.5); g.lineTo(6, 10.5); g.stroke();
   } else if (sp === 'ice'){
-    // 六角冰晶：6 根主枝 + 分叉 + 中心六边形
-    g.strokeStyle = C; g.lineWidth = 3.4;
-    for (var i = 0; i < 6; i++){
-      var a = i * Math.PI / 3 - Math.PI / 2;
-      var dx = Math.cos(a), dy = Math.sin(a);
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(dx * 19, dy * 19); g.stroke();
-      for (var s = -1; s <= 1; s += 2){
-        var a2 = a + s * 0.62;
-        g.beginPath(); g.moveTo(dx * 12.5, dy * 12.5); g.lineTo(dx * 12.5 + Math.cos(a2) * 5.4, dy * 12.5 + Math.sin(a2) * 5.4); g.stroke();
-        g.beginPath(); g.moveTo(dx * 16.2, dy * 16.2); g.lineTo(dx * 16.2 + Math.cos(a2) * 3.6, dy * 16.2 + Math.sin(a2) * 3.6); g.stroke();
+    // 六角冰晶：6 根主枝 + 分叉 + 中心六边形（深色描边打底 + 浅色晶面覆盖，去币身后任何底色上都清楚）
+    var iceBranches = function (lw, col){
+      g.strokeStyle = col; g.lineWidth = lw;
+      for (var i = 0; i < 6; i++){
+        var a = i * Math.PI / 3 - Math.PI / 2;
+        var dx = Math.cos(a), dy = Math.sin(a);
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(dx * 19, dy * 19); g.stroke();
+        for (var s = -1; s <= 1; s += 2){
+          var a2 = a + s * 0.62;
+          g.beginPath(); g.moveTo(dx * 12.5, dy * 12.5); g.lineTo(dx * 12.5 + Math.cos(a2) * 5.4, dy * 12.5 + Math.sin(a2) * 5.4); g.stroke();
+          g.beginPath(); g.moveTo(dx * 16.2, dy * 16.2); g.lineTo(dx * 16.2 + Math.cos(a2) * 3.6, dy * 16.2 + Math.sin(a2) * 3.6); g.stroke();
+        }
       }
-    }
+    };
+    iceBranches(6.4, Sd);
+    iceBranches(3.4, C);
     g.beginPath();
     for (var i = 0; i < 6; i++){ var a = i * Math.PI / 3; var px = Math.cos(a) * 5.6, py = Math.sin(a) * 5.6; if (!i) g.moveTo(px, py); else g.lineTo(px, py); }
     g.closePath(); g.fillStyle = C; g.fill(); g.lineWidth = 2; g.strokeStyle = Sd; g.stroke();
@@ -6727,6 +6731,12 @@ function coinSprite(tier, sp){
   gl.addColorStop(0.55, colA(pal.M, 0.15));
   gl.addColorStop(1, colA(pal.M, 0));
   g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, R + COIN_SPR_PAD, 0, 6.2832); g.fill();
+  // 专属高分物（有专属图形）：不套圆形币身，直接把物件本体放大画在币位中央（背后只留同色柔光）
+  if (tier === 5 && sp && SPECIAL_ICON[sp]){
+    drawSpecialEmblem(g, sp, cx, cy, R * 2, pal);
+    COIN_SPR[key] = c;
+    return c;
+  }
   // 2) 圆形币身：左上打光的径向渐变（高光 H → 主色 M → 暗部 S）
   var bg = g.createRadialGradient(cx - R * 0.34, cy - R * 0.36, R * 0.06, cx, cy, R * 1.08);
   bg.addColorStop(0, pal.H);
@@ -6742,21 +6752,17 @@ function coinSprite(tier, sp){
   g.beginPath(); g.arc(cx, cy, R * 0.66, -0.4, Math.PI + 0.4); g.stroke();
   g.strokeStyle = colA(pal.H, 0.92);
   g.beginPath(); g.arc(cx, cy, R * 0.66, Math.PI - 0.3, 6.2832 + 0.3); g.stroke();
-  // 5) 中心徽记：专属高分币画各自专属图标（酒壶/齿轮/胶卷/冰晶/桃花/花瓣），普通币画五角星
-  if (tier === 5 && sp && SPECIAL_ICON[sp]){
-    drawSpecialEmblem(g, sp, cx, cy, R, pal);
-  } else {
-    g.beginPath();
-    for (var i = 0; i < 10; i++){
-      var a = -Math.PI / 2 + i * Math.PI / 5;
-      var rr = i % 2 ? R * 0.175 : R * 0.40;
-      var px = cx + Math.cos(a) * rr, py = cy + R * 0.015 + Math.sin(a) * rr;
-      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
-    }
-    g.closePath();
-    g.fillStyle = pal.C; g.fill();
-    g.lineJoin = 'round'; g.lineWidth = R * 0.055; g.strokeStyle = colA(pal.S, 0.9); g.stroke();
+  // 5) 中心五角星（普通币）
+  g.beginPath();
+  for (var i = 0; i < 10; i++){
+    var a = -Math.PI / 2 + i * Math.PI / 5;
+    var rr = i % 2 ? R * 0.175 : R * 0.40;
+    var px = cx + Math.cos(a) * rr, py = cy + R * 0.015 + Math.sin(a) * rr;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
   }
+  g.closePath();
+  g.fillStyle = pal.C; g.fill();
+  g.lineJoin = 'round'; g.lineWidth = R * 0.055; g.strokeStyle = colA(pal.S, 0.9); g.stroke();
   // 6) 左上高光弧 + 右下反光弧
   g.lineCap = 'round';
   g.lineWidth = R * 0.085; g.strokeStyle = 'rgba(255,255,255,.62)';
