@@ -6319,12 +6319,29 @@ function drawNameTag(name, x, y, sc, alpha, badge){
    每格 512²，内容以「底部 row 500、水平 col 256」对齐，换算比例 PXK=4.554 源像素/k。
    锚点沿用旧矢量口径：站（y+3k=鞋底）/ 坐（y+19.5k=垂腿鞋底）/ 盘腿（y+15.5k=腿团下沿）；
    躺姿单独由 SPA 分支按床心摆放（x,y 直接给中心点，LIE_SC 收一点以放得进美容床）。 */
-var GUEST_SPR_PXK = 4.554, GUEST_LIE_SC = 0.74, GUEST_SPR_S = 0.82;
+var GUEST_SPR_PXK = 4.554, GUEST_LIE_SC = 0.56, GUEST_SPR_S = 0.82;
+/* v119 接触点校准：贴纸坐姿是 3/4 朝左坐（臀在格内右下、腿垂在左下），
+   直接沿用旧矢量鞋底基准会悬在椅子上方/偏右。下表是以贴纸源像素记的「着座接触点」：
+   坐姿每人臀部底点（按各人胖瘦/裙摆量），盘腿坐腿团底心，横躺内容包围盒中心 [cx,cy,w,h]。 */
+var GUEST_SIT_C = [[325,435],[325,430],[320,432],[335,408],[318,420],[278,420],[315,412],[300,420],[315,412],[315,415],[318,412],[312,414]];
+var GUEST_CROSS_C = [256, 488];
+var GUEST_LIE_C = [[255.5,378.5,500,236],[255.5,380.5,500,232],[255.5,382.5,486,228],[255.5,351.5,500,290],[255.5,362.5,488,268],[255.5,365.5,500,262],[255.5,370,498,253],[255.5,378,470,237],[255.5,369.5,480,254],[255.5,372,492,249],[255.5,363,500,267],[255,368.5,479,256]];
+/* 每位街坊坐/盘腿贴纸内容顶端到着座点的距离（已含 0.82 缩放，单位 k） */
+var GUEST_TOPC = {"0":{"sit":70.4,"cross":72.92},"1":{"sit":68.42,"cross":75.45},"2":{"sit":66.26,"cross":70.04},"3":{"sit":66.26,"cross":72.92},"4":{"sit":66.98,"cross":71.66},"5":{"sit":66.8,"cross":74.73},"6":{"sit":66.26,"cross":70.04},"7":{"sit":66.98,"cross":71.48},"8":{"sit":66.62,"cross":71.84},"9":{"sit":67.88,"cross":74.73},"10":{"sit":66.44,"cross":69.86},"11":{"sit":65.18,"cross":69.68}};
+/* 各店座椅贴图画出来的「坐面接触点」相对 seat.x / seat.sy 的偏移（家具 k=1）：
+   hair 椅垫中心 / stationery 圆凳 / pharmacy 绿凳 / laundry 沙发座 / photo 木凳 / pet 宠物店小方凳 */
+var SEAT_CAL = { hair: [-1, -7], stationery: [10, 4], pharmacy: [0, -2], laundry: [0, 1], photo: [24, -4], pet: [-9.5, -14] };
 function guestSprOf(g){
   if (!g || g.gid == null) return null;
   var rid = Math.floor(g.gid);
   if (!(rid >= 0 && rid < 12)) return null;
   return spr('guest_' + rid);
+}
+/* 贴纸臀部接触点对齐到 seatCal（工位坐面/等位墩/蒲团）时，离屏微左转的圆柱轴心要跟着挪 */
+function guestAxisDx(g, pose, sc){
+  var k = sc / 78, rid = Math.floor(g.gid || 0);
+  var C = pose === 'cross' ? GUEST_CROSS_C : (GUEST_SIT_C[rid] || GUEST_SIT_C[0]);
+  return -(C[0] - 256) * (k / GUEST_SPR_PXK) * GUEST_SPR_S;
 }
 function drawGuestSpr(g, img, rid, x, y, sc, opts){
   opts = opts || {};
@@ -6335,38 +6352,76 @@ function drawGuestSpr(g, img, rid, x, y, sc, opts){
   var bw = dim.bw * k, bh = dim.bh * k, hr = dim.hr * k;
   if (g.bodyH && g.bodyH !== 1){ bh *= g.bodyH; hr *= (0.92 + 0.08 * g.bodyH); bw *= 0.96; }
   var u = k / GUEST_SPR_PXK;
-  var S = GUEST_SPR_S;                     /* 贴纸比旧矢量高，整体收 18% 才不压住椅子/桌子，也跟 66px 的店员成比例 */
+  var S = GUEST_SPR_S;
+  var q = u * S;                           /* 源像素 → 屏幕 px */
+  var sa = (opts.alpha != null ? opts.alpha : 1);
   ctx.save();
   if (opts.alpha != null) ctx.globalAlpha = opts.alpha;
 
+  /* ---------- 横躺（SPA 美容床）：内容包围盒中心对到 lieAt，沿床面斜度转一点 ---------- */
   if (pose === 'lie'){
-    ctx.drawImage(img, 512, 512, 512, 512, x - 256 * u * GUEST_LIE_SC, y - 256 * u * GUEST_LIE_SC, 512 * u * GUEST_LIE_SC, 512 * u * GUEST_LIE_SC);
+    var lc = GUEST_LIE_C[rid] || GUEST_LIE_C[0];
+    var lq = u * (opts.lieScale || GUEST_LIE_SC);
+    var tx0 = opts.lieAt ? opts.lieAt[0] : x, ty0 = opts.lieAt ? opts.lieAt[1] : y;
+    var lrot = opts.lieRot || 0;
+    var lw = lc[2] * lq, lh = lc[3] * lq;
+    if (!opts.ghost){
+      ctx.save();
+      ctx.translate(tx0, ty0 + lh * 0.30); ctx.rotate(lrot);
+      ctx.globalAlpha = sa * 0.17; ctx.fillStyle = '#2A2438';
+      ctx.beginPath(); ctx.ellipse(0, 0, lw * 0.47, lh * 0.34, 0, 0, 6.283); ctx.fill();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(tx0, ty0); ctx.rotate(lrot);
+    ctx.drawImage(img, 512, 512, 512, 512, -lc[0] * lq, -lc[1] * lq, 512 * lq, 512 * lq);
+    ctx.restore();
     ctx.restore();
     return;
   }
-  /* 站姿脚下影：跟旧矢量同款两层椭圆（坐/盘腿不投地上，免得墩面一团黑） */
-  if (!opts.ghost && !sit){
-    var sa = (opts.alpha != null ? opts.alpha : 1);
-    ctx.save();
-    ctx.globalAlpha = sa * 0.16; ctx.fillStyle = '#2A2438';
-    ctx.beginPath(); ctx.ellipse(x, y + 5 * k, bw * 0.86 * S, 6.2 * k, 0, 0, 6.283); ctx.fill();
-    ctx.globalAlpha = sa * 0.34; ctx.fillStyle = '#1A1626';
-    ctx.beginPath(); ctx.ellipse(x, y + 4 * k, bw * 0.62 * S, 4 * k, 0, 0, 6.283); ctx.fill();
-    ctx.restore();
-  }
-  var nod = opts.nod || 0;
-  var sx = (pose === 'sit') ? 512 : 0, sy = (pose === 'cross') ? 512 : 0;
-  var byK = pose === 'sit' ? 19.5 : (pose === 'cross' ? 15.5 : 3);
-  var size = 512 * u * S;
-  ctx.drawImage(img, sx, sy, 512, 512, x - size / 2, (y + (byK * S + nod * 0.35) * k) - 500 * u * S, size, size);
 
-  /* 以下叠加层沿用旧 drawGuest 的位置口径：心情条 / 服务进度 / 大客户·熟客·邻居标记 */
-  var gt = GUEST_TOP[rid] || {};
-  var topK0 = pose === 'stand' ? -98 : (pose === 'sit' ? (gt.sit != null ? gt.sit : -81) : (gt.cross != null ? gt.cross : -75));
-  var topK = topK0 * S;
-  var barTop = y + topK * k - 5 * k;
+  var topY = 0, footY = 0, nod = opts.nod || 0, vx = x;
+  if (opts.cal){
+    /* 接触点校准：把贴纸里的臀部/腿团接触源点对到 seatCal，并往下压 1.5k 当作坐陷 */
+    var C = pose === 'sit' ? (GUEST_SIT_C[rid] || GUEST_SIT_C[0]) : GUEST_CROSS_C;
+    var tx = opts.cal[0], ty = opts.cal[1] + (opts.sink != null ? opts.sink : 1.5) * k;
+    if (!opts.ghost){
+      /* 接触影：坐/盘腿在座面压一小片暗，别让人像贴纸飘在家具前 */
+      ctx.save();
+      ctx.globalAlpha = sa * 0.18; ctx.fillStyle = '#2A2438';
+      ctx.beginPath(); ctx.ellipse(tx, ty + 1.2 * k, (pose === 'sit' ? 15 : 19) * k, (pose === 'sit' ? 4.2 : 4.8) * k, 0, 0, 6.283); ctx.fill();
+      ctx.restore();
+    }
+    var sx = (pose === 'sit') ? 512 : 0, sy = (pose === 'cross') ? 512 : 0;
+    ctx.drawImage(img, sx, sy, 512, 512, tx - C[0] * q, ty - C[1] * q, 512 * q, 512 * q);
+    vx = tx + (256 - C[0]) * q;              /* 贴纸人物视觉中心（接触点校准后会偏左，叠加层跟着走） */
+    var tc = GUEST_TOPC[rid] || {};
+    topY = ty - (pose === 'sit' ? (tc.sit || 67) : (tc.cross || 72)) * k;
+    footY = ty;
+  } else {
+    /* 没给接触点校准的调用方（拖动中/图鉴头像/回退等）沿用旧口径 */
+    if (!opts.ghost && !sit){
+      ctx.save();
+      ctx.globalAlpha = sa * 0.16; ctx.fillStyle = '#2A2438';
+      ctx.beginPath(); ctx.ellipse(x, y + 5 * k, bw * 0.86 * S, 6.2 * k, 0, 0, 6.283); ctx.fill();
+      ctx.globalAlpha = sa * 0.34; ctx.fillStyle = '#1A1626';
+      ctx.beginPath(); ctx.ellipse(x, y + 4 * k, bw * 0.62 * S, 4 * k, 0, 0, 6.283); ctx.fill();
+      ctx.restore();
+    }
+    var s0 = (pose === 'sit') ? 512 : 0, s1 = (pose === 'cross') ? 512 : 0;
+    var byK = pose === 'sit' ? 19.5 : (pose === 'cross' ? 15.5 : 3);
+    var size = 512 * q;
+    ctx.drawImage(img, s0, s1, 512, 512, x - size / 2, (y + (byK * S + nod * 0.35) * k) - 500 * q, size, size);
+    var gt = GUEST_TOP[rid] || {};
+    var topK0 = pose === 'stand' ? -98 : (pose === 'sit' ? (gt.sit != null ? gt.sit : -81) : (gt.cross != null ? gt.cross : -75));
+    topY = y + topK0 * S * k;
+    footY = y + byK * S * k;
+  }
+
+  /* 以下叠加层：心情条 / 服务进度 / 大客户·熟客·邻居标记（跟着 topY 走） */
+  var barTop = topY - 5 * k;
   if (!opts.ghost && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
-    var mw = 22 * k, mx = x - mw / 2, my = barTop;
+    var mw = 22 * k, mx = vx - mw / 2, my = barTop;
     fillRR(mx - 1.3 * k, my - 1.3 * k, mw + 2.6 * k, 6 * k, 3 * k, 'rgba(255,255,255,.94)');
     fillRR(mx, my, mw, 3.4 * k, 1.7 * k, 'rgba(74,61,99,.16)');
     var mc = g.mood > 70 ? PAL.jade : g.mood > 35 ? PAL.warm : PAL.red;
@@ -6376,7 +6431,7 @@ function drawGuestSpr(g, img, rid, x, y, sc, opts){
     ctx.restore();
   }
   if (g.st === 'serve'){
-    var pw = 40 * k, px = x - pw / 2, py = barTop - 13 * k;
+    var pw = 40 * k, px = vx - pw / 2, py = barTop - 13 * k;
     fillRR(px - 1.2, py - 1.2, pw + 2.4, 6.9 * k, 3.4 * k, 'rgba(255,255,255,.9)');
     strokeRR(px - 1.2, py - 1.2, pw + 2.4, 6.9 * k, 3.4 * k, 'rgba(120,96,140,.28)', 1, null);
     fillRR(px, py, pw, 4.5 * k, 2.5 * k, 'rgba(74,61,99,.18)');
@@ -6389,25 +6444,24 @@ function drawGuestSpr(g, img, rid, x, y, sc, opts){
       for (var sp = 0; sp < 3; sp++){
         var ang = SHOP.t * 2.4 + sp * 2.09;
         ctx.beginPath();
-        ctx.arc(x + Math.cos(ang) * (bw * 1.05), y + (topK + 44) * k + Math.sin(ang) * bh * 0.6, 1.7 * k, 0, 6.283);
+        ctx.arc(vx + Math.cos(ang) * (bw * 1.05), topY + 44 * k + Math.sin(ang) * bh * 0.6, 1.7 * k, 0, 6.283);
         ctx.fill();
       }
       ctx.restore();
     }
   }
   if (!opts.ghost){
-    var embY = y + (topK + 11) * k;
+    var embY = topY + 11 * k;
     if (g.vip){
       var glow = 0.34 + 0.14 * Math.sin((SHOP.t || 0) * 2.8 + g.x * 0.05);
-      var fyK = (pose === 'stand' ? 6 : (pose === 'sit' ? 19.5 : 15.5)) * S;
       ctx.save();
       ctx.globalAlpha = glow; ctx.fillStyle = PAL.gold;
-      ctx.beginPath(); ctx.ellipse(x, y + fyK * k, bw * 0.74 * S, 7 * k, 0, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(vx, footY + 3 * k, bw * 0.70 * S, 6 * k, 0, 0, 6.283); ctx.fill();
       ctx.restore();
-      emoji('👑', x - 27 * k, embY, Math.round(15 * k));
+      emoji('👑', vx - 27 * k, embY, Math.round(15 * k));
     }
-    if (g.loyal) emoji('💗', x - 27 * k, embY, Math.round(14 * k));
-    if (g.nbr) emoji('🍭', x - 28 * k, embY - 2 * k, Math.round(15 * k));
+    if (g.loyal) emoji('💗', vx - 27 * k, embY, Math.round(14 * k));
+    if (g.nbr) emoji('🍭', vx - 28 * k, embY - 2 * k, Math.round(15 * k));
   }
   ctx.restore();
 }
@@ -6418,8 +6472,8 @@ function drawGuestTurned(g, cx, gy, sc, opts, th){
   var sx = m.a, sy2 = m.d;
   if (!(sx > 0 && sy2 > 0) || m.b || m.c){ drawGuest(g, g.x, gy, sc, opts); return; }
   var k = sc / 78;
-  var halfW = 46 * k, x0 = Math.round(cx - halfW), w = Math.round(halfW * 2);
-  var y0 = Math.round(gy - 80 * k), h = Math.round(110 * k);
+  var halfW = 50 * k, x0 = Math.round(cx - halfW), w = Math.round(halfW * 2);
+  var y0 = Math.round(gy - 84 * k), h = Math.round(132 * k);
   var W = Math.ceil(w * sx), H = Math.ceil(h * sy2);
   if (!GUEST_TURN_A){ GUEST_TURN_A = document.createElement('canvas'); GUEST_TURN_B = document.createElement('canvas'); }
   var A = GUEST_TURN_A, B = GUEST_TURN_B;
@@ -7172,7 +7226,7 @@ function drawNeedBubble(g){
      表情是这版新做的，不能被气泡盖住 */
   /* 宠物店的美容台在客人右手边，气泡挂右边会把台上的猫整个盖住，这家店改挂左边 */
   var bsgn = (SHOP.biz && SHOP.biz.key === 'pet') ? -1 : 1;
-  var s = 13, bx = g.x + 27 * bsgn, by = g.y - 66 + Math.sin(SHOP.t * 2.4 + g.x) * 1.2;
+  var s = 13, bx = g.x + (g.sprVX || 0) + 27 * bsgn, by = g.y - 66 + Math.sin(SHOP.t * 2.4 + g.x) * 1.2;
   fillRR(bx - s, by - s, s * 2, s * 2, 6, PAL.paper);
   strokeRR(bx - s, by - s, s * 2, s * 2, 6, shopSw(), 1.2);
   ctx.fillStyle = PAL.paper;
@@ -9904,10 +9958,13 @@ function drawShop(){
     if (onSeat && SHOP.biz && SHOP.biz.key === 'spa' && seatObj){
       var bedTop2 = seatObj.sy - 10, bwid2 = (seatObj.cw || 96) * 0.98;
       if (guestSprOf(g)){
-        /* v118 贴纸：横躺图直接按床心摆（不再转画布），人物中心略靠左让出枕头位 */
-        var kLie = 80 / 78;
-        drawGuest(g, seatObj.x + bwid2 * 0.02, bedTop2 + 1, 80, {
-          lie: true, outline: true, alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
+        /* v119 贴纸：横躺内容中心对到床垫睡眠面中心，缩到床长以内、顺床面斜度微转 0.24rad，身下压接触影 */
+        var sKspa = sprK(seatObj.cw || GEO.seatW);
+        drawGuest(g, seatObj.x, seatObj.sy, 80, {
+          lie: true, outline: true,
+          lieAt: [seatObj.x - 1.5 * sKspa, seatObj.sy - 4 * sKspa],
+          lieScale: 0.56, lieRot: 0.24,
+          alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
         });
       } else {
       ctx.save();
@@ -9937,6 +9994,26 @@ function drawShop(){
       ? (g.st === 'serve' ? (DINING_KEYS[SHOP.biz.key] ? 1.0 : 0.75) : 0.8)
       : 0;
     var nod = nodA ? Math.sin(SHOP.t * (g.st === 'serve' && DINING_KEYS[SHOP.biz.key] ? 4.6 : 1.5) + (g.id || 0) * 1.7) * nodA : 0;
+    /* v119：贴纸坐/盘腿按家具画出来的坐面接触点校准（工位椅、等位墩、瑜伽蒲团），否则会悬空偏右；
+       没有家具接触点的（桌后坐客：自习/花店/餐饮）保持默认口径 */
+    var sprCal = null, sprCross = false;
+    if (guestSprOf(g)){
+      var bkc1 = SHOP.biz.key;
+      if (onSeat && seatObj){
+        var sK1 = sprK(seatObj.cw || GEO.seatW);
+        if (bkc1 === 'yoga'){ sprCal = [seatObj.x - 4 * sK1, seatObj.sy - 10 * sK1]; sprCross = true; }
+        else if (SEAT_CAL[bkc1]) sprCal = [seatObj.x + SEAT_CAL[bkc1][0] * sK1, seatObj.sy + SEAT_CAL[bkc1][1] * sK1];
+      } else if ((g.st === 'wait' || g.st === 'enter') && g.slot >= 0 && SHOP.benchX[g.slot] != null){
+        var bx1 = SHOP.benchX[g.slot];
+        if (bkc1 === 'yoga' && spr('wait_cushion')){
+          var cw5 = Math.min(GEO.waitW * 1.02, 50), ch5 = cw5 * (spr('wait_cushion').h / spr('wait_cushion').w);
+          sprCal = [bx1, GEO.waitTop + GEO.waitH - 3 - ch5 + ch5 * 0.37]; sprCross = true;
+        } else if (bkc1 !== 'yoga' && spr('wait_seat')){
+          var sw5 = GEO.waitW * 1.06, sh5 = sw5 * (spr('wait_seat').h / spr('wait_seat').w);
+          sprCal = [bx1, GEO.waitTop + GEO.waitH + 1 - sh5 + sh5 * 0.28];
+        }
+      }
+    }
     /* 工位/桌子贴图都是 3/4 朝左前的斜视角（候选2），客人坐上去要「微微向左转」
        （是转身不是歪头倾斜，v112 整体 rotate 被否），见 drawGuestTurned；
        名字牌不跟着转，单独竖直补画。没贴图（回退矢量）时保持正面不转。
@@ -9955,22 +10032,34 @@ function drawShop(){
       angry: g.mood < 25, happy: g.st === 'serve', nod: nod,
       /* 餐饮五家的桌子在身前，手掌会从桌腿间的空档里露出来，直接不画手 */
       noHand: !!(onSeat && (DINING_KEYS[SHOP.biz.key] || SHOP.biz.key === 'study' || SHOP.biz.key === 'flower')),
-      /* 瑜伽是盘腿坐在垫上：垂腿坐椅子那套在这家店不合理 */
-      cross: !!(onSeat && SHOP.biz.key === 'yoga'),
+      /* 瑜伽是盘腿坐在垫上：垂腿坐椅子那套在这家店不合理（等位坐蒲团同样盘腿） */
+      cross: !!(sprCross || (onSeat && SHOP.biz.key === 'yoga')),
       sit: g.st !== 'leave', stand: g.st === 'leave', outline: true,
+      cal: sprCal,
       name: turnA ? '' : g.name, badge: g.ret ? '熟客' : '',
       alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
     };
     if (turnA){
-      drawGuestTurned(g, g.x, gy, sc, gOpts, turnA);
+      var axisX = g.x;
+      if (sprCal && guestSprOf(g)) axisX = sprCal[0] + guestAxisDx(g, sprCross ? 'cross' : 'sit', sc);
+      drawGuestTurned(g, axisX, gy, sc, gOpts, turnA);
       drawNameTag(g.name, g.x, seatObj.y + 16, sc, g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1, g.ret ? '熟客' : '');
     } else {
       drawGuest(g, g.x, gy, sc, gOpts);
     }
     /* 台词画在人之上、需求气泡之下：需求气泡才是玩家要读的，字不能压它 */
-    var bubY = (g.st === 'sit' || g.st === 'serve') ? gy - sc * 1.75 : gy - sc * 1.32;
-    drawSayBubble(g, g.x, bubY, sc);
+    var sprVdx = 0, sprTopY = gy;
+    if (sprCal && guestSprOf(g)){
+      var kk1 = sc / 78, gid1 = Math.floor(g.gid);
+      sprVdx = guestAxisDx(g, sprCross ? 'cross' : 'sit', sc);
+      var tct = GUEST_TOPC[gid1] || {};
+      sprTopY = sprCal[1] + 1.5 * kk1 - (sprCross ? (tct.cross || 72) : (tct.sit || 67)) * kk1;
+    }
+    g.sprVX = sprVdx;
+    var bubY = sprCal ? (sprTopY - 12 * (sc / 78)) : ((g.st === 'sit' || g.st === 'serve') ? gy - sc * 1.75 : gy - sc * 1.32);
+    drawSayBubble(g, g.x + sprVdx, bubY, sc);
     if (g.st === 'sit' || g.st === 'serve') drawNeedBubble(g);
+    g.sprVX = 0;
   });
 
   /* 前景道具：自习室的书桌要压住客人大腿，"坐在桌后"才有桌子的感觉。
