@@ -5019,6 +5019,43 @@ function drawVisionCones(ctx){
   }
 }
 
+
+/* ===== 一缕头发：一条逐渐收尖的带子，按骨链摆；密着排就成了整把头发 ===== */
+function hairLock(ctx, ax, ay, dx, dy, len, w, ph, amp, t, col, hi){
+  var L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+  var nx = -dy, ny = dx;
+  var P = [];
+  for(var j = 0; j <= 4; j++){
+    var f = j / 4, f2 = f * f;
+    var sway = Math.sin(t * 1.5 + ph + f * 2.0) * amp * (0.15 + f2 * 1.35)
+             + Math.sin(t * 2.9 + ph * 1.6 + f * 1.1) * amp * 0.30 * f
+             + Math.sin(t * 0.62 + ph * 0.7) * amp * 0.22 * f2;
+    P.push([ax + dx * len * f + nx * sway, ay + dy * len * f + ny * sway]);
+  }
+  function wf(f){ return w * (1 - 0.74 * f) * (0.9 + 0.18 * Math.sin(ph + f * 3.1)); }
+  ctx.beginPath();
+  for(var i = 0; i <= 4; i++){
+    var ww = wf(i / 4);
+    if(i === 0) ctx.moveTo(P[0][0] + nx * ww, P[0][1] + ny * ww);
+    else ctx.quadraticCurveTo(P[i][0] + nx * ww, P[i][1] + ny * ww, (P[i][0] + P[i-1][0]) / 2 + nx * ww, (P[i][1] + P[i-1][1]) / 2 + ny * ww);
+  }
+  ctx.lineTo(P[4][0], P[4][1]);
+  for(var i2 = 4; i2 >= 0; i2--){
+    var ww2 = wf(i2 / 4);
+    ctx.quadraticCurveTo(P[i2][0] - nx * ww2, P[i2][1] - ny * ww2, (P[i2][0] + P[Math.min(4, i2 + 1)][0]) / 2 - nx * ww2, (P[i2][1] + P[Math.min(4, i2 + 1)][1]) / 2 - ny * ww2);
+  }
+  ctx.closePath();
+  ctx.fillStyle = col || '#07090D';
+  ctx.fill();
+  if(hi){
+    ctx.strokeStyle = hi; ctx.lineWidth = 0.42;
+    ctx.beginPath();
+    ctx.moveTo(P[0][0] + nx * w * 0.92, P[0][1] + ny * w * 0.92);
+    ctx.quadraticCurveTo(P[2][0] + nx * w * 0.34, P[2][1] + ny * w * 0.34, P[4][0], P[4][1]);
+    ctx.stroke();
+  }
+}
+
 function drawGhost(ctx, k, o){
   o = o || {};
   var t = o.t || 0, ch = o.chase, sw = o.sway || 0;
@@ -5038,19 +5075,19 @@ function drawGhost(ctx, k, o){
   ctx.fillStyle = gb;
   ctx.beginPath();
   ctx.moveTo(-9 + hs * 0.2, -59.5);
-  ctx.bezierCurveTo(-14.6 + hs * 0.5, -50, -15.4 + hs, -32, -13.8 + hs * 1.1, -14);
-  ctx.quadraticCurveTo(-15 + hs * 1.4, -7, -9 + hs * 1.2, -2.5);
-  ctx.quadraticCurveTo(-6, -7, -4, -4.5);
-  ctx.quadraticCurveTo(-1.5, -1.5, 1, -5.5);
-  ctx.quadraticCurveTo(4, -1.5, 6, -6);
-  ctx.quadraticCurveTo(9.5, -2.5, 11.5 + hs * 0.9, -8);
-  ctx.quadraticCurveTo(13.6 + hs * 0.7, -16, 13.2 + hs * 0.4, -32);
+  ctx.bezierCurveTo(-14.6 + hs * 0.5, -50, -15.4 + hs, -38, -14.2 + hs * 1.05, -27);
+  ctx.quadraticCurveTo(-15 + hs * 1.3, -22.5, -10.4 + hs * 1.2, -20.2);
+  ctx.quadraticCurveTo(-7.2, -23.2, -4.2, -21.0);
+  ctx.quadraticCurveTo(-1.5, -19.2, 1.0, -22.0);
+  ctx.quadraticCurveTo(4.0, -19.8, 6.2, -23.4);
+  ctx.quadraticCurveTo(9.6, -20.4, 11.8 + hs * 0.9, -24.6);
+  ctx.quadraticCurveTo(13.8 + hs * 0.7, -31, 13.2 + hs * 0.4, -38);
   ctx.bezierCurveTo(13.6, -46, 12.6, -54, 8.6 + hs * 0.2, -59.5);
   ctx.bezierCurveTo(5.6, -65.4, -5.6, -65.4, -9 + hs * 0.2, -59.5);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(120,150,180,.16)'; ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(-11, -56); ctx.quadraticCurveTo(-13 + hs, -34, -11 + hs, -14); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(9, -57); ctx.quadraticCurveTo(11, -36, 9.5 + hs * 0.6, -16); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-11, -56); ctx.quadraticCurveTo(-13 + hs, -40, -11.4 + hs, -24); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9, -57); ctx.quadraticCurveTo(11, -40, 9.6 + hs * 0.6, -25); ctx.stroke();
 
   /* 裙下的一双脚：她会走，脚在裙摆下面交替 */
   var stepA = ch ? Math.sin(t * 9.2) : Math.sin(t * 3.4);
@@ -6157,29 +6194,28 @@ function drawGhost(ctx, k, o){
     ctx.restore();
   }
 
-  /* 两侧垂到胸前的长发：把脸“框”住 */
-  for(var sl = 0; sl < 2; sl++){
-    var sdir = sl ? 1 : -1;
-    var fl = Math.sin(t * 1.7 + sl * 2.2) * 1.2 * (1 + fSp * 1.1)
-           + fTr * 0.95 + Math.sin(t * 6.9 + sl * 1.4) * fFlut;
-    var lk = ctx.createLinearGradient(sdir * 7, -60, sdir * 10, -30);
-    lk.addColorStop(0, '#0D131A'); lk.addColorStop(1, '#020304');
-    ctx.fillStyle = lk;
-    ctx.beginPath();
-    ctx.moveTo(sdir * 7.4, hy2 - 3.4);
-    ctx.bezierCurveTo(sdir * (8.8 + fl * 0.3), -58, sdir * (9.8 + fl), -48, sdir * (8.8 + fl * 0.8), -40.4);
-    ctx.quadraticCurveTo(sdir * (8.0 + fl), -37.0, sdir * (7.0 + fl * 0.6), -37.8);
-    ctx.quadraticCurveTo(sdir * (7.6 + fl * 0.7), -45, sdir * (7.0 + fl * 0.4), -52.6);
-    ctx.quadraticCurveTo(sdir * 6.9, hy2 - 3.0, sdir * 7.4, hy2 - 3.4);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(120,150,178,.18)'; ctx.lineWidth = 0.6;
-    ctx.beginPath();
-    ctx.moveTo(sdir * 7.6, hy2 - 2.0);
-    ctx.quadraticCurveTo(sdir * (9.0 + fl), -44, sdir * (8.2 + fl * 0.7), -36.4);
-    ctx.stroke();
+  /* 长发及腰：两侧各 13 缕，一根根堆着，每缕一根骨链，飘法各不相同 */
+  var fAmp = 1.0 + fSp * 2.4 + (ch ? 0.5 : 0);
+  for(var sdir = -1; sdir <= 1; sdir += 2){
+    for(var li = 0; li < 15; li++){
+      var u = li / 14;
+      var ax = sdir * (4.9 + u * 5.6);
+      var ay = -58.8 + u * 9.4;
+      var len = 33 - u * 6.5 + Math.sin(li * 2.1 + sdir * 1.3) * 2.2 + fSp * 1.4;
+      var dxl = -sdir * (0.02 + u * 0.05);
+      var wd = 1.95 + (1 - u) * 0.40 + Math.sin(li * 3.3) * 0.20;
+      var ph = li * 0.83 + sdir * 0.61;
+      var amp = fAmp * (0.35 + (1 - u) * 0.6) * (0.8 + 0.25 * Math.sin(li * 1.9));
+      var colr = (li % 3 === 0) ? '#0B1016' : ((li % 3 === 1) ? '#05070B' : '#020305');
+      hairLock(ctx, ax, ay, dxl, 1, len, wd, ph, amp, t, colr, 'rgba(112,142,172,.16)');
+    }
+    for(var ff = 0; ff < 3; ff++){
+      var uu = 0.25 + ff * 0.3;
+      hairLock(ctx, sdir * (6.4 + uu * 6.6), -56 + uu * 8,
+               sdir * (0.30 + uu * 0.42), 1, 19 + ff * 3, 0.9,
+               ff * 2.4 + sdir, fAmp * 1.5, t, 'rgba(24,32,44,.55)', null);
+    }
   }
-
-
   ctx.restore();
 }
 
@@ -6729,6 +6765,27 @@ function drawGhostSide(ctx, k, o, dir){
     ctx.beginPath(); ctx.ellipse(6.4, -25.0, 2.2, 1.9, 0.42, 0, 6.3); ctx.fill();
     armShape(e3x, e3y - 0.4, e3x + 1.0, e3y + 2.2, h3x, h3y, 1.6, 1.45, 1.15);
     gripHand(ctx, h3x, h3y, 0.52, '#A09B91', '#6C6860', 0.74);
+  }
+
+  /* 侧面的长发：从后颈一缕缕垂到腰，每缕自己摆，走动时整把在身后飘 */
+  var sAmp = 0.9 + (sp || 0) * 2.6;
+  for(var si = 0; si < 16; si++){
+    var su = si / 15;
+    var sax = -1.4 - su * 6.6 + drag * 0.18;
+    var say = -54.5 + su * 7.2;
+    var slen = 31 - su * 4.5 + Math.sin(si * 2.3 + ph * 0.3) * 2.0;
+    var sdx = -0.10 - su * 0.12 + drag * 0.05;
+    var swd = 2.0 + (1 - su) * 0.4 + Math.sin(si * 3.1) * 0.2;
+    var sph = si * 0.77 + 0.3;
+    var samp = sAmp * (0.55 + su * 0.9) * (0.8 + 0.3 * Math.sin(si * 1.7));
+    var scol = (si % 3 === 0) ? '#0B1017' : ((si % 3 === 1) ? '#05070B' : '#020305');
+    hairLock(ctx, sax, say, sdx, 1, slen, swd, sph, samp, t, scol, 'rgba(110,140,170,.15)');
+  }
+  /* 两三缕被风掀起来的飞发 */
+  for(var sf = 0; sf < 3; sf++){
+    hairLock(ctx, -4.2 - sf * 1.6 + drag * 0.2, -50 + sf * 2.4,
+             -0.34 - sf * 0.12, 1, 22 + sf * 3, 1.05,
+             sf * 2.1, sAmp * 1.5, t, 'rgba(22,30,42,.55)', null);
   }
 
   ctx.restore();
