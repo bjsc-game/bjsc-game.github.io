@@ -16262,7 +16262,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '222';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '223';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -17421,17 +17421,14 @@ function wmOpenDetail(isl){
 /* ---------- 小地图层：岛式地图块（虚空背景）→ 全屏实景地图（NPC 进驻） ---------- */
 const SUBMAPS = {
   gate: {
-    id:'gate', blockId:'gate', block:'城门区 · 迷雾古城', name:'迷雾古城', code:'MW',
+    id:'gate', blockId:'gate', block:'城门区 · 迷雾古城', name:'城门楼', code:'MW',
     isle:'art/wm/sub/mistcity_isle.webp',
     scene:'art/wm/sub/mistcity_scene.webp',
-    desc:'雪水断流、城墙四修。城墙里侧挤着一条窄街，街上有几面墙，墙上贴满了历年告示。',
+    desc:'城墙正门的城楼，旗是去年换的，布已经晒成灰白。雪水断流、城墙四修，缺口的新石比旁边浅一截。',
     spots:[
       { id:'tower', name:'城门楼', x:50, y:25, lines:[
         '城楼上的旗是去年换的，布已经晒成灰白，边角剪开一道口子，风一过就响。',
         '梁上刻着一行小字：此楼修于戊申，守者不详。字是匠人刻的，不是文书。' ] },
-      { id:'notice', name:'告示墙', x:78, y:43, lines:[
-        '一墙告示压着旧告示。最上面那张写着：北境流民不得入城，违者论处。',
-        '纸角被人用炭描过，"募壮丁三百"几个字被涂得最黑，黑得能看出笔尖在发抖。' ] },
       { id:'gap', name:'城墙缺口', x:14, y:45, lines:[
         '缺口的新石颜色比旁边浅，缝里还在渗水。砌石的人没留名，只留了尺寸。',
         '往下看，护城河的水比上个月浅了一截——上游的雪还没化，水就先断了。' ] }
@@ -17440,15 +17437,47 @@ const SUBMAPS = {
       { id:'oldchen', name:'老陈', sub:'守城老兵 · 常驻', x:40, y:74.5, h:240, show:'always', lines:[
         { who:'oldchen', text:'新来的？城上缺口多，别往那儿站。风大，人也站不住。' },
         { who:'oldchen', text:'我在这城上守了十七年，城墙修过四回，换过三拨长官。头一回修的时候我还数着，后来不数了。' } ] },
-      { id:'detective', name:'侦探', sub:'城里的眼睛 · 常驻', x:60.5, y:73, h:232, show:'always', dim:true, lines:[
-        { who:'detective', text:'这张告示贴得比别的都正——正得不像给守城人看的。' },
-        { who:'detective', text:'浆糊有三层，最底下那层是新的。有人换过纸，却没换掉背面的字。' } ] },
-      { id:'ruibao', name:'瑞宝', sub:'黑猫 · 常驻', x:52, y:86.5, h:96, show:'always', lines:[
-        { who:'ruibao', text:'黑猫蹲在垛口上，尾巴一扫，扫掉了半片枯叶。' },
-        { who:'ruibao', text:'它盯着城外看了很久，回头冲你叫了一声，像在说：那边有人。' } ] },
       { id:'herald', name:'信使', sub:'只在传令时出现', x:30, y:75.5, h:238, show:'quest', dim:true, lines:[
         { who:'herald', text:'信使把军令往你手里一塞："将军叫你登楼。"' },
         { who:'herald', text:'"别多问。楼上有客，客是来要人的。"' } ] }
+    ]
+  },
+  gstreet: {
+    id:'gstreet', blockId:'gate', block:'城门区 · 古城窄街', name:'古城窄街', code:'ZJ',
+    isle:'art/wm/sub/gstreet_isle.webp',
+    scene:'art/wm/sub/gstreet_scene.webp',
+    desc:'城楼往里，青石板窄街被两边木楼夹着，雾从街尾漫上来，旧铺面的门板还半掩着。',
+    spots:[
+      { id:'gstreet_lane', name:'青石窄街', x:50, y:66, lines:[
+        '青石板缝里积着昨夜的雨水，独轮车辙磨得发亮。',
+        '街尾的雾比别处厚，卖早点的铺子还没卸门板。' ] },
+      { id:'gstreet_shop', name:'米铺旧门', x:69, y:46, lines:[
+        '门板上钉着半块旧门牌，字迹被手摸得发亮。',
+        '门槛内侧堆着几只空米袋，袋口扎得整整齐齐，不像逃难留下的。' ] }
+    ],
+    people:[
+      { id:'ruibao', name:'瑞宝', sub:'黑猫 · 常驻', x:38, y:86.5, h:96, show:'always', lines:[
+        { who:'ruibao', text:'黑猫蹲在米铺门槛上，尾巴一扫，扫掉了半片枯叶。' },
+        { who:'ruibao', text:'它盯着窄街尽头的雾看了很久，回头冲你叫了一声，像在说：那边有人。' } ] }
+    ]
+  },
+  gnotice: {
+    id:'gnotice', blockId:'gate', block:'城门区 · 告示墙', name:'告示墙', code:'GS',
+    isle:'art/wm/sub/gnotice_isle.webp',
+    scene:'art/wm/sub/gnotice_scene.webp',
+    desc:'城墙根下立着一面告示墙，一墙告示压着旧告示，纸角被风雨卷起；旁边石墙渗水，积成一洼。',
+    spots:[
+      { id:'notice', name:'告示墙', x:48, y:42, lines:[
+        '一墙告示压着旧告示。最上面那张写着：北境流民不得入城，违者论处。',
+        '纸角被人用炭描过，"募壮丁三百"几个字被涂得最黑，黑得能看出笔尖在发抖。' ] },
+      { id:'notice_gap', name:'墙根水洼', x:78, y:64, lines:[
+        '雨水顺城墙根往下渗，在石缝里汇成一小洼。',
+        '水洼边散着几张被风刮落的告示，墨迹泡开，只剩"募壮丁"几个字还认得出。' ] }
+    ],
+    people:[
+      { id:'detective', name:'侦探', sub:'城里的眼睛 · 常驻', x:60.5, y:73, h:232, show:'always', dim:true, lines:[
+        { who:'detective', text:'这张告示贴得比别的都正——正得不像给守城人看的。' },
+        { who:'detective', text:'浆糊有三层，最底下那层是新的。有人换过纸，却没换掉背面的字。' } ] }
     ]
   },
   desert: {
@@ -17748,15 +17777,15 @@ function subShowOK(p){
   return true;
 }
 function subById(id){ return SUBMAPS[id] || null; }
-const SUB_BLOCK_ORDER=['gate','desert','grass','hourglass','tomb','saltflat','forest','bramble','cave','roottree','crystal','hp','cx','hy','dq','silentsnow','frostlake','tundra','snowridge','plateau','windplateau','auroraplain','forgeheart','meltworks','rustfort','lavarift','bloodaltar','lava','abyss','cloudstairs','thundertower','floatingstones','reason','thundercloud','finalgate','stardust','starring','moon','mars','cosmos','wormhole','heaven','nighttheater','backstage','stage','wulin','twinhall','gearworks','shadowwalk','bridge'];
+const SUB_BLOCK_ORDER=['gate','gstreet','gnotice','desert','grass','hourglass','tomb','saltflat','forest','bramble','cave','roottree','crystal','hp','cx','hy','dq','silentsnow','frostlake','tundra','snowridge','plateau','windplateau','auroraplain','forgeheart','meltworks','rustfort','lavarift','bloodaltar','lava','abyss','cloudstairs','thundertower','floatingstones','reason','thundercloud','finalgate','stardust','starring','moon','mars','cosmos','wormhole','heaven','nighttheater','backstage','stage','wulin','twinhall','gearworks','shadowwalk','bridge'];
 /* 每张小地图的城楼（登楼选关）对应的 MAPS 区域图：大地图 → 小地图 → 实景 → 城楼 → 10 关 */
-const SUB_TOWER_MAP={gate:'fogcity',desert:'desert',grass:'grassland',hourglass:'sandglass',tomb:'sandtomb',saltflat:'saltflat',forest:'forest',bramble:'bramble',cave:'cave',roottree:'rootcourt',crystal:'crystalcave',hp:'lake',cx:'tideharbor',hy:'deepsea',dq:'tidebreak',silentsnow:'silentsnow',frostlake:'frostlake',tundra:'tundra',snowridge:'snowridge',plateau:'plateau',windplateau:'windplateau',auroraplain:'auroraplain',forgeheart:'forgeheart',meltworks:'meltworks',rustfort:'rustfort',lavarift:'lavarift',bloodaltar:'bloodaltar',lava:'lava',abyss:'abyss',cloudstairs:'cloudstairs',thundertower:'thundertower',floatingstones:'floatingstones',reason:'reason',thundercloud:'thundercloud',finalgate:'finalgate',stardust:'stardust',starring:'starring',moon:'moon',mars:'mars',cosmos:'cosmos',wormhole:'wormhole',heaven:'heaven',nighttheater:'nighttheater',backstage:'backstage',stage:'stage',wulin:'wulin',twinhall:'twinhall',gearworks:'gearworks',shadowwalk:'shadowwalk',bridge:'bridge'};
+const SUB_TOWER_MAP={gate:'fogcity',gstreet:'fogcity',gnotice:'fogcity',desert:'desert',grass:'grassland',hourglass:'sandglass',tomb:'sandtomb',saltflat:'saltflat',forest:'forest',bramble:'bramble',cave:'cave',roottree:'rootcourt',crystal:'crystalcave',hp:'lake',cx:'tideharbor',hy:'deepsea',dq:'tidebreak',silentsnow:'silentsnow',frostlake:'frostlake',tundra:'tundra',snowridge:'snowridge',plateau:'plateau',windplateau:'windplateau',auroraplain:'auroraplain',forgeheart:'forgeheart',meltworks:'meltworks',rustfort:'rustfort',lavarift:'lavarift',bloodaltar:'bloodaltar',lava:'lava',abyss:'abyss',cloudstairs:'cloudstairs',thundertower:'thundertower',floatingstones:'floatingstones',reason:'reason',thundercloud:'thundercloud',finalgate:'finalgate',stardust:'stardust',starring:'starring',moon:'moon',mars:'mars',cosmos:'cosmos',wormhole:'wormhole',heaven:'heaven',nighttheater:'nighttheater',backstage:'backstage',stage:'stage',wulin:'wulin',twinhall:'twinhall',gearworks:'gearworks',shadowwalk:'shadowwalk',bridge:'bridge'};
 /* 作战入口虫洞在每张实景图上的落点（x%,y%）：贴地放在空处，避开人物与地点光点 */
-const SUB_WORM_POS={gate:[50,49],desert:[87,58],grass:[37,34],hourglass:[45,50],tomb:[56,33],saltflat:[84,58],forest:[43,56],bramble:[50,44],cave:[61,34],roottree:[20,55],crystal:[50,46],hp:[44,48],cx:[24,43],hy:[82,32],dq:[43,40],silentsnow:[58,56],frostlake:[52,48],tundra:[56,60],snowridge:[50,58],plateau:[48,58],windplateau:[48,58],auroraplain:[57,56],forgeheart:[50,42],meltworks:[48,44],rustfort:[72,43],lavarift:[48,45],bloodaltar:[41,65],lava:[50,44],abyss:[50,48],cloudstairs:[48,35],thundertower:[50,48],floatingstones:[81,38],reason:[46,56],thundercloud:[48,56],finalgate:[52,66],stardust:[48,55],starring:[48,62],moon:[50,58],mars:[50,55],cosmos:[47,54],wormhole:[75,26],heaven:[46,58],nighttheater:[37,59],backstage:[50,52],stage:[52,62],wulin:[48,56],twinhall:[50,56],gearworks:[55,56],shadowwalk:[48,55],bridge:[48,56]};
+const SUB_WORM_POS={gate:[50,49],gstreet:[66,66],gnotice:[26,68],desert:[87,58],grass:[37,34],hourglass:[45,50],tomb:[56,33],saltflat:[84,58],forest:[43,56],bramble:[50,44],cave:[61,34],roottree:[20,55],crystal:[50,46],hp:[44,48],cx:[24,43],hy:[82,32],dq:[43,40],silentsnow:[58,56],frostlake:[52,48],tundra:[56,60],snowridge:[50,58],plateau:[48,58],windplateau:[48,58],auroraplain:[57,56],forgeheart:[50,42],meltworks:[48,44],rustfort:[72,43],lavarift:[48,45],bloodaltar:[41,65],lava:[50,44],abyss:[50,48],cloudstairs:[48,35],thundertower:[50,48],floatingstones:[81,38],reason:[46,56],thundercloud:[48,56],finalgate:[52,66],stardust:[48,55],starring:[48,62],moon:[50,58],mars:[50,55],cosmos:[47,54],wormhole:[75,26],heaven:[46,58],nighttheater:[37,59],backstage:[50,52],stage:[52,62],wulin:[48,56],twinhall:[50,56],gearworks:[55,56],shadowwalk:[48,55],bridge:[48,56]};
 
 /* 新五区路线：岛内小地图按顺序连通，通关当前图任意一关即开启下一处 */
 const SUB_CHAIN={
-  gate:['gate'],
+  gate:['gate','gstreet','gnotice'],
   field:['desert','grass','hourglass','tomb','saltflat'],
   wood:['forest','bramble','cave','roottree','crystal'],
   lake:['hp','cx','hy','dq'],
@@ -17766,7 +17795,7 @@ const SUB_CHAIN={
   star:['stardust','starring','moon','mars','cosmos','wormhole','heaven'],
   city:['nighttheater','backstage','stage','wulin','twinhall','gearworks','shadowwalk','bridge']
 };
-const NEW_SUB_ISLANDS={north:1,lava:1,sky:1,star:1,city:1};
+const CHAIN_SUB_ISLANDS={gate:1,field:1,wood:1,lake:1,north:1,lava:1,sky:1,star:1,city:1};
 function subUnlocked(id){
   const mid=SUB_TOWER_MAP[id]; return !!(mid && mapUnlockedById(mid));
 }
@@ -17779,7 +17808,7 @@ function subChainUnlockAfterClear(mapId){
   if(!D || !mapId) return '';
   let sid=''; for(const k in SUB_TOWER_MAP){ if(SUB_TOWER_MAP[k]===mapId){ sid=k; break; } }
   if(!sid || !SUBMAPS[sid]) return '';
-  const bl=SUBMAPS[sid].blockId; if(!NEW_SUB_ISLANDS[bl]) return '';
+  const bl=SUBMAPS[sid].blockId; if(!CHAIN_SUB_ISLANDS[bl] || bl==='gate') return '';
   const curMi=MAPS.findIndex(x=>x.id===mapId);
   if(curMi<0 || mapClearedCount(curMi)<1) return '';
   const next=subChainNext(sid); if(!next) return '';
@@ -17844,7 +17873,7 @@ function smFit(){
 function subLockTip(id){
   const m=SUBMAPS[id]; if(!m) return '';
   const chain=SUB_CHAIN[m.blockId]||[]; const k=chain.indexOf(id); const prev=k>0?SUBMAPS[chain[k-1]]:null;
-  if(NEW_SUB_ISLANDS[m.blockId] && prev) return `先打通「${prev.name}」任意一关后开启`;
+  if(CHAIN_SUB_ISLANDS[m.blockId] && m.blockId!=='gate' && prev) return `先打通「${prev.name}」任意一关后开启`;
   return '随主线推进到对应章节后开启';
 }
 function subMapPage(){
