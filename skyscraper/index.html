@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=101 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=102 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -6089,15 +6089,27 @@ function drawYogaSeat(seat, x, w, sy, idx){
 
 /* 美容台上的猫 / 狗。kind：cat / dog；cx,cy 是头的中心，pr 是基准半径。
    猫＝尖耳 + 短吻 + 胡须；狗＝垂耳 + 长吻 + 吐舌头，轮廓一眼能分开 */
-function drawPetAnimal(kind, cx, cy, pr, body, dark){
+/* 美容台上的小家伙。spec：cat / corgi / husky / teddy —— 宠物店的顾客不该清一色同一只。
+   区分全部落在耳朵形状、吻部、花色这三样上（体型在 12px 下看不出来）：
+   cat＝尖耳+粉三角鼻+胡须；corgi＝立耳+白胸口；husky＝立耳+眼罩+蓝眼；teddy＝圆耳+奶白胸腹 */
+function drawPetAnimal(spec, cx, cy, pr, body, dark){
   var light = mixLight(body, 0.55), deep = shade(body, 0.90);
+  var ears = (spec === 'teddy') ? 'round' : (spec === 'cat' ? 'point' : 'stand');
   ctx.save();
-  /* 身子：坐姿，下沿会被盆沿压住 */
+  /* 身子：坐姿。柯基身子更矮更宽，泰迪圆一点 */
+  var bwx = pr * (spec === 'corgi' ? 0.90 : 0.78);
+  var bwy = pr * (spec === 'corgi' ? 0.56 : 0.66);
+  var by0 = cy + pr * (spec === 'corgi' ? 0.70 : 0.66);
   ctx.fillStyle = body;
-  ctx.beginPath(); ctx.ellipse(cx, cy + pr * 0.66, pr * 0.78, pr * 0.66, 0, 0, 6.283); ctx.fill();
-  /* 身子右侧受光：一层极淡的亮面，圆身才有球感 */
-  ctx.fillStyle = 'rgba(255,255,255,.20)';
-  ctx.beginPath(); ctx.ellipse(cx + pr * 0.16, cy + pr * 0.58, pr * 0.40, pr * 0.30, -0.2, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(cx, by0, bwx, bwy, 0, 0, 6.283); ctx.fill();
+  /* 胸腹浅色块：柯基和泰迪都有一块奶油色，狗才不像一整团 */
+  if (spec === 'corgi' || spec === 'teddy'){
+    ctx.fillStyle = 'rgba(255,251,240,.92)';
+    ctx.beginPath(); ctx.ellipse(cx, by0 + pr * 0.10, bwx * 0.52, bwy * 0.56, 0, 0, 6.283); ctx.fill();
+  }
+  /* 身子右侧受光 */
+  ctx.fillStyle = 'rgba(255,255,255,.18)';
+  ctx.beginPath(); ctx.ellipse(cx + pr * 0.16, by0 - pr * 0.06, pr * 0.40, pr * 0.30, -0.2, 0, 6.283); ctx.fill();
   /* 项圈：横在身子顶上的一道弧，牌挂在正中。先画项圈再画头，头会把上沿压掉 */
   ctx.strokeStyle = mixLight(shopSw(), 0.20); ctx.lineWidth = pr * 0.16; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(cx - pr * 0.46, cy + pr * 0.60);
@@ -6106,17 +6118,21 @@ function drawPetAnimal(kind, cx, cy, pr, body, dark){
   ctx.beginPath(); ctx.arc(cx, cy + pr * 0.84, pr * 0.11, 0, 6.283); ctx.fill();
   ctx.strokeStyle = 'rgba(190,150,60,.55)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(cx, cy + pr * 0.84, pr * 0.11, 0, 6.283); ctx.stroke();
-  /* 尾巴：从身体右后侧绕出来 */
+  /* 尾巴 */
   ctx.strokeStyle = dark; ctx.lineWidth = pr * 0.13; ctx.lineCap = 'round';
   ctx.beginPath();
-  if (kind === 'cat'){
+  if (spec === 'cat'){
     ctx.moveTo(cx + pr * 0.62, cy + pr * 0.92);
     ctx.quadraticCurveTo(cx + pr * 1.16, cy + pr * 0.72, cx + pr * 0.98, cy + pr * 0.16);
+  } else if (spec === 'corgi'){
+    /* 柯基没尾巴，屁股上一个小绒球 */
+    ctx.fillStyle = light;
+    ctx.beginPath(); ctx.arc(cx + pr * 0.78, cy + pr * 0.86, pr * 0.17, 0, 6.283); ctx.fill();
   } else {
     ctx.moveTo(cx + pr * 0.66, cy + pr * 0.86);
     ctx.quadraticCurveTo(cx + pr * 1.06, cy + pr * 0.60, cx + pr * 0.96, cy + pr * 0.10);
+    ctx.stroke();
   }
-  ctx.stroke();
   /* 头底下一圈软阴影：头和身子同色，不压这一圈就是一个大团子 */
   ctx.fillStyle = 'rgba(60,44,40,.14)';
   ctx.beginPath(); ctx.ellipse(cx, cy + pr * 0.50, pr * 0.52, pr * 0.16, 0, 0, 6.283); ctx.fill();
@@ -6125,8 +6141,8 @@ function drawPetAnimal(kind, cx, cy, pr, body, dark){
   ctx.beginPath(); ctx.arc(cx, cy, pr * 0.62, 0, 6.283); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.22)';
   ctx.beginPath(); ctx.ellipse(cx - pr * 0.18, cy - pr * 0.30, pr * 0.24, pr * 0.16, -0.4, 0, 6.283); ctx.fill();
-  if (kind === 'cat'){
-    /* 尖耳：耳根压进头里一点，别浮在头顶 */
+  /* 耳朵 */
+  if (ears === 'point'){
     ctx.fillStyle = body;
     ctx.beginPath();
     ctx.moveTo(cx - pr * 0.56, cy - pr * 0.20); ctx.lineTo(cx - pr * 0.42, cy - pr * 0.98);
@@ -6141,27 +6157,43 @@ function drawPetAnimal(kind, cx, cy, pr, body, dark){
     ctx.beginPath();
     ctx.moveTo(cx + pr * 0.42, cy - pr * 0.36); ctx.lineTo(cx + pr * 0.34, cy - pr * 0.78);
     ctx.lineTo(cx + pr * 0.10, cy - pr * 0.48); ctx.closePath(); ctx.fill();
-  } else {
-    /* 垂耳：两片长耳挂在头两侧、耳尖搭到脸下半，狗和猫的分界全在这 */
+  } else if (ears === 'stand'){
+    /* 立耳：柯基/哈士奇那种往上竖的三角耳，耳尖比猫宽、耳根压在头顶 */
     ctx.fillStyle = dark;
-    ctx.beginPath(); ctx.ellipse(cx - pr * 0.56, cy + pr * 0.10, pr * 0.22, pr * 0.44, -0.10, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(cx + pr * 0.56, cy + pr * 0.10, pr * 0.22, pr * 0.44, 0.10, 0, 6.283); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx - pr * 0.52, cy - pr * 0.30); ctx.lineTo(cx - pr * 0.44, cy - pr * 0.96);
+    ctx.lineTo(cx - pr * 0.08, cy - pr * 0.60); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx + pr * 0.52, cy - pr * 0.30); ctx.lineTo(cx + pr * 0.44, cy - pr * 0.96);
+    ctx.lineTo(cx + pr * 0.08, cy - pr * 0.60); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    ctx.beginPath();
+    ctx.moveTo(cx - pr * 0.44, cy - pr * 0.40); ctx.lineTo(cx - pr * 0.40, cy - pr * 0.78);
+    ctx.lineTo(cx - pr * 0.20, cy - pr * 0.56); ctx.closePath(); ctx.fill();
+  } else {
+    /* 圆耳：泰迪那种两团毛球耳朵 */
+    ctx.fillStyle = dark;
+    ctx.beginPath(); ctx.arc(cx - pr * 0.54, cy - pr * 0.24, pr * 0.26, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + pr * 0.54, cy - pr * 0.24, pr * 0.26, 0, 6.283); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.26)';
-    ctx.beginPath(); ctx.ellipse(cx - pr * 0.52, cy - pr * 0.06, pr * 0.09, pr * 0.18, -0.10, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(cx + pr * 0.52, cy - pr * 0.06, pr * 0.09, pr * 0.18, 0.10, 0, 6.283); ctx.fill();
-    /* 额头一撮浅色毛：垂耳狗的标志色块 */
-    ctx.fillStyle = light;
-    ctx.beginPath(); ctx.ellipse(cx, cy - pr * 0.30, pr * 0.20, pr * 0.14, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx - pr * 0.58, cy - pr * 0.32, pr * 0.10, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + pr * 0.50, cy - pr * 0.32, pr * 0.10, 0, 6.283); ctx.fill();
   }
-  /* 眼睛 */
-  ctx.fillStyle = 'rgba(48,36,34,.88)';
+  /* 哈士奇眼罩：两片深色顺着眼睛往外抹，花脸是它最认得出的地方 */
+  if (spec === 'husky'){
+    ctx.fillStyle = 'rgba(90,102,120,.55)';
+    ctx.beginPath(); ctx.ellipse(cx - pr * 0.26, cy - pr * 0.02, pr * 0.22, pr * 0.17, -0.25, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + pr * 0.26, cy - pr * 0.02, pr * 0.22, pr * 0.17, 0.25, 0, 6.283); ctx.fill();
+  }
+  /* 眼睛：哈士奇是蓝眼，其它深棕 */
+  ctx.fillStyle = (spec === 'husky') ? 'rgba(120,178,224,.95)' : 'rgba(48,36,34,.88)';
   ctx.beginPath(); ctx.ellipse(cx - pr * 0.23, cy + pr * 0.01, pr * 0.105, pr * 0.13, 0, 0, 6.283); ctx.fill();
   ctx.beginPath(); ctx.ellipse(cx + pr * 0.23, cy + pr * 0.01, pr * 0.105, pr * 0.13, 0, 0, 6.283); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.85)';
   ctx.beginPath(); ctx.arc(cx - pr * 0.26, cy - pr * 0.03, pr * 0.035, 0, 6.283); ctx.fill();
   ctx.beginPath(); ctx.arc(cx + pr * 0.20, cy - pr * 0.03, pr * 0.035, 0, 6.283); ctx.fill();
-  if (kind === 'cat'){
-    /* 白嘴 + 粉鼻，最后画鼻头才不被白嘴盖住 */
+  /* 吻部 */
+  if (spec === 'cat'){
     ctx.fillStyle = 'rgba(255,255,255,.94)';
     ctx.beginPath(); ctx.ellipse(cx, cy + pr * 0.32, pr * 0.24, pr * 0.17, 0, 0, 6.283); ctx.fill();
     ctx.fillStyle = 'rgba(232,150,140,.98)';
@@ -6175,16 +6207,50 @@ function drawPetAnimal(kind, cx, cy, pr, body, dark){
     ctx.moveTo(cx + pr * 0.16, cy + pr * 0.42); ctx.lineTo(cx + pr * 0.48, cy + pr * 0.46);
     ctx.stroke();
   } else {
-    /* 狗的浅色长吻（往下拉一点，就是狗的长脸）+ 黑鼻头 + 舌头 */
-    ctx.fillStyle = light;
-    ctx.beginPath(); ctx.ellipse(cx, cy + pr * 0.36, pr * 0.29, pr * 0.22, 0, 0, 6.283); ctx.fill();
+    /* 狗的浅色长吻 + 黑鼻头 + 舌头。柯基吻更尖、哈士奇吻更白、泰迪吻最短 */
+    ctx.fillStyle = (spec === 'husky') ? 'rgba(255,255,255,.95)' : light;
+    var mw = (spec === 'teddy') ? 0.24 : 0.29, mh = (spec === 'teddy') ? 0.18 : 0.22;
+    ctx.beginPath(); ctx.ellipse(cx, cy + pr * 0.36, pr * mw, pr * mh, 0, 0, 6.283); ctx.fill();
     ctx.fillStyle = 'rgba(44,34,32,.92)';
     ctx.beginPath(); ctx.ellipse(cx, cy + pr * 0.28, pr * 0.12, pr * 0.09, 0, 0, 6.283); ctx.fill();
     ctx.fillStyle = 'rgba(242,144,152,.96)';
-    ctx.beginPath(); ctx.ellipse(cx, cy + pr * 0.50, pr * 0.10, pr * 0.09, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, cy + (spec === 'teddy' ? 0.48 : 0.50) * pr, pr * 0.10, pr * 0.09, 0, 0, 6.283); ctx.fill();
     ctx.strokeStyle = 'rgba(120,100,96,.35)'; ctx.lineWidth = 0.9;
     ctx.beginPath(); ctx.moveTo(cx, cy + pr * 0.36); ctx.lineTo(cx, cy + pr * 0.44); ctx.stroke();
   }
+  ctx.restore();
+}
+
+/* 等位客人脚边的小宠物：宠物店的客人是带着自家猫狗来的。
+   只在等位/入场时画，跟着人一起走进店里，比"人来了宠物没来"合理 */
+function drawMiniPet(spec, x, y, s){
+  var col = (spec === 'cat') ? '#FFC46B' : (spec === 'teddy' ? '#E8B27A' : (spec === 'husky' ? '#B9C2D6' : '#F0B267'));
+  var dk = shade(col, 0.80);
+  ctx.save();
+  ctx.fillStyle = 'rgba(74,61,99,.13)';
+  ctx.beginPath(); ctx.ellipse(x, y + 1.5, 9 * s, 2.6 * s, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.ellipse(x, y - 5 * s, 7 * s, 5.2 * s, 0, 0, 6.283); ctx.fill();   /* 身子 */
+  ctx.beginPath(); ctx.arc(x - 6 * s, y - 10 * s, 4.6 * s, 0, 6.283); ctx.fill();        /* 头 */
+  if (spec === 'cat'){
+    ctx.beginPath();
+    ctx.moveTo(x - 10 * s, y - 12 * s); ctx.lineTo(x - 9 * s, y - 17.5 * s);
+    ctx.lineTo(x - 5.5 * s, y - 13.5 * s); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x - 2.5 * s, y - 12 * s); ctx.lineTo(x - 1.5 * s, y - 17.5 * s);
+    ctx.lineTo(x + 2 * s, y - 13 * s); ctx.closePath(); ctx.fill();
+  } else {
+    ctx.fillStyle = dk;
+    ctx.beginPath(); ctx.ellipse(x - 9.4 * s, y - 9 * s, 2.4 * s, 3.6 * s, -0.15, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x - 2.6 * s, y - 9 * s, 2.4 * s, 3.6 * s, 0.15, 0, 6.283); ctx.fill();
+    ctx.fillStyle = col;
+  }
+  ctx.fillStyle = 'rgba(48,36,34,.85)';
+  ctx.beginPath(); ctx.arc(x - 7.8 * s, y - 10.4 * s, 0.95 * s, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.arc(x - 4.6 * s, y - 10.4 * s, 0.95 * s, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = dk; ctx.lineWidth = 1.4 * s; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x + 6 * s, y - 6 * s);
+  ctx.quadraticCurveTo(x + 10 * s, y - 8 * s, x + 9 * s, y - 12 * s); ctx.stroke();
   ctx.restore();
 }
 
@@ -6216,13 +6282,17 @@ function drawPetSeat(seat, x, w, sy, idx){
   var pr = Math.max(9, w * 0.105);
   var cx2 = bcx, cy2 = bcy - pr * 0.95;
   /* 颜色分两套：猫偏黄/灰/奶油，狗偏棕/浅黄/灰棕，别让狗跟猫一个色 */
-  var CATS = ['#FFC46B', '#C9C6D6', '#F2E3C8', '#E8B27A'];
-  var DOGS = ['#C98E5A', '#E8CFA6', '#8E7C6B', '#D9A66C'];
-  var isDog2 = ((idx || 0) % 2 === 1);
-  var catBody = (isDog2 ? DOGS : CATS)[(idx || 0) % 4], catDark = shade(catBody, 0.80);
+  /* 六个工位六种顾客：猫/柯基/猫/哈士奇/猫/泰迪，颜色也各不同 */
+  var PETS = [
+    ['cat',  '#FFC46B'], ['corgi', '#F0B267'],
+    ['cat',  '#C9C6D6'], ['husky', '#B9C2D6'],
+    ['cat',  '#F2E3C8'], ['teddy', '#E8B27A']
+  ];
+  var petPick = PETS[(idx || 0) % 6];
+  var catBody = petPick[1], catDark = shade(catBody, 0.80);
   /* 台上的小家伙：猫和狗轮着来（宠物店不可能只有猫）。
      画法共用一套：圆身 + 圆头 + 一对外耳 + 白嘴 + 尾巴，耳朵形状和吻部决定它是猫还是狗 */
-  drawPetAnimal(((idx || 0) % 2 === 0) ? 'cat' : 'dog', cx2, cy2, pr, catBody, catDark);
+  drawPetAnimal(petPick[0], cx2, cy2, pr, catBody, catDark);
   /* 盆沿压在猫的下半截前面，猫才是"坐在盆里" */
   ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.ellipse(bcx, bcy, brx, bry, 0, 0.18, Math.PI - 0.18); ctx.stroke();
@@ -7751,6 +7821,13 @@ function drawShop(){
       drawSayBubble(g, seatObj.x, bedTop2 - 34, 66);
       drawNeedBubble(g);
       return;
+    }
+    /* 宠物店的客人都带着自家猫狗：画在人之前、摆在墩子右半边，只露出头和半截身子，
+       不挡腿也不压名字牌（画在人之后就变成贴在腰上的一团） */
+    if (SHOP.biz.key === 'pet' && (g.st === 'wait' || g.st === 'enter')){
+      var pidx = (g.slot >= 0 ? g.slot : (g.id || 0)) % 6;
+      var specs = ['cat','corgi','cat','husky','cat','teddy'];
+      drawMiniPet(specs[pidx], g.x + 15, g.y - 27, 0.86);
     }
     drawGuest(g, g.x, gy, sc, {
       angry: g.mood < 25, happy: g.st === 'serve',
@@ -9367,29 +9444,5 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 boot();
 
 </script>
-<script>
-/* 老师测试入口：学生看不到，屏幕左下角一块看不见的热区，点开要密码
-   （摩天大楼没有首页，boot 后直接进经营主界面，所以热区钉在视口左下） */
-window.TEACHER_GATE = {
-  game: 'skyscraper', name: '摩天大楼', accent: '#e0a03a', theme: 'dark', compact: true,
-  items: [
-    { label: '资金 +100000 G', desc: '试扩楼、开新店、升级设备', fn: function () {
-        SAVE.g = (SAVE.g | 0) + 100000; saveNow(); updateHud();
-      } },
-    { label: '口碑拉到 100', fn: function () { SAVE.rep = 100; saveNow(); updateHud(); } },
-    { label: '今日剩余时间补满', desc: '不用等到明天就能接着试', fn: function () {
-        if (!SAVE.day) throw new Error('还没进游戏'); SAVE.day.left = DAY_LEN; saveNow(); updateHud();
-      } },
-    { label: '今日营业额直接达标', desc: '跳过等待，立刻看达标结算', fn: function () {
-        if (!SAVE.day) throw new Error('还没进游戏');
-        if (!SAVE.day.target) SAVE.day.target = 100;
-        SAVE.day.earned = SAVE.day.target; saveNow(); updateHud();
-      } }
-  ]
-};
-</script>
-<script src="../assets/teacher-gate.js?v=1"></script>
-
-<script src="../assets/auto-fullscreen.js?v=1"></script>
 </body>
 </html>
