@@ -663,6 +663,8 @@ var S = {
   peach: 0, peachT: 0, soulT: 0,
   coyote: 0, jumpBuf: 0, landSq: 0, shake: 0,
   onPlatform: null,
+  landAssist: 0, assistY: 0,   // 复活/飞行结束后的安全落台保护（等平台滑到脚下）
+  trk: null,                   // 多层平台跑道生成器状态 { cur, sp, mt }
   parts: [],
   objs: [], nextGap: 0, sinceSpawn: 0, nextRing: 0,
   timeScale: 1,
@@ -838,8 +840,8 @@ function layout(){
   GEO.playerH = Math.min(H * 0.22, 148);
   GEO.playerY = GEO.ground - GEO.playerH * 0.06;
   GEO.sideX = W * 0.30;
-  GEO.trackTop = H * 0.80;        // 跑道上沿（草皮与跑道分界、护栏位置）
-  GEO.sideGround = H * 0.90;      // 人物落脚线（跑道中间车道）
+  GEO.trackTop = H * 0.875;       // 草皮/背景的下沿＝深渊上沿（多层跑道的方块就压在渊口这条线上）
+  GEO.sideGround = H * 0.90;      // 人物落脚线（0 层平台面，只比渊口低一点）
 }
 
 /* ===================== 首页交互 ===================== */
@@ -1305,9 +1307,10 @@ function startGame(){
   S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null;
   S.peach = 0; S.peachT = 0; S.soulT = 0;
   applyCarriedProps();
-  S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.parts = []; S.floats = [];
+  S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.shake = 0; S.onPlatform = null; S.landAssist = 0; S.assistY = 0; S.parts = []; S.floats = [];
   S.fade = 0; S.fadeDir = 0;
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = S.speed * 10;   // 首个答题环约 10 秒后出现（按时间换算）
+  initTrack(2.0);   // 起步长直道（多层平台跑道：底下恒为深渊）
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
   S.energy = 0; S.inBonus = false; S.bonus = 0;
   S.startDash = 2.2; S.chainSeq = 0; S.chainMap = {};
@@ -1394,10 +1397,12 @@ function haptic(ms){ try{ if (navigator.vibrate) navigator.vibrate(ms); }catch(e
 function doJump(){
   var grounded = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0 || S.onPlatform;
   if (grounded || S.coyote > 0){
+    var base = S.onPlatform ? S.onPlatform.py : Math.max(0, S.jump);   // 多层跑道：从当前所站平台面起跳
+    if (S.onPlatform) S.assistY = S.onPlatform.py;
     S.onPlatform = null;
-    S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
+    S.jumpV = 3.05; S.jump = base; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
     sfxJump(); haptic(12);
-    spawnDust(GEO.sideX, GEO.sideGround, 4);
+    spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * base * 1.85, 4);
   } else if (S.sliding <= 0 && S.jumpV !== 0 && S.jumps < hJumps()){
     S.jumpV = 2.85; S.jumps = S.jumps + 1; S.bounce = 0.18; S.jumpBuf = 0;
     sfxJump(); haptic(12);
@@ -1406,10 +1411,10 @@ function doJump(){
   }
 }
 function doSlide(){
-  if (S.jump > 0.05 && S.sliding <= 0){ S.jumpV = -4.2; }   // 空中下压直接落地
-  S.sliding = 0.62; S.slideGrace = 0.34;                    // 可刷新时长 + 短暂宽容窗
+  if (!S.onPlatform && S.jump > 0.05 && S.sliding <= 0){ S.jumpV = -4.2; }   // 空中下压直接落地（站在平台上不触发）
+  S.sliding = 0.96; S.slideGrace = 0.44;                    // 滑铲维持更久（约 1 秒）+ 短暂宽容窗
   sfxSlide(); haptic(10);
-  spawnDust(GEO.sideX, GEO.sideGround, 5);
+  spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * Math.max(0, S.jump) * 1.85, 5);
 }
 function releaseJump(){
   // 松开跳跃键截断上升速度 → 短按小跳、长按大跳
@@ -1431,7 +1436,7 @@ function passivePass(real){
   // 分场景霸体（持续刷新一个短无敌帧）
   if (h.act === 'dash' && S.glide) S.buff = Math.max(S.buff, 0.1);              // 鲁班：滑翔霸体
   else if (h.act === 'screen' && S.sliding > 0) S.buff = Math.max(S.buff, 0.1); // 卢米埃尔：滑铲霸体
-  else if (h.act === 'shard' && S.jump > 0.05) S.buff = Math.max(S.buff, 0.1);  // 帕拉莎：跳跃霸体
+  else if (h.act === 'shard' && !S.onPlatform && S.jump > 0.05) S.buff = Math.max(S.buff, 0.1);  // 帕拉莎：跳跃霸体
   // 鲁班：残血（≤1 心）维持全速冲刺
   if (h.act === 'dash' && S.hearts <= 1 && !S.inBonus && S.dash <= 0) S.dash = 2;
   // 折枝：每 10 秒生成一枚桃花
@@ -1470,7 +1475,7 @@ function doSkill(){
     case 'shard':
       if (S.hearts > 1) S.hearts = Math.max(1, S.hearts - 1);
       obstaclesToCoins(4); S.buff = Math.max(S.buff, 22); S.skillActive = 22;
-      toast('碎心 · 冰晶填坑！', '#9ADBFF', 'top'); sfxHit(); break;
+      toast('碎心 · 冰晶护体！', '#9ADBFF', 'top'); sfxHit(); break;
   }
   S.skillCD = h.cd || 10;
   haptic(20); updateHud();
@@ -1650,19 +1655,23 @@ function stumble(msg, keepHeart){
   if (S.hearts <= 0){ setTimeout(endGame, 620); }
 }
 
-function pitFall(){
+function pitFall(msg){
   S.falls++;
   S.hearts = 0;
   S.hurt = 1.1; S.inv = 999; S.shake = 0.4;
-  toast('掉进施工坑 · 直接出局！', '#FF8A72', 'top');
+  toast(msg || '掉下深渊 · 直接出局！', '#FF8A72', 'top');
   sfxHit(); haptic(40);
   updateHud();
   if (S.revive > 0){
-    S.revive = 0; S.hearts = 2; S.inv = 1.2; S.hurt = 0;
-    toast('复活！跳出坑来', '#6FCB4E', 'top'); updateHud();
-    return;
+    S.revive = 0; S.hearts = 2; S.inv = 1.4; S.hurt = 0;
+    // 复活回台：从原层高度弹起，安全落台保护让前方最近的平台接住
+    S.jump = Math.max(0.05, S.assistY || 0); S.jumpV = 3.3; S.jumps = 1; S.onPlatform = null;
+    S.landAssist = 1.6;
+    toast('复活！弹回跑道', '#6FCB4E', 'top'); updateHud();
+    return true;
   }
   if (S.hearts <= 0){ setTimeout(endGame, 620); }
+  return false;
 }
 
 /* 奖励关主题：按出战英雄主动技能换主题名与主色 */
@@ -1688,6 +1697,7 @@ function enterBonusNow(){
   S.energy = 0;
   S.dash = 0; S.hurt = 0;
   S.objs.length = 0;   // 清空进关前残留的金币/道具/障碍，奖励关由专属排布重新生成
+  S.onPlatform = null; S.landAssist = 0;   // 奖励关内由虚拟地板兜底（见 step）
   var bt = bonusTheme(activeHero());
   toast(bt.title, bt.color, 'top');
   S.flash = 0.6; S.speedLines = 1;
@@ -1703,6 +1713,11 @@ function exitBonusNow(){
   S.energy = 0;                 // 出关能量槽清零，回地面重新充能，避免无缝连开奖励关
   S.objs.length = 0;            // 清空奖励关内残留的金币/特殊币，避免出关后吃到剩余币又立即充满再次进奖励关
   S.speedLines = 0;
+  // 回跑道：重铺起步长直道（多层跑道），从 0 层站稳
+  S.jump = 0; S.jumpV = 0; S.onPlatform = null; S.landAssist = 0; S.assistY = 0;
+  S.sliding = 0; S.slideGrace = 0; S.jumps = 0; S.coyote = 0; S.jumpBuf = 0;
+  S.sinceSpawn = 0;
+  initTrack(1.9);
   toast('回到跑道', '#7CC7FF', 'top');
 }
 
@@ -1776,7 +1791,11 @@ function coinRun(n, opts){
         py -= arch * (Math.abs(i - mid) / mid);
       }
     }
-    addObj({ type: 'coin', lane: 1, zOff: (opts.zOff || 0) + i * 0.035, tier: tier, special: sp || null, chain: cid, py: py });
+    // 多层跑道：整串金币跟随该排所在平台档位（传了 baseY 用传入值；没传则逐枚按所在 z 的平台）
+    var cBase;
+    if (opts.baseY !== undefined && opts.baseY !== null) cBase = opts.baseY;
+    else { var cbp = platAt(-((opts.zOff || 0) + i * 0.035)); cBase = cbp ? cbp.py : 0; }
+    addObj({ type: 'coin', lane: 1, zOff: (opts.zOff || 0) + i * 0.035, tier: tier, special: sp || null, chain: cid, py: py, baseY: cBase });
   }
 }
 
@@ -1798,160 +1817,203 @@ function spawnRow(){
   if (S.startDash > 0){ coinRun(8, { pattern: 'arch', arch: GEO.playerH * 0.42 }); return; }
   var arch = GEO.playerH * 0.42;
   function pickPat(){ var ps = ['line','arch','wave','vee']; return ps[ri(ps.length)]; }
+  // 多层平台跑道：障碍/跳板/道具必须稳稳落在同一段平台中段（正对断口/台边只撒金币，弧线跨口引导起跳）
+  var rowP = platSpan(-0.58, 0.17);
+  var nearP = platAt(0.02) || platAt(-0.28);
+  var rowTier = rowP ? rowP.py : (nearP ? nearP.py : 0);
+  // 换层口前后只撒金币（弧线提示起跳/落点），障碍让开必须起跳或落地的位置
+  if (nearJunction()){
+    coinRun(8, { pattern: (Math.random() < 0.5 ? 'arch' : pickPat()), arch: arch * 1.1, baseY: rowTier });
+    return;
+  }
   // 渐进解锁（学天天酷跑 100/150/200m 分级登场）：前期仅基础低/高位障碍，之后才出踩怪、地刺、轮胎秋千
   var lowPool = LOW.slice(), highPool = HIGH.slice(), stompPool = [];
   if (S.dist >= 120) stompPool = ['cat', 'dog', 'turtle', 'snail'];
   if (S.dist >= 220){ lowPool.push('spikes'); highPool.push('swing'); }
   if (S.dist >= 320) stompPool = STOMP.slice();
   if (S.dist <= 120){
-    if (r < 0.12){
-      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: lowPool[ri(lowPool.length)] });
-    } else if (r < 0.30){
-      addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: highPool[ri(highPool.length)] });
-    } else if (r < 0.88){
-      coinRun(8, { pattern: pickPat(), arch: arch });
+    if (rowP && r < 0.12){
+      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: lowPool[ri(lowPool.length)], baseY: rowP.py });
+    } else if (rowP && r < 0.30){
+      addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: highPool[ri(highPool.length)], baseY: rowP.py });
+    } else if (r < 0.88 || !rowP){
+      coinRun(8, { pattern: pickPat(), arch: arch, baseY: rowTier });
     } else {
-      addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)] });
+      addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)], baseY: rowP.py });
     }
     return;
   }
   // 成串阵型（学天天酷跑「障碍成串出现」）：先跳后滑 / 连续跳，配抛物线金币提示起跳点
-  if (S.dist >= 380 && r < 0.16){
-    addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: lowPool[ri(lowPool.length)] });
+  if (S.dist >= 380 && r < 0.16 && rowP){
+    addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: lowPool[ri(lowPool.length)], baseY: rowP.py });
     if (Math.random() < 0.55){
-      addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: highPool[ri(highPool.length)], zOff: 0.40 });
+      addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: highPool[ri(highPool.length)], zOff: 0.40, baseY: rowP.py });
     } else {
-      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: lowPool[ri(lowPool.length)], zOff: 0.42 });
+      addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: lowPool[ri(lowPool.length)], zOff: 0.42, baseY: rowP.py });
     }
-    coinRun(4, { pattern: 'arch', arch: arch * 0.9 });
+    coinRun(4, { pattern: 'arch', arch: arch * 0.9, baseY: rowTier });
     S.sinceSpawn = -7;      // 给组合阵型留出完整通过空间，下一排整体后移
+    return;
+  }
+  if (!rowP){
+    // 断口 / 台边：只撒金币（弧线越口，提示何时起跳）
+    coinRun(8, { pattern: (Math.random() < 0.5 ? 'arch' : pickPat()), arch: arch * 1.1, baseY: rowTier });
     return;
   }
   if (r < 0.28){
     var vis = stompPool.length ? stompPool[ri(stompPool.length)] : lowPool[ri(lowPool.length)];
-    addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: vis });
-    if (Math.random() < 0.35) coinRun(5, { pattern: 'arch', arch: arch * 0.85 });   // 金币弧线引导起跳
+    addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: vis, baseY: rowP.py });
+    if (Math.random() < 0.35) coinRun(5, { pattern: 'arch', arch: arch * 0.85, baseY: rowTier });   // 金币弧线引导起跳
   } else if (r < 0.38){
-    addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: lowPool[ri(lowPool.length)] });
-    if (Math.random() < 0.35) coinRun(5, { pattern: 'arch', arch: arch * 0.85 });
+    addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: lowPool[ri(lowPool.length)], baseY: rowP.py });
+    if (Math.random() < 0.35) coinRun(5, { pattern: 'arch', arch: arch * 0.85, baseY: rowTier });
   } else if (r < 0.48){
-    addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: highPool[ri(highPool.length)] });
-  } else if (r < 0.76){
-    spawnTerrain(POW, lowPool, stompPool);
-  } else if (r < 0.81){
-    addObj({ type: 'spring', lane: 1 });
+    addObj({ type: 'obstacle', lane: 1, kind: 'high', vis: highPool[ri(highPool.length)], baseY: rowP.py });
+  } else if (r < 0.74){
+    // 中段撒金币 / 道具（原旧地形阵型坑位：地形改由轨道生成器统一铺路）
+    var pr2 = Math.random();
+    if (pr2 < 0.55) coinRun(8, { pattern: pickPat(), arch: arch * 1.05, baseY: rowTier });
+    else if (pr2 < 0.80) coinRun(7, { premium: true, py: -GEO.playerH * 0.16, baseY: rowTier });
+    else addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)], baseY: rowP.py, zOff: 0.22 });
+  } else if (r < 0.80){
+    addObj({ type: 'spring', lane: 1, baseY: rowP.py });
   } else if (r < 0.90){
-    coinRun(8, { pattern: pickPat(), arch: arch });
+    coinRun(8, { pattern: pickPat(), arch: arch, baseY: rowTier });
   } else {
-    addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)] });
+    addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)], baseY: rowP.py });
   }
   return;
 }
-/* 平台 / 坑洞地形阵型（学天天酷跑：多级平台、悬空桥、宽坑与连坑） */
-function platCoinPy(py){ return GEO.playerH * (0.82 - py * 1.85); }   // 平台上方约 0.20ph 的金币高度
-function holdRow(zTail, tailHz){
-  // sinceSpawn 以 speed·dt 累积、z 以 (speed/42)·1.5·dt 推进 → 1z = 28 单位
-  // 本阵型尾部（生成时在 z=-zTail、半宽 tailHz）滑到玩家身侧 1.05+tailHz 后再放下一排
-  var need = 28 * (zTail + 1.05 + (tailHz || 0.10));
-  var baseGap = S.inBonus ? 7 : Math.max(9, 15 - S.dist * 0.015);
-  S.sinceSpawn = Math.min(S.sinceSpawn, baseGap - need);
+
+/* ===== 多层平台跑道（学天天酷跑：底下恒为深渊、平台会断、上下层/双线可选路） ===== */
+var TIER_H = [0, 0.62, 1.24];     // 三档平台面高度（S.jump 单位）：相邻差 0.62 > 人头 0.54 + 板厚，下层从上层板底穿过不穿模；单跳 0.54 够不着、二段跳 1.01 可达
+function trkSp(){ return 0.035714 * S.speed; }    // z / 秒（与物件推进同速）
+function makeTrackPlat(py, zNear, zFar){
+  return { type: 'platform', lane: 1, style: 'track', py: py, z: (zNear + zFar) / 2, halfZ: Math.abs(zNear - zFar) / 2, wid: 1 };
 }
-function recentHazard(){
-  // 前排刚生成的危险物（还没到玩家身侧）——紧跟坑洞/低障会挤成无解连招，改出平台奖励排
+function trkAdd(py, t0, t1){
+  // 在生成游标处向未来铺一段 [t0,t1] 秒的跑道板（t 以"游标到达玩家"为零点）
+  var cur = S.trk.cur, sp = S.trk.sp;
+  S.objs.push(makeTrackPlat(TIER_H[py], cur - t0 * sp, cur - t1 * sp));
+}
+function initTrack(back){
+  var long = back || 1.9;
+  S.objs.push(makeTrackPlat(0, long, -long));
+  S.trk = { cur: -long, sp: trkSp(), mt: 0 };
+}
+function platAt(z){
+  // 覆盖 z 的最高一块平台（没平台返回 null）
+  var best = null;
   for (var i = 0; i < S.objs.length; i++){
     var o = S.objs[i];
-    if (o.type === 'ring' || o.type === 'coin' || o.type === 'power') continue;
-    if (o.z > 0.10 && o.z < 0.90) return true;
+    if (o.type !== 'platform') continue;
+    var hz = o.halfZ || 0.12;
+    if (z < o.z - hz - 0.02 || z > o.z + hz + 0.02) continue;
+    if (!best || o.py > best.py) best = o;
+  }
+  return best;
+}
+function platSpan(minZ, maxZ){
+  // 完整覆盖 [minZ, maxZ] 的平台里随机挑一块（给障碍排/跳板/道具选落脚台，多档并存时即"选路"）
+  var cand = [];
+  for (var i = 0; i < S.objs.length; i++){
+    var o = S.objs[i];
+    if (o.type !== 'platform') continue;
+    var hz = o.halfZ || 0.12;
+    if (o.z - hz > minZ + 0.02) continue;
+    if (o.z + hz < maxZ - 0.02) continue;
+    cand.push(o);
+  }
+  return cand.length ? cand[ri(cand.length)] : null;
+}
+function nearJunction(){
+  // 换层口（上层起步 / 下层断口 / 高台落点）：两档平台在这附近交接，玩家必须起跳爬层（二段跳约 1 秒）或落层——
+  // 按“这一排物件驶到玩家面前的时刻”反推危险区：落层前后 0.35s ~ 1 秒内到达的排都只铺金币，
+  // 别把障碍正中摆在必须起跳/落地的位置（否则二段跳还在空中就撞上）
+  var ps = S.objs, vz = trkSp(), JZ0 = -0.60 - 0.35 * vz, JZ1 = 0.95 * vz;
+  for (var i = 0; i < ps.length; i++){
+    var a = ps[i];
+    if (a.type !== 'platform' || a.style !== 'track') continue;
+    var e = a.z - a.halfZ;
+    if (e < JZ0 || e > JZ1) continue;
+    for (var j = 0; j < ps.length; j++){
+      var b = ps[j];
+      if (b === a || b.type !== 'platform' || b.style !== 'track') continue;
+      if (Math.abs(b.py - a.py) < 0.3) continue;
+      if (b.z - b.halfZ <= e + 0.02 && b.z + b.halfZ >= e - 0.02) return true;   // 另一档盖住这个断口（含恰好接缝的相邻板）→ 换层口
+    }
   }
   return false;
 }
-function spawnTerrain(POW, lowPool, stompPool){
-  var d = S.dist, ph = GEO.playerH, arch = ph * 0.42;
-  var opts = ['plat', 'plat', 'pit'];
-  if (d >= 200) opts.push('bridge');
-  if (d >= 220) opts.push('stair');
-  if (d >= 300){ opts.push('over'); opts.push('pitWide'); }
-  if (d >= 380) opts.push('doublePit');
-  if (d >= 420) opts.push('twin');
-  if (d >= 480) opts.push('stair3');
-  if (d >= 560) opts.push('triplePit');
-  var pat = opts[ri(opts.length)];
-  // 紧跟上一排危险物时整排后移 0.38z：避免低台踩上就撞低位障碍/横杆、坑洞无缝连跳
-  var shift = recentHazard() ? 0.38 : 0, nBefore = S.objs.length;
-
-  if (pat === 'plat'){
-    addObj({ type: 'platform', lane: 1, py: 0.30, wid: 1.4, style: 'plank', halfZ: 0.12 });
-    coinRun(6, { premium: true, py: platCoinPy(0.30), zOff: -0.02 });
-    if (Math.random() < 0.45) addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)], py: platCoinPy(0.30) + ph * 0.12, zOff: 0.14 });
-    holdRow(0, 0.12);
-  } else if (pat === 'pit'){
-    var hz = 0.058 + Math.random() * 0.026;
-    addObj({ type: 'pit', lane: 1, halfZ: hz });
-    coinRun(5, { pattern: 'arch', arch: arch * 1.05, zOff: -0.055 });
-    holdRow(0, hz);
-  } else if (pat === 'pitWide'){
-    addObj({ type: 'pit', lane: 1, halfZ: 0.10 });
-    coinRun(6, { pattern: 'arch', arch: arch * 1.15, zOff: -0.075 });
-    holdRow(0, 0.10);
-  } else if (pat === 'bridge'){
-    var bwide = d >= 320 && Math.random() < 0.45;
-    addObj({ type: 'pit', lane: 1, halfZ: bwide ? 0.098 : 0.075 });
-    addObj({ type: 'platform', lane: 1, py: 0.30, wid: 1.9, style: 'plank', halfZ: 0.162 });
-    coinRun(7, { premium: true, py: platCoinPy(0.30), zOff: -0.10 });
-    holdRow(0, 0.17);
-  } else if (pat === 'stair' || pat === 'stair3'){
-    var steps = pat === 'stair3' ? 3 : 2;
-    var hts = [0.26, 0.46, 0.64], wids = [1.05, 1.15, 1.35], stys = ['desk', 'plank', 'cloud'];
-    var dz = 0.0219 * S.speed;          // 约 0.61 秒一阶：踩着节奏连跳上台阶
-    var zo = 0;
-    coinRun(4, { pattern: 'arch', arch: arch * 0.95, zOff: -0.10 });
-    for (var si3 = 0; si3 < steps; si3++){
-      var last = si3 === steps - 1;
-      addObj({ type: 'platform', lane: 1, py: hts[si3], wid: wids[si3], style: stys[si3], halfZ: 0.085 * wids[si3], zOff: zo });
-      coinRun(last ? 5 : 3, { premium: last, py: platCoinPy(hts[si3]), zOff: zo - 0.05 });
-      if (last && Math.random() < 0.55) addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)], py: platCoinPy(hts[si3]) + ph * 0.10, zOff: zo + 0.12 });
-      if (!last) zo += dz;
+/* 生成下一段跑道：按里程渐进解锁（直道 → 可跳断口 → 抬升/下降 → 双线选路/高层彩蛋/连环断口） */
+function genTrackChunk(){
+  var t = S.trk, d = S.dist, mt = t.mt, r = Math.random(), T, nmt = mt;
+  if (d < 55 || r < 0.24){
+    // 直道：偶尔同层断一个可单跳跨过的口（0.30~0.44 秒）
+    T = 1.5 + Math.random() * 0.9;
+    var g = (d < 75 || Math.random() < 0.42) ? 0 : (0.30 + Math.random() * 0.14);
+    if (g <= 0){ trkAdd(mt, 0, T); }
+    else {
+      var a = 0.60 + Math.random() * 0.35;
+      trkAdd(mt, 0, a);
+      trkAdd(mt, a + g, T);
     }
-    holdRow(zo, 0.085 * wids[steps - 1]);
-  } else if (pat === 'over'){
-    var sv = (Math.random() < 0.5 && stompPool.length) ? stompPool[ri(stompPool.length)] : lowPool[ri(lowPool.length)];
-    addObj({ type: 'obstacle', lane: 1, kind: 'low', vis: sv });
-    addObj({ type: 'platform', lane: 1, py: 0.40, wid: 1.5, style: 'plank', halfZ: 0.128 });
-    coinRun(5, { premium: true, py: platCoinPy(0.40), zOff: -0.03 });
-    holdRow(0, 0.13);
-  } else if (pat === 'doublePit' || pat === 'triplePit'){
-    var n = pat === 'triplePit' ? 3 : 2;
-    var gap = 0.03393 * S.speed;        // 0.95 秒一跳：单跳跨不过去、落地刚好再起跳
-    var prevPit = null;
-    for (var pi3 = 0; pi3 < n; pi3++){
-      var pitObj = { type: 'pit', lane: 1, halfZ: 0.08, zOff: pi3 * gap };
-      if (prevPit){ pitObj.followPit = prevPit; pitObj.followT = 0.95; pitObj.zOff = 0; }   // 后坑按固定 0.95 秒跟随前坑，变速(受伤减速/恢复)也不会挤成无解
-      addObj(pitObj);
-      prevPit = S.objs[S.objs.length - 1];
-      coinRun(4, { pattern: 'arch', arch: arch * 1.05, zOff: pi3 * gap - 0.05 });
-    }
-    holdRow((n - 1) * gap + 0.15, 0.08);
-  } else if (pat === 'twin'){
-    var dz2 = 0.0219 * S.speed;
-    addObj({ type: 'platform', lane: 1, py: 0.30, wid: 1.3, style: 'plank', halfZ: 0.11 });
-    addObj({ type: 'platform', lane: 1, py: 0.56, wid: 1.3, style: 'cloud', halfZ: 0.11, zOff: dz2 });
-    coinRun(4, { py: platCoinPy(0.30), zOff: -0.04 });
-    coinRun(6, { premium: true, py: platCoinPy(0.56), zOff: dz2 - 0.04 });
-    if (Math.random() < 0.5) addObj({ type: 'power', lane: 1, pkind: POW[ri(POW.length)], py: platCoinPy(0.56) + ph * 0.10, zOff: dz2 + 0.12 });
-    holdRow(dz2, 0.11);
+  } else if (r < 0.44 && mt < 2){
+    // 抬升一层：原层再走约 0.8 秒就断，上层同时从近处铺 2.3 秒多 —— 必须二段跳上去
+    var lowEnd = 0.72 + Math.random() * 0.25, upT = 2.30 + Math.random() * 0.5;
+    trkAdd(mt, 0, lowEnd);
+    trkAdd(mt + 1, 0, upT);
+    T = upT; nmt = mt + 1;
+  } else if (r < 0.60 && mt > 0){
+    // 降一层：本层 0.5 秒左右到头，下层已托底 2 秒多（直接走下去掉到下层）
+    var hiEnd = 0.45 + Math.random() * 0.25, loT = 2.0 + Math.random() * 0.4;
+    trkAdd(mt, 0, hiEnd);
+    trkAdd(mt - 1, 0, loT);
+    T = loT; nmt = mt - 1;
+  } else if (r < 0.78 && d >= 110){
+    // 双线选路：上层整段完好，本层中段断一个"宽口"（0.50~0.60 秒：单跳勉强、二段跳稳）—— 稳走上层，或留本层冒险一跳
+    var alt = mt < 2 ? mt + 1 : mt - 1;
+    T = 2.4 + Math.random() * 0.6;
+    var ga = 0.55 + Math.random() * 0.5, gw = 0.50 + Math.random() * 0.10;
+    trkAdd(mt, 0, ga);
+    trkAdd(mt, ga + gw, T);
+    trkAdd(alt, 0, T);
+  } else if (r < 0.90 && d >= 150 && mt < 2){
+    // 高层彩蛋：本层继续，上方多出一截窄台（有高档币）
+    T = 2.0 + Math.random() * 0.5;
+    trkAdd(mt, 0, T);
+    var b0 = 0.35 + Math.random() * 0.35, bT = 1.1 + Math.random() * 0.4;
+    trkAdd(mt + 1, b0, b0 + bT);
+  } else if (d >= 170 && mt === 0){
+    // 连环断口：同层两连跳（0.28~0.36 秒窄口 + 0.6~0.75 秒中段落脚台 + 第二个窄口）
+    var a1 = 0.50 + Math.random() * 0.15, g1 = 0.28 + Math.random() * 0.08;
+    var m = 0.60 + Math.random() * 0.15, g2 = 0.28 + Math.random() * 0.08, a3 = 0.6 + Math.random() * 0.2;
+    trkAdd(mt, 0, a1);
+    trkAdd(mt, a1 + g1, a1 + g1 + m);
+    trkAdd(mt, a1 + g1 + m + g2, a1 + g1 + m + g2 + a3);
+    T = a1 + g1 + m + g2 + a3;
+  } else {
+    T = 1.5;
+    trkAdd(mt, 0, T);
   }
-  if (shift){
-    for (var sh = nBefore; sh < S.objs.length; sh++) S.objs[sh].z -= shift;
-    S.sinceSpawn -= 28 * shift;
-  }
+  t.cur -= T * t.sp;
+  t.mt = nmt;
+  t.sp = trkSp();
 }
 function ri(n){ return Math.floor(Math.random() * n); }
 
 function addObj(o){
   o.z = -(o.zOff || 0); o.hit = false; o.spin = Math.random() * 6.28;
   o.px = 0; if (o.py === undefined) o.py = 0;
+  // 多层跑道：物件自带落脚层 baseY（没传就取该 z 处最高的平台面，断口上方默认 0 层）
+  if (o.baseY === undefined || o.baseY === null){
+    if (o.type === 'coin' || o.type === 'obstacle' || o.type === 'spring' || o.type === 'power' || o.type === 'ring'){
+      var bp = platAt(o.z);
+      o.baseY = bp ? bp.py : 0;
+    } else o.baseY = 0;
+  }
   // 危险物避让圆环：与场内答题环太近时，危险物后移到圆环之后，保留起跳空档
-  if (['obstacle','pit','spring','platform'].includes(o.type)){
+  if (['obstacle','spring'].includes(o.type)){
     for (var k = 0; k < S.objs.length; k++){
       var rr = S.objs[k];
       if (rr.type === 'ring' && Math.abs(o.z - rr.z) < 0.38){
@@ -1960,6 +2022,7 @@ function addObj(o){
     }
   }
   S.objs.push(o);
+  if (o.type === 'obstacle' || o.type === 'spring' || o.type === 'power') S.rowOff = Math.max(S.rowOff || 0, -(o.z));
 }
 
 /* ===================== 主循环 ===================== */
@@ -2010,10 +2073,13 @@ function step(dt){
   updateHud();
 
   // 冲刺 / 受伤计时
+  var dashWas = S.dash > 0, rocketWas = S.rocket > 0;
   if (S.dash > 0) S.dash = Math.max(0, S.dash - real);
   if (S.magnet > 0) S.magnet = Math.max(0, S.magnet - real);
   if (S.giant > 0) S.giant = Math.max(0, S.giant - real);
   if (S.rocket > 0) S.rocket = Math.max(0, S.rocket - real);
+  // 冲刺 / 火箭飞行结束：给一段安全落台保护（下方正对断口不至于直接坠渊）
+  if ((dashWas && S.dash <= 0) || (rocketWas && S.rocket <= 0)){ S.landAssist = 1.8; S.assistY = 0; }
   if (S.double > 0) S.double = Math.max(0, S.double - real);
   if (S.buff > 0) S.buff = Math.max(0, S.buff - real);
   if (S.phase > 0) S.phase = Math.max(0, S.phase - real);
@@ -2042,14 +2108,14 @@ function step(dt){
   if (S.landSq > 0) S.landSq = Math.max(0, S.landSq - real);
   if (S.shake > 0) S.shake = Math.max(0, S.shake - real);
   if (S.jumpBuf > 0) S.jumpBuf = Math.max(0, S.jumpBuf - d);
+  if (S.landAssist > 0) S.landAssist = Math.max(0, S.landAssist - real);
 
   var groundedBefore = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0 || S.onPlatform;
 
-  // 跳跃 / 滑铲
-  if (S.jump > 0 || S.jumpV !== 0){
+  // 跳跃 / 滑铲（多层跑道：脚下没台就一路下落进深渊，不再钳制到 0 层）
+  if (S.jump > -1 || S.jumpV !== 0){
     S.jump += S.jumpV * d;
     S.jumpV -= 8.6 * d;
-    if (S.jump <= 0){ S.jump = 0; S.jumpV = 0; S.jumps = 0; }
   }
   if (S.sliding > 0) S.sliding = Math.max(0, S.sliding - real);
   if (S.slideGrace > 0) S.slideGrace = Math.max(0, S.slideGrace - real);
@@ -2079,21 +2145,23 @@ function step(dt){
     S.jumpV = 0;
   }
 
-  // 半空平台：可站立的浮动平台（多层/多宽/课桌/云台），从高到低依次判定落点
+  // 多层平台：收集覆盖玩家的跑道板（z 窗口含提前 0.06 落点宽容 / 延后 0.025 离台宽容），按高度从高到低判落脚
   var plats = [];
   for (var pi = 0; pi < S.objs.length; pi++){
     var po = S.objs[pi];
     if (po.type !== 'platform' || po.hit) continue;
     var phz0 = po.halfZ || 0.12;
-    if (po.z < 1 - phz0 - 0.12 || po.z > 1 + phz0 + 0.03) continue;
+    if (po.z - phz0 > 1 + 0.03 || po.z + phz0 < 1 - 0.06) continue;
     plats.push(po);
   }
+  if (S.inBonus) plats.push({ type: 'platform', py: 0, z: 1, halfZ: 99, style: 'floor', _virt: true });
   if (plats.length > 1) plats.sort(function(pa, pb){ return pb.py - pa.py; });
   if (S.onPlatform){
     var op = S.onPlatform;
     var ohz = op.halfZ || 0.12;
-    if (op.z > 1 - ohz - 0.12 && op.z < 1 + ohz + 0.03 && S.jump >= op.py - 0.06){
-      S.jump = op.py; S.jumpV = 0;
+    var holdOp = op._virt || (op.z - ohz <= 1 + 0.025 && op.z + ohz >= 1 - 0.06);
+    if (holdOp && S.jump >= op.py - 0.06){
+      S.jump = op.py; S.jumpV = 0; S.assistY = op.py;
     } else { S.onPlatform = null; }
   }
   if (!S.onPlatform){
@@ -2101,11 +2169,25 @@ function step(dt){
       var pl = plats[pk];
       if (S.jumpV <= 0 && S.jump <= pl.py + 0.06 && S.jump >= pl.py - 0.12){
         S.jump = pl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = pl;
-        S.landSq = 0.18;
+        S.landSq = 0.18; S.assistY = pl.py;
         spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * pl.py * 1.85, 5);
         break;
       }
     }
+  }
+  // 安全落台保护（复活 / 飞行结束）：没踩到台就悬停等前方最近的平台滑到脚下，自动落上去
+  if (S.landAssist > 0 && !S.onPlatform && S.jumpV <= 0){
+    if (plats.length){
+      var apl = plats[0];
+      S.jump = apl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = apl; S.landSq = 0.16; S.assistY = apl.py; S.landAssist = 0;
+      spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * apl.py * 1.85, 8);
+    } else {
+      S.jump = Math.max(S.jump, S.assistY + 0.04); S.jumpV = 0;
+    }
+  }
+  // 深渊：脚下没有任何平台且已掉到最低跑道面以下 → 出局（护盾不挡）
+  if (!S.onPlatform && S.jump < -0.15 && S.landAssist <= 0 && S.rocket <= 0 && S.dash <= 0 && S.startDash <= 0 && !S.inBonus){
+    if (!pitFall('掉下深渊 · 直接出局！')) return;
   }
 
   var groundedAfter = (S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0) || S.onPlatform;
@@ -2114,7 +2196,9 @@ function step(dt){
   // 缓冲跳跃执行（土狼时间内允许起跳）
   if (S.jumpBuf > 0){
     if (groundedAfter || S.coyote > 0){
-      S.jumpV = 3.05; S.jump = 0.02; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
+      var bBase = S.onPlatform ? S.onPlatform.py : Math.max(0, S.jump);
+      S.onPlatform = null;
+      S.jumpV = 3.05; S.jump = bBase; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
     } else if (S.sliding <= 0 && S.jumpV !== 0 && S.jumps < hJumps()){
       S.jumpV = 2.85; S.jumps = S.jumps + 1; S.bounce = 0.18; S.jumpBuf = 0;
     }
@@ -2125,7 +2209,7 @@ function step(dt){
     S.landSq = 0.22;
     S.glide = false; S.glideT = 1.8;
     if (activeHero().act === 'coinstorm') S.buff = Math.max(S.buff, 2);   // 妄：落地 2 秒霸体
-    spawnDust(GEO.sideX, GEO.sideGround, 6);
+    spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * Math.max(0, S.jump) * 1.85, 6);
     haptic(8);
   }
   passivePass(real);
@@ -2147,10 +2231,21 @@ function step(dt){
   // 换道插值
   S.laneFx += (S.lane - S.laneFx) * Math.min(1, d * 12);
 
-  // 生成
+  // 多层平台跑道：推进生成游标，跑到头就补下一段（奖励关内不铺轨，用虚拟地板）
+  if (!S.inBonus && S.trk){
+    S.trk.cur += S.speed / 28 * d;
+    var genGuard = 0;
+    while (S.trk.cur > -0.30 && genGuard++ < 8) genTrackChunk();
+  }
+
+  // 生成：按“秒”定节奏（sinceSpawn 每秒累加 S.speed）——开局约 1.15 秒一排，越往后越密，最快 0.72 秒一排
   S.sinceSpawn += d * S.speed;
-  var gap = S.inBonus ? 7 : Math.max(9, 15 - S.dist * 0.015);
-  if (S.sinceSpawn > gap){ S.sinceSpawn = 0; spawnRow(); }
+  var gap = S.inBonus ? 7 : S.speed * Math.max(0.72, 1.15 - S.dist * 0.00045);
+  if (S.sinceSpawn > gap){
+    S.sinceSpawn = 0; S.rowOff = 0; spawnRow();
+    // 本排若有后置落点（成串阵型 zOff 0.4 / 道具 zOff 0.22），下一排整体顺延同样距离，避免两排障碍挨得太近（<0.3z 来不及操作）
+    if (S.rowOff > 0.05) S.sinceSpawn = -S.rowOff * 28;
+  }
 
   // 圆环（奖励关 / 开局冲刺段不弹答题环）
   if (!S.inBonus && S.startDash <= 0){
@@ -2161,7 +2256,7 @@ function step(dt){
       var nearHaz = false;
       for (var k = 0; k < S.objs.length; k++){
         var hz = S.objs[k];
-        if (['obstacle','pit','spring','platform'].includes(hz.type) && Math.abs(hz.z) < 0.38){ nearHaz = true; break; }
+        if (['obstacle','spring'].includes(hz.type) && Math.abs(hz.z) < 0.38){ nearHaz = true; break; }
       }
       addObj({ type: 'ring', lane: 1, zOff: nearHaz ? 0.45 : 0 });
     }
@@ -2185,38 +2280,49 @@ function step(dt){
         if (q.type === 'obstacle' && Math.abs(q.z - o.z) < 0.16){
           q.smash = true;
           S.coins += 2; updateHud();
-          spawnSparkle(sideX(q.z), GEO.sideGround - GEO.playerH * 0.5, 8);
-          spawnFloat(sideX(q.z), GEO.sideGround - GEO.playerH * 0.8, '撞碎 +2', '#FFD24A');
+          spawnSparkle(sideX(q.z), GEO.sideGround - GEO.playerH * (0.5 + (q.baseY || 0) * 1.85), 8);
+          spawnFloat(sideX(q.z), GEO.sideGround - GEO.playerH * (0.8 + (q.baseY || 0) * 1.85), '撞碎 +2', '#FFD24A');
         }
       }
       continue;
     }
-    if (o.z > ((o.type === 'platform' || o.type === 'pit') ? 1.56 : 1.12)){ o.dead = true; S.objs.splice(i, 1); continue; }
+    if (o.type === 'platform'){
+      // 长跑道板：整块滑到身后（近端沿 > 1.12）才回收；只作落脚面，不参与拾取/碰撞
+      var chz = o.halfZ || 0.12;
+      if (o.z - chz > 1.12){ o.dead = true; S.objs.splice(i, 1); }
+      continue;
+    }
+    if (o.z > 1.12){ o.dead = true; S.objs.splice(i, 1); continue; }
 
     // 拾取物（金币/圆环/道具）判定窗口更宽，障碍窗口更贴合脚下
     var isPickup = o.type === 'coin' || o.type === 'ring' || o.type === 'power';
     var lo, hi;
     if (isPickup){
       lo = 0.80; hi = 1.10;
+    } else if (o.type === 'obstacle'){
+      lo = 0.93; hi = 1.04;         // 障碍判定窗收窄一点：单跳必须“全程高于障碍”才不会误伤，留出起跳容错
     } else {
       lo = 0.90; hi = 1.06;
     }
-    if (o.type === 'pit'){ var pzH = o.halfZ || 0.08; lo = 0.98 - pzH; hi = 0.98 + pzH; }
+
+    // 多层跑道：物件都有落脚层 baseY，玩家相对高度 rel = 当前高度 - 物件层高
+    var oBase = o.baseY || 0;
+    var rel = S.jump - oBase;
 
     // 金币纵向重叠判定：金币必须落在玩家身体高度范围内，站在原地吃不到过高/贴地的币
     var inY = true;
     if (o.type === 'coin'){
       var _ph = GEO.playerH;
-      var _lift = _ph * S.jump * 1.85;
+      var _lift = _ph * rel * 1.85;
       var _coinH = _ph * 1.02 - (o.py || 0);
       var _bodyTop = _lift + (S.sliding > 0 ? _ph * 0.55 : _ph);
       inY = _coinH >= _lift - _ph * 0.15 && _coinH <= _bodyTop + _ph * 0.15;
     }
 
-    // 磁铁吸附：附近金币向玩家靠拢
+    // 磁铁吸附：附近金币向玩家靠拢（按玩家当前所在高度）
     if (o.type === 'coin' && S.magnet > 0 && o.z > 0.30){
-      var mpx = GEO.sideX, mpy = GEO.sideGround - GEO.playerH * 0.90;
-      var mcx = sideX(o.z), mcy = GEO.sideGround - GEO.playerH * 1.02;
+      var mpx = GEO.sideX, mpy = GEO.sideGround - GEO.playerH * (0.90 + S.jump * 1.85);
+      var mcx = sideX(o.z), mcy = GEO.sideGround - GEO.playerH * (1.02 + oBase * 1.85);
       var mk = Math.min(1, d * 7);
       o.px += (mpx - mcx - o.px) * mk;
       o.py += (mpy - mcy - o.py) * mk;
@@ -2224,6 +2330,12 @@ function step(dt){
 
     if (!o.hit && o.z > lo && o.z < hi){
       var sameLane = true;
+      // 多层跑道：按“玩家所站/起跳的层”判同层——脚下另一档平台上的物件完全不参与判定
+      // （下层起跳跨断口时，半空不会撞到上层平台的障碍；上层落层后由换层口净空区兜底）
+      if (o.type !== 'coin'){
+        var _tierRef = S.onPlatform ? S.onPlatform.py : (S.assistY || 0);
+        sameLane = Math.abs(oBase - _tierRef) < 0.03;
+      }
       if (o.type === 'coin'){
         if (sameLane && inY){
           var hc = activeHero();
@@ -2237,7 +2349,7 @@ function step(dt){
           var mult = base > 0 ? gain / base : 1;
           var multTxt = Math.abs(mult - 1) > 0.05 ? ' ×' + (Math.round(mult * 10) / 10) : '';
           o.hit = true; S.coins += gain;
-          var fcx = sideX(o.z) + o.px, fcy = GEO.sideGround - GEO.playerH * 1.02 + o.py;
+          var fcx = sideX(o.z) + o.px, fcy = GEO.sideGround - GEO.playerH * (1.02 + oBase * 1.85) + o.py;
           // 折枝：攒够 6 枚桃花得 6 秒巨大化
           if (o.special === 'peach'){
             S.peach = (S.peach || 0) + 1;
@@ -2265,7 +2377,7 @@ function step(dt){
       } else if (o.type === 'power'){
         if (sameLane){
           o.hit = true;
-          var pxp = sideX(o.z), pyp = GEO.sideGround - GEO.playerH * 0.95;
+          var pxp = sideX(o.z), pyp = GEO.sideGround - GEO.playerH * (0.95 + oBase * 1.85);
           if (o.pkind === 'magnet'){ S.magnet = 6; toast('磁铁生效 · 吸附金币！', '#FF8A5C', 'top'); sfxPower(); }
           else if (o.pkind === 'shield'){ S.shield = 1; toast('护盾就绪！', '#7CC7FF', 'top'); sfxShield(); }
           else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A', 'top'); updateHud(); sfxHeart(); }
@@ -2291,21 +2403,14 @@ function step(dt){
           openQuiz();
         }
       } else if (o.type === 'spring'){
-        // 跳板：贴着地面踩上 → 高弹射；从上方跃过则不触发
-        if (sameLane && !o.hit && S.jump < 0.14){
+        // 跳板：贴着本层平台面踩上 → 高弹射；从上方跃过则不触发
+        if (sameLane && !o.hit && rel < 0.14){
           o.hit = true;
           S.jumpV = 3.7; S.jumps = 2; S.bounce = 0.25;
           S.inv = Math.max(S.inv, 0.15);
           sfxBounce();
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.2, 10);
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.2 + oBase * 1.85), 10);
           S.objs.splice(i, 1);
-        }
-      } else if (o.type === 'pit'){
-        // 施工坑：落地即秒杀（护盾不挡），必须跳过去
-        if (sameLane && !o.hit && S.jump < 0.18){
-          o.hit = true;
-          pitFall();
-          return;
         }
       } else if (o.type === 'obstacle'){
         if (S.rocket > 0) continue;
@@ -2313,7 +2418,7 @@ function step(dt){
         if (S.startDash > 0 || S.inBonus || S.buff > 0 || S.dash > 0 || S.giant > 0){
           // 开局冲刺 / 奖励关 / 霸体 / 冲刺 / 巨人化：直接撞碎障碍，不受伤害
           o.hit = true;
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.5, 10);
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 1.85), 10);
           S.objs.splice(i, 1);
           continue;
         }
@@ -2321,7 +2426,7 @@ function step(dt){
         // 李白·将进酒：撞障自动击破不碎心，变高分酒壶
         if (activeHero().act === 'sword'){
           o.type = 'coin'; o.tier = 5; o.special = 'goblet'; o.chain = null; o.py = o.py || 0; o.lane = 1;
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.5, 10);
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 1.85), 10);
           continue;
         }
         if (!sameLane) continue;
@@ -2330,22 +2435,21 @@ function step(dt){
         if (o.kind === 'low'){
           // 可踩敌人（小猫/小狗/乌龟/蜗牛/书堆/纸箱堆）：下落踩到反弹并得金币；其余低位障碍（路障/凳子/篮球/香蕉皮/易拉罐）需跳过
           var stompable = !!STOMP[o.vis];
-          if (S.jump > 0.34) ok = true;
-          else if (stompable && S.jumpV < 0 && S.jump > 0.10) stomp = true;
+          if (rel > 0.34) ok = true;
+          else if (stompable && S.jumpV < 0 && rel > 0.10) stomp = true;
           else ok = false;
         } else {
-          // 站在足够高的平台（云台/高阶，py≥0.42）上时，横杆从脚下穿过，不判定碰撞
-          // 站在任何平台上（课桌/木板/云台）或弹簧高飞时，横杆直接从身下穿过，不判定碰撞
-          var overBar = !!(S.onPlatform || S.jump >= 0.56);
-          ok = overBar || ((S.sliding > 0 || S.slideGrace > 0) && S.jump < 0.2) || (S.dash > 0) || (S.giant > 0) || (S.buff > 0);
+          // 高位横杆（按所站层相对高度）：二段跳/弹簧飞得够高可从上方越过，或滑铲从下方钻过
+          var overBar = rel >= 0.56;
+          ok = overBar || ((S.sliding > 0 || S.slideGrace > 0) && rel < 0.2) || (S.dash > 0) || (S.giant > 0) || (S.buff > 0);
         }
         if ((S.dash > 0 || S.giant > 0 || S.buff > 0) && !ok) ok = true;      // 冲刺 / 巨人 / 霸体撞碎
         if (stomp){
           o.hit = true;
           S.jumpV = 2.9; S.jumps = 2; S.bounce = 0.2; sfxBounce(); haptic(12);
           S.coins += 2; updateHud();
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.5, 10);
-          spawnFloat(sideX(o.z), GEO.sideGround - GEO.playerH * 0.9, '+2', '#FFD24A');
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 1.85), 10);
+          spawnFloat(sideX(o.z), GEO.sideGround - GEO.playerH * (0.9 + oBase * 1.85), '+2', '#FFD24A');
           if (o.vis === 'turtle'){
             // 乌龟被踩后原地滑出，撞碎前方障碍
             o.slide = true; o.slideT = 1.3;
@@ -2359,7 +2463,7 @@ function step(dt){
           // 护盾优先挡下一次撞击，不扣血
           if (S.shield > 0){
             S.shield = 0; o.hit = true; S.inv = 0.8;
-            spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * 0.7, 14);
+            spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * (0.7 + oBase * 1.85), 14);
             toast('护盾挡下一击！', '#7CC7FF', 'top'); sfxShield();
             S.objs.splice(i, 1);
             continue;
@@ -2369,7 +2473,7 @@ function step(dt){
           if (S.hearts <= 0) return;
         } else if (S.dash > 0 || S.giant > 0 || S.buff > 0){
           o.hit = true;                       // 冲刺 / 巨人 / 霸体撞碎障碍
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * 0.5, 12);
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 1.85), 12);
           S.objs.splice(i, 1);
         }
       }
@@ -2482,6 +2586,16 @@ function drawParts(){
 
 /* ---------- 得分飘字 ---------- */
 function spawnFloat(x, y, text, color){
+  // 同一处瞬间连出的飘字错开一点高度，避免叠成一团看不清
+  for (var k = 0; k < 6; k++){
+    var clash = false;
+    for (var i = 0; i < S.floats.length; i++){
+      var f = S.floats[i];
+      if (Math.abs(f.y - y) < 16 && Math.abs(f.x - x) < 48){ clash = true; break; }
+    }
+    if (!clash) break;
+    y -= 17; x += 7;
+  }
   S.floats.push({ x: x, y: y, vx: (Math.random() - 0.5) * 14, text: text, color: color || '#FFE17A', life: 0.9, max: 0.9 });
 }
 function updateFloats(d){
@@ -3192,78 +3306,45 @@ function drawWorldSide(){
     drawMilestones(theme.pal, trackTop, sc2);
   }
 
-  // 白色矮护栏（奖励关换金色）：高度对齐人物（到大腿/髋部），随人物身高缩放，位于跑道上沿
-  var railCol = S.inBonus ? 'rgba(255,232,160,.95)' : 'rgba(250,248,240,.95)';
-  var railGap = ph * 0.55;
-  var railTop = trackTop - ph * 0.30, railBot = trackTop - ph * 0.17;
-  var railOff = (S.dist * 12) % railGap;
-  ctx.strokeStyle = railCol;
-  ctx.lineWidth = Math.max(3, ph * 0.030);
-  ctx.beginPath(); ctx.moveTo(0, railTop); ctx.lineTo(W, railTop); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0, railBot); ctx.lineTo(W, railBot); ctx.stroke();
-  var railPostH = (railBot - railTop) + ph * 0.05;
-  ctx.fillStyle = railCol;
-  ctx.beginPath();
-  for (var pj2 = -1; pj2 < W / railGap + 2; pj2++){
-    var px2 = W - (pj2 * railGap - railOff);
-    ctx.rect(px2 - ph * 0.017, railTop - ph * 0.02, ph * 0.034, railPostH);
+  // 金色矮护栏只留给奖励关的整条跑道；常规关是悬空平台，整幅护栏会和断口/深渊打架 → 不画
+  if (S.inBonus){
+    var railCol = 'rgba(255,232,160,.95)';
+    var railGap = ph * 0.55;
+    var railTop = trackTop - ph * 0.30, railBot = trackTop - ph * 0.17;
+    var railOff = (S.dist * 12) % railGap;
+    ctx.strokeStyle = railCol;
+    ctx.lineWidth = Math.max(3, ph * 0.030);
+    ctx.beginPath(); ctx.moveTo(0, railTop); ctx.lineTo(W, railTop); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, railBot); ctx.lineTo(W, railBot); ctx.stroke();
+    var railPostH = (railBot - railTop) + ph * 0.05;
+    ctx.fillStyle = railCol;
+    ctx.beginPath();
+    for (var pj2 = -1; pj2 < W / railGap + 2; pj2++){
+      var px2 = W - (pj2 * railGap - railOff);
+      ctx.rect(px2 - ph * 0.017, railTop - ph * 0.02, ph * 0.034, railPostH);
+    }
+    ctx.fill();
   }
-  ctx.fill();
 
-  // 跑道底色：奖励关紫粉星屑跑道 / 地面 AI 塑胶纹理平铺滚动（未就绪回退程序化红色渐变）
+  // 跑道底色：奖励关紫粉星屑跑道 / 常规关：多层平台悬空跑道，底下恒为深渊
   if (S.inBonus){
     drawBonusTrack(trackTop, sc2);
-  } else if (spriteReady(IMG.track)){
-    var tTile = 1600, th = H - trackTop;
-    var trk = trackTile(th, tTile);
-    var tOff = (S.dist * 40) % tTile;
-    for (var tx = -tOff; tx < W; tx += tTile){
-      ctx.drawImage(trk.cv, 0, 0, trk.cv.width, trk.cv.height, tx, trackTop, tTile, th);
-    }
   } else {
-    var tb = ctx.createLinearGradient(0, trackTop, 0, H);
-    tb.addColorStop(0, '#EC8267'); tb.addColorStop(0.5, '#DB644C'); tb.addColorStop(1, '#B84635');
-    ctx.fillStyle = tb; ctx.fillRect(0, trackTop, W, H - trackTop);
+    drawAbyss(trackTop, sc2, tm);
   }
-  // 跑道纵向磨损暗纹
-  ctx.fillStyle = 'rgba(120,40,30,.10)';
-  for (var ws = 0; ws < 3; ws++){
-    var wsy = trackTop + (bandH || (H - trackTop)) * (0.25 + ws * 0.26);
-    ctx.fillRect(0, wsy, W, 2);
-  }
-
-  var bandH = H - trackTop;
-  var lanesN = 3;
-  for (var ln = 0; ln <= lanesN; ln++){
-    var ly = trackTop + 8 + ln * (bandH - 12) / lanesN;
-    ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 - ln * 0.14) + ')';
-    ctx.lineWidth = ln === 0 ? 3.5 : 2.5;
-    ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W, ly); ctx.stroke();
-    if (ln === lanesN) continue;
-    var step = 132, off = (S.dist * 40) % step;
-    ctx.strokeStyle = 'rgba(255,255,255,.45)';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    for (var dx = -step; dx < W + step; dx += step){
-      var x0 = W - (dx + off);
-      ctx.moveTo(x0, ly + 12); ctx.lineTo(x0 + 40, ly + 12);
-    }
-    ctx.stroke();
-  }
-
-  // 主题整体调色（覆盖背景+护栏+跑道，统一时段氛围）
+  // 主题整体调色（覆盖背景+护栏+深渊，统一时段氛围）
   if (!S.inBonus){
     drawThemeGrade(tm);
     var nightW = (tm.a.night ? 1 - tm.t : 0) + (tm.b.night ? tm.t : 0);
     if (nightW > 0.01){
-      // 夜晚跑道单独压一层蓝紫，让红色跑道融入夜色
-      ctx.fillStyle = 'rgba(34,38,104,' + (0.30 * nightW).toFixed(3) + ')';
+      // 夜晚深渊再压一层蓝紫，融进夜色
+      ctx.fillStyle = 'rgba(26,30,92,' + (0.20 * nightW).toFixed(3) + ')';
       ctx.fillRect(0, trackTop, W, H - trackTop);
     }
   }
-  // 跑道上沿路缘高光与压影
-  ctx.fillStyle = 'rgba(40,18,12,.20)'; ctx.fillRect(0, trackTop, W, Math.max(3, 4 * sc2));
-  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(0, trackTop - 2, W, 2);
+  // 深渊上沿压影与雾光
+  ctx.fillStyle = 'rgba(8,10,26,.34)'; ctx.fillRect(0, trackTop, W, Math.max(3, 5 * sc2));
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(0, trackTop - 2, W, 2);
   // 氛围粒子：花瓣 / 落叶 / 萤火虫 / 光斑（奖励关走星屑）
   if (S.inBonus){
     drawAmbientKind({ ambient:'motes', ambCol:['#FFE9A8','#FFFFFF','#FFB7E6'] }, 1, trackTop, sc2);
@@ -3279,7 +3360,10 @@ function drawWorldSide(){
   if (S.running){
     var list = S.objs.slice().sort(function(p, q){ return p.z - q.z; });
     var behind = [], front = [];
-    for (var i2 = 0; i2 < list.length; i2++) (list[i2].z >= 1 ? front : behind).push(list[i2]);
+    for (var i2 = 0; i2 < list.length; i2++){
+      var putFront = list[i2].z >= 1 && list[i2].type !== 'platform';   // 跑道板永远垫在人物下面
+      (putFront ? front : behind).push(list[i2]);
+    }
     for (var i2 = 0; i2 < behind.length; i2++) drawObjSide(behind[i2]);
 
     drawPlayerSide();
@@ -3321,13 +3405,18 @@ function drawWorldSide(){
 /* 横屏物件 */
 function drawObjSide(o){
   var ph = GEO.playerH, gy = GEO.sideGround;
-  if (o.z < -0.06 || o.z > ((o.type === 'platform' || o.type === 'pit') ? 1.56 : 1.14)) return;
+  var hz0 = o.halfZ || 0.12;
+  if (o.type === 'platform'){
+    // 长跑道板：只要还有一部分在屏内（右缘 zFar 还没完全过去）就画
+    if (o.z - hz0 > 1.15 || o.z + hz0 < -0.05) return;
+  } else if (o.z < -0.06 || o.z > 1.14) return;
   var x = sideX(o.z);
   var s = 0.80 + 0.20 * Math.min(1, o.z);
+  var oy = gy - ph * (o.baseY || 0) * 1.85;     // 物件所站平台面的屏幕高度（多层跑道抬升）
 
   if (o.type === 'coin'){
     var tier = o.tier || 1;
-    var cy = gy - ph * 1.02 + (o.py || 0);
+    var cy = oy - ph * 1.02 + (o.py || 0);
     var cr = Math.max(11, (12 + tier * 2.2) * s);
     drawCoin(x + (o.px || 0), cy, cr, tier, s, o.special);
     return;
@@ -3335,7 +3424,7 @@ function drawObjSide(o){
 
   if (o.type === 'power'){
     var pBob = Math.sin(performance.now() / 300 + o.spin) * ph * 0.05;
-    var pcy = (o.py !== undefined && o.py !== null) ? gy - ph * 1.02 + o.py : gy - ph * 0.95;
+    var pcy = (o.py !== undefined && o.py !== null) ? oy - ph * 1.02 + o.py : oy - ph * 0.95;
     drawPower(o.pkind, x, pcy + pBob, ph * 0.30 * s, o.spin);
     return;
   }
@@ -3345,7 +3434,7 @@ function drawObjSide(o){
     var rr = ph * 0.50 * s;
     var ry = rr * 1.06, rx = rr * 0.40;
     ctx.save();
-    ctx.translate(x, gy - ph * 1.02 * s);
+    ctx.translate(x, oy - ph * 1.02 * s);
     var pulse = 1 + Math.sin(performance.now() / 220) * 0.05;
     ctx.scale(pulse, pulse);
     // 门体厚度后层（右后缘，营造 3D 门感）
@@ -3367,26 +3456,23 @@ function drawObjSide(o){
   }
 
   if (o.type === 'spring'){
-    drawSpring(x, gy, ph, s);
-    return;
-  }
-  if (o.type === 'pit'){
-    drawPit(x, gy, ph, s, o.halfZ);
+    drawSpring(x, oy, ph, s);
     return;
   }
   if (o.type === 'platform'){
-    drawPlatform(x, gy, ph, s, o.py, o.wid, o.style);
+    if (o.style === 'track') drawTrackSlab(x, gy, ph, o.py, hz0);
+    else drawPlatform(x, gy, ph, s, o.py, o.wid, o.style);
     return;
   }
 
-  // 地面影子：外圈柔影 + 内圈实影，让障碍稳踩地面（贴地感）
+  // 平台面影子：外圈柔影 + 内圈实影，让障碍稳踩台面（贴地感）
   var wid = ph * (o.kind === 'low' ? 0.62 : 0.64) * s;
   ctx.save();
   ctx.fillStyle = '#3A2A20';
   ctx.globalAlpha = 0.13;
-  ctx.beginPath(); ctx.ellipse(x, gy + 3, wid * 0.76, 8 * s, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, oy + 3, wid * 0.76, 8 * s, 0, 0, 6.2832); ctx.fill();
   ctx.globalAlpha = 0.22;
-  ctx.beginPath(); ctx.ellipse(x, gy + 1, wid * 0.50, 4.8 * s, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, oy + 1, wid * 0.50, 4.8 * s, 0, 0, 6.2832); ctx.fill();
   ctx.restore();
 
   // 程序化障碍绘制（脱离 emoji 字体，跨端一致可见）
@@ -3402,17 +3488,140 @@ function drawObjSide(o){
     ctx.save();
     ctx.globalAlpha = 0.5; ctx.strokeStyle = '#EAF6FF'; ctx.lineWidth = Math.max(2, 2.6 * s);
     for (var sl = 0; sl < 3; sl++){
-      var sy2 = gy - ph * (0.10 + sl * 0.09);
+      var sy2 = oy - ph * (0.10 + sl * 0.09);
       ctx.beginPath(); ctx.moveTo(x - wid * (0.70 + sl * 0.14), sy2); ctx.lineTo(x - wid * (1.06 + sl * 0.18), sy2); ctx.stroke();
     }
     ctx.restore();
     ctx.save();
-    ctx.translate(x, gy); ctx.rotate(-0.14); ctx.translate(-x, -gy);
-    drawFn(x, gy, ph, s, wid);
+    ctx.translate(x, oy); ctx.rotate(-0.14); ctx.translate(-x, -oy);
+    drawFn(x, oy, ph, s, wid);
     ctx.restore();
   } else {
-    drawFn(x, gy, ph, s, wid);
+    drawFn(x, oy, ph, s, wid);
   }
+}
+
+/* 深渊：多层平台跑道下方恒为深渊（纵深渐变 + 对岸剪影 + 城市微光 + 雾带 + 漂浮光点） */
+function drawAbyss(trackTop, sc2, tm){
+  var h = H - trackTop;
+  // 1) 纵深渐变：谷口薄雾蓝 → 幽深墨蓝
+  var g = ctx.createLinearGradient(0, trackTop, 0, H);
+  g.addColorStop(0, '#4C5E96');
+  g.addColorStop(0.22, '#2B3764');
+  g.addColorStop(0.55, '#161D3E');
+  g.addColorStop(1, '#070A18');
+  ctx.fillStyle = g; ctx.fillRect(0, trackTop, W, h);
+  // 2) 对岸崖壁剪影（慢速视差）
+  var far1 = (S.dist * 5) % (W * 0.85);
+  ctx.fillStyle = 'rgba(30,40,82,.78)';
+  for (var i = -1; i < 3; i++){
+    var bx = i * W * 0.85 - far1 + W * 0.1;
+    ctx.beginPath();
+    ctx.moveTo(bx, trackTop);
+    ctx.lineTo(bx + W * 0.10, trackTop + h * 0.16);
+    ctx.lineTo(bx + W * 0.22, trackTop + h * 0.07);
+    ctx.lineTo(bx + W * 0.36, trackTop + h * 0.24);
+    ctx.lineTo(bx + W * 0.50, trackTop + h * 0.10);
+    ctx.lineTo(bx + W * 0.62, trackTop + h * 0.30);
+    ctx.lineTo(bx + W * 0.78, trackTop + h * 0.14);
+    ctx.lineTo(bx + W * 0.85, trackTop);
+    ctx.closePath(); ctx.fill();
+  }
+  // 3) 远景楼群灯火（小窗格，慢速滚动）
+  var city = (S.dist * 9) % (W * 0.5);
+  ctx.fillStyle = 'rgba(255,214,140,.30)';
+  for (var c = -1; c < 4; c++){
+    var cbx = c * W * 0.5 - city + W * 0.2;
+    for (var j = 0; j < 7; j++){
+      var wxj = cbx + j * W * 0.07;
+      var wy = trackTop + h * (0.40 + (j % 3) * 0.07);
+      ctx.fillRect(wxj, wy, Math.max(2, W * 0.010), Math.max(2, h * 0.05));
+    }
+  }
+  // 4) 横向雾带（两条）
+  for (var m = 0; m < 2; m++){
+    var my = trackTop + h * (0.26 + m * 0.34);
+    var mg = ctx.createLinearGradient(0, my, 0, my + h * 0.16);
+    mg.addColorStop(0, 'rgba(150,190,255,0)');
+    mg.addColorStop(0.5, 'rgba(150,190,255,' + (0.10 - m * 0.03) + ')');
+    mg.addColorStop(1, 'rgba(150,190,255,0)');
+    ctx.fillStyle = mg;
+    ctx.fillRect(0, my, W, h * 0.16);
+  }
+  // 5) 渊底漂浮光点（随里程上升的微粒）
+  for (var k = 0; k < 26; k++){
+    var px2 = W - (((k * 167 + 53) + S.dist * (6 + (k % 4) * 2)) % (W + 60)) + 30;
+    var prog = ((k * 0.137 + S.dist * 0.004 * (1 + k % 3)) % 1);
+    var py2 = H - prog * h * 0.9;
+    if (py2 < trackTop + 4) continue;
+    ctx.globalAlpha = 0.22 + 0.34 * Math.abs(Math.sin(performance.now() / 900 + k * 1.7));
+    ctx.fillStyle = 'rgba(160,220,255,.75)';
+    ctx.beginPath(); ctx.arc(px2, py2, 1.2 + (k % 3) * 0.9, 0, 6.2832); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* 悬浮跑板块（多层平台）：红色塑胶面 + 滚动白虚线 + 混凝土侧壁 + 端头黄黑断面 + 板底冷光 */
+function drawTrackSlab(x, gy, ph, py, hz){
+  var top = gy - ph * py * 1.85;
+  var halfPx = hz * W * 0.80;
+  var x0 = Math.max(-24, x - halfPx), x1 = Math.min(W + 24, x + halfPx);
+  if (x1 <= 0 || x0 >= W) return;
+  var w = x1 - x0;
+  var th = ph * 0.160;                 // 板厚（≈0.086 归一化：下层跑者头刚好不穿板）
+  var topH = th * 0.42;                // 顶面塑胶层厚
+  ctx.save();
+  // 板体侧壁：混凝土渐变
+  var bg = ctx.createLinearGradient(0, top + topH * 0.5, 0, top + th);
+  bg.addColorStop(0, '#5D6A8E'); bg.addColorStop(0.45, '#3D496C'); bg.addColorStop(1, '#1F2742');
+  ctx.fillStyle = bg;
+  ctx.fillRect(x0, top + topH * 0.5, w, th - topH * 0.5);
+  // 侧壁伸缩缝（随世界滚动）
+  var seam = 150, sOff = (S.dist * 40) % seam;
+  ctx.fillStyle = 'rgba(12,16,32,.35)';
+  for (var sx = W - sOff; sx > -seam; sx -= seam){
+    if (sx < x0 + 2 || sx > x1 - 2) continue;
+    ctx.fillRect(sx, top + topH * 0.5, 2, th - topH * 0.5);
+  }
+  // 顶面：红色塑胶跑道
+  var rg = ctx.createLinearGradient(0, top, 0, top + topH);
+  rg.addColorStop(0, '#F29273'); rg.addColorStop(0.45, '#DE664C'); rg.addColorStop(1, '#B2432F');
+  ctx.fillStyle = rg;
+  ctx.fillRect(x0, top, w, topH);
+  // 上沿白线 + 滚动白虚线（塑胶跑道分道线）
+  ctx.fillStyle = 'rgba(255,255,255,.92)';
+  ctx.fillRect(x0, top, w, Math.max(2, ph * 0.014));
+  var dash = 62, dOff = (S.dist * 40) % dash;
+  ctx.fillStyle = 'rgba(255,255,255,.42)';
+  var dy = top + topH * 0.58, dh2 = Math.max(1.5, ph * 0.016);
+  for (var dx = -dash; dx < W + dash; dx += dash){
+    var lx = W - (dx + dOff);
+    if (lx + 30 < x0 || lx > x1) continue;
+    var lx0 = Math.max(x0, lx), lx1 = Math.min(x1, lx + 30);
+    if (lx1 > lx0) ctx.fillRect(lx0, dy, lx1 - lx0, dh2);
+  }
+  // 端头断面（左右两端可见时）：黄黑警示斜纹，像"断开的站台"
+  var capW = Math.max(5, ph * 0.055);
+  function endCap(bx){
+    ctx.save();
+    ctx.beginPath(); ctx.rect(bx, top, capW, th); ctx.clip();
+    ctx.fillStyle = '#252C47'; ctx.fillRect(bx, top, capW, th);
+    ctx.fillStyle = '#F2C24A';
+    for (var k = -th; k < capW + th; k += 9){
+      ctx.beginPath();
+      ctx.moveTo(bx + k, top + th); ctx.lineTo(bx + k + 4, top + th);
+      ctx.lineTo(bx + k + 4 + th * 0.8, top); ctx.lineTo(bx + k + th * 0.8, top);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  var leftVis = (x - halfPx) > -W * 0.02, rightVis = (x + halfPx) < W * 1.02;
+  if (leftVis) endCap(x0); 
+  if (rightVis) endCap(x1 - capW);
+  // 板底冷光条
+  ctx.fillStyle = 'rgba(130,214,255,.55)';
+  ctx.fillRect(x0 + (leftVis ? capW : 0), top + th - Math.max(1.5, ph * 0.012), w - (leftVis ? capW : 0) - (rightVis ? capW : 0), Math.max(1.5, ph * 0.012));
+  ctx.restore();
 }
 
 /* 木箱：低位跳过 */
@@ -4542,11 +4751,13 @@ function drawPlayerSide(){
     ctx.restore();
   }
 
-  // 影子
-  var sk = 1 - Math.min(0.5, S.jump * 0.85);
+  // 影子（落在脚下平台面上；空中按相对高度缩小）
+  var shPy = S.onPlatform ? S.onPlatform.py : (S.landAssist > 0 ? (S.assistY || 0) : 0);
+  var shGy = gy - ph * shPy * 1.85;
+  var sk = 1 - Math.min(0.5, Math.max(0, S.jump - shPy) * 0.85);
   ctx.save();
   ctx.globalAlpha = 0.22; ctx.fillStyle = '#3A2A20';
-  ctx.beginPath(); ctx.ellipse(GEO.sideX + 4, gy + ph * 0.02, ph * 0.30 * sk, ph * 0.075 * sk, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(GEO.sideX + 4, shGy + ph * 0.02, ph * 0.30 * sk, ph * 0.075 * sk, 0, 0, 6.2832); ctx.fill();
   ctx.restore();
 
   if (S.sliding > 0){ drawSideSlide(y); return; }
@@ -4595,36 +4806,30 @@ function drawPlayerSide(){
   return;
 }
 
-/* 滑铲姿态：身体压低、腿往前伸 */
+/* 滑铲姿态：身体压低、腿往前伸（精灵缩小到 0.78 倍，扬尘贴所站平台面） */
+var SLIDE_SPR_SCALE = 0.78;
 function drawSideSlide(y){
-  var ph = GEO.playerH, gy = GEO.sideGround;
+  var ph = GEO.playerH;
   var hid = activeHero().id;
   var look = lookOf(hid);
-  var si = S.sliding > 0.35 ? 0 : 1;
+  var si = S.sliding > 0.32 ? 0 : 1;     // 尾段 0.32 秒换起身帧（总时长 0.96 秒）
   var sp = spriteFrame(hid, 'slide', si);
   ctx.save();
   ctx.translate(GEO.sideX, y);
   if (sp){
     ctx.rotate(0.06);
-    drawSpriteImg(sp, ph);
+    drawSpriteImg(sp, ph * SLIDE_SPR_SCALE);
   } else {
     ctx.rotate(0.12);
-    ctx.scale(1.0, 0.72);
+    ctx.scale(SLIDE_SPR_SCALE, 0.72 * SLIDE_SPR_SCALE);
     drawChibi(look, 'slide');
   }
   ctx.restore();
   ctx.save();
   ctx.globalAlpha = 0.55; ctx.fillStyle = 'rgba(255,255,255,.9)';
   for (var d2 = 0; d2 < 5; d2++){
-    var dx2 = GEO.sideX - 26 - d2 * 15 - (performance.now() * 0.10 % 18);
-    ctx.beginPath(); ctx.arc(dx2, gy - 6 - (d2 % 2) * 4, 4 + (d2 % 2) * 3, 0, 6.2832); ctx.fill();
-  }
-  ctx.restore();
-  ctx.save();
-  ctx.globalAlpha = 0.55; ctx.fillStyle = 'rgba(255,255,255,.9)';
-  for (var d2 = 0; d2 < 5; d2++){
-    var dx2 = GEO.sideX - 26 - d2 * 15 - (performance.now() * 0.10 % 18);
-    ctx.beginPath(); ctx.arc(dx2, gy - 6 - (d2 % 2) * 4, 4 + (d2 % 2) * 3, 0, 6.2832); ctx.fill();
+    var dx2 = GEO.sideX - 22 - d2 * 13 - (performance.now() * 0.10 % 18);
+    ctx.beginPath(); ctx.arc(dx2, y - 5 - (d2 % 2) * 4, 3.4 + (d2 % 2) * 2.6, 0, 6.2832); ctx.fill();
   }
   ctx.restore();
 }
