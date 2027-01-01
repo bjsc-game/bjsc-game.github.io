@@ -474,6 +474,7 @@ const ITEMS=[
  {id:'18',key:'feed',  name:'宠物食粮',kind:'道具',emoji:'🥣',desc:'家园的农田和动物栏产出。喂宠物能加吃饱，也能买动物。'},
  {id:'22',key:'crystal',name:'契印晶石',kind:'道具',emoji:'🔮',desc:'契印铭刻池专用：单抽 1 枚，十连 9 枚。点券在王城商城购买，每周上限与啤酒相同。'},
  {id:'23',key:'gemstone',name:'万能素材',kind:'材料',emoji:'🔷',desc:'未成年模式的万能养成素材：木材、矿石、结晶都用它替代；推层、家园、错题和商城购买都能拿到。'},
+ {id:'24',key:'hongbao',name:'新年红包',kind:'道具',emoji:'🧧',desc:'2027 新年红包：打开获得 2027 点券、啤酒×10、红酒×10、契印晶石×20、绿茶×10。元旦、除夕、春节、元宵节登录赠送。'},
 ];
 const ITEM_BY_KEY=Object.fromEntries(ITEMS.map(i=>[i.key,i]));
 const WALL_MAX=10, BREAK_MAX=5;
@@ -4530,6 +4531,7 @@ function migratePwdMeta(){
 /* 瑞宝兜底领取：登录后检测到待领则弹窗，确认后入编；已领/已拥有不再弹 */
 function claimRuibaoPopup(){
   if(!D || !HERO_MAP['ruibao']) return;
+  if(window.__cnyPopupShowing){ setTimeout(claimRuibaoPopup,700); return; }
   const has = Array.isArray(D.heroes) && D.heroes.includes('ruibao');
   const pending = !has && D.flags && D.flags.ruibaoPending;
   if(!pending) return;
@@ -4567,8 +4569,11 @@ function accBoot(id){
   try{ if(typeof mailInit==='function') mailInit(D); }catch(e){}
   try{ if(typeof ensureInvitedPool==='function') ensureInvitedPool(D); }catch(e){}
   writeSaveData(id, D);
+  let _cnyGift=null;
+  try{ _cnyGift=cny2027Login(); }catch(e){}
   closeModal();
   buildShell(); go('home');
+  if(_cnyGift && (_cnyGift.skin || _cnyGift.packet)) setTimeout(()=>{ try{ cny2027Popup(_cnyGift); }catch(e){} }, 500);
   setTimeout(claimRuibaoPopup, 900);
   setTimeout(openCheckinAuto, 1200);
 }
@@ -4934,6 +4939,74 @@ function staminaWatch(){
     pill.innerHTML = `⚡ <b>${s.cur}</b>/${STAMINA_MAX}`;
   }, 15000);
 }
+/* ---------- 2027 新年登录礼（元旦～元宵节） ---------- */
+/* 2027-01-01 元旦 ~ 2027-02-20 元宵节：期间任意一天登录送「瑞宝 · 瑞喵贺岁」皮肤；
+   元旦(1-1)、除夕(2-5)、春节(2-6)、元宵节(2-20) 当天登录额外送道具「新年红包」 */
+const CNY2027={start:'2027-01-01',end:'2027-02-20',skin:'ruibao_cny',
+  days:{'2027-01-01':'元旦','2027-02-05':'除夕','2027-02-06':'春节','2027-02-20':'元宵节'}};
+function cny2027Key(){
+  const d=new Date(); const p=n=>(n<10?'0':'')+n;
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+}
+function cny2027State(){
+  if(!D.cny2027 || typeof D.cny2027!=='object') D.cny2027={skin:false,packets:{}};
+  if(!D.cny2027.packets || typeof D.cny2027.packets!=='object') D.cny2027.packets={};
+  return D.cny2027;
+}
+function cny2027Login(key){
+  const today=key||cny2027Key();
+  if(today<CNY2027.start || today>CNY2027.end) return {skin:false,packet:false,day:''};
+  const st=cny2027State(); let gotSkin=false, gotPacket=false;
+  const day=CNY2027.days[today]||'';
+  if(SKIN[CNY2027.skin] && !skinOwnMap().hero[CNY2027.skin]){ skinOwnMap().hero[CNY2027.skin]=1; st.skin=true; gotSkin=true; }
+  if(day && !st.packets[today]){ st.packets[today]=1; matAdd('hongbao',1); gotPacket=true; }
+  if(gotSkin||gotPacket){ try{ writeSaveData(currentSaveId(), D); }catch(e){} try{ renderRes(); }catch(e){} }
+  return {skin:gotSkin,packet:gotPacket,day};
+}
+function cny2027Popup(res){
+  if(!res || (!res.skin && !res.packet)) return;
+  const sk=SKIN[CNY2027.skin]||{name:'瑞喵贺岁',art:'skin_ruibao_cny',owner:'ruibao'};
+  const art=ART[sk.art]||'';
+  const blocks=[];
+  if(res.skin) blocks.push(`
+    <div style="text-align:center;margin-bottom:10px">
+      <img src="${art}" alt="${sk.name}" style="width:140px;height:140px;object-fit:cover;border-radius:14px;margin:0 auto 8px;display:block;background:#2b2418">
+      <div style="font-size:14px;font-weight:800">瑞宝 · ${sk.name}</div>
+      <div style="font-size:12px;color:#8b8069;margin-top:2px">元旦～元宵节登录礼 · 该英雄攻击 +2%</div>
+    </div>`);
+  if(res.packet) blocks.push(`
+    <div style="background:#fff6e6;border:1px dashed #e0a35a;border-radius:12px;padding:10px 12px;text-align:left">
+      <div style="font-weight:800;font-size:13.5px">🧧 ${escT(res.day||'节日')}红包 ×1 <span style="font-weight:400;color:#8b8069;font-size:12px">（已放入背包，记得打开）</span></div>
+      <div class="small mt8" style="line-height:1.9;color:#8b6b3a">打开可得：${itemIc('02','💎')} 点券 ×2027 · ${matIc('beer')} 啤酒 ×10 · ${matIc('wine')} 红酒 ×10 · ${matIc('crystal')} 契印晶石 ×20 · ${matIc('tea')} 绿茶 ×10</div>
+    </div>`);
+  window.__cnyPopupShowing=true;
+  modal(`<h2>🎊 2027 新年好礼</h2>
+    <div class="small" style="color:#8b8069;margin-bottom:10px">2027 元旦至元宵节（2 月 20 日）期间登录都有礼</div>
+    ${blocks.join('')}
+    <button class="btn orange" style="width:100%;margin-top:12px" id="cnyOkBtn">收下</button>`);
+  const b=document.getElementById('cnyOkBtn');
+  if(b) b.onclick=()=>{ window.__cnyPopupShowing=false; closeModal(); };
+}
+function hongbaoOpen(){
+  if(matHave('hongbao')<1){ toast('没有红包'); return; }
+  matAdd('hongbao',-1);
+  matAdd('gem',2027); matAdd('beer',10); matAdd('wine',10); matAdd('crystal',20); matAdd('tea',10);
+  writeSaveData(currentSaveId(), D);
+  try{ renderRes(); }catch(e){}
+  modal(`<h2>🧧 打开新年红包</h2>
+    <p class="small" style="color:#8b8069;margin-bottom:10px">红包里装着 2027 年的好彩头：</p>
+    <div class="recordcard" style="line-height:2">
+      ${itemIc('02','💎')} 点券 ×2027<br>
+      ${matIc('beer')} 啤酒 ×10<br>
+      ${matIc('wine')} 红酒 ×10<br>
+      ${matIc('crystal')} 契印晶石 ×20<br>
+      ${matIc('tea')} 绿茶 ×10
+    </div>
+    <button class="btn orange" style="width:100%;margin-top:12px" id="hbOkBtn">收下</button>`);
+  const b=document.getElementById('hbOkBtn');
+  if(b) b.onclick=()=>{ closeModal(); const pg=document.querySelector('.page.active'); if(pg && pg.id==='page_bag') PAGES.bag(); };
+}
+
 /* ---------- 道具：绿茶（恢复体力） ---------- */
 const TEA_HEAL = 30;
 function teaUse(){
@@ -5226,6 +5299,7 @@ function claimMonthly(){
 }
 function openCheckinAuto(){
   if(!D) return;
+  if(window.__cnyPopupShowing){ setTimeout(openCheckinAuto,700); return; }
   if(document.getElementById('guideLayer')){ setTimeout(openCheckinAuto,600); return; }
   if(!ckSignedToday()) openCheckin();
 }
@@ -6902,7 +6976,7 @@ const _shopRender = function(){
     <div class="walletbar">${isMinorMode()?`<span class="witem"><em class="wn">${itemIc('23','🔷')}万能素材</em><b class="wv">${matHave('gemstone')}</b></span>`:`<span class="witem"><em class="wn">${itemIc('09','🍺')}啤酒</em><b class="wv">${matHave('beer')}</b></span><span class="witem"><em class="wn">${itemIc('10','🍾')}红酒</em><b class="wv">${matHave('wine')}</b></span><span class="witem"><em class="wn">${itemIc('22','🔮')}晶石</em><b class="wv">${matHave('crystal')}</b></span>`}<span class="witem"><em class="wn">${itemIc('02','💎')}点券</em><b class="wv">${D.gems}</b></span></div>
     <div class="matgrid">${shopBuyList().map(b=>{const it=ITEM_BY_KEY[b.k],have=matHave(b.k),p=shopPriceOf(b);return `
       <div class="matcard">
-        ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${(it.name||'').slice(0,1)}</div>`}
+        ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${it.emoji||(it.name||'').slice(0,1)}</div>`}
         <div class="matname">${it.name} ×${b.n}${(p<b.price)?'<span class="dsc">🔥周五5折</span>':''}</div>
         <div class="matsub">持有 ${have}${b.wk?` · 本周还可买 ${buyLeftOf(b)}`:''}</div>
         <button class="btn orange sm" data-buy="${b.k}" data-n="${b.n}" data-price="${p}" ${(D.gems<p||buyLeftOf(b)<=0)?'disabled':''}>${buyLeftOf(b)<=0?'本周已购满':(p<b.price?`${p} 点券 <s style="opacity:.55">${b.price}</s>`:p+' 点券')}</button>
@@ -7967,12 +8041,13 @@ window.toggleSkin = toggleSkin;
 PAGES.bag = function(){
   renderTop('后勤整备', true);
   const matKeys=isMinorMode()?['gemstone','scroll']:['wood','stone','iron','copper','mithril','scroll','cryM'];
-  const itemKeys=(isMinorMode()?['tea','feed','sweep','rename']:['tea','feed','beer','wine','sweep','rename']).filter(k=>['rename','feed'].indexOf(k)<0 || matHave(k)>0);
+  const itemKeys=(isMinorMode()?['hongbao','tea','feed','sweep','rename']:['hongbao','tea','feed','beer','wine','sweep','rename']).filter(k=>['rename','feed','hongbao'].indexOf(k)<0 || matHave(k)>0);
   const cell=k=>{const it=ITEM_BY_KEY[k];return `<div class="matcard">
       ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${(it.name||'').slice(0,1)}</div>`}
       <div class="matname">${it.name}</div>
       <div class="matnum">×${matHave(k)}</div>
       ${k==='tea'?`<button class="btn orange sm" style="width:100%;margin-top:6px" data-teause="1">喝一杯 · 体力 +${TEA_HEAL}</button>`:''}
+      ${k==='hongbao'?`<button class="btn orange sm" style="width:100%;margin-top:6px" data-hbopen="1">打开红包</button>`:''}
     </div>`;};
   document.getElementById('page_bag').innerHTML = `
   <div class="secttitle">材料（英雄升级 / 突破 / 技能）</div>
@@ -7987,6 +8062,8 @@ PAGES.bag = function(){
   <div class="matgrid">${itemKeys.map(cell).join('')}</div>`;
   const tu=document.querySelector('#page_bag [data-teause]');
   if(tu) tu.onclick=()=>teaUse();
+  const hb=document.querySelector('#page_bag [data-hbopen]');
+  if(hb) hb.onclick=()=>hongbaoOpen();
   document.querySelectorAll('#page_bag [data-usePick]').forEach(b=>b.onclick=()=>openSettlePick(true, b.getAttribute('data-usePick')));
   const ush=document.querySelector('#page_bag [data-useShard]');
   if(ush) ush.onclick=()=>pickShardForHard(true);
@@ -15782,7 +15859,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '191';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '192';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
