@@ -931,7 +931,7 @@ bindChips('grade', 'grade');
 $('startBtn').addEventListener('click', function(){ startGame(); });
 
 /* ===================== 英雄名册（源自《边境守城》，人形·精致立绘；UR7 / SSR2 / SR2 / R3） ===================== */
-/* 注：主动技能 / 霸体 / 3段跳 / 专属高分替换物等机制待开发，desc 先记录规划；英雄系统当前下线休眠 */
+/* 注：7 名带主动技能（act）的 UR 英雄默认解锁（SKILL_HERO_IDS），默认出战李白（HOME_HERO）——新老账号一进游戏右下就有技能键；其余英雄仍按点券解锁 */
 /* 已移出正式名册（非人形，原立绘已从仓库清理）：unicorn 独角兽、dragon 远古魔龙、mecha 合金机甲 */
 var HEROES = [
   {id:'detective',  name:'侦探',     rarity:'R',   art:'art/hero/detective.webp',  skill:'洞察全局', desc:'初始英雄，基础出战，得分 ×1.00', cost:0,    mult:1.00, coin:0, magnet:0, jumps:2, cd:0, act:null},
@@ -971,7 +971,10 @@ var HERO_LOOK = {
 var DEFAULT_LOOK = { hair:'#3A2E28', skin:'#F2C9A0', main:'#4A8BE6', sub:'#2F63B0', accent:'#F2C14E', style:'coat', hat:null, wing:null, female:false, leg:'#2F3648' };
 function lookOf(id){ return HERO_LOOK[id] || DEFAULT_LOOK; }
 
-var HERO_STATE = { wallet: 0, ticket: 0, unlocked: ['detective'], active: 'detective', bag: {}, loadout: [] };
+/* 带主动技能（act）的 7 名 UR 英雄：默认全部开放可选 —— 新老账号一进游戏就能把角色技能放出来；其余 7 名仍按点券解锁 */
+var SKILL_HERO_IDS = ['wan', 'libai', 'gauss', 'luban', 'lumiere', 'parasha', 'zhezhi'];
+var HOME_HERO = 'libai';   // 默认出战：李白（主动技能「将进酒」，剑气破障），没选过英雄的账号右下也有技能键
+var HERO_STATE = { wallet: 0, ticket: 0, unlocked: ['detective'].concat(SKILL_HERO_IDS), active: HOME_HERO, bag: {}, loadout: [] };
 try{ var _hs = JSON.parse(localStorage.getItem('xuepao_hero_v1') || 'null'); if (_hs && _hs.unlocked && _hs.unlocked.length) HERO_STATE = _hs; }catch(e){}
 // 兼容旧存档：补背包 / 随身装配 / 点券 / 英雄等级经验
 HERO_STATE.bag = HERO_STATE.bag || {};
@@ -998,10 +1001,16 @@ function addExp(id, exp){
 }
 // 对局得分兑换点券比例：每 TICKET_RATIO 分兑换 1 张点券（向下取整）
 var TICKET_RATIO = 50;
-// 初始英雄侦探默认免费出战；其余英雄均需点券解锁
-['detective'].forEach(function(id){ if (HERO_STATE.unlocked.indexOf(id) < 0) HERO_STATE.unlocked.push(id); });
-// 兼容旧存档：若出战位指向已下架的英雄，回退到侦探
-if (!heroById(HERO_STATE.active) || HERO_STATE.active === 'archer'){ HERO_STATE.active = 'detective'; }
+// 初始英雄侦探 + 7 名带主动技能的 UR 一律免费可选；其余英雄仍按点券解锁
+['detective'].concat(SKILL_HERO_IDS).forEach(function(id){ if (HERO_STATE.unlocked.indexOf(id) < 0) HERO_STATE.unlocked.push(id); });
+// 兼容旧存档：出战位指向已下架的英雄、或还停在没主动技能的默认「侦探」（从未挑过英雄）→ 切到默认出战李白，右下直接出技能键
+(function(){
+  var changed = false;
+  if (!HERO_STATE.active || HERO_STATE.active === 'archer' || HERO_STATE.active === 'detective'){ HERO_STATE.active = HOME_HERO; changed = true; }
+  var ah = heroById(HERO_STATE.active);
+  if (!ah || ah.id !== HERO_STATE.active){ HERO_STATE.active = HOME_HERO; changed = true; }
+  if (changed){ try{ localStorage.setItem('xuepao_hero_v1', JSON.stringify(HERO_STATE)); }catch(e){} }
+})();
 function saveHero(){ try{ localStorage.setItem('xuepao_hero_v1', JSON.stringify(HERO_STATE)); }catch(e){} }
 function heroById(id){ for (var i = 0; i < HEROES.length; i++) if (HEROES[i].id === id) return HEROES[i]; return HEROES[0]; }
 // 兜底默认角色；出战位异常时回退侦探
