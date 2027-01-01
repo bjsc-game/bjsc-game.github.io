@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=107 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=108 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -366,6 +366,28 @@ body{
 .tog.on{border-color:#3FB58F;background:#F1FBF6;color:#22694F}
 .tog.on i{background:var(--jade)}
 .tog.on i:after{left:15px}
+.swCell.lock{opacity:.62;cursor:not-allowed;box-shadow:none;border:2px dashed rgba(120,100,80,.45);display:grid;place-items:center}
+.swCell.lock b{font-size:10px;font-weight:900;color:#5C3E1E;text-shadow:none;letter-spacing:-.3px}
+.tog.lock{opacity:.66;border-style:dashed;background:#F7F2E9;cursor:not-allowed}
+.tog.lock:after{content:'🔒' attr(data-lk);font-size:10px;margin-left:auto;color:#9A7E62;font-weight:900;flex:0 0 auto}
+/* 口碑里程碑清单 */
+.mileList{display:flex;flex-direction:column;gap:7px}
+.mileRow{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:12px;background:#FFFDF8;border:1.5px solid rgba(214,180,140,.45)}
+.mileRow em{font-style:normal;font-size:17px;width:28px;height:28px;border-radius:9px;background:#F3EADB;display:grid;place-items:center;flex:0 0 auto}
+.mileRow .mileTxt{flex:1;min-width:0}
+.mileRow b{display:block;font-size:12.5px;color:#5C3E1E}
+.mileRow small{display:block;margin:2px 0 0;font-size:11px;color:#9A7E62;line-height:1.4}
+.mileRow i{font-style:normal;font-size:11px;font-weight:900;color:#A2907C;flex:0 0 auto}
+.mileRow.done{background:#F1FBF6;border-color:#9AD9C0}
+.mileRow.done i{color:#2E9A74}
+/* 人才市场：每位店员一行（性格 + 等级 + 熟练条） */
+.crewList{display:flex;flex-direction:column;gap:6px;margin:8px 0 2px}
+.crewRow{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#6B543C}
+.crewRow b{font-weight:900;color:#5C3E1E;flex:0 0 62px}
+.crewRow .crewLv{color:#8A6F5A;font-weight:800;flex:0 0 62px}
+.crewBar{flex:1;height:7px;border-radius:4px;background:#EDE3D2;overflow:hidden;min-width:40px;font-style:normal}
+.crewBar u{display:block;height:100%;border-radius:4px;text-decoration:none}
+.crewRow small{color:#9A7E62;flex:0 0 auto;font-size:10.5px;text-align:right}
 .dFtr{display:flex;gap:9px;margin-top:4px}
 .dFtr .btn{flex:1}
 </style>
@@ -704,6 +726,7 @@ function repSpawnMul(){ return 1.35 - clampNum(SAVE.rep, 0, 100) / 100 * 0.5; }
 function repPayMul(){ return 0.9 + clampNum(SAVE.rep, 0, 100) / 250; }
 function addRep(n){
   SAVE.rep = clampNum((SAVE.rep || 0) + n, 0, 100);
+  if (SAVE.rep > (SAVE.mileBest || 0)){ SAVE.mileBest = SAVE.rep; checkMile(); }
   markDirty();
 }
 
@@ -763,6 +786,8 @@ function newSave(){
     /* 口碑 0~100：跨层共用。差评掉、好评涨，它同时决定"来客快慢"和"单价高低"，
        让"别让客人等"和"赚快钱"之间有了取舍，而不是永远只拼手速 */
     rep: 50,
+    mileBest: 50,           /* 历史最高口碑：里程碑按它解锁，掉了也保留 */
+    mileAck: {},            /* 已经弹过提示的里程碑（按 rep 记） */
     /* 社交：棒棒糖是拉客的道具，每天打烊补 1 根（上限 5） */
     soc: { candy: 3, day: 0, done: {} },
     buff: 0,                /* 上一天达标 → 今天来客更快（1 = 有效） */
@@ -778,6 +803,75 @@ function newSave(){
 function num(v, d){
   v = parseFloat(v);
   return isFinite(v) ? v : d;
+}
+
+/* ---------- 店员成长（v108）：性格 + 熟练度 ----------
+   每位店员带一个性格（快手/细心/热情）和一条熟练经验；
+   干活（招呼客人、收银）攒经验，升级后整层店受益 */
+var CREW_NATS = [
+  { k:'fast',    n:'快手', em:'⚡', c:'#F2A93B', tip:'干活快：间隔 -22%，走路更快' },
+  { k:'careful', n:'细心', em:'🎯', c:'#4E9FDA', tip:'不易失手：失手率 12% → 3%' },
+  { k:'warm',    n:'热情', em:'💛', c:'#FF7FA8', tip:'会招呼：服务完客人心情 +6' }
+];
+var CREW_LV = [0, 6, 16, 32, 54];         /* 升到 Lv1..5 需要的熟练经验 */
+var CREW_LVN = ['新手', '上手', '熟手', '老手', '金牌'];
+function crewNat(k){ for (var i = 0; i < CREW_NATS.length; i++) if (CREW_NATS[i].k === k) return CREW_NATS[i]; return CREW_NATS[0]; }
+function crewLv(xp){ var l = 1; for (var i = 0; i < CREW_LV.length; i++) if ((xp || 0) >= CREW_LV[i]) l = i + 1; return l; }
+function crewXpNext(lv){ return lv >= CREW_LV.length ? 0 : CREW_LV[lv]; }
+function normalizeCrew(arr, n, fi){
+  var out = [];
+  for (var i = 0; i < n; i++){
+    var c = (Array.isArray(arr) && arr[i]) || {};
+    var nat = (c.nat === 'fast' || c.nat === 'careful' || c.nat === 'warm') ? c.nat : CREW_NATS[(fi * 2 + i * 5 + 1) % 3].k;
+    out.push({ nat: nat, xp: Math.max(0, Math.floor(num(c.xp, 0))) });
+  }
+  return out;
+}
+function crewOf(f){
+  if (!f) return [];
+  var n = f.staff || 0;
+  if (!Array.isArray(f.crew) || f.crew.length !== n) f.crew = normalizeCrew(f.crew, n, (SAVE && SAVE.floors ? SAVE.floors.indexOf(f) : 0));
+  return f.crew;
+}
+/* 一层店所有店员的合力：等级取平均，性格按人数叠加 */
+function crewPerf(f){
+  var cs = crewOf(f) || [];
+  var lvSum = 0, fast = 0, careful = 0, warm = 0;
+  for (var i = 0; i < cs.length; i++){
+    lvSum += crewLv(cs[i].xp);
+    var k = crewNat(cs[i].nat).k;
+    if (k === 'fast') fast++; else if (k === 'careful') careful++; else warm++;
+  }
+  var al = cs.length ? lvSum / cs.length : 1;
+  return {
+    al: al,
+    cd:   Math.max(0.55, 1 - 0.05 * (al - 1) - 0.08 * fast),
+    fail: Math.max(0.01, 0.12 - 0.012 * (al - 1) - 0.09 * careful),
+    mood: 6 * warm + Math.round(1.5 * (al - 1)),
+    walk: 176 * Math.min(1.5, 1 + 0.05 * (al - 1) + 0.15 * fast)
+  };
+}
+
+/* ---------- 口碑里程碑（v108）：口碑历史最高值到档就解锁新墙色 + 新挂饰 ---------- */
+var MILESTONES = [
+  { rep: 60,  n:'街坊口碑', em:'🌿', sw:'#8FE3C0', swN:'薄荷奶绿', tg:'chime',    tgN:'风铃' },
+  { rep: 75,  n:'小有名气', em:'🏅', sw:'#FFC97A', swN:'暖阳杏',   tg:'decal',    tgN:'窗贴' },
+  { rep: 88,  n:'街坊推荐', em:'✨', sw:'#8FAADC', swN:'雾霾蓝',   tg:'starhead', tgN:'金边店招' },
+  { rep: 100, n:'全城招牌', em:'👑', sw:'#E3B7FF', swN:'丁香紫',   tg:'crown',    tgN:'皇冠' }
+];
+function mileBest(){ return (SAVE && SAVE.mileBest) || 0; }
+function mileDone(m){ return mileBest() >= m.rep; }
+function checkMile(){
+  if (!SAVE) return;
+  SAVE.mileAck = SAVE.mileAck || {};
+  for (var i = 0; i < MILESTONES.length; i++){
+    var m = MILESTONES[i];
+    if (mileBest() >= m.rep && !SAVE.mileAck[m.rep]){
+      SAVE.mileAck[m.rep] = 1;
+      if (typeof toast === 'function') toast('口碑里程碑 · ' + m.em + ' ' + m.n + '！解锁墙色「' + m.swN + '」+ 新挂饰「' + m.tgN + '」', 'gold');
+      if (typeof sfx === 'function') sfx('coin');
+    }
+  }
 }
 
 /* 迁移：任何形状的旧存档都揉成当前结构，缺啥补啥，超范围就夹住 */
@@ -808,6 +902,7 @@ function migrate(raw){
       var bk = (typeof f.biz === 'string' && BIZ[f.biz]) ? f.biz : BIZ_ORDER[i % BIZ_ORDER.length] || 'hair';
       var lv0 = Math.max(1, Math.min(12, Math.floor(num(f.lv, 1))));
       var sv0 = Math.max(0, Math.floor(num(f.svc, num(f.count, 0))));
+      var stfN = Math.max(0, Math.min(3, Math.floor(num(f.staff, 0))));
       out.push({
         biz: bk,
         lv: lv0,
@@ -827,7 +922,9 @@ function migrate(raw){
               ? f.sub : SUBJECTS[i % SUBJECTS.length],
         grade: (typeof f.grade === 'string' && GRADES.indexOf(f.grade) >= 0)
               ? f.grade : GRADES[i % GRADES.length],
-        staff: Math.max(0, Math.min(3, Math.floor(num(f.staff, 0)))),
+        staff: stfN,
+        /* 店员成长：每人一条 {nat 性格, xp 熟练}，人数跟 staff 对齐，旧档按楼层补一个固定性格 */
+        crew: normalizeCrew(f.crew, stfN, i),
         /* 店员职责：serve 招呼客人、cash 只管收银。默认为招呼，旧档都当招呼用 */
         role: (f.role === 'cash' ? 'cash' : 'serve'),   /* 这层雇了几个店员（最多 2） */
         bought: Math.max(0, num(f.bought, Date.now()))
@@ -878,6 +975,9 @@ function migrate(raw){
   /* 目标不在这里算：旧档楼层/等级都在，但要等 boot 里 SAVE 就位后统一重算 */
   if (!s.day.target || s.day.target < 5) s.day.target = 0;
   s.rep = clampNum(num(raw.rep, 50), 0, 100);
+  s.mileBest = Math.max(s.rep, num(raw.mileBest, 0));
+  s.mileAck = {};
+  for (var mi = 0; mi < MILESTONES.length; mi++) if (s.mileBest >= MILESTONES[mi].rep) s.mileAck[MILESTONES[mi].rep] = 1;
   s.buff = num(raw.buff, 0) ? 1 : 0;
   s.debuff = num(raw.debuff, 0) ? 1 : 0;
   return s;
@@ -1480,16 +1580,57 @@ function drawTower(){
   ctx.strokeStyle = 'rgba(76,96,132,.55)'; ctx.lineWidth = 1.4;
   rr(tkx - 15, tky, 30, 14, 5); ctx.stroke();
   fillRR(tkx - 11, tky + 2, 22, 2.4, 1.2, 'rgba(255,255,255,.95)');
-  /* 招牌：一根细杆 + 一块小蓝牌，写楼名 */
+  /* 招牌：一根细杆 + 一块牌，写楼名。口碑到 100 换成金底皇冠大招牌（v108 里程碑） */
   var sgx = imx + ibw * 0.70;
+  var goldRoof = (typeof mileBest === 'function') && mileBest() >= 100;
   ctx.fillStyle = 'rgba(88,108,146,.85)';
   ctx.fillRect(sgx - 1.6, rfy + 4, 3.2, rfh * 0.52 - 4);
-  fillRR(sgx - 28, rfy + 6, 56, 15, 4.5, '#3F5FD4');
-  ctx.fillStyle = 'rgba(255,255,255,.30)';
-  fillRR(sgx - 25, rfy + 7.2, 50, 3.2, 1.6, 'rgba(255,255,255,.30)');
-  ctx.strokeStyle = 'rgba(34,54,150,.55)'; ctx.lineWidth = 1.2;
-  rr(sgx - 28, rfy + 6, 56, 15, 4.5); ctx.stroke();
-  txt('摩天大楼', sgx, rfy + 14.2, 9, '#FFFFFF', 900, 'center');
+  if (goldRoof){
+    var gw2 = Date.now() / 1000;
+    ctx.save();
+    /* 光晕 */
+    var gl = ctx.createRadialGradient(sgx, rfy + 13, 4, sgx, rfy + 13, 44);
+    gl.addColorStop(0, 'rgba(255,220,120,.50)'); gl.addColorStop(1, 'rgba(255,220,120,0)');
+    ctx.fillStyle = gl; ctx.fillRect(sgx - 46, rfy - 26, 92, 76);
+    var gg2 = ctx.createLinearGradient(0, rfy + 6, 0, rfy + 21);
+    gg2.addColorStop(0, '#FFE68F'); gg2.addColorStop(1, '#F0AE33');
+    rr(sgx - 28, rfy + 6, 56, 15, 4.5); ctx.fillStyle = gg2; ctx.fill();
+    ctx.strokeStyle = 'rgba(150,96,14,.75)'; ctx.lineWidth = 1.4; ctx.stroke();
+    fillRR(sgx - 25, rfy + 7.4, 50, 3, 1.5, 'rgba(255,255,255,.45)');
+    txt('摩天大楼', sgx, rfy + 14.4, 9, '#5A3A0A', 900, 'center');
+    /* 皇冠 */
+    ctx.beginPath();
+    ctx.moveTo(sgx - 8, rfy + 6); ctx.lineTo(sgx - 9, rfy - 1.6);
+    ctx.lineTo(sgx - 4.4, rfy + 1.4); ctx.lineTo(sgx, rfy - 3.6);
+    ctx.lineTo(sgx + 4.4, rfy + 1.4); ctx.lineTo(sgx + 9, rfy - 1.6);
+    ctx.lineTo(sgx + 8, rfy + 6); ctx.closePath();
+    ctx.fillStyle = '#F6C453'; ctx.fill();
+    ctx.strokeStyle = '#B5801E'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = '#FF7FA0'; ctx.beginPath(); ctx.arc(sgx, rfy + 3.2, 1.5, 0, 6.283); ctx.fill();
+    /* 两端小星芒，一闪一闪 */
+    var tws = [[-34, 8], [34, 10], [-24, 22], [26, 22]];
+    for (var ti = 0; ti < tws.length; ti++){
+      var tw3 = 0.5 + 0.5 * Math.sin(gw2 * 2.4 + ti * 1.7);
+      if (tw3 < 0.2) continue;
+      var sr3 = 1.6 + 2.0 * tw3;
+      ctx.globalAlpha = 0.35 + 0.65 * tw3; ctx.fillStyle = '#FFF1B0';
+      ctx.beginPath();
+      ctx.moveTo(sgx + tws[ti][0], rfy + tws[ti][1] - sr3);
+      ctx.quadraticCurveTo(sgx + tws[ti][0] + sr3 * 0.18, rfy + tws[ti][1] - sr3 * 0.18, sgx + tws[ti][0] + sr3, rfy + tws[ti][1]);
+      ctx.quadraticCurveTo(sgx + tws[ti][0] + sr3 * 0.18, rfy + tws[ti][1] + sr3 * 0.18, sgx + tws[ti][0], rfy + tws[ti][1] + sr3);
+      ctx.quadraticCurveTo(sgx + tws[ti][0] - sr3 * 0.18, rfy + tws[ti][1] + sr3 * 0.18, sgx + tws[ti][0] - sr3, rfy + tws[ti][1]);
+      ctx.quadraticCurveTo(sgx + tws[ti][0] - sr3 * 0.18, rfy + tws[ti][1] - sr3 * 0.18, sgx + tws[ti][0], rfy + tws[ti][1] - sr3);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  } else {
+    fillRR(sgx - 28, rfy + 6, 56, 15, 4.5, '#3F5FD4');
+    ctx.fillStyle = 'rgba(255,255,255,.30)';
+    fillRR(sgx - 25, rfy + 7.2, 50, 3.2, 1.6, 'rgba(255,255,255,.30)');
+    ctx.strokeStyle = 'rgba(34,54,150,.55)'; ctx.lineWidth = 1.2;
+    rr(sgx - 28, rfy + 6, 56, 15, 4.5); ctx.stroke();
+    txt('摩天大楼', sgx, rfy + 14.2, 9, '#FFFFFF', 900, 'center');
+  }
 
   ctx.save();
   ctx.beginPath(); ctx.rect(0, GEO.viewTop, W, GEO.viewH); ctx.clip();
@@ -2588,26 +2729,47 @@ function buildCrew(){
   }
 }
 
-/* 派一个店员去某点：走最近的、闲着的那位 */
+/* 派一个店员去某点：走最近的、闲着的那位（返回被派出去的那位，用来记熟练） */
 function crewGo(x, y){
-  if (!SHOP.crew || !SHOP.crew.length) return;
+  if (!SHOP.crew || !SHOP.crew.length) return null;
   var best = null, bd = 1e9;
   SHOP.crew.forEach(function(c){
     if (c.timer > 0) return;
     var d = Math.abs(c.x - x) + Math.abs(c.y - y);
     if (d < bd){ bd = d; best = c; }
   });
-  if (!best) return;
+  if (!best) return null;
   best.tx = x; best.ty = y; best.timer = 1.15;
+  return best;
 }
 
-/* 走路：匀速靠近目标，到了就播两下摆动；到点后自动回位 */
+/* 干一次活攒熟练（招呼客人 +2、收银 +1、失手 +1），升一级当场飘字 + toast */
+function crewGain(f, ci, amt, x, y){
+  if (!f) return;
+  var cs = crewOf(f);
+  var c = cs[ci] || cs[0];
+  if (!c) return;
+  var b4 = crewLv(c.xp);
+  c.xp += amt;
+  var a5 = crewLv(c.xp);
+  if (a5 > b4){
+    var nat = crewNat(c.nat);
+    if (typeof floater === 'function') floater(nat.em + ' ' + nat.n + ' → ' + CREW_LVN[a5 - 1], x || 0, (y || 0) - 78, PAL.gold);
+    if (typeof toast === 'function') toast('店员成长 · ' + nat.n + '「' + CREW_LVN[a5 - 1] + '」Lv.' + a5, 'gold');
+    if (typeof sfx === 'function') sfx('coin');
+  }
+  markDirty();
+}
+
+/* 走路：匀速靠近目标，到了就播两下摆动；到点后自动回位（快手的店员走得也快） */
 function crewStep(dt){
   if (!SHOP.crew) return;
+  var spd = 176;
+  if (SHOP.f){ try { spd = crewPerf(SHOP.f).walk; } catch(e){} }
   SHOP.crew.forEach(function(c){
     var dx = c.tx - c.x, dy = c.ty - c.y, d = Math.sqrt(dx * dx + dy * dy);
     if (d > 1.5){
-      var k = Math.min(1, (176 * dt) / d);
+      var k = Math.min(1, (spd * dt) / d);
       c.x += dx * k; c.y += dy * k;
       c.walk += dt * 9;
     } else {
@@ -3037,18 +3199,20 @@ function staffRole(f){ return (f && f.role === 'cash') ? 'cash' : 'serve'; }
 function staffStep(dt){
   var f = SHOP.f;
   if (!f || !f.staff) return;
+  var pf = crewPerf(f);           /* 店员成长：等级降间隔/失手，性格各管一摊（v108） */
 
   /* 收银员：只管钱，不管客。钱在椅子上越堆越多，椅子就越占越多 */
   if (staffRole(f) === 'cash'){
     SHOP.staffT = (SHOP.staffT || 0) - dt;
     if (SHOP.staffT > 0) return;
-    SHOP.staffT = 1.1 / f.staff;
+    SHOP.staffT = 1.1 / f.staff * pf.cd;
     for (var ci = 0; ci < SHOP.cash.length; ci++){
       var cc = SHOP.cash[ci];
       if (cc.seat == null) continue;
-      crewGo(cc.x + 34, cc.y + 6);
+      var whoC = crewGo(cc.x + 34, cc.y + 6);
       collectCash(cc);
       floater('店员收账 +' + cc.amt + 'G', cc.x, cc.y - 16, PAL.gold);
+      if (whoC) crewGain(f, whoC.i, 1, whoC.x, whoC.y);
       return;
     }
     return;
@@ -3056,7 +3220,7 @@ function staffStep(dt){
 
   SHOP.staffT = (SHOP.staffT || 0) - dt;
   if (SHOP.staffT > 0) return;
-  SHOP.staffT = 7 / f.staff;
+  SHOP.staffT = 7 / f.staff * pf.cd;
 
   var g = null, i;
   for (i = 0; i < SHOP.guests.length; i++){
@@ -3068,11 +3232,13 @@ function staffStep(dt){
   var it = SHOP.biz.items[g.need];
   if (!ownsItem(it.k)) return;          /* 缺货：店员也只能干看着，所以库存是真要囤的 */
 
-  if (Math.random() < 0.12){
+  if (Math.random() < pf.fail){
     useItem(it.k);
     g.mood = Math.max(0, g.mood - 12);
     SHOP.combo = 0;
     floater('店员失手 · ' + it.n + ' 废了', g.x, g.y - 74, PAL.red);
+    var whoF = SHOP.crew && SHOP.crew[0];
+    if (whoF) crewGain(f, whoF.i, 1, whoF.x, whoF.y);
     return;
   }
   useItem(it.k);
@@ -3081,7 +3247,9 @@ function staffStep(dt){
   g.seat = si;
   g.st = 'serve'; g.prog = 0; g.auto = true;
   g.hx = seat.x; g.hy = seat.y; g.x = seat.x; g.y = seat.y;
-  crewGo(seat.x + 46, seat.sy - 10);   /* 走到这张椅子边上，别隔空发功 */
+  var whoS = crewGo(seat.x + 46, seat.sy - 10);   /* 走到这张椅子边上，别隔空发功 */
+  if (whoS) crewGain(f, whoS.i, 2, whoS.x, whoS.y);
+  if (pf.mood > 0) g.mood = Math.min(100, (g.mood || 0) + pf.mood);   /* 热情的店员会哄客人 */
   floater('店员接手', seat.x, seat.y - 96, PAL.jade2);
 }
 
@@ -4781,6 +4949,70 @@ function drawDoorCurtain(){
   }
 }
 
+/* ========== 门面小细节（v108）========== */
+
+/* 门上的营业牌：挂在门板左半边的木牌，轻轻晃；打烊后翻成「已打烊」灰牌 */
+function drawDoorSign(){
+  if (!SHOP || !SHOP.biz) return;
+  var w = 42, h = Math.min(76, GEO.wallH * 0.46), x = W - w - 10, y = GEO.floorY - h;
+  var open = !SHOP.dayDone;
+  var t = (typeof SHOP.t === 'number' && isFinite(SHOP.t)) ? SHOP.t : 0;
+  ctx.save();
+  ctx.translate(x + 15, y + h * 0.50 - 4);
+  ctx.rotate(Math.sin(t * 1.5) * 0.075 + Math.sin(t * 2.4 + 1) * 0.025);
+  /* 挂绳 + 钉头 */
+  ctx.strokeStyle = 'rgba(90,64,40,.75)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 9); ctx.stroke();
+  ctx.fillStyle = PAL.gold;
+  ctx.beginPath(); ctx.arc(0, 0, 1.8, 0, 6.283); ctx.fill();
+  /* 木牌 */
+  fillRR(-13.5, 9, 27, 13.5, 4, open ? '#FFF6E2' : '#E9E3DC');
+  strokeRR(-13.5, 9, 27, 13.5, 4, open ? '#B98F5E' : '#A9A099', 1.4);
+  txt(open ? '营业中' : '已打烊', 0, 18.6, 8.2, open ? '#5A4630' : '#8A817A', 900, 'center');
+  ctx.restore();
+}
+
+/* 风铃（口碑 60 里程碑解锁）：挂在店门门框正中，玻璃铃铛 + 三根细绳 + 木牌，跟着风轻摆 */
+function drawWindChime(){
+  var dg = doorGeom();
+  var t = (typeof SHOP.t === 'number' && isFinite(SHOP.t)) ? SHOP.t : 0;
+  var cx = dg.x + dg.w / 2, cy = dg.y - 4;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(Math.sin(t * 1.6) * 0.10 + Math.sin(t * 2.7 + 0.6) * 0.035);
+  /* 吊扣 */
+  ctx.fillStyle = 'rgba(120,96,64,.8)';
+  ctx.fillRect(-1, 0, 2, 4);
+  /* 玻璃铃：半圆钟罩 + 高光 */
+  ctx.beginPath(); ctx.arc(0, 8, 6.2, Math.PI, 0, false); ctx.closePath();
+  ctx.fillStyle = 'rgba(190,232,250,.85)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(96,140,176,.75)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(0, 8, 3.9, Math.PI * 1.15, Math.PI * 1.6); ctx.stroke(); ctx.restore();
+  /* 铃舌 + 三根细绳 + 木牌 */
+  ctx.fillStyle = PAL.gold;
+  ctx.beginPath(); ctx.arc(0, 9.2, 1.5, 0, 6.283); ctx.fill();
+  ctx.strokeStyle = 'rgba(150,110,70,.7)'; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(-3.4, 11); ctx.lineTo(-3.4, 18); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(3.4, 11); ctx.lineTo(3.4, 16); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 11); ctx.lineTo(0, 21); ctx.stroke();
+  fillRR(-4.4, 20.4, 8.8, 6.4, 1.6, '#F6E3BF');
+  strokeRR(-4.4, 20.4, 8.8, 6.4, 1.6, '#B98F5E', 1);
+  ctx.restore();
+}
+
+/* 门窗贴（口碑 75 里程碑解锁）：门玻璃左下角一枚圆贴纸，里面就是这家店的手绘图标 */
+function drawDoorDecal(){
+  var dg = doorGeom();
+  var cx = dg.x + 11, cy = dg.y + dg.h * 0.50 - 8, r = 7;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 6.283);
+  ctx.fillStyle = '#FFFDF7'; ctx.fill();
+  ctx.strokeStyle = shopSw(); ctx.lineWidth = 1.8; ctx.stroke();
+  drawBizIcon(SHOP.biz.key, cx, cy, 10.5);
+  ctx.restore();
+}
+
 /* 灯串：沿护墙板上沿挂一串小彩灯，三段垂弧 + 微微明灭 */
 function drawGarland(){
   var x0 = 74, x1 = W - 8, sag = 12;
@@ -5084,6 +5316,39 @@ function drawShopHead(){
   strokeRR(10, y, sw, sh, 9, PAL.brd, 2);
   drawBizIcon(biz.key, 10 + 18, y + sh / 2, 20);
   txt(name, 10 + 26 + tw / 2, y + sh / 2 + 1, 14, PAL.deep, 900, 'center');
+  /* 里程碑装饰（v108）：口碑 88 金边 + 三颗闪烁星芒；口碑 100 再加一顶金皇冠 */
+  if (decoOn('starhead')){
+    strokeRR(8.6, y - 1.4, sw + 2.8, sh + 2.8, 11, '#E8B34C', 2.6);
+    var tt = (typeof SHOP.t === 'number' && isFinite(SHOP.t)) ? SHOP.t : 0;
+    var sps = [[6.5, y - 3.2], [10 + sw + 1.2, y - 2.4], [10 + sw - 5, y + sh + 1.2]];
+    for (var si2 = 0; si2 < sps.length; si2++){
+      var tw2 = 0.5 + 0.5 * Math.sin(tt * 2.2 + si2 * 2.1);
+      if (tw2 < 0.15) continue;
+      var sr2 = 2.2 + 2.6 * tw2, sx3 = sps[si2][0], sy3 = sps[si2][1];
+      ctx.save(); ctx.globalAlpha = 0.35 + 0.6 * tw2; ctx.fillStyle = '#FFE48A';
+      ctx.translate(sx3, sy3);
+      ctx.beginPath();
+      ctx.moveTo(0, -sr2);
+      ctx.quadraticCurveTo(sr2 * 0.16, -sr2 * 0.16, sr2, 0);
+      ctx.quadraticCurveTo(sr2 * 0.16, sr2 * 0.16, 0, sr2);
+      ctx.quadraticCurveTo(-sr2 * 0.16, sr2 * 0.16, -sr2, 0);
+      ctx.quadraticCurveTo(-sr2 * 0.16, -sr2 * 0.16, 0, -sr2);
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  }
+  if (decoOn('crown')){
+    var ccx = 10 + sw / 2, ccy = y + 2.4;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(ccx - 6.5, ccy + 1.2); ctx.lineTo(ccx - 7.2, ccy - 3.6);
+    ctx.lineTo(ccx - 3.6, ccy - 1.2); ctx.lineTo(ccx, ccy - 4.6);
+    ctx.lineTo(ccx + 3.6, ccy - 1.2); ctx.lineTo(ccx + 7.2, ccy - 3.6);
+    ctx.lineTo(ccx + 6.5, ccy + 1.2); ctx.closePath();
+    ctx.fillStyle = '#F6C453'; ctx.fill();
+    ctx.strokeStyle = '#B5801E'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = '#FF7FA0'; ctx.beginPath(); ctx.arc(ccx, ccy - 1.2, 1.2, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
 
   var tx = 10 + sw + 8;
   txt(String(SHOP.i + 1) + 'F', tx, y + 10, 10, PAL.deep, 900, 'left');
@@ -8492,6 +8757,11 @@ function drawCrewman(c, x, y){
   var swing = Math.sin(walk) * 3.4;
   var legH = 17, torsoH = 27, headR = 9.6;
   var topTorso = y - legH - torsoH;
+  /* 店员成长（v108）：按档位取这位店员的性格与熟练等级 —— 胸口小标记认性格，头顶星星看等级 */
+  var rec = null, f0 = SHOP && SHOP.f;
+  if (f0 && c.i != null){ try { var cs0 = crewOf(f0); rec = cs0[c.i] || null; } catch(e){} }
+  var lv = rec ? crewLv(rec.xp) : 1;
+  var nat = rec ? crewNat(rec.nat) : null;
 
   /* 影：脚下椭圆，店员要有"站在地上"的重量 */
   ctx.save();
@@ -8596,15 +8866,48 @@ function drawCrewman(c, x, y){
     ctx.fillStyle = PAL.jade;
     ctx.fillRect(x - headR + 1.4, hy - headR + 3.4, (headR - 1.4) * 2, 1.6);
   }
-  /* 名牌：胸口一块小白牌 + 一点绿，制服感靠它 */
-  fillRR(x - 4, topTorso + 4.4, 8, 4.6, 1.4, '#FFFFFF');
-  ctx.fillStyle = PAL.jade;
-  ctx.fillRect(x - 2.6, topTorso + 6.2, 5.2, 1.2);
+  /* 名牌：胸口一块小白牌，上面按性格画一个小标记（快手⚡ / 细心🎯 / 热情♥） */
+  fillRR(x - 5.4, topTorso + 4.2, 10.8, 6, 1.8, '#FFFFFF');
+  if (nat){
+    ctx.fillStyle = nat.c;
+    if (nat.k === 'fast'){
+      ctx.beginPath();
+      ctx.moveTo(x + 1.2, topTorso + 4.8); ctx.lineTo(x - 1.8, topTorso + 7.5);
+      ctx.lineTo(x - 0.2, topTorso + 7.5); ctx.lineTo(x - 1.2, topTorso + 9.8);
+      ctx.lineTo(x + 1.8, topTorso + 7.0); ctx.lineTo(x + 0.2, topTorso + 7.0);
+      ctx.closePath(); ctx.fill();
+    } else if (nat.k === 'careful'){
+      ctx.strokeStyle = nat.c; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(x, topTorso + 7.2, 1.7, 0, 6.283); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, topTorso + 7.2, 0.65, 0, 6.283); ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(x - 1.05, topTorso + 6.5, 1.15, 0, 6.283);
+      ctx.arc(x + 1.05, topTorso + 6.5, 1.15, 0, 6.283);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x - 2.05, topTorso + 7.1); ctx.lineTo(x + 2.05, topTorso + 7.1);
+      ctx.lineTo(x, topTorso + 9.6); ctx.closePath(); ctx.fill();
+    }
+  } else {
+    ctx.fillStyle = PAL.jade;
+    ctx.fillRect(x - 2.6, topTorso + 6.2, 5.2, 1.2);
+  }
 
   /* 头顶状态：干活时冒一下，闲时不打扰 */
   if (c.timer > 0){
     var lab = c.role === 'cash' ? '¥' : '好嘞';
     txt(lab, x, topTorso - headR - 9 + bob, 8.5, PAL.brd, 900, 'center');
+  }
+  /* 成长：升到 Lv2 起头顶一排金色小点（LvN = N-1 个），闲时也看得出谁练出来了 */
+  if (lv > 1){
+    var np = Math.min(4, lv - 1), pw = 4.4;
+    var py0 = topTorso - headR * 2 - 7 + bob;
+    ctx.fillStyle = PAL.gold;
+    for (var pi = 0; pi < np; pi++){
+      var px0 = x - (np - 1) * pw / 2 + pi * pw;
+      ctx.beginPath(); ctx.arc(px0, py0, 1.45, 0, 6.283); ctx.fill();
+    }
   }
 }
 
@@ -8883,6 +9186,10 @@ function drawShop(){
   if (decoFlag('lamp')) drawCeilLamps();   /* 灯在地面光斑之后、家具之前：光铺在地上，桌椅压住它，才有层次 */
   drawDoor();
   if (decoFlag('curtain')) drawDoorCurtain();   /* 门帘：挂在门洞上半截 */
+  /* 门面细节（v108）：营业牌常驻，风铃（口碑 60）/ 窗贴（口碑 75）是里程碑解锁的挂饰 */
+  drawDoorSign();
+  if (decoOn('chime')) drawWindChime();
+  if (decoOn('decal')) drawDoorDecal();
   drawShopFx();                                 /* 理发店转灯 / 蛋糕店星芒 / 花店飘花瓣（v107） */
   drawShopHead();
   drawWaitStrip();
@@ -9946,7 +10253,8 @@ var MKT = { tab: 'goods', open: false };
    装修本店：墙色 / 地面 / 挂饰，玩家自己随便改，改完立刻生效。
    为什么放在菜单里而不是 HUD：手机上顶栏已经三颗 pill + 两个按钮，再塞一个就挤爆了
    ========================================================================= */
-var DECO_SW = ['#FF8A65','#FFB3C7','#FFE07A','#C7F0A8','#9ED8FF','#BBA8FF','#FFB067','#7FD8C6','#FF9A8B','#B8B2D6'];
+var DECO_SW = ['#FF8A65','#FFB3C7','#FFE07A','#C7F0A8','#9ED8FF','#BBA8FF','#FFB067','#7FD8C6','#FF9A8B','#B8B2D6',
+               '#8FE3C0','#FFC97A','#8FAADC','#E3B7FF'];   /* 后 4 个是口碑里程碑解锁的 */
 var DECO_FLOOR = [
   { k:'tile',  n:'奶油方砖', bg:'repeating-conic-gradient(#F7ECDF 0% 25%, #FBEFE6 0% 50%) 0 0/22px 22px' },
   { k:'wood',  n:'暖木地板', bg:'repeating-linear-gradient(90deg,#E8C79B 0 26px,#DDB684 26px 30px,#F0D5AE 30px 56px)' },
@@ -9956,7 +10264,7 @@ function decoOf(f){
   f.deco = f.deco || {};
   if (!f.deco.flags) f.deco.flags = {};
   /* 新挂饰默认开（旧档没有这个键 → !== 0 → 开） */
-  var keys = ['flag','lamp','frame','curtain','rug','cat','garland'];
+  var keys = ['flag','lamp','frame','curtain','rug','cat','garland','chime','decal','starhead','crown'];
   for (var i = 0; i < keys.length; i++) if (f.deco.flags[keys[i]] === undefined) f.deco.flags[keys[i]] = 1;
   if (f.deco.floor == null) f.deco.floor = 'tile';
   if (f.deco.sw == null) f.deco.sw = '';
@@ -9970,8 +10278,28 @@ var DECO_TOGS = [
   { k:'curtain', em:'🎏', n:'门帘',   tip:'门口挂三片暖帘' },
   { k:'rug',     em:'🧶', n:'过道地毯', tip:'从门口铺到工位' },
   { k:'cat',     em:'🐱', n:'招财猫', tip:'门边举手的小猫' },
-  { k:'garland', em:'✨', n:'灯串',   tip:'护墙板上一串小彩灯' }
+  { k:'garland', em:'✨', n:'灯串',   tip:'护墙板上一串小彩灯' },
+  /* 下面 4 个要口碑里程碑解锁（v108） */
+  { k:'chime',    em:'🎐', n:'风铃',   tip:'门框上挂的玻璃风铃（口碑 60）' },
+  { k:'decal',    em:'🏷', n:'窗贴',   tip:'门玻璃上的圆形店标贴纸（口碑 75）' },
+  { k:'starhead', em:'💫', n:'金边店招', tip:'店招描一圈金边 + 三颗星芒（口碑 88）' },
+  { k:'crown',    em:'👑', n:'皇冠',     tip:'店招上顶一顶金皇冠（口碑 100）' }
 ];
+/* 解锁门槛：墙色 / 挂饰 各自对应哪个里程碑 */
+function swLockOf(c){
+  for (var i = 0; i < MILESTONES.length; i++) if (MILESTONES[i].sw === c) return MILESTONES[i].rep;
+  return 0;
+}
+function decoLockOf(k){
+  for (var i = 0; i < MILESTONES.length; i++) if (MILESTONES[i].tg === k) return MILESTONES[i].rep;
+  return 0;
+}
+/* 挂饰是否真的亮着：开关打开 且 已经解锁 */
+function decoOn(k){
+  if (!decoFlag(k)) return false;
+  var lk = decoLockOf(k);
+  return !lk || mileBest() >= lk;
+}
 var DECO_PV_T = 0;
 function openDecorPage(){
   if (!SHOP || !SHOP.f){ toast('先走进一家店再装修'); return; }
@@ -10013,7 +10341,9 @@ function renderDecor(){
   h += '<div class="dSec"><h3>墙面色调</h3><small>挑一个就当这层的主色，墙纸、椅子、砖缝会跟着走</small><div class="swRow">';
   h += '<div class="swCell auto' + (d.sw ? '' : ' on') + '" data-dsw="">跟业态</div>';
   DECO_SW.forEach(function(c){
-    h += '<div class="swCell' + (d.sw === c ? ' on' : '') + '" data-dsw="' + c + '" style="background:' + c + '"></div>';
+    var lk = swLockOf(c), locked = lk && mileBest() < lk;
+    h += '<div class="swCell' + (locked ? ' lock' : (d.sw === c ? ' on' : '')) + '" data-dsw="' + c + '" style="background:' + c + '">' +
+         (locked ? '<b>🔒' + lk + '</b>' : '') + '</div>';
   });
   h += '</div></div>';
 
@@ -10026,7 +10356,19 @@ function renderDecor(){
 
   h += '<div class="dSec"><h3>挂饰 <small style="display:inline;margin:0;font-size:11px">（不想要就关掉）</small></h3><div class="togRow">';
   DECO_TOGS.forEach(function(t){
-    h += '<div class="tog' + (d.flags[t.k] ? ' on' : '') + '" data-dtg="' + t.k + '"><i></i><em>' + t.em + '</em><span>' + t.n + '</span></div>';
+    var lk = decoLockOf(t.k), locked = lk && mileBest() < lk;
+    h += '<div class="tog' + (locked ? ' lock' : (d.flags[t.k] ? ' on' : '')) + '" data-dtg="' + t.k + '"' +
+         (locked ? ' data-lk="' + lk + '"' : '') + '><i></i><em>' + t.em + '</em><span>' + t.n + '</span></div>';
+  });
+  h += '</div></div>';
+
+  /* 口碑里程碑（v108）：按历史最高口碑解锁下面的墙色和挂饰，这里列清单 */
+  h += '<div class="dSec"><h3>口碑里程碑</h3><small>按历史最高口碑解锁（现在 ' + Math.round(mileBest()) + '）—— 解锁后在上面墙色 / 挂饰里自己挑</small><div class="mileList">';
+  MILESTONES.forEach(function(m){
+    var done = mileDone(m);
+    h += '<div class="mileRow' + (done ? ' done' : '') + '"><em>' + m.em + '</em>' +
+         '<div class="mileTxt"><b>' + m.n + ' · 口碑 ' + m.rep + '</b><small>墙色「' + m.swN + '」+ 挂饰「' + m.tgN + '」</small></div>' +
+         '<i>' + (done ? '已达成' : '还差 ' + Math.max(1, Math.ceil(m.rep - mileBest()))) + '</i></div>';
   });
   h += '</div></div>';
   h += '<div class="dFtr"><button class="btn jade" id="decorDone">就这样，回店里看看</button></div>';
@@ -10040,10 +10382,17 @@ function bindDecor(){
     if (!t || !SHOP || !SHOP.f) return;
     var d = decoOf(SHOP.f);
     if (t.id === 'decorDone'){ closeDecorPage(); return; }
-    if (t.hasAttribute('data-dsw')){ d.sw = t.getAttribute('data-dsw'); sfx('click'); }
+    if (t.hasAttribute('data-dsw')){
+      var vsw = t.getAttribute('data-dsw');
+      var lksw = vsw ? swLockOf(vsw) : 0;
+      if (lksw && mileBest() < lksw){ toast('口碑到 ' + lksw + ' 才解锁这个墙色（现在 ' + Math.round(mileBest()) + '）'); return; }
+      d.sw = vsw; sfx('click');
+    }
     else if (t.hasAttribute('data-dfl')){ d.floor = t.getAttribute('data-dfl'); sfx('click'); }
     else if (t.hasAttribute('data-dtg')){
       var k = t.getAttribute('data-dtg');
+      var lkt = decoLockOf(k);
+      if (lkt && mileBest() < lkt){ toast('口碑到 ' + lkt + ' 才解锁「' + t.querySelector('span').textContent + '」（现在 ' + Math.round(mileBest()) + '）'); return; }
       d.flags[k] = d.flags[k] ? 0 : 1; sfx('click');
     }
     markDirty();
@@ -10116,7 +10465,8 @@ function bindMarket(){
       var hc = 120 * (sn + 1);
       if (SAVE.g < hc){ toast('雇人要 ' + hc + 'G，先攒钱'); return; }
       SAVE.g -= hc; ff.staff = sn + 1;
-      toast('雇到一位店员 · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
+      var ncm = crewOf(ff)[sn], nm2 = ncm ? crewNat(ncm.nat) : null;
+      toast('雇到一位店员' + (nm2 ? ' · ' + nm2.em + ' ' + nm2.n + '性格' : '') + ' · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
       markDirty(); saveNow(); renderMarket(); return;
     }
   });
@@ -10138,6 +10488,24 @@ function staffMarketHtml(){
   }
   html += '<div class="rowline"><span>店员</span><b>' + n + ' / ' + slots +
           ' · 随店铺等级解锁（Lv4 / 7 / 10）</b></div>';
+  /* 店员成长（v108）：每位店员一行 —— 性格 + 熟练等级 + 进度条；干活攒熟练，升级整层店受益 */
+  if (n > 0){
+    var csU = crewOf(f);
+    html += '<div class="crewList">';
+    for (var ci = 0; ci < csU.length; ci++){
+      var cc2 = csU[ci], nat2 = crewNat(cc2.nat), lv2 = crewLv(cc2.xp), nx2 = crewXpNext(lv2);
+      var lo2 = CREW_LV[lv2 - 1];
+      var pct = nx2 ? Math.min(100, Math.max(0, Math.round((cc2.xp - lo2) / (nx2 - lo2) * 100))) : 100;
+      html += '<div class="crewRow"><b>' + nat2.em + ' ' + nat2.n + '</b>' +
+              '<span class="crewLv">' + CREW_LVN[lv2 - 1] + ' Lv.' + lv2 + '</span>' +
+              '<i class="crewBar"><u style="width:' + pct + '%;background:' + nat2.c + '"></u></i>' +
+              '<small>' + (nx2 ? ('熟练 ' + cc2.xp + '/' + nx2) : ('满级 ' + cc2.xp)) + '</small></div>';
+    }
+    html += '</div>';
+    html += '<div class="sub" style="margin:6px 2px 0;font-size:11.5px;color:#9A7E62">' +
+            CREW_NATS.map(function(nn){ return nn.em + nn.n + '：' + nn.tip; }).join(' · ') +
+            ' · 招呼客人 +2 熟练、收银 +1</div>';
+  }
   html += '<div class="sub" style="margin:8px 2px 0;font-size:11.5px;color:#9A7E62">店员拿主意：招呼客人就接客递货，去收银就只收椅子上的钱（不再自动收银）</div>';
   html += '<div class="staffRole">' +
           '<button class="' + (staffRole(f) === 'serve' ? 'on' : '') + '" data-act="role" data-r="serve">🧑‍🍳 招呼客人</button>' +
@@ -10743,7 +11111,8 @@ function openMenu(){
         if ((f.staff || 0) >= staffSlots(f)){ toast('员工位满了 · 升店铺等级能多开一个位'); return; }
         if (SAVE.g < cost){ toast('雇人要先付 ' + cost + 'G'); return; }
         SAVE.g -= cost; f.staff = (f.staff || 0) + 1;
-        toast('雇到一名店员 · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
+        var ncm2 = crewOf(f)[f.staff - 1], nm3 = ncm2 ? crewNat(ncm2.nat) : null;
+        toast('雇到一名店员' + (nm3 ? ' · ' + nm3.em + ' ' + nm3.n + '性格' : '') + ' · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
       } else {
         if (!f.staff) return;
         f.staff--;
