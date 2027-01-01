@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=113 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=114 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -7279,6 +7279,16 @@ function drawPetSeat(seat, x, w, sy, idx){
   var sw = shopSw();
   var tx = x + w * 0.42, tw = w * 0.46;
   var tTop = sy - 25;
+  /* v114：候选2贴纸画风（美容台+浴盆 / 小圆凳）优先，没图回退矢量。
+     贴图只画台子+盆+凳子；盆里的猫狗、泡泡仍是代码画（六工位六种轮换） */
+  var petSp = !!(spr('prop_pet') && spr('prop_petstool'));
+  var petK = sprK(w);
+  var bcx, bcy, brx = tw * 0.34, bry = 4.4;
+  if (petSp){
+    drawSprBox('prop_pet', tx, sy + 12.5, petK);
+    /* 贴图里水面中心在包围盒 (53%, 34.5%) 处（网格量的）：竖标 sy-22.2 → 宠物坐进盆里 */
+    bcx = tx + 1.4 * petK; bcy = sy - 22.2 * petK;
+  } else {
   /* 台子：两条木腿 + 横撑，别让它浮着 */
   ctx.fillStyle = '#C08A57';
   ctx.fillRect(tx - tw * 0.30, tTop + 11, 3.6, sy + 11 - (tTop + 11));
@@ -7293,13 +7303,14 @@ function drawPetSeat(seat, x, w, sy, idx){
   fillRR(tx - tw / 2, tTop, tw, 3.2, 1.8, mixLight(sw, 0.20));
   strokeRR(tx - tw / 2, tTop, tw, 9, 4, 'rgba(74,61,99,.22)', 1.1);
   /* 台上的洗澡盆：白盆 + 浅蓝水，猫就坐在盆里 */
-  var bcx = tx, bcy = tTop - 1.2, brx = tw * 0.34, bry = 4.4;
+  bcx = tx; bcy = tTop - 1.2;
   ctx.fillStyle = 'rgba(255,255,255,.96)';
   ctx.beginPath(); ctx.ellipse(bcx, bcy, brx, bry, 0, 0, 6.283); ctx.fill();
   ctx.fillStyle = mixLight(sw, 0.62);
   ctx.beginPath(); ctx.ellipse(bcx, bcy - 0.6, brx * 0.78, bry * 0.66, 0, 0, 6.283); ctx.fill();
   ctx.strokeStyle = 'rgba(74,61,99,.20)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.ellipse(bcx, bcy, brx, bry, 0, 0, 6.283); ctx.stroke();
+  }
   var pr = Math.max(9, w * 0.105);
   var cx2 = bcx, cy2 = bcy - pr * 0.95;
   /* 颜色分两套：猫偏黄/灰/奶油，狗偏棕/浅黄/灰棕，别让狗跟猫一个色 */
@@ -7314,11 +7325,13 @@ function drawPetSeat(seat, x, w, sy, idx){
   /* 台上的小家伙：猫和狗轮着来（宠物店不可能只有猫）。
      画法共用一套：圆身 + 圆头 + 一对外耳 + 白嘴 + 尾巴，耳朵形状和吻部决定它是猫还是狗 */
   drawPetAnimal(petPick[0], cx2, cy2, pr, catBody, catDark);
-  /* 盆沿压在猫的下半截前面，猫才是"坐在盆里" */
+  /* 盆沿压在猫的下半截前面，猫才是"坐在盆里"（贴图自带盆沿，不用再描） */
+  if (!petSp){
   ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.ellipse(bcx, bcy, brx, bry, 0, 0.18, Math.PI - 0.18); ctx.stroke();
   ctx.strokeStyle = 'rgba(74,61,99,.18)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.ellipse(bcx, bcy, brx, bry, 0, 0.18, Math.PI - 0.18); ctx.stroke();
+  }
   /* 服务中：泡泡从盆里冒出来 */
   if (seat.g){
     [[-0.44, -8.5, 2.8], [0.10, -12.0, 3.6], [0.52, -7.5, 2.4]].forEach(function(b){
@@ -7329,6 +7342,9 @@ function drawPetSeat(seat, x, w, sy, idx){
   }
   /* 客人的小方凳：坐垫 + 木座面 + 四条短腿落到地面（画在客人之前，被身体压住） */
   var sx0 = x - w * 0.10, swW = w * 0.44;
+  if (petSp){
+    drawSprBox('prop_petstool', sx0, sy + 12.4, petK);
+  } else {
   fillRR(sx0 - swW / 2, sy - 7.2, swW, 9.2, 4, mixLight(sw, 0.36));
   fillRR(sx0 - swW / 2, sy - 7.2, swW, 3.2, 1.6, 'rgba(255,255,255,.52)');
   strokeRR(sx0 - swW / 2, sy - 7.2, swW, 9.2, 4, 'rgba(74,61,99,.22)', 1);
@@ -7338,6 +7354,7 @@ function drawPetSeat(seat, x, w, sy, idx){
   ctx.fillRect(sx0 + swW * 0.34 - 3.6, sy + 3.6, 3.6, 8.4);
   ctx.fillStyle = 'rgba(74,61,99,.13)';
   ctx.beginPath(); ctx.ellipse(sx0, sy + 12.4, swW * 0.44, 2.4, 0, 0, 6.283); ctx.fill();
+  }
   if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
 }
 
@@ -8200,7 +8217,7 @@ function drawLaundrySeat(seat, x, w, sy, idx){
   /* 贴图分支：连排软椅用贴图；右边洗衣机(drawBizProp)和空位号照旧代码画 */
   if (spr('seat_laundry')){
     drawSprBox('seat_laundry', x, sy, sprK(w));
-    drawBizProp('laundry', x + w * 0.50, sy + 20, seat.g ? 1 : 0.82);
+    if (spr('prop_laundry')){ ctx.save(); ctx.globalAlpha *= seat.g ? 1 : 0.82; drawSprBox('prop_laundry', x + w * 0.50, sy + 20, sprK(w)); ctx.restore(); } else drawBizProp('laundry', x + w * 0.50, sy + 20, seat.g ? 1 : 0.82);
     if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw, true);
     return;
   }
@@ -8234,7 +8251,7 @@ function drawLaundrySeat(seat, x, w, sy, idx){
   strokeRR(x - bw3 / 2, sy - 5, bw3, 10, 4.4, 'rgba(40,60,90,.32)', 1.2, null);
   /* 右边一台滚筒洗衣机，不然洗衣店看不出在洗衣。
      位置从 0.40w 挪到 0.50w：原来压在椅子右端上，像把机器摆到了座面上 */
-  drawBizProp('laundry', x + w * 0.50, sy + 20, seat.g ? 1 : 0.82);
+  if (spr('prop_laundry')){ ctx.save(); ctx.globalAlpha *= seat.g ? 1 : 0.82; drawSprBox('prop_laundry', x + w * 0.50, sy + 20, sprK(w)); ctx.restore(); } else drawBizProp('laundry', x + w * 0.50, sy + 20, seat.g ? 1 : 0.82);
   if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
 }
 
@@ -8361,16 +8378,20 @@ function drawFlowerTable(seat, idx){
    换图一定要改 URL 上的 ?v=（SW 对图片长缓存 120 天），并把 head.html 的版本号一起抬 */
 var SPR = {};
 var SPR_LIST = {
-  seat_hair: 'art/seat_hair.webp?v=113',
-  seat_yoga: 'art/seat_yoga.webp?v=113',
-  seat_spa: 'art/seat_spa.webp?v=113',
-  seat_stationery: 'art/seat_stationery.webp?v=113',
-  seat_laundry: 'art/seat_laundry.webp?v=113',
-  seat_photo: 'art/seat_photo.webp?v=113',
-  seat_pharmacy: 'art/seat_pharmacy.webp?v=113',
-  fg_study: 'art/fg_study.webp?v=113',
-  fg_flower: 'art/fg_flower.webp?v=113',
-  fg_dining: 'art/fg_dining.webp?v=113'
+  seat_hair: 'art/seat_hair.webp?v=114',
+  seat_yoga: 'art/seat_yoga.webp?v=114',
+  seat_spa: 'art/seat_spa.webp?v=114',
+  seat_stationery: 'art/seat_stationery.webp?v=114',
+  seat_laundry: 'art/seat_laundry.webp?v=114',
+  seat_photo: 'art/seat_photo.webp?v=114',
+  seat_pharmacy: 'art/seat_pharmacy.webp?v=114',
+  fg_study: 'art/fg_study.webp?v=114',
+  fg_flower: 'art/fg_flower.webp?v=114',
+  fg_dining: 'art/fg_dining.webp?v=114',
+  prop_pet: 'art/prop_pet.webp?v=114',
+  prop_petstool: 'art/prop_petstool.webp?v=114',
+  prop_laundry: 'art/prop_laundry.webp?v=114',
+  prop_hair: 'art/prop_hair.webp?v=114'
 };
 /* 工位贴图盒：矢量绘制的外包框（1x，相对 座心 x / 坐面 sy）＝ [x0, y0, w, h]，运行时探针量的。
    贴图按 2x 存，等比塞进盒子里（水平居中、底边对齐盒底）；SPR_FIT='w' 的按宽铺满 */
@@ -8379,11 +8400,16 @@ var SPR_BOX = {
   seat_spa:        [-53.3, -24, 101, 54],
   seat_stationery: [-11.3, -31, 62, 57],
   seat_laundry:    [-35.3, -34, 70, 61],
-  seat_photo:      [-49.3, -64, 99, 91],
-  seat_pharmacy:   [-54.3, -53, 70, 77],
+  seat_photo:      [-30.2, -64, 99, 91],   /* v114：新贴图小凳在画面 30.5%% 处，盒左沿右移让小凳落在座心 */
+  seat_pharmacy:   [-57.4, -53, 70, 77],   /* v114：新贴图薄荷绿凳在画面 82%% 处，盒左移 3px 让凳心落在座心 */
   fg_flower:       [-44.3, -42, 89, 73],
   fg_study:        [-45.3, -26, 91, 55],
-  fg_dining:       [-38.3, -35, 77, 64]
+  fg_dining:       [-38.3, -35, 77, 64],
+  /* v114 第二批：宠物店美容台+小圆凳、洗衣店滚筒机、理发店小推车（锚点=摆放点 x / 落地 baseY） */
+  prop_pet:        [-23, -53, 46, 53],
+  prop_petstool:   [-20, -41, 40, 41],
+  prop_laundry:    [-16, -30, 32, 30],
+  prop_hair:       [-14, -33, 28, 33]
 };
 var SPR_FIT = { seat_yoga: 'w' };
 /* 布局缩放：宽屏一排 4 个时 cw=150，贴图不能照原大（会小得可怜），也封顶别大过头 */
@@ -8437,7 +8463,7 @@ function drawHairSeat(seat, x, w, sy, idx){
     ctx.fillStyle = 'rgba(74,61,99,.12)';
     ctx.beginPath(); ctx.ellipse(x, botY - 2.2 * k, dw * 0.36, 5.0 * k, 0, 0, 6.283); ctx.fill();
     ctx.drawImage(sp.img, x - dw / 2, topY, dw, dh);
-    drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
+    if (spr('prop_hair')){ ctx.save(); ctx.globalAlpha *= seat.g ? 1 : 0.82; drawSprBox('prop_hair', x + w * 0.46, sy + 20, sprK(w)); ctx.restore(); } else drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
     if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw, true);
     return;
   }
@@ -8484,7 +8510,7 @@ function drawHairSeat(seat, x, w, sy, idx){
     ctx.fillRect(Math.min(ax, ax + am * 13) + 1.6, sy - 17.4, 10, 1.2); ctx.restore();
   }
   /* 右边推车道具留给 drawBizProp（推车+瓶） */
-  drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
+  if (spr('prop_hair')){ ctx.save(); ctx.globalAlpha *= seat.g ? 1 : 0.82; drawSprBox('prop_hair', x + w * 0.46, sy + 20, sprK(w)); ctx.restore(); } else drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
   if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
 }
 
@@ -9559,9 +9585,20 @@ function drawShop(){
       ? (g.st === 'serve' ? (DINING_KEYS[SHOP.biz.key] ? 1.0 : 0.75) : 0.8)
       : 0;
     var nod = nodA ? Math.sin(SHOP.t * (g.st === 'serve' && DINING_KEYS[SHOP.biz.key] ? 4.6 : 1.5) + (g.id || 0) * 1.7) * nodA : 0;
-    /* 理发店：工位贴图椅子是 3/4 朝左前的斜视角（候选2），客人坐上去要「微微向左转」
-       （是转身不是歪头倾斜），见 drawGuestTurned；名字牌不跟着转，单独竖直补画 */
-    var hairTilt = !!(onSeat && seatObj && SHOP.biz.key === 'hair' && spr('seat_hair'));
+    /* 工位/桌子贴图都是 3/4 朝左前的斜视角（候选2），客人坐上去要「微微向左转」
+       （是转身不是歪头倾斜，v112 整体 rotate 被否），见 drawGuestTurned；
+       名字牌不跟着转，单独竖直补画。没贴图（回退矢量）时保持正面不转。
+       转角：椅子/沙发/凳子类 0.30；桌后坐客（自习/花店/餐饮）桌子更居中，略小 0.26 / 0.24 */
+    var turnA = 0;
+    if (onSeat && seatObj){
+      var bk0 = SHOP.biz.key;
+      if (bk0 === 'hair'){ if (spr('seat_hair')) turnA = 0.30; }
+      else if (bk0 === 'stationery' || bk0 === 'laundry' || bk0 === 'photo' || bk0 === 'pharmacy'){
+        if (spr('seat_' + bk0)) turnA = 0.30;
+      } else if (bk0 === 'study'){ if (spr('fg_study')) turnA = 0.26; }
+      else if (bk0 === 'flower'){ if (spr('fg_flower')) turnA = 0.26; }
+      else if (DINING_KEYS[bk0]){ if (spr('fg_dining')) turnA = 0.24; }
+    }
     var gOpts = {
       angry: g.mood < 25, happy: g.st === 'serve', nod: nod,
       /* 餐饮五家的桌子在身前，手掌会从桌腿间的空档里露出来，直接不画手 */
@@ -9569,11 +9606,11 @@ function drawShop(){
       /* 瑜伽是盘腿坐在垫上：垂腿坐椅子那套在这家店不合理 */
       cross: !!(onSeat && SHOP.biz.key === 'yoga'),
       sit: g.st !== 'leave', stand: g.st === 'leave', outline: true,
-      name: hairTilt ? '' : g.name, badge: g.ret ? '熟客' : '',
+      name: turnA ? '' : g.name, badge: g.ret ? '熟客' : '',
       alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
     };
-    if (hairTilt){
-      drawGuestTurned(g, g.x, gy, sc, gOpts, 0.30);
+    if (turnA){
+      drawGuestTurned(g, g.x, gy, sc, gOpts, turnA);
       drawNameTag(g.name, g.x, seatObj.y + 16, sc, g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1, g.ret ? '熟客' : '');
     } else {
       drawGuest(g, g.x, gy, sc, gOpts);
