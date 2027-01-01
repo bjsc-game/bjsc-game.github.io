@@ -999,3 +999,14 @@ dt-skill{}
   .dl-end{padding:7px 8px}
   .dl-end b,.dl-tool b{font-size:9.5px}
 }
+
+/* v78：技能键底留呼吸位，别让名字压到底边被裁 */
+.sk{padding-bottom:6px}
+/* v78：宽屏底栏一左一右分组，技能键不再挤在中间留大空洞 */
+@media (min-width:901px){
+  .dl-foot{justify-content:space-between}
+  .dl-skills{justify-content:flex-start;flex:0 0 auto}
+  .dl-tools{justify-content:flex-end;margin-left:auto}
+  .dl-foot .sk{flex:0 0 auto;min-width:150px;max-width:196px}
+  .dl-skills{flex:0 0 auto;min-width:0}
+}
