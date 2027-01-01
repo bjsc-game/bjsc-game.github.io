@@ -7630,7 +7630,7 @@ function drawPatrolGhost(ctx, g){
   var fl = Math.sin(g.bob) * 2.7;
   var hot = g.alert > 0;
   var glit = !hot && (g.litT || 0) > 0;   /* v181：被手电照着——整体提亮、偏暖白，一眼看出"它被光照到了" */
-  var a = hot ? 0.96 : (glit ? 0.68 : 0.50);
+  var a = hot ? 1.0 : (glit ? 0.78 : 0.58);   /* v183：3渲2 帧自己还烘了竖直 alpha，这里整体略提一点 */
   var tint = hot ? '255,128,104' : (glit ? '255,240,206' : '200,224,246');
 
   /* 速度做平滑，用来拖身后的残影；幽灵飘得太"实"就不像幽灵了 */
@@ -7645,6 +7645,16 @@ function drawPatrolGhost(ctx, g){
   ctx.fillStyle = 'rgba(120,158,192,' + (hot ? 0.10 : 0.16) + ')';
   ctx.beginPath(); ctx.ellipse(g.x, g.y + 8, 11, 3.8, 0, 0, 6.3); ctx.fill();
   ctx.restore();
+
+  if(ROBE3D.ok){
+    /* v183：3渲2 兜帽袍（三套配色帧 + 竖直 alpha 渐隐烘在图里），残影、体内冷光、眼窝光晕照旧 */
+    drawPatrolGhost3D(ctx, g, {hot:hot, glit:glit, a:a, fl:fl});
+    ctx.save();
+    ctx.translate(g.x, g.y + fl);
+    drawGhostMarks(ctx, g, hot);
+    ctx.restore();
+    return;
+  }
 
   /* 袍子轮廓：兜帽 + 塌肩 + 一缕一缕散开的下摆（没有脚） */
   function robe(bx, by, s, al){
@@ -7815,7 +7825,12 @@ function drawPatrolGhost(ctx, g){
   ctx.stroke();
   ctx.restore();
 
-  /* 状态标记：先看见 → 起疑 → 拉警报，玩家得能一眼读出它到哪一步了 */
+  drawGhostMarks(ctx, g, hot);
+  ctx.restore();
+}
+
+/* 头顶状态标记（2D / 3D 两条路共用，调用前 ctx 已 translate 到幽灵身上） */
+function drawGhostMarks(ctx, g, hot){
   if(hot){
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -7832,7 +7847,110 @@ function drawPatrolGhost(ctx, g){
     ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText('…', 0, -39);
   }
+}
+
+/* v183：巡逻幽灵的 3渲2 帧（escape3d/robe3d.py → export_robe.py → assets/robe3d.png + 下面 meta）。
+   只有正面一套：drift 6 帧 × 三套配色（cool 常态 / warm 被手电照到 / hot 起疑报警）。
+   帧里的下摆须 / 兜帽 / 手会跟着 g.bob 摆；整身竖直 alpha 已经烘进图里。 */
+var ROBE3D = { S:4, ok:false, img:null, anims:null };
+ROBE3D.meta = {"S":4.0,"W":1024,"pals":["cool","warm","hot"],"anims":{"drift":[[[0,0,107,195,-53,-190],[108,0,107,195,-53,-190],[324,196,107,192,-53,-189],[648,0,108,194,-54,-190],[432,196,107,192,-54,-190],[0,196,107,193,-54,-190]],[[216,0,107,195,-53,-190],[324,0,107,195,-53,-190],[540,196,107,192,-53,-189],[757,0,108,194,-54,-190],[648,196,107,192,-54,-190],[108,196,107,193,-54,-190]],[[432,0,107,195,-53,-190],[540,0,107,195,-53,-190],[756,196,107,192,-53,-189],[866,0,108,194,-54,-190],[864,196,107,192,-54,-190],[216,196,107,193,-54,-190]]]},"H":389};
+(function(){
+  var im = new Image();
+  im.onload = function(){ ROBE3D.img = im; ROBE3D.anims = ROBE3D.meta.anims; ROBE3D.ok = true; };
+  im.src = 'assets/robe3d.png?v=183';
+})();
+
+function drawRobeSprite(ctx, fr, S, dx, dy, sc, al){
+  ctx.save();
+  ctx.globalAlpha = al;
+  ctx.translate(dx, dy);
+  ctx.scale(sc, sc);
+  ctx.translate(0, 10.2);          /* 3D 帧的最低点（须尖）对到 2D 的 y=+10.2 */
+  ctx.drawImage(ROBE3D.img, fr[0], fr[1], fr[2], fr[3], fr[4] / S, fr[5] / S, fr[2] / S, fr[3] / S);
   ctx.restore();
+}
+
+function drawPatrolGhost3D(ctx, g, o){
+  var S = ROBE3D.S, A = ROBE3D.anims;
+  var pi = o.hot ? 2 : (o.glit ? 1 : 0);
+  var frs = A && A.drift && A.drift[pi];
+  if(!frs || !frs.length) return;
+  var i = Math.floor(((((g.bob / 6.2832) % 1) + 1) % 1) * frs.length);
+  if(i >= frs.length) i = frs.length - 1;
+  var fr = frs[i], a = o.a;
+  var tint = o.hot ? '255,128,104' : (o.glit ? '255,240,206' : '200,224,246');
+  ctx.save();
+  ctx.translate(g.x, g.y + o.fl);
+
+  /* 残影：沿速度方向拖两层，越远越淡 */
+  var tv = Math.hypot(g._vx, g._vy);
+  if(tv > 0.35){
+    var ux = g._vx / tv, uy = g._vy / tv;
+    drawRobeSprite(ctx, fr, S, -ux * 5.4, -uy * 3.2, 1.0, a * 0.16);
+    drawRobeSprite(ctx, fr, S, -ux * 10.2, -uy * 6.0, 0.97, a * 0.08);
+  }
+  drawRobeSprite(ctx, fr, S, 0, 0, 1.0, a);
+
+  /* 袍子里透出来的冷光：它自己是发光体，不是被照亮的 */
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  var inner = ctx.createRadialGradient(0, -19, 1, 0, -19, 13);
+  inner.addColorStop(0, 'rgba(' + tint + ',' + (a * 0.30).toFixed(3) + ')');
+  inner.addColorStop(0.55, 'rgba(' + tint + ',' + (a * 0.10).toFixed(3) + ')');
+  inner.addColorStop(1, 'rgba(' + tint + ',0)');
+  ctx.fillStyle = inner;
+  ctx.beginPath(); ctx.ellipse(0, -19, 13, 15, 0, 0, 6.3); ctx.fill();
+  ctx.restore();
+
+  /* 眼窝的光晕（眼睛本体在图里）：警戒时转红 */
+  var ex = o.hot ? '255,96,78' : '150,214,238';
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  var eg = ctx.createRadialGradient(0, -31.0, 1, 0, -31.0, 8.4);
+  eg.addColorStop(0, 'rgba(' + ex + ',' + (a * 0.30).toFixed(3) + ')');
+  eg.addColorStop(0.55, 'rgba(' + ex + ',' + (a * 0.10).toFixed(3) + ')');
+  eg.addColorStop(1, 'rgba(' + ex + ',0)');
+  ctx.fillStyle = eg;
+  ctx.beginPath(); ctx.ellipse(0, -31.0, 8.4, 6.0, 0, 0, 6.3); ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+/* v183：女鬼的 3渲2 帧 —— escape3d/ghost3d.py（红衣长发低模+骨架）→ export_ghost.py →
+   assets/ghost3d.png + 下面的 meta。只出正面 yaw0 / 侧面 yaw90 两套：悬停 float 4 帧、滑行 glide 8 帧，
+   向左走用镜像。图还没加载完 / 加载失败时自动走下面的 2D canvas 老画法。 */
+var GHOST3D = { S:4, ok:false, img:null, anims:null };
+GHOST3D.meta = {"S":4.0,"yaws":[0,90],"anims":{"float":[[[526,299,146,292,-70,-287],[515,0,146,295,-76,-289],[801,0,147,294,-76,-287],[673,299,147,292,-70,-286]],[[147,299,125,293,-74,-287],[0,0,125,298,-71,-291],[256,0,123,296,-64,-288],[273,299,123,293,-67,-285]]],"glide":[[[148,887,146,287,-69,-282],[821,299,144,292,-58,-286],[0,594,145,292,-56,-285],[846,594,147,288,-64,-281],[295,887,146,284,-76,-279],[698,594,147,289,-86,-283],[416,594,150,290,-88,-283],[0,887,147,288,-82,-281]],[[146,594,136,291,-88,-285],[0,299,146,294,-89,-288],[662,0,138,295,-78,-287],[567,594,130,290,-75,-283],[283,594,132,291,-84,-285],[380,0,134,296,-86,-290],[126,0,129,297,-74,-289],[397,299,128,293,-74,-286]]]},"W":1024,"H":1175};
+(function(){
+  var im = new Image();
+  im.onload = function(){ GHOST3D.img = im; GHOST3D.anims = GHOST3D.meta.anims; GHOST3D.ok = true; };
+  im.src = 'assets/ghost3d.png?v=183';
+})();
+
+function drawHunter3D(ctx, o){
+  var A = GHOST3D.anims, S = GHOST3D.S;
+  if(!A || !GHOST3D.img) return false;
+  var side = !!o.side;
+  var moving = o.speed > 0.14;
+  var an = moving ? 'glide' : 'float';
+  var frs = A[an] && A[an][side ? 1 : 0];
+  if(!frs || !frs.length) return false;
+  var t = G.elapsed, i;
+  if(an === 'float'){
+    i = Math.floor((((t / 2.3) + 0.17) % 1) * frs.length);
+  }else{
+    /* 滑行：走得越快飘得越快，追人时几乎连成一片冲过来 */
+    i = Math.floor((((t * (0.62 + 0.95 * o.speed)) % 1) + 1) % 1 * frs.length);
+  }
+  if(i < 0) i = 0; else if(i >= frs.length) i = frs.length - 1;
+  var fr = frs[i];
+  ctx.save();
+  ctx.scale(1.05, 1.05);                         /* 和 2D 版同一个 k=1.05，身高对得上 */
+  if(side && o.sideDir < 0) ctx.scale(-1, 1);    /* 侧面朝左：镜像 */
+  ctx.drawImage(GHOST3D.img, fr[0], fr[1], fr[2], fr[3], fr[4] / S, fr[5] / S, fr[2] / S, fr[3] / S);
+  ctx.restore();
+  return true;
 }
 
 function drawHunter(ctx){
@@ -7881,7 +7999,12 @@ function drawHunter(ctx){
   var sqSide = 1, sd = AI._side;
   if(sd > 0.22 && sd < 0.78) sqSide = 0.46 + 0.54 * (Math.abs(sd - 0.5) / 0.28);
   var sq = Math.min(sqFlip, sqSide);
-  if(AI._side > 0.5){
+  if(GHOST3D.ok){
+    /* v183：3渲2 帧（正面 / 侧面 + 镜像），转身时的横向收窄照旧 */
+    if(sq < 0.985){ ctx.save(); ctx.scale(sq, 1); }
+    drawHunter3D(ctx, {side: AI._side > 0.5, sideDir: sideDir, chase: chase, speed: hsp});
+    if(sq < 0.985) ctx.restore();
+  } else if(AI._side > 0.5){
     if(sq < 0.985){ ctx.save(); ctx.scale(sq, 1); }
     drawGhostSide(ctx, 1.05, {t:t, chase:chase, speed:hsp, trail:htr}, sideDir);
     if(sq < 0.985) ctx.restore();
@@ -9277,6 +9400,8 @@ if(document.readyState === 'loading'){
     ghostside:function(ctx, k, o, dir){ drawGhostSide(ctx, k, o, dir); },
     pfront:function(ctx){ drawPlayer(ctx); },
     h3d:HERO3D,
+    g3d:GHOST3D,
+    r3d:ROBE3D,
     pside:function(ctx, dir, ph, run, crouch){
       ctx.save(); ctx.translate(0, 0); drawPlayerSide(ctx, dir||1, ph||0, !!run, !!crouch); ctx.restore();
     },
