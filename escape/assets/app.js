@@ -5558,12 +5558,12 @@ function drawBeam(ctx){
   var mx0 = ox + Math.cos(face) * midD, my0 = oy + Math.sin(face) * midD;
   ctx.save();
   ctx.translate(mx0, my0); ctx.rotate(face); ctx.scale(1, 0.52);
-  var fg0 = ctx.createRadialGradient(0, 0, 4, 0, 0, 74 + 40 * (1 - midD / reach));
-  fg0.addColorStop(0, 'rgba(255,248,226,' + (0.115 * hideA * flick).toFixed(3) + ')');
-  fg0.addColorStop(0.55, 'rgba(255,240,206,' + (0.055 * hideA * flick).toFixed(3) + ')');
+  var fg0 = ctx.createRadialGradient(0, 0, 4, 0, 0, 92 + 46 * (1 - midD / reach));
+  fg0.addColorStop(0, 'rgba(255,246,222,' + (0.330 * hideA * flick).toFixed(3) + ')');
+  fg0.addColorStop(0.55, 'rgba(255,238,202,' + (0.170 * hideA * flick).toFixed(3) + ')');
   fg0.addColorStop(1, 'rgba(255,238,200,0)');
   ctx.fillStyle = fg0;
-  ctx.beginPath(); ctx.arc(0, 0, 74 + 40 * (1 - midD / reach), 0, 6.3); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 92 + 46 * (1 - midD / reach), 0, 6.3); ctx.fill();
   ctx.restore();
 
   /* ---- 二、两层收窄的芯：中段与轴心，眼睛读到的是"越靠轴心越亮" ---- */
@@ -5620,12 +5620,12 @@ function drawBeam(ctx){
   }
 
   /* ---- 五、灯头那团光：手里亮着的实物感 ---- */
-  var hot = ctx.createRadialGradient(ox, oy, 1, ox, oy, 52 * hideA * flick);
-  hot.addColorStop(0, 'rgba(255,248,226,' + (0.42 * hideA * flick).toFixed(3) + ')');
-  hot.addColorStop(0.35, 'rgba(255,238,200,' + (0.20 * hideA * flick).toFixed(3) + ')');
+  var hot = ctx.createRadialGradient(ox, oy, 1, ox, oy, 42 * hideA * flick);
+  hot.addColorStop(0, 'rgba(255,246,220,' + (0.30 * hideA * flick).toFixed(3) + ')');
+  hot.addColorStop(0.35, 'rgba(255,238,200,' + (0.13 * hideA * flick).toFixed(3) + ')');
   hot.addColorStop(1, 'rgba(255,230,180,0)');
   ctx.fillStyle = hot;
-  ctx.beginPath(); ctx.arc(ox, oy, 52 * hideA * flick, 0, 6.3); ctx.fill();
+  ctx.beginPath(); ctx.arc(ox, oy, 42 * hideA * flick, 0, 6.3); ctx.fill();
 
   ctx.restore();
   BEAMCACHE = { ox: ox, oy: oy, face: P.face, hideK: hideK };
@@ -9120,6 +9120,7 @@ if(document.readyState === 'loading'){
     rooms:function(){ return ROOMS; }, roomAt:function(tx, ty){ return roomAt(tx, ty); },
     items:function(){ return items; },
     stashes:function(){ return STASH; },
+    cam:function(){ return cam; }, vp:function(){ return {w:vw, h:vh, dpr:dpr}; },
     interact:function(){ interact(); },
     tp:function(tx, ty){ G.fade = 0; P.x = (tx + 0.5) * TILE; P.y = (ty + 0.5) * TILE; },
     card:function(){ G.hasCard = true; G.doorOpen = true; G.doorK = 0; updateHud(); },
