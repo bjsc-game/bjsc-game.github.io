@@ -13,21 +13,16 @@
  * 改了站要让人看到新版：把 VER 里的日期加一，或在 index.html 里改 ?v=。
  * 这两条都会让 SW 重新安装，旧缓存自动清掉。
  */
-var VER = '2027-01-01a';
+var VER = '2027-01-01b';
 var PREFIX = 'bjsc-';
 var CACHE = PREFIX + VER;
 
-var CORE = [
-  '/',
-  '/index.html',
-  '/bjsc/',
-  '/cards/',
-  '/escape/',
-  '/runner/',
-  '/skyscraper/',
-  '/assets/teacher-gate.js',
-  '/assets/auto-fullscreen.js'
-];
+/* 本地安装阶段一张图都不预拉：这个站经常慢到 3KB/s、偶发 503，
+ * 一旦 install 里 fetch 卡住，SW 会一直停在 installing 然后被判失败（线上踩过），
+ * 缓存等于白做。所以 install 直接放行，真正的缓存交给页面 active 之后的两条路：
+ *   1) 页面用 postMessage 把"当前正在看的页面"报上来，立刻缓存；
+ *   2) 之后每个经过 SW 的请求顺手写进缓存。 */
+var BOOT = ['/', '/index.html'];
 
 /* 各类资源的"新鲜期"（毫秒）：期内直接用缓存，不打扰网络 */
 var TTL_HTML = 6 * 60 * 60 * 1000;
@@ -35,16 +30,8 @@ var TTL_CODE = 30 * 24 * 60 * 60 * 1000;
 var TTL_MEDIA = 14 * 24 * 60 * 60 * 1000;
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(
-    caches.open(CACHE).then(function (c) {
-      /* 用 no-cors/容错方式逐个加，任何一个 503 都不该让安装失败 */
-      return Promise.all(CORE.map(function (u) {
-        return fetch(u, { cache: 'reload' })
-          .then(function (r) { if (r && r.ok) return c.put(u, r.clone()); })
-          .catch(function () {});
-      }));
-    }).then(function () { return self.skipWaiting(); })
-  );
+  /* 不联网、不等待，安装必须秒成 */
+  e.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', function (e) {
@@ -131,11 +118,23 @@ self.addEventListener('fetch', function (e) {
   );
 });
 
-/* 页面里可以主动说"清了重来" */
+/* 页面里可以主动说"清了重来"，或把正在看的页面报上来即时缓存 */
 self.addEventListener('message', function (e) {
-  if (e.data === 'clear') {
+  var d = e.data;
+  if (d === 'clear' || (d && d.type === 'clear')) {
     caches.keys().then(function (keys) {
       keys.forEach(function (k) { if (k.indexOf(PREFIX) === 0) caches.delete(k); });
     });
+    return;
+  }
+  if (d && d.type === 'precache' && d.urls && d.urls.length) {
+    var list = BOOT.concat(d.urls).filter(function (u, i, a) { return a.indexOf(u) === i; });
+    e.waitUntil(caches.open(CACHE).then(function (c) {
+      return Promise.all(list.map(function (u) {
+        return fetch(u, { cache: 'reload' })
+          .then(function (r) { if (r && r.ok) { put(c, new Request(u), r.clone()); } })
+          .catch(function () {});
+      }));
+    }));
   }
 });
