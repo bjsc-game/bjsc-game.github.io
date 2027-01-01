@@ -6338,10 +6338,11 @@ function guestSprOf(g){
   return spr('guest_' + rid);
 }
 /* 贴纸臀部接触点对齐到 seatCal（工位坐面/等位墩/蒲团）时，离屏微左转的圆柱轴心要跟着挪 */
-function guestAxisDx(g, pose, sc){
+function guestAxisDx(g, pose, sc, flip){
   var k = sc / 78, rid = Math.floor(g.gid || 0);
   var C = pose === 'cross' ? GUEST_CROSS_C : (GUEST_SIT_C[rid] || GUEST_SIT_C[0]);
-  return -(C[0] - 256) * (k / GUEST_SPR_PXK) * GUEST_SPR_S;
+  var dx = -(C[0] - 256) * (k / GUEST_SPR_PXK) * GUEST_SPR_S;
+  return flip ? -dx : dx;
 }
 function drawGuestSpr(g, img, rid, x, y, sc, opts){
   opts = opts || {};
@@ -6393,8 +6394,17 @@ function drawGuestSpr(g, img, rid, x, y, sc, opts){
       ctx.restore();
     }
     var sx = (pose === 'sit') ? 512 : 0, sy = (pose === 'cross') ? 512 : 0;
-    ctx.drawImage(img, sx, sy, 512, 512, tx - C[0] * q, ty - C[1] * q, 512 * q, 512 * q);
-    vx = tx + (256 - C[0]) * q;              /* 贴纸人物视觉中心（接触点校准后会偏左，叠加层跟着走） */
+    var flipS = !!opts.flip;
+    if (flipS){
+      /* v121：洗衣店沙发朝右前方，坐客左右镜像（仍以臀部接触点 tx 为轴翻转，落脚点不跑） */
+      ctx.save();
+      ctx.translate(tx, ty - C[1] * q); ctx.scale(-1, 1);
+      ctx.drawImage(img, sx, sy, 512, 512, -C[0] * q, 0, 512 * q, 512 * q);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, sx, sy, 512, 512, tx - C[0] * q, ty - C[1] * q, 512 * q, 512 * q);
+    }
+    vx = tx + (flipS ? -(256 - C[0]) : (256 - C[0])) * q;   /* 贴纸人物视觉中心（镜像后翻到接触点另一侧） */
     var tc = GUEST_TOPC[rid] || {};
     topY = ty - (pose === 'sit' ? (tc.sit || 67) : (tc.cross || 72)) * k;
     /* 大客户金色地光画在脚底/座沿下方，不能落在 ty（坐面接触点）上糊成一团橙斑压着客人的腿 */
@@ -9973,12 +9983,13 @@ function drawShop(){
     if (onSeat && SHOP.biz && SHOP.biz.key === 'spa' && seatObj){
       var bedTop2 = seatObj.sy - 10, bwid2 = (seatObj.cw || 96) * 0.98;
       if (guestSprOf(g)){
-        /* v119 贴纸：横躺内容中心对到床垫睡眠面中心，缩到床长以内、顺床面斜度微转 0.24rad，身下压接触影 */
+        /* v121 贴纸：横躺格本身已顺床面斜画约 13°，v119 再叠 0.24rad 会斜成 ~27°、脚滑出床沿；
+           改为只补 0.02rad 微调，内容中心仍对床垫睡眠面中心，头枕枕头、脚在床尾内，身下压接触影 */
         var sKspa = sprK(seatObj.cw || GEO.seatW);
         drawGuest(g, seatObj.x, seatObj.sy, 80 * sKspa, {
           lie: true, outline: true,
           lieAt: [seatObj.x - 1.5 * sKspa, seatObj.sy - 4 * sKspa],
-          lieScale: 0.56, lieRot: 0.24,
+          lieScale: 0.56, lieRot: 0.02,
           alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
         });
       } else {
@@ -10039,14 +10050,18 @@ function drawShop(){
     if (onSeat && seatObj){
       var bk0 = SHOP.biz.key;
       if (bk0 === 'hair'){ if (spr('seat_hair')) turnA = 0.30; }
-      else if (bk0 === 'stationery' || bk0 === 'laundry' || bk0 === 'photo' || bk0 === 'pharmacy'){
+      else if (bk0 === 'stationery' || bk0 === 'photo' || bk0 === 'pharmacy'){
         if (spr('seat_' + bk0)) turnA = 0.30;
+      } else if (bk0 === 'laundry'){
+        /* v121：沙发本身朝右前方，坐客镜像后再向右微转，与沙发朝向一致 */
+        if (spr('seat_laundry')) turnA = -0.30;
       } else if (bk0 === 'study'){ if (spr('fg_study')) turnA = 0.26; }
       else if (bk0 === 'flower'){ if (spr('fg_flower')) turnA = 0.26; }
       else if (DINING_KEYS[bk0]){ if (spr('fg_dining')) turnA = 0.24; }
     }
+    var flipSeat = !!(onSeat && seatObj && SHOP.biz.key === 'laundry' && !sprCross);
     var gOpts = {
-      angry: g.mood < 25, happy: g.st === 'serve', nod: nod,
+      angry: g.mood < 25, happy: g.st === 'serve', nod: nod, flip: flipSeat,
       /* 餐饮五家的桌子在身前，手掌会从桌腿间的空档里露出来，直接不画手 */
       noHand: !!(onSeat && (DINING_KEYS[SHOP.biz.key] || SHOP.biz.key === 'study' || SHOP.biz.key === 'flower')),
       /* 瑜伽是盘腿坐在垫上：垂腿坐椅子那套在这家店不合理（等位坐蒲团同样盘腿） */
@@ -10058,7 +10073,7 @@ function drawShop(){
     };
     if (turnA){
       var axisX = g.x;
-      if (sprCal && guestSprOf(g)) axisX = sprCal[0] + guestAxisDx(g, sprCross ? 'cross' : 'sit', sc);
+      if (sprCal && guestSprOf(g)) axisX = sprCal[0] + guestAxisDx(g, sprCross ? 'cross' : 'sit', sc, flipSeat);
       drawGuestTurned(g, axisX, gy, sc, gOpts, turnA);
       drawNameTag(g.name, g.x, seatObj.y + 16, sc, g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1, g.ret ? '熟客' : '');
     } else {
@@ -10068,7 +10083,7 @@ function drawShop(){
     var sprVdx = 0, sprTopY = gy;
     if (sprCal && guestSprOf(g)){
       var kk1 = sc / 78, gid1 = Math.floor(g.gid);
-      sprVdx = guestAxisDx(g, sprCross ? 'cross' : 'sit', sc);
+      sprVdx = guestAxisDx(g, sprCross ? 'cross' : 'sit', sc, flipSeat);
       var tct = GUEST_TOPC[gid1] || {};
       sprTopY = sprCal[1] + 1.5 * kk1 - (sprCross ? (tct.cross || 72) : (tct.sit || 67)) * kk1;
       g.sprNY = sprTopY + 24 * kk1; g.sprNK = kk1;
