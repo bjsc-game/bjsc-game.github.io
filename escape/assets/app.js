@@ -5075,19 +5075,19 @@ function drawGhost(ctx, k, o){
   ctx.fillStyle = gb;
   ctx.beginPath();
   ctx.moveTo(-9 + hs * 0.2, -59.5);
-  ctx.bezierCurveTo(-14.6 + hs * 0.5, -53, -15.2 + hs, -47, -13.8 + hs * 0.9, -43.2);
-  ctx.quadraticCurveTo(-14.2 + hs, -40.4, -10.8 + hs * 0.9, -41.4);
+  ctx.bezierCurveTo(-11.0 + hs * 0.5, -53, -11.4 + hs, -47, -10.6 + hs * 0.9, -43.4);
+  ctx.quadraticCurveTo(-12.4 + hs, -40.4, -9.6 + hs * 0.9, -41.4);
   ctx.quadraticCurveTo(-8.2, -43.8, -5.6, -41.6);
   ctx.quadraticCurveTo(-2.6, -39.6, 0.4, -42.2);
   ctx.quadraticCurveTo(3.6, -39.8, 6.2, -42.8);
-  ctx.quadraticCurveTo(9.8, -40.6, 12.0 + hs * 0.8, -43.4);
-  ctx.quadraticCurveTo(13.6 + hs * 0.6, -46.6, 13.2 + hs * 0.4, -52);
+  ctx.quadraticCurveTo(8.8, -40.6, 10.6 + hs * 0.8, -43.2);
+  ctx.quadraticCurveTo(10.4 + hs * 0.6, -46.8, 10.2 + hs * 0.4, -52);
   ctx.bezierCurveTo(13.6, -46, 12.6, -54, 8.6 + hs * 0.2, -59.5);
   ctx.bezierCurveTo(5.6, -65.4, -5.6, -65.4, -9 + hs * 0.2, -59.5);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(120,150,180,.16)'; ctx.lineWidth = 0.8;
-  ctx.beginPath(); ctx.moveTo(-11, -56); ctx.quadraticCurveTo(-13 + hs, -48, -12.2 + hs, -42); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(9, -57); ctx.quadraticCurveTo(11, -49, 10.4 + hs * 0.6, -43); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-10, -56); ctx.quadraticCurveTo(-11.6 + hs, -48, -11.0 + hs, -42); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8.4, -57); ctx.quadraticCurveTo(10.2, -49, 9.6 + hs * 0.6, -43); ctx.stroke();
 
   /* 裙下的一双脚：她会走，脚在裙摆下面交替 */
   var stepA = ch ? Math.sin(t * 9.2) : Math.sin(t * 3.4);
@@ -6194,36 +6194,37 @@ function drawGhost(ctx, k, o){
     ctx.restore();
   }
 
-  /* 长发及腰：头以下没有片，全靠一根根堆起来；两侧各 21 缕，中间还夹一层里发 */
-  var fAmp = 1.0 + fSp * 2.4 + (ch ? 0.5 : 0);
+  /* 正面长发：片只到头部，下面一根根；整把贴着头往下收，不往外炸 */
+  var fAmp = 1.0 + fSp * 2.0 + (ch ? 0.4 : 0);
   for(var sdir = -1; sdir <= 1; sdir += 2){
-    for(var li = 0; li < 26; li++){
-      var u = li / 25;
+    /* 里层先铺一遍，把发缝堵住（比外层暗、比外层短） */
+    for(var bi = 0; bi < 9; bi++){
+      var ub = bi / 8;
+      hairLock(ctx, sdir * (3.9 + ub * 5.8), -57.4 + ub * 7.6,
+               -sdir * (0.05 + ub * 0.06), 1, 24 - ub * 2.0, 1.95,
+               bi * 1.31 + sdir * 0.4, fAmp * 0.34, t, (bi % 2 ? '#04060A' : '#070A10'), null);
+    }
+    /* 外层：一根根，长度差收小，末梢向内收 */
+    for(var li = 0; li < 24; li++){
+      var u = li / 23;
       var j1 = (hash2(li * 7 + (sdir > 0 ? 3 : 11), 5) - 0.5);
       var j2 = (hash2(li * 13 + (sdir > 0 ? 1 : 9), 7) - 0.5);
-      var ax = sdir * (4.4 + u * 7.6 + j1 * 0.6);
-      var ay = -58.6 + u * 9.0 + j2 * 0.8;
-      var len = 26 - u * 3.0 + j1 * 13.0 + (li % 5 === 0 ? 5.5 : 0) + fSp * 1.6;
-      var dxl = -sdir * (0.02 + u * 0.05);
-      var wd = 1.42 + (1 - u) * 0.30 + j2 * 0.26;
-      var ph = li * 0.83 + sdir * 0.61 + j1 * 1.2;
-      var amp = fAmp * (0.32 + (1 - u) * 0.5) * (0.85 + 0.25 * j2);
-      var colr = (li % 5 === 0) ? '#1B2637' : ((li % 5 === 1) ? '#0C1119' : ((li % 5 === 2) ? '#161E2B' : ((li % 5 === 3) ? '#05070B' : '#020305')));
-      hairLock(ctx, ax, ay, dxl, 1, len, wd, ph, amp, t, colr, (li % 2 === 0) ? 'rgba(126,158,190,.18)' : null);
+      var ax = sdir * (4.1 + u * 5.9 + j1 * 0.35);
+      var ay = -58.8 + u * 6.2 + j2 * 0.6;
+      var len = 28.5 - u * 1.6 + j1 * 2.6 + (li % 6 === 0 ? 2.6 : 0) + fSp * 1.2;
+      var dxl = -sdir * (0.05 + u * 0.10);
+      var wd = 1.34 + (1 - u) * 0.22 + j2 * 0.16;
+      var ph = li * 0.81 + sdir * 0.6 + j1 * 0.9;
+      var amp = fAmp * (0.22 + (1 - u) * 0.26) * (0.9 + 0.18 * j2);
+      var colr = (li % 4 === 0) ? '#101821' : ((li % 4 === 1) ? '#0A0E15' : ((li % 4 === 2) ? '#04060A' : '#020305'));
+      hairLock(ctx, ax, ay, dxl, 1, len, wd, ph, amp, t, colr, (li % 3 === 0) ? 'rgba(112,144,176,.13)' : null);
     }
-    /* 里层：短一点、更暗，把发缕之间的缝填掉，不让背后透出来 */
-    for(var bi = 0; bi < 7; bi++){
-      var ub = bi / 6;
-      hairLock(ctx, sdir * (4.8 + ub * 6.4), -56.4 + ub * 8.0,
-               -sdir * 0.03, 1, 22 - ub * 2.5, 1.9,
-               bi * 1.7 + sdir, fAmp * 0.5, t, '#04060A', null);
-    }
-    for(var ff = 0; ff < 2; ff++){
-      var uu = 0.3 + ff * 0.35;
-      hairLock(ctx, sdir * (6.8 + uu * 5.4), -55 + uu * 7,
-               sdir * (0.14 + uu * 0.16), 1, 12 + ff * 3, 0.7,
-               ff * 2.4 + sdir, fAmp * 0.85, t, 'rgba(20,27,38,.42)', null);
-    }
+    /* 鬓边贴脸的短一缕，压住发际线 */
+    hairLock(ctx, sdir * 3.6, -56.4, -sdir * 0.03, 1, fSp > 0.6 ? 14 : 12.5, 0.9,
+             1.2 + sdir, fAmp * 0.5, t, '#0A0E15', 'rgba(120,152,184,.16)');
+    /* 脸上一缕：斜斜地垂过眼角，脸要漏不漏 */
+    hairLock(ctx, sdir * 3.1, -57.2, -sdir * 0.08, 1, 15, 0.7,
+             2.9 + sdir * 0.5, fAmp * 0.42, t, '#05070B', 'rgba(120,152,184,.12)');
   }
   ctx.restore();
 }
