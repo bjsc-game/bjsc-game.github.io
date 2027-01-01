@@ -2752,3 +2752,19 @@ body.land #page_shop .shop-main .cone-banner{height:clamp(130px,calc(100vh - 400
   .sd-box{padding-left:clamp(96px,26vw,132px)}
   .sd-name{left:clamp(96px,26vw,132px)}
 }
+
+/* ===== 身份信息：将军男女身份切换 ===== */
+.gensex{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;
+  border:2px solid var(--line);background:#fbf6ec;cursor:pointer;text-align:left;font-family:inherit;
+  transition:border-color .15s, background .15s, box-shadow .15s}
+.gensex img{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.gensex span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gensex b{font-size:14px;color:var(--ink)}
+.gensex i{font-style:normal;font-size:11.5px;color:var(--ink2)}
+.gensex.on{border-color:var(--accent);background:#eaf4ff;box-shadow:0 0 0 2px rgba(47,127,209,.12)}
+@media (max-width:420px){
+  .gensex{padding:6px;gap:6px}
+  .gensex img{width:42px;height:42px}
+  .gensex b{font-size:13px}
+  .gensex i{font-size:10.5px}
+}

@@ -2208,7 +2208,7 @@ function freshSaveData(name){
     attrPts: {},  // （已废弃）旧版五维加点，仅为兼容历史存档读取，不再写入
     wrongBook: [], wrongDay: '', wrongStudied: 0,   // 错题本：错题原样存下来，听讲解/复习可换养成素材
     pet: {type:null, full:70, mood:80, love:0, t:Date.now(), lastPat:0},
-    avatar: 'p1', birthday: '', pwd: '',   // 头像（预设/上传 base64）、生日、存档密码哈希
+    avatar: 'p1', gender: 'm', birthday: '', pwd: '',   // 头像（预设/上传 base64）、将军身份性别、生日、存档密码哈希
     frame: 'f1', card: 'cd_default', heroUse: {},   // 头像框 / 名片 / 英雄上场次数（熟练度）
     home: {plots:[{c:null,t:0},{c:null,t:0},{c:null,t:0}], pens:[{a:'hen',t:Date.now()}]},   // 家园：农田与动物栏
     mine: {spots:[{miner:null,t:0},{miner:null,t:0},{miner:null,t:0}]},   // 矿场派遣
@@ -2248,6 +2248,7 @@ function sanitizeSave(raw){
     else d.ageMode = 'minor';
   }
   if(typeof d.coins!=='number') d.coins = 0;
+  if(d.gender!=='m' && d.gender!=='f') d.gender = (d.avatar==='sys_gf' ? 'f' : 'm');
   fixHeroIds(d);
   /* 瑞宝为全员免费兜底英雄：旧存档缺少时先标记待领，登录后弹窗由玩家确认入编，不覆盖已有进度 */
   if(HERO_MAP['ruibao'] && Array.isArray(d.heroes) && !d.heroes.includes('ruibao') && !d.heroes.includes('ruibao')){
@@ -3758,13 +3759,68 @@ function grantStoryReward(rw){ let note=''; if(!rw) return ''; if(rw.items){ not
 /* ---- 对话演出层：视觉小说式全屏舞台（背景 + 人物立绘 + 证件照 + 带名字对话框） ---- */
 let STORY_DLG = null;
 let STORY_STAGE = null;
-function storyAva(who){ if(who==='narr') return '<span class="story-ava fa">◆</span>'; const h=HERO_MAP[who]; return h? heroMini(h,'story-ava'):'<span class="story-ava fa">◆</span>'; }
-function storyAvaName(who){ if(who==='narr') return '旁白'; return (HERO_MAP[who]||{}).name||'?'; }
+function storyAva(who){
+  if(who==='general'||who==='player'||who==='gm'){ const src=genAvaUrl(); return src?`<img class="story-ava" src="${src}" alt="将军">`:'<span class="story-ava fa">将</span>'; }
+  if(who==='narr') return '<span class="story-ava fa">◆</span>'; const h=HERO_MAP[who]; return h? heroMini(h,'story-ava'):'<span class="story-ava fa">◆</span>';
+}
+function storyAvaName(who){ if(who==='general'||who==='player'||who==='gm') return '将军'; if(who==='narr') return '旁白'; return (HERO_MAP[who]||{}).name||'?'; }
+/* 将军（玩家）每幕战前军令：按节点 id 取台词，未配置时用兜底台词；对话里按身份信息里选的男女身份出立绘与证件照 */
+const STORY_GEN_LINES = {
+  main_p1:'将军按住垛口，目光扫过众人：城门就是底线，列阵，迎敌！',
+  ch1_1:'将军立在城头，声音顺着风传下去：商道上的动静都给我盯紧了，别让他们摸到城墙根下。',
+  ch1_2:'将军：林道一断，他们就只能往桥头挤。守好这片林子。',
+  ch1_3:'将军按剑上前：桥在，城在。这一关，我亲自督战。',
+  ch2_1:'将军：砖石差一块，城就多一道缝。把阵脚立稳，补好这面墙。',
+  ch2_2:'将军：前头放心打，后头有我。',
+  ch2_3:'将军环视列阵众人，沉声道：各就各位，守住这座城！',
+  ch3_1:'将军抬手压住弓弦：先把箭按住。雾里来的未必是敌人，看清了再说。',
+  ch3_2:'将军：吵不出结果，就把他们到底是什么人弄清楚。城，一步也不能乱。',
+  ch3_3:'将军：把人带回来，别让他冻死在路上。',
+  ch4_1:'将军：缺口处顶住！我这就调人过去！',
+  ch4_2:'将军：那就按这个章程办。规矩立在墙上，人心才稳得住。',
+  ch4_3:'将军望向城下灯火：城头的灯还亮着，守好这一岗。',
+  ch5_1:'将军：看清他们的阵形，再决定怎么打。',
+  ch5_2:'将军：隘口的火不能灭，我就在这儿看着。',
+  ch5_3:'将军：岩道窄，长兵展不开。前排顶住，后队跟上！',
+  ch6_1:'将军：他们进阵了。传令下去，按计行事！',
+  ch6_2:'将军：把他们拢在航道中央，一把火烧透！',
+  ch6_3:'将军：墙根底下不能退！把隘口给我堵回去！',
+  ch7_1:'将军：有人想从水路绕后。岸上盯紧，不能让他们摸上城来！',
+  ch7_2:'将军：天象再怪，阵脚不能乱。各队守住自己的位子。',
+  ch7_3:'将军：水压下来了，稳住阵线！这城还轮不到他们来拆！',
+  side1_a:'将军听完旧事，缓缓点头：你的旧事我记下了。如今这面墙，交给你一起守。',
+  side1_b:'将军：伤者先撤下来，防线我来稳住。',
+  side2_a:'将军：舰桥上那一步退不得，如今城墙上也一样。',
+  side2_b:'将军：前面顶住，后队马上补位！',
+  side3_a:'将军：你捡回来的东西，说不定哪天就能救命。',
+  side3_b:'将军：能用的都收拢起来，一件也别落下。',
+  side4_a:'将军：这片水路的底细，就靠你了。',
+  side4_b:'将军：想从水路偷偷摸过去？没门。',
+  side5_a:'将军：账算得清，城才守得久。',
+  side5_b:'将军：墙在，家底就在。顶住这一波。',
+  side6_a:'将军：先把人分清楚，再谈放不放。',
+  side6_b:'将军：判明了就动手，别给它喘息的机会。',
+  side7_a:'将军：旧件修一修，照样能替我守城。',
+  side7_b:'将军：器械跟上了，这堵墙就不会松。',
+  side8_a:'将军：戏台靠手艺，守城也一样。',
+  side8_b:'将军：收场收得漂亮，别让它们再往前一步。',
+  side9_a:'将军：你这药虽猛，可别把自己也熬空了。',
+  side9_b:'将军：猛药上阵可以，你也要保重。',
+  cny1:'将军：瑞宝说得对。先把来路守稳，再迎客人进城。',
+  cny2:'将军：灯市人多手杂，盯紧两路，别让人扫了年兴。',
+  cny3:'将军：门要开得稳，也要守得牢。',
+  cny4:'将军：烟花底下的人，就由我们来护。',
+  cny5:'将军：梅坞的香、林间的弦，都在这一夜的灯火里。守好它。',
+  cny6:'将军：满堂宾客都在后头，门口这一关不能乱。',
+  cny7:'将军：诗与剑都到了，我们也该动身了。',
+  cny8:'将军：最后一关。列阵，守到天明！',
+};
 function storyCastOf(L){
   const who=(L&&L.who)||'narr', h=HERO_MAP[who];
   const isNarr = (who==='narr' && !L.fig && !L.whoName);
   const name = L.whoName || (isNarr ? '旁白' : (h ? h.name : storyAvaName(who)));
   if(L.fig) return {who, name, art:L.fig, ava:L.artAva||L.fig, kind:'npc', narr:false};
+  if(who==='general' || who==='player' || who==='gm') return {who:'general', name:L.whoName||'将军', art:genFigUrl(), ava:genAvaUrl(), kind:'npc', narr:false};
   if(isNarr) return {who, name, art:'', ava:'', kind:'narr', narr:true};
   if(h){
     let ava=''; try{ ava=heroAvaUrl(who)||''; }catch(e){}
@@ -3885,7 +3941,9 @@ function enterStoryNode(chId, idx){
   if(!storyNodeUnlocked(ch, idx)){ toast('先通关上一幕再继续'); return; }
   STORY_RUNTIME={chapterId:chId, nodeId:node.id, idx};
   const introOpts={bg:ART_MAP[node.mapId]||'', title:ch.title, sub:node.title};
-  showStoryDialog(node.intro, ()=>{
+  const introLines=(node.intro||[]).slice();
+  introLines.push({who:'general', text:STORY_GEN_LINES[node.id]||'将军按住剑柄，沉声下令：全员就位，守好这一关。'});
+  showStoryDialog(introLines, ()=>{
     closeModal();
     window.__storyCtx={chapterId:chId, nodeId:node.id};
     startBattle(node.mapId, false, false);
@@ -8607,6 +8665,20 @@ const AV_SYS = [
   {k:'pet_yuyuan', art:'yuyuan', nm:'桌宠 · 芋圆', cond:'默认拥有'},
   {k:'pet_ruibao', art:'ruibao', nm:'桌宠 · 瑞宝', cond:'默认拥有'},
 ];
+/* 将军（玩家）剧情立绘：按身份性别取男/女透明立绘；证件照沿用已有男女将军头像 */
+const GEN_FIG = { m:'art/gen_m_fig.webp', f:'art/gen_f_fig.webp' };
+function playerGender(){ return (D && D.gender==='f') ? 'f' : 'm'; }
+function genFigUrl(g){ const k=((g||playerGender())==='f')?'f':'m'; return GEN_FIG[k]+'?v='+(window.RES_VER||''); }
+function genAvaUrl(g){ const k=((g||playerGender())==='f')?'f':'m'; return (typeof avArtUrl==='function' && avArtUrl(k==='f'?'sys_gf':'sys_gm')) || ''; }
+function setPlayerGender(g){
+  g = (g==='f') ? 'f' : 'm';
+  if(!D) return;
+  D.gender = g;
+  if(!D.avatar || D.avatar==='p1' || D.avatar==='sys_gm' || D.avatar==='sys_gf') D.avatar = (g==='f' ? 'sys_gf' : 'sys_gm');
+  writeSaveData(currentSaveId(), D);
+  if(typeof PAGES!=='undefined' && PAGES.account) PAGES.account();
+  toast(g==='f' ? '已切换为女将军身份' : '已切换为男将军身份');
+}
 const AV_PRESETS = [
   {k:'p1', e:'🛡️', nm:'守城盾', c:'linear-gradient(135deg,#A6DE8F,#4F9E5D)'},
   {k:'p2', e:'📖', nm:'速射型',   c:'linear-gradient(135deg,#9FC0F2,#3F6FC4)'},
@@ -9013,7 +9085,9 @@ PAGES.profile = function(){
   if(wallBtn) wallBtn.onclick = showCardWall;
   document.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=> showCardDetail(b.dataset.cd));
   document.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{
-    D.avatar = b.dataset.av; writeSaveData(currentSaveId(), D); PAGES.profile(); toast('头像已更换');
+    D.avatar = b.dataset.av;
+    if(b.dataset.av==='sys_gm') D.gender='m'; else if(b.dataset.av==='sys_gf') D.gender='f';
+    writeSaveData(currentSaveId(), D); PAGES.profile(); toast('头像已更换');
   });
   document.querySelectorAll('[data-fr]').forEach(b=>b.onclick=()=>{
     const f = frameOf(b.dataset.fr);
@@ -9071,7 +9145,9 @@ function accPickAvatar(){
   <div class="row mt8"><button class="btn ghost sm" id="avMore">🏅 更多头像 / 头像框 ›</button></div>`);
   document.getElementById('avMore').onclick = ()=>{ closeModal(); PROF_TAB = 'ava'; go('profile'); };
   document.querySelectorAll('[data-avp]').forEach(b=>b.onclick=()=>{
-    D.avatar = b.dataset.avp; writeSaveData(currentSaveId(), D); closeModal(); PAGES.account(); toast('头像已更换');
+    D.avatar = b.dataset.avp;
+    if(b.dataset.avp==='sys_gm') D.gender='m'; else if(b.dataset.avp==='sys_gf') D.gender='f';
+    writeSaveData(currentSaveId(), D); closeModal(); PAGES.account(); toast('头像已更换');
   });
   document.getElementById('avShot').onclick = ()=>document.getElementById('avCam').click();
   document.getElementById('avFile').onclick = ()=>document.getElementById('avLib').click();
@@ -9201,6 +9277,20 @@ PAGES.account = function(){
     </div>
   </div>
   <div class="card">
+    <div style="font-weight:800;font-size:14px">🎖 将军身份</div>
+    <div class="small mt8" style="color:#8b7a62;line-height:1.7">剧情对话里的将军立绘与证件照按这里选择的身份显示，可随时自由切换。</div>
+    <div class="row mt8">
+      <button class="gensex ${playerGender()==='m'?'on':''}" id="genMale" type="button">
+        <img src="${avArtUrl('gen_m')}" alt="男将军">
+        <span><b>男将军</b><i>${playerGender()==='m'?'当前身份':'切换为男将军'}</i></span>
+      </button>
+      <button class="gensex ${playerGender()==='f'?'on':''}" id="genFemale" type="button">
+        <img src="${avArtUrl('gen_f')}" alt="女将军">
+        <span><b>女将军</b><i>${playerGender()==='f'?'当前身份':'切换为女将军'}</i></span>
+      </button>
+    </div>
+  </div>
+  <div class="card">
     <div style="font-weight:800;font-size:14px">🔊 音效</div>
     <div class="small mt8" style="color:#8b7a62;line-height:1.7">答题对错、开火、破城、招募都有声音，全部现场合成，不占游戏体积。觉得吵可以关掉。</div>
     <div class="row mt8">
@@ -9279,6 +9369,9 @@ PAGES.account = function(){
     <button class="btn danger sm" id="clearSave">清空本存档</button>
   </div>`;
   document.getElementById('accAva').onclick = ()=>accPickAvatar();
+  const _genM=document.getElementById('genMale'), _genF=document.getElementById('genFemale');
+  if(_genM) _genM.onclick=()=>setPlayerGender('m');
+  if(_genF) _genF.onclick=()=>setPlayerGender('f');
   document.getElementById('accRename').onclick = ()=>accRename();
   document.getElementById('accCard').onclick = ()=>{ PROF_TAB = 'card'; go('profile'); };
   document.getElementById('accPwd').onclick = ()=>accPwd();
@@ -15789,7 +15882,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '206';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '207';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
