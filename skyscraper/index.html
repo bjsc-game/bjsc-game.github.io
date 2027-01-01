@@ -101,7 +101,7 @@ body{
 .dayrow small{font-size:10.5px;color:var(--ink2)}
 .dayrow span{font-size:10.5px;color:var(--gold);font-weight:900}
 
-.pill .ic{font-size:12px;color:var(--gold)}
+.pill .cashico{width:22px;height:15px;flex:0 0 auto;display:block}
 .pill small{font-size:10.5px;font-weight:800;color:var(--ink2)}
 .pill.grow{flex:1;min-width:0}
 .pill .ebar{
@@ -418,7 +418,7 @@ body{
 
 <div id="hud">
   <div class="hrow">
-    <div class="pill"><span class="ic">◆</span><b id="hudG">0</b><small>G</small></div>
+    <div class="pill"><canvas id="hudCashIco" class="cashico" width="66" height="45" aria-hidden="true"></canvas><b id="hudG">0</b><small>红钞</small></div>
     <div class="pill grow"><span id="hudLv">Lv 1</span><i class="ebar"><u id="hudExp"></u></i></div>
     <div class="pill star"><span id="hudStar">★1</span></div>
     <button id="shopBtn" aria-label="商城">🛒</button>
@@ -427,7 +427,7 @@ body{
   <div id="dayRow" class="dayrow off">
     <b id="hudDay">第1天</b>
     <u id="hudDayBar"><i></i></u>
-    <small id="hudDayTxt">0/1G</small>
+    <small id="hudDayTxt">0/1红钞</small>
     <span id="hudDayLeft">100s</span>
   </div>
 </div>
@@ -670,7 +670,7 @@ var MAXF = 15;
 var DAY_LEN = 100;
 var STAFF_WAGE = 30;      /* 每名店员每天工资 */
 /* 一天的目标：按"楼层数 + 等级"给，别定成天文数字 ——
-   实测一层店 100 秒大概 60~120G，所以一层 + Lv1 的目标压在 50 左右才够得着 */
+   实测一层店 100 秒大概 60~120 红钞，所以一层 + Lv1 的目标压在 50 左右才够得着 */
 function dayTarget(){ return Math.round(24 + 18 * SAVE.floors.length + 8 * SAVE.lv); }
 var FLOOR_COST = [0, 220, 480, 880, 1450, 2300, 3600, 5400, 7900, 11000,
                   14500, 19000, 25000, 32000, 40000];
@@ -1160,6 +1160,71 @@ function txt(s, x, y, size, color, weight, align, baseline){
   ctx.textBaseline = baseline || 'middle';
   ctx.fillText(s, x, y);
 }
+/* ---------- 红钞图标（v125：把原 G 金币换成百元红钞） ----------
+   画法：正面一张红钞（红渐变 + 米白内框 + 椭圆抽象头像），右上错开一张背面，
+   叠成一小沓；detail 打开时加角上的 100 与金印。HUD 小画布、座位上的钱、飞钞动效共用。 */
+function noteRR(c, x, y, w, h, r){
+  r = Math.min(r, w * 0.5, h * 0.5);
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+function noteIconOn(c, cx, cy, w, opts){
+  opts = opts || {};
+  var rot = opts.rot == null ? -0.08 : opts.rot;
+  var h = w * 0.64;
+  var lw = Math.max(0.9, w * 0.052);
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(rot);
+  /* 背面一张：向右上错开，叠出厚度 */
+  var bx = -w * 0.5 + w * 0.085, by = -h * 0.5 - w * 0.105;
+  c.fillStyle = '#B3262C';
+  c.strokeStyle = '#831A21'; c.lineWidth = lw;
+  noteRR(c, bx, by, w, h, w * 0.115); c.fill(); c.stroke();
+  c.strokeStyle = 'rgba(255,214,180,.46)'; c.lineWidth = Math.max(0.55, w * 0.024);
+  noteRR(c, bx + w * 0.065, by + h * 0.105, w * 0.87, h * 0.79, w * 0.06); c.stroke();
+  /* 正面红钞：上亮下深的红渐变 */
+  var g = c.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
+  g.addColorStop(0, '#FF8878'); g.addColorStop(0.42, '#EF544A'); g.addColorStop(1, '#D43231');
+  c.fillStyle = g; c.strokeStyle = '#972127'; c.lineWidth = lw;
+  noteRR(c, -w * 0.5, -h * 0.5, w, h, w * 0.115); c.fill(); c.stroke();
+  /* 顶部高光 + 米白内框 */
+  c.strokeStyle = 'rgba(255,255,255,.36)'; c.lineWidth = Math.max(0.7, w * 0.028);
+  c.beginPath(); c.moveTo(-w * 0.31, -h * 0.33); c.lineTo(w * 0.14, -h * 0.33); c.stroke();
+  c.strokeStyle = 'rgba(255,228,198,.80)'; c.lineWidth = Math.max(0.65, w * 0.028);
+  noteRR(c, -w * 0.5 + w * 0.065, -h * 0.5 + h * 0.105, w * 0.87, h * 0.79, w * 0.06); c.stroke();
+  /* 中央椭圆头像（抽象剪影，不画真人） */
+  var ex = w * 0.015, erx = w * 0.19, ery = h * 0.275;
+  c.save();
+  c.beginPath(); c.ellipse(ex, 0, erx, ery, 0, 0, 6.283);
+  c.fillStyle = '#FFE8C9'; c.fill(); c.clip();
+  c.fillStyle = '#D98058';
+  c.beginPath(); c.arc(ex, -h * 0.055, w * 0.073, 0, 6.283); c.fill();
+  c.beginPath(); c.ellipse(ex, h * 0.25, w * 0.16, h * 0.23, 0, 0, 6.283); c.fill();
+  c.restore();
+  c.strokeStyle = '#A52227'; c.lineWidth = Math.max(0.65, w * 0.027);
+  c.beginPath(); c.ellipse(ex, 0, erx, ery, 0, 0, 6.283); c.stroke();
+  /* 大图才画角上 100 与金印，避免小图标糊成一团 */
+  if (opts.detail){
+    var fs = Math.max(3.4, w * 0.135);
+    c.fillStyle = '#FFEFD8';
+    c.font = '900 ' + fs + 'px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+    c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillText('100', -w * 0.5 + w * 0.10, -h * 0.5 + h * 0.22);
+    c.textAlign = 'right';
+    c.fillText('100', w * 0.5 - w * 0.10, h * 0.5 - h * 0.22);
+    c.fillStyle = '#FFD166';
+    c.beginPath(); c.arc(-w * 0.345, h * 0.15, w * 0.034, 0, 6.283); c.fill();
+    c.beginPath(); c.arc(w * 0.37, -h * 0.12, w * 0.034, 0, 6.283); c.fill();
+  }
+  c.restore();
+}
+function drawNoteIcon(cx, cy, w, opts){ noteIconOn(ctx, cx, cy, w, opts); }
 /* emoji 当店图标：比三个同色泡泡好认，不用给十种店各画一张图 */
 function emoji(ch, x, y, size){
   ctx.font = (size || 20) + 'px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
@@ -1442,7 +1507,7 @@ function drawSidePanel(){
   cy += 54;
   ctx.fillStyle = 'rgba(150,170,205,.28)'; ctx.fillRect(x + 16, cy - 12, w - 32, 1);
   var rows2 = [
-    ['G 币', String(Math.floor(SAVE.g)), '#E8912A'],
+    ['红钞', String(Math.floor(SAVE.g)), '#D93632'],
     ['等级', 'Lv.' + SAVE.lv, '#4C6EA8'],
     ['星级', '★ ' + (SAVE.star || 0) + ' 星', '#8A6B36'],
     ['口碑', String(SAVE.rep || 0), '#3F8F6B']
@@ -2256,7 +2321,7 @@ function drawTower(){
   isoOff();
   txt('摩天大楼', Math.max(14, mx - 4), GEO.viewTop - 32, 18, PAL.ink, 900, 'left');
   var st2 = autoGainPerSec() > 0
-    ? '· ' + autoGainPerSec().toFixed(2) + 'G/s'
+    ? '· ' + autoGainPerSec().toFixed(2) + '红钞/s'
     : (SAVE.floors.length < AGENT_MIN ? '· 开满 ' + AGENT_MIN + ' 间解锁代理' : '');
   /* 口碑常显在大楼标题行：它是全局的，站在楼里就该看见"街坊怎么评价你" */
   var repN = Math.round(SAVE.rep);
@@ -2304,17 +2369,25 @@ function drawFloorRow(i, top, mx, bw){
     ctx.beginPath(); ctx.arc(lx, ly - 7, 4.6, Math.PI, 0);
     ctx.strokeStyle = lockCol; ctx.lineWidth = 1.8; ctx.stroke();
     fillRR(lx - 6.6, ly - 6, 13, 11, 3, lockCol);
-    txt('Lv.' + lv + ' · ' + c + 'G', x + 40, y + fh / 2 - 8, 12.5, ok ? PAL.ink : PAL.ink2, 900);
-    txt(ok ? '条件够了，点它开店'
-          : okLv ? ('G 币还差 ' + (c - Math.floor(SAVE.g)) + 'G')
-          : ('要 Lv.' + lv + '，现在是 Lv.' + SAVE.lv),
-        x + 40, y + fh / 2 + 9, 10.5, ok ? PAL.amber : PAL.ink2, 700);
+    /* v125：红钞单位比原来的 G 长，窄屏上要收字号、缩按钮，并把副文案缩短，
+       否则两行字会钻到“开店 220红钞”按钮底下 */
+    var narrow = w < 270, tiny = w < 230;
+    var bw2 = narrow ? 90 : 102, bx2 = x + w - 16 - bw2, bxm = bx2 + bw2 / 2;
+    var tSize = narrow ? (tiny ? 11 : 11.5) : 12.5;
+    var subSize = narrow ? (tiny ? 9.5 : 10) : 10.5;
+    var bSize = narrow ? 10.5 : 11.5;
+    var costTxt = tiny ? ('' + c) : (c + '红钞');
+    txt('Lv.' + lv + ' · ' + costTxt, x + 40, y + fh / 2 - 8, tSize, ok ? PAL.ink : PAL.ink2, 900);
+    var subTxt = ok ? (tiny ? '条件已够' : '条件已够，点开店')
+               : okLv ? (tiny ? ('差' + (c - Math.floor(SAVE.g)) + '红钞') : ('还差 ' + (c - Math.floor(SAVE.g)) + ' 红钞'))
+               : (tiny ? ('要 Lv.' + lv) : ('要 Lv.' + lv + ' 现 Lv.' + SAVE.lv));
+    txt(subTxt, x + 40, y + fh / 2 + 9, subSize, ok ? PAL.amber : PAL.ink2, 700);
     if (ok){
-      fillRR(x + w - 118, y + fh / 2 - 15, 102, 30, 15, '#FFC98A');
-      txt('开店 ' + c + 'G', x + w - 67, y + fh / 2 + 1, 11.5, '#7A3A00', 900, 'center');
+      fillRR(bx2, y + fh / 2 - 15, bw2, 30, 15, '#FFC98A');
+      txt('开店 ' + c + '红钞', bxm, y + fh / 2 + 1, bSize, '#7A3A00', 900, 'center');
     } else {
-      strokeRR(x + w - 118, y + fh / 2 - 15, 102, 30, 15, 'rgba(43,46,78,.14)', 1.2, [5, 4]);
-      txt('空铺招租', x + w - 67, y + fh / 2 + 1, 11.5, 'rgba(43,46,78,.40)', 800, 'center');
+      strokeRR(bx2, y + fh / 2 - 15, bw2, 30, 15, 'rgba(43,46,78,.14)', 1.2, [5, 4]);
+      txt('空铺招租', bxm, y + fh / 2 + 1, bSize, 'rgba(43,46,78,.40)', 800, 'center');
     }
   } else {
     var biz = BIZ[f.biz] || BIZ.hair;
@@ -2390,7 +2463,7 @@ function drawFloorRow(i, top, mx, bw){
     txt(starText(starOf(f)) + '  Lv.' + f.lv + upHint, sx + sw - 4, sy + sh + 13, 10.5,
         upHint ? PAL.amber : PAL.ink2, 800, 'right');
     if (isAutoFloor(i))
-      txt('代理 +' + (AGENT_RATE * starMul(starOf(f))).toFixed(2) + 'G/s', sx + sw - 4, sy + sh + 25, 9.5, PAL.jade2, 800, 'right');
+      txt('代理 +' + (AGENT_RATE * starMul(starOf(f))).toFixed(2) + '红钞/s', sx + sw - 4, sy + sh + 25, 9.5, PAL.jade2, 800, 'right');
     else
       txt((f.grade || '') + '·' + (f.sub || '综合'), sx + sw - 4, sy + sh + 25, 9.5, PAL.ink2, 800, 'right');
 
@@ -2682,7 +2755,7 @@ function layout(){
    ========================================================================= */
 var SHOP = null;
 var FLOAT = [];      /* 飘字 */
-var FLY = [];        /* 收钱飞币：钱从座位飞进顶部金币栏，给"落袋"一个明确的手感 */
+var FLY = [];        /* 收钱飞钞：红钞从座位飞进顶部红钞栏，给"落袋"一个明确的手感 */
 var PASSIVE = { acc:0 };
 
 /* 代理经营：开满 4 间店才解锁，最上 3 间永远得亲手招呼。
@@ -3134,7 +3207,7 @@ function doUpStar(f){
     toast('要练到 Lv.' + i.needLv + ' 才能升 ' + (i.cur + 1) + ' 星（现在 Lv.' + f.lv + '，多招呼客人）');
     return false;
   }
-  if (SAVE.g < i.cost){ toast('升星要 ' + i.cost + 'G，还差 ' + (i.cost - SAVE.g) + 'G'); return false; }
+  if (SAVE.g < i.cost){ toast('升星要 ' + i.cost + '红钞，还差 ' + (i.cost - SAVE.g) + '红钞'); return false; }
   SAVE.g -= i.cost;
   f.star = Math.min(6, i.cur + 1);
   /* 招牌升级也是街坊口碑事件：钻石招牌值 8 点 */
@@ -3439,7 +3512,7 @@ function staffStep(dt){
       if (cc.seat == null) continue;
       var whoC = crewGo(cc.x + 34, cc.y + 6);
       collectCash(cc);
-      floater('店员收账 +' + cc.amt + 'G', cc.x, cc.y - 16, PAL.gold);
+      floater('店员收账 +' + cc.amt + '红钞', cc.x, cc.y - 16, PAL.gold);
       if (whoC) crewGain(f, whoC.i, 1, whoC.x, whoC.y);
       return;
     }
@@ -3525,9 +3598,9 @@ function serveStep(g){
 
 /* 图鉴档位：30 / 80 / 150 分，各送一份礼。分档而不是一档，是为了让老熟人有"再攒一点的念头" */
 var DEX_GIFTS = [
-  { pt: 30,  g: 40,  rep: 0, txt: '40G 小费' },
-  { pt: 80,  g: 90,  rep: 3, txt: '90G + 口碑 3' },
-  { pt: 150, g: 160, rep: 6, txt: '160G + 口碑 6' }
+  { pt: 30,  g: 40,  rep: 0, txt: '40红钞 小费' },
+  { pt: 80,  g: 90,  rep: 3, txt: '90红钞 + 口碑 3' },
+  { pt: 150, g: 160, rep: 6, txt: '160红钞 + 口碑 6' }
 ];
 
 /* 一单做完按满意度记分：心情越好、答对题、大客户、回头客都多给 */
@@ -3645,7 +3718,7 @@ function collectCash(k){
   SAVE.g += k.amt; SAVE.stat.earned += k.amt;
   /* 只有亲手收进兜里的钱才计入当天营业额，倒地没点的不算 —— 顺手强化"点钱"这件事 */
   SAVE.day.earned += k.amt;
-  floater('+' + k.amt + 'G', k.x, k.y - 18, PAL.gold);
+  floater('+' + k.amt + '红钞', k.x, k.y - 18, PAL.gold);
   cashFly(k.x, k.y - 10);
   if (typeof sfx === 'function') sfx('coin');
   markDirty();
@@ -9313,7 +9386,7 @@ function drawExpandSlot(){
   strokeRR(x - w * 0.44, y0, w * 0.88, y1 - y0, 14, 'rgba(74,61,99,.45)', 2);
   txt('＋', x, (y0 + y1) / 2 - 10, 22, PAL.brd, 900, 'center');
   txt('扩建工位', x, (y0 + y1) / 2 + 14, 10, PAL.brd, 900, 'center');
-  txt(SEAT_COST[SHOP.f.seatLv] + 'G', x, (y0 + y1) / 2 + 28, 10, PAL.amber, 900, 'center');
+  txt(SEAT_COST[SHOP.f.seatLv] + '红钞', x, (y0 + y1) / 2 + 28, 10, PAL.amber, 900, 'center');
   ctx.restore();
   SHOP.expandHit = { x: x - w * 0.46, y: y0, w: w * 0.92, h: y1 - y0 };
 }
@@ -9466,7 +9539,7 @@ function drawItemBar(){
     if (own > 0){
       txt('×' + own, x + w / 2, y + 55, 9.5, PAL.jade2, 900, 'center');
     } else {
-      txt(it.p + 'G', x + w / 2, y + 55, 9.5, PAL.amber, 900, 'center');
+      txt(it.p + '红钞', x + w / 2, y + 55, 9.5, PAL.amber, 900, 'center');
     }
     /* 金标压在格子顶沿（不挡图标和字）：今日招牌点它多给 28% */
     if (i === sigIdx){
@@ -9485,17 +9558,14 @@ function drawCashOne(k){
     var fade = k.life < 3 ? (0.35 + 0.65 * Math.abs(Math.sin(k.life * 6))) : 1;
     ctx.save();
     ctx.globalAlpha = fade;
-    ctx.fillStyle = 'rgba(0,0,0,.3)';
-    ctx.beginPath(); ctx.ellipse(k.x, k.ty + 2, 13, 4, 0, 0, 6.283); ctx.fill();
-    /* 金币 */
-    ctx.fillStyle = PAL.gold;
-    ctx.beginPath(); ctx.arc(k.x, y, 12, 0, 6.283); ctx.fill();
-    ctx.fillStyle = '#E79A16';
-    ctx.beginPath(); ctx.arc(k.x, y, 8, 0, 6.283); ctx.fill();
-    txt('G', k.x, y + 1, 9, '#5A3B00', 900, 'center');
+    /* 红钞：一小沓错开的百元红钞（原来是一枚写 G 的金币）；宽屏工位放大时红钞跟着放大 */
+    var iw = Math.max(29, Math.min(44, (GEO.seatW || 95) * 0.32));
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.beginPath(); ctx.ellipse(k.x, k.ty + 2, iw * 0.55, iw * 0.135, 0, 0, 6.283); ctx.fill();
+    drawNoteIcon(k.x, y, iw, {rot:-0.10, detail:true});
     /* 提示：点一下 */
     ctx.globalAlpha = fade * (0.55 + 0.45 * Math.sin(SHOP.t * 6));
-    txt('点', k.x, y - 18, 9, PAL.warm2, 800, 'center');
+    txt('点', k.x, y - iw * 0.78, 9, PAL.warm2, 800, 'center');
     ctx.restore();
 }
 function drawCash(){ SHOP.cash.forEach(drawCashOne); }
@@ -10048,7 +10118,7 @@ function drawShop(){
   SHOP.guests.forEach(function(g){
     if (g.st === 'enter' || g.st === 'leave') __seatLayers.push({ y: g.y, f: function(){ drawWalkingGuest(g); } });
   });
-  /* 钱（落在坐垫上）和垃圾也在同一层里按 y 排：椅子→钱→走到椅前的客人，金币不会被步行客盖住/反过来压人 */
+  /* 钱（落在坐垫上）和垃圾也在同一层里按 y 排：椅子→钱→走到椅前的客人，红钞不会被步行客盖住/反过来压人 */
   SHOP.cash.forEach(function(k){
     var ly = (k.seat != null && SHOP.seats[k.seat]) ? SHOP.seats[k.seat].y + 0.25 : k.ty;
     __seatLayers.push({ y: ly, f: function(){ drawCashOne(k); } });
@@ -10248,7 +10318,7 @@ function drawShop(){
     ctx.restore();
   });
 
-  /* 飞币：二次缓动 + 抛物线抬升，落到顶部金币栏的位置上一闪 */
+  /* 飞钞：二次缓动 + 抛物线抬升，红钞翻飞着落到顶部红钞栏的位置上一闪（原来是金色圆币） */
   if (FLY.length){
     var gx = Math.min(W * 0.16, 130), gy = 30;
     for (var fi = FLY.length - 1; fi >= 0; fi--){
@@ -10259,12 +10329,10 @@ function drawShop(){
       var fy = ff.y0 + (gy - ff.y0) * fe - Math.sin(fe * Math.PI) * 46;
       ctx.save();
       ctx.globalAlpha = 1 - Math.max(0, fu - 0.7) / 0.3 * 0.85;
-      ctx.fillStyle = PAL.gold;
-      ctx.strokeStyle = PAL.goldD || '#c98a22';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(fx, fy, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.75)';
-      ctx.beginPath(); ctx.arc(fx - 2, fy - 2.5, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.translate(fx, fy);
+      ctx.rotate(-0.18 + Math.sin(fu * 15.5) * 0.20);
+      ctx.scale(1, 0.82 + 0.18 * Math.abs(Math.cos(fu * 12)));
+      drawNoteIcon(0, 0, 20, {rot:0, detail:false});
       ctx.restore();
       if (fu >= 1) FLY.splice(fi, 1);
     }
@@ -11001,6 +11069,14 @@ function toast(text, kind){
 
 /* ---------- HUD ---------- */
 var hudT = 0;
+/* HUD 左上角那枚红钞图标：3 倍小画布，共用场景里的 noteIconOn，缩到 22×15 不糊 */
+function paintHudCashIcon(){
+  var cv = $('hudCashIco'); if (!cv || !cv.getContext) return;
+  var c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, cv.width, cv.height);
+  noteIconOn(c, cv.width * 0.48, cv.height * 0.545, cv.width * 0.70, {rot:-0.07, detail:false});
+}
 function updateHud(){
   $('hudG').textContent = Math.floor(SAVE.g);
   $('hudLv').textContent = 'Lv ' + SAVE.lv;
@@ -11014,7 +11090,7 @@ function updateHud(){
   if (!d.target) d.target = dayTarget();
   $('dayRow').classList.toggle('off', UI.view !== 'shop');
   $('hudDay').textContent = '第' + d.no + '天·' + dayEv().n;
-  $('hudDayTxt').textContent = Math.floor(d.earned) + '/' + d.target + 'G';
+  $('hudDayTxt').textContent = Math.floor(d.earned) + '/' + d.target + '红钞';
   $('hudDayLeft').textContent = Math.ceil(d.left) + 's';
   var pct = clamp(d.earned / d.target, 0, 1);
   $('hudDayBar').firstElementChild.style.width = Math.round(pct * 100) + '%';
@@ -11244,8 +11320,8 @@ function marketGoodsHtml(){
               '</div><div class="mkb2">';
       if (own < STOCK_MAX){
         var pl = buyPlan(it);
-        html += '<button class="mkBtn" data-act="mkbuy" data-k="' + it.k + '" data-q="1">买1 · ' + it.p + 'G</button>';
-        if (own + 3 <= STOCK_MAX) html += '<button class="mkBtn" data-act="mkbuy" data-k="' + it.k + '" data-q="3">买3 · ' + pl[1].cost + 'G</button>';
+        html += '<button class="mkBtn" data-act="mkbuy" data-k="' + it.k + '" data-q="1">买1 · ' + it.p + '红钞</button>';
+        if (own + 3 <= STOCK_MAX) html += '<button class="mkBtn" data-act="mkbuy" data-k="' + it.k + '" data-q="3">买3 · ' + pl[1].cost + '红钞</button>';
         else html += '<button class="mkBtn off" disabled>买3 · 放不下</button>';
       } else {
         html += '<button class="mkBtn off" disabled>买1 · 已满</button><button class="mkBtn off" disabled>买3 · 已满</button>';
@@ -11457,7 +11533,7 @@ function bindMarket(){
       setTimeout(function(){
         openQuiz(function(ok){
           if (ok){ giveItem(it2.k, 1); toast('答对 ·「' + it2.n + '」免单', 'gold'); }
-          else toast('答错了 · 那就花 G 币买吧');
+          else toast('答错了 · 那就花红钞买吧');
           openMarketPage('goods');
         });
       }, 80);
@@ -11475,10 +11551,10 @@ function bindMarket(){
       if (!staffUnlocked()){ toast('手上要有 ' + STAFF_OPEN_FLOORS + ' 家店才能雇人'); return; }
       if (sn >= ssl){ toast('员工位满了 · 升店铺等级能多开一个位'); return; }
       var hc = 120 * (sn + 1);
-      if (SAVE.g < hc){ toast('雇人要 ' + hc + 'G，先攒钱'); return; }
+      if (SAVE.g < hc){ toast('雇人要 ' + hc + '红钞，先攒钱'); return; }
       SAVE.g -= hc; ff.staff = sn + 1;
       var ncm = crewOf(ff)[sn], nm2 = ncm ? crewNat(ncm.nat) : null;
-      toast('雇到一位店员' + (nm2 ? ' · ' + nm2.em + ' ' + nm2.n + '性格' : '') + ' · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
+      toast('雇到一位店员' + (nm2 ? ' · ' + nm2.em + ' ' + nm2.n + '性格' : '') + ' · 每天工资 ' + STAFF_WAGE + '红钞', 'gold');
       markDirty(); saveNow(); renderMarket(); return;
     }
   });
@@ -11491,7 +11567,7 @@ function staffMarketHtml(){
   var biz = BIZ[f.biz];
   var html = '<div class="staffCard">' +
     '<div class="mkgH" style="margin:0 0 6px"><i style="background:' + biz.sw + '"></i><b>' + biz.name + ' · 人才市场</b>' +
-    '<small style="margin-left:auto">每天工资 ' + STAFF_WAGE + 'G/人</small></div>';
+    '<small style="margin-left:auto">每天工资 ' + STAFF_WAGE + '红钞/人</small></div>';
   if (!staffUnlocked()){
     html += '<div class="sub" style="margin:6px 2px 2px;font-size:12.5px;color:#8A6F5A;line-height:1.6">' +
             '手上要有 ' + STAFF_OPEN_FLOORS + ' 家店才开放雇佣（现在 ' +
@@ -11526,8 +11602,8 @@ function staffMarketHtml(){
   html += '<div class="staffCard">';
   if (n < slots){
     var cost = 120 * (n + 1);
-    html += '<div class="rowline"><span>下一位员工位</span><b>' + cost + 'G</b></div>' +
-            '<div class="btns"><button class="btn jade" data-act="hire">雇一位 · ' + cost + 'G（日薪 ' + STAFF_WAGE + 'G）</button></div>';
+    html += '<div class="rowline"><span>下一位员工位</span><b>' + cost + '红钞</b></div>' +
+            '<div class="btns"><button class="btn jade" data-act="hire">雇一位 · ' + cost + '红钞（日薪 ' + STAFF_WAGE + '红钞）</button></div>';
   } else {
     html += '<div class="rowline" style="border:0"><span>员工位满了</span><b>把店铺练到 Lv4 / Lv7 / Lv10 再解锁</b></div>';
   }
@@ -11548,8 +11624,8 @@ function openMarketSheet(){
       html += '<span class="mkb2">';
       if (own < STOCK_MAX){
         var pl = buyPlan(it);
-        html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="1">买1 · ' + it.p + 'G</button>';
-        if (pl[1]) html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="3">买3 · ' + pl[1].cost + 'G</button>';
+        html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="1">买1 · ' + it.p + '红钞</button>';
+        if (pl[1]) html += '<button class="btn ghost sm" data-act="mkbuy" data-k="' + it.k + '" data-q="3">买3 · ' + pl[1].cost + '红钞</button>';
       } else {
         html += '<span class="mkfull">已囤满</span>';
       }
@@ -11576,9 +11652,9 @@ function openMarketSheet(){
         var ff = SHOP.f, sn = ff.staff || 0, ssl = staffSlots(ff);
         if (sn >= ssl){ toast('员工位满了 · 升店铺等级能多开一个位'); return; }
         var hc = 120 * (sn + 1);
-        if (SAVE.g < hc){ toast('雇人要 ' + hc + 'G，先攒钱'); return; }
+        if (SAVE.g < hc){ toast('雇人要 ' + hc + '红钞，先攒钱'); return; }
         SAVE.g -= hc; ff.staff = sn + 1;
-        toast('雇到一位店员 · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
+        toast('雇到一位店员 · 每天工资 ' + STAFF_WAGE + '红钞', 'gold');
         markDirty(); saveNow(); openMarketSheet(); return;
       }
       if (act === 'mkbuy'){ doBuyItem(it, parseInt(b.dataset.q, 10) || 1); openMarketSheet(); return; }
@@ -11587,7 +11663,7 @@ function openMarketSheet(){
         setTimeout(function(){
           openQuiz(function(ok){
             if (ok){ giveItem(it.k, 1); toast('答对 ·「' + it.n + '」免单', 'gold'); }
-            else toast('答错了 · 那就花 G 币买吧');
+            else toast('答错了 · 那就花红钞买吧');
             setTimeout(openMarketSheet, 260);
           });
         }, 80);
@@ -11717,7 +11793,7 @@ function openItemSheet(g, it){
     var room = Math.min(p.q, STOCK_MAX - own);
     var cost = Math.round(p.cost * room / p.q);
     btns += '<button class="btn ' + (p.q === 1 ? 'main' : 'ghost') + '" data-act="buy" data-q="' + room + '">' +
-      '买 ' + room + ' 份 · ' + cost + 'G' + (p.q > 1 ? '（批量价）' : '') + '</button>';
+      '买 ' + room + ' 份 · ' + cost + '红钞' + (p.q > 1 ? '（批量价）' : '') + '</button>';
   });
   if (own >= STOCK_MAX) btns += '<div class="sub">这格已经囤满 9 份了</div>';
   var html = '<h2>' + it.n + '</h2>' +
@@ -11743,7 +11819,7 @@ function doBuyItem(it, qty){
   qty = Math.max(1, Math.min(qty || 1, STOCK_MAX - ownsItem(it.k)));
   var plan = buyPlan(it).filter(function(p){ return p.q === qty; })[0];
   var cost = plan ? plan.cost : it.p * qty;
-  if (SAVE.g < cost){ toast('G 币不够 · 还差 ' + (cost - Math.floor(SAVE.g)) + 'G'); return; }
+  if (SAVE.g < cost){ toast('红钞不够 · 还差 ' + (cost - Math.floor(SAVE.g))); return; }
   SAVE.g -= cost;
   giveItem(it.k, qty);
   closeSheet();
@@ -11818,8 +11894,8 @@ function openRentSheet(i){
     '<div class="subchips">' + subBtns + '</div>' +
     '<div class="rowline" style="border:0"><span>这间店考</span><b id="scbox">—</b></div>' +
     '<div class="rowline"><span>条件</span><b>' + (okLv ? '等级已达 Lv.' + needLv : '需 Lv.' + needLv) +
-      ' · ' + (okG ? cost + 'G 已够' : '还差 ' + (cost - Math.floor(SAVE.g)) + 'G') + '</b></div>' +
-    '<div class="rowline" style="border:0"><span>租金</span><b>' + cost + 'G</b></div>' +
+      ' · ' + (okG ? cost + '红钞，已够' : '还差 ' + (cost - Math.floor(SAVE.g)) + '红钞') + '</b></div>' +
+    '<div class="rowline" style="border:0"><span>租金</span><b>' + cost + '红钞</b></div>' +
     '<div class="btns">' +
       '<button class="btn ghost" data-act="cancel">再想想</button>' +
       '<button class="btn main" data-act="rent"' + ((okLv && okG && firstOk) ? '' : ' disabled') + '>租下并开业</button>' +
@@ -11892,7 +11968,7 @@ function quickRent(){
   var i = SAVE.floors.length;              /* 只能从下一层往上租，不能跳层 */
   if (i >= MAXF){ toast('楼层到顶了'); return; }
   if (SAVE.lv < FLOOR_LV[i]) { toast('等级不够 · ' + (i + 1) + 'F 要 Lv.' + FLOOR_LV[i]); return; }
-  if (SAVE.g < FLOOR_COST[i]) { toast('钱不够 · 还差 ' + (FLOOR_COST[i] - Math.floor(SAVE.g)) + 'G'); return; }
+  if (SAVE.g < FLOOR_COST[i]) { toast('钱不够 · 还差 ' + (FLOOR_COST[i] - Math.floor(SAVE.g)) + '红钞'); return; }
   openRentSheet(i);
 }
 
@@ -11906,7 +11982,7 @@ function openAgentInfo(i){
     '<div class="sub">这层在下三层，店长自动招呼客人 · 想亲手做得往上开新店，最上 3 间永远手动</div>' +
     '<div class="rowline"><span>业态</span><b>' + biz.em + ' ' + biz.name + '</b></div>' +
     '<div class="rowline"><span>答题范围</span><b>' + (f.grade || '') + ' · ' + (f.sub || '综合') + '</b></div>' +
-    '<div class="rowline"><span>自动收益</span><b>+' + rate + 'G/s</b></div>' +
+    '<div class="rowline"><span>自动收益</span><b>+' + rate + '红钞/s</b></div>' +
     '<div class="rowline"><span>星级</span><b>' + starText(starOf(f)) + ' · Lv.' + f.lv + '</b></div>' +
     '<div class="btns vert">' +
       '<button class="btn main" data-act="top">去最上层那间（手动）</button>' +
@@ -11930,7 +12006,7 @@ function openShopUpSheet(){
   var rows = '';
   ['banner','clean'].forEach(function(k){
     var lv = f[k] || 1, max = 3;
-    var next = lv >= max ? '已满级' : UP_COST[k][lv] + 'G';
+    var next = lv >= max ? '已满级' : UP_COST[k][lv] + '红钞';
     /* 写"升级后"的数值：Lv.1 时显示当前的 -0% 等于什么都没说 */
     var note = lv >= 3 ? '已满级'
       : k === 'banner' ? '升后：来客间隔 -' + Math.round(12 * lv) + '%'
@@ -11951,8 +12027,8 @@ function openShopUpSheet(){
     var okLv = f.lv >= si.needLv, okG = SAVE.g >= si.cost;
     starBtn = '<div class="btns"><button class="btn ' + (okLv && okG ? 'main' : 'ghost') +
       '" data-act="star"' + (okLv && okG ? '' : ' disabled') + '>' +
-      (okLv ? '升到 ' + starText(si.cur + 1) + ' · ' + si.cost + 'G'
-            : '需练到 Lv.' + si.needLv + '（现 Lv.' + f.lv + '）· ' + si.cost + 'G') + '</button></div>';
+      (okLv ? '升到 ' + starText(si.cur + 1) + ' · ' + si.cost + '红钞'
+            : '需练到 Lv.' + si.needLv + '（现 Lv.' + f.lv + '）· ' + si.cost + '红钞') + '</button></div>';
   }
   var html = '<h2>店面升级 · ' + (SHOP.i + 1) + 'F</h2>' +
     '<div class="sub">星级抬单价、招牌带客流、清洁少垃圾 —— 三条钱线，钱只够花一处</div>' +
@@ -11965,7 +12041,7 @@ function openShopUpSheet(){
       var k = b.dataset.k, f2 = SHOP.f, lv = f2[k] || 1;
       if (lv >= 3) return;
       var cost = UP_COST[k][lv];
-      if (SAVE.g < cost){ toast('要 ' + cost + 'G，钱还不够'); return; }
+      if (SAVE.g < cost){ toast('要 ' + cost + '红钞，钱还不够'); return; }
       SAVE.g -= cost;
       f2[k] = lv + 1;
       toast(UP_NAME[k] + ' 升到 Lv.' + f2[k], 'gold');
@@ -11987,10 +12063,10 @@ function openUpgradeSheet(seat){
       (isRow ? ' · 多开一列（4 → 6 个工位），后面客人再多也坐得下' : ' · 服务快 ' + speed + '%，单价也涨') + '</div>' +
     '<div class="rowline"><span>' + (isRow ? '工位数' : '服务速度') + '</span><b>' +
       (isRow ? '4 → 6' : '×' + SEAT_SPEED[f.seatLv].toFixed(2) + ' → ×' + SEAT_SPEED[f.seatLv + 1].toFixed(2)) + '</b></div>' +
-    '<div class="rowline"><span>需要</span><b>' + cost + 'G</b></div>' +
+    '<div class="rowline"><span>需要</span><b>' + cost + '红钞</b></div>' +
     '<div class="btns">' +
       '<button class="btn ghost" data-act="cancel">算了</button>' +
-      '<button class="btn main" data-act="up"' + (SAVE.g >= cost ? '' : ' disabled') + '>花 ' + cost + 'G ' + (isRow ? '扩建' : '升级') + '</button>' +
+      '<button class="btn main" data-act="up"' + (SAVE.g >= cost ? '' : ' disabled') + '>花 ' + cost + '红钞 ' + (isRow ? '扩建' : '升级') + '</button>' +
     '</div>';
   openSheet(html, true);
   $('panel').querySelector('[data-act="cancel"]').addEventListener('click', closeSheet);
@@ -12071,11 +12147,11 @@ function openMenu(){
     '<div class="rowline"><span>口碑</span><b>' + Math.round(SAVE.rep) + ' / 100 · ' +
       (SAVE.rep >= 75 ? '贵客常来' : SAVE.rep >= 45 ? '平稳' : '来客变少、单价走低') + '</b></div>' +
     '<div class="rowline"><span>累计服务</span><b>' + s.served + ' 位客人</b></div>' +
-    '<div class="rowline"><span>累计收入</span><b>' + s.earned + 'G</b></div>' +
+    '<div class="rowline"><span>累计收入</span><b>' + s.earned + '红钞</b></div>' +
     '<div class="rowline"><span>答题</span><b>' + s.quizOk + ' / ' + s.quiz + ' 对</b></div>' +
     '<div class="rowline"><span>满意单</span><b>' + (s.sat || 0) + ' 单（单价 +28%）</b></div>' +
     '<div class="rowline"><span>代理经营</span><b>' + (autoGainPerSec() > 0
-        ? agentCount() + ' 层 · +' + autoGainPerSec().toFixed(2) + 'G/s'
+        ? agentCount() + ' 层 · +' + autoGainPerSec().toFixed(2) + '红钞/s'
         : '未解锁（开满 ' + AGENT_MIN + ' 间）') + '</b></div>' +
     '<div class="rowline" style="border:0"><span>存档版本</span><b>v' + SAVE.v + '</b></div>' +
     staffBlock() +
@@ -12121,10 +12197,10 @@ function openMenu(){
         var cost = 120 * ((f.staff || 0) + 1);
         if (!staffUnlocked()){ toast('手上要有 ' + STAFF_OPEN_FLOORS + ' 家店才能雇人'); return; }
         if ((f.staff || 0) >= staffSlots(f)){ toast('员工位满了 · 升店铺等级能多开一个位'); return; }
-        if (SAVE.g < cost){ toast('雇人要先付 ' + cost + 'G'); return; }
+        if (SAVE.g < cost){ toast('雇人要先付 ' + cost + '红钞'); return; }
         SAVE.g -= cost; f.staff = (f.staff || 0) + 1;
         var ncm2 = crewOf(f)[f.staff - 1], nm3 = ncm2 ? crewNat(ncm2.nat) : null;
-        toast('雇到一名店员' + (nm3 ? ' · ' + nm3.em + ' ' + nm3.n + '性格' : '') + ' · 每天工资 ' + STAFF_WAGE + 'G', 'gold');
+        toast('雇到一名店员' + (nm3 ? ' · ' + nm3.em + ' ' + nm3.n + '性格' : '') + ' · 每天工资 ' + STAFF_WAGE + '红钞', 'gold');
       } else {
         if (!f.staff) return;
         f.staff--;
@@ -12135,7 +12211,7 @@ function openMenu(){
     });
   });
   $('panel').querySelector('[data-act="reset"]').addEventListener('click', function(){
-    if (!confirm('确定清空这栋楼？所有楼层和 G 币都会没。')) return;
+    if (!confirm('确定清空这栋楼？所有楼层和红钞都会没。')) return;
     try { localStorage.removeItem(KEY); } catch(e){}
     location.reload();
   });
@@ -12148,9 +12224,9 @@ function staffBlock(){
   var total = SAVE.floors.reduce(function(a, x){ return a + (x.staff || 0); }, 0);
   var cost = 120 * ((f.staff || 0) + 1);
   return '<div class="rowline"><span>本层店员</span><b>' + (f.staff || 0) + ' / 2</b></div>' +
-    '<div class="rowline"><span>全楼工资</span><b>' + total + ' 人 · 每天 ' + total * STAFF_WAGE + 'G</b></div>' +
+    '<div class="rowline"><span>全楼工资</span><b>' + total + ' 人 · 每天 ' + total * STAFF_WAGE + '红钞</b></div>' +
     '<div class="btns">' +
-      (f.staff < 2 ? '<button class="btn main" data-act="hire">雇一名 · ' + cost + 'G</button>' : '') +
+      (f.staff < 2 ? '<button class="btn main" data-act="hire">雇一名 · ' + cost + '红钞</button>' : '') +
       (f.staff > 0 ? '<button class="btn ghost" data-act="fire">辞掉一名</button>' : '') +
     '</div>';
 }
@@ -12196,12 +12272,12 @@ function settleDay(){
     (inspOk === null ? '' :
       '<div class="rowline"><span>卫生检查</span><b>' + (inspOk ? '店里干净（垃圾 ' + trN + ' 堆）+4 口碑'
         : '垃圾 ' + trN + ' 堆太多，-6 口碑') + '</b></div>') +
-    '<div class="rowline"><span>营业额</span><b>' + Math.floor(d.earned) + ' / ' + d.target + 'G</b></div>' +
-    '<div class="rowline"><span>奖金</span><b>' + (bonus ? '+' + bonus + 'G' : '没有') + '</b></div>' +
-    '<div class="rowline"><span>工资</span><b>' + (wage ? '-' + paid + 'G' + (fired ? '（欠薪，' + fired + ' 人走了）' : '') : '没雇人') + '</b></div>' +
+    '<div class="rowline"><span>营业额</span><b>' + Math.floor(d.earned) + ' / ' + d.target + '红钞</b></div>' +
+    '<div class="rowline"><span>奖金</span><b>' + (bonus ? '+' + bonus + '红钞' : '没有') + '</b></div>' +
+    '<div class="rowline"><span>工资</span><b>' + (wage ? '-' + paid + '红钞' + (fired ? '（欠薪，' + fired + ' 人走了）' : '') : '没雇人') + '</b></div>' +
     '<div class="rowline"><span>口碑</span><b>' + Math.round(SAVE.rep) + ' / 100</b></div>' +
     '<div class="rowline"><span>棒棒糖</span><b>' + (SAVE.soc.candy > beforeCandy ? '补 +1 · 现在 ' + SAVE.soc.candy + ' 根' : '已满 5 根') + '</b></div>' +
-    '<div class="rowline" style="border:0"><span>明天目标</span><b>' + dayTarget() + 'G · ' + evN.em + evN.n + '</b></div>' +
+    '<div class="rowline" style="border:0"><span>明天目标</span><b>' + dayTarget() + '红钞 · ' + evN.em + evN.n + '</b></div>' +
     '<div class="btns"><button class="btn main" data-act="next">开下一班</button></div>';
   openSheet(html, true);
   $('panel').querySelector('[data-act="next"]').addEventListener('click', function(){
@@ -12217,14 +12293,14 @@ function startNextDay(){
   closeSheet();
   markDirty(); saveNow();
   var ev = dayEv(SAVE.day.no);
-  toast('第 ' + SAVE.day.no + ' 天 · ' + ev.em + ' ' + ev.n + ' · 目标 ' + SAVE.day.target + 'G');
+  toast('第 ' + SAVE.day.no + ' 天 · ' + ev.em + ' ' + ev.n + ' · 目标 ' + SAVE.day.target + '红钞');
 }
 
 function openOffline(gain, mins){
   var html = '<h2>不在的时候也在营业</h2>' +
     '<div class="sub">其他楼层自动接客，最多只补 2 小时</div>' +
     '<div class="rowline"><span>离线时长</span><b>' + mins + ' 分钟</b></div>' +
-    '<div class="rowline" style="border:0"><span>进账</span><b>+' + gain + 'G</b></div>' +
+    '<div class="rowline" style="border:0"><span>进账</span><b>+' + gain + '红钞</b></div>' +
     '<div class="btns"><button class="btn main" data-act="ok">收下</button></div>';
   openSheet(html, true);
   $('panel').querySelector('[data-act="ok"]').addEventListener('click', function(){ closeSheet(); });
@@ -12287,6 +12363,7 @@ function frame(now){
 function boot(){
   sprLoad();
   readPalette();
+  paintHudCashIcon();
   resize();
   buildSky();
   var had = loadSave();
