@@ -3408,27 +3408,28 @@ function spawnSkillCast(kind){
   var c = SKILL_FXCOL[kind] || ['#FFFFFF', '#FFFFFF'];
   S.fxT = 0.45;
   if (kind === 'sword'){
-    // 李白·将进酒：黑白泼墨大写意——宣纸留白一缝 + 泼墨墨团 + 三道浓墨月牙剑气 + 飞墨墨滴 / 干笔飞白
-    S.flash = Math.max(S.flash || 0, 0.42);
-    S.shake = Math.max(S.shake || 0, 0.34);
-    fxAdd({ k:'seam', x:x, y:y, vx:0, vy:0, size: ph * 0.78, col:'#F7F3E8', seed: Math.random(), life: 0.5, max: 0.5 });
-    fxAdd({ k:'flash', x:x + ph * 0.5, y:y, vx:0, vy:0, size: ph * 2.0, col:'#FBF8EF', life:0.22, max:0.22 });
-    // 泼墨：中心大墨团 + 右上 / 左下两团小墨团（洇开的浓淡墨块）
-    fxAdd({ k:'inkblot', x:x + ph * 1.5, y:y, vx: 520 + S.speed * 0.25, vy: 0, g:0, drag:0.965, rot:0, vr:0.35, size: ph * 1.02, col:'#121519', seed: Math.random(), life: 0.5, max: 0.5 });
-    fxAdd({ k:'inkblot', x:x + ph * 1.95, y:y - ph * 0.6, vx: 600, vy: -30, g: 36, drag:0.965, rot:0, vr:-0.5, size: ph * 0.56, col:'#1C2026', seed: Math.random(), life: 0.46, max: 0.46 });
-    fxAdd({ k:'inkblot', x:x + ph * 1.15, y:y + ph * 0.52, vx: 460, vy: 24, g: 50, drag:0.965, rot:0, vr:0.6, size: ph * 0.46, col:'#20242A', seed: Math.random(), life: 0.44, max: 0.44 });
-    // 三道浓墨月牙剑气：上下交叉两道 + 居中主斩（更大更长）
-    fxAdd({ k:'slash', x:x + ph * 0.15, y:y, vx: 1500 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, ang:-0.42, size: ph * 0.96, col:'#1B1F25', life:0.88, max:0.88 });
-    fxAdd({ k:'slash', x:x + ph * 0.15, y:y, vx: 1500 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, ang: 0.42, size: ph * 0.96, col:'#1B1F25', life:0.88, max:0.88 });
-    fxAdd({ k:'slash', x:x + ph * 0.3, y:y, vx: 1650 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, ang:0, size: ph * 1.24, col:'#FFFFFF', life:1.0, max:1.0 });
+    // 李白·将进酒：泼墨开卷——宣纸留白一缝 + 墨团溅开 + 墨韵涟漪 + 三道水墨月牙剑气 + 枯笔飞白 + 甩墨
+    S.flash = Math.max(S.flash || 0, 0.34);
+    S.shake = Math.max(S.shake || 0, 0.30);
+    fxAdd({ k:'seam', x:x, y:y, vx:0, vy:0, size: ph * 0.80, col:'#F7F3E8', seed: Math.random(), life: 0.46, max: 0.46 });
+    // 泼墨：右侧主墨团 + 右上 / 左下两枚小墨团（像甩出去的墨点）
+    fxAdd({ k:'inkblot', x:x + ph * 1.10, y:y - ph * 0.04, vx: 520 + S.speed * 0.25, vy: 0, g:0, drag:0.965, rot:0, vr:0.3, size: ph * 0.46, col:'#121519', seed: Math.random(), life: 0.46, max: 0.46 });
+    fxAdd({ k:'inkblot', x:x + ph * 1.62, y:y - ph * 0.58, vx: 600, vy: -26, g: 30, drag:0.965, rot:0, vr:-0.45, size: ph * 0.25, col:'#1C2026', seed: Math.random(), life: 0.42, max: 0.42 });
+    fxAdd({ k:'inkblot', x:x + ph * 0.92, y:y + ph * 0.46, vx: 460, vy: 20, g: 44, drag:0.965, rot:0, vr:0.5, size: ph * 0.21, col:'#20242A', seed: Math.random(), life: 0.40, max: 0.40 });
+    // 墨韵涟漪：两圈枯笔墨环
+    fxAdd({ k:'inkring', x:x + ph * 0.62, y:y, r: ph * 0.26, vr: ph * 3.0, lw: ph * 0.085, flat: 0.86, seed: Math.random(), col:'#14171B', life: 0.46, max: 0.46 });
+    fxAdd({ k:'inkring', x:x + ph * 0.62, y:y, r: ph * 0.14, vr: ph * 2.1, lw: ph * 0.045, flat: 0.86, seed: Math.random(), col:'#F7F3E8', life: 0.34, max: 0.34 });
+    // 三道水墨月牙剑气：上下一对斜掠 + 居中主斩（更大更长）
+    fxAdd({ k:'slash', x:x + ph * 0.10, y:y - ph * 0.34, vx: 1420 + S.speed * 0.7, vy:-30, g:0, drag:1, rot:0, vr:0, ang:-0.46, size: ph * 0.72, col:'#161A20', seed: Math.random(), life:0.86, max:0.86 });
+    fxAdd({ k:'slash', x:x + ph * 0.10, y:y + ph * 0.34, vx: 1420 + S.speed * 0.7, vy:30, g:0, drag:1, rot:0, vr:0, ang: 0.42, size: ph * 0.72, col:'#161A20', seed: Math.random(), life:0.86, max:0.86 });
+    fxAdd({ k:'slash', x:x + ph * 0.34, y:y, vx: 1600 + S.speed * 0.7, vy:0, g:0, drag:1, rot:0, vr:0, ang:0.02, size: ph * 0.96, col:'#0C0F13', seed: Math.random(), life:1.0, max:1.0 });
     S.slashT = Math.max(S.slashT, 0.2);
-    // 干笔飞白：三道横扫的纸白 / 焦墨干笔丝
-    for (var sw0 = 0; sw0 < 3; sw0++){
-      fxAdd({ k:'inkstreak', x: x + ph * (0.25 + sw0 * 0.3), y: y + (sw0 - 1) * ph * 0.4, vx: 1450 + S.speed * 0.7 + sw0 * 90, vy: 0, g: 0, drag: 1, len: ph * (1.5 + sw0 * 0.45), w: ph * (0.075 - sw0 * 0.012), col: sw0 === 1 ? '#16191E' : '#FBF8EF', seed: Math.random(), life: 0.44, max: 0.44 });
-    }
-    // 飞墨：向前甩出一串墨滴 + 少量纸白亮点
-    fxBurst(x + ph * 0.3, y, ['#0F1216', '#1B1F25', '#2B3037', '#454B54'], 26, 1100, 'inkdrop', 7, { dir: 0, spread: 1.15, life: 0.55, drag: 0.9, g: 140 });
-    fxBurst(x + ph * 0.3, y, ['#FBF8EF', '#FFFFFF'], 10, 700, 'spark', 7, { dir: 0, spread: 1.0, life: 0.45, drag: 0.9 });
+    // 干笔飞白：三道横扫（焦墨 / 纸白 / 焦墨）
+    fxAdd({ k:'inkstreak', x: x + ph * 0.25, y: y - ph * 0.46, vx: 1450 + S.speed * 0.7, vy: -10, g: 0, drag: 1, len: ph * 1.65, w: ph * 0.085, col:'#15181C', seed: Math.random(), life: 0.40, max: 0.40 });
+    fxAdd({ k:'inkstreak', x: x + ph * 0.20, y: y + ph * 0.50, vx: 1500 + S.speed * 0.7, vy: 12, g: 0, drag: 1, len: ph * 1.4, w: ph * 0.070, col:'#F8F4E8', seed: Math.random(), life: 0.36, max: 0.36 });
+    // 飞墨：向前甩出一串墨滴 + 少量纸白墨点
+    fxBurst(x + ph * 0.35, y, ['#0F1216', '#1B1F25', '#2B3037', '#454B54'], 25, 1080, 'inkdrop', 3.6, { dir: 0, spread: 1.0, life: 0.55, drag: 0.955, g: 110 });
+    fxBurst(x + ph * 0.35, y, ['#EDE6D5'], 3, 640, 'inkdrop', 1.9, { dir: 0, spread: 0.8, life: 0.40, drag: 0.955, g: 40 });
   } else if (kind === 'dash'){
     // 鲁班·百机变：三层齿轮环冲击波 + 大齿轮飞散 + 尾焰火星 + 速度线
     S.flash = Math.max(S.flash || 0, 0.42);
@@ -3511,15 +3512,18 @@ function spawnSmashFx(x, y, kind, baseCol){
   var ph = GEO.playerH;
   var c = SKILL_FXCOL[kind] || ['#FFE17A', '#FFF3C4'];
   if (kind === 'sword'){
-    // 李白·将进酒（主动 / 被动破障）：一记泼墨——墨团炸开 + 墨滴四溅 + 墨色交叉斩 + 纸白闪
-    fxBurst(x, y, ['#0F1216', '#1B1F25', '#33383F', '#F7F3E8'], 18, 560, 'inkdrop', 8, { life: 0.62, drag: 0.93, g: 620, vy0: -260, jx: 12, jy: 20 });
-    fxAdd({ k:'inkblot', x:x, y:y, vx: 150, vy: 0, g: 0, drag: 0.95, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.6, size: ph * 0.56, col:'#15181C', seed: Math.random(), life: 0.44, max: 0.44 });
-    fxRing(x, y, '#1B1F25', ph * 0.14, ph * 1.35, 0.34, 10);
-    fxRing(x, y, '#F7F3E8', ph * 0.05, ph * 0.9, 0.24, 5);
-    fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 1.4, col: '#F4F0E4', life: 0.2, max: 0.2 });
-    fxBurst(x, y, ['#FBF8EF', '#FFFFFF'], 2, 1, 'slashx', ph * 0.68, { dir: 0, spread: 0.001, life: 0.28, drag: 0.3 });
-    fxBurst(x, y, ['#111418', '#2A2E35', '#1B1F25'], 12, 640, 'inkdrop', 6, { dir: 0, spread: 1.9, life: 0.42, drag: 0.9 });
-    fxAdd({ k:'inkstreak', x: x - ph * 0.2, y: y, vx: 900, vy: 0, g: 0, drag: 1, len: ph * 1.5, w: ph * 0.07, col:'#FBF8EF', seed: Math.random(), life: 0.26, max: 0.26 });
+    // 李白·将进酒（主动 / 被动破障）：墨爆——泼墨炸开 + 枯笔墨圈 + 交叉墨斩 + 四散墨滴 + 纸白闪
+    fxAdd({ k:'inkblot', x:x, y:y, vx: 150, vy: 0, g: 0, drag: 0.95, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 1.4, size: ph * 0.36, col:'#15181C', seed: Math.random(), life: 0.44, max: 0.44 });
+    fxAdd({ k:'inkblot', x:x + ph * 0.34, y:y - ph * 0.26, vx: 260, vy: -40, g: 60, drag: 0.95, rot: Math.random() * 6.28, vr: 0.5, size: ph * 0.20, col:'#1E2228', seed: Math.random(), life: 0.38, max: 0.38 });
+    fxAdd({ k:'inkblot', x:x - ph * 0.30, y:y + ph * 0.28, vx: -140, vy: 40, g: 80, drag: 0.95, rot: Math.random() * 6.28, vr: -0.4, size: ph * 0.16, col:'#1A1E24', seed: Math.random(), life: 0.36, max: 0.36 });
+    fxAdd({ k:'inkring', x:x, y:y, r: ph * 0.14, vr: ph * 2.5, lw: ph * 0.085, flat: 0.82, seed: Math.random(), col:'#14171B', life: 0.38, max: 0.38 });
+    fxAdd({ k:'inkring', x:x, y:y, r: ph * 0.08, vr: ph * 1.7, lw: ph * 0.045, flat: 0.82, seed: Math.random(), col:'#F5F1E4', life: 0.26, max: 0.26 });
+    fxAdd({ k:'flash', x:x, y:y, vx:0, vy:0, size: ph * 1.05, col: '#F4F0E4', life: 0.16, max: 0.16 });
+    fxBurst(x, y, ['#0F1216', '#1B1F25', '#2B3037', '#EDE6D5', '#EDE6D5'], 16, 540, 'inkdrop', 3.6, { life: 0.62, drag: 0.955, g: 600, vy0: -240, jx: 12, jy: 20 });
+    fxBurst(x, y, ['#12161B', '#2A2E35'], 9, 640, 'inkdrop', 3.0, { dir: 0, spread: 6.2832, life: 0.42, drag: 0.94 });
+    fxAdd({ k:'slashx', x:x, y:y, vx:0, vy:0, g:0, drag:1, rot:0, vr:0, size: ph * 0.80, col:'#FBF8EF', seed: Math.random(), life:0.36, max:0.36 });
+    fxAdd({ k:'inkstreak', x: x - ph * 0.1, y: y, vx: 900, vy: 0, g: 0, drag: 1, len: ph * 1.35, w: ph * 0.11, col:'#FBF8EF', seed: Math.random(), life: 0.26, max: 0.26 });
+    fxAdd({ k:'inkstreak', x: x - ph * 0.1, y: y - ph * 0.1, vx: 760, vy: 20, g: 0, drag: 1, len: ph * 1.25, w: ph * 0.10, col:'#15181C', seed: Math.random(), life: 0.30, max: 0.30 });
     S.shake = Math.max(S.shake || 0, 0.16);
     return;
   }
@@ -3622,8 +3626,9 @@ function skillFxTick(real, d){
     S.slashT -= real;
     if (S.slashT <= 0){
       S.slashT = 0.26;
-      fxAdd({ k:'slash', x: px + ph * 0.35, y: py + (Math.random() - 0.5) * ph * 0.4, vx: 1250 + S.speed * 0.7, vy: (Math.random() - 0.5) * 60, g: 0, drag: 1, rot: 0, vr: 0, ang: (Math.random() - 0.5) * 0.22, size: ph * (0.78 + Math.random() * 0.26), col: Math.random() < 0.35 ? '#FFFFFF' : '#1B1F25', life: 0.88, max: 0.88 });
-      if (Math.random() < 0.5) fxAdd({ k:'inkstreak', x: px + ph * (0.4 + Math.random() * 0.5), y: py + (Math.random() - 0.5) * ph * 0.9, vx: 1350 + S.speed * 0.7, vy: 0, g: 0, drag: 1, len: ph * (1.1 + Math.random() * 0.9), w: ph * (0.05 + Math.random() * 0.045), col: Math.random() < 0.5 ? '#F8F4E8' : '#15181C', seed: Math.random(), life: 0.36, max: 0.36 });
+      fxAdd({ k:'slash', x: px + ph * 0.35, y: py + (Math.random() - 0.5) * ph * 0.4, vx: 1250 + S.speed * 0.7, vy: (Math.random() - 0.5) * 60, g: 0, drag: 1, rot: 0, vr: 0, ang: (Math.random() - 0.5) * 0.22, size: ph * (0.78 + Math.random() * 0.26), col:'#111418', life: 0.88, max: 0.88 });
+      if (Math.random() < 0.55) fxAdd({ k:'inkstreak', x: px + ph * (0.4 + Math.random() * 0.5), y: py + (Math.random() - 0.5) * ph * 0.9, vx: 1350 + S.speed * 0.7, vy: 0, g: 0, drag: 1, len: ph * (1.0 + Math.random() * 0.8), w: ph * (0.055 + Math.random() * 0.035), col: Math.random() < 0.45 ? '#F8F4E8' : '#15181C', seed: Math.random(), life: 0.36, max: 0.36 });
+      if (Math.random() < 0.3) fxBurst(px + ph * 0.5, py + (Math.random() - 0.5) * ph * 0.5, ['#14171B', '#2B3037'], 4, 520, 'inkdrop', 5, { dir: 0, spread: 0.9, life: 0.4, drag: 0.9, g: 120 });
     }
   }
   for (var i = S.fx.length - 1; i >= 0; i--){
@@ -3633,7 +3638,7 @@ function skillFxTick(real, d){
       if (p.k === 'heart') iceHeartBurst(p.x, p.y, p.size);
       S.fx.splice(i, 1); continue;
     }
-    if (p.k === 'ring' || p.k === 'gring'){ p.r += p.vr * d; continue; }
+    if (p.k === 'ring' || p.k === 'gring' || p.k === 'inkring'){ p.r += p.vr * d; continue; }
     if (p.k === 'ggear'){ p.r += p.vr * d; p.rot = (p.rot || 0) + (p.vrot || 0) * d; continue; }
     if (p.delay > 0){ p.delay -= d; continue; }
     if (p.k === 'seam' || p.k === 'bloom' || p.k === 'spike' || p.k === 'pxframe' || p.k === 'beam' || p.k === 'strip' || p.k === 'heart'){
@@ -3655,8 +3660,9 @@ function skillFxTick(real, d){
       continue;
     }
     if (p.k === 'slash' && S.running){
-      if (Math.random() < d * 34){
-        fxAdd({ k:'inkdrop', x: p.x - p.size * 0.25, y: p.y + (Math.random() - 0.5) * p.size * 1.2, vx: (p.vx || 0) * 0.18, vy: (Math.random() - 0.5) * 130, g: 160, drag: 0.94, size: 4 + Math.random() * 3, col: Math.random() < 0.55 ? '#14171B' : '#F7F3E8', life: 0.3 + Math.random() * 0.16, max: 0.46 });
+      if (Math.random() < d * 24){
+        var lwP = Math.random() < 0.80;
+        fxAdd({ k:'inkdrop', x: p.x - p.size * 0.20, y: p.y + (Math.random() - 0.5) * p.size * 1.1, vx: (p.vx || 0) * 0.16, vy: (Math.random() - 0.5) * 120, g: 160, drag: 0.94, size: lwP ? (3.0 + Math.random() * 2.4) : (2.0 + Math.random() * 1.4), col: lwP ? '#14171B' : '#E9E2D2', life: 0.26 + Math.random() * 0.14, max: 0.40 });
       }
       for (var j = 0; j < S.objs.length; j++){
         var o = S.objs[j];
@@ -3761,20 +3767,29 @@ function drawSkillAura(kind){
       ctx.restore();
     }
   } else if (kind === 'sword'){
-    // 李白·将进酒（持续期）：身侧环绕的浓墨 / 飞白弧线 + 飘散墨点
-    ctx.lineCap = 'round';
-    for (var i = 0; i < 3; i++){
-      var off = Math.sin(T * 6 + i * 2.1) * ph * 0.12;
-      ctx.globalAlpha = 0.55; ctx.strokeStyle = i === 1 ? '#F7F3E8' : '#1B1F25'; ctx.lineWidth = Math.max(3, ph * (0.05 - i * 0.011));
-      ctx.beginPath(); ctx.arc(cx - ph * 0.1, cy + off, ph * (0.38 + i * 0.09), -0.95, 0.95); ctx.stroke();
-      ctx.globalAlpha = 0.44; ctx.strokeStyle = i === 1 ? '#2A2E35' : '#FFFFFF'; ctx.lineWidth = Math.max(1.2, ph * 0.014);
-      ctx.beginPath(); ctx.arc(cx - ph * 0.1, cy + off, ph * (0.38 + i * 0.09) + 4, -0.8, 0.8); ctx.stroke();
+    // 李白·将进酒（持续期）：两道绕身游走的墨笔弧带（头粗尾细、提按有轻重）+ 环绕墨珠
+    var swArc = function(cx0, cy0, rx, ry, a0, a1, wMax, col, alpha){
+      var pts = [], w = [], n = 10;
+      for (var q = 0; q <= n; q++){
+        var u = q / n, aa = a0 + (a1 - a0) * u;
+        pts.push([cx0 + Math.cos(aa) * rx, cy0 + Math.sin(aa) * ry]);
+        w.push(Math.max(0.3, wMax * Math.pow(Math.sin(Math.PI * u), 0.85) * (0.6 + 0.4 * u)));
+      }
+      ctx.globalAlpha = alpha; ctx.fillStyle = col;
+      inkStrokePoly(ctx, pts, w); ctx.fill();
+    };
+    for (var ir2 = 0; ir2 < 2; ir2++){
+      var baseA = T * (ir2 ? -2.6 : 2.6) + ir2 * 2.2;
+      var rx2 = ph * (0.60 + ir2 * 0.10), ry2 = ph * (0.26 + ir2 * 0.06);
+      swArc(cx - ph * 0.08, cy + ph * 0.02, rx2, ry2, baseA, baseA + 1.75, ph * (0.082 - ir2 * 0.024), ir2 ? '#FBF8EF' : '#15181C', 0.80);
+      swArc(cx - ph * 0.08, cy + ph * 0.02, rx2 * 0.96, ry2 * 0.96, baseA + 3.1, baseA + 3.1 + 1.45, ph * (0.058 - ir2 * 0.018), ir2 ? '#2A2E35' : '#FBF8EF', 0.56);
     }
-    for (var iq = 0; iq < 4; iq++){
-      var aq = T * 2.4 + iq * 1.5708, rq = ph * (0.50 + 0.06 * Math.sin(T * 3 + iq));
-      ctx.globalAlpha = 0.72; ctx.fillStyle = iq % 2 ? '#15181C' : '#3A3F47';
-      ctx.beginPath(); ctx.arc(cx + Math.cos(aq) * rq * 0.8, cy + Math.sin(aq) * rq * 0.5, ph * 0.035, 0, 6.2832); ctx.fill();
+    for (var iq = 0; iq < 5; iq++){
+      var aq = T * 2.4 + iq * 1.2566, rq = ph * (0.50 + 0.06 * Math.sin(T * 3 + iq));
+      ctx.globalAlpha = 0.78; ctx.fillStyle = iq % 2 ? '#15181C' : '#3A3F47';
+      ctx.beginPath(); ctx.ellipse(cx + Math.cos(aq) * rq * 0.82, cy + Math.sin(aq) * rq * 0.52, ph * 0.045, ph * 0.028, aq, 0, 6.2832); ctx.fill();
     }
+    ctx.globalAlpha = 1;
   } else if (kind === 'coinstorm'){
     for (var i = 0; i < 5; i++){
       var a = T * 2.5 + i * 1.2566, rr = ph * 0.58;
@@ -3808,6 +3823,40 @@ function crescentPath(g, cx, cy, r, C, A){
   g.beginPath();
   g.arc(cx, cy, r, -A, A);
   g.arc(cx - r * C, cy, Ri, B, -B, true);
+  g.closePath();
+}
+/* ---------- 李白·将进酒 水墨笔触工具（程序化水墨：焦墨/浓淡/飞白/宣纸） ---------- */
+function inkHash(a, b){ var x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }
+function colIsLight(col){
+  if (!col || col.charAt(0) !== '#' || col.length < 7) return false;
+  var n = parseInt(col.slice(1, 7), 16);
+  return (((n >> 16) & 255) * 0.30 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 150;
+}
+/* 变宽笔触：沿折线 pts 按每点半宽 wide 铺成填充多边形（墨笔的提按粗细） */
+function inkStrokePoly(g, pts, wide){
+  var n = pts.length; if (n < 2) return;
+  var Lx = [], Ly = [], Rx = [], Ry = [];
+  for (var i = 0; i < n; i++){
+    var p0 = pts[Math.max(0, i - 1)], p1 = pts[Math.min(n - 1, i + 1)];
+    var dx = p1[0] - p0[0], dy = p1[1] - p0[1], dl = Math.hypot(dx, dy) || 1;
+    var nx = -dy / dl, ny = dx / dl, w = wide[i];
+    Lx.push(pts[i][0] + nx * w); Ly.push(pts[i][1] + ny * w);
+    Rx.push(pts[i][0] - nx * w); Ry.push(pts[i][1] - ny * w);
+  }
+  g.beginPath(); g.moveTo(Lx[0], Ly[0]);
+  for (var i2 = 1; i2 < n; i2++) g.lineTo(Lx[i2], Ly[i2]);
+  for (var i3 = n - 1; i3 >= 0; i3--) g.lineTo(Rx[i3], Ry[i3]);
+  g.closePath();
+}
+/* 闭合平滑轮廓：过相邻中点的二次曲线（泼墨墨团的不规则软轮廓） */
+function inkSmoothClosed(g, pts){
+  var n = pts.length; if (n < 3) return;
+  g.beginPath();
+  g.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+  for (var k = 0; k < n; k++){
+    var c = pts[k], nx = pts[(k + 1) % n];
+    g.quadraticCurveTo(c[0], c[1], (c[0] + nx[0]) / 2, (c[1] + nx[1]) / 2);
+  }
   g.closePath();
 }
 function drawFxParts(){
@@ -3862,161 +3911,332 @@ function drawFxParts(){
       ctx.restore(); continue;
     }
     if (p.k === 'inkblot'){
-      // 泼墨墨团：软边淡墨外晕 + 浓墨核心 + 几枚偏移墨瓣叠出不规则墨形，中间留一道飞白纸色
-      var ibT = Math.min(1, (p.max - p.life) / 0.1);
-      var ibR = p.size * (0.58 + 0.42 * ibT) * (0.9 + 0.1 * t);
+      // 李白·泼墨墨团：多瓣不规则墨形 + 溅射墨刺 + 卫星墨珠 + 宣纸洇晕（无白弧）
+      var ibT = Math.min(1, (p.max - p.life) / 0.09 + 0.12);
+      var ibA = Math.min(1, t * 4.5);
+      var ibR = p.size * (0.62 + 0.38 * ibT) * (0.92 + 0.08 * t);
       var ibSd = p.seed || 0.5;
       var ibCol = p.col || '#14171B';
       ctx.save(); ctx.translate(p.x, p.y); if (p.rot) ctx.rotate(p.rot);
-      // 淡墨外晕（洇开）
-      var ibg = ctx.createRadialGradient(0, 0, ibR * 0.3, 0, 0, ibR * 1.75);
-      ibg.addColorStop(0, colA(ibCol, 0.40 * t)); ibg.addColorStop(0.5, colA(ibCol, 0.16 * t)); ibg.addColorStop(1, colA(ibCol, 0));
-      ctx.fillStyle = ibg; ctx.beginPath(); ctx.arc(0, 0, ibR * 1.75, 0, 6.2832); ctx.fill();
-      // 浓墨核心（软边径向渐变）
-      var ibc = ctx.createRadialGradient(-ibR * 0.10, -ibR * 0.08, 0, 0, 0, ibR * 0.95);
-      ibc.addColorStop(0, colA(ibCol, 0.90 * t)); ibc.addColorStop(0.5, colA(ibCol, 0.72 * t)); ibc.addColorStop(0.82, colA(ibCol, 0.28 * t)); ibc.addColorStop(1, colA(ibCol, 0));
-      ctx.fillStyle = ibc;
-      ctx.beginPath(); ctx.arc(0, 0, ibR * 0.92, 0, 6.2832); ctx.fill();
-      // 5 枚偏移墨瓣（大小、距离错开，软边叠在核心上 → 不规则洇墨轮廓）
-      for (var ib = 0; ib < 5; ib++){
-        var iba = ib * 1.2566 + ibSd * 6.28;
-        var ibr = ibR * (0.26 + ((ib * 5 + Math.floor(ibSd * 17)) % 4) * 0.055);
-        var ibrr = ibR * (0.58 + ((ib * 3 + Math.floor(ibSd * 11)) % 3) * 0.17);
-        ctx.beginPath(); ctx.arc(Math.cos(iba) * ibrr, Math.sin(iba) * ibrr * 0.84, ibr, 0, 6.2832); ctx.fill();
+      // 淡墨洇晕（纸面吸水外扩）
+      var ibg = ctx.createRadialGradient(0, 0, ibR * 0.30, 0, 0, ibR * 2.0);
+      ibg.addColorStop(0, colA(ibCol, 0.24 * ibA)); ibg.addColorStop(0.45, colA(ibCol, 0.12 * ibA)); ibg.addColorStop(0.78, colA(ibCol, 0.04 * ibA)); ibg.addColorStop(1, colA(ibCol, 0));
+      ctx.fillStyle = ibg; ctx.beginPath(); ctx.arc(0, 0, ibR * 2.0, 0, 6.2832); ctx.fill();
+      // 溅射墨刺：7 根从墨团边缘甩出的尖锥
+      for (var isp = 0; isp < 5; isp++){
+        var asp = isp * 1.2566 + ibSd * 6.2832 + (inkHash(ibSd, isp) - 0.5) * 0.8;
+        var lsp = ibR * (0.08 + inkHash(ibSd, isp + 20) * 0.16);
+        var wsp = ibR * (0.085 + inkHash(ibSd, isp + 40) * 0.075);
+        var bx = Math.cos(asp) * ibR * 0.56, by = Math.sin(asp) * ibR * 0.56;
+        var tx = Math.cos(asp) * (ibR * 0.56 + lsp), ty = Math.sin(asp) * (ibR * 0.56 + lsp);
+        var pxn = -Math.sin(asp) * wsp, pyn = Math.cos(asp) * wsp;
+        var bend = (inkHash(ibSd, isp + 60) - 0.5) * 0.42;
+        ctx.fillStyle = colA(ibCol, 0.78 * ibA);
+        ctx.beginPath(); ctx.moveTo(bx + pxn, by + pyn);
+        ctx.quadraticCurveTo((bx + tx) / 2 + pxn * 0.25 - Math.sin(asp) * lsp * bend, (by + ty) / 2 + pyn * 0.25 + Math.cos(asp) * lsp * bend, tx, ty);
+        ctx.quadraticCurveTo((bx + tx) / 2 - pxn * 0.12, (by + ty) / 2 - pyn * 0.12, bx - pxn, by - pyn);
+        ctx.closePath(); ctx.fill();
       }
-      // 墨团里一道飞白（枯笔未着墨处露出纸白）
-      ctx.globalAlpha = t * 0.5; ctx.strokeStyle = '#F7F3E8'; ctx.lineCap = 'round';
-      ctx.lineWidth = Math.max(1.5, ibR * 0.055);
-      ctx.beginPath(); ctx.arc(-ibR * 0.08, ibR * 0.06, ibR * 0.48, -1.3 + ibSd * 1.9, 0.05 + ibSd * 1.9); ctx.stroke();
-      ctx.restore();
+      // 墨团本体：22 点谐波轮廓 + 径向渐变（芯焦墨 → 缘淡墨）
+      var ibPts = [], ibPh1 = ibSd * 6.283, ibPh2 = ibSd * 11.3;
+      for (var iq2 = 0; iq2 < 22; iq2++){
+        var aq2 = iq2 / 22 * 6.2832;
+        var rq2 = ibR * (0.76 + 0.135 * Math.cos(aq2 * 3 + ibPh1) + 0.07 * Math.cos(aq2 * 5 + ibPh2) + 0.035 * Math.sin(aq2 * 8 + ibSd * 19));
+        ibPts.push([Math.cos(aq2) * rq2, Math.sin(aq2) * rq2]);
+      }
+      var ibc = ctx.createRadialGradient(-ibR * 0.10, -ibR * 0.10, ibR * 0.05, 0, 0, ibR * 1.02);
+      ibc.addColorStop(0, colA('#050607', 0.97 * ibA)); ibc.addColorStop(0.58, colA('#0B0D10', 0.93 * ibA)); ibc.addColorStop(0.87, colA('#14171B', 0.72 * ibA)); ibc.addColorStop(1, colA('#1B1F24', 0.30 * ibA));
+      ctx.fillStyle = ibc; inkSmoothClosed(ctx, ibPts); ctx.fill();
+      // 卫星墨珠：外圈 8 颗大小错落的小墨滴（沿径向微拉长）
+      for (var isa = 0; isa < 8; isa++){
+        var asa = isa * 0.7854 + ibSd * 3.1 + (inkHash(ibSd, isa + 80) - 0.5) * 0.6;
+        var rsa = ibR * (1.04 + inkHash(ibSd, isa + 100) * 0.55);
+        var qsa = ibR * (0.035 + inkHash(ibSd, isa + 120) * 0.075);
+        ctx.globalAlpha = 0.86 * ibA; ctx.fillStyle = ibCol;
+        ctx.beginPath(); ctx.ellipse(Math.cos(asa) * rsa, Math.sin(asa) * rsa, qsa * 1.5, qsa, asa, 0, 6.2832); ctx.fill();
+      }
+      ctx.globalAlpha = 1; ctx.restore();
       continue;
     }
     if (p.k === 'inkdrop'){
-      // 飞墨墨滴：沿速度方向拉长的小墨珠 + 墨色高光
+      // 飞墨墨滴：尖尾圆头的水滴形，沿速度方向拉长（不画白点，避免像小虫）
       var idSp = Math.hypot(p.vx || 0, p.vy || 0);
       var idAng = Math.atan2(p.vy || 0, p.vx || 0);
-      var idR = Math.max(1.5, p.size * (0.5 + 0.5 * t));
+      var idR = Math.max(1.3, p.size * (0.42 + 0.58 * t));
+      var idL = idR * (1.10 + Math.min(1.9, idSp / 420));
+      var idCol = p.col || '#14171B';
+      var idLight = colIsLight(idCol);
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(idAng);
-      ctx.globalAlpha = Math.min(1, t * 1.7);
-      ctx.fillStyle = p.col || '#14171B';
-      ctx.beginPath(); ctx.ellipse(0, 0, idR * (1 + Math.min(2.2, idSp / 360)), idR, 0, 0, 6.2832); ctx.fill();
-      ctx.globalAlpha = Math.min(1, t * 1.7) * 0.55; ctx.fillStyle = 'rgba(255,255,255,.55)';
-      ctx.beginPath(); ctx.arc(-idR * 0.2, -idR * 0.25 * (idR / Math.max(2, idR)), idR * 0.28, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = Math.min(1, t * 2.2);
+      if (idLight){ ctx.fillStyle = idCol; ctx.globalAlpha *= 0.78; }
+      else {
+        var idg = ctx.createLinearGradient(-idL, 0, idR, 0);
+        idg.addColorStop(0, colA(idCol, 0)); idg.addColorStop(0.45, colA(idCol, 0.8)); idg.addColorStop(1, idCol);
+        ctx.fillStyle = idg;
+      }
+      ctx.beginPath();
+      ctx.moveTo(-idL, 0);
+      ctx.bezierCurveTo(-idL * 0.32, -idR * 0.88, idR * 0.30, -idR, idR, 0);
+      ctx.bezierCurveTo(idR * 0.30, idR, -idL * 0.32, idR * 0.88, -idL, 0);
+      ctx.closePath(); ctx.fill();
+      if (!idLight && idR > 2.8){
+        ctx.globalAlpha *= 0.26; ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.ellipse(idR * 0.10, -idR * 0.36, idR * 0.28, idR * 0.16, -0.35, 0, 6.2832); ctx.fill();
+      }
       ctx.restore();
       continue;
     }
     if (p.k === 'inkstreak'){
-      // 干笔飞白：一道两头尖、中间宽、带干笔断丝的掠影（纸白或焦墨）
+      // 干笔飞白：一记掠过的枯笔——7 根长短浓淡不一的笔毛成束、带弧势，两头淡出，中段随机断墨
       var istT = t;
-      var istL = p.len * (0.35 + 0.65 * istT), istW = p.w * (0.4 + 0.6 * istT);
-      var istG = ctx.createLinearGradient(p.x - istL * 0.5, 0, p.x + istL * 0.5, 0);
-      istG.addColorStop(0, colA(p.col, 0)); istG.addColorStop(0.22, colA(p.col, 0.55 * istT)); istG.addColorStop(0.6, colA(p.col, 0.92 * istT)); istG.addColorStop(1, colA(p.col, 0));
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate((p.seed || 0.5) * 0.1 - 0.05 - ((p.vy || 0) * 0.0006));
-      ctx.fillStyle = istG;
-      ctx.beginPath();
-      ctx.moveTo(-istL * 0.5, 0);
-      ctx.quadraticCurveTo(-istL * 0.1, -istW * 0.55, istL * 0.5, -istW * 0.08);
-      ctx.quadraticCurveTo(istL * 0.05, istW * 0.5, -istL * 0.5, 0);
-      ctx.closePath(); ctx.fill();
-      // 断丝：沿笔锋拖出 3 条细干笔线
-      ctx.globalAlpha = istT * 0.7; ctx.strokeStyle = p.col; ctx.lineWidth = Math.max(1, istW * 0.12);
-      for (var is = 0; is < 3; is++){
-        var isy = (is - 1) * istW * 0.28;
-        ctx.beginPath(); ctx.moveTo(-istL * (0.36 + is * 0.04), isy);
-        ctx.lineTo(istL * (0.3 - is * 0.08), isy * 0.6); ctx.stroke();
+      var istL = p.len * (0.42 + 0.58 * Math.min(1, (p.max - p.life) / 0.12 + 0.25));
+      var istW = p.w * (0.5 + 0.5 * istT);
+      var isd = p.seed || 0.5;
+      var isCol = p.col || '#14171B';
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate((isd - 0.5) * 0.11 - ((p.vy || 0) * 0.0005));
+      var igr = ctx.createLinearGradient(-istL, 0, istL, 0);
+      igr.addColorStop(0, colA(isCol, 0)); igr.addColorStop(0.22, colA(isCol, 0.9)); igr.addColorStop(0.72, colA(isCol, 0.82)); igr.addColorStop(1, colA(isCol, 0));
+      ctx.fillStyle = igr;
+      for (var ib2 = 0; ib2 < 7; ib2++){
+        var u2 = ib2 / 6 - 0.5;
+        var bA = 0.20 + 0.80 * Math.pow(0.5 + 0.5 * Math.cos(u2 * 3.1 + isd * 4), 1.1);
+        var gapA = inkHash(isd, ib2 + 3), gapB = inkHash(isd, ib2 + 17);
+        if (gapA > 0.62 && ib2 > 0 && ib2 < 6) continue;
+        var x0 = -istL * (0.40 + gapA * 0.10), x1 = istL * (0.30 + gapB * 0.20);
+        var segs = (gapB > 0.48) ? [[x0, x0 + (x1 - x0) * (0.36 + gapA * 0.22)], [x0 + (x1 - x0) * (0.60 + gapB * 0.16), x1]] : [[x0, x1]];
+        var bow = (isd - 0.5) * istW * 1.25 + u2 * istW * 0.7;
+        for (var sgm = 0; sgm < segs.length; sgm++){
+          var sA = segs[sgm][0], sB = segs[sgm][1], pts = [], wid = [];
+          for (var kk = 0; kk <= 6; kk++){
+            var uu = kk / 6, xx = sA + (sB - sA) * uu;
+            var yy = u2 * istW * 0.64 + bow * Math.sin(Math.PI * uu) + u2 * istW * 0.20 * Math.sin(uu * 5 + isd * 6);
+            pts.push([xx, yy]);
+            wid.push(istW * (0.045 + 0.075 * bA) * Math.pow(Math.sin(Math.PI * uu), 0.85) + 0.3);
+          }
+          ctx.globalAlpha = istT * (0.40 + 0.58 * bA);
+          inkStrokePoly(ctx, pts, wid); ctx.fill();
+        }
+      }
+      // 笔尖甩出的细碎墨点
+      ctx.fillStyle = isCol;
+      for (var idp = 0; idp < 4; idp++){
+        var dx2 = istL * (-0.5 + inkHash(isd, idp + 31)) * 1.0, dy2 = (inkHash(isd, idp + 51) - 0.5) * istW * 1.02;
+        ctx.globalAlpha = istT * 0.68;
+        ctx.beginPath(); ctx.ellipse(dx2, dy2, Math.max(0.8, istW * 0.06), Math.max(0.5, istW * 0.03), 0, 0, 6.2832); ctx.fill();
       }
       ctx.restore();
       continue;
     }
     if (p.k === 'slash'){
-      // 李白·将进酒：黑白水墨月牙剑气——纸白衬底（带柔光）+ 浓墨月牙（墨晕洇开）+ 体内飞白干笔 + 纸白刃口
-      var sz = p.size * (0.72 + 0.28 * Math.min(1, (p.max - p.life) / 0.07));
-      var SL_A = 1.06, SL_C = 0.8;
-      ctx.save();
-      if (p.ang){ ctx.translate(p.x, p.y); ctx.rotate(p.ang); ctx.translate(-p.x, -p.y); }
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // 李白·将进酒：水墨月牙剑气——一笔细长弧形撇笔：入笔轻 → 行笔饱墨（笔肚最厚）→ 出锋化作枯笔飞丝
+      var slAge = p.max - p.life;
+      var sz = p.size * (0.72 + 0.28 * Math.min(1, slAge / 0.07));
       var sd = (p.seed === undefined) ? (p.seed = Math.random()) : p.seed;
-      // ① 拖尾纸白弧：2 道更细更短的后拖弧线（笔断意连）
-      for (var w3 = 0; w3 < 2; w3++){
-        ctx.globalAlpha = t * (0.34 - w3 * 0.14); ctx.strokeStyle = '#F7F3E8';
-        ctx.lineWidth = Math.max(1.4, sz * 0.030 * (1 - w3 * 0.3));
-        ctx.beginPath();
-        ctx.arc(p.x - sz * (0.30 + w3 * 0.34), p.y, sz * (0.99 - w3 * 0.05), -0.58 + w3 * 0.08, 0.58 - w3 * 0.08);
-        ctx.stroke();
+      var slCol = (p.col && !colIsLight(p.col)) ? p.col : '#101317';
+      var slA = Math.min(1, t * 3.5);              // 先浓后淡：保持墨色实，最后约 28% 才淡出
+      var R0 = sz * 1.12, TH = 0.86, Wmax = sz * 0.150;
+      var slAt = function(u){ var th = -TH + 2 * TH * u; return [Math.cos(th), Math.sin(th)]; };
+      var slWid = function(u){
+        if (u <= 0 || u >= 1.06) return 0;
+        var e = Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, u))), 0.82);
+        return Wmax * e * (1.10 - 0.26 * Math.min(1, u));
+      };
+      // 沿弧线按宽度比例 [iFrac..oFrac] 铺一条带（u 超出 1 时按笔尾延伸）
+      var slBand = function(g, u0, u1, iFrac, oFrac, grow, n){
+        var k, ptsO = [], ptsI = [];
+        for (k = 0; k <= n; k++){
+          var uu = u0 + (u1 - u0) * k / n;
+          var c = slAt(Math.min(uu, 1.0)), ww = slWid(Math.min(uu, 1.0)) + grow;
+          var jigO = (inkHash(sd, k + 11) - 0.5) * Wmax * 0.10;
+          var rO = R0 + ww * oFrac + jigO, rI = R0 + ww * iFrac;
+          ptsO.push([c[0] * rO, c[1] * rO]);
+          ptsI.push([c[0] * rI, c[1] * rI]);
+        }
+        g.beginPath(); g.moveTo(ptsO[0][0], ptsO[0][1]);
+        for (k = 1; k <= n; k++) g.lineTo(ptsO[k][0], ptsO[k][1]);
+        for (k = n; k >= 0; k--) g.lineTo(ptsI[k][0], ptsI[k][1]);
+        g.closePath();
+      };
+      ctx.save(); ctx.translate(p.x, p.y); if (p.ang) ctx.rotate(p.ang);
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // ① 淡墨洇边：薄薄一圈落笔洇开的墨晕
+      ctx.fillStyle = colA(slCol, 0.070 * slA); slBand(ctx, 0.03, 0.94, -1.35, 1.30, 0, 26); ctx.fill();
+      ctx.fillStyle = colA(slCol, 0.13 * slA); slBand(ctx, 0.05, 0.86, -0.85, 0.82, 0, 24); ctx.fill();
+      // ② 主墨笔：上端入笔淡 → 中上段饱墨 → 下段收锋渐淡
+      var slg = ctx.createLinearGradient(0, -R0 * Math.sin(TH), 0, R0 * Math.sin(TH));
+      slg.addColorStop(0, colA('#2A3038', 0.30 * slA));
+      slg.addColorStop(0.13, colA(slCol, 0.78 * slA));
+      slg.addColorStop(0.34, colA('#07090B', 0.97 * slA));
+      slg.addColorStop(0.60, colA('#080A0C', 0.96 * slA));
+      slg.addColorStop(0.82, colA(slCol, 0.80 * slA));
+      slg.addColorStop(1, colA('#2A3038', 0.24 * slA));
+      ctx.fillStyle = slg; slBand(ctx, 0.015, 0.92, -0.46, 0.48, 0, 30); ctx.fill();
+      // ②b 焦墨笔芯：行笔中段再压一层浓墨（浓淡层次）
+      ctx.globalAlpha = slA * 0.60; ctx.fillStyle = '#040506';
+      slBand(ctx, 0.14, 0.58, -0.16, 0.26, -Wmax * 0.12, 20); ctx.fill();
+      // ③ 刃光：贴外刃中段的一线纸白（两头收尖，只在中段亮）
+      var glPts = [], glW = [];
+      for (var ke = 0; ke <= 12; ke++){
+        var ue = 0.20 + (0.58 - 0.20) * ke / 12;
+        var ce = slAt(ue), we = slWid(ue);
+        glPts.push([ce[0] * (R0 + we * 0.44), ce[1] * (R0 + we * 0.44)]);
+        glW.push(Math.max(0.3, we * 0.10 * Math.pow(Math.sin(Math.PI * ke / 12), 0.9)));
       }
-      // ② 宣纸白衬底：比墨体略大一圈的纸白月牙 + 柔光，浅色天空上也跳得出来
-      ctx.save();
-      ctx.shadowColor = 'rgba(255,252,242,.95)'; ctx.shadowBlur = sz * 0.26;
-      ctx.globalAlpha = t * 0.92; ctx.fillStyle = '#FBF8EF';
-      crescentPath(ctx, p.x + sz * 0.03, p.y, sz * 1.075, SL_C, SL_A); ctx.fill();
-      ctx.restore();
-      // ③ 浓墨月牙主体：上下焦墨 → 中段墨灰；shadowBlur 让边缘像墨在宣纸上洇开
-      var slg = ctx.createLinearGradient(p.x, p.y - sz, p.x, p.y + sz);
-      slg.addColorStop(0, '#07090B'); slg.addColorStop(0.22, '#121519'); slg.addColorStop(0.5, '#30363D'); slg.addColorStop(0.78, '#121519'); slg.addColorStop(1, '#07090B');
-      ctx.save();
-      ctx.shadowColor = 'rgba(8,10,12,.8)'; ctx.shadowBlur = sz * 0.12;
-      ctx.globalAlpha = t; ctx.fillStyle = slg;
-      crescentPath(ctx, p.x, p.y, sz * 0.97, SL_C, SL_A); ctx.fill();
-      ctx.restore();
-      // ④ 飞白：墨体内部 4 道短促干笔纸白丝（沿着月牙走势，落在墨体厚度之内）
-      for (var fw = 0; fw < 4; fw++){
-        var fc = -0.50 + fw * 0.34 + (sd - 0.5) * 0.18;
-        var fl = 0.15 + ((fw * 3 + Math.floor(sd * 7)) % 4) * 0.045;
-        ctx.globalAlpha = t * (0.42 + (fw % 2) * 0.20);
-        ctx.strokeStyle = '#FBF8EF'; ctx.lineWidth = Math.max(1.2, sz * 0.021);
-        ctx.beginPath(); ctx.arc(p.x, p.y, sz * (0.94 - fw * 0.010), fc - fl, fc + fl); ctx.stroke();
+      ctx.globalAlpha = slA * 0.92; ctx.fillStyle = '#FFFDF4';
+      inkStrokePoly(ctx, glPts, glW); ctx.fill();
+      // ④ 出锋飞丝：自笔肚中下段分叉的 8 根细笔毛，越过笔尾继续甩出（长短/粗细/断墨各异）
+      for (var fb = 0; fb < 7; fb++){
+        var fsd = sd + fb * 3.1;
+        var fFrac = -0.34 + fb * 0.110 + (inkHash(fsd, 0.5) - 0.5) * 0.05;
+        var uStart = 0.40 + inkHash(fsd, 1) * 0.30;
+        var uEnd = 0.90 + inkHash(fsd, 2) * 0.22;
+        var fWmax = Wmax * (0.075 + inkHash(fsd, 3) * 0.085);
+        var drift = (inkHash(fsd, 6) - 0.5) * 1.1;
+        var drawHair = function(uA, uB){
+          var fPts = [], fW = [], fn = 5;
+          for (var kf = 0; kf <= fn; kf++){
+            var vf = kf / fn, uf = uA + (uB - uA) * vf;
+            var cf = slAt(Math.min(uf, 1.0)), wf = slWid(Math.min(uf, 1.0));
+            var offF = fFrac * (Wmax * 0.9) + drift * vf * Wmax * 1.5 + (uf > 1 ? (uf - 1) * R0 * 0.25 : 0);
+            var radF = R0 + (wf ? wf * 0.0 : 0) + offF;
+            fPts.push([cf[0] * radF, cf[1] * radF]);
+            fW.push(Math.max(0.3, fWmax * Math.pow(Math.sin(Math.PI * vf), 0.62)));
+          }
+          ctx.globalAlpha = slA * (0.48 + inkHash(fsd, 4) * 0.40);
+          ctx.fillStyle = slCol;
+          inkStrokePoly(ctx, fPts, fW); ctx.fill();
+        };
+        var split = inkHash(fsd, 5);
+        if (split > 0.78){
+          var uMid = uStart + (uEnd - uStart) * (0.42 + split * 0.16);
+          drawHair(uStart, uMid);
+          drawHair(uMid + 0.03, uEnd);
+        } else drawHair(uStart, uEnd);
       }
-      // ⑤ 刃口：外弧一道纸白亮线 + 内侧细墨线（把墨体与白刃分开）
-      ctx.globalAlpha = t * 0.96; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(2, sz * 0.065);
-      ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.972, -SL_A * 0.90, SL_A * 0.90); ctx.stroke();
-      ctx.globalAlpha = t * 0.62; ctx.strokeStyle = '#0B0D10'; ctx.lineWidth = Math.max(1.1, sz * 0.022);
-      ctx.beginPath(); ctx.arc(p.x, p.y, sz * 0.90, -SL_A * 0.74, SL_A * 0.74); ctx.stroke();
-      // ⑥ 飞溅墨珠：沿刃口外侧甩出的墨点（偶有纸白）
+      // ④b 入笔飞白：笔头处 3 小段纸白干笔丝
+      for (var fb2 = 0; fb2 < 3; fb2++){
+        var hsd = sd + fb2 * 7.3 + 50;
+        var hFrac = -0.30 + inkHash(hsd, 1) * 0.56;
+        var hPts = [], hW = [], hu0 = 0.015 + inkHash(hsd, 2) * 0.03, hu1 = 0.11 + inkHash(hsd, 3) * 0.10;
+        for (var kh = 0; kh <= 4; kh++){
+          var vh = kh / 4, uh = hu0 + (hu1 - hu0) * vh, ch = slAt(uh), wh = slWid(uh);
+          hPts.push([ch[0] * (R0 + wh * hFrac), ch[1] * (R0 + wh * hFrac)]);
+          hW.push(Math.max(0.3, Wmax * 0.10 * Math.pow(Math.sin(Math.PI * vh), 0.7)));
+        }
+        ctx.globalAlpha = slA * 0.66; ctx.fillStyle = '#FBF8EF';
+        inkStrokePoly(ctx, hPts, hW); ctx.fill();
+      }
+      // ⑤ 笔肚内飞白：2 道顺笔势的枯笔纸白丝（笔毫岔开露纸处）
+      for (var fw = 0; fw < 2; fw++){
+        var wsd = sd + fw * 5.7 + 20;
+        var wFrac = -0.22 + inkHash(wsd, 1) * 0.40;
+        var wu0 = 0.22 + inkHash(wsd, 2) * 0.20, wu1 = wu0 + 0.16 + inkHash(wsd, 3) * 0.16;
+        var wPts = [], wW = [];
+        for (var kw = 0; kw <= 5; kw++){
+          var vw = kw / 5, uw = wu0 + (wu1 - wu0) * vw, cw = slAt(uw), ww2 = slWid(uw);
+          wPts.push([cw[0] * (R0 + ww2 * wFrac), cw[1] * (R0 + ww2 * wFrac)]);
+          wW.push(Math.max(0.3, ww2 * 0.085 * Math.pow(Math.sin(Math.PI * vw), 0.75)));
+        }
+        ctx.globalAlpha = slA * (0.30 + inkHash(wsd, 4) * 0.26); ctx.fillStyle = '#FBF8EF';
+        inkStrokePoly(ctx, wPts, wW); ctx.fill();
+      }
+      // ⑥ 出锋甩珠：沿笔尾外侧甩出的 6 颗墨珠（切向拉长），末颗纸白
       for (var sp2 = 0; sp2 < 6; sp2++){
-        var sa2 = -0.92 + sp2 * 0.37 + sd * 0.7;
-        var sr2 = sz * (1.10 + ((sp2 * 3 + Math.floor(sd * 5)) % 4) * 0.07);
-        ctx.globalAlpha = t * 0.8; ctx.fillStyle = sp2 % 4 === 0 ? '#FBF8EF' : '#101317';
-        ctx.beginPath(); ctx.arc(p.x + Math.cos(sa2) * sr2, p.y + Math.sin(sa2) * sr2, Math.max(1.4, sz * 0.030), 0, 6.2832); ctx.fill();
+        var spsd = sd + sp2 * 2.3 + 80;
+        var su = 0.66 + inkHash(spsd, 1) * 0.36;
+        var sc = slAt(Math.min(su, 1.0));
+        var rad = R0 + (inkHash(spsd, 2) - 0.5) * Wmax * 4.4 + (su > 1 ? (su - 1) * R0 * 0.5 : 0);
+        var srr = sz * (0.012 + inkHash(spsd, 3) * 0.014);
+        ctx.globalAlpha = slA * 0.84;
+        ctx.fillStyle = sp2 === 5 ? '#FBF8EF' : slCol;
+        ctx.beginPath(); ctx.ellipse(sc[0] * rad, sc[1] * rad, srr * 2.0, srr, Math.atan2(sc[1], sc[0]) + 1.5708, 0, 6.2832); ctx.fill();
       }
-      // ⑦ 刃尖星芒（纸白四角星）
-      var tipX = p.x + Math.cos(SL_A) * sz * 0.84, tipY = p.y - Math.sin(SL_A) * sz * 0.84;
-      ctx.globalAlpha = t * 0.95; ctx.fillStyle = '#FFFFFF';
+      // ⑦ 收锋刃尖微芒
+      var tipC = slAt(0.86), tipRad = R0 + Wmax * 0.2;
+      var tipX3 = tipC[0] * tipRad, tipY3 = tipC[1] * tipRad;
+      ctx.globalAlpha = slA * 0.85; ctx.fillStyle = '#FFFDF6';
       ctx.beginPath();
-      ctx.moveTo(tipX, tipY - sz * 0.14); ctx.quadraticCurveTo(tipX, tipY, tipX + sz * 0.16, tipY); ctx.quadraticCurveTo(tipX, tipY, tipX, tipY + sz * 0.14); ctx.quadraticCurveTo(tipX, tipY, tipX - sz * 0.16, tipY); ctx.quadraticCurveTo(tipX, tipY, tipX, tipY - sz * 0.14); ctx.fill();
+      ctx.moveTo(tipX3, tipY3 - sz * 0.055); ctx.quadraticCurveTo(tipX3, tipY3, tipX3 + sz * 0.07, tipY3); ctx.quadraticCurveTo(tipX3, tipY3, tipX3, tipY3 + sz * 0.055); ctx.quadraticCurveTo(tipX3, tipY3, tipX3 - sz * 0.07, tipY3); ctx.quadraticCurveTo(tipX3, tipY3, tipX3, tipY3 - sz * 0.055); ctx.fill();
       ctx.restore();
       continue;
     }
     if (p.k === 'slashx'){
-      // 破障斩击：浓墨大叉 + 纸白细芯线
-      var r = p.size * (1.04 - t * 0.48);
-      ctx.lineCap = 'round';
-      ctx.globalAlpha = t * 0.82; ctx.strokeStyle = '#111418'; ctx.lineWidth = 7.5 * t + 3.5;
-      ctx.beginPath(); ctx.moveTo(p.x - r, p.y - r * 0.7); ctx.lineTo(p.x + r, p.y + r * 0.7); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(p.x - r * 0.6, p.y + r * 0.85); ctx.lineTo(p.x + r * 0.6, p.y - r * 0.85); ctx.stroke();
-      ctx.globalAlpha = t * 0.96; ctx.strokeStyle = '#FBF8EF'; ctx.lineWidth = 2.6 * t + 1;
-      ctx.beginPath(); ctx.moveTo(p.x - r, p.y - r * 0.7); ctx.lineTo(p.x + r, p.y + r * 0.7); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(p.x - r * 0.6, p.y + r * 0.85); ctx.lineTo(p.x + r * 0.6, p.y - r * 0.85); ctx.stroke();
+      // 破障·墨笔交叉斩：两道粗细不一的枯笔墨撇交叉，纸白细芯，两端收笔分叉
+      var r = p.size * (1.06 - t * 0.42);
+      var sdX = p.seed || 0.5;
+      var sxA = Math.min(1, t * 3.2);
+      ctx.save(); ctx.translate(p.x, p.y);
+      for (var h2 = 0; h2 < 2; h2++){
+        var angX = (h2 === 0 ? -0.72 : 0.88) + (sdX - 0.5) * 0.10;
+        var lenX = r * (h2 === 0 ? 1.55 : 1.25);
+        var wMax = r * (h2 === 0 ? 0.175 : 0.120);
+        var cxp = Math.cos(angX), syp = Math.sin(angX);
+        var xPts = [], xW = [];
+        for (var kx = 0; kx <= 8; kx++){
+          var ux = kx / 8, dxx = (ux - 0.5) * 2 * lenX;
+          xPts.push([cxp * dxx, syp * dxx + Math.sin(ux * 3.1 + h2) * r * 0.05 * (sdX - 0.5)]);
+          xW.push(wMax * Math.pow(Math.sin(Math.PI * Math.pow(ux, 0.82)), 0.75) + 0.4);
+        }
+        ctx.globalAlpha = sxA * 0.96; ctx.fillStyle = h2 === 0 ? '#0A0C0F' : '#15181D';
+        inkStrokePoly(ctx, xPts, xW); ctx.fill();
+        // 纸白细芯光
+        ctx.globalAlpha = sxA * (h2 === 0 ? 0.82 : 0.5); ctx.fillStyle = '#FFFDF4';
+        inkStrokePoly(ctx, xPts, xW.map(function(w){ return w * 0.15; })); ctx.fill();
+        // 收笔分叉
+        ctx.globalAlpha = sxA * 0.55; ctx.fillStyle = '#0C0E11';
+        for (var e2 = 0; e2 < 2; e2++){
+          var sgn = e2 === 0 ? -1 : 1;
+          var ox2 = cxp * lenX * sgn * 0.80, oy2 = syp * lenX * sgn * 0.80;
+          for (var f2 = 0; f2 < 2; f2++){
+            var side2 = (f2 ? 1 : -1) * (0.16 + sdX * 0.10);
+            var ePts = [], eW = [];
+            for (var qx = 0; qx <= 3; qx++){
+              var uq = qx / 3;
+              var nxq = -syp * side2 * sgn, nyq = cxp * side2 * sgn;
+              ePts.push([ox2 + cxp * lenX * 0.36 * sgn * uq + nxq * lenX * (0.20 + 0.5 * uq), oy2 + syp * lenX * 0.36 * sgn * uq + nyq * lenX * (0.20 + 0.5 * uq)]);
+              eW.push(wMax * 0.32 * (1 - uq) * (0.6 + sdX * 0.5));
+            }
+            inkStrokePoly(ctx, ePts, eW); ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
       continue;
     }
     if (p.k === 'seam'){
-      // 将进酒·宣纸留白：中间一道纸白亮缝，上下被浓墨洇开，沿线飞溅墨点
-      var sy3 = p.y, th3 = Math.max(1.5, p.size * t);
-      var lgk = ctx.createLinearGradient(0, sy3 - th3 * 3.4, 0, sy3 + th3 * 3.4);
-      lgk.addColorStop(0, colA('#0E1114', 0)); lgk.addColorStop(0.30, colA('#0E1114', 0.86 * t)); lgk.addColorStop(0.45, colA('#0E1114', 0.16 * t));
-      lgk.addColorStop(0.55, colA('#0E1114', 0.16 * t)); lgk.addColorStop(0.70, colA('#0E1114', 0.86 * t)); lgk.addColorStop(1, colA('#0E1114', 0));
-      ctx.fillStyle = lgk; ctx.fillRect(0, sy3 - th3 * 3.4, W, th3 * 6.8);
-      var lg3 = ctx.createLinearGradient(0, sy3 - th3, 0, sy3 + th3);
-      lg3.addColorStop(0, colA('#F7F3E8', 0)); lg3.addColorStop(0.3, colA('#F7F3E8', 0.72 * t)); lg3.addColorStop(0.5, colA('#FFFFFF', 0.99 * t)); lg3.addColorStop(0.7, colA('#F7F3E8', 0.72 * t)); lg3.addColorStop(1, colA('#F7F3E8', 0));
-      ctx.fillStyle = lg3; ctx.fillRect(0, sy3 - th3, W, th3 * 2);
-      ctx.fillStyle = '#14171B';
-      for (var sk3 = 0; sk3 < 26; sk3++){
-        var sxk = ((sk3 * 197 + (p.seed || 0.37) * 500) % W);
-        var syk = sy3 + (((sk3 * 53) % 17) - 8) * th3 * 0.36;
-        var rk = Math.max(1, th3 * (0.07 + ((sk3 * 7) % 5) * 0.035));
-        ctx.globalAlpha = t * 0.8;
-        ctx.beginPath(); ctx.arc(sxk, syk, rk, 0, 6.2832); ctx.fill();
+      // 将进酒·宣纸留白一缝：一道细长纸白剑光横掠画面，上下薄洇墨 + 横向墨絮
+      var sy3 = p.y, th3 = Math.max(1.0, p.size * 0.085 * (0.35 + 0.65 * t));
+      var lgm = ctx.createLinearGradient(0, sy3 - th3 * 4.2, 0, sy3 + th3 * 4.2);
+      lgm.addColorStop(0, 'rgba(12,14,17,0)'); lgm.addColorStop(0.36, colA('#0C0E11', 0.40 * t)); lgm.addColorStop(0.5, colA('#0C0E11', 0.05 * t));
+      lgm.addColorStop(0.64, colA('#0C0E11', 0.40 * t)); lgm.addColorStop(1, 'rgba(12,14,17,0)');
+      ctx.fillStyle = lgm; ctx.fillRect(0, sy3 - th3 * 4.2, W, th3 * 8.4);
+      var lgw = ctx.createLinearGradient(0, sy3 - th3 * 0.9, 0, sy3 + th3 * 0.9);
+      lgw.addColorStop(0, colA('#FFFDF6', 0)); lgw.addColorStop(0.38, colA('#FFFDF6', 0.42 * t)); lgw.addColorStop(0.5, colA('#FFFFFF', 0.95 * t)); lgw.addColorStop(0.62, colA('#FFFDF6', 0.42 * t)); lgw.addColorStop(1, colA('#FFFDF6', 0));
+      ctx.fillStyle = lgw; ctx.fillRect(0, sy3 - th3 * 0.9, W, th3 * 1.8);
+      ctx.fillStyle = '#111418';
+      for (var sk3 = 0; sk3 < 22; sk3++){
+        var h1s = inkHash(p.seed || 0.37, sk3), h2s = inkHash(p.seed || 0.37, sk3 + 50);
+        var sxk = h1s * W, syk = sy3 + (h2s - 0.5) * 2 * th3 * 2.6;
+        var rxk = Math.max(3, th3 * (0.7 + h1s * 1.6)), ryk = Math.max(0.7, th3 * (0.12 + h2s * 0.14));
+        ctx.globalAlpha = t * (0.32 + h2s * 0.45);
+        ctx.beginPath(); ctx.ellipse(sxk, syk, rxk, ryk, 0, 0, 6.2832); ctx.fill();
       }
       ctx.globalAlpha = 1;
+      continue;
+    }
+    if (p.k === 'inkring'){
+      // 墨圈：断断续续的枯笔圆环（墨韵涟漪，不是机械圆）
+      var rr4 = Math.max(2, p.r), lw4 = Math.max(1.2, (p.lw || 5) * t);
+      var rSd = p.seed || 0.5;
+      ctx.save(); ctx.translate(p.x, p.y);
+      for (var ia = 0; ia < 5; ia++){
+        var a0 = ia * 1.2566 + rSd * 6.28, a1 = a0 + 0.60 + inkHash(rSd, ia) * 0.55;
+        ctx.globalAlpha = t * (0.40 + inkHash(rSd, ia + 9) * 0.48);
+        ctx.strokeStyle = p.col || '#111418';
+        ctx.lineWidth = lw4 * (0.5 + inkHash(rSd, ia + 19) * 0.8);
+        ctx.beginPath(); ctx.ellipse(0, 0, rr4, rr4 * (p.flat || 0.72), 0, a0, a1); ctx.stroke();
+      }
+      ctx.restore();
       continue;
     }
     if (p.k === 'beam'){
@@ -4373,33 +4593,63 @@ function drawSkillScreen(kind){
       ctx.restore();
     }
   } else if (kind === 'sword'){
-    // 李白·将进酒：一幅缓缓铺开的水墨画卷——墨色暗角 + 漂移淡墨云 + 宣纸干笔留白与焦墨扫带交替
-    var vg6 = ctx.createRadialGradient(W * 0.5, H * 0.5, H * 0.26, W * 0.5, H * 0.5, H * 1.05);
-    vg6.addColorStop(0, 'rgba(18,20,24,0)'); vg6.addColorStop(1, 'rgba(10,12,15,.34)');
+    // 李白·将进酒：水墨画卷——只压上下两道流动墨云压边 + 极淡墨晕暗角 + 高空/近地横扫的枯笔飞白气痕
+    var vg6 = ctx.createRadialGradient(W * 0.5, H * 0.5, H * 0.32, W * 0.5, H * 0.5, H * 1.08);
+    vg6.addColorStop(0, 'rgba(16,18,22,0)'); vg6.addColorStop(1, 'rgba(10,12,15,.26)');
     ctx.fillStyle = vg6; ctx.fillRect(0, 0, W, H);
-    // 淡墨云：5 团慢漂的洇墨
-    for (var ic = 0; ic < 5; ic++){
-      var cx5 = ((T * (26 + ic * 9) + ic * 0.27 * W) % (W + 420)) - 210;
-      var cy5 = H * (0.14 + (ic * 0.37 % 1) * 0.72) + Math.sin(T * 0.7 + ic) * 16;
-      var cr5 = 150 + ic * 34;
-      var cg5 = ctx.createRadialGradient(cx5, cy5, 0, cx5, cy5, cr5);
-      cg5.addColorStop(0, 'rgba(14,16,20,.085)'); cg5.addColorStop(0.55, 'rgba(14,16,20,.04)'); cg5.addColorStop(1, 'rgba(14,16,20,0)');
-      ctx.fillStyle = cg5; ctx.beginPath(); ctx.arc(cx5, cy5, cr5, 0, 6.2832); ctx.fill();
-    }
-    // 斜向干笔：宣纸留白与焦墨扫带交替斜掠
-    for (var sg3 = 0; sg3 < 6; sg3++){
-      var sxp = ((T * (520 + (sg3 % 2) * 180) + sg3 * W * 0.31) % (W + 640)) - 320;
-      var sw5 = 46 + (sg3 % 3) * 22;
-      var sg4 = ctx.createLinearGradient(sxp - sw5, 0, sxp + sw5, 0);
-      var paper = sg3 % 2 === 0;
-      if (paper){
-        sg4.addColorStop(0, 'rgba(255,253,246,0)'); sg4.addColorStop(0.5, 'rgba(255,253,246,.15)'); sg4.addColorStop(1, 'rgba(255,253,246,0)');
-      } else {
-        sg4.addColorStop(0, 'rgba(18,20,24,0)'); sg4.addColorStop(0.5, 'rgba(16,18,22,.17)'); sg4.addColorStop(1, 'rgba(18,20,24,0)');
+    // 上下墨云压边：两层起伏的淡墨带（内缘随 sin 波动，像远山墨云缓缓流动）
+    for (var e2 = 0; e2 < 2; e2++){
+      var topE = e2 === 0;
+      var bandH = H * (topE ? 0.14 : 0.11);
+      var xsteps = 22;
+      for (var lay = 0; lay < 2; lay++){
+        var amp = bandH * (lay === 0 ? 0.55 : 0.9);
+        var spd = (lay === 0 ? 34 : 56) * (topE ? 1 : -1);
+        ctx.beginPath();
+        if (topE){
+          ctx.moveTo(0, 0);
+          for (var xs = 0; xs <= xsteps; xs++){
+            var xx = xs / xsteps * W;
+            var yy = bandH * (0.34 + lay * 0.42) + Math.sin(xx * 0.006 + T * spd * 0.05 + lay * 1.7) * amp * 0.42 + Math.sin(xx * 0.017 - T * spd * 0.03 + lay) * amp * 0.16;
+            ctx.lineTo(xx, yy);
+          }
+          ctx.lineTo(W, 0);
+        } else {
+          ctx.moveTo(0, H);
+          for (var xs2 = 0; xs2 <= xsteps; xs2++){
+            var xx2 = xs2 / xsteps * W;
+            var yy2 = H - (bandH * (0.30 + lay * 0.40) + Math.sin(xx2 * 0.0055 + T * spd * 0.05 + lay * 2.1) * amp * 0.42 + Math.sin(xx2 * 0.016 + T * spd * 0.03 + lay) * amp * 0.15);
+            ctx.lineTo(xx2, yy2);
+          }
+          ctx.lineTo(W, H);
+        }
+        ctx.closePath();
+        var bg = ctx.createLinearGradient(0, topE ? 0 : H, 0, topE ? bandH * 1.25 : H - bandH * 1.25);
+        var aIn = lay === 0 ? 0.30 : 0.16;
+        bg.addColorStop(0, 'rgba(10,12,15,' + aIn + ')'); bg.addColorStop(1, 'rgba(10,12,15,0)');
+        ctx.fillStyle = bg; ctx.fill();
       }
-      ctx.fillStyle = sg4;
-      ctx.beginPath(); ctx.moveTo(sxp + 80, 0); ctx.lineTo(sxp + 80 + sw5 * 2, 0); ctx.lineTo(sxp - 40 + sw5 * 2, H); ctx.lineTo(sxp - 40, H); ctx.closePath(); ctx.fill();
     }
+    // 枯笔飞白气痕：两道又细又长的干笔痕在画面上沿 / 下沿缓缓掠过
+    for (var br = 0; br < 2; br++){
+      var bph = ((T * (0.10 + br * 0.035) + br * 0.55) % 1);
+      var bx0 = W * 1.1 - bph * W * 2.0;
+      var by0 = br === 0 ? H * (0.16 + 0.03 * Math.sin(T * 0.6)) : H * (0.84 + 0.03 * Math.sin(T * 0.5 + 1));
+      var bl = W * 0.34, bw = 9 + br * 5;
+      var bpts = [], bwid = [];
+      for (var bk2 = 0; bk2 <= 8; bk2++){
+        var ub = bk2 / 8;
+        bpts.push([bx0 + ub * bl, by0 + Math.sin(ub * 4.2 + T * 0.8 + br) * 7 * (ub - 0.5)]);
+        bwid.push(Math.max(0.3, bw * Math.pow(Math.sin(Math.PI * ub), 0.8) * (0.55 + 0.45 * Math.sin(T * 1.3 + br * 2))));
+      }
+      ctx.globalAlpha = 0.16; ctx.fillStyle = br === 0 ? '#0E1114' : '#FFFDF6';
+      inkStrokePoly(ctx, bpts, bwid); ctx.fill();
+      ctx.globalAlpha = 0.10; ctx.fillStyle = br === 0 ? '#FFFDF6' : '#0E1114';
+      var bpts2 = [], bwid2 = [];
+      for (var bi2 = 0; bi2 < bpts.length; bi2++){ bpts2.push([bpts[bi2][0], bpts[bi2][1] + 7]); bwid2.push(bwid[bi2] * 0.45); }
+      inkStrokePoly(ctx, bpts2, bwid2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   } else if (kind === 'dash'){
     // 鲁班·百机变：蓝调暗角 + 横向高速速度线
