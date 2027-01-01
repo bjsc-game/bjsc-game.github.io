@@ -3188,7 +3188,7 @@ function updateAim(dt){
   var kx = (input.right ? 1 : 0) - (input.left ? 1 : 0), ky = (input.down ? 1 : 0) - (input.up ? 1 : 0);
   var km = Math.hypot(kx, ky);
   /* 鼠标只在「按下之前 1.2 秒内动过」或「按下之后动过」时才算数：手机上点按钮合成的鼠标事件不会把落点带跑 */
-  var mAct = MOUSE.on && (MOUSE.t > AIM.t0 || MOUSE.t > AIM.t0 - 1.2);
+  var mAct = MOUSE.on && (MOUSE.t > AIM.t0 || (MOUSE.t > 0.05 && MOUSE.t > AIM.t0 - 1.2));
   var dist;
   if(sm > 0.18){
     /* 摇杆：方向 = 抛物线的方向，推出去的幅度就是扔多远 */
