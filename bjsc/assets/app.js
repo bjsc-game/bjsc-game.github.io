@@ -15892,7 +15892,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '210';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '211';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -17285,6 +17285,10 @@ const SUB_BLOCK_ORDER=['desert','grass','hourglass','tomb','saltflat','forest','
 const SUB_TOWER_MAP={gate:'fogcity',desert:'desert',grass:'grassland',hourglass:'sandglass',tomb:'sandtomb',saltflat:'saltflat',
   forest:'forest',bramble:'bramble',cave:'cave',roottree:'rootcourt',crystal:'crystalcave',
   hp:'lake',cx:'tideharbor',hy:'deepsea',dq:'tidebreak'};
+/* 作战入口虫洞在每张实景图上的落点（x%,y%）：贴地放在空处，避开人物与地点光点 */
+const SUB_WORM_POS={gate:[82,69],desert:[70,78],grass:[78,70],hourglass:[78,72],tomb:[78,74],saltflat:[75,70],
+  forest:[78,72],bramble:[76,72],cave:[75,70],roottree:[30,74],crystal:[64,77],
+  hp:[78,70],cx:[74,74],hy:[76,70],dq:[78,70]};
 function subTowerInfo(m){
   const mapId=SUB_TOWER_MAP[m.id]; const mp=MAPS.find(x=>x.id===mapId); if(!mp) return null;
   const mi=Math.max(0,MAPS.findIndex(x=>x.id===mp.id)), baseLv=mi*LV_PER_MAP, hi=D.highestLayer||1;
@@ -17394,15 +17398,20 @@ function scenePage(){
           <img src="${wmFig(p.id)}" alt="${p.name}">
           <span class="sc-nn">${p.name}</span>
         </button>`).join('')}
+      ${(()=>{const t=subTowerInfo(m); if(!t) return ''; const wp=SUB_WORM_POS[m.id]||[78,70];
+        return `<button class="sc-worm${t.cleared?' cleared':''}" data-tower="1" style="left:${wp[0]}%;top:${wp[1]}%" title="登楼作战 · ${t.code}-1 ~ ${t.code}-${LV_PER_MAP}">
+          <span class="wr-aura"></span>
+          <span class="wr-orbit o1"></span><span class="wr-orbit o2"></span>
+          <span class="wr-disk">
+            <span class="wr-arms"></span>
+            <span class="wr-swirl s1"></span><span class="wr-swirl s2"></span>
+            <span class="wr-hole"></span>
+          </span>
+          <span class="wr-lab">⚔ 登楼作战<i>${t.cleared?'已破十关':('已通 '+t.passed+'/'+LV_PER_MAP)}</i></span>
+        </button>`;})()}
     </div>
     <div class="sc-head"><b>${m.name}</b><i>${m.block}</i><span>${m.desc}</span></div>
-    ${(()=>{const t=subTowerInfo(m); if(!t) return '';
-      return `<button class="sc-tower${t.cleared?' cleared':''}" data-tower="1" title="登楼选关 · ${t.code}-1 ~ ${t.code}-${LV_PER_MAP}">
-        <span class="st-ic">🏯</span>
-        <span class="st-main"><b>${t.name}</b><i>${t.cleared?'十关已破 · 可复战':`已通 ${t.passed}/${LV_PER_MAP} 关`}</i></span>
-        <span class="st-go">登楼 ›</span>
-      </button>`;})()}
-    <div class="sc-foot">点人物对话 · 点闪动的地名查看地点 · 点右下城楼登楼选关</div>
+    <div class="sc-foot">点人物对话 · 点闪动的地名查看地点 · 点螺旋虫洞登楼作战</div>
   </div>`;
   const wrap=host.querySelector('.sc-wrap');
   const img=host.querySelector('.sc-img');
