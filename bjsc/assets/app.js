@@ -224,6 +224,55 @@ function traceCell(ctx, pts){
   for(let i=1;i<4;i++) ctx.lineTo(pts[i].x,pts[i].y);
   ctx.closePath();
 }
+/* v241 战场坐标统一：逻辑归一化坐标→轴测投影像素；点击/拖拽命中判定都走同一套投影，修掉“看着高亮格点/拖不准” */
+function axLogicalToPx(x,y){
+  const cf=(x-GRID_BOX.x0)/gridCellW()-0.5, rf=(y-GRID_BOX.y0)/gridCellH()-0.5;
+  return { x: AX.ox + cf*AX.gw + rf*AX.slope, y: AX.oy + rf*AX.gh };
+}
+function axPointInPoly(px,py,pts){
+  let inside=false;
+  for(let i=0,j=pts.length-1;i<pts.length;j=i++){
+    const xi=pts[i].x, yi=pts[i].y, xj=pts[j].x, yj=pts[j].y;
+    if(((yi>py)!==(yj>py)) && (px < (xj-xi)*(py-yi)/(yj-yi)+xi)) inside=!inside;
+  }
+  return inside;
+}
+function battleCvGeo(){
+  const cv=document.getElementById('battleCanvas'); if(!cv) return null;
+  const W=cv.clientWidth||CW, H=cv.clientHeight||CH;
+  axLayout(W,H);
+  const rect=cv.getBoundingClientRect();
+  return {cv,W,H,rect};
+}
+function battleSlotAtClient(clientX, clientY){
+  if(!B || !B.slots) return null;
+  const geo=battleCvGeo(); if(!geo) return null;
+  const rw=geo.rect.width||geo.W, rh=geo.rect.height||geo.H;
+  const px=(clientX-geo.rect.left)*(geo.W/rw), py=(clientY-geo.rect.top)*(geo.H/rh);
+  const cellMin=Math.min(AX.gw,AX.gh);
+  let best=null, bestIn=false, bestD=1e9;
+  B.slots.forEach(sl=>{
+    if(sl.r==null||sl.c==null) return;
+    const bot=axCellPts(sl.r,sl.c);
+    const elev=sl.kind==='melee'?0:AX.hHigh;
+    const anchor=axProject(sl.r,sl.c,elev);
+    let inside=axPointInPoly(px,py,bot);
+    if(!inside && elev>0){
+      const top=bot.map(q=>({x:q.x,y:q.y-elev}));
+      if(axPointInPoly(px,py,top)) inside=true;
+      else {
+        const s1=[top[0],top[3],bot[3],bot[0]];
+        const s2=[top[1],top[2],bot[2],bot[1]];
+        const s3=[top[2],top[3],bot[3],bot[2]];
+        if(axPointInPoly(px,py,s1)||axPointInPoly(px,py,s2)||axPointInPoly(px,py,s3)) inside=true;
+      }
+    }
+    const d=Math.hypot(px-anchor.x, py-anchor.y);
+    if(inside){ if(!bestIn || d<bestD){ best=sl; bestIn=true; bestD=d; } }
+    else if(!bestIn && d<cellMin*0.62 && d<bestD){ best=sl; bestD=d; }
+  });
+  return best;
+}
 // 兼容旧调用：格心投影
 function isoLayout(W,H){ axLayout(W,H); }
 function isoProject(r,c,elev=0){ return axProject(r,c,elev); }
@@ -393,14 +442,19 @@ function routeInfo(id){
 /* 槽位（#197）：地面位(melee/ground)贴路径、沿前后多点；高台位(ranged/high)在路径外左右两侧。
    数量随路数递增：单路 8、两路 9、三路 10，槽位多于编队人数（上限 8），同类给左右/前后多个候选点供自由选位。
    部署仍按职业匹配：地面角色只能放地面位，高台角色只能放高台位。 */
-function makeSlots(grid, obs){
+function makeSlots(grid, obs, team){
   const out = [];
   const routes = ROUTE_GEOM;
   const n = routes.length;
   let seq = 0;
-  const plan = n<=1 ? {g:3,h:5} : n===2 ? {g:4,h:5} : {g:4,h:6};
-  const GROUND_P = [0.25, 0.45, 0.62, 0.80];
-  const HIGH_P = [0.22, 0.42, 0.60, 0.78];
+  let plan = n<=1 ? {g:3,h:5} : n===2 ? {g:4,h:5} : {g:4,h:6};
+  // v241 槽位数量按本队地面/高台构成兜底，保证每位上场英雄至少有 1 个同类型空位可放
+  if(team && team.length){
+    const gn=team.filter(h=>heroSlot(h)==='ground').length, hn=team.length-gn;
+    plan = {g:Math.max(plan.g, gn), h:Math.max(plan.h, hn)};
+  }
+  const GROUND_P = [0.16, 0.28, 0.40, 0.52, 0.64, 0.76, 0.86, 0.93];
+  const HIGH_P = [0.16, 0.28, 0.40, 0.52, 0.64, 0.76, 0.86, 0.93];
   const inside = (x,y)=> x>=0.072 && x<=0.938 && y>=0.072 && y<=0.95;
   const tooClose = (x,y,thr)=> out.some(s=>Math.hypot(s.x-x,(s.y-y)/0.86)<thr);
   grid = grid || (B && B.grid) || rasterizeRoutes();
@@ -450,6 +504,27 @@ function makeSlots(grid, obs){
       }
     }
   });
+  // v241 保底补齐：仍不足 plan 数量（地形窄/坑位挤占）时，从离路径最近的空格按距离补位
+  const ensureSlots=(kind,need)=>{
+    if(out.filter(s=>s.kind===kind).length>=need) return;
+    const cands=[];
+    for(let r=0;r<GRID_ROWS;r++) for(let c=0;c<GRID_COLS;c++){
+      const k=cellKey(r,c);
+      if(grid.set.has(k)||usedKeys().has(k)) continue;
+      if(obs && obs.block.has(k)) continue;
+      if(obs && obs.cave.has(k) && kind==='melee') continue;
+      const cc=cellCenter(r,c), nr=nearestRoute(cc.x,cc.y);
+      cands.push({r,c,cc,nr,d:nr.dist});
+    }
+    cands.sort((a,b)=>a.d-b.d);
+    for(const cd of cands){
+      if(out.filter(s=>s.kind===kind).length>=need) break;
+      if(tooClose(cd.cc.x,cd.cc.y,0.02)) continue;
+      out.push({key:`s${seq++}`, lane:cd.nr.lane, x:cd.cc.x, y:cd.cc.y, r:cd.r, c:cd.c, p:cd.nr.p, kind, tower:null, rubble:false, hitAt:0});
+    }
+  };
+  ensureSlots('melee', plan.g);
+  ensureSlots('ranged', plan.h);
   return out;
 }
 const ART_ELEM={emotion:"@@A765@@", reason:"@@A766@@", memory:"@@A767@@"};
@@ -10758,8 +10833,10 @@ function startBattle(mapId, hard, endless, lvOverride){
   const evtIdx = EVENT_MAPS.findIndex(m=>m.id===bmap.id);
   initRoutes(bmap.id); syncCvSize();
   const _grid = rasterizeRoutes();
-  const _obs = buildObstacles(_grid, new Set());
-  const _slots = makeSlots(_grid, _obs);
+  // v241 先生成槽位、再让障碍避开槽位格：避免洞穴/禁区把槽位挤光（尤其地面位只剩 1 个，放不下人）
+  const _slots = makeSlots(_grid, null, team);
+  const _usedSlotCells = new Set(_slots.filter(s=>s.r!=null&&s.c!=null).map(s=>cellKey(s.r,s.c)));
+  const _obs = buildObstacles(_grid, _usedSlotCells);
   B = {
     layer: evtIdx>=0?1:layer, lvInMap: evtIdx>=0?1:lvInMap(layer), wave: 1, wavesPerLayer: 3,
     hearts: wallHearts(D.wallLv||1), heartsCap: wallHearts(D.wallLv||1),
@@ -10825,16 +10902,18 @@ function startBattle(mapId, hard, endless, lvOverride){
     else addGold(60);   // 对应文案：开局金币 +60
     if(rule.heartMinus){ B.hearts = Math.max(1, B.hearts-1); B.heartsCap = B.hearts; }
     if(rule.slotCut < 1) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*rule.slotCut)));
-    setTimeout(()=>{ if(B&&B.running) toast('⚔ 高难模式：' + rule.text, 2600); }, 800);
+    const _bHard=B; setTimeout(()=>{ if(B===_bHard&&B.running) toast('⚔ 高难模式：' + rule.text, 2600); }, 800);
   }
   // 方舟式：开局槽位留空，攒够费用后点槽位手动部署（autoDeployHeroes 仅乱斗临时局使用）
   renderBattleShell();
   go('battle');
+  syncBattleInset();
   if(!B.adult){ pickQuestion(D); renderQuestion(); }
-  if(layer<=1){   // 教学层：把最要紧的三件事按节奏说一遍
-    setTimeout(()=>{ if(B&&B.running) toast('🎓 教学层：下方答题区答对题目，驻守英雄才会开火'); }, 1400);
-    setTimeout(()=>{ if(B&&B.running) toast('答对一题 → 全场火力全开 + 金币；答错 → 只扣 2 金币'); }, 5200);
-    setTimeout(()=>{ if(B&&B.running) toast('下方答题：英雄才开火、金币也靠它；英雄大招等冷却转好即可释放'); }, 9000);
+  if(layer<=1 && !B.adult){   // 教学层：把最要紧的三件事按节奏说一遍（成年模式无答题区，不弹答题提示；绑定本局避免切图后旧计时器串场）
+    const _bTip=B;
+    setTimeout(()=>{ if(B===_bTip&&B.running) toast('🎓 教学层：下方答题区答对题目，驻守英雄才会开火'); }, 1400);
+    setTimeout(()=>{ if(B===_bTip&&B.running) toast('答对一题 → 全场火力全开 + 金币；答错 → 只扣 2 金币'); }, 5200);
+    setTimeout(()=>{ if(B===_bTip&&B.running) toast('下方答题：英雄才开火、金币也靠它；英雄大招等冷却转好即可释放'); }, 9000);
   }
   if(battleLoop) cancelAnimationFrame(battleLoop);
   let last = performance.now();
@@ -10849,6 +10928,14 @@ function startBattle(mapId, hard, endless, lvOverride){
 }
 function stopBattle(){ if(battleLoop) cancelAnimationFrame(battleLoop); battleLoop=null; }
 
+/* v241：底部部署条占位从画布可视高度里扣掉，网格/路径/敌人不会被部署条盖住 */
+function syncBattleInset(){
+  const field=document.getElementById('battleField'), bar=document.getElementById('deployBar');
+  if(!field||!bar) return;
+  const h=bar.offsetHeight||0;
+  if(field._dbarH!==h){ field._dbarH=h; field.style.setProperty('--dbar-h', h+'px'); }
+}
+window.addEventListener('resize', ()=>{ try{ syncBattleInset(); }catch(e){} });
 function renderBattleShell(){
   renderTop(B.rogue ? `乱斗 第 ${B.layer}/${ROGUE.MAX_LAYER} 层` : (B.endless ? `边境之外 第 ${B.layer} 层 · 守城` : `${B.map?B.map.name:''} ${lvCode(B.map?B.map.id:'')}-${B.lvInMap||1} · 守城`), true);
   const team = B.team;
@@ -10957,6 +11044,11 @@ function renderDeployBar(){
   bar.querySelectorAll('[data-hero]').forEach(b=>{
     const h=HERO_MAP[b.dataset.hero]; if(!h) return;
     b.addEventListener('click',()=>{
+      // 拖拽松手后同一次手势产生的 click 不再切换选中态
+      if(DEPLOY_DRAG.lastDragEl===b && performance.now()-DEPLOY_DRAG.lastDragAt<450){
+        if(!DEPLOY_DRAG.moved) DEPLOY_DRAG.lastDragEl=null;
+        return;
+      }
       if(b.disabled || DEPLOY_DRAG.moved) return;
       if(B.gold < deployCost(h)){ toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`); return; }
       togglePending(h);
@@ -10981,59 +11073,91 @@ function syncDeployAfford(){
     b.disabled = false;
   });
 }
-/* 拖拽部署：pointer 全端通用，虚影跟手，松手落在匹配空槽即部署 */
-const DEPLOY_DRAG = { hero:null, ghost:null, field:null, moved:false, sx:0, sy:0 };
-function startDragDeploy(e,h,el){
-  if(el.disabled || !B) return;
-  if((B.deployedIds||[]).includes(h.id)) return;
-  e.preventDefault();
-  const field=document.getElementById('battleField'); if(!field) return;
-  DEPLOY_DRAG.hero=h; DEPLOY_DRAG.field=field; DEPLOY_DRAG.moved=false;
-  DEPLOY_DRAG.sx=e.clientX; DEPLOY_DRAG.sy=e.clientY;
+/* 拖拽部署 v241：pointer 全端通用（鼠标/触摸/笔），轻点不拦 click，超 6px 才起虚影；
+   落点用 battleSlotAtClient() 与画布同一套轴测投影命中，不再用矩形 cellOf 导致“拖到高亮格放不下” */
+const DEPLOY_DRAG = { hero:null, ghost:null, field:null, moved:false, sx:0, sy:0, pid:null, lastDragEl:null, lastDragAt:0, _cleanup:null };
+function ensureDeployGhost(h){
+  const field=DEPLOY_DRAG.field; if(!field) return null;
   let g=document.getElementById('dbarGhost');
   if(!g){ g=document.createElement('div'); g.id='dbarGhost'; g.className='dbar-ghost'; field.appendChild(g); }
-  DEPLOY_DRAG.ghost=g;
   const av=heroAvImage(h.id);
-  g.innerHTML=`<img src="${av.src}">`; g.style.display='block';
-  moveGhost(e);
+  g.innerHTML=`<img src="${av.src}">`;
+  DEPLOY_DRAG.ghost=g;
+  return g;
+}
+function hideDeployGhost(){
+  const g=DEPLOY_DRAG.ghost||document.getElementById('dbarGhost');
+  if(g) g.style.display='none';
+  DEPLOY_DRAG.ghost=null;
+}
+function resetDeployDrag(){
+  if(DEPLOY_DRAG._cleanup){ const f=DEPLOY_DRAG._cleanup; DEPLOY_DRAG._cleanup=null; try{ f(); }catch(e){} }
+  hideDeployGhost();
+  DEPLOY_DRAG.hero=null; DEPLOY_DRAG.field=null; DEPLOY_DRAG.moved=false; DEPLOY_DRAG.pid=null;
+}
+function startDragDeploy(e,h,el){
+  if(e.pointerType==='mouse' && e.button!==0) return;
+  if(el.disabled || !B) return;
+  if((B.deployedIds||[]).includes(h.id)) return;
+  if(DEPLOY_DRAG._cleanup) resetDeployDrag();
+  const field=document.getElementById('battleField'); if(!field) return;
+  // 不调用 preventDefault：保留触摸端的 click（点卡片=选中）；滚动由 .dbar-item{touch-action:none} 禁掉
+  DEPLOY_DRAG.hero=h; DEPLOY_DRAG.field=field; DEPLOY_DRAG.moved=false; DEPLOY_DRAG.pid=e.pointerId;
+  DEPLOY_DRAG.sx=e.clientX; DEPLOY_DRAG.sy=e.clientY; DEPLOY_DRAG.ghost=null;
+  try{ if(el.setPointerCapture) el.setPointerCapture(e.pointerId); }catch(err){}
   const onMove=(ev)=>{
-    if(Math.hypot(ev.clientX-DEPLOY_DRAG.sx, ev.clientY-DEPLOY_DRAG.sy)>6) DEPLOY_DRAG.moved=true;
-    moveGhost(ev);
+    if(DEPLOY_DRAG.pid!=null && ev.pointerId!==DEPLOY_DRAG.pid) return;
+    if(!DEPLOY_DRAG.moved && Math.hypot(ev.clientX-DEPLOY_DRAG.sx, ev.clientY-DEPLOY_DRAG.sy)>6) DEPLOY_DRAG.moved=true;
+    if(DEPLOY_DRAG.moved){
+      if(!DEPLOY_DRAG.ghost){ const g=ensureDeployGhost(h); if(g) g.style.display='block'; }
+      moveGhost(ev);
+    }
   };
-  const onUp=(ev)=>{
+  const cleanup=()=>{
     window.removeEventListener('pointermove',onMove);
     window.removeEventListener('pointerup',onUp);
-    finishDragDeploy(ev);
+    window.removeEventListener('pointercancel',onCancel);
+    try{ if(el.releasePointerCapture && el.hasPointerCapture && el.hasPointerCapture(DEPLOY_DRAG.pid)) el.releasePointerCapture(DEPLOY_DRAG.pid); }catch(err){}
   };
-  window.addEventListener('pointermove',onMove);
+  const onUp=(ev)=>{
+    if(DEPLOY_DRAG.pid!=null && ev && ev.pointerId!==undefined && ev.pointerId!==DEPLOY_DRAG.pid) return;
+    const moved=DEPLOY_DRAG.moved;
+    if(moved){ DEPLOY_DRAG.lastDragEl=el; DEPLOY_DRAG.lastDragAt=performance.now(); }
+    resetDeployDrag();
+    if(moved) finishDragDeploy(ev, h, field);
+  };
+  const onCancel=(ev)=>{
+    if(DEPLOY_DRAG.pid!=null && ev && ev.pointerId!==undefined && ev.pointerId!==DEPLOY_DRAG.pid) return;
+    resetDeployDrag();
+  };
+  DEPLOY_DRAG._cleanup=cleanup;
+  window.addEventListener('pointermove',onMove,{passive:true});
   window.addEventListener('pointerup',onUp);
+  window.addEventListener('pointercancel',onCancel);
 }
 function moveGhost(e){
   const f=DEPLOY_DRAG.field, g=DEPLOY_DRAG.ghost; if(!f||!g) return;
   const r=f.getBoundingClientRect();
   g.style.left=(e.clientX-r.left)+'px'; g.style.top=(e.clientY-r.top)+'px';
 }
-function finishDragDeploy(e){
-  const h=DEPLOY_DRAG.hero, f=DEPLOY_DRAG.field;
-  if(DEPLOY_DRAG.ghost) DEPLOY_DRAG.ghost.style.display='none';
-  DEPLOY_DRAG.hero=null; DEPLOY_DRAG.moved=false;
-  if(!h||!f||!B) return;
-  const r=f.getBoundingClientRect();
-  const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
-  const cc=cellOf(x,y);
-  let target=null;
-  B.slots.forEach(sl=>{
-    if(sl.tower) return;
-    const inCell=(sl.r!=null&&sl.c!=null)?(sl.r===cc.r&&sl.c===cc.c):Math.hypot(x-sl.x,(y-sl.y)*1.35)<0.10;
-    if(inCell && slotHeroMatch(h,sl)) target=sl;
-  });
-  if(target){
-    if(B.gold < deployCost(h)){ toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`); return; }
-    deployHeroToSlot(h,target);
-  } else {
+function finishDragDeploy(e,h,field){
+  if(!h||!B) return;
+  const at=document.elementFromPoint(e.clientX,e.clientY);
+  if(at && at.id!=='battleCanvas'){
     if(B.gold < deployCost(h)) toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`);
-    else toast('需放到对应类型的高亮空槽位');
+    else toast(`把 ${h.name} 拖到地图上高亮的${heroSlot(h)==='ground'?'地面':'高台'}空位`);
+    return;
   }
+  const sl=battleSlotAtClient(e.clientX,e.clientY);
+  if(!sl){
+    if(B.gold < deployCost(h)) toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`);
+    else toast(`把 ${h.name} 拖到地图上高亮的${heroSlot(h)==='ground'?'地面':'高台'}空位`);
+    return;
+  }
+  if(sl.tower){ toast('这个位置已经有英雄驻守了，换个空位'); return; }
+  if(!slotHeroMatch(h,sl)){ toast(`职业不符：${h.name} 需放在${heroSlot(h)==='ground'?'⚔ 地面位':'🏹 高台位'}`); return; }
+  if(B.gold < deployCost(h)){ toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`); return; }
+  if(deployHeroToSlot(h,sl)) renderTowerPanel();
 }
 /* 英雄属性 → 驻守战斗形态（普攻分派：群攻/减速/速射/阻拦） */
 function elemTowerType(elem){
@@ -11168,12 +11292,14 @@ function updateWaveLine(){
   const left = Math.max(0, total - B.waveSpawned);
   const eliteWave = B.wave >= 2 && B.wave % 2 === 0;
   const nextElite = (B.wave+1) >= 2 && (B.wave+1) % 2 === 0;
-  el.textContent = `本波待出场 ${left} 只${eliteWave?'（含精英1）':''} · 下一波 ${GROUP_SIZE(B.wave+1)*2} 只${nextElite?'含精英':''}`;
+  const _wlTxt = `本波待出场 ${left} 只${eliteWave?'（含精英1）':''} · 下一波 ${GROUP_SIZE(B.wave+1)*2} 只${nextElite?'含精英':''}`;
+  if(el.textContent !== _wlTxt) el.textContent = _wlTxt;
   const btn = document.getElementById('rushBtn');
   if(btn){
     const done = B.rushUsedWave === B.wave || B.wave >= B.wavesPerLayer;
-    btn.disabled = done;
-    btn.textContent = done ? '⏩ 已催战' : '⏩ 催战 +20';
+    if(btn.disabled !== done) btn.disabled = done;
+    const bt = done ? '⏩ 已催战' : '⏩ 催战 +20';
+    if(btn.textContent !== bt) btn.textContent = bt;
   }
 }
 
@@ -11411,12 +11537,28 @@ function renderDeployPanel(box, slot){
     if(deployHeroToSlot(h, slot)) renderTowerPanel();
   });
 }
+/* v241：面板贴着视觉槽位并夹在画布可视区内（底部部署条之上），空槽选人/驻守英雄面板都不出屏 */
+function positionTowerPanel(box, slot){
+  const field = document.getElementById('battleField'); if(!field) return;
+  const _cv = document.getElementById('battleCanvas');
+  const fw = _cv ? _cv.clientWidth : field.clientWidth, fh = _cv ? _cv.clientHeight : field.clientHeight;
+  axLayout(fw, fh);
+  const _sp = (slot && slot.r!=null && slot.c!=null) ? axProject(slot.r, slot.c, slot.kind==='ranged'?AX.hHigh:0) : {x:fw*((slot&&slot.x)||0.5), y:fh*((slot&&slot.y)||0.5)};
+  const px = _sp.x, py = _sp.y;
+  const pw = box.offsetWidth||186, ph = box.offsetHeight||160;
+  let left = px + 26;
+  if(left + pw > fw - 6) left = px - pw - 26;
+  left = Math.max(6, Math.min(left, fw - pw - 6));
+  let top = Math.max(6, Math.min(py - ph/2, fh - ph - 6));
+  if(fh - ph - 6 < 6) top = 6;
+  box.style.left = left+'px'; box.style.top = top+'px';
+}
 function renderTowerPanel(){
   const box = document.getElementById('towerPanel'); if(!box) return;
   const t = B.selectedTower;
   if(t && !B.towers.includes(t)) B.selectedTower = null;
   const slot = B.selectedSlot;
-  if(slot && !slot.tower){ renderDeployPanel(box, slot); return; }
+  if(slot && !slot.tower){ renderDeployPanel(box, slot); positionTowerPanel(box, slot); return; }
   B.selectedSlot = null;
   const sel = B.selectedTower;
   // 空槽位不再弹出手动建造面板（塔经营玩法已下线，英雄开局自动驻守）
@@ -11444,17 +11586,7 @@ function renderTowerPanel(){
   const _skBtn = box.querySelector('[data-tp-skill]');
   if(_skBtn) _skBtn.onclick = ()=>castSkill(_h.id);
   // 面板贴在被选英雄旁边（遮挡地图/射程圈无妨，点完即收起）
-  const field = document.getElementById('battleField');
-  if(field){
-    const fw = field.clientWidth, fh = field.clientHeight;
-    const px = fw*(sel.slot.x||0.5), py = fh*(sel.slot.y||0.5);
-    const pw = box.offsetWidth||186, ph = box.offsetHeight||160;
-    let left = px + 26;
-    if(left + pw > fw - 6) left = px - pw - 26;
-    left = Math.max(6, Math.min(left, fw - pw - 6));
-    let top = Math.max(6, Math.min(py - ph/2, fh - ph - 6));
-    box.style.left = left+'px'; box.style.top = top+'px';
-  }
+  positionTowerPanel(box, sel.slot);
 }
 function renderSkillBtns(){
   // 技能释放已移到地图上选中英雄的塔面板（方舟式）；这里只刷新选中面板的技能冷却
@@ -12360,7 +12492,7 @@ function killMonster(m){
 function updateBattle(dt, now){
   B.time += dt;
   addGold(ECO.costPerSec * dt/1000 * (B.goldMul||1));   // 方舟式：费用随时间匀速回复，封顶；地图/词缀金币倍率生效
-  syncCvSize();
+  // 画布尺寸在 drawBattle 里读取即可，不再每帧强制读 clientWidth 触发布局
   // 法力已移除：技能改为冷却制，不再有能量回复
   // 技能冷却
   const cdm = (B.cdSpeed && B.time<B.cdSpeed.until) ? B.cdSpeed.mul : 1;
@@ -12531,7 +12663,7 @@ function updateBattle(dt, now){
           if(B.selectedTower===dead) B.selectedTower = null;
           B.towerLost = (B.towerLost||0) + 1;
           B.floats.push({text:'驻守英雄失守', absX:tp.x, y:tp.y-0.10, life:1.6, color:'#e2483c', big:true});
-          if(typeof renderTowerPanel==='function'){ renderTowerPanel(); renderBuildbar(); }
+          if(typeof renderTowerPanel==='function'){ renderTowerPanel(); renderBuildbar(); renderDeployBar(); }
         }
       }
     }
@@ -12813,26 +12945,39 @@ function updateBattle(dt, now){
     if(B.wave < B.wavesPerLayer){ B.wave++; B.waveSpawned = 0; B.waveTotal = 0; B.rushUsedWave = null; }
     else { endBattle(true); return; }
   }
-  // UI 刷新
-  const _goldInt = Math.floor(B.gold);
-  const g = document.getElementById('bGold');
-  if(g) g.textContent = _goldInt;
-  if(B._goldUi !== _goldInt){ B._goldUi = _goldInt; syncDeployAfford(); }
-  const cb2 = document.getElementById('bCombo');
-  if(cb2) cb2.textContent = `🔥 连对 ${B.combo||0}`;
-  const bf = document.getElementById('bFire');
-  if(bf){
-    if(B.adult){ bf.textContent = '⚔ 成年模式 · 常驻火力'; bf.classList.remove('idle'); }
-    else if(B.layer<=1){ bf.textContent = '🎓 教学层'; bf.classList.remove('idle'); }
-    else{
-      const rem = Math.max(0, ((B.fireUntil||0)-B.time)/1000);
-      bf.textContent = rem>0 ? `🔥 火力全开 ${Math.ceil(rem)}s` : '💤 火力衰减 · 答题恢复';
-      bf.classList.toggle('idle', rem<=0);
+  // UI 刷新 v241：10Hz 限频 + 值有变化才写 DOM，避免每帧改 textContent/查询节点导致手机端掉帧卡顿
+  B._uiT = (B._uiT||0) + dt;
+  if(B._uiT >= 100){
+    B._uiT = 0;
+    const _goldInt = Math.floor(B.gold);
+    if(B._goldUi !== _goldInt){
+      B._goldUi = _goldInt;
+      const g = document.getElementById('bGold'); if(g) g.textContent = _goldInt;
+      syncDeployAfford();
     }
+    if(B._comboUi !== B.combo){
+      B._comboUi = B.combo;
+      const cb2 = document.getElementById('bCombo'); if(cb2) cb2.textContent = `🔥 连对 ${B.combo||0}`;
+    }
+    const bf = document.getElementById('bFire');
+    if(bf){
+      let fireTxt, fireIdle=false;
+      if(B.adult){ fireTxt = '⚔ 成年模式 · 常驻火力'; }
+      else if(B.layer<=1){ fireTxt = '🎓 教学层'; }
+      else{
+        const rem = Math.max(0, ((B.fireUntil||0)-B.time)/1000);
+        fireTxt = rem>0 ? `🔥 火力全开 ${Math.ceil(rem)}s` : '💤 火力衰减 · 答题恢复';
+        fireIdle = rem<=0;
+      }
+      if(B._fireUi !== fireTxt){
+        B._fireUi = fireTxt;
+        bf.textContent = fireTxt;
+        bf.classList.toggle('idle', fireIdle);
+      }
+    }
+    updateWaveLine();
+    renderSkillBtns(); renderChargeBar();
   }
-  updateWaveLine();
-  renderSkillBtns._t = (renderSkillBtns._t||0) + dt;
-  if(renderSkillBtns._t > 500){ renderSkillBtns._t = 0; renderSkillBtns(); renderChargeBar(); }
 }
 
 /* ---------- 答题 ---------- */
@@ -13575,25 +13720,21 @@ document.addEventListener('touchend', e=>{
 
 /* ---------- Canvas 绘制 ---------- */
 function onCanvasClick(e){
-  const rect = e.target.getBoundingClientRect();
-  const x = (e.clientX-rect.left)/rect.width, y = (e.clientY-rect.top)/rect.height;
-  let hitTower = null, hitSlot = null;
-  const clickCell = cellOf(x, y);
-  B.slots.forEach(sl=>{
-    const inCell = (sl.r!=null && sl.c!=null)
-      ? (sl.r===clickCell.r && sl.c===clickCell.c)
-      : Math.hypot(x-sl.x, (y-sl.y)*1.35) < 0.10;
-    if(inCell){ if(sl.tower) hitTower = sl; else hitSlot = sl; }
-  });
-  if(hitTower){ B.selectedTower = hitTower.tower; B.selectedSlot = null; renderTowerPanel(); return; }
-  if(hitSlot){
+  // v241：用与画布轴测投影完全一致的槽位多边形命中（含高台顶面/立面），不再按矩形 cellOf 算格
+  const sl = battleSlotAtClient(e.clientX, e.clientY);
+  if(sl){
+    if(sl.tower){
+      if(B.pendingHero){ toast('这个位置已经有英雄驻守了，点高亮空位部署'); return; }
+      B.selectedTower = sl.tower; B.selectedSlot = null; renderTowerPanel(); return;
+    }
     if(B.pendingHero){
       const h=B.pendingHero;
-      if(slotHeroMatch(h,hitSlot)){ deployHeroToSlot(h,hitSlot); }
-      else toast(`职业不符：${h.name} 需放在${heroSlot(h)==='ground'?'⚔ 地面位':'🏹 高台位'}`);
+      if(slotHeroMatch(h,sl)){
+        if(deployHeroToSlot(h,sl)) renderTowerPanel();
+      } else toast(`职业不符：${h.name} 需放在${heroSlot(h)==='ground'?'⚔ 地面位':'🏹 高台位'}`);
       return;
     }
-    B.selectedSlot = hitSlot; B.selectedTower = null; renderTowerPanel(); return;
+    B.selectedSlot = sl; B.selectedTower = null; renderTowerPanel(); return;
   }
   B.selectedTower = null; B.selectedSlot = null;
   renderTowerPanel();
@@ -13670,17 +13811,7 @@ function drawRouteHints(ctx, W, H){
   });
   ctx.textBaseline='alphabetic';
 }
-function drawBattle(){
-  const cv = document.getElementById('battleCanvas'); if(!cv) return;
-  const W = cv.clientWidth, H = cv.clientHeight;
-  CW = W; CH = H;
-  if(cv.width !== W*2){ cv.width = W*2; cv.height = H*2; }
-  const ctx = cv.getContext('2d');
-  ctx.setTransform(2,0,0,2,0,0);
-  if(B.shake && B.time >= (B.shake.from||0) && B.time < B.shake.until){
-    const a = B.shake.amp * Math.min(1,(B.shake.until-B.time)/380);
-    ctx.translate((Math.random()-.5)*2*a, (Math.random()-.5)*2*a);
-  }
+function drawBattleBackdrop(ctx,W,H){
   // 背景：地图写实大图 cover 铺满 + 压暗遮罩（保证上方网格/高台可读），无图时平涂兜底
   ctx.fillStyle = '#202833'; ctx.fillRect(0,0,W,H);
   const mi = B.map ? mapImage(B.map.id) : null;
@@ -13708,7 +13839,38 @@ function drawBattle(){
   const vb = ctx.createLinearGradient(0,H,0,H*0.85);
   vb.addColorStop(0,'rgba(8,14,22,.38)'); vb.addColorStop(1,'rgba(8,14,22,0)');
   ctx.fillStyle = vb; ctx.fillRect(0,H*0.85,W,H*0.15);
-  // 本图行军路线：通路 + 流动虚线 + 行进箭头 + 出怪口（每张地图的路线都不一样）
+}
+function drawBattle(){
+  const cv = document.getElementById('battleCanvas'); if(!cv) return;
+  const W = cv.clientWidth||CW, H = cv.clientHeight||CH;
+  if(!W || !H) return;
+  CW = W; CH = H;
+  // v241 帧率优化：按设备像素比建画布（桌面 dpr1 时不再强制 2× 超采样）、背景网格层缓存到离屏画布，每帧只贴图
+  const dpr = Math.max(1, Math.min(2, window.devicePixelRatio||1));
+  const bw = Math.round(W*dpr), bh = Math.round(H*dpr);
+  if(cv.width !== bw || cv.height !== bh){ cv.width = bw; cv.height = bh; }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(B.shake && B.time >= (B.shake.from||0) && B.time < B.shake.until){
+    const a = B.shake.amp * Math.min(1,(B.shake.until-B.time)/380);
+    ctx.translate((Math.random()-.5)*2*a, (Math.random()-.5)*2*a);
+  }
+  axLayout(W,H);
+  const _mi = B.map ? mapImage(B.map.id) : null;
+  const _imgReady = !!(_mi && _mi.complete && _mi.naturalWidth);
+  const sKey = W+'x'+H+'@'+dpr+'|'+(B.map?B.map.id:'')+'|'+(B.grid&&B.grid.seq?B.grid.seq.length:0)+'|'+(_imgReady?1:0);
+  if(!B._staticCv){ B._staticCv = document.createElement('canvas'); B._staticKey = ''; }
+  const sc = B._staticCv;
+  if(B._staticKey !== sKey){
+    if(sc.width !== bw || sc.height !== bh){ sc.width = bw; sc.height = bh; }
+    const sctx = sc.getContext('2d');
+    sctx.setTransform(dpr,0,0,dpr,0,0);
+    sctx.clearRect(0,0,W,H);
+    drawBattleBackdrop(sctx, W, H);
+    B._staticKey = sKey;
+  }
+  ctx.drawImage(sc, 0, 0, W, H);
+  // 本图行军路线：出怪口脉动标记（动态，每帧画）
   drawRouteHints(ctx, W, H);
   // 多路多城：每条路线终点各立一座城墙，所有城墙共享同一道血量（顶部 HUD 统一显示）
   const ksize = Math.max(34, AX.gw*1.5);
@@ -13740,7 +13902,8 @@ function drawBattle(){
   const dscale = Math.max(1, Math.min(1.4, W/700));
   const base = Math.max(40, Math.min(168, Math.min(W*0.185, H*0.155)) * dscale);
   B.slots.forEach(sl=>{
-    const x = W*sl.x, y = H*sl.y;
+    const _slp = (sl.r!=null && sl.c!=null) ? axProject(sl.r, sl.c, sl.kind==='ranged'?AX.hHigh:0) : {x:W*sl.x, y:H*sl.y};
+    const x = _slp.x, y = _slp.y;
     const pw = base*(sl.tower?0.66:0.56), ph = pw*0.30;
     const pend = B.pendingHero;
     const pendMatch = !!(pend && !sl.tower && slotHeroMatch(pend, sl));
@@ -13884,7 +14047,8 @@ function drawBattle(){
   if(B.zones){
     B.zones.forEach(z=>{
       const _zp2 = (z.x!=null) ? {x:z.x, y:z.y} : lanePos(z.lane, z.p);
-      const cx = W*_zp2.x, cy = H*_zp2.y;
+      const _zpp = axLogicalToPx(_zp2.x, _zp2.y);
+      const cx = _zpp.x, cy = _zpp.y;
       const rx = Math.max(24, W*0.55*z.r), ry = Math.max(18, H*0.42*z.r);
       const live = B.time < z.until;
       const pulse = 0.55 + 0.25*Math.sin(B.time/180);
@@ -13903,8 +14067,8 @@ function drawBattle(){
   B.monsters.forEach(m=>{
     if(!m.alive) return;
     const MPd = monsterPos(m);
-    const _mc = cellOf(MPd.x, MPd.y);
-    const _mp = isoProject(_mc.r, _mc.c, 0);
+    // v241 敌人沿线连续轴测投影（不再吸附到格心逐格跳，走位和转向都顺滑）
+    const _mp = axLogicalToPx(MPd.x, MPd.y);
     const x = _mp.x;
     const bob = Math.sin((B.time + m.progress*600)/220) * 1.2;
     const y = _mp.y + bob;
@@ -13923,7 +14087,8 @@ function drawBattle(){
     ctx.fillText(m.def.emoji, x, y+5.5);
     // 朝向标记：沿路线切线的小箭头（转折路线上也永远指向前进方向）
     const pA = lanePos(m.lane, Math.max(0, m.progress-0.006)), pB = lanePos(m.lane, m.progress+0.006);
-    let fx = (pB.x-pA.x)*W, fy = (pB.y-pA.y)*H;
+    const _paP = axLogicalToPx(pA.x,pA.y), _pbP = axLogicalToPx(pB.x,pB.y);
+    let fx = _pbP.x-_paP.x, fy = _pbP.y-_paP.y;
     const fl = Math.hypot(fx, fy) || 1; fx/=fl; fy/=fl;
     if(m.faceDir === 1){ fx=-fx; fy=-fy; }           // 被击退时箭头翻向
     const nx = x + fx*(r+5.5), ny = y + fy*(r+5.5);
@@ -14058,10 +14223,11 @@ function drawBattle(){
     B.fx = B.fx.filter(f=>{
       const k = Math.min(1, (B.time - f.t0)/f.dur);
       if(k>=1) return false;
-      const x0 = W*f.x0, y0 = H*f.y0, x1 = W*f.x1, y1 = H*f.y1;
+      const _fp0 = axLogicalToPx(f.x0,f.y0), _fp1 = axLogicalToPx(f.x1,f.y1);
+      const x0 = _fp0.x, y0 = _fp0.y, x1 = _fp1.x, y1 = _fp1.y;
       const x = x0 + (x1-x0)*k;
       let y = y0 + (y1-y0)*k;
-      if(f.kind==='shell') y -= Math.sin(Math.PI*k) * H*0.07;
+      if(f.kind==='shell') y -= Math.sin(Math.PI*k) * Math.max(18, AX.gh*0.7);
       if(f.kind==='bolt'){
         ctx.strokeStyle = f.color; ctx.lineWidth = 2; ctx.globalAlpha = 0.9;
         ctx.beginPath(); ctx.moveTo(x0+(x1-x0)*Math.max(0,k-0.22), y0+(y1-y0)*Math.max(0,k-0.22));
@@ -14099,7 +14265,8 @@ function drawBattle(){
         for(let i=0;i<=steps;i++){
           const pp = lanePos(ln, i/steps);
           const off = Math.sin(i*0.9 + B.time/220 + ln)*5;
-          const px = W*pp.x, yy = H*pp.y + off;
+          const ppPx = axLogicalToPx(pp.x, pp.y);
+          const px = ppPx.x, yy = ppPx.y + off;
           if(i) ctx.lineTo(px, yy); else ctx.moveTo(px, yy);
         }
         ctx.strokeStyle = st.color + '0.34)'; ctx.lineWidth = 2; ctx.stroke();
@@ -14134,7 +14301,8 @@ function drawBattle(){
       const r0 = (1-pl.life)*pl.size*2.6 + pl.size*0.3;
       ctx.globalAlpha = pl.life*0.85;
       ctx.strokeStyle = pl.color; ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(W*pl.x, H*pl.y, W*r0, 0, Math.PI*2); ctx.stroke();
+      const _plP = axLogicalToPx(pl.x, pl.y);
+      ctx.beginPath(); ctx.arc(_plP.x, _plP.y, W*r0*0.75, 0, Math.PI*2); ctx.stroke();
       ctx.globalAlpha = 1; return true;
     });
   }
@@ -14145,7 +14313,8 @@ function drawBattle(){
       s.x += s.vx*0.06; s.y += s.vy*0.06; s.vy += 0.0016;
       ctx.globalAlpha = Math.max(0, s.life);
       ctx.fillStyle = s.color;
-      ctx.beginPath(); ctx.arc(W*s.x, H*s.y, 2*s.life+0.6, 0, Math.PI*2); ctx.fill();
+      const _skP = axLogicalToPx(s.x, s.y);
+      ctx.beginPath(); ctx.arc(_skP.x, _skP.y, 2*s.life+0.6, 0, Math.PI*2); ctx.fill();
       ctx.globalAlpha = 1;
       return true;
     });
@@ -14178,7 +14347,12 @@ function drawBattle(){
     ctx.fillStyle = f.color||'#333';
     ctx.font = (f.big?'20px':(f.small?'11px':'13px'))+' sans-serif';
     ctx.textAlign='center';
-    ctx.fillText(f.text, W*(f.absX!=null ? f.absX : (0.2+(f.x||0)*0.6)), H*((f.absY!=null?f.absY:(f.y||0.3)) - (1.6-f.life)*0.05));
+    if(f.absX!=null){
+      const _flP = axLogicalToPx(f.absX, f.absY!=null?f.absY:0.3);
+      ctx.fillText(f.text, _flP.x, _flP.y - (1.6-f.life)*0.05*H);
+    } else {
+      ctx.fillText(f.text, W*(0.2+(f.x||0)*0.6), H*((f.y||0.3) - (1.6-f.life)*0.05));
+    }
     ctx.globalAlpha = 1;
   });
   // 技能闪光
@@ -14726,6 +14900,7 @@ function startRogueBattle(mapId){
   autoDeployHeroes();   // 临时队伍驻守开火（对齐正式局；此前漏调导致乱斗单位不开普攻）
   renderBattleShell();
   go('battle');
+  syncBattleInset();
   if(!B.adult){ pickQuestion(D); renderQuestion(); }
   setTimeout(()=>{ if(B && B.running) toast('🎲 本局英雄是临时卡，退出即消失，不入库'); }, 1300);
   if(battleLoop) cancelAnimationFrame(battleLoop);
@@ -16316,7 +16491,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '240';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '241';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
