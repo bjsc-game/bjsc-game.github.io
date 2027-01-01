@@ -5017,9 +5017,11 @@ var SPRITES = {
   }
 };
 (function(){
+  // 返工过的帧带版本号，避开 Service Worker 的 120 天图片缓存（老玩家换 URL 才看得到新帧）
+  var SPR_VER = { libai_jump_0: 2, libai_jump_1: 2 };
   Object.keys(SPRITES).forEach(function(hid){
     Object.keys(SPRITES[hid]).forEach(function(pose){
-      SPRITES[hid][pose].forEach(function(n){ loadAsset(n, 'art/' + n + '.webp'); });
+      SPRITES[hid][pose].forEach(function(n){ loadAsset(n, 'art/' + n + '.webp' + (SPR_VER[n] ? '?v=' + SPR_VER[n] : '')); });
     });
   });
 })();
