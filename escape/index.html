@@ -328,6 +328,26 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=170"></script>
+<script src="assets/app.js?v=171"></script>
+<script>
+/* 老师测试入口：学生看不到，首页左下角一块看不见的热区，点开要密码 */
+window.TEACHER_GATE = {
+  game: 'escape', name: '逃离自习室', accent: '#d8556b', theme: 'dark', home: '#ovHome',
+  items: [
+    { label: '开始一局（跳过首页）', fn: function () { window.__esc.start(); }, close: true },
+    { label: '粉笔 +9', desc: '免得为了几支粉笔满楼跑，专测谜题和鬼', fn: function () {
+        var e = window.__esc; e.G.chalk = (e.G.chalk | 0) + 9;
+      } },
+    { label: '给门禁卡', fn: function () { window.__esc.card(); } },
+    { label: '给钥匙', fn: function () { window.__esc.key(); } },
+    { label: '跳到 2F', desc: '先开一局再跳', fn: function () { window.__esc.floor(1); }, close: true },
+    { label: '跳到 3F', fn: function () { window.__esc.floor(2); }, close: true },
+    { label: '跳到 4F', fn: function () { window.__esc.floor(3); }, close: true },
+    { label: '立刻通关（看结算）', desc: '直接看胜利动画和通关时间', fn: function () { window.__esc.win(); }, close: true }
+  ]
+};
+</script>
+<script src="../assets/teacher-gate.js?v=1"></script>
+
 </body>
 </html>

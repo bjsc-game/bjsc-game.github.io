@@ -3967,5 +3967,29 @@ document.addEventListener('visibilitychange', function(){
   }
 });
 </script>
+<script>
+/* 老师测试入口：学生看不到，首页左下角一块看不见的热区，点开要密码 */
+window.TEACHER_GATE = {
+  game: 'runner', name: '学跑校园', accent: '#7a4fd1', theme: 'light', home: '#home',
+  items: [
+    { label: '点券 +5000', desc: '试英雄商店和升级', fn: function () {
+        HERO_STATE.ticket = (HERO_STATE.ticket | 0) + 5000; saveHero(); renderHeroGrid();
+      } },
+    { label: '解锁全部英雄', desc: '14 个英雄全开，方便一个个试技能', fn: function () {
+        HERO_STATE.unlocked = HEROES.map(function (h) { return h.id; }); saveHero(); renderHeroGrid();
+      } },
+    { label: '每种道具 +3', fn: function () {
+        PROPS.forEach(function (p) { HERO_STATE.bag[p.id] = (HERO_STATE.bag[p.id] | 0) + 3; });
+        saveHero();
+      } },
+    { label: '直接开跑', desc: '相当于点「开始游戏」', fn: function () {
+        var b = document.getElementById('startBtn'); if (!b) throw new Error('找不到开始按钮');
+        b.click();
+      }, close: true }
+  ]
+};
+</script>
+<script src="../assets/teacher-gate.js?v=1"></script>
+
 </body>
 </html>

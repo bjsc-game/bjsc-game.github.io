@@ -164,5 +164,25 @@
   <div>创作者联系：<a href="mailto:1694940527@qq.com" style="color:#555;text-decoration:underline;">1694940527@qq.com</a></div>
   <div>本作品全部内容由豆包 AI 协助生成，仅供班级教学使用，不用于商业用途；如存在雷同或涉嫌侵权，请联系管理员删除。</div>
 </div>
+<script>
+/* 老师测试入口：学生看不到，首页左下角一块看不见的热区，点开要密码 */
+window.TEACHER_GATE = {
+  game: 'cards', name: '百卡乱斗', accent: '#d8a94a', theme: 'dark', home: '#shell', compact: true,
+  items: [
+    { label: '金币 +5000 · 星尘 +2000 · 卡包 +10', desc: '发资源，用来试开包、商城、抽卡动画', fn: function () {
+        var g = window.__SHELL; if (!g) throw new Error('游戏还没加载完，等一秒再点');
+        g.grant(5000, 2000, 'normal');
+        for (var i = 1; i < 10; i++) g.grant(0, 0, 'normal');
+      } },
+    { label: '一键组好卡组', desc: '按现有收藏自动填满，省得一张张挑', fn: function () { window.__SHELL.autoFill(); } },
+    { label: '直接开打（跳过选卡）', fn: function () { window.__SHELL.startBattle(); }, close: true },
+    { label: '重置这台设备的存档', desc: '清掉本机金币 / 卡包 / 收藏，只在测试机上用', fn: function () {
+        if (confirm('确定重置这台设备的百卡乱斗存档？')) window.__SHELL.reset();
+      }, close: true }
+  ]
+};
+</script>
+<script src="../assets/teacher-gate.js?v=1"></script>
+
 </body>
 </html>

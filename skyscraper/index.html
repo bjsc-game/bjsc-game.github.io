@@ -9367,5 +9367,28 @@ document.addEventListener('visibilitychange', function(){ if (document.hidden) s
 boot();
 
 </script>
+<script>
+/* 老师测试入口：学生看不到，屏幕左下角一块看不见的热区，点开要密码
+   （摩天大楼没有首页，boot 后直接进经营主界面，所以热区钉在视口左下） */
+window.TEACHER_GATE = {
+  game: 'skyscraper', name: '摩天大楼', accent: '#e0a03a', theme: 'dark', compact: true,
+  items: [
+    { label: '资金 +100000 G', desc: '试扩楼、开新店、升级设备', fn: function () {
+        SAVE.g = (SAVE.g | 0) + 100000; saveNow(); updateHud();
+      } },
+    { label: '口碑拉到 100', fn: function () { SAVE.rep = 100; saveNow(); updateHud(); } },
+    { label: '今日剩余时间补满', desc: '不用等到明天就能接着试', fn: function () {
+        if (!SAVE.day) throw new Error('还没进游戏'); SAVE.day.left = DAY_LEN; saveNow(); updateHud();
+      } },
+    { label: '今日营业额直接达标', desc: '跳过等待，立刻看达标结算', fn: function () {
+        if (!SAVE.day) throw new Error('还没进游戏');
+        if (!SAVE.day.target) SAVE.day.target = 100;
+        SAVE.day.earned = SAVE.day.target; saveNow(); updateHud();
+      } }
+  ]
+};
+</script>
+<script src="../assets/teacher-gate.js?v=1"></script>
+
 </body>
 </html>
