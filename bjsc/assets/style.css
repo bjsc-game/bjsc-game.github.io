@@ -2593,3 +2593,10 @@ body:has(#page_scene.active) .site-credit{display:none}
   .sm-head{top:6px;left:10px}
   .sc-head{top:6px;left:10px}
 }
+
+/* ===== v188 地图页留边改「镜像柔化延伸」，并堵住页底 12px 露底 ===== */
+/* body.land .page.active > * 的 margin-bottom:12px 会把地图容器顶高 12px，页底露出一条页面背景图 */
+body.land #page_submap.active>.sm-wrap,body.land #page_scene.active>.sc-wrap,body.land #page_worldmap.active>.wm-wrap{margin:0}
+#page_submap.active,#page_scene.active,#page_worldmap.active{background:#0a0d14}
+/* 留边已是整图镜像柔化延伸，去掉地图外框/圆角/投影，别再露出一圈「贴在背景上的画框」 */
+#wmStage{border-radius:0;box-shadow:none}

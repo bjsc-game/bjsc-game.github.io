@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '187';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '188';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16534,7 +16534,7 @@ function loadMapImage(url, cb){
 let _bgSeq=0;
 /* 地图 contain 完整入屏后，四周会空出一圈：用原图边缘那条像素向外「拉长」做底，
    颜色和纹理跟图边接得上，不再是一圈死黑/生硬色块（同图虚化铺底那套不用） */
-function tintWrapBg(wrap, url, iw, ih){
+function tintWrapBg(wrap, url, iw, ih, fx){
   if(!wrap) return;
   const w=wrap.clientWidth, h=wrap.clientHeight;
   if(!w||!h||!iw||!ih) return;
@@ -16542,27 +16542,73 @@ function tintWrapBg(wrap, url, iw, ih){
   loadMapImage(url, function(im){
     if(!im||seq!==_bgSeq) return;
     try{
-      const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
-      const x=cv.getContext('2d');
-      // 底色：整图压成 1×1 的平均色，先铺满防露底
-      try{ x.drawImage(im,0,0,iw,ih,0,0,1,1); const px=x.getImageData(0,0,1,1).data; x.fillStyle='rgb('+px[0]+','+px[1]+','+px[2]+')'; x.fillRect(0,0,w,h); }catch(e){ x.fillStyle='#0a0d14'; x.fillRect(0,0,w,h); }
       const box=containBox(w,h,iw,ih);
       const bx=Math.round((w-box.w)/2), by=Math.round((h-box.h)/2);
-      const soft=(typeof x.filter==='string');
-      if(soft) x.filter='blur('+Math.max(6,Math.round(Math.min(w,h)/26))+'px)';
-      const pad=Math.max(24,Math.round(Math.min(w,h)/12));
-      const sw=Math.max(2,Math.round(iw*0.012)), sh=Math.max(2,Math.round(ih*0.012));
-      if(bx>0){ // 左右留边：把左右边缘竖条拉宽填满
-        x.drawImage(im, 0,0, sw, ih, -pad, -pad, bx+pad*2, h+pad*2);
-        x.drawImage(im, iw-sw,0, sw, ih, bx+box.w-pad, -pad, bx+pad*2, h+pad*2);
+      const soft=(typeof (document.createElement('canvas').getContext('2d').filter)==='string');
+      // 把整图沿对应边镜像翻出去（flipX/flipY 交替铺格），铺满留边
+      const mirror=function(ctx, blurPx, pad){
+        if(soft) ctx.filter=(blurPx>0?('blur('+blurPx+'px) '):'')+(fx||'none');
+        if(bx>0){
+          let xr=bx, fl=true;
+          while(xr>0){ ctx.save(); if(fl){ ctx.translate(xr,0); ctx.scale(-1,1); } else { ctx.translate(xr-box.w,0); } ctx.drawImage(im,0,0,iw,ih,0,-pad,box.w,box.h+pad*2); ctx.restore(); xr-=box.w; fl=!fl; }
+          let xl=bx+box.w; fl=true;
+          while(xl<w){ ctx.save(); if(fl){ ctx.translate(xl+box.w,0); ctx.scale(-1,1); } else { ctx.translate(xl,0); } ctx.drawImage(im,0,0,iw,ih,0,-pad,box.w,box.h+pad*2); ctx.restore(); xl+=box.w; fl=!fl; }
+        }
+        if(by>0){
+          let yb=by, fl=true;
+          while(yb>0){ ctx.save(); if(fl){ ctx.translate(0,yb); ctx.scale(1,-1); } else { ctx.translate(0,yb-box.h); } ctx.drawImage(im,0,0,iw,ih,-pad,0,box.w+pad*2,box.h); ctx.restore(); yb-=box.h; fl=!fl; }
+          let yt=by+box.h; fl=true;
+          while(yt<h){ ctx.save(); if(fl){ ctx.translate(0,yt+box.h); ctx.scale(1,-1); } else { ctx.translate(0,yt); } ctx.drawImage(im,0,0,iw,ih,-pad,0,box.w+pad*2,box.h); ctx.restore(); yt+=box.h; fl=!fl; }
+        }
+        if(soft) ctx.filter='none';
+      };
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      const x=cv.getContext('2d');
+      // 底色：整图压成 1×1 的平均色先铺满防露底
+      try{ x.drawImage(im,0,0,iw,ih,0,0,1,1); const px=x.getImageData(0,0,1,1).data; x.fillStyle='rgb('+px[0]+','+px[1]+','+px[2]+')'; x.fillRect(0,0,w,h); }catch(e){ x.fillStyle='#0a0d14'; x.fillRect(0,0,w,h); }
+      if(bx>0||by>0){
+        const ramp=Math.max(14,Math.round(Math.min(w,h)*0.13));
+        // 第1层：紧贴图边的一小条镜像（清晰），接缝处像素天然连续，看不出图到哪儿结束
+        x.save();
+        x.beginPath();
+        if(bx>0){ x.rect(Math.max(0,bx-ramp),0,Math.min(ramp,bx),h); x.rect(bx+box.w,0,Math.min(ramp,w-bx-box.w),h); }
+        if(by>0){ x.rect(0,Math.max(0,by-ramp),w,Math.min(ramp,by)); x.rect(0,by+box.h,w,Math.min(ramp,h-by-box.h)); }
+        x.clip();
+        mirror(x, 0, 2);
+        x.restore();
+        // 第2层：同一镜像延展做大模糊，从接缝往外渐显，越往外越虚，只剩色块延伸、没有第二张图的痕迹
+        const blur=Math.max(12,Math.round(Math.min(w,h)/9));
+        const b2=document.createElement('canvas'); b2.width=w; b2.height=h;
+        const bx2=b2.getContext('2d'); const pad=blur*4;
+        mirror(bx2, blur, pad);
+        try{
+          // 渐变遮罩单独画在一张 canvas 上，再一次性 destination-in（分次 fillRect 会把其余区域清空）
+          const mk=document.createElement('canvas'); mk.width=w; mk.height=h;
+          const mc=mk.getContext('2d');
+          if(bx>0){
+            const L=Math.min(ramp,bx), R=Math.min(ramp,w-(bx+box.w));
+            let g=mc.createLinearGradient(bx,0,bx-L,0); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,1)');
+            mc.fillStyle=g; mc.fillRect(0,0,bx,h);
+            g=mc.createLinearGradient(bx+box.w,0,bx+box.w+R,0); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,1)');
+            mc.fillStyle=g; mc.fillRect(bx+box.w,0,w-bx-box.w,h);
+          }
+          if(by>0){
+            const T=Math.min(ramp,by), B=Math.min(ramp,h-(by+box.h));
+            let g=mc.createLinearGradient(0,by,0,by-T); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,1)');
+            mc.fillStyle=g; mc.fillRect(0,0,w,by);
+            g=mc.createLinearGradient(0,by+box.h,0,by+box.h+B); g.addColorStop(0,'rgba(0,0,0,0)'); g.addColorStop(1,'rgba(0,0,0,1)');
+            mc.fillStyle=g; mc.fillRect(0,by+box.h,w,h-by-box.h);
+          }
+          bx2.globalCompositeOperation='destination-in';
+          bx2.drawImage(mk,0,0);
+        }catch(e){}
+        x.drawImage(b2,0,0);
       }
-      if(by>0){ // 上下留边：把上下边缘横条拉高填满
-        x.drawImage(im, 0,0, iw, sh, -pad, -pad, w+pad*2, by+pad*2);
-        x.drawImage(im, 0,ih-sh, iw, sh, -pad, by+box.h-pad, w+pad*2, by+pad*2);
-      }
+      // 整图本体：清晰居中
+      if(soft) x.filter=(fx||'none');
+      x.drawImage(im,bx,by,box.w,box.h);
       if(soft) x.filter='none';
-      x.drawImage(im, bx, by, box.w, box.h);
-      wrap.style.background='#0a0d14 url('+cv.toDataURL('image/jpeg',0.84)+') center/100% 100% no-repeat';
+      wrap.style.background='#0a0d14 url('+cv.toDataURL('image/jpeg',0.87)+') center/100% 100% no-repeat';
     }catch(e){
       wrap.style.background='#0a0d14';
     }
@@ -16586,7 +16632,7 @@ function wmFit(){
   if(!WM_PAN.inited){ WM_PAN.inited=true; }
   wmApplyPan();
   const wrap=map.closest('.wm-wrap');
-  if(wrap) tintWrapBg(wrap, WM_MAP, WM_MAP_W, WM_MAP_H);
+  if(wrap) tintWrapBg(wrap, WM_MAP, WM_MAP_W, WM_MAP_H, 'brightness(.97) saturate(1.02)');
   if(!WM_FIT_BOUND){
     WM_FIT_BOUND=true;
     window.addEventListener('resize',()=>{ try{ wmFit(); }catch(e){} });
@@ -17086,7 +17132,7 @@ function smFit(){
   btn.style.left=Math.round((w-box.w)/2)+'px';
   btn.style.top=Math.round((h-box.h)/2)+'px';
   btn.style.width=box.w+'px'; btn.style.height=box.h+'px';
-  tintWrapBg(wrap, img.getAttribute('src'), iw, ih);
+  tintWrapBg(wrap, img.getAttribute('src'), iw, ih, 'saturate(1.03)');
 }
 function subMapPage(){
   const m=subById(SUB_CUR)||SUBMAPS.gate;
@@ -17138,7 +17184,7 @@ function scFit(){
   stage.style.width=box.w+'px'; stage.style.height=box.h+'px';
   // 人物基准：设计稿按 1920×1080，舞台高度 / 1080 即缩放系数
   wrap.style.setProperty('--k', (box.h/1080).toFixed(4));
-  tintWrapBg(wrap, img.getAttribute('src'), iw, ih);
+  tintWrapBg(wrap, img.getAttribute('src'), iw, ih, 'brightness(.94) saturate(1.02)');
 }
 function scenePage(){
   const m=subById(SUB_CUR)||SUBMAPS.gate;
