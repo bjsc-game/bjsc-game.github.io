@@ -628,6 +628,7 @@ function resize(){
   CV.width = Math.round(W * DPR); CV.height = Math.round(H * DPR);
   CV.style.width = W + 'px'; CV.style.height = H + 'px';
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (typeof clearRenderCaches === 'function') clearRenderCaches();
 }
 // 横屏跑酷：竖握时打标，显示横置引导遮罩
 function syncOrientation(){
@@ -2445,6 +2446,27 @@ function drawThemeGrade(tm){
   ctx.fillRect(0, 0, W, H);
 }
 
+/* ===================== 离屏缓存（性能）：中景带/跑道底图/光晕只烘焙一次，逐帧只做 drawImage ===================== */
+var MID_TILE_CACHE = {}, MID_CACHE_ORDER = [], SPR_CACHE = {}, TRACK_TILE = null, BG_CACHE = null;
+function makeOffscreen(w, h){
+  var c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
+  return c;
+}
+function clearRenderCaches(){ MID_TILE_CACHE = {}; MID_CACHE_ORDER = []; SPR_CACHE = {}; TRACK_TILE = null; BG_CACHE = null; }
+function glowSprite(col){
+  var sp = SPR_CACHE[col];
+  if (sp) return sp;
+  var sz = 64, c = makeOffscreen(sz, sz), g = c.getContext('2d');
+  var m = /^#([0-9a-f]{6})$/i.exec(col);
+  var end = m ? 'rgba(' + parseInt(m[1].slice(0,2),16) + ',' + parseInt(m[1].slice(2,4),16) + ',' + parseInt(m[1].slice(4,6),16) + ',0)' : 'rgba(0,0,0,0)';
+  var rg = g.createRadialGradient(sz / 2, sz / 2, 1, sz / 2, sz / 2, sz / 2);
+  rg.addColorStop(0, col); rg.addColorStop(0.35, col); rg.addColorStop(1, end);
+  g.fillStyle = rg; g.fillRect(0, 0, sz, sz);
+  SPR_CACHE[col] = c;
+  return c;
+}
+
 /* ===================== 中景视差层：跑道边的校园景物（树/灌木/路灯/长椅/宣传栏/垃圾桶/篮球架/小旗/花坛） ===================== */
 function drawMidTree(x, by, h, pal, variant){
   var tw = Math.max(4, h * 0.075), th = h * 0.36;
@@ -2536,10 +2558,10 @@ function midLamp(x, by, h, pal, glowOn){
   ctx.fillStyle = glowOn ? pal.lamp : '#EDE9DD';
   roundRect(lx - h * 0.06, ly + h * 0.05, h * 0.12, h * 0.035, h * 0.02); ctx.fill();
   if (glowOn){
-    var g = ctx.createRadialGradient(lx, ly + h * 0.08, 2, lx, ly + h * 0.08, h * 0.55);
-    g.addColorStop(0, 'rgba(255,236,160,.55)'); g.addColorStop(1, 'rgba(255,236,160,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(lx, ly + h * 0.08, h * 0.55, 0, 6.2832); ctx.fill();
+    var gsp = glowSprite('#FFECA0'), gr2 = h * 0.55;
+    ctx.globalAlpha = 0.55;
+    ctx.drawImage(gsp, lx - gr2, ly + h * 0.08 - gr2, gr2 * 2, gr2 * 2);
+    ctx.globalAlpha = 1;
   }
   ctx.restore();
 }
@@ -2624,20 +2646,26 @@ function midFlag(x, by, h, col){
   ctx.closePath(); ctx.fill();
   ctx.restore();
 }
-function drawMidScenery(theme, trackTop, sc2, ph){
+var MID_CELLS = 6;
+function midTileFor(theme, trackTop, sc2){
+  var cellW = 258 * sc2, baseY = trackTop + 4;
+  var tileW = cellW * MID_CELLS;
+  var stripTop = Math.max(0, Math.floor(baseY - 214 * sc2));
+  var stripH = Math.ceil(baseY + 6 * sc2 - stripTop);
+  var key = theme.id + '|' + Math.round(tileW) + '|' + stripTop + '|' + stripH + '|' + DPR;
+  var t = MID_TILE_CACHE[key];
+  if (t) return t;
+  var pad = cellW;
+  var c = makeOffscreen((tileW + pad * 2) * DPR, stripH * DPR);
+  var g2 = c.getContext('2d');
+  g2.setTransform(DPR, 0, 0, DPR, 0, -stripTop * DPR);
+  var realCtx = ctx; ctx = g2;
   var pal = theme.pal || THEMES[0].pal;
-  var PXM = 16 * sc2;
-  var scroll = S.dist * PXM;
-  var cellW = 258 * sc2;
-  var baseY = trackTop + 4;
   var nightLamp = theme.night || theme.id === 'dusk';
-  var k0 = Math.floor(scroll / cellW);
-  var n = Math.ceil(W / cellW) + 2;
-  for (var m = 0; m <= n; m++){
-    var k = k0 + m;
-    var x = W + scroll - k * cellW;
-    var cx = x + (rhash(k, 1.3) - 0.5) * cellW * 0.34;
-    if (cx < -cellW || cx > W + cellW) continue;
+  for (var jj = 0; jj < MID_CELLS + 2; jj++){
+    var j = jj - 1;
+    var k = ((j % MID_CELLS) + MID_CELLS) % MID_CELLS;
+    var cx = pad + j * cellW + cellW * 0.5 + (rhash(k, 1.3) - 0.5) * cellW * 0.34;
     var h1 = rhash(k, 7.7);
     if (h1 < 0.26){
       var hv = rhash(k, 13.1);
@@ -2662,18 +2690,32 @@ function drawMidScenery(theme, trackTop, sc2, ph){
       midFlag(cx, baseY, (86 + rhash(k, 5.1) * 30) * sc2, ['#FFB347', '#FF7A59', '#7CC7FF', '#6FCB4E'][Math.floor(rhash(k, 8.8) * 4) % 4]);
     }
   }
+  ctx = realCtx;
+  t = { cv: c, tileW: tileW, stripTop: stripTop, stripH: stripH, sx: pad * DPR, sw: tileW * DPR };
+  MID_TILE_CACHE[key] = t;
+  MID_CACHE_ORDER.push(key);
+  if (MID_CACHE_ORDER.length > 2){ delete MID_TILE_CACHE[MID_CACHE_ORDER.shift()]; }
+  return t;
+}
+function drawMidScenery(theme, trackTop, sc2, ph){
+  var t = midTileFor(theme, trackTop, sc2);
+  var tileW = t.tileW;
+  var scroll = S.dist * 16 * sc2;
+  var off = ((scroll % tileW) + tileW) % tileW;
+  for (var x = -off; x < W; x += tileW){
+    ctx.drawImage(t.cv, t.sx, 0, t.sw, t.cv.height, x, t.stripTop, tileW, t.stripH);
+  }
 }
 function drawMilestones(pal, trackTop, sc2){
-  var PXM = 16 * sc2;
+  var PXM = 40;                       // 与跑道纹理/车道虚线同速（px/米）：从右侧进入、向左滑出
   var baseY = trackTop + 4;
   var step = 100;
-  var kStart = Math.floor(S.dist / step);
-  var kEnd = kStart + Math.ceil((W / PXM) / step) + 1;
+  var kStart = Math.max(1, Math.floor(S.dist / step));
+  var kEnd = Math.floor((S.dist + (W + 180) / PXM) / step) + 1;
   for (var k = kStart; k <= kEnd; k++){
     var d = k * step;
-    if (d <= 0) continue;
-    var x = W - (d - S.dist) * PXM;
-    if (x < -90 || x > W + 90) continue;
+    var x = W + (d - S.dist) * PXM;
+    if (x > W + 90 || x < -90) continue;
     var big = d % 500 === 0;
     var s = sc2 * (big ? 1.25 : 1);
     ctx.save();
@@ -2732,11 +2774,9 @@ function drawAmbientKind(theme, alpha, trackTop, sc2){
       var y = H * 0.34 + ((i * 67) % 100) / 100 * (trackTop - H * 0.30) + Math.sin(T * 0.9 + i * 1.7) * 16;
       var tw = 0.45 + 0.45 * Math.sin(T * 2.4 + i * 2.1);
       var r = (2 + (i % 3) * 0.8) * sc2;
-      var g = ctx.createRadialGradient(x, y, 0.5, x, y, r * 4.5);
-      g.addColorStop(0, cols[i % cols.length]); g.addColorStop(0.35, cols[i % cols.length]); g.addColorStop(1, 'rgba(255,240,150,0)');
+      var gf = r * 4.5, fsp = glowSprite(cols[i % cols.length]);
       ctx.globalAlpha = alpha * Math.max(0.15, tw);
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(x, y, r * 4.5, 0, 6.2832); ctx.fill();
+      ctx.drawImage(fsp, x - gf, y - gf, gf * 2, gf * 2);
     }
   } else {
     for (var i = 0; i < 14; i++){
@@ -2756,6 +2796,40 @@ function drawAmbientLayer(tm, trackTop, sc2){
   if (tm.b !== tm.a) drawAmbientKind(tm.b, tm.t, trackTop, sc2);
 }
 /* 奖励关专属跑道：紫粉星屑跑道 */
+function worldBgSprite(theme, trackTop){
+  if (!spriteReady(IMG.bg)) return null;
+  var key = theme.id + '|' + W + 'x' + H + '|' + DPR;
+  if (BG_CACHE && BG_CACHE.key === key) return BG_CACHE.cv;
+  var c = makeOffscreen(W * DPR, trackTop * DPR), g2 = c.getContext('2d');
+  g2.setTransform(DPR, 0, 0, DPR, 0, 0);
+  var realCtx = ctx; ctx = g2;
+  ctx.drawImage(IMG.bg, 0, 0, W, trackTop);
+  if (theme.glow){ ctx.fillStyle = theme.glow; ctx.fillRect(0, 0, W, trackTop); }
+  if (theme.night){
+    ctx.fillStyle = 'rgba(18,28,66,.45)'; ctx.fillRect(0, 0, W, trackTop);
+    drawNightSky();
+  }
+  ctx = realCtx;
+  BG_CACHE = { key: key, cv: c };
+  return c;
+}
+function trackTile(th, tTile){
+  var key = 't|' + H + '|' + DPR + '|' + (spriteReady(IMG.track) ? 1 : 0);
+  if (TRACK_TILE && TRACK_TILE.key === key) return TRACK_TILE;
+  var c = makeOffscreen(tTile * DPR, th * DPR), g2 = c.getContext('2d');
+  g2.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g2.drawImage(IMG.track, 0, 0, tTile, th);
+  var gsz = 22;
+  for (var gx = 0; gx < tTile + gsz; gx += gsz){
+    for (var gy2 = 4; gy2 < th; gy2 += gsz){
+      var rv = rhash(Math.round(gx / gsz) + 11, Math.round(gy2 / gsz) + 5);
+      g2.fillStyle = rv > 0.5 ? 'rgba(255,214,196,.06)' : 'rgba(88,28,20,.08)';
+      g2.fillRect(gx + rv * 10, gy2 + rv * 10, 2.2, 2.2);
+    }
+  }
+  TRACK_TILE = { key: key, cv: c };
+  return TRACK_TILE;
+}
 function drawBonusTrack(trackTop, sc2){
   var g = ctx.createLinearGradient(0, trackTop, 0, H);
   g.addColorStop(0, '#C386DC'); g.addColorStop(0.5, '#9C5EC0'); g.addColorStop(1, '#6E3E96');
@@ -2783,9 +2857,10 @@ function drawNightSky(){
   }
   ctx.globalAlpha = 1;
   var mrx = W * 0.85, mry = H * 0.15, mrr = Math.min(W, H) * 0.055;
-  var mhalo = ctx.createRadialGradient(mrx, mry, mrr * 0.2, mrx, mry, mrr * 2.6);
-  mhalo.addColorStop(0, 'rgba(230,235,255,.35)'); mhalo.addColorStop(1, 'rgba(230,235,255,0)');
-  ctx.fillStyle = mhalo; ctx.fillRect(mrx - mrr * 3, mry - mrr * 3, mrr * 6, mrr * 6);
+  var mr2 = mrr * 2.6, msp = glowSprite('#E6EBFF');
+  ctx.save(); ctx.globalAlpha = 0.35;
+  ctx.drawImage(msp, mrx - mr2, mry - mr2, mr2 * 2, mr2 * 2);
+  ctx.restore();
   ctx.fillStyle = 'rgba(245,247,255,.95)';
   ctx.beginPath(); ctx.arc(mrx, mry, mrr, 0, 6.2832); ctx.fill();
   ctx.fillStyle = 'rgba(200,208,230,.5)';
@@ -2905,13 +2980,13 @@ function drawWorldSide(){
   if (S.inBonus){
     drawBonusBackdrop(grassY, trackTop, sc2);
   } else if (bgReady){
-    // AI 背景全景：天空 + 远山 + 教学楼 + 草地，铺到跑道上沿
-    ctx.drawImage(IMG.bg, 0, 0, W, trackTop);
-    if (theme.glow){ ctx.fillStyle = theme.glow; ctx.fillRect(0, 0, W, trackTop); }
-    if (theme.night){
-      // 背景图为白天原画，叠深蓝遮罩压暗后再补月亮星星
-      ctx.fillStyle = 'rgba(18,28,66,.45)'; ctx.fillRect(0, 0, W, trackTop);
-      drawNightSky();
+    // AI 背景全景 + 时段调色/夜景遮罩/月亮星星：按主题烘焙成一张离屏图，逐帧只 drawImage
+    var bgCv = worldBgSprite(theme, trackTop);
+    if (bgCv) ctx.drawImage(bgCv, 0, 0, bgCv.width, bgCv.height, 0, 0, W, trackTop);
+    else {
+      ctx.drawImage(IMG.bg, 0, 0, W, trackTop);
+      if (theme.glow){ ctx.fillStyle = theme.glow; ctx.fillRect(0, 0, W, trackTop); }
+      if (theme.night){ ctx.fillStyle = 'rgba(18,28,66,.45)'; ctx.fillRect(0, 0, W, trackTop); drawNightSky(); }
     }
   } else {
   // 天空
@@ -3022,34 +3097,28 @@ function drawWorldSide(){
   ctx.beginPath(); ctx.moveTo(0, railTop); ctx.lineTo(W, railTop); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(0, railBot); ctx.lineTo(W, railBot); ctx.stroke();
   var railPostH = (railBot - railTop) + ph * 0.05;
+  ctx.fillStyle = railCol;
+  ctx.beginPath();
   for (var pj2 = -1; pj2 < W / railGap + 2; pj2++){
     var px2 = W - (pj2 * railGap - railOff);
-    ctx.fillStyle = railCol;
-    ctx.fillRect(px2 - ph * 0.017, railTop - ph * 0.02, ph * 0.034, railPostH);
+    ctx.rect(px2 - ph * 0.017, railTop - ph * 0.02, ph * 0.034, railPostH);
   }
+  ctx.fill();
 
   // 跑道底色：奖励关紫粉星屑跑道 / 地面 AI 塑胶纹理平铺滚动（未就绪回退程序化红色渐变）
   if (S.inBonus){
     drawBonusTrack(trackTop, sc2);
   } else if (spriteReady(IMG.track)){
-    var th = H - trackTop, tTile = 1600, tOff = (S.dist * 40) % tTile;
+    var tTile = 1600, th = H - trackTop;
+    var trk = trackTile(th, tTile);
+    var tOff = (S.dist * 40) % tTile;
     for (var tx = -tOff; tx < W; tx += tTile){
-      ctx.drawImage(IMG.track, tx, trackTop, tTile, th);
+      ctx.drawImage(trk.cv, 0, 0, trk.cv.width, trk.cv.height, tx, trackTop, tTile, th);
     }
   } else {
     var tb = ctx.createLinearGradient(0, trackTop, 0, H);
     tb.addColorStop(0, '#EC8267'); tb.addColorStop(0.5, '#DB644C'); tb.addColorStop(1, '#B84635');
     ctx.fillStyle = tb; ctx.fillRect(0, trackTop, W, H - trackTop);
-  }
-
-  // 塑胶颗粒（明暗细点，随跑道向前滚动）
-  var gsz = 22, goff = (S.dist * 40) % gsz;
-  for (var gx = -goff; gx < W; gx += gsz){
-    for (var gy2 = trackTop + 4; gy2 < H; gy2 += gsz){
-      var rv = rhash(Math.round(gx / gsz) + Math.round(S.dist * 2), Math.round(gy2 / gsz));
-      ctx.fillStyle = rv > 0.5 ? 'rgba(255,214,196,.06)' : 'rgba(88,28,20,.08)';
-      ctx.fillRect(gx + rv * 10, gy2 + rv * 10, 2.2, 2.2);
-    }
   }
   // 跑道纵向磨损暗纹
   ctx.fillStyle = 'rgba(120,40,30,.10)';
@@ -3067,12 +3136,14 @@ function drawWorldSide(){
     ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W, ly); ctx.stroke();
     if (ln === lanesN) continue;
     var step = 132, off = (S.dist * 40) % step;
+    ctx.strokeStyle = 'rgba(255,255,255,.45)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
     for (var dx = -step; dx < W + step; dx += step){
       var x0 = W - (dx + off);
-      ctx.strokeStyle = 'rgba(255,255,255,.45)';
-      ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(x0, ly + 12); ctx.lineTo(x0 + 40, ly + 12); ctx.stroke();
+      ctx.moveTo(x0, ly + 12); ctx.lineTo(x0 + 40, ly + 12);
     }
+    ctx.stroke();
   }
 
   // 主题整体调色（覆盖背景+护栏+跑道，统一时段氛围）
@@ -4709,5 +4780,6 @@ window.TEACHER_GATE = {
 <script src="../assets/teacher-gate.js?v=1"></script>
 
 <script src="../assets/auto-fullscreen.js?v=1"></script>
+<script src="/assets/offline-cache.js?v=1"></script>
 </body>
 </html>
