@@ -2967,9 +2967,10 @@ function newGuest(skipSpecial){
   var pool = [1,1,1,2,2,3,4].filter(function(t){ return t <= maxTier; });
   var tier = pick(pool);
   var base = Math.max(0, Math.min(3, tier - 1 + (Math.random() < 0.35 ? 1 : 0)));
+  var d0 = shopDoorPoint();
   var g = {
-    id: g_id, st:'wait', slot:-1, seat:-1,
-    x: W + 24, y: GEO.waitY, hx: W * 0.5, hy: GEO.waitY,
+    id: g_id, st:'enter', slot:-1, seat:-1,
+    x: d0.x, y: d0.y, hx: W * 0.5, hy: GEO.waitY,
     tier: tier, shape: pick(SHAPES),
     /* 衣色按序号轮换，保证前后两位不撞色；再用长度取模兼容以后加色 */
     cloth: PAL[CLOTH[g_id % CLOTH.length]] || PAL.warm,
@@ -3164,9 +3165,8 @@ function stealGuest(nbIdx){
   soc.done[key] = 1;
   /* 用真实的新客人生成，只是跳过老客/大客户判定：拉来的人不会自带特殊标签 */
   var g = newGuest(true);
-  g.slot = slot;
   g.mood = 46;                       /* 在人家店里等到快炸了，心情本来就低 */
-  g.hx = SHOP.benchX[slot]; g.hy = GEO.waitY;
+  guestBeginEnter(g, slot);
   g.nbr = st.name;
   SHOP.guests.push(g);
   addRep(1);
@@ -3188,6 +3188,24 @@ function sweepNbr(nbIdx){
   return true;
 }
 
+/* v124：进店/离店动线 —— 客人从店门口慢慢走到等候位，服务完又从座位慢慢走到门口再淡出消失。
+   步行速度按画面宽度缩放（390 竖屏约 80px/s，走一趟 3 秒上下；宽屏同比例，不会瞬移也不会走太慢） */
+function shopWalkSpeed(){ return Math.max(80, W * 0.205); }
+function shopDoorPoint(){
+  var dg = (typeof doorGeom === 'function') ? doorGeom() : { x: W - 52, w: 42 };
+  return { x: dg.x + dg.w / 2, y: GEO.floorY + 2 };
+}
+/* 进店走位：先从门口沿右侧地垫走到等位墩前方地面，再横着走到目标墩前，最后收半步坐上墩子 */
+function shopWaitLaneY(){ return GEO.waitTop + GEO.waitH + 4; }
+function guestBeginEnter(g, slot){
+  var dp = shopDoorPoint();
+  g.st = 'enter'; g.slot = slot; g.seat = -1;
+  g.hx = SHOP.benchX[slot]; g.hy = GEO.waitY;
+  g.x = dp.x; g.y = dp.y;
+  g.leaveT = 0; g.leaveFade = 0;
+  g.enterStage = 0;
+  g.bob = Math.random() * 6.28;
+}
 function freeSlot(){
   var used = {};
   SHOP.guests.forEach(function(g){ if (g.st === 'wait' || g.st === 'enter') used[g.slot] = 1; });
@@ -3237,8 +3255,7 @@ function spawnGuest(){
   var slot = freeSlot();
   if (slot < 0) return null;
   var g = newGuest();
-  g.slot = slot;
-  g.hx = SHOP.benchX[slot]; g.hy = GEO.waitY;
+  guestBeginEnter(g, slot);
   SHOP.guests.push(g);
   sayPick(g, g.ret ? SAY.ret : SAY.hello);
   if (g.ret && g.retWhy === 'pick'){
@@ -3310,13 +3327,60 @@ function shopStep(dt){
 
     if (g.st === 'drag'){ g.bob += dt * 6; continue; }
 
-    /* 位置缓动到锚点 */
+    /* v124：进店(enter)/离店(leave)走真正的步行段 —— 跳过锚点缓动。
+       旧版缓动在状态分支之前先执行，离店客每帧被 hx 往回拉，跟往右走的位移抵消后
+       卡在椅子后面站成一排（罚站）；现在沿直线匀速走向等候位 / 店门口 */
+    if (g.st === 'enter' || g.st === 'leave'){
+      var isIn = (g.st === 'enter');
+      var waitMoodMul = trashMul * (g.vip ? 1.6 : 1) * (g.loyal ? 0.8 : 1) * (g.ret ? 0.85 : 1);
+      var spd = shopWalkSpeed();
+      var tX, tY;
+      if (isIn){
+        /* 三段走位：门口→墩前地面(竖向) → 目标墩正前方(横向) → 墩位(收半步)，避开从墩子上穿过去 */
+        var dpIn = shopDoorPoint(), laneY = shopWaitLaneY(), stg = g.enterStage || 0;
+        if (stg === 0){ tX = dpIn.x; tY = laneY; }
+        else if (stg === 1){ tX = g.hx; tY = laneY; }
+        else { tX = g.hx; tY = g.hy; }
+      } else {
+        /* 离店两段走位：先横着挪到右侧门道（沿椅前走），再顺着门道上行到店门口 */
+        var dp = shopDoorPoint();
+        if (g.leaveLaneY == null) g.leaveLaneY = g.y;
+        if ((g.leaveStage || 0) === 0){ tX = dp.x; tY = g.leaveLaneY; }
+        else { tX = dp.x; tY = dp.y; }
+      }
+      var wdx = tX - g.x, wdy = tY - g.y, wdist = Math.sqrt(wdx * wdx + wdy * wdy);
+      var wstep = spd * dt;
+      g.bob += dt * 7.2;
+      if (wdist <= wstep || wdist < 0.01){
+        g.x = tX; g.y = tY;
+        if (isIn){
+          if ((g.enterStage || 0) < 2){ g.enterStage = (g.enterStage || 0) + 1; continue; }
+          g.st = 'wait';
+          g.mood -= dt * 1.55 * waitMoodMul;
+          if (g.mood <= 0) leaveAngry(g);
+          continue;
+        }
+        if ((g.leaveStage || 0) === 0){ g.leaveStage = 1; continue; }
+        /* 到了门口再淡出消失：先在门槛停住，0.5 秒淡完再从客人表里移除 */
+        g.leaveFade = (g.leaveFade || 0) + dt;
+        if (g.leaveFade >= 0.5) SHOP.guests.splice(i, 1);
+        continue;
+      }
+      g.x += wdx / wdist * wstep;
+      g.y += wdy / wdist * wstep;
+      if (isIn){
+        g.mood -= dt * 1.55 * waitMoodMul;
+        if (g.mood <= 0) leaveAngry(g);
+      }
+      continue;
+    }
+
+    /* 位置缓动到锚点（只剩 wait / sit / serve 用） */
     if (Math.abs(g.x - g.hx) > 0.6) g.x += (g.hx - g.x) * Math.min(1, dt * 7);
     if (Math.abs(g.y - g.hy) > 0.6) g.y += (g.hy - g.y) * Math.min(1, dt * 7);
     g.bob += dt * (g.st === 'wait' ? 2.2 : 1.4);
 
-    if (g.st === 'wait' || g.st === 'enter'){
-      if (g.st === 'enter' && Math.abs(g.x - g.hx) < 6) g.st = 'wait';
+    if (g.st === 'wait'){
       g.mood -= dt * 1.55 * trashMul * (g.vip ? 1.6 : 1) * (g.loyal ? 0.8 : 1) * (g.ret ? 0.85 : 1);
       if (g.mood <= 0) leaveAngry(g);
     } else if (g.st === 'sit'){
@@ -3326,12 +3390,6 @@ function shopStep(dt){
       g.prog += dt / (3.4 / SEAT_SPEED[f.seatLv] * (g.auto ? 1.3 : 1));
       g.mood = Math.min(100, g.mood + dt * 4);
       if (g.prog >= 1) serveStep(g);
-    } else if (g.st === 'leave'){
-      g.x += 150 * dt;
-      g.y = GEO.floorY - 2;                 /* 站着走出去，脚踩地面 */
-      g.leaveT = (g.leaveT || 0) + dt;
-      if (Math.abs(g.x) > W + 40) SHOP.guests.splice(i, 1);
-      continue;
     }
     g.mood = Math.max(0, g.mood);
   }
@@ -3526,16 +3584,21 @@ function finishService(g){
   say(g, g.mood >= 70 || g.sat ? SAY.bye[Math.floor(Math.random() * SAY.bye.length)] : '唉，凑合吧');
   /* 起身走人，钱留在椅子上 —— 必须收才进账，不收这张椅子就一直占着 */
   var seatIdx = g.seat;
-  if (g.seat >= 0 && SHOP.seats[g.seat]) SHOP.seats[g.seat].g = null;
-  var sx = SHOP.seats[g.seat] ? SHOP.seats[g.seat].x : g.x;
+  var seatObj0 = (g.seat >= 0) ? SHOP.seats[g.seat] : null;
+  if (seatObj0) seatObj0.g = null;
+  var sx = seatObj0 ? seatObj0.x : g.x;
   /* 钱和垃圾落点跟着"客人刚坐的那一排"走，先把基线存下来再清座位下标 */
-  var seatBase = (SHOP.seats[g.seat] || SHOP.seats[0] || {}).y;
+  var seatBase = (seatObj0 || SHOP.seats[0] || {}).y;
   g.seat = -1;
   g.st = 'leave';
   g.auto = false;
+  g.leaveT = 0; g.leaveFade = 0; g.leaveStage = 0;
+  /* v124：从椅子旁站起，先沿椅前横着走到右侧门道，再顺着门道走到门口淡出；步行缩放跟椅子大小走，宽屏上不缩成小人 */
+  g.walkSc = Math.round(66 * Math.max(1, (GEO.seatW || 96) / 100));
   /* 先往右挪半步再走，否则起身瞬间整个人卡在椅背里 */
-  g.x = sx + 30;
-  g.y = SHOP.seats[0] ? SHOP.seats[0].y + 6 : GEO.floorY + 6;
+  g.x = sx + Math.max(24, (seatObj0 && seatObj0.cw ? seatObj0.cw : (GEO.seatW || 96)) * 0.30);
+  g.y = (seatObj0 ? seatObj0.y : (SHOP.seats[0] ? SHOP.seats[0].y : GEO.floorY)) + 6;
+  g.leaveLaneY = g.y;
   g.hy = g.y;
   g.hx = g.x;
   dropCash(sx, pay, seatBase, seatIdx >= 0 ? seatIdx : null);
@@ -6339,6 +6402,20 @@ function guestSprOf(g){
   if (!(rid >= 0 && rid < 12)) return null;
   return spr('guest_' + rid);
 }
+/* v124：等位墩客人的缩放（进门步行到站后落到同一档，坐下瞬间不会忽大忽小） */
+function guestBenchSc(){
+  var bkK = SHOP.biz && SHOP.biz.key;
+  if (bkK === 'yoga' && spr('wait_cushion')) return 66 * (Math.min(GEO.waitW * 1.02, 50) / 46.92);
+  if (bkK !== 'yoga' && spr('wait_seat')) return 66 * (GEO.waitW / 46);
+  return 66;
+}
+/* v124：离店只在走到门口后的淡出阶段变透明（走到门口前保持不透明，整段路看得见人） */
+function guestLeaveAlpha(g){
+  if (!g || g.st !== 'leave') return 1;
+  var f = g.leaveFade || 0;
+  if (f <= 0) return 1;
+  return Math.max(0, 1 - f / 0.5);
+}
 /* 贴纸臀部接触点对齐到 seatCal（工位坐面/等位墩/蒲团）时，离屏微左转的圆柱轴心要跟着挪 */
 function guestAxisDx(g, pose, sc, flip){
   var k = sc / 78, rid = Math.floor(g.gid || 0);
@@ -6424,16 +6501,17 @@ function drawGuestSpr(g, img, rid, x, y, sc, opts){
     var s0 = (pose === 'sit') ? 512 : 0, s1 = (pose === 'cross') ? 512 : 0;
     var byK = pose === 'sit' ? 19.5 : (pose === 'cross' ? 15.5 : 3);
     var size = 512 * q;
-    ctx.drawImage(img, s0, s1, 512, 512, x - size / 2, (y + (byK * S + nod * 0.35) * k) - 500 * q, size, size);
+    var wob = opts.walkBob || 0;      /* v124：步行段只抬贴纸不抬脚下影，像一步一步走 */
+    ctx.drawImage(img, s0, s1, 512, 512, x - size / 2, (y + (byK * S + nod * 0.35) * k + wob) - 500 * q, size, size);
     var gt = GUEST_TOP[rid] || {};
     var topK0 = pose === 'stand' ? -98 : (pose === 'sit' ? (gt.sit != null ? gt.sit : -81) : (gt.cross != null ? gt.cross : -75));
-    topY = y + topK0 * S * k;
+    topY = y + wob + topK0 * S * k;
     footY = y + byK * S * k;
   }
 
   /* 以下叠加层：心情条 / 服务进度 / 大客户·熟客·邻居标记（跟着 topY 走） */
   var barTop = topY - 5 * k;
-  if (!opts.ghost && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
+  if (!opts.ghost && (sit || (!stand && (g.st === 'wait' || g.st === 'sit')))){
     var mw = 22 * k, mx = vx - mw / 2, my = barTop;
     fillRR(mx - 1.3 * k, my - 1.3 * k, mw + 2.6 * k, 6 * k, 3 * k, 'rgba(255,255,255,.94)');
     fillRR(mx, my, mw, 3.4 * k, 1.7 * k, 'rgba(74,61,99,.16)');
@@ -6919,7 +6997,7 @@ function drawGuest(g, x, y, sc, opts){
     /* 等位/进门的名字牌浮在头顶（心情条上面）：原来压在脚前，正好被下面那排工位客人的脑袋挡掉一半 */
     var hfT = [1.12,1.12,1.60,1.56,1.14,1.52,1.46,1.46][hair] || 1.16;
     /* 等位是"坐在小墩子上"（sit=true 但 seat=-1），要单独认出来，不然还会走到坐姿那支去 */
-    var onBench = (g.st === 'wait' || g.st === 'enter');
+    var onBench = (g.st === 'wait');
     var tagY = (sit && seatO) ? (seatO.y + 16)
              : (onBench ? (hy - hr * hfT - 16.5 * k)
              : (sit ? y + 18 * k : feet + 15 * k));
@@ -7155,7 +7233,7 @@ function drawGuest(g, x, y, sc, opts){
      条子按 hy-hr 摆就会正好压在帽子上，远看是"一个人叠着三个脑袋" */
   var hfHair = [1.12, 1.12, 1.60, 1.56, 1.14, 1.52, 1.46, 1.46][hair] || 1.16;
   var barTop = hy - hr * hfHair - 5 * k;
-  if (!opts.ghost && !opts.lie && (sit || (!stand && (g.st === 'wait' || g.st === 'sit' || g.st === 'enter')))){
+  if (!opts.ghost && !opts.lie && (sit || (!stand && (g.st === 'wait' || g.st === 'sit')))){
     var mw = 22 * k, mx = x - mw / 2, my = barTop;
     /* 白底小牌比"黑底细条"干净：黑条压在头发上会被当成帽子的一部分 */
     fillRR(mx - 1.3 * k, my - 1.3 * k, mw + 2.6 * k, 6 * k, 3 * k, 'rgba(255,255,255,.94)');
@@ -9401,8 +9479,7 @@ function drawItemBar(){
 }
 
 /* ---------- 收钱 / 垃圾 ---------- */
-function drawCash(){
-  SHOP.cash.forEach(function(k){
+function drawCashOne(k){
     var bobY = Math.sin(SHOP.t * 3 + k.x) * 1.5;
     var y = k.y + bobY;
     var fade = k.life < 3 ? (0.35 + 0.65 * Math.abs(Math.sin(k.life * 6))) : 1;
@@ -9420,10 +9497,9 @@ function drawCash(){
     ctx.globalAlpha = fade * (0.55 + 0.45 * Math.sin(SHOP.t * 6));
     txt('点', k.x, y - 18, 9, PAL.warm2, 800, 'center');
     ctx.restore();
-  });
 }
-function drawTrash(){
-  SHOP.trash.forEach(function(t){
+function drawCash(){ SHOP.cash.forEach(drawCashOne); }
+function drawTrashOne(t){
     var s = 16 * t.r;
     ctx.save();
     ctx.translate(t.x, t.y);
@@ -9444,8 +9520,8 @@ function drawTrash(){
       ctx.fillStyle = '#8A6A48'; ctx.fillRect(-s * 0.4, -s * 0.1, s * 0.8, s * 0.1);
     }
     ctx.restore();
-  });
 }
+function drawTrash(){ SHOP.trash.forEach(drawTrashOne); }
 
 /* ---------- 拖动高亮 ---------- */
 function drawDragFx(){
@@ -9930,6 +10006,27 @@ function drawShopFx(){
   }
 }
 
+/* v124：进店/离店步行客单独绘制（站姿贴纸 + 步行微起伏 + 跟脚影），
+   在 drawShop 里与工位椅按 y 深度排序：走到椅子后面会被椅子挡住，走到前面才压住椅子 */
+function drawWalkingGuest(g){
+  if (g.st !== 'enter' && g.st !== 'leave') return;
+  var sc = (g.st === 'enter') ? guestBenchSc() : (g.walkSc || 66);
+  var gy = g.y;
+  var gAlpha = guestLeaveAlpha(g);
+  var walkBobY = !(g.leaveFade > 0) ? -Math.abs(Math.sin(g.bob || 0)) * 2.2 * (sc / 66) : 0;
+  if (SHOP.biz.key === 'pet' && g.st === 'enter'){
+    var pidx = (g.slot >= 0 ? g.slot : (g.id || 0)) % 6;
+    var specs = ['cat','corgi','cat','husky','cat','teddy'];
+    drawMiniPet(specs[pidx], g.x + 15, g.y - 27, 0.86);
+  }
+  drawGuest(g, g.x, gy, sc, {
+    angry: g.mood < 25, sit: false, stand: true, outline: true,
+    name: g.name, badge: g.ret ? '熟客' : '',
+    alpha: gAlpha, walkBob: walkBobY
+  });
+  drawSayBubble(g, g.x, gy - sc * 1.32, sc);
+}
+
 function drawShop(){
   drawShopBg();
   if (decoFlag('lamp')) drawCeilLamps();   /* 灯在地面光斑之后、家具之前：光铺在地上，桌椅压住它，才有层次 */
@@ -9944,16 +10041,26 @@ function drawShop(){
   drawWaitStrip();
   drawDecorFloor();                             /* 地毯 / 招财猫：铺在地上，椅子压住它 */
 
-  /* 先把椅子都画好，再画人（人坐在椅子上要盖住椅背） */
-  SHOP.seats.forEach(function(s, i){ drawSeat(s, i); });
+  /* 先把椅子都画好，再画人（人坐在椅子上要盖住椅背）；
+     v124：步行中的进/离店客人跟椅子按 y 深度排序，走过椅背后方时会被椅子正常遮挡 */
+  var __seatLayers = [];
+  SHOP.seats.forEach(function(s, i){ __seatLayers.push({ y: s.y, f: function(){ drawSeat(s, i); } }); });
+  SHOP.guests.forEach(function(g){
+    if (g.st === 'enter' || g.st === 'leave') __seatLayers.push({ y: g.y, f: function(){ drawWalkingGuest(g); } });
+  });
+  /* 钱（落在坐垫上）和垃圾也在同一层里按 y 排：椅子→钱→走到椅前的客人，金币不会被步行客盖住/反过来压人 */
+  SHOP.cash.forEach(function(k){
+    var ly = (k.seat != null && SHOP.seats[k.seat]) ? SHOP.seats[k.seat].y + 0.25 : k.ty;
+    __seatLayers.push({ y: ly, f: function(){ drawCashOne(k); } });
+  });
+  SHOP.trash.forEach(function(t){ __seatLayers.push({ y: t.y, f: function(){ drawTrashOne(t); } }); });
+  __seatLayers.sort(function(a, b){ return a.y - b.y; });
+  __seatLayers.forEach(function(it){ it.f(); });
   drawExpandSlot();
-
-  drawCash();
-  drawTrash();
 
   /* 客人：等位格里坐着 → 工位上服务 → 起身走人 */
   SHOP.guests.forEach(function(g){
-    if (g.st === 'drag') return;
+    if (g.st === 'drag' || g.st === 'enter' || g.st === 'leave') return;
     g.sprNX = null; g.sprNY = null; g.sprNK = 1;
     /* 站着/走动的客人比坐着的画小一号：等位墩子只有 66 宽，人一大多就像蹲在上面 */
     /* 等位时也画 66：原来 44 太小，拖起来忽然变 78，像换了个客人 */
@@ -9972,14 +10079,22 @@ function drawShop(){
     var seatK1 = seatObj ? sprK(seatObj.cw || GEO.seatW) : 1;
     if (onSeat && seatObj){
       sc = (GEO.seatSc || 78) * seatK1;
-    } else if ((g.st === 'wait' || g.st === 'enter') && g.slot >= 0 && SHOP.benchX[g.slot] != null){
-      var bkK = SHOP.biz.key;
-      if (bkK === 'yoga' && spr('wait_cushion')) sc = 66 * (Math.min(GEO.waitW * 1.02, 50) / 46.92);
-      else if (bkK !== 'yoga' && spr('wait_seat')) sc = 66 * (GEO.waitW / 46);
+    } else if (g.st === 'wait' && g.slot >= 0 && SHOP.benchX[g.slot] != null){
+      sc = guestBenchSc();
+    } else if (g.st === 'enter'){
+      /* v124：从门口走进来的客人用站姿，比例与等位墩上的坐姿同档 */
+      sc = guestBenchSc();
+    } else if (g.st === 'leave'){
+      /* v124：离店步行用站姿，缩放跟工位椅走（宽屏别缩成小人） */
+      sc = g.walkSc || 66;
     }
     var baseY = seatObj ? seatObj.sy : g.y;
-    var up = onSeat ? 14 : ((g.st === 'wait' || g.st === 'enter') ? 24 : 0);
+    var up = onSeat ? 14 : (g.st === 'wait' ? 24 : 0);
     var gy = baseY - up;
+    /* v124：步行段（进店/离店）用站姿贴纸 + 轻微上下起伏，走到门口才淡出 */
+    var walking = (g.st === 'enter' || g.st === 'leave');
+    var gAlpha = guestLeaveAlpha(g);
+    var walkBobY = (walking && !(g.leaveFade > 0)) ? -Math.abs(Math.sin(g.bob || 0)) * 2.2 * (sc / 66) : 0;
     /* SPA 的客人是躺着的：整个人转 90°，头朝左枕在枕头上，脚朝右。
        表情、装扮、脸都跟着转过去才自然；心情条与需求气泡要单独按屏幕坐标补画 */
     if (onSeat && SHOP.biz && SHOP.biz.key === 'spa' && seatObj){
@@ -9993,7 +10108,7 @@ function drawShop(){
           lie: true, outline: true,
           lieAt: [seatObj.x - 1.5 * sKspa, seatObj.sy - 9.5 * sKspa],
           lieScale: 0.56, lieRot: lrotd,
-          alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
+          alpha: gAlpha
         });
       } else {
       ctx.save();
@@ -10001,7 +10116,7 @@ function drawShop(){
       ctx.rotate(-Math.PI / 2);
       drawGuest(g, 0, 0, 80, {
         lie: true, outline: true, angry: g.mood < 25, happy: g.st === 'serve',
-        alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
+        alpha: gAlpha
       });
       ctx.restore();
       }
@@ -10034,7 +10149,7 @@ function drawShop(){
         var sK1 = sprK(seatObj.cw || GEO.seatW);
         if (bkc1 === 'yoga'){ sprCal = [seatObj.x - 4 * sK1, seatObj.sy - 10 * sK1]; sprCross = true; }
         else if (SEAT_CAL[bkc1]) sprCal = [seatObj.x + SEAT_CAL[bkc1][0] * sK1, seatObj.sy + SEAT_CAL[bkc1][1] * sK1];
-      } else if ((g.st === 'wait' || g.st === 'enter') && g.slot >= 0 && SHOP.benchX[g.slot] != null){
+      } else if (g.st === 'wait' && g.slot >= 0 && SHOP.benchX[g.slot] != null){
         var bx1 = SHOP.benchX[g.slot];
         if (bkc1 === 'yoga' && spr('wait_cushion')){
           var cw5 = Math.min(GEO.waitW * 1.02, 50), ch5 = cw5 * (spr('wait_cushion').h / spr('wait_cushion').w);
@@ -10069,16 +10184,17 @@ function drawShop(){
       noHand: !!(onSeat && (DINING_KEYS[SHOP.biz.key] || SHOP.biz.key === 'study' || SHOP.biz.key === 'flower')),
       /* 瑜伽是盘腿坐在垫上：垂腿坐椅子那套在这家店不合理（等位坐蒲团同样盘腿） */
       cross: !!(sprCross || (onSeat && SHOP.biz.key === 'yoga')),
-      sit: g.st !== 'leave', stand: g.st === 'leave', outline: true,
+      sit: !walking, stand: walking, outline: true,
       cal: sprCal,
       name: turnA ? '' : g.name, badge: g.ret ? '熟客' : '',
-      alpha: g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1
+      alpha: gAlpha,
+      walkBob: walkBobY
     };
     if (turnA){
       var axisX = g.x;
       if (sprCal && guestSprOf(g)) axisX = sprCal[0] + guestAxisDx(g, sprCross ? 'cross' : 'sit', sc, flipSeat);
       drawGuestTurned(g, axisX, gy, sc, gOpts, turnA);
-      drawNameTag(g.name, g.x, seatObj.y + 16, sc, g.st === 'leave' ? Math.max(0.2, 1 - (g.x - W * 0.6) / W) : 1, g.ret ? '熟客' : '');
+      drawNameTag(g.name, g.x, seatObj.y + 16, sc, gAlpha, g.ret ? '熟客' : '');
     } else {
       drawGuest(g, g.x, gy, sc, gOpts);
     }
