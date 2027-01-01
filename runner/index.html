@@ -1524,7 +1524,7 @@ function doJump(){
     S.onPlatform = null;
     S.jumpV = 3.05; S.jump = base; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
     sfxJump(); haptic(12);
-    spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * base * 1.85, 4);
+    spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * base * 2.2, 4);
   } else if (S.sliding <= 0 && S.jumpV !== 0 && S.jumps < hJumps()){
     S.jumpV = 2.85; S.jumps = S.jumps + 1; S.bounce = 0.18; S.jumpBuf = 0;
     sfxJump(); haptic(12);
@@ -1536,7 +1536,7 @@ function doSlide(){
   if (!S.onPlatform && S.jump > 0.05 && S.sliding <= 0){ S.jumpV = -4.2; }   // 空中下压直接落地（站在平台上不触发）
   S.sliding = 0.96; S.slideGrace = 0.44;                    // 滑铲维持更久（约 1 秒）+ 短暂宽容窗
   sfxSlide(); haptic(10);
-  spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * Math.max(0, S.jump) * 1.85, 5);
+  spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * Math.max(0, S.jump) * 2.2, 5);
 }
 function releaseJump(){
   // 松开跳跃键截断上升速度 → 短按小跳、长按大跳
@@ -2531,7 +2531,7 @@ function step(dt){
   var glideOk = S.canGlide && S.jump > 0.05 && S.sliding <= 0 && !S.onPlatform &&
                 S.jumpHeld && S.jumpV <= 0.2 && S.glideT > 0 && S.rocket <= 0;
   if (glideOk){
-    if (!S.glide) spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * S.jump * 1.85, 6);
+    if (!S.glide) spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * S.jump * 2.2, 6);
     S.glide = true;
     S.glideT = Math.max(0, S.glideT - real);
     S.jumpV += (-0.35 - S.jumpV) * Math.min(1, d * 10);
@@ -2566,7 +2566,7 @@ function step(dt){
       if (S.jumpV <= 0 && S.jump <= pl.py + 0.06 && S.jump >= pl.py - 0.12){
         S.jump = pl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = pl;
         S.landSq = 0.18; S.assistY = pl.py;
-        spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * pl.py * 1.85, 5);
+        spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * pl.py * 2.2, 5);
         break;
       }
     }
@@ -2581,7 +2581,7 @@ function step(dt){
     }
     if (apl){
       S.jump = apl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = apl; S.landSq = 0.16; S.assistY = apl.py; S.landAssist = 0;
-      spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * apl.py * 1.85, 8);
+      spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * apl.py * 2.2, 8);
     } else {
       S.jump = Math.max(S.jump, S.assistY + 0.04); S.jumpV = 0;
     }
@@ -2619,7 +2619,7 @@ function step(dt){
     S.landSq = 0.22;
     S.glide = false; S.glideT = 1.8;
     if (activeHero().act === 'coinstorm') S.buff = Math.max(S.buff, 2);   // 妄：落地 2 秒霸体
-    spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * Math.max(0, S.jump) * 1.85, 6);
+    spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * Math.max(0, S.jump) * 2.2, 6);
     haptic(8);
   }
   passivePass(real);
@@ -2627,7 +2627,7 @@ function step(dt){
   // 主动冲刺彗星：整个角色裹进蓝色光弹 + 超长拖尾星屑；开局助跑/技能段保留普通光粒
   var cometOn = S.dash > 0;
   if (cometOn){
-    var trailY = GEO.sideGround - GEO.playerH * (0.5 + S.jump * 1.85);
+    var trailY = GEO.sideGround - GEO.playerH * (0.5 + S.jump * 2.2);
     if (Math.random() < 0.92) spawnComet(GEO.sideX - 10, trailY, 4);
   } else if (S.skillActive > 0 || S.rocket > 0 || S.startDash > 0){
     var trailY2 = GEO.sideGround - GEO.playerH * (0.90 + S.jump);
@@ -2684,8 +2684,8 @@ function step(dt){
         if (q.type === 'obstacle' && Math.abs(q.z - o.z) < 0.16){
           q.smash = true;
           S.coins += 2; updateHud();
-          spawnSparkle(sideX(q.z), GEO.sideGround - GEO.playerH * (0.5 + (q.baseY || 0) * 1.85), 8);
-          spawnFloat(sideX(q.z), GEO.sideGround - GEO.playerH * (0.8 + (q.baseY || 0) * 1.85), '撞碎 +2', '#FFD24A');
+          spawnSparkle(sideX(q.z), GEO.sideGround - GEO.playerH * (0.5 + (q.baseY || 0) * 2.2), 8);
+          spawnFloat(sideX(q.z), GEO.sideGround - GEO.playerH * (0.8 + (q.baseY || 0) * 2.2), '撞碎 +2', '#FFD24A');
         }
       }
       continue;
@@ -2720,7 +2720,7 @@ function step(dt){
     var inY = true;
     if (o.type === 'coin'){
       var _ph = GEO.playerH;
-      var _lift = _ph * rel * 1.85;
+      var _lift = _ph * rel * 2.2;
       var _coinH = _ph * 1.02 - (o.py || 0);
       var _bodyTop = _lift + (S.sliding > 0 ? _ph * 0.55 : _ph);
       inY = _coinH >= _lift - _ph * 0.15 && _coinH <= _bodyTop + _ph * 0.15;
@@ -2728,8 +2728,8 @@ function step(dt){
 
     // 磁铁吸附：附近金币向玩家靠拢（按玩家当前所在高度）
     if (o.type === 'coin' && S.magnet > 0 && o.z > 0.30){
-      var mpx = GEO.sideX, mpy = GEO.sideGround - GEO.playerH * (0.90 + S.jump * 1.85);
-      var mcx = sideX(o.z), mcy = GEO.sideGround - GEO.playerH * (1.02 + oBase * 1.85);
+      var mpx = GEO.sideX, mpy = GEO.sideGround - GEO.playerH * (0.90 + S.jump * 2.2);
+      var mcx = sideX(o.z), mcy = GEO.sideGround - GEO.playerH * (1.02 + oBase * 2.2);
       var mk = Math.min(1, d * 7);
       o.px += (mpx - mcx - o.px) * mk;
       o.py += (mpy - mcy - o.py) * mk;
@@ -2756,7 +2756,7 @@ function step(dt){
           var mult = base > 0 ? gain / base : 1;
           var multTxt = Math.abs(mult - 1) > 0.05 ? ' ×' + (Math.round(mult * 10) / 10) : '';
           o.hit = true; S.coins += gain;
-          var fcx = sideX(o.z) + o.px, fcy = GEO.sideGround - GEO.playerH * (1.02 + oBase * 1.85) + o.py;
+          var fcx = sideX(o.z) + o.px, fcy = GEO.sideGround - GEO.playerH * (1.02 + oBase * 2.2) + o.py;
           // 折枝：攒够 6 枚桃花得 6 秒巨大化
           if (o.special === 'peach'){
             S.peach = (S.peach || 0) + 1;
@@ -2784,7 +2784,7 @@ function step(dt){
       } else if (o.type === 'power'){
         if (sameLane){
           o.hit = true;
-          var pxp = sideX(o.z), pyp = GEO.sideGround - GEO.playerH * (0.95 + oBase * 1.85);
+          var pxp = sideX(o.z), pyp = GEO.sideGround - GEO.playerH * (0.95 + oBase * 2.2);
           if (o.pkind === 'magnet'){ S.magnet = 6; toast('磁铁生效 · 吸附金币！', '#FF8A5C', 'top'); sfxPower(); }
           else if (o.pkind === 'shield'){ S.shield = 1; toast('护盾就绪！', '#7CC7FF', 'top'); sfxShield(); }
           else if (o.pkind === 'heart'){ S.hearts = Math.min(3, S.hearts + 1); toast('生命 +1', '#FF7A9A', 'top'); updateHud(); sfxHeart(); }
@@ -2819,7 +2819,7 @@ function step(dt){
           S.jumpV = 3.7; S.jumps = 2; S.bounce = 0.25;
           S.inv = Math.max(S.inv, 0.15);
           sfxBounce();
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.2 + oBase * 1.85), 10);
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.2 + oBase * 2.2), 10);
           S.objs.splice(i, 1);
         }
       } else if (o.type === 'obstacle'){
@@ -2828,7 +2828,7 @@ function step(dt){
         if (S.startDash > 0 || S.inBonus || S.buff > 0 || S.dash > 0 || S.giant > 0){
           // 开局冲刺 / 奖励关 / 霸体 / 冲刺 / 巨人化：直接撞碎障碍，不受伤害
           o.hit = true;
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 1.85), 10);
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2), 10);
           S.objs.splice(i, 1);
           continue;
         }
@@ -2836,7 +2836,7 @@ function step(dt){
         // 李白·将进酒：撞障自动击破不碎心，变高分酒壶
         if (activeHero().act === 'sword'){
           o.type = 'coin'; o.tier = 5; o.special = 'goblet'; o.chain = null; o.py = o.py || 0; o.lane = 1;
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 1.85), 10);
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2), 10);
           continue;
         }
         if (!sameLane) continue;
@@ -2858,8 +2858,8 @@ function step(dt){
           o.hit = true;
           S.jumpV = 2.9; S.jumps = 2; S.bounce = 0.2; sfxBounce(); haptic(12);
           S.coins += 2; updateHud();
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 1.85), 10);
-          spawnFloat(sideX(o.z), GEO.sideGround - GEO.playerH * (0.9 + oBase * 1.85), '+2', '#FFD24A');
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2), 10);
+          spawnFloat(sideX(o.z), GEO.sideGround - GEO.playerH * (0.9 + oBase * 2.2), '+2', '#FFD24A');
           if (o.vis === 'turtle'){
             // 乌龟被踩后原地滑出，撞碎前方障碍
             o.slide = true; o.slideT = 1.3;
@@ -2873,7 +2873,7 @@ function step(dt){
           // 护盾优先挡下一次撞击，不扣血
           if (S.shield > 0){
             S.shield = 0; o.hit = true; S.inv = 0.8;
-            spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * (0.7 + oBase * 1.85), 14);
+            spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * (0.7 + oBase * 2.2), 14);
             toast('护盾挡下一击！', '#7CC7FF', 'top'); sfxShield();
             S.objs.splice(i, 1);
             continue;
@@ -2883,7 +2883,7 @@ function step(dt){
           if (S.hearts <= 0) return;
         } else if (S.dash > 0 || S.giant > 0 || S.buff > 0){
           o.hit = true;                       // 冲刺 / 巨人 / 霸体撞碎障碍
-          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 1.85), 12);
+          spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2), 12);
           S.objs.splice(i, 1);
         }
       }
@@ -3407,7 +3407,7 @@ function drawAmbientKind(theme, alpha, trackTop, sc2){
     for (var i = 0; i < 20; i++){
       var x = W - ((i * 127 + S.dist * 5 + T * (8 + (i % 4) * 3)) % (W + 60)) + 30;
       var y = H * 0.34 + ((i * 67) % 100) / 100 * (trackTop - H * 0.30) + Math.sin(T * 0.9 + i * 1.7) * 16;
-      var tw = 0.45 + 0.45 * Math.sin(T * 2.4 + i * 2.1);
+      var tw = 0.45 + 0.45 * Math.sin(T * 2.4 + i * 2.2);
       var r = (2 + (i % 3) * 0.8) * sc2;
       var gf = r * 4.5, fsp = glowSprite(cols[i % cols.length]);
       ctx.globalAlpha = alpha * Math.max(0.15, tw);
@@ -3828,7 +3828,7 @@ function drawObjSide(o){
   } else if (o.z < -0.06 || o.z > 1.14) return;
   var x = sideX(o.z);
   var s = 0.80 + 0.20 * Math.min(1, o.z);
-  var oy = gy - ph * (o.baseY || 0) * 1.85;     // 物件所站平台面的屏幕高度（多层跑道抬升）
+  var oy = gy - ph * (o.baseY || 0) * 2.2;     // 物件所站平台面的屏幕高度（多层跑道抬升）
 
   if (o.type === 'coin'){
     var tier = o.tier || 1;
@@ -3979,64 +3979,121 @@ function drawAbyss(trackTop, sc2, tm){
 
 /* 悬浮跑板块（多层平台）：红色塑胶面 + 滚动白虚线 + 混凝土侧壁 + 端头黄黑断面 + 板底冷光 */
 function drawTrackSlab(x, gy, ph, py, hz){
-  var top = gy - ph * py * 1.85;
+  var top = gy - ph * py * 2.2;
   var halfPx = hz * W * 0.80;
-  var x0 = Math.max(-24, x - halfPx), x1 = Math.min(W + 24, x + halfPx);
+  var x0 = Math.max(-26, x - halfPx), x1 = Math.min(W + 26, x + halfPx);
   if (x1 <= 0 || x0 >= W) return;
   var w = x1 - x0;
-  var th = ph * 0.160;                 // 板厚（≈0.086 归一化：下层跑者头刚好不穿板）
-  var topH = th * 0.42;                // 顶面塑胶层厚
+  // 厚板（箱梁结构）：红色塑胶面层 → 上缘亮棱 → 内凹腹板（竖肋 + 螺栓）→ 下翼缘 → 底面冷光
+  var th = ph * 0.285;                       // 总板厚（2.2 竖向单位下，下层跑者头顶仍有净空）
+  var topH = th * 0.26;                      // 面层厚
+  var lipH = Math.max(2.4, th * 0.075);      // 面层下挑出的亮棱
+  var flangeH = Math.max(3.4, th * 0.15);    // 下翼缘
+  var webY = top + topH + lipH, webH = Math.max(4, th - topH - lipH - flangeH);
+  var capW = Math.max(7, ph * 0.062);
+  var rr = Math.min(7, th * 0.18);
+  var leftVis = (x - halfPx) > -W * 0.02, rightVis = (x + halfPx) < W * 1.02;
   ctx.save();
-  // 板体侧壁：混凝土渐变
-  var bg = ctx.createLinearGradient(0, top + topH * 0.5, 0, top + th);
-  bg.addColorStop(0, '#5D6A8E'); bg.addColorStop(0.45, '#3D496C'); bg.addColorStop(1, '#1F2742');
-  ctx.fillStyle = bg;
-  ctx.fillRect(x0, top + topH * 0.5, w, th - topH * 0.5);
-  // 侧壁伸缩缝（随世界滚动）
-  var seam = 150, sOff = (S.dist * 40) % seam;
-  ctx.fillStyle = 'rgba(12,16,32,.35)';
+
+  // 悬浮投影：板底往渊里压一道软影，托出“离地悬空”的体积
+  var sg = ctx.createLinearGradient(0, top + th, 0, top + th + th * 0.5);
+  sg.addColorStop(0, 'rgba(4,8,24,.46)'); sg.addColorStop(1, 'rgba(4,8,24,0)');
+  ctx.fillStyle = sg; ctx.fillRect(x0, top + th - 1, w, th * 0.5);
+
+  // 圆角箱体剪影
+  ctx.save();
+  roundRect(x0, top, w, th, rr); ctx.clip();
+
+  // 主体侧壁（混凝土/钢梁蓝紫渐变）
+  var bg = ctx.createLinearGradient(0, top, 0, top + th);
+  bg.addColorStop(0, '#6E80B2'); bg.addColorStop(0.30, '#4B5C8C'); bg.addColorStop(0.62, '#35436F'); bg.addColorStop(1, '#1B2344');
+  ctx.fillStyle = bg; ctx.fillRect(x0, top, w, th);
+
+  // 内凹腹板：比上下翼缘暗一档，上沿压一道阴影
+  var wg = ctx.createLinearGradient(0, webY, 0, webY + webH);
+  wg.addColorStop(0, 'rgba(8,12,32,.52)'); wg.addColorStop(0.30, 'rgba(8,12,32,.20)');
+  wg.addColorStop(0.80, 'rgba(8,12,32,.26)'); wg.addColorStop(1, 'rgba(8,12,32,.46)');
+  ctx.fillStyle = wg; ctx.fillRect(x0, webY, w, webH);
+
+  // 伸缩缝 + 加强竖肋 + 螺栓（随世界滚动）
+  var seam = 148, sOff = (S.dist * 40) % seam;
+  var ribW = Math.max(2, th * 0.055), ribS = Math.max(1.6, th * 0.036);
   for (var sx = W - sOff; sx > -seam; sx -= seam){
-    if (sx < x0 + 2 || sx > x1 - 2) continue;
-    ctx.fillRect(sx, top + topH * 0.5, 2, th - topH * 0.5);
+    if (sx < x0 - 4 || sx > x1 + 4) continue;
+    // 竖肋：左侧受光、右侧落影
+    ctx.fillStyle = 'rgba(158,184,240,.22)'; ctx.fillRect(sx, webY, ribW, webH);
+    ctx.fillStyle = 'rgba(6,10,28,.46)'; ctx.fillRect(sx + ribW, webY, ribS, webH);
+    // 螺栓：两颗（腹板上/下各一），上亮下暗像凸起的铆钉
+    var by1 = webY + webH * 0.30, by2 = webY + webH * 0.74, br = Math.max(1.6, th * 0.045);
+    var bxs = sx + ribW * 0.5;
+    ctx.fillStyle = 'rgba(10,14,34,.55)';
+    ctx.beginPath(); ctx.arc(bxs + br * 0.5, by1 + br * 0.55, br, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(bxs + br * 0.5, by2 + br * 0.55, br, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(196,214,252,.85)';
+    ctx.beginPath(); ctx.arc(bxs, by1, br * 0.82, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(bxs, by2, br * 0.82, 0, 6.2832); ctx.fill();
   }
-  // 顶面：红色塑胶跑道
+
+  // 下翼缘：整条横梁提亮一点 + 上棱高光，把“腹板夹在中间”的层次撑出来
+  var fy = top + th - flangeH;
+  var fg = ctx.createLinearGradient(0, fy, 0, top + th);
+  fg.addColorStop(0, 'rgba(150,176,236,.42)'); fg.addColorStop(0.42, 'rgba(86,108,170,.30)'); fg.addColorStop(1, 'rgba(8,12,30,.62)');
+  ctx.fillStyle = fg; ctx.fillRect(x0, fy, w, flangeH);
+  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x0, fy, w, Math.max(1.2, th * 0.03));
+
+  // 底面冷光条（板体在“发光悬浮”）
+  var glow = Math.max(2, th * 0.07);
+  ctx.fillStyle = 'rgba(128,218,255,.80)'; ctx.fillRect(x0, top + th - glow, w, glow * 0.52);
+  ctx.fillStyle = 'rgba(54,126,214,.42)'; ctx.fillRect(x0, top + th - glow * 0.48, w, glow * 0.48);
+
+  // —— 面层：红色塑胶跑道 ——
   var rg = ctx.createLinearGradient(0, top, 0, top + topH);
-  rg.addColorStop(0, '#F29273'); rg.addColorStop(0.45, '#DE664C'); rg.addColorStop(1, '#B2432F');
-  ctx.fillStyle = rg;
-  ctx.fillRect(x0, top, w, topH);
-  // 上沿白线 + 滚动白虚线（塑胶跑道分道线）
-  ctx.fillStyle = 'rgba(255,255,255,.92)';
-  ctx.fillRect(x0, top, w, Math.max(2, ph * 0.014));
+  rg.addColorStop(0, '#FFAA88'); rg.addColorStop(0.34, '#E9704E'); rg.addColorStop(1, '#B2432E');
+  ctx.fillStyle = rg; ctx.fillRect(x0, top, w, topH);
+  // 顶沿白线
+  ctx.fillStyle = 'rgba(255,255,255,.95)';
+  ctx.fillRect(x0, top, w, Math.max(2.2, ph * 0.016));
+  // 分道白虚线
   var dash = 62, dOff = (S.dist * 40) % dash;
-  ctx.fillStyle = 'rgba(255,255,255,.42)';
-  var dy = top + topH * 0.58, dh2 = Math.max(1.5, ph * 0.016);
+  ctx.fillStyle = 'rgba(255,255,255,.50)';
+  var dy = top + topH * 0.56, dh2 = Math.max(1.6, topH * 0.20);
   for (var dx = -dash; dx < W + dash; dx += dash){
     var lx = W - (dx + dOff);
     if (lx + 30 < x0 || lx > x1) continue;
     var lx0 = Math.max(x0, lx), lx1 = Math.min(x1, lx + 30);
     if (lx1 > lx0) ctx.fillRect(lx0, dy, lx1 - lx0, dh2);
   }
-  // 端头断面（左右两端可见时）：黄黑警示斜纹，像"断开的站台"
-  var capW = Math.max(5, ph * 0.055);
+  // 面层下沿暗线（把面层和箱体分开）
+  var edgeH = Math.max(1.4, topH * 0.14);
+  ctx.fillStyle = 'rgba(74,22,18,.58)'; ctx.fillRect(x0, top + topH - edgeH, w, edgeH);
+  // 上缘亮棱：面层板像单独一块面板挑在箱体上
+  var lgd = ctx.createLinearGradient(0, top + topH, 0, top + topH + lipH);
+  lgd.addColorStop(0, 'rgba(232,242,255,.96)'); lgd.addColorStop(1, 'rgba(132,158,222,.28)');
+  ctx.fillStyle = lgd; ctx.fillRect(x0, top + topH, w, lipH);
+
+  // 端头断面：黄黑警示斜纹（贯穿整块板厚，带内侧暗影）
   function endCap(bx){
     ctx.save();
     ctx.beginPath(); ctx.rect(bx, top, capW, th); ctx.clip();
-    ctx.fillStyle = '#252C47'; ctx.fillRect(bx, top, capW, th);
-    ctx.fillStyle = '#F2C24A';
-    for (var k = -th; k < capW + th; k += 9){
+    ctx.fillStyle = '#1C2440'; ctx.fillRect(bx, top, capW, th);
+    ctx.fillStyle = '#F5C84A';
+    var step = Math.max(9, th * 0.32);
+    for (var k = -th; k < capW + th; k += step){
       ctx.beginPath();
-      ctx.moveTo(bx + k, top + th); ctx.lineTo(bx + k + 4, top + th);
-      ctx.lineTo(bx + k + 4 + th * 0.8, top); ctx.lineTo(bx + k + th * 0.8, top);
+      ctx.moveTo(bx + k, top + th); ctx.lineTo(bx + k + step * 0.44, top + th);
+      ctx.lineTo(bx + k + step * 0.44 + th * 0.8, top); ctx.lineTo(bx + k + th * 0.8, top);
       ctx.closePath(); ctx.fill();
     }
+    var eg = ctx.createLinearGradient(bx, 0, bx + capW, 0);
+    eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(0.66, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(4,8,22,.5)');
+    ctx.fillStyle = eg; ctx.fillRect(bx, top, capW, th);
+    ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(bx, top, capW, Math.max(2, th * 0.05));
     ctx.restore();
   }
-  var leftVis = (x - halfPx) > -W * 0.02, rightVis = (x + halfPx) < W * 1.02;
-  if (leftVis) endCap(x0); 
+  if (leftVis) endCap(x0);
   if (rightVis) endCap(x1 - capW);
-  // 板底冷光条
-  ctx.fillStyle = 'rgba(130,214,255,.55)';
-  ctx.fillRect(x0 + (leftVis ? capW : 0), top + th - Math.max(1.5, ph * 0.012), w - (leftVis ? capW : 0) - (rightVis ? capW : 0), Math.max(1.5, ph * 0.012));
+
+  ctx.restore();   // 剪影裁剪
   ctx.restore();
 }
 
@@ -4114,7 +4171,7 @@ function drawBarrel(x, gy, ph, s, wid){
 function drawPlatform(x, gy, ph, s, py, wid, style){
   wid = wid || 1.4;
   var pw = ph * 1.40 * s * wid, phh = ph * 0.10 * s;
-  var top = gy - ph * py * 1.85;
+  var top = gy - ph * py * 2.2;
   ctx.save();
   ctx.globalAlpha = 0.14; ctx.fillStyle = '#3A2A20';
   ctx.beginPath(); ctx.ellipse(x, gy + 4, pw * 0.46, 5 * s, 0, 0, 6.2832); ctx.fill();
@@ -4888,7 +4945,7 @@ function drawPower(kind, x, y, r, spin){
 /* 护盾气泡：环绕角色的蓝色护罩（跟随人物腾空高度） */
 function drawShieldBubble(){
   var ph = GEO.playerH, gy = GEO.sideGround;
-  var lift = S.jump * ph * 1.85;
+  var lift = S.jump * ph * 2.2;
   var pulse = 1 + Math.sin(performance.now() / 180) * 0.05;
   ctx.save();
   ctx.translate(GEO.sideX, gy - lift - ph * 0.55);
@@ -5069,7 +5126,7 @@ function drawChibiHat(look, hx, hy, hr, ph){
   ctx.save();
   if (hat === 'deer'){
     ctx.fillStyle = look.hair;
-    roundRect(hx - hr * 1.05, hy - hr * 1.25, hr * 2.1, hr * 0.55, ph * 0.04); ctx.fill();
+    roundRect(hx - hr * 1.05, hy - hr * 1.25, hr * 2.2, hr * 0.55, ph * 0.04); ctx.fill();
     ctx.fillRect(hx - hr * 0.9, hy - hr * 0.55, hr * 0.5, hr * 0.3);
     ctx.fillRect(hx + hr * 0.4, hy - hr * 0.55, hr * 0.5, hr * 0.3);
   } else if (hat === 'goggles'){
@@ -5280,7 +5337,7 @@ function drawChibi(look, pose){
 
 function drawPlayerSide(){
   var ph = GEO.playerH, gy = GEO.sideGround;
-  var lift = S.jump * ph * 1.85;
+  var lift = S.jump * ph * 2.2;
   var y = gy - lift;
   var gscale = S.giant > 0 ? 1.45 : 1;
   // 冲刺 / 火箭：漂浮前冲——纯视觉的上下浮动（不动物理高度）
@@ -5303,7 +5360,7 @@ function drawPlayerSide(){
 
   // 影子（落在脚下平台面上；空中按相对高度缩小）
   var shPy = S.onPlatform ? S.onPlatform.py : (S.landAssist > 0 ? (S.assistY || 0) : 0);
-  var shGy = gy - ph * shPy * 1.85;
+  var shGy = gy - ph * shPy * 2.2;
   var sk = 1 - Math.min(0.5, Math.max(0, S.jump - shPy) * 0.85);
   ctx.save();
   ctx.globalAlpha = 0.22; ctx.fillStyle = '#3A2A20';
