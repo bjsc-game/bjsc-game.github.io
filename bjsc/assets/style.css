@@ -2779,59 +2779,6 @@ body.land #page_shop .shop-main .cone-banner{height:clamp(130px,calc(100vh - 400
   .gensex i{font-size:10.5px}
 }
 
-/* ===== v211 实景地图作战入口：独立一层螺旋光效虫洞，贴合场景舞台，点它登楼选关作战 ===== */
-.sc-worm{position:absolute;z-index:9;transform:translate(-50%,-50%);cursor:pointer;border:0;background:none;padding:0;
-  width:calc(var(--k,1) * 220px);min-width:92px;max-width:236px;aspect-ratio:2.05/1;
-  display:flex;align-items:center;justify-content:center;pointer-events:auto;
-  filter:drop-shadow(0 16px 18px rgba(0,0,0,.55));transition:transform .18s,filter .18s}
-.sc-worm:hover{transform:translate(-50%,-50%) scale(1.07);filter:drop-shadow(0 18px 22px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(120,220,255,.55))}
-.sc-worm .wr-aura{position:absolute;inset:-42% -20%;border-radius:50%;pointer-events:none;
-  background:radial-gradient(closest-side, rgba(150,120,255,.5), rgba(70,200,255,.26) 44%, rgba(40,120,255,0) 72%);
-  filter:blur(5px);animation:wrBreathe 2.8s ease-in-out infinite}
-.sc-worm.cleared .wr-aura{background:radial-gradient(closest-side, rgba(120,255,190,.45), rgba(80,220,255,.22) 44%, rgba(40,200,160,0) 72%)}
-.sc-worm .wr-disk{position:absolute;inset:0;border-radius:50%;overflow:hidden;
-  background:radial-gradient(closest-side, #03020a 0%, #0a0522 36%, #1b0f4a 62%, rgba(70,34,160,.6) 84%, rgba(30,16,80,0) 100%);
-  box-shadow:inset 0 0 10px 1px rgba(160,232,255,.65), inset 0 0 24px 5px rgba(130,80,255,.5), 0 0 0 1.5px rgba(165,230,255,.4), 0 0 16px 3px rgba(110,90,255,.45)}
-.sc-worm.cleared .wr-disk{box-shadow:inset 0 0 10px 1px rgba(170,255,225,.65), inset 0 0 24px 5px rgba(80,220,180,.45), 0 0 0 1.5px rgba(160,255,220,.45), 0 0 16px 3px rgba(80,220,190,.45)}
-.sc-worm .wr-swirl{position:absolute;inset:-10%;border-radius:50%;mix-blend-mode:screen;pointer-events:none;
-  -webkit-mask:radial-gradient(closest-side, transparent 26%, #000 42%, #000 74%, transparent 86%);
-  mask:radial-gradient(closest-side, transparent 26%, #000 42%, #000 74%, transparent 86%)}
-.sc-worm .wr-swirl.s1{background:conic-gradient(from 0deg, transparent 0 6%, rgba(125,246,255,.95) 15%, rgba(130,95,255,.9) 25%, transparent 36% 50%, rgba(255,150,235,.8) 58%, rgba(105,230,255,.95) 68%, transparent 78% 100%);
-  filter:blur(1px);animation:wrSpin 2.3s linear infinite}
-.sc-worm .wr-swirl.s2{inset:-15%;background:conic-gradient(from 170deg, transparent 0 16%, rgba(190,130,255,.8) 27%, rgba(255,255,255,.85) 33%, transparent 41% 68%, rgba(100,240,255,.75) 79%, transparent 91% 100%);
-  filter:blur(1.8px);opacity:.85;animation:wrSpinR 3.6s linear infinite}
-.sc-worm .wr-arms{position:absolute;inset:-18%;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:.7;
-  background:repeating-conic-gradient(from 0deg, rgba(185,248,255,.55) 0 5deg, transparent 5deg 22deg);
-  -webkit-mask:radial-gradient(closest-side, transparent 34%, #000 52%, #000 74%, transparent 90%);
-  mask:radial-gradient(closest-side, transparent 34%, #000 52%, #000 74%, transparent 90%);
-  filter:blur(.8px);animation:wrSpin 5.2s linear infinite reverse}
-.sc-worm .wr-hole{position:absolute;left:50%;top:50%;width:32%;height:62%;transform:translate(-50%,-50%);border-radius:50%;
-  background:radial-gradient(closest-side, #000 0%, #04011a 58%, rgba(12,5,40,0) 100%);
-  box-shadow:0 0 9px 1px rgba(130,225,255,.6)}
-.sc-worm .wr-orbit{position:absolute;inset:-7%;border-radius:50%;pointer-events:none;animation:wrSpin 1.9s linear infinite}
-.sc-worm .wr-orbit.o2{inset:4% 24%;animation:wrSpinR 1.4s linear infinite}
-.sc-worm .wr-orbit::before{content:'';position:absolute;left:50%;top:0;width:5.5%;height:11%;border-radius:50%;
-  background:#d8fcff;box-shadow:0 0 6px 2px #7deaff, 0 0 14px 4px rgba(140,110,255,.85)}
-.sc-worm .wr-orbit.o2::before{background:#ffe9ff;box-shadow:0 0 6px 2px #f0a6ff, 0 0 14px 4px rgba(120,160,255,.85)}
-.sc-worm .wr-lab{position:absolute;left:50%;top:103%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;
-  white-space:nowrap;padding:3px 10px 3px 9px;border-radius:999px;pointer-events:none;color:#eafcff;
-  font-size:clamp(10px, calc(var(--k,1) * 18px), 13.5px);font-weight:800;letter-spacing:.6px;line-height:1.25;
-  background:linear-gradient(180deg, rgba(20,11,48,.94), rgba(8,6,24,.92));
-  border:1px solid rgba(140,225,255,.6);
-  box-shadow:0 4px 12px rgba(0,0,0,.6), 0 0 12px rgba(110,200,255,.4)}
-.sc-worm.cleared .wr-lab{border-color:rgba(150,255,215,.65);box-shadow:0 4px 12px rgba(0,0,0,.6), 0 0 12px rgba(110,255,200,.4)}
-.sc-worm .wr-lab i{font-style:normal;font-weight:700;font-size:.84em;opacity:.82;color:#b9f3ff}
-.sc-worm.cleared .wr-lab i{color:#c6ffe4}
-@keyframes wrSpin{to{transform:rotate(360deg)}}
-@keyframes wrSpinR{to{transform:rotate(-360deg)}}
-@keyframes wrBreathe{0%,100%{opacity:.72;transform:scale(.97)}50%{opacity:1;transform:scale(1.06)}}
-@media (prefers-reduced-motion:reduce){
-  .sc-worm .wr-swirl,.sc-worm .wr-arms,.sc-worm .wr-orbit,.sc-worm .wr-aura{animation-duration:9s}
-}
-@media (max-height:560px){
-  .sc-worm .wr-lab{padding:2px 7px;top:101%}
-}
-
 /* ===== v212 首页「战斗回顾」：已通关战斗快速重温列表 ===== */
 .rv-note{border:1px solid #e2c992;background:linear-gradient(180deg,#fffaf0,#fff4dc)}
 .rv-map{padding:12px 12px 10px}
@@ -2846,12 +2793,6 @@ body.land #page_shop .shop-main .cone-banner{height:clamp(130px,calc(100vh - 400
 .rv-btn b{font-size:13px;font-weight:800;letter-spacing:.3px}
 .rv-btn span{font-size:10.5px;color:#9a7a3f}
 @media (max-width:420px){ .rv-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px} .rv-btn b{font-size:12px} }
-
-/* 虫洞未解锁（该地图还没过主线解锁）时的弱化表现 */
-.sc-worm.locked .wr-aura{opacity:.35}
-.sc-worm.locked .wr-disk{filter:saturate(.45) brightness(.8)}
-.sc-worm.locked .wr-lab{border-color:rgba(180,190,210,.45);color:#cfd8e6}
-.sc-worm.locked .wr-lab i{color:#a9b6c9}
 
 /* ===== 剧情故事：页签 + 人物关系图 ===== */
 .story-tabs{display:flex;gap:8px;margin-bottom:8px}
@@ -2926,21 +2867,6 @@ body.land #page_shop .shop-main .cone-banner{height:clamp(130px,calc(100vh - 400
 body.land .page.active#page_relations{column-count:unset!important;column-width:auto!important;max-width:1180px}
 body.land #page_story.active .story-tabs{column-span:all;-webkit-column-span:all}
 body.land #page_relations.active .story-tabs{column-span:all;-webkit-column-span:all}
-
-/* ===== v216 登楼虫洞门：Canvas 重绘（替换旧 CSS 螺旋） ===== */
-.sc-worm{width:calc(var(--k,1) * 296px);min-width:118px;max-width:300px;aspect-ratio:480/520;
-  filter:drop-shadow(0 12px 12px rgba(0,0,0,.45));transition:transform .2s,filter .2s}
-.sc-worm:hover{transform:translate(-50%,-50%) scale(1.05);filter:drop-shadow(0 14px 14px rgba(0,0,0,.5)) drop-shadow(0 0 10px rgba(120,220,255,.22))}
-.sc-worm .wr-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;opacity:.92;filter:saturate(.82)}
-.sc-worm.cleared:hover{filter:drop-shadow(0 14px 14px rgba(0,0,0,.5)) drop-shadow(0 0 10px rgba(110,255,205,.22))}
-.sc-worm.locked .wr-canvas{opacity:.78;filter:saturate(.68)}
-.sc-worm .wr-lab{top:92%;background:linear-gradient(180deg, rgba(12,14,26,.9), rgba(5,8,18,.88));
-  border-color:rgba(150,225,255,.44);box-shadow:0 4px 10px rgba(0,0,0,.55), 0 0 8px rgba(100,190,255,.16)}
-.sc-worm.cleared .wr-lab{border-color:rgba(150,255,215,.52);box-shadow:0 4px 10px rgba(0,0,0,.55), 0 0 8px rgba(110,255,200,.18)}
-@media (max-height:560px){
-  .sc-worm{width:calc(var(--k,1) * 250px)}
-  .sc-worm .wr-lab{top:91%}
-}
 
 /* ===== v218 新五区：小地图路线条 / 实景头像驻守 / 人物关系图渐进载入 ===== */
 .sm-route{position:absolute;left:16px;top:112px;z-index:5;display:flex;align-items:center;gap:4px;max-width:min(78vw,980px);
@@ -3018,3 +2944,17 @@ body.land #page_relations.active .story-tabs{column-span:all;-webkit-column-span
 .sm-poly.cur .sp-fill{fill:rgba(255,204,110,.11)}
 .sm-poly.cur .sp-line{stroke:#ffd685;stroke-width:5;stroke-dasharray:none;filter:url(#smGlow)}
 .sm-map-tag.cur{box-shadow:0 6px 14px rgba(0,0,0,.45),0 0 14px rgba(255,196,90,.75);outline:2px solid rgba(255,244,214,.85);outline-offset:1px}
+
+/* ===== v228 实景地图「登楼作战」入口：与地点光点同款圆点（固定 CSS 像素，随屏不乱放大缩小），仅用颜色区分状态 ===== */
+.sc-spot.sc-entry{z-index:8}
+.sc-spot.sc-entry .sc-dot{background:rgba(128,196,255,.97);
+  box-shadow:0 0 0 4px rgba(96,168,255,.28), 0 0 14px rgba(92,170,255,.95)}
+.sc-spot.sc-entry .sc-tag i{font-style:normal;font-size:10px;font-weight:700;margin-left:4px;opacity:.72;color:#3f5f86}
+.sc-spot.sc-entry.cleared .sc-dot{background:rgba(122,236,176,.97);
+  box-shadow:0 0 0 4px rgba(96,220,158,.28), 0 0 14px rgba(88,220,160,.95)}
+.sc-spot.sc-entry.cleared .sc-tag i{color:#1f7a4a}
+.sc-spot.sc-entry.locked .sc-dot{background:rgba(168,180,198,.9);
+  box-shadow:0 0 0 4px rgba(160,172,190,.22), 0 0 10px rgba(140,155,175,.62);animation:none;opacity:.86}
+.sc-spot.sc-entry.locked .sc-tag{color:#5d6877;background:rgba(238,243,250,.9);border-color:rgba(0,0,0,.16)}
+.sc-spot.sc-entry.locked .sc-tag i{color:#6b7788}
+.sc-spot.sc-entry.locked:hover .sc-tag{background:#f4f7fb;color:#3d4857}
