@@ -9684,7 +9684,7 @@ if(document.readyState === 'loading'){
     dodge:function(){ P.dashCd = 0; doDodge(); },
     /* v196：粉笔瞄准自测口 */
     aim:function(){ return AIM; }, shots:function(){ return SHOTS; }, rest:function(){ return CHALK_REST; },
-    ray:function(a, m){ return rayDist(P.x, P.y, a, m || 600); },
+    ray:function(a, m){ return rayDist(P.x, P.y, a, m || 600); }, mouse:function(){ return {x:+MOUSE.x.toFixed(1), y:+MOUSE.y.toFixed(1), t:+MOUSE.t.toFixed(2), on:MOUSE.on}; },
     chalkDown:function(s){ chalkAimStart(s || 'kb'); }, chalkUp:function(s){ chalkAimRelease(s || 'kb'); },
     light:function(v){ P.light = v === undefined ? !P.light : !!v; syncStance(); },
     diff:function(k){ QUIZ.hard = k; G.hard = k; },
