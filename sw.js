@@ -13,7 +13,7 @@
  * 改了站要让人看到新版：把 VER 里的日期加一，或在 index.html 里改 ?v=。
  * 这两条都会让 SW 重新安装，旧缓存自动清掉。
  */
-var VER = '2027-01-01d';
+var VER = '2027-01-01e';
 var PREFIX = 'bjsc-';
 var CACHE = PREFIX + VER;
 
@@ -111,11 +111,23 @@ self.addEventListener('fetch', function (e) {
       return cache.match(req, { ignoreSearch: false }).then(function (cached) {
         var ttl = ttlOf(req, url);
         var fresh = cached && (Date.now() - storedAt(cached) < ttl);
-        /* 页面一律先给缓存：这次秒开，后台把新版写进去，下次打开就是新的 */
+        /* 页面（HTML）：先问网络，1.8 秒还没回就先用缓存顶上（改了站要能立刻看到新版；
+         * 纯"先给缓存"会让大厅永远停在上一版，踩过好几次） */
         var isPage = req.mode === 'navigate' || req.destination === 'document';
 
-        if (cached && fresh && !isPage) return cached;            /* 期内：直接用，零等待 */
-        if (cached) { revalidate(req, cache); return cached; }    /* 过期或页面：先给旧的，后台更新 */
+        if (isPage) {
+          var net = fetch(new Request(req.url, { cache: 'reload', credentials: 'same-origin' }))
+            .then(function (res) {
+              if (res && res.ok) { put(cache, req, res.clone()); return res; }
+              return cached || res;
+            })
+            .catch(function () { return cached; });
+          var slow = new Promise(function (res) { setTimeout(function () { res(cached); }, 1800); });
+          return Promise.race([net, slow]).then(function (r) { return r || net; });
+        }
+
+        if (cached && fresh) return cached;            /* 期内：直接用，零等待 */
+        if (cached) { revalidate(req, cache); return cached; }    /* 过期：先给旧的，后台更新 */
 
         /* 没缓存：去网络拿；失败或 503 再试一次，仍失败就退到同地址的旧缓存 / 离线页 */
         return fetch(req).then(function (res) {

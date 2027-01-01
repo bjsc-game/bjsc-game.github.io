@@ -25,10 +25,14 @@ body{
   font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
   color:var(--ink); background:#FDF6E9; font-size:15px; line-height:1.6;
 }
-.bg{position:fixed;inset:0;z-index:0;
-  background:linear-gradient(180deg, rgba(253,248,238,.26), rgba(250,241,222,.20)),
-    url("/bjsc/art/bg_land.webp?v=pix3") center/cover no-repeat;
-}
+.bg{position:fixed;inset:0;z-index:0;background:#FDF6E9}
+/* 背景图会跟着「最近在玩的游戏」换：两层淡入淡出，避免切换时闪白 */
+.bg .bgimg{position:absolute;inset:0;background-position:center;background-size:cover;
+  background-repeat:no-repeat;opacity:0;transition:opacity .55s ease}
+.bg .bgimg.on{opacity:1}
+.bg::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;
+  background:linear-gradient(180deg, rgba(253,248,238,var(--veil1,.26)), rgba(250,241,222,var(--veil2,.20)));
+  transition:background .45s ease}
 .wrap{position:relative;z-index:1;max-width:880px;margin:0 auto;padding:22px 16px 40px}
 
 /* 头部 */
@@ -124,7 +128,7 @@ body{
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"></div>
+<div class="bg" aria-hidden="true"><i class="bgimg" id="bgA"></i><i class="bgimg" id="bgB"></i></div>
 <div class="wrap">
 
   <!-- ===== 头部 ===== -->
@@ -156,6 +160,9 @@ body{
    - thumb：封面图路径（相对本站根目录）
    - verSrc：版本号来源页面，默认取 href + "index.html"；大厅会自动读取里面的 ?v=NN
    - verFallback：读取失败时的兜底版本号（可不填，不填就不显示角标）
+   - bg：大厅背景图（可不填；不填就用 cover，封面没有就用缩略图）
+   「最近在玩的游戏」由大厅自己记录：从大厅点进哪个游戏，下次打开就把那个游戏
+   的画面铺成背景，没记录时用边境守城的大厅全景图。
    例：{key:'pinyin', href:'/pinyin/', name:'拼音大冒险',
         desc:'...', tags:['语文','作答闯关'], thumb:'/pinyin/art/cover.webp'}
 ============================================ */
@@ -166,7 +173,8 @@ var GAMES = [
     name:'边境守城',
     desc:'答对题才有火力，守住城墙、养英雄、建家园。语文数学都能出题。',
     tags:['答题守城','英雄养成','全班共用'],
-    thumb:'../bjsc/art/128.webp'
+    thumb:'../bjsc/art/128.webp',
+    bg:'../bjsc/art/bg_land.webp?v=pix3'
   },
   {
     key:'escape',
@@ -269,7 +277,7 @@ function renderGames(){
       continue;
     }
     online++;
-    html += '<a class="game" href="' + g.href + '">' +
+    html += '<a class="game" data-key="' + g.key + '" href="' + g.href + '">' +
       '<div class="thumb' + scCls + '"' + coverStyle + '>' +
         '<img src="' + pic + '" alt="' + g.name + '">' +
         '<span class="ver" data-ver-for="' + g.key + '" hidden></span></div>' +
@@ -315,15 +323,112 @@ function renderResume(){
     try{ if(localStorage.getItem('bjsc_v1_saves') && GAMES[i].key==='bjsc') hit = GAMES[i]; }catch(e){}
   }
   if(!hit){ box.innerHTML = ''; return; }
-  box.innerHTML = '<a class="resume" href="' + hit.href + '">' +
+  box.innerHTML = '<a class="resume" data-key="' + hit.key + '" href="' + hit.href + '">' +
     '<div class="ri">🎮</div>' +
     '<div class="rt"><b>继续上次：' + hit.name + '</b><span>这台设备上还留着你的进度</span></div>' +
     '<div class="ra">接着玩</div></a>';
 }
 
+/* ================= 大厅背景：跟着最近在玩的游戏换 =================
+   - 点进某个游戏时把 key 记到 localStorage（bjsc_last_game）
+   - 下次打开大厅，就用那个游戏的画面铺底；没有记录就回落到边境守城全景
+   - 两层淡入淡出，换图不闪白
+================================================================= */
+var LAST_KEY = 'bjsc_last_game';
+var DEFAULT_BG = '../bjsc/art/bg_land.webp?v=pix3';
+var bgLayers = [$('bgA'), $('bgB')], bgTop = 0, bgCur = '';
+var bgLum = {};
+
+/* 背景一暗，米色遮罩就得压厚一点，不然标题和列表看不清；亮图保持通透 */
+function fitVeil(url){
+  var paint = function(lum){
+    var k = lum < 0 ? 1 : Math.min(1, Math.max(0, (150 - lum) / 70));
+    var a = 0.26 + k * 0.26;
+    var bg = document.querySelector('.bg');
+    bg.style.setProperty('--veil1', a.toFixed(2));
+    bg.style.setProperty('--veil2', (a * 0.77).toFixed(2));
+  };
+  if(url in bgLum) return paint(bgLum[url]);
+  var im = new Image();
+  im.onload = function(){
+    var lum = -1;
+    try{
+      var c = document.createElement('canvas'); c.width = 32; c.height = 18;
+      var x = c.getContext('2d'); x.drawImage(im, 0, 0, 32, 18);
+      var d = x.getImageData(0, 0, 32, 18).data, s = 0;
+      for(var i=0;i<d.length;i+=4) s += d[i]*0.299 + d[i+1]*0.587 + d[i+2]*0.114;
+      lum = s / (32 * 18);
+    }catch(e){}
+    bgLum[url] = lum;
+    paint(lum);
+  };
+  im.onerror = function(){ bgLum[url] = -1; paint(-1); };
+  im.src = url;
+}
+
+function gameBgOf(key){
+  for(var i=0;i<GAMES.length;i++){
+    var g = GAMES[i];
+    if(g.key === key) return g.bg || g.cover || g.thumb || DEFAULT_BG;
+  }
+  return DEFAULT_BG;
+}
+
+function applyBackdrop(key){
+  var url = gameBgOf(key);
+  if(url === bgCur) return;
+  var el = bgLayers[bgTop ^ 1], old = bgLayers[bgTop];
+  /* 新图直接铺到上层再淡入：还没加载完的地方是透明的，露出下面的旧图，不会闪白 */
+  el.style.zIndex = 2;
+  el.style.backgroundImage = 'url("' + url + '")';
+  el.classList.add('on');
+  if(old){
+    old.style.zIndex = 1;
+    setTimeout(function(){ old.classList.remove('on'); }, 380);
+  }
+  bgTop ^= 1; bgCur = url;
+  fitVeil(url);
+}
+
+function rememberGame(key){
+  try{ localStorage.setItem(LAST_KEY, key); }catch(e){}
+  applyBackdrop(key);
+}
+
+function lastGameKey(){
+  var k = '';
+  try{ k = localStorage.getItem(LAST_KEY) || ''; }catch(e){}
+  if(!k){ try{ if(localStorage.getItem('bjsc_v1_saves')) k = 'bjsc'; }catch(e){} }
+  return k;
+}
+
+/* 点到卡片 / 继续上次，先记下来再跳走 */
+document.addEventListener('click', function(e){
+  var t = e.target;
+  var a = t && t.closest ? t.closest('a[data-key]') : null;
+  if(a) rememberGame(a.getAttribute('data-key'));
+}, true);
+
 renderGames();
 renderResume();
+applyBackdrop(lastGameKey());
 fillVersions();
+
+/* 老用户手上是旧版 Service Worker 时，新版 SW 接管后自动刷一次，
+   不然改完站他还是看着上一版（大厅踩过好几次"线上还是旧版"） */
+(function(){
+  if(!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
+  var done = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if(done) return;
+    try{
+      if(sessionStorage.getItem('sw_reloaded') === '1') return;
+      sessionStorage.setItem('sw_reloaded', '1');
+    }catch(e){}
+    done = true;
+    location.reload();
+  });
+})();
 </script>
 <script src="/assets/offline-cache.js?v=3"></script>
 </body>
