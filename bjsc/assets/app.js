@@ -15750,7 +15750,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '184';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '185';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -16769,7 +16769,7 @@ const SUBMAPS = {
         '坡上留着车辙，两行，一深一浅——车是空着出去的，回来时轻不了。' ] }
     ],
     people:[
-      { id:'cuifeng', name:'翠风游侠', sub:'草原游侠 · 常驻', x:50, y:76, h:132, show:'always', lines:[
+      { id:'cuifeng', name:'翠风游侠', sub:'草原游侠 · 常驻', x:50, y:76, h:124, show:'always', lines:[
         { who:'cuifeng', text:'在这片草原上，眼睛比刀有用。你看不见的地方，草会替你看。' },
         { who:'cuifeng', text:'商队走这条牧道，是因为它最平。可平原上的敌人也最好走。' } ] }
     ]
@@ -16787,7 +16787,7 @@ const SUBMAPS = {
         '晷座侧面刻着刻度，最末一格被人磨平了，磨得很用力。' ] }
     ],
     people:[
-      { id:'zhushi', name:'逐时者', sub:'数着漏沙的人 · 常驻', x:51, y:67, h:150, show:'always', lines:[
+      { id:'zhushi', name:'逐时者', sub:'数着漏沙的人 · 常驻', x:51, y:67, h:100, show:'always', lines:[
         { who:'zhushi', text:'别在这儿算时间。这里的时间不按天走，按粒走。' },
         { who:'zhushi', text:'我数过一整柱的沙。数到一半就明白，漏下去的不是沙，是别人欠下的日子。' } ] }
     ]
@@ -16859,7 +16859,7 @@ const SUBMAPS = {
         '断绳另一头还系在木桩上，桩上刻着三个字：别回头。' ] }
     ],
     people:[
-      { id:'muheng', name:'木蘅', sub:'守林人 · 常驻', x:52, y:75, h:146, show:'always', lines:[
+      { id:'muheng', name:'木蘅', sub:'守林人 · 常驻', x:52, y:75, h:108, show:'always', lines:[
         { who:'muheng', text:'迷宫里住着一个不肯出去的人。他不害人，他只是把路记得太熟。' },
         { who:'muheng', text:'你要进去，我不拦。但你得记着来时的方向，别记岔路——岔路会骗人。' } ] }
     ]
@@ -16895,7 +16895,7 @@ const SUBMAPS = {
         '台面刻着一圈圈同心纹，数到某一道就断了，断处被人凿掉一块。' ] }
     ],
     people:[
-      { id:'penjing', name:'盆景师', sub:'修树的老人 · 常驻', x:62, y:78, h:140, show:'always', lines:[
+      { id:'penjing', name:'盆景师', sub:'修树的老人 · 常驻', x:62, y:78, h:106, show:'always', lines:[
         { who:'penjing', text:'树不急着长。急的是人。人一辈子想长成什么样，树用一根枝就长完了。' },
         { who:'penjing', text:'这棵树的根底下压着东西。我修了四十年枝，也没敢动它的根。' } ] }
     ]
