@@ -453,7 +453,7 @@ function makeSlots(grid, obs){
   return out;
 }
 const ART_ELEM={emotion:"@@A765@@", reason:"@@A766@@", memory:"@@A767@@"};
-const ART_ITEM={ "01":"@@A241@@","02":"@@A242@@","03":"@@A243@@","04":"@@A244@@","05":"@@A245@@","06":"@@A246@@","07":"@@A247@@","08":"@@A248@@","09":"@@A249@@","10":"@@A250@@","11":"@@A251@@","12":"@@A18@@","13":"@@A19@@","14":"@@A20@@","15":"@@A21@@","16":"@@A22@@","17":"@@A23@@" ,"18":"@@A253@@","19":"@@A685@@","20":"@@A686@@","21":"@@A687@@","22":"@@A18@@","23":"@@A19@@","24":"@@A949@@" };
+const ART_ITEM={ "01":"@@A241@@","02":"@@A242@@","03":"@@A243@@","04":"@@A244@@","05":"@@A245@@","06":"@@A246@@","07":"@@A247@@","08":"@@A248@@","09":"@@A249@@","10":"@@A250@@","11":"@@A251@@","12":"@@A18@@","13":"@@A19@@","14":"@@A20@@","15":"@@A21@@","16":"@@A22@@","17":"@@A23@@" ,"18":"@@A253@@","19":"@@A685@@","20":"@@A686@@","21":"@@A687@@","22":"@@A18@@","23":"@@A19@@","24":"@@A949@@","25":"@@A949@@","26":"@@A949@@","27":"@@A949@@" };
 const ITEMS=[
  {id:'01',key:'coin', name:'金币', kind:'货币', desc:'局内货币，战斗中提升英雄实力用。'},
  {id:'02',key:'gem',  name:'点券', kind:'货币', desc:'通用货币，可在商城购买券与材料。'},
@@ -474,7 +474,10 @@ const ITEMS=[
  {id:'18',key:'feed',  name:'宠物食粮',kind:'道具',emoji:'🥣',desc:'家园的农田和动物栏产出。喂宠物能加吃饱，也能买动物。'},
  {id:'22',key:'crystal',name:'契印晶石',kind:'道具',emoji:'🔮',desc:'契印铭刻池专用：单抽 1 枚，十连 9 枚。点券在王城商城购买，每周上限与啤酒相同。'},
  {id:'23',key:'gemstone',name:'万能素材',kind:'材料',emoji:'🔷',desc:'未成年模式的万能养成素材：木材、矿石、结晶都用它替代；推层、家园、错题和商城购买都能拿到。'},
- {id:'24',key:'hongbao',name:'新年红包',kind:'道具',emoji:'🧧',desc:'2027 新年红包：打开获得 2027 点券、啤酒×10、红酒×10、契印晶石×20、绿茶×10。元旦、除夕、春节、元宵节登录赠送。'},
+ {id:'24',key:'hongbao_yd',name:'元旦红包',kind:'道具',emoji:'🧧',desc:'2027 元旦红包：打开获得 2027 点券、啤酒×10、红酒×10、契印晶石×20、绿茶×10。元旦当天登录邮件寄送。'},
+ {id:'25',key:'hongbao_cx',name:'除夕红包',kind:'道具',emoji:'🧧',desc:'2027 除夕红包：打开获得 2027 点券、啤酒×10、红酒×10、契印晶石×20、绿茶×10。除夕当天登录邮件寄送。'},
+ {id:'26',key:'hongbao_cj',name:'春节红包',kind:'道具',emoji:'🧧',desc:'2027 春节红包：打开获得 2027 点券、啤酒×10、红酒×10、契印晶石×20、绿茶×10。春节当天登录邮件寄送。'},
+ {id:'27',key:'hongbao_yx',name:'元宵节红包',kind:'道具',emoji:'🧧',desc:'2027 元宵节红包：打开获得 2027 点券、啤酒×10、红酒×10、契印晶石×20、绿茶×10。元宵节当天登录邮件寄送。'},
 ];
 const ITEM_BY_KEY=Object.fromEntries(ITEMS.map(i=>[i.key,i]));
 const WALL_MAX=10, BREAK_MAX=5;
@@ -4943,7 +4946,8 @@ function staminaWatch(){
 /* 2027-01-01 元旦 ~ 2027-02-20 元宵节：期间任意一天登录送「瑞宝 · 瑞喵贺岁」皮肤；
    元旦(1-1)、除夕(2-5)、春节(2-6)、元宵节(2-20) 当天登录额外送道具「新年红包」 */
 const CNY2027={start:'2027-01-01',end:'2027-02-20',skin:'ruibao_cny',
-  days:{'2027-01-01':'元旦','2027-02-05':'除夕','2027-02-06':'春节','2027-02-20':'元宵节'}};
+  hbKeys:['hongbao_yd','hongbao_cx','hongbao_cj','hongbao_yx'],
+  days:{'2027-01-01':{name:'元旦',item:'hongbao_yd'},'2027-02-05':{name:'除夕',item:'hongbao_cx'},'2027-02-06':{name:'春节',item:'hongbao_cj'},'2027-02-20':{name:'元宵节',item:'hongbao_yx'}}};
 function cny2027Key(){
   const d=new Date(); const p=n=>(n<10?'0':'')+n;
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
@@ -4958,18 +4962,29 @@ function cny2027Login(key){
   const today=key||cny2027Key();
   if(today<CNY2027.start || today>CNY2027.end) return {skin:false,packet:false,day:''};
   const st=cny2027State(); let gotSkin=false, gotPacket=false;
-  const day=CNY2027.days[today]||'';
+  /* 旧版通用红包 hongbao（v192/v193 发出的，只可能是元旦）迁移为对应节日红包：背包存量 + 未领邮件 */
+  if(D.mats && D.mats.hongbao>0){
+    const _old=D.mats.hongbao; D.mats.hongbao=0;
+    D.mats.hongbao_yd=(D.mats.hongbao_yd||0)+_old;
+    st.packets['2027-01-01']=1; st.mailed['2027-01-01']=1;
+  }
+  (D.mail||[]).forEach(m=>{
+    if(m && /^cny2027_/.test(m.id||'') && m.items && m.items.hongbao){
+      const _dt=m.id.slice(8), _inf=CNY2027.days[_dt]||{item:'hongbao_yd'};
+      m.items[_inf.item]=(m.items[_inf.item]||0)+m.items.hongbao; delete m.items.hongbao;
+    }
+  });
+  const info=CNY2027.days[today]||null;
+  const day=info?info.name:'', hbItem=info?info.item:'';
   if(SKIN[CNY2027.skin] && !skinOwnMap().hero[CNY2027.skin]){ skinOwnMap().hero[CNY2027.skin]=1; st.skin=true; gotSkin=true; }
   if(day && !st.mailed[today]){
     /* 节日红包走邮箱：在「任务与邮件 → 邮件」里领取，领取后红包进背包再打开 */
     const mid='cny2027_'+today;
     const list=mailInit(D);
     if(!list.some(m=>m.id===mid)){
-      /* v192 曾把当天红包直接塞进背包：若还没打开就收回，改为邮箱领取 */
-      if(st.packets[today] && matHave('hongbao')>0) matAdd('hongbao',-1);
       list.unshift({id:mid, from:'边境守城开发组', ttl:'🧧 '+day+'红包',
-        body:'今天是'+day+'，给你寄一个 2027 新年红包，收下后在背包里打开。打开可得：2027 点券、啤酒×10、红酒×10、契印晶石×20、绿茶×10。',
-        items:{hongbao:1}, t:Date.now(), got:false});
+        body:'今天是'+day+'，给你寄一个 '+day+'红包，收下后在背包里打开。打开可得：2027 点券、啤酒×10、红酒×10、契印晶石×20、绿茶×10。',
+        items:{[hbItem]:1}, t:Date.now(), got:false});
       if(list.length>30) list.length=30;
     }
     st.mailed[today]=1; st.packets[today]=1; gotPacket=true;
@@ -5001,13 +5016,16 @@ function cny2027Popup(res){
   const b=document.getElementById('cnyOkBtn');
   if(b) b.onclick=()=>{ window.__cnyPopupShowing=false; closeModal(); };
 }
-function hongbaoOpen(){
-  if(matHave('hongbao')<1){ toast('没有红包'); return; }
-  matAdd('hongbao',-1);
+function hongbaoOpen(key){
+  key=key||'hongbao_yd';
+  if(CNY2027.hbKeys.indexOf(key)<0) key='hongbao_yd';
+  if(matHave(key)<1){ toast('没有红包'); return; }
+  matAdd(key,-1);
   matAdd('gem',2027); matAdd('beer',10); matAdd('wine',10); matAdd('crystal',20); matAdd('tea',10);
   writeSaveData(currentSaveId(), D);
   try{ renderRes(); }catch(e){}
-  modal(`<h2>🧧 打开新年红包</h2>
+  const _it=ITEM_BY_KEY[key]||{name:'红包'};
+  modal(`<h2>🧧 打开${_it.name}</h2>
     <p class="small" style="color:#8b8069;margin-bottom:10px">红包里装着 2027 年的好彩头：</p>
     <div class="recordcard" style="line-height:2">
       ${itemIc('02','💎')} 点券 ×2027<br>
@@ -8055,13 +8073,13 @@ window.toggleSkin = toggleSkin;
 PAGES.bag = function(){
   renderTop('后勤整备', true);
   const matKeys=isMinorMode()?['gemstone','scroll']:['wood','stone','iron','copper','mithril','scroll','cryM'];
-  const itemKeys=(isMinorMode()?['hongbao','tea','feed','sweep','rename']:['hongbao','tea','feed','beer','wine','sweep','rename']).filter(k=>['rename','feed','hongbao'].indexOf(k)<0 || matHave(k)>0);
+  const itemKeys=(isMinorMode()?['hongbao_yd','hongbao_cx','hongbao_cj','hongbao_yx','tea','feed','sweep','rename']:['hongbao_yd','hongbao_cx','hongbao_cj','hongbao_yx','tea','feed','beer','wine','sweep','rename']).filter(k=>['rename','feed'].indexOf(k)>=0 ? matHave(k)>0 : (CNY2027.hbKeys.indexOf(k)<0 || matHave(k)>0));
   const cell=k=>{const it=ITEM_BY_KEY[k];return `<div class="matcard">
       ${ART_ITEM[it.id]?`<img class="maticon" src="${ART_ITEM[it.id]}" alt="${it.name}">`:`<div class="maticon" style="display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">${(it.name||'').slice(0,1)}</div>`}
       <div class="matname">${it.name}</div>
       <div class="matnum">×${matHave(k)}</div>
       ${k==='tea'?`<button class="btn orange sm" style="width:100%;margin-top:6px" data-teause="1">喝一杯 · 体力 +${TEA_HEAL}</button>`:''}
-      ${k==='hongbao'?`<button class="btn orange sm" style="width:100%;margin-top:6px" data-hbopen="1">打开红包</button>`:''}
+      ${CNY2027.hbKeys.indexOf(k)>=0?`<button class="btn orange sm" style="width:100%;margin-top:6px" data-hbopen="${k}">打开红包</button>`:''}
     </div>`;};
   document.getElementById('page_bag').innerHTML = `
   <div class="secttitle">材料（英雄升级 / 突破 / 技能）</div>
@@ -8077,7 +8095,7 @@ PAGES.bag = function(){
   const tu=document.querySelector('#page_bag [data-teause]');
   if(tu) tu.onclick=()=>teaUse();
   const hb=document.querySelector('#page_bag [data-hbopen]');
-  if(hb) hb.onclick=()=>hongbaoOpen();
+  if(hb) hb.onclick=()=>hongbaoOpen(hb.dataset.hbopen);
   document.querySelectorAll('#page_bag [data-usePick]').forEach(b=>b.onclick=()=>openSettlePick(true, b.getAttribute('data-usePick')));
   const ush=document.querySelector('#page_bag [data-useShard]');
   if(ush) ush.onclick=()=>pickShardForHard(true);
@@ -15873,7 +15891,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '193';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '194';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
