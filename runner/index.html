@@ -723,7 +723,7 @@ var S = {
   lane: 1, laneFx: 1,
   jump: 0, jumpV: 0, sliding: 0, slideGrace: 0,
   jumps: 0, bounce: 0,
-  jumpHeld: false, glide: false, glideT: 0, canGlide: false,   // glideT 初始值见 resetRun / 落地（GLIDE_T）
+  jumpHeld: false, glide: false, canGlide: false,
   hearts: 3, coins: 0, falls: 0, props: 0,
   asked: 0, correct: 0,
   dash: 0, hurt: 0, inv: 0,
@@ -1004,9 +1004,12 @@ if (!heroById(HERO_STATE.active) || HERO_STATE.active === 'archer'){ HERO_STATE.
 function saveHero(){ try{ localStorage.setItem('xuepao_hero_v1', JSON.stringify(HERO_STATE)); }catch(e){} }
 function heroById(id){ for (var i = 0; i < HEROES.length; i++) if (HEROES[i].id === id) return HEROES[i]; return HEROES[0]; }
 // 兜底默认角色；出战位异常时回退侦探
-/* 滑翔手感常量：下滑终速（负=向下，单位同 jumpV；旧实现被重力拉到约 -1.07，这里钳到 -0.32 ≈ 慢 3 倍）与单次滞空滑翔时长上限 */
-var GLIDE_VY = -0.32;
-var GLIDE_T = 2.6;
+/* 冲刺时长：开局冲刺（冲刺中·无敌）与答对冲刺（答对冲刺·无敌）都用 6 秒 */
+var START_DASH_T = 6.0;
+var ANSWER_DASH_T = 6.0;
+/* 滑翔手感常量：滑翔期间重力系数（正常 1 → 0.12）、下滑终速（负=向下，单位同 jumpV）；不设时长上限，按住跳跃键在空中一直滑翔 */
+var GLIDE_G = 0.12;
+var GLIDE_VY = -0.10;
 var DEFAULT_HERO = { id:'runner', name:'校园跑者', rarity:'R', mult:1.00, coin:0, magnet:0, revive:0, glide:false, jumps:2, cd:0, act:null };
 function withDefaults(h){
   if (!h) h = DEFAULT_HERO;
@@ -1260,7 +1263,8 @@ $('achClose').addEventListener('click', function(){ $('achSheet').classList.remo
 var COIN_VALUE = [0, 1, 2, 3, 5, 8];
 var COIN_COLOR = ['', '#C98A4B', '#C7D2DC', '#FFD24A', '#FF7AD9', '#B9A7FF'];
 var COIN_FILL  = ['', '#E0A872', '#E4ECF2', '#FFE082', '#FFB3E6', '#D9CEFF'];
-function energyGain(v){ return v * 0.2; }   // 约 500 枚基础币（价值点 500）充满能量槽：比原先 0.8 再慢 4 倍，奖励关不会动不动就进
+var ENERGY_MAX = 10000;                     // 能量槽上限：10000 价值点（金币价值 1/2/3/5/8 + 整串奖励都按价值点计入）
+function energyGain(v){ return v * 1; }     // 充能系数 1：1 价值点 = 1 能量点，满槽需累计 10000 价值点
 
 function score(){
   var h = activeHero();
@@ -1423,7 +1427,7 @@ function startGame(){
   S.lane = 1; S.laneFx = 1;
   S.jump = 0; S.jumpV = 0; S.sliding = 0; S.slideGrace = 0;
   S.jumps = 0; S.bounce = 0;
-  S.jumpHeld = false; S.glide = false; S.glideT = GLIDE_T; S.canGlide = !!activeHero().glide;
+  S.jumpHeld = false; S.glide = false; S.canGlide = !!activeHero().glide;
   S.hearts = 3; S.coins = 0; S.falls = 0; S.props = 0;
   S.asked = 0; S.correct = 0;
   S.dash = 0; S.hurt = 0; S.inv = 0;
@@ -1437,7 +1441,7 @@ function startGame(){
   S.objs = []; S.sinceSpawn = 0; S.nextGap = 1.35; S.nextRing = S.speed * 10;   // 首个答题环约 10 秒后出现（按时间换算）
   S.timeScale = 1; S.quiz = null; S.flash = 0; S.speedLines = 0;
   S.energy = 0; S.inBonus = false; S.bonus = 0;
-  S.startDash = 2.2; S.chainSeq = 0; S.chainMap = {};
+  S.startDash = START_DASH_T; S.chainSeq = 0; S.chainMap = {};
   initTrack(2.0);   // 起步长直道（多层平台跑道：底下恒为深渊，铺一条礼花金币线）
   buildPool();
   layout();
@@ -1729,8 +1733,8 @@ function answer(k){
 
   if (right){
     S.correct++;
-    S.dash = 2.8;
-    S.magnet = Math.max(S.magnet, 2.8);   // 冲刺期间磁铁吸附金币
+    S.dash = ANSWER_DASH_T;
+    S.magnet = Math.max(S.magnet, ANSWER_DASH_T);   // 冲刺期间磁铁吸附金币
     S.shield = 1;                        // 冲刺期间护盾挡一次撞击
     S.speedLines = 1;
     toast('答对冲刺 · 磁铁护盾加持！', '#FFD24A', 'top');
@@ -1882,10 +1886,10 @@ function updateHud(){
   $('hudRevive').style.display = S.revive > 0 ? 'flex' : 'none';
   syncSkillBtn();
   // 能量槽
-  var en = $('hudEnergy'); if (en) en.style.width = S.energy + '%';
+  var en = $('hudEnergy'); if (en) en.style.width = Math.max(0, Math.min(100, S.energy / ENERGY_MAX * 100)) + '%';
   var ent = $('hudEnergyT'); if (ent) ent.textContent = Math.floor(S.energy);
   var enPill = document.querySelector('.pill.energy');
-  if (enPill) enPill.classList.toggle('on', S.energy >= 100 || S.inBonus);
+  if (enPill){ enPill.classList.toggle('on', S.energy >= ENERGY_MAX || S.inBonus); enPill.title = '能量槽 ' + Math.floor(S.energy) + ' / ' + ENERGY_MAX + ' 价值点'; }
   // 顶部状态标签：奖励关 > 开局冲刺 > 答对冲刺
   var tag = $('dashTag');
   if (S.inBonus){ tag.textContent = bonusTheme(activeHero()).title; tag.classList.add('on'); }
@@ -2355,6 +2359,7 @@ var TRACK_CHUNKS = [
   { id: 'spike',    run: chSpike,    w: function(d, mt){ return d >= 220 ? 0.45 : 0; } }
 ];
 function pickTrackChunk(mt){
+  if (S.startDash > 0) return TRACK_CHUNKS[0];   // 开局冲刺段只铺平路（calm），不摆断口/陷阱
   var d = S.dist, list = [], total = 0;
   for (var i = 0; i < TRACK_CHUNKS.length; i++){
     var c = TRACK_CHUNKS[i];
@@ -2521,23 +2526,23 @@ function step(dt){
 
   var groundedBefore = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0 || S.onPlatform;
 
+  // 滑翔判定（仅带翼英雄被动）：空中按住跳跃键就一直滑翔——无时长上限，本帧重力按 GLIDE_G 缩小
+  var glideOk = S.canGlide && S.jump > 0.05 && S.sliding <= 0 && !S.onPlatform &&
+                S.jumpHeld && S.jumpV <= 0.2 && S.rocket <= 0;
+
   // 跳跃 / 滑铲（多层跑道：脚下没台就一路下落进深渊，不再钳制到 0 层）
   if (S.jump > -1 || S.jumpV !== 0){
     S.jump += S.jumpV * d;
-    S.jumpV -= 8.6 * d;
+    S.jumpV -= 8.6 * (glideOk ? GLIDE_G : 1) * d;
   }
   if (S.sliding > 0) S.sliding = Math.max(0, S.sliding - real);
   if (S.slideGrace > 0) S.slideGrace = Math.max(0, S.slideGrace - real);
   if (S.bounce > 0) S.bounce = Math.max(0, S.bounce - real);
 
-  // 滑翔（仅带翼英雄被动）：空中按住跳跃键，缓慢下沉缓降
-  var glideOk = S.canGlide && S.jump > 0.05 && S.sliding <= 0 && !S.onPlatform &&
-                S.jumpHeld && S.jumpV <= 0.2 && S.glideT > 0 && S.rocket <= 0;
   if (glideOk){
     if (!S.glide) spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * S.jump * 2.2, 6);
     S.glide = true;
-    S.glideT = Math.max(0, S.glideT - real);
-    // 缓降：下滑速度直接钳到 GLIDE_VY（重力被升力抵消，匀速飘落，不再被重力越拉越快）
+    // 缓降终速：几乎不怎么往下掉（GLIDE_VY=-0.10，正常下落峰值约 -3.0）
     if (S.jumpV < GLIDE_VY) S.jumpV = GLIDE_VY;
   } else {
     S.glide = false;
@@ -2621,7 +2626,7 @@ function step(dt){
   // 落地事件：挤压回弹 + 尘土 + 轻振
   if (!groundedBefore && groundedAfter){
     S.landSq = 0.22;
-    S.glide = false; S.glideT = GLIDE_T;
+    S.glide = false;
     if (activeHero().act === 'coinstorm') S.buff = Math.max(S.buff, 2);   // 妄：落地 2 秒霸体
     spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * Math.max(0, S.jump) * 2.2, 6);
     haptic(8);
@@ -2766,14 +2771,14 @@ function step(dt){
             S.peach = (S.peach || 0) + 1;
             if (S.peach >= 6){ S.peach = 0; S.giant = 6; toast('桃花满枝 · 巨大化 6 秒！', '#FF9ECF', 'top'); sfxPower(); }
           }
-          if (!S.inBonus) S.energy = Math.min(100, S.energy + energyGain(val));
+          if (!S.inBonus) S.energy = Math.min(ENERGY_MAX, S.energy + energyGain(val));
           if (o.chain != null && S.chainMap[o.chain]){
             var cm = S.chainMap[o.chain]; cm.got++;
             if (cm.got >= cm.total){
               delete S.chainMap[o.chain];
               var cb = 3 + val;                       // 整串收集奖励
               S.coins += cb;
-              if (!S.inBonus) S.energy = Math.min(100, S.energy + energyGain(cb));
+              if (!S.inBonus) S.energy = Math.min(ENERGY_MAX, S.energy + energyGain(cb));
               toast('整串收集 +' + cb, '#FFD24A', 'top');
               spawnFloat(fcx, fcy - 18, '整串 +' + cb, '#FFD24A');
             }
@@ -2783,7 +2788,7 @@ function step(dt){
           spawnSparkle(fcx, fcy, 7);
           updateHud();
           S.objs.splice(i, 1);
-          if (S.energy >= 100 && !S.inBonus) enterBonus();
+          if (S.energy >= ENERGY_MAX && !S.inBonus) enterBonus();
         }
       } else if (o.type === 'power'){
         if (sameLane){
