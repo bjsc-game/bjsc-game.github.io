@@ -484,7 +484,7 @@ const WALL_MAX=10, BREAK_MAX=5;
 const SKILL_LV_MAX=10;                 // 技能养成：主动决战技 Lv1~10
 const HERO_LV_MAX=100;                 // 历练等级上限
 /* ---------- 方舟式局内经济：低开局费、匀速回费、费用封顶、部署付费 ---------- */
-const ECO = { startCost: 10, costPerSec: 1.8, goldCap: 999 };   // 开局初始费用 / 回费(费/秒) / 费用上限
+const ECO = { startCost: 22, costPerSec: 1.8, goldCap: 999 };   // 开局费用需覆盖最高部署费(22💰)，保证一进场就能放下任何英雄   // 开局初始费用 / 回费(费/秒) / 费用上限
 const DEPLOY_ROLE_COST = { warrior:10, tank:16, shooter:13, mage:14, support:9 };
 const DEPLOY_RARITY_ADD = { R:0, SR:2, SSR:4, UR:6 };
 function deployCost(h){
@@ -10916,7 +10916,7 @@ function renderDeployBar(){
     const slot=heroSlot(h), art=heroArtSrc(h)||heroThumbSrc(h);
     const cls=['dbar-item', deployed?'used':'', !afford?'dis':'', pending&&pending.id===h.id?'on':''];
     const chg=skillChargePct(h);
-    return `<button class="${cls.join(' ')}" data-hero="${h.id}" ${deployed||!afford?'disabled':''}>
+    return `<button class="${cls.join(' ')}" data-hero="${h.id}" ${deployed?'disabled':''} title="${deployed?'已部署':(!afford?`金币不足：需要 ${cost}💰`:h.name)}">
       <div class="dbar-charge"><i class="dbar-chg-i" style="width:${(chg*100).toFixed(0)}%"></i></div>
       <img class="dbar-art" src="${art}" alt="${h.name}">
       <span class="dbar-meta">
@@ -10930,7 +10930,11 @@ function renderDeployBar(){
   bar.innerHTML = `<div class="dbar-track">${items||'<span class="dbar-empty">无可部署英雄</span>'}</div>`;
   bar.querySelectorAll('[data-hero]').forEach(b=>{
     const h=HERO_MAP[b.dataset.hero]; if(!h) return;
-    b.addEventListener('click',()=>{ if(!b.disabled && !DEPLOY_DRAG.moved) togglePending(h); });
+    b.addEventListener('click',()=>{
+      if(b.disabled || DEPLOY_DRAG.moved) return;
+      if(B.gold < deployCost(h)){ toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`); return; }
+      togglePending(h);
+    });
     b.addEventListener('pointerdown',(e)=>startDragDeploy(e,h,b));
   });
 }
@@ -10942,20 +10946,20 @@ function syncDeployAfford(){
     const deployed=(B.deployedIds||[]).includes(h.id);
     const afford=B.gold>=deployCost(h);
     b.classList.toggle('dis', !afford);
-    b.disabled = deployed || !afford;
+    b.disabled = deployed;   // 金币不足不再用 disabled 封死：仍可点/拖，松手时给出金币不足提示
   });
   document.querySelectorAll('#towerPanel [data-deploy]').forEach(b=>{
     const h=HERO_MAP[b.dataset.deploy]; if(!h) return;
     const afford=B.gold>=deployCost(h);
     b.classList.toggle('dis', !afford);
-    b.disabled = !afford;
+    b.disabled = false;
   });
 }
 /* 拖拽部署：pointer 全端通用，虚影跟手，松手落在匹配空槽即部署 */
 const DEPLOY_DRAG = { hero:null, ghost:null, field:null, moved:false, sx:0, sy:0 };
 function startDragDeploy(e,h,el){
   if(el.disabled || !B) return;
-  if(!slotCanDeploy(h)) return;
+  if((B.deployedIds||[]).includes(h.id)) return;
   e.preventDefault();
   const field=document.getElementById('battleField'); if(!field) return;
   DEPLOY_DRAG.hero=h; DEPLOY_DRAG.field=field; DEPLOY_DRAG.moved=false;
@@ -10997,8 +11001,13 @@ function finishDragDeploy(e){
     const inCell=(sl.r!=null&&sl.c!=null)?(sl.r===cc.r&&sl.c===cc.c):Math.hypot(x-sl.x,(y-sl.y)*1.35)<0.10;
     if(inCell && slotHeroMatch(h,sl)) target=sl;
   });
-  if(target) deployHeroToSlot(h,target);
-  else toast('需放到对应类型的高亮空槽位');
+  if(target){
+    if(B.gold < deployCost(h)){ toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`); return; }
+    deployHeroToSlot(h,target);
+  } else {
+    if(B.gold < deployCost(h)) toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`);
+    else toast('需放到对应类型的高亮空槽位');
+  }
 }
 /* 英雄属性 → 驻守战斗形态（普攻分派：群攻/减速/速射/阻拦） */
 function elemTowerType(elem){
@@ -11033,7 +11042,7 @@ function deployHeroToSlot(h, slot){
   if(ob === 'block'){ toast('不可部署地块，无法驻守'); return false; }
   if(ob === 'cave' && slot.kind==='melee'){ toast('地穴深坑，地面单位无法驻守'); return false; }
   const cost = deployCost(h);
-  if(B.gold < cost){ toast('费用不足'); return false; }
+  if(B.gold < cost){ toast(`金币不足：${h.name} 需要 ${cost}💰，当前 ${Math.floor(B.gold)}💰`); return false; }
   if(B.towers.length >= B.slots.length){ toast('部署位已满'); return false; }
   spendGold(cost);
   const k = attackTowerType(h.id, h.element);
@@ -11360,7 +11369,7 @@ function renderDeployPanel(box, slot){
     const afford = B.gold >= cost;
     const dis = !afford;
     const av = heroAvImage(h.id);
-    return `<button class="dp-card ${dis?'dis':''}" data-deploy="${h.id}" ${dis?'disabled':''}>
+    return `<button class="dp-card ${dis?'dis':''}" data-deploy="${h.id}" title="${dis?`金币不足：需要 ${cost}💰`:h.name}">
       <span class="dp-av"><img src="${av.src}" alt=""></span>
       <span class="dp-name">${h.name}</span>
       <span class="dp-cost">${cost}💰</span>
@@ -16281,7 +16290,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '235';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '236';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
