@@ -1999,7 +1999,9 @@ function makeTrackPlat(py, zNear, zFar){
 function trkAdd(py, t0, t1){
   // 在生成游标处向未来铺一段 [t0,t1] 秒的跑道板（t 以"游标到达玩家"为零点）
   var cur = S.trk.cur, sp = S.trk.sp;
-  S.objs.push(makeTrackPlat(TIER_H[py], cur - t0 * sp, cur - t1 * sp));
+  var _p = makeTrackPlat(TIER_H[py], cur - t0 * sp, cur - t1 * sp);
+  if (window.__TRK_TEST) _p.cid = S.trk.curId || '';
+  S.objs.push(_p);
 }
 function initTrack(back){
   var long = back || 1.9;
@@ -2041,6 +2043,7 @@ function tObj(o, t){
   o.zAbs = zAbs;
   if (o.baseY === undefined) o.baseY = 0;
   addObj(o);
+  if (window.__TRK_TEST) o.cid = S.trk.curId || '';
   return true;
 }
 function TH(tier){ return TIER_H[tier] || 0; }           // 层号（0/1/2）→ 平台面高度（0 / 0.62 / 1.24）
@@ -2388,21 +2391,133 @@ function chZig(mt){
   return [T, 2];
 }
 
+// 14) 连障三连：低位＋低位（一跳到头、第二下空中二段跳续空）→ 落稳紧接高位横杆滑铲——短促密集
+function chCombo(mt){
+  var ph = GEO.playerH;
+  var b1 = 0.88, b2 = b1 + 0.46;
+  var h1 = b2 + 0.82;
+  var T = h1 + 1.04;
+  trkAdd(mt, 0, T);
+  tLine(0.06, 0.36, mt, {});
+  tHaz(b1, 'low', pickLowVis(), mt);
+  tArc(b1 - 0.42, 0.62, mt, ph * 0.52);
+  tAct(b1 - 0.36, 'j', 0.36);
+  tHaz(b2, 'low', pickLowVis(), mt);
+  tArc(b2 - 0.42, 0.62, mt, ph * 0.66);
+  tAct(b2 - 0.36, 'j', 0.36);
+  tHaz(h1, 'high', pickHighVis(), mt);
+  tLine(b2 + 0.10, h1 - b2 + 0.22, mt, { py: ph * 0.50 });
+  tAct(h1 - 0.34, 's', 0.34);
+  tLine(h1 + 0.14, T - h1 - 0.26, mt, {});
+  return [T, mt];
+}
+// 15) 障碍长廊：低位＋低位（二段跳）→ 高位滑铲 → 低位＋低位（二段跳）→ 高位滑铲，六连障碍一条道
+function chGauntlet(mt){
+  var ph = GEO.playerH;
+  var b1 = 0.88, b2 = b1 + 0.46;
+  var h1 = b2 + 0.82;
+  var b3 = h1 + 1.10, b4 = b3 + 0.46;
+  var h2 = b4 + 0.86;
+  var T = h2 + 1.06;
+  trkAdd(mt, 0, T);
+  tLine(0.06, 0.36, mt, {});
+  tHaz(b1, 'low', pickLowVis(), mt);
+  tArc(b1 - 0.42, 0.62, mt, ph * 0.52);
+  tAct(b1 - 0.36, 'j', 0.36);
+  tHaz(b2, 'low', pickLowVis(), mt);
+  tArc(b2 - 0.42, 0.62, mt, ph * 0.66);
+  tAct(b2 - 0.36, 'j', 0.36);
+  tHaz(h1, 'high', pickHighVis(), mt);
+  tLine(b2 + 0.10, h1 - b2 + 0.26, mt, { py: ph * 0.50 });
+  tAct(h1 - 0.34, 's', 0.34);
+  tLine(h1 + 0.30, b3 - 0.46 - (h1 + 0.30), mt, {});
+  tHaz(b3, 'low', pickLowVis(), mt);
+  tArc(b3 - 0.42, 0.62, mt, ph * 0.52);
+  tAct(b3 - 0.36, 'j', 0.36);
+  tHaz(b4, 'low', pickLowVis(), mt);
+  tArc(b4 - 0.42, 0.62, mt, ph * 0.66);
+  tAct(b4 - 0.36, 'j', 0.36);
+  tHaz(h2, 'high', pickHighVis(), mt);
+  tLine(b4 + 0.10, h2 - b4 + 0.26, mt, { py: ph * 0.50 });
+  tAct(h2 - 0.34, 's', 0.34);
+  tLine(h2 + 0.16, T - h2 - 0.28, mt, {});
+  return [T, mt];
+}
+// 16) 浮石断桥：宽渊上一字排开的细小浮石——石距＝满跳真实滞空（离散积分 0.7333s），踩中石心后 0.06s 再起跳，踩偏即坠渊
+//    （起跳点比石心晚 0.06s：落地到再按跳之间留 2~3 帧踏实时间，不会出现"还差 1 帧落地就按了跳"的擦边）
+function chStones(mt){
+  var ph = GEO.playerH, d = S.dist;
+  var n = d >= 300 ? 3 : 2;                        // 高里程三连石，中里程两连石
+  var w = 0.17 + Math.random() * 0.03;             // 浮石宽 0.17~0.20s（细小占位点）
+  var TF = 0.7333;                                 // 满跳滞空（jumpV 3.05 / g 8.6 / dt 1/60，离散积分实测 44 帧）
+  var gap = TF - w;                                // 石心到下一石心 = TF
+  var a = 0.74 + Math.random() * 0.08;             // 起跑台
+  var st = [], t = a;
+  for (var i = 0; i < n; i++){ t += gap; st.push([t, t + w]); t += w; }
+  var land = t + gap, L = 1.02 + Math.random() * 0.18, T = land + L;
+  trkAdd(mt, 0, a);
+  for (var i = 0; i < n; i++) trkAdd(mt, st[i][0], st[i][1]);
+  trkAdd(mt, land, T);
+  tLine(0.08, Math.max(0.18, a - 0.34), mt, {});
+  var dj = 0.06;                                   // 踩中石心后踏实 0.06s 再起跳
+  var j0 = st[0][0] + w / 2 + dj - TF;             // 第一跳：台尾前起跳 → 落到第一块石心前 0.06s（石心在落点后 0.06s 到达）
+  tArc(j0 - 0.04, 0.78, mt, ph * 0.70);
+  tAct(j0, 'j', 0);
+  for (var i = 0; i < n; i++){
+    var c = st[i][0] + w / 2;                      // 石心
+    if (i < n - 1) tArc(c - 0.02, 0.78, mt, ph * 0.70);
+    tAct(c + dj, 'j', 0);
+  }
+  tLine(land + 0.26, T - land - 0.40, mt, {});
+  return [T, mt];
+}
+// 17) 天阶小石：本层满跳＋二段跳攀升 → 半空极小的浮石落脚 → 再满跳一小块 → 落到上层平台（换层）
+//    数值：二段跳（第 0.26s 按第二下）落到 0.62 层的高度用 0.90s（离散积分 54 帧）；满跳 0.7333s；
+//    每块小石都在「石心前 0.06s 落地、石心后 0.06s 再起跳」——踏实再按，不赌落地同一帧
+function chSkyStep(mt){
+  var ph = GEO.playerH, hi = mt + 1;
+  var a = 0.72 + Math.random() * 0.06;
+  var w1 = 0.20, w2 = 0.19;
+  var dj = 0.06, TF = 0.7333, TD = 0.90;
+  var j0 = a - 0.07;                               // 台尾前起跳
+  var g1 = 0.26;                                   // 二段跳按第二下的时刻（相对起跳）
+  var c1 = j0 + TD + dj;                           // 二段跳落地时间 = c1 - dj（浮石 1 石心在落点后 dj 到达）
+  var c2 = c1 + TF + dj;                           // 浮石 1 上满跳 → 浮石 2 石心在落点后 dj 到达
+  var slab = c2 + TF - 0.10;                       // 浮石 2 满跳 → 上层落台（落台比落点早 0.10s 铺好）
+  var T = slab + 1.02 + Math.random() * 0.15;
+  trkAdd(mt, 0, a);
+  trkAdd(hi, c1 - w1 / 2, c1 + w1 / 2);
+  trkAdd(hi, c2 - w2 / 2, c2 + w2 / 2);
+  trkAdd(hi, slab, T);
+  tLine(0.06, Math.max(0.16, a - 0.34), mt, {});
+  tArc(j0 + 0.02, 0.80, mt, ph * 1.02);            // 二段跳高弧
+  tArc(c1 + 0.02, 0.72, hi, ph * 0.70);            // 上石后满跳弧
+  tAct(j0, 'j', 0); tAct(j0 + g1, 'j', 0);
+  tAct(c1 + dj, 'j', 0);
+  tAct(c2 + dj, 'j', 0);
+  tLine(slab + 0.28, T - slab - 0.42, hi, {});
+  return [T, hi];
+}
+
 /* ---------- 关卡段解锁表（按里程渐进登场） ---------- */
 var TRACK_CHUNKS = [
-  { id: 'calm',     run: chCalm,     w: function(d, mt){ return d < 50 ? 1.0 : (d < 110 ? 0.50 : 0.32); } },
+  { id: 'calm',     run: chCalm,     w: function(d, mt){ return d < 50 ? 1.0 : (d < 110 ? 0.42 : 0.16); } },
   { id: 'gap',      run: chGapJump,  w: function(d, mt){ return d < 50 ? 0 : (d < 110 ? 1.0 : 0.82); } },
-  { id: 'up',       run: chStepUp,   w: function(d, mt){ return mt < 2 && d >= 62 ? 0.78 : 0; } },
+  { id: 'up',       run: chStepUp,   w: function(d, mt){ return mt < 2 && d >= 62 ? 0.72 : 0; } },
   { id: 'down',     run: chStepDown, w: function(d, mt){ return mt > 0 && d >= 62 ? 0.75 : 0; } },
-  { id: 'slide',    run: chSlide,    w: function(d, mt){ return d >= 72 ? 0.55 : 0; } },
-  { id: 'dual',     run: chDualLine, w: function(d, mt){ return d >= 110 ? (mt < 2 ? 0.68 : 0.45) : 0; } },
+  { id: 'slide',    run: chSlide,    w: function(d, mt){ return d >= 72 ? 0.62 : 0; } },
+  { id: 'dual',     run: chDualLine, w: function(d, mt){ return d >= 110 ? (mt < 2 ? 0.52 : 0.34) : 0; } },
+  { id: 'combo',    run: chCombo,    w: function(d, mt){ return d >= 115 ? 0.55 : 0; } },
   { id: 'stomp',    run: chStomp,    w: function(d, mt){ return d >= 120 ? 0.52 : 0; } },
   { id: 'springUp', run: chSpringUp, w: function(d, mt){ return d >= 135 && mt < 2 ? 0.50 : 0; } },
-  { id: 'ledge',    run: chLedge,    w: function(d, mt){ return d >= 150 && mt < 2 ? 0.50 : 0; } },
-  { id: 'turtle',   run: chTurtle,   w: function(d, mt){ return d >= 160 ? 0.32 : 0; } },
-  { id: 'chain',    run: chChain,    w: function(d, mt){ return d >= 170 ? 0.48 : 0; } },
+  { id: 'ledge',    run: chLedge,    w: function(d, mt){ return d >= 150 && mt < 2 ? 0.46 : 0; } },
+  { id: 'turtle',   run: chTurtle,   w: function(d, mt){ return d >= 160 ? 0.50 : 0; } },
+  { id: 'chain',    run: chChain,    w: function(d, mt){ return d >= 170 ? 0.55 : 0; } },
   { id: 'zig',      run: chZig,      w: function(d, mt){ return d >= 185 && mt === 0 ? 0.40 : 0; } },
-  { id: 'spike',    run: chSpike,    w: function(d, mt){ return d >= 220 ? 0.45 : 0; } }
+  { id: 'stones',   run: chStones,   w: function(d, mt){ return d >= 200 && mt < 2 ? 0.48 : 0; } },
+  { id: 'spike',    run: chSpike,    w: function(d, mt){ return d >= 220 ? 0.55 : 0; } },
+  { id: 'gauntlet', run: chGauntlet, w: function(d, mt){ return d >= 260 ? 0.42 : 0; } },
+  { id: 'skyStep',  run: chSkyStep,  w: function(d, mt){ return d >= 320 && mt < 2 ? 0.36 : 0; } }
 ];
 function pickTrackChunk(mt){
   if (S.startDash > 0) return TRACK_CHUNKS[0];   // 开局冲刺段只铺平路（calm），不摆断口/陷阱
