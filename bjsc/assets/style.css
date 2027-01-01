@@ -2600,3 +2600,16 @@ body.land #page_submap.active>.sm-wrap,body.land #page_scene.active>.sc-wrap,bod
 #page_submap.active,#page_scene.active,#page_worldmap.active{background:#0a0d14}
 /* 留边已是整图镜像柔化延伸，去掉地图外框/圆角/投影，别再露出一圈「贴在背景上的画框」 */
 #wmStage{border-radius:0;box-shadow:none}
+
+/* ===== v189 单抽结果卡尺寸 ===== */
+/* 单抽出的是契印/碎片/点券/重复英雄等非「新英雄」时，之前掉进十连网格：1 列 1fr 撑到 96vw，一张卡比屏幕还大。
+   现在单抽统一用居中的小卡尺寸（高度也不超过可视区，收下按钮不被顶出屏） */
+.gacha.single .g-grid{width:auto;grid-template-columns:1fr;justify-items:center;padding:0;margin-bottom:44px}
+.gacha.single .g-slot{width:min(46vw,47vh,300px)}
+.gacha.one .g-detail{padding-bottom:44px}
+/* 单抽新英雄的角色卡：宽度同时受屏宽和屏高约束，矮横屏不会因 max-height 把 3:4 比例压扁 */
+.gcard{width:min(42vw,50vh,400px);max-height:none}
+@media (max-width:620px){
+  .gacha.single .g-slot{width:min(40vw,52vh,240px)}
+  .gacha.single .g-grid,.gacha.one .g-detail{margin-bottom:30px;padding-bottom:0}
+}
