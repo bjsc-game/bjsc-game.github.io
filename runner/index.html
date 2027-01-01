@@ -723,7 +723,7 @@ var S = {
   lane: 1, laneFx: 1,
   jump: 0, jumpV: 0, sliding: 0, slideGrace: 0,
   jumps: 0, bounce: 0,
-  jumpHeld: false, glide: false, glideT: 0, canGlide: false,
+  jumpHeld: false, glide: false, glideT: 0, canGlide: false,   // glideT 初始值见 resetRun / 落地（GLIDE_T）
   hearts: 3, coins: 0, falls: 0, props: 0,
   asked: 0, correct: 0,
   dash: 0, hurt: 0, inv: 0,
@@ -1004,6 +1004,9 @@ if (!heroById(HERO_STATE.active) || HERO_STATE.active === 'archer'){ HERO_STATE.
 function saveHero(){ try{ localStorage.setItem('xuepao_hero_v1', JSON.stringify(HERO_STATE)); }catch(e){} }
 function heroById(id){ for (var i = 0; i < HEROES.length; i++) if (HEROES[i].id === id) return HEROES[i]; return HEROES[0]; }
 // 兜底默认角色；出战位异常时回退侦探
+/* 滑翔手感常量：下滑终速（负=向下，单位同 jumpV；旧实现被重力拉到约 -1.07，这里钳到 -0.32 ≈ 慢 3 倍）与单次滞空滑翔时长上限 */
+var GLIDE_VY = -0.32;
+var GLIDE_T = 2.6;
 var DEFAULT_HERO = { id:'runner', name:'校园跑者', rarity:'R', mult:1.00, coin:0, magnet:0, revive:0, glide:false, jumps:2, cd:0, act:null };
 function withDefaults(h){
   if (!h) h = DEFAULT_HERO;
@@ -1257,7 +1260,7 @@ $('achClose').addEventListener('click', function(){ $('achSheet').classList.remo
 var COIN_VALUE = [0, 1, 2, 3, 5, 8];
 var COIN_COLOR = ['', '#C98A4B', '#C7D2DC', '#FFD24A', '#FF7AD9', '#B9A7FF'];
 var COIN_FILL  = ['', '#E0A872', '#E4ECF2', '#FFE082', '#FFB3E6', '#D9CEFF'];
-function energyGain(v){ return v * 0.8; }   // 约 125 枚基础币充满能量槽，奖励关再放慢些触发
+function energyGain(v){ return v * 0.2; }   // 约 500 枚基础币（价值点 500）充满能量槽：比原先 0.8 再慢 4 倍，奖励关不会动不动就进
 
 function score(){
   var h = activeHero();
@@ -1420,7 +1423,7 @@ function startGame(){
   S.lane = 1; S.laneFx = 1;
   S.jump = 0; S.jumpV = 0; S.sliding = 0; S.slideGrace = 0;
   S.jumps = 0; S.bounce = 0;
-  S.jumpHeld = false; S.glide = false; S.glideT = 1.8; S.canGlide = !!activeHero().glide;
+  S.jumpHeld = false; S.glide = false; S.glideT = GLIDE_T; S.canGlide = !!activeHero().glide;
   S.hearts = 3; S.coins = 0; S.falls = 0; S.props = 0;
   S.asked = 0; S.correct = 0;
   S.dash = 0; S.hurt = 0; S.inv = 0;
@@ -2534,7 +2537,8 @@ function step(dt){
     if (!S.glide) spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * S.jump * 2.2, 6);
     S.glide = true;
     S.glideT = Math.max(0, S.glideT - real);
-    S.jumpV += (-0.35 - S.jumpV) * Math.min(1, d * 10);
+    // 缓降：下滑速度直接钳到 GLIDE_VY（重力被升力抵消，匀速飘落，不再被重力越拉越快）
+    if (S.jumpV < GLIDE_VY) S.jumpV = GLIDE_VY;
   } else {
     S.glide = false;
   }
@@ -2617,7 +2621,7 @@ function step(dt){
   // 落地事件：挤压回弹 + 尘土 + 轻振
   if (!groundedBefore && groundedAfter){
     S.landSq = 0.22;
-    S.glide = false; S.glideT = 1.8;
+    S.glide = false; S.glideT = GLIDE_T;
     if (activeHero().act === 'coinstorm') S.buff = Math.max(S.buff, 2);   // 妄：落地 2 秒霸体
     spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * Math.max(0, S.jump) * 2.2, 6);
     haptic(8);
