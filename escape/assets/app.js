@@ -764,6 +764,8 @@ var MOUSE = { x:0, y:0, t:-999, on:false };
 var CHALK_MIN_D = 86, CHALK_MAX_D = 300;
 
 var lastT = 0, dpr = 1, vw = 0, vh = 0;
+/* v211：实机镜头拉近倍数（虚拟视口 = 真实像素 ÷ VZ；画布物理像素不变、dpr 同步放大，所以不糊） */
+var VZ = 1;
 var worldCv = null, exploredCv = null, exploredCx = null, lightCv = null, lightCx = null;
 var mainCtx = null;
 
@@ -1022,6 +1024,7 @@ function boot(){
 function resize(){
   vw = window.innerWidth; vh = window.innerHeight;
   dpr = Math.min(2, window.devicePixelRatio || 1);
+  VZ = clamp(vh / 460, 1.25, 1.7);   /* v211：虚拟视口高约 460px（手机横屏 1.25 / 笔记本 1.55 / 平板 1.7） */
   el.canvas.width = Math.floor(vw * dpr);
   el.canvas.height = Math.floor(vh * dpr);
   mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1154,7 +1157,7 @@ function drawBoxSprite(ctx, sp, wx0, wy0){
 }
 
 var WALL_H = 34;
-var wallDraw = [], doorDraw = [];
+var wallDraw = [], doorDraw = [], doorTiles = [];   /* v211：doorTiles = 普通门（'D'）列表，updateDoors 管开合 */
 
 /* ---------- 墙体立面：砖墙 + 每个房间自己的墙皮 ---------- */
 function paintWallSkin(c, tx, ty, room, w, Ht, wh){
@@ -1499,6 +1502,112 @@ function paintLFrame(c, B){
   c.restore();
 }
 
+/* ---------- v211：薄墙 / 薄门套 / 铁门薄框 / 普通木门门扇 ---------- */
+/* 横墙顶面（h = WALL_D 的窄石板条） */
+function paintWallTopH(c, B, tx, ty, rw){
+  var W_ = B.w, H_ = B.h;
+  c.save(); B.top();
+  var tg = c.createLinearGradient(0, 0, 0, H_);
+  tg.addColorStop(0, '#33445A'); tg.addColorStop(0.5, '#3F546D'); tg.addColorStop(1, '#4D647E');
+  c.fillStyle = tg; c.fillRect(0, 0, W_, H_);
+  c.strokeStyle = 'rgba(6,11,17,.34)'; c.lineWidth = 0.9;
+  for(var gx = TILE; gx < W_; gx += TILE){ c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, H_); c.stroke(); }
+  for(var uu = 0; uu < rw; uu++){
+    var hq = hash2(tx + uu, ty, 63);
+    c.fillStyle = hq > 0.5 ? 'rgba(200,226,250,' + ((hq - 0.5) * 0.13).toFixed(3) + ')' : 'rgba(0,0,0,' + ((0.5 - hq) * 0.15).toFixed(3) + ')';
+    c.fillRect(uu * TILE + 1, 1, TILE - 2, H_ - 2);
+    for(var sp = 0; sp < 4; sp++){
+      var su = uu * TILE + 2 + hash2(tx * 31 + uu * 7 + sp, ty * 17, 63) * (TILE - 4);
+      var sv = 1 + hash2(tx * 19 + uu * 3 + sp, ty * 23, 64) * (H_ - 2);
+      c.fillStyle = (sp % 3) ? 'rgba(210,232,252,.12)' : 'rgba(0,0,0,.18)';
+      c.fillRect(su, sv, 1.2, 0.8);
+    }
+  }
+  c.fillStyle = 'rgba(212,234,255,.36)'; c.fillRect(0, H_ - 1.4, W_, 1.4);
+  c.fillStyle = 'rgba(206,228,250,.16)'; c.fillRect(0, 0, W_, 1.1);
+  c.fillStyle = 'rgba(0,0,0,.24)'; c.fillRect(W_ - 1.2, 0, 1.2, H_);
+  c.restore();
+}
+/* 竖墙顶面（w = WALL_D 的窄石板条，沿 v 方向一格格接） */
+function paintWallTopV(c, B, tx, ty, n){
+  var W_ = B.w, H_ = B.h;
+  c.save(); B.top();
+  var tg = c.createLinearGradient(0, 0, W_, 0);
+  tg.addColorStop(0, '#4D647E'); tg.addColorStop(0.5, '#3F546D'); tg.addColorStop(1, '#30415A');
+  c.fillStyle = tg; c.fillRect(0, 0, W_, H_);
+  c.strokeStyle = 'rgba(6,11,17,.34)'; c.lineWidth = 0.9;
+  for(var gy = TILE; gy < H_; gy += TILE){ c.beginPath(); c.moveTo(0, gy); c.lineTo(W_, gy); c.stroke(); }
+  for(var vv = 0; vv < n; vv++){
+    var hq = hash2(tx, ty + vv, 63);
+    c.fillStyle = hq > 0.5 ? 'rgba(200,226,250,' + ((hq - 0.5) * 0.13).toFixed(3) + ')' : 'rgba(0,0,0,' + ((0.5 - hq) * 0.15).toFixed(3) + ')';
+    c.fillRect(1, vv * TILE + 1, W_ - 2, TILE - 2);
+    for(var sp = 0; sp < 4; sp++){
+      var su = 1 + hash2(tx * 31 + sp, ty * 17 + vv * 5, 63) * (W_ - 2);
+      var sv = vv * TILE + 2 + hash2(tx * 19 + sp, ty * 23 + vv * 9, 64) * (TILE - 4);
+      c.fillStyle = (sp % 3) ? 'rgba(210,232,252,.12)' : 'rgba(0,0,0,.18)';
+      c.fillRect(su, sv, 1.0, 1.2);
+    }
+  }
+  c.fillStyle = 'rgba(212,234,255,.32)'; c.fillRect(W_ - 1.4, 0, 1.4, H_);
+  c.fillStyle = 'rgba(0,0,0,.24)'; c.fillRect(0, 0, 1.2, H_);
+  c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(0, H_ - 1.2, W_, 1.2);
+  c.restore();
+}
+/* 薄门套（w=TILE × h=WALL_D）：门洞深处 + 左右门柱 + 上横梁；门扇由 drawDoorLeaf 每帧画 */
+function paintDoorwayThin(c, B, tx, ty){
+  var w = B.w, h = B.h, Ht = B.Ht;
+  c.save(); B.top();
+  c.fillStyle = 'rgba(3,5,8,.92)'; c.fillRect(4.4, 0, w - 8.8, h - 1.4);
+  var fl = c.createLinearGradient(0, 0, 0, h);
+  fl.addColorStop(0, 'rgba(8,12,18,.9)'); fl.addColorStop(0.7, 'rgba(20,30,42,.55)'); fl.addColorStop(1, 'rgba(60,78,96,.35)');
+  c.fillStyle = fl; c.fillRect(4.4, 0, w - 8.8, h - 1.4);
+  c.fillStyle = 'rgba(126,148,168,.42)'; c.fillRect(4.4, h - 4.2, w - 8.8, 1.4);
+  c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(4.4, h - 2.4, w - 8.8, 2.0);
+  c.restore();
+  c.save(); B.front();
+  var dg = c.createLinearGradient(0, 0, 0, Ht);
+  dg.addColorStop(0, '#04070B'); dg.addColorStop(0.55, '#0A121A'); dg.addColorStop(1, '#16212D');
+  c.fillStyle = dg; c.fillRect(0, 0, w, Ht);
+  c.fillStyle = 'rgba(70,96,120,.20)'; c.fillRect(5, Ht - 8, w - 10, 2);
+  var jg = c.createLinearGradient(0, 0, 0, Ht);
+  jg.addColorStop(0, '#607388'); jg.addColorStop(0.5, '#3E4E61'); jg.addColorStop(1, '#1E2834');
+  c.fillStyle = jg;
+  c.fillRect(0, 0, 4.4, Ht); c.fillRect(w - 4.4, 0, 4.4, Ht);
+  c.fillStyle = 'rgba(206,230,250,.32)'; c.fillRect(0, 0, 1.2, Ht); c.fillRect(w - 4.4, 0, 1.2, Ht);
+  c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(3.4, 0, 1.0, Ht); c.fillRect(w - 4.4, 0, 1.0, Ht);
+  var bg = c.createLinearGradient(0, 0, 0, 5.6);
+  bg.addColorStop(0, '#6C7F95'); bg.addColorStop(0.5, '#46586C'); bg.addColorStop(1, '#222E3C');
+  c.fillStyle = bg; c.fillRect(0, 0, w, 5.6);
+  c.fillStyle = 'rgba(220,238,255,.34)'; c.fillRect(0, 0, w, 0.9);
+  c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(0, 4.8, w, 0.8);
+  c.fillStyle = 'rgba(30,86,128,.9)'; c.fillRect(w / 2 - 5.2, 1.1, 10.4, 3.4);
+  c.fillStyle = 'rgba(230,244,252,.82)'; c.fillRect(w / 2 - 3.3, 2.1, 6.6, 1.4);
+  c.restore();
+}
+/* 铁门薄门框（w=TILE × h=WALL_D）：门洞 + 钢板门套 + 门禁读卡器；门板由 drawDoorL 每帧动态画 */
+function paintLFrameThin(c, B){
+  var w = B.w, h = B.h, Ht = B.Ht;
+  c.save(); B.top();
+  c.fillStyle = 'rgba(3,5,8,.95)'; c.fillRect(4.4, 0, w - 8.8, h - 1.4);
+  var fl = c.createLinearGradient(0, 0, 0, h);
+  fl.addColorStop(0, 'rgba(7,11,16,.95)'); fl.addColorStop(0.65, 'rgba(18,27,38,.65)'); fl.addColorStop(1, 'rgba(52,68,86,.45)');
+  c.fillStyle = fl; c.fillRect(4.4, 0, w - 8.8, h - 1.4);
+  c.fillStyle = 'rgba(132,152,172,.45)'; c.fillRect(4.4, h - 4.2, w - 8.8, 1.4);
+  c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(4.4, h - 2.4, w - 8.8, 2.0);
+  c.restore();
+  c.save(); B.front();
+  var dg = c.createLinearGradient(0, 0, 0, Ht);
+  dg.addColorStop(0, '#03060A'); dg.addColorStop(0.55, '#0A1119'); dg.addColorStop(1, '#192531');
+  c.fillStyle = dg; c.fillRect(0, 0, w, Ht);
+  var jg = c.createLinearGradient(0, 0, 0, Ht);
+  jg.addColorStop(0, '#6A7E94'); jg.addColorStop(0.5, '#44566A'); jg.addColorStop(1, '#202B38');
+  c.fillStyle = jg; c.fillRect(0, 0, 4.4, Ht); c.fillRect(w - 4.4, 0, 4.4, Ht); c.fillRect(0, 0, w, 5.6);
+  c.fillStyle = 'rgba(214,236,255,.34)'; c.fillRect(0, 0, w, 1); c.fillRect(0, 0, 1, Ht); c.fillRect(w - 4.4, 0, 1, Ht);
+  c.fillStyle = '#131A22'; c.fillRect(w - 12.4, 9, 6.6, 9.4);
+  c.fillStyle = 'rgba(160,182,200,.3)'; c.fillRect(w - 12.4, 9, 6.6, 0.8);
+  c.restore();
+}
+
 function paintFlatGateGlow(c, x, y){
   /* 校门外绿光的落地漫射 */
   c.save();
@@ -1528,7 +1637,16 @@ function buildWorld(){
   for(var ty = 0; ty < H; ty++){
     for(var tx = 0; tx < W; tx++){
       var ch = charAt(tx, ty), x = tx * TILE, y = ty * TILE;
-      if(ch === '#') continue;
+      if(ch === '#'){
+        /* v211：墙芯（'#' 格）不再留纯黑底 —— 涂成墙里的暗影（薄墙立在边上，中间的墙芯看着是阴影不是破洞） */
+        var cg = c.createLinearGradient(0, y, 0, y + TILE);
+        cg.addColorStop(0, '#0C121A'); cg.addColorStop(0.55, '#0A0F16'); cg.addColorStop(1, '#070B11');
+        c.fillStyle = cg; c.fillRect(x, y, TILE, TILE);
+        /* 两三道细横纹，像墙体断面 */
+        c.fillStyle = 'rgba(0,0,0,.26)';
+        c.fillRect(x, y + 13.5, TILE, 1); c.fillRect(x, y + 27.5, TILE, 1);
+        continue;
+      }
       var room = roomAt(tx, ty);
       var base = FLOOR_TINT[room] || '#141C24';
       c.fillStyle = base;
@@ -1626,15 +1744,41 @@ function buildWorld(){
       if(!isFloorChar(charAt(dx2, dy2))) continue;
       var hv = hash2(dx2, dy2, 21), gx0 = dx2 * TILE, gy0 = dy2 * TILE;
       if(hv > 0.955){
+        /* v211：散落卷子立体化 —— 落影 + 纸张厚度 + 受光渐变 + 卷角（翘起的一角露出下面的暗底） */
         c.save();
         c.translate(gx0 + 8 + hash2(dx2, dy2, 22) * 22, gy0 + 8 + hash2(dx2, dy2, 23) * 22);
         c.rotate((hash2(dx2, dy2, 24) - 0.5) * 1.4);
-        c.fillStyle = 'rgba(8,10,14,.45)'; c.fillRect(-7.2, -8.6, 17, 21);
-        c.fillStyle = 'rgba(224,222,204,.88)'; c.fillRect(-8, -10, 17, 21);
-        c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(7, -8, 2, 19);
+        /* 地上的落影：往右下偏一点、形状略歪 */
+        c.fillStyle = 'rgba(4,6,10,.5)';
+        c.beginPath(); c.moveTo(-7.0, -8.4); c.lineTo(10.6, -7.2); c.lineTo(11.6, 12.8); c.lineTo(-5.6, 12.2); c.closePath(); c.fill();
+        /* 偶尔第二张垫在下面（斜着露一角） */
+        if(hash2(dx2, dy2, 30) > 0.55){
+          c.save(); c.rotate(0.24);
+          c.fillStyle = '#8F8B7A'; c.fillRect(-7.4, -8.6, 16.4, 20.4);
+          var pgB = c.createLinearGradient(-7, -8, 8, 11);
+          pgB.addColorStop(0, '#DAD6C2'); pgB.addColorStop(1, '#B4B09C');
+          c.fillStyle = pgB; c.fillRect(-7.4, -9.6, 16.4, 20.4);
+          c.restore();
+        }
+        /* 纸张厚度（底下一层略深的边） */
+        c.fillStyle = '#8A8676'; c.fillRect(-8, -9.2, 17, 21);
+        /* 纸面：斜向受光 */
+        var pgC = c.createLinearGradient(-8, -10.4, 8, 10.4);
+        pgC.addColorStop(0, 'rgba(240,238,224,.95)'); pgC.addColorStop(0.6, 'rgba(222,220,202,.94)'); pgC.addColorStop(1, 'rgba(196,194,176,.92)');
+        c.fillStyle = pgC; c.fillRect(-8, -10.4, 17, 21);
+        c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(7, -9.6, 2, 20);
+        c.fillStyle = 'rgba(255,255,255,.42)'; c.fillRect(-8, -10.4, 17, 1.1);
+        /* 卷角：右下角翘起的一小片 */
+        c.fillStyle = 'rgba(8,12,18,.6)';
+        c.beginPath(); c.moveTo(9, 10.6); c.lineTo(9, 4.6); c.lineTo(4.0, 10.6); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(248,248,240,.96)';
+        c.beginPath(); c.moveTo(9, 9.2); c.lineTo(9, 3.8); c.lineTo(4.4, 9.2); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(120,126,132,.5)'; c.lineWidth = 0.7;
+        c.beginPath(); c.moveTo(9, 9.2); c.lineTo(4.4, 9.2); c.stroke();
+        /* 手写行 + 红叉 */
         c.strokeStyle = 'rgba(80,88,100,.55)'; c.lineWidth = 0.9;
-        for(var ln = 1; ln < 5; ln++){ c.beginPath(); c.moveTo(-5, -10 + ln * 4); c.lineTo(6, -10 + ln * 4); c.stroke(); }
-        c.strokeStyle = 'rgba(190,52,42,.75)'; c.lineWidth = 1.2;
+        for(var ln = 1; ln < 5; ln++){ c.beginPath(); c.moveTo(-5, -10 + ln * 4); c.lineTo(ln === 4 ? 2.6 : 6, -10 + ln * 4); c.stroke(); }
+        c.strokeStyle = 'rgba(190,52,42,.78)'; c.lineWidth = 1.25; c.lineCap = 'round';
         c.beginPath(); c.moveTo(-4, -5); c.lineTo(3, -1); c.moveTo(3, -5); c.lineTo(-4, -1); c.stroke();
         c.restore();
       }else if(hv > 0.93){
@@ -1697,58 +1841,102 @@ function buildWorld(){
   }
   c.restore();
 
-  /* ================= 二、墙体与门：先做矩形合并（一堵墙 = 一个斜立体盒子），再逐块烘焙 / 排序 ================= */
+  /* ================= 二、墙体与门（v211 薄墙） =================
+     v203 的墙是"整格 40px 厚的盒子"，顶面 40px 深，看着像城墙；
+     v211 改成厚 WALL_D=12px 的薄墙带，贴在各房间自己的边界上：
+     · 横墙：'#' 格南边或北边是地板 → 在这格南沿放一条横墙带（南立面朝南边那间房；北边那间房也能看到它）；
+     · 竖墙：西边是地板 → 贴西沿；东边是地板 → 贴东沿（一格厚两面都有房 → 两条薄带夹一条墙芯暗影）；
+     · 全部进 wallDraw 参与 y 排序（人走到墙后被挡）。 */
   c.setTransform(SS, 0, 0, SS, 0, 0);
-  wallDraw = []; doorDraw = [];
-  var wCov = new Uint8Array(W * H);
-  for(var tyW2 = 0; tyW2 < H; tyW2++){
-    for(var txW2 = 0; txW2 < W; txW2++){
-      if(charAt(txW2, tyW2) !== '#' || wCov[tyW2 * W + txW2]) continue;
-      /* 尽量往右拉长 */
-      var rw2 = 1;
-      while(txW2 + rw2 < W && charAt(txW2 + rw2, tyW2) === '#' && !wCov[tyW2 * W + txW2 + rw2]) rw2++;
-      /* 再尽量往下拉高：整行都得是 '#' 且没被别的块占用 */
-      var rh2 = 1, goOn = true;
-      while(goOn && tyW2 + rh2 < H){
-        for(var k2 = 0; k2 < rw2; k2++){
-          if(charAt(txW2 + k2, tyW2 + rh2) !== '#' || wCov[(tyW2 + rh2) * W + txW2 + k2]){ goOn = false; break; }
-        }
-        if(goOn) rh2++;
+  wallDraw = []; doorDraw = []; doorTiles = [];
+  var WALL_D = 12;
+  function wallOpen(tx, ty){ return charAt(tx, ty) === '.'; }
+
+  /* --- 2·1 横墙带（贴 '#' 格南沿） --- */
+  for(var tyW = 0; tyW < H; tyW++){
+    var txW = 0;
+    while(txW < W){
+      if(charAt(txW, tyW) !== '#' || !(wallOpen(txW, tyW + 1) || wallOpen(txW, tyW - 1))){ txW++; continue; }
+      var oS0 = wallOpen(txW, tyW + 1);
+      var skinS = oS0 ? roomAt(txW, tyW + 1) : roomAt(txW, tyW - 1);
+      var runX0 = txW, runN1 = 0;
+      while(txW < W && charAt(txW, tyW) === '#'){
+        var oS = wallOpen(txW, tyW + 1), oN = wallOpen(txW, tyW - 1);
+        if(!(oS || oN)) break;
+        if(oS !== oS0) break;
+        if((oS ? roomAt(txW, tyW + 1) : roomAt(txW, tyW - 1)) !== skinS) break;
+        txW++; runN1++;
       }
-      for(var yy2 = 0; yy2 < rh2; yy2++) for(var xx2 = 0; xx2 < rw2; xx2++) wCov[(tyW2 + yy2) * W + txW2 + xx2] = 1;
-      /* 北 / 东 / 西 挨着能站人的地砖 → 这堵墙必须参与运行时排序（人走到它后面要被挡住） */
-      var near2 = false;
-      for(var k3 = 0; k3 < rw2 && !near2; k3++){ var nc = charAt(txW2 + k3, tyW2 - 1); if(isFloorChar(nc) || nc === 'L') near2 = true; }
-      for(var r3 = 0; r3 < rh2 && !near2; r3++){ if(isFloorChar(charAt(txW2 - 1, tyW2 + r3)) || isFloorChar(charAt(txW2 + rw2, tyW2 + r3))) near2 = true; }
-      var spR = boxCv(rw2 * TILE, rh2 * TILE, WALL_H, (function(rx, ry, rw, rh){
-        return function(cc, B){ paintWallRect(cc, B, rx, ry, rw, rh); };
-      })(txW2, tyW2, rw2, rh2));
-      if(near2){
-        wallDraw.push({ kind:'box', sp: spR, x: txW2 * TILE, y: tyW2 * TILE, base: (tyW2 + rh2) * TILE + txW2 * 0.01 });
-      }else{
-        /* 四面都被别的墙 / 地图外沿包住 → 烘进底图，不参与排序 */
-        c.drawImage(spR.cv, Math.round((txW2 * TILE + SX * tyW2 * TILE - spR.pad) * SS), Math.round((tyW2 * TILE - spR.H - spR.pad) * SS));
-      }
+      (function(x0, tyy, n, skin, south){
+        var sp = boxCv(n * TILE, WALL_D, WALL_H, function(cc, B){
+          paintWallTopH(cc, B, x0, tyy, n);
+          cc.save(); B.front();
+          for(var k = 0; k < n; k++){
+            cc.save(); cc.beginPath(); cc.rect(k * TILE, 0, TILE, WALL_H); cc.clip(); cc.translate(k * TILE, 0);
+            paintWallFaceCol(cc, x0 + k, south ? tyy + 1 : tyy - 1, skin, WALL_H, hash2(x0 + k, tyy, 51), false);
+            cc.restore();
+          }
+          cc.restore();
+        });
+        wallDraw.push({ kind:'box', sp: sp, x: x0 * TILE, y: (tyy + 1) * TILE - WALL_D, base: (tyy + 1) * TILE + x0 * 0.01 });
+      })(runX0, tyW, runN1, skinS, oS0);
     }
   }
 
-  /* 门洞 D → 斜立体门套精灵 */
+  /* --- 2·2 竖墙带（一格只立一条：西边是房间贴西沿，否则东边是房间贴东沿） --- */
+  for(var txV = 0; txV < W; txV++){
+    var tyV = 0;
+    while(tyV < H){
+      if(charAt(txV, tyV) !== '#'){ tyV++; continue; }
+      var oW = wallOpen(txV - 1, tyV), oE = wallOpen(txV + 1, tyV);
+      if(!(oW || oE)){ tyV++; continue; }
+      var eastV = !oW, nxV = eastV ? txV + 1 : txV - 1;
+      var skinV = roomAt(nxV, tyV), runY0 = tyV, runNV = 0;
+      while(tyV < H && charAt(txV, tyV) === '#'){
+        var w2 = wallOpen(txV - 1, tyV), e2 = wallOpen(txV + 1, tyV);
+        if(!(w2 || e2) || (!w2) !== eastV) break;
+        if(roomAt(eastV ? txV + 1 : txV - 1, tyV) !== skinV) break;
+        tyV++; runNV++;
+      }
+      (function(x0, y0, n, skin, east){
+        var sp = boxCv(WALL_D, n * TILE, WALL_H, function(cc, B){
+          cc.save(); B.side();
+          for(var r = 0; r < n; r++){
+            cc.save(); cc.beginPath(); cc.rect(r * TILE, 0, TILE, WALL_H); cc.clip(); cc.translate(r * TILE, 0);
+            paintWallFaceCol(cc, x0, y0 + r, skin, WALL_H, hash2(x0, y0 + r, 51), true);
+            cc.restore();
+          }
+          cc.restore();
+          paintWallTopV(cc, B, x0, y0, n);
+        });
+        wallDraw.push({ kind:'box', sp: sp, x: (east ? (x0 + 1) * TILE - WALL_D : x0 * TILE), y: y0 * TILE, base: (y0 + n) * TILE + x0 * 0.01 });
+      })(txV, runY0, runNV, skinV, eastV);
+    }
+  }
+
+  /* --- 2·3 门：'D' 薄门套 + 会开合的门扇 / 'L' 铁门薄门框 / 'E' 校门 --- */
   for(var ty4 = 0; ty4 < H; ty4++){
     for(var tx4 = 0; tx4 < W; tx4++){
       var ch4 = charAt(tx4, ty4);
       if(ch4 === 'D'){
-        var spD = boxCv(TILE, TILE, WALL_H, (function(tx, ty){ return function(cc, B){ paintDoorway(cc, B, tx, ty); }; })(tx4, ty4));
-        doorDraw.push({ kind:'box', sp: spD, x: tx4 * TILE, y: ty4 * TILE, base: (ty4 + 1) * TILE - 0.4 + tx4 * 0.01 });
+        var spD = boxCv(TILE, WALL_D, WALL_H, (function(tx, ty){ return function(cc, B){ paintDoorwayThin(cc, B, tx, ty); }; })(tx4, ty4));
+        doorDraw.push({ kind:'box', sp: spD, x: tx4 * TILE, y: (ty4 + 1) * TILE - WALL_D, base: (ty4 + 1) * TILE - 0.4 + tx4 * 0.01 });
+        var dd = { kind:'dleaf', tx: tx4, ty: ty4, k:0, base: (ty4 + 1) * TILE + 0.2 + tx4 * 0.01 };
+        doorTiles.push(dd);
+        doorDraw.push(dd);
       }
       if(ch4 === 'L'){
-        /* 铁门门框烘进底图（门板每帧动态画，见 drawDoorL） */
-        var spL = boxCv(TILE, TILE, WALL_H, function(cc, B){ paintLFrame(cc, B); });
-        c.drawImage(spL.cv, Math.round((tx4 * TILE + SX * ty4 * TILE - spL.pad) * SS), Math.round((ty4 * TILE - spL.H - spL.pad) * SS));
+        /* 铁门门框（薄）烘进底图；门板每帧动态画（drawDoorL） */
+        var spL = boxCv(TILE, WALL_D, WALL_H, function(cc, B){ paintLFrameThin(cc, B); });
+        var lx0 = tx4 * TILE, ly0 = (ty4 + 1) * TILE - WALL_D;
+        c.drawImage(spL.cv, 0, 0, spL.cv.width, spL.cv.height,
+          (lx0 + SX * ly0 - spL.pad) * SS, (ly0 - spL.H - spL.pad) * SS,
+          spL.cv.width / spL.ss * SS, spL.cv.height / spL.ss * SS);
         doorDraw.push({ kind:'leaf', x: tx4 * TILE, y: ty4 * TILE, base: (ty4 + 1) * TILE + 0.2 });
       }
     }
   }
-  /* 校门 E：连续几格合成一扇大铁栅门 */
+  /* 校门 E：连续几格合成一扇大铁栅门（薄） */
   for(var ty5 = 0; ty5 < H; ty5++){
     var tx5 = 0;
     while(tx5 < W){
@@ -1756,8 +1944,8 @@ function buildWorld(){
         var run0 = tx5;
         while(tx5 < W && charAt(tx5, ty5) === 'E') tx5++;
         var runN = tx5 - run0;
-        var spE = boxCv(runN * TILE, TILE, 46, paintGate);
-        doorDraw.push({ kind:'box', sp: spE, x: run0 * TILE, y: ty5 * TILE, base: (ty5 + 1) * TILE + 0.05 });
+        var spE = boxCv(runN * TILE, WALL_D, 46, paintGate);
+        doorDraw.push({ kind:'box', sp: spE, x: run0 * TILE, y: (ty5 + 1) * TILE - WALL_D, base: (ty5 + 1) * TILE + 0.05 });
       }else tx5++;
     }
   }
@@ -1940,6 +2128,78 @@ function drawDoorL(ctx, x, y){
   ctx.restore();
 }
 
+/* v211：普通木门门扇（动态）——绕左门柱铰链转开；k=0 关着挡在门洞里，k=1 转到约 72° 开在门边 */
+function drawDoorLeaf(ctx, d){
+  var k = clamp(d.k || 0, 0, 1);
+  var e = k * k * (3 - 2 * k);
+  var th = e * 1.30;
+  var hx = d.tx * TILE + 5.0, hy = (d.ty + 1) * TILE - 2.0;
+  var L = TILE - 10.0, HH = WALL_H - 7.6;
+  var ex = hx + Math.cos(th) * L, ey = hy + Math.sin(th) * L * 0.58;
+  var x0 = hx + SX * hy - cam.x, y0 = hy - cam.y;
+  var x1 = ex + SX * ey - cam.x, y1 = ey - cam.y;
+  /* 门扇投在门槛/地上的暗影 */
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,' + (0.42 * Math.sin(Math.min(Math.PI, th))).toFixed(3) + ')';
+  ctx.beginPath();
+  ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 + 5); ctx.lineTo(x0, y0 + 5);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  /* 门板主体：p0→p1 是底边，竖立 HH 高 */
+  var dx = x1 - x0, dy = y1 - y0;
+  function lp(a, b){ return [x0 + dx * a, y0 + dy * a - HH * b]; }
+  var mg = ctx.createLinearGradient(x0, 0, Math.max(x0 + 1, x1), 0);
+  mg.addColorStop(0, '#3B2A17'); mg.addColorStop(0.32, '#7C5B34'); mg.addColorStop(0.66, '#5A3F22'); mg.addColorStop(1, '#291C10');
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x0, y0 - HH); ctx.lineTo(x1, y1 - HH); ctx.lineTo(x1, y1); ctx.lineTo(x0, y0);
+  ctx.closePath(); ctx.fillStyle = mg; ctx.fill();
+  ctx.strokeStyle = 'rgba(8,6,3,.8)'; ctx.lineWidth = 1.1; ctx.stroke();
+  /* 两块凹板 + 亮边 */
+  ctx.fillStyle = 'rgba(24,14,6,.40)';
+  for(var pv = 0; pv < 2; pv++){
+    var q1 = lp(0.14, 0.80), q2 = lp(0.86, 0.80), q3 = lp(0.86, pv ? 0.47 : 0.13), q4 = lp(0.14, pv ? 0.47 : 0.13);
+    ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.lineTo(q3[0], q3[1]); ctx.lineTo(q4[0], q4[1]); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(232,196,140,.24)'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(q1[0], q1[1] + 0.8); ctx.lineTo(q2[0], q2[1] + 0.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(q4[0], q4[1] - 0.8); ctx.lineTo(q3[0], q3[1] - 0.8); ctx.stroke();
+  }
+  /* 铜把手 + 锁片 */
+  var hd = lp(0.80, 0.50);
+  ctx.fillStyle = '#C8A05A';
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], 1.8, 0, 6.3); ctx.fill();
+  ctx.fillStyle = 'rgba(255,236,190,.7)';
+  ctx.beginPath(); ctx.arc(hd[0] - 0.5, hd[1] - 0.6, 0.7, 0, 6.3); ctx.fill();
+  /* 顶边高光 */
+  ctx.strokeStyle = 'rgba(240,212,160,.5)'; ctx.lineWidth = 1.0;
+  ctx.beginPath(); ctx.moveTo(x0, y0 - HH); ctx.lineTo(x1, y1 - HH); ctx.stroke();
+  ctx.restore();
+}
+
+/* v211：普通门的开关——玩家 / 女鬼 / 巡逻幽灵走近门口就推开，走开慢慢合上 */
+function updateDoors(dt){
+  if(!doorTiles || !doorTiles.length) return;
+  var R2 = 46 * 46, R2g = 44 * 44;
+  for(var i = 0; i < doorTiles.length; i++){
+    var d = doorTiles[i];
+    var cx = (d.tx + 0.5) * TILE, cy = (d.ty + 1) * TILE;
+    var want = 0, dx = P.x - cx, dy = P.y - cy;
+    if(dx * dx + dy * dy < R2 && !G.hiding) want = 1;
+    if(!want){
+      dx = AI.x - cx; dy = AI.y - cy;
+      if(dx * dx + dy * dy < R2) want = 1;
+    }
+    if(!want){
+      for(var g = 0; g < GHOSTS.length; g++){
+        dx = GHOSTS[g].x - cx; dy = GHOSTS[g].y - cy;
+        if(dx * dx + dy * dy < R2g){ want = 1; break; }
+      }
+    }
+    if(d.k < want) d.k = Math.min(want, d.k + dt * 5.2);
+    else if(d.k > want) d.k = Math.max(want, d.k - dt * 3.6);
+  }
+}
+
 /* 平面类家具：不参与排序，直接烘进底图（烘焙时 ctx 处在地面斜俯视矩阵里） */
 function drawFlatFurn(c, f){
   var x = f.x * TILE, y = f.y * TILE, w = f.w * TILE, h = f.h * TILE;
@@ -1958,25 +2218,64 @@ function drawFlatFurn(c, f){
     c.fillRect(x + w * 0.55, y + h * 0.56, w * 0.26, h * 0.1);
     c.restore();
   }else if(f.t === 'stairs'){
-    c.fillStyle = '#0C1319'; c.fillRect(x, y, w, h);
-    var steps = Math.floor(h / 12);
-    for(var s2 = 0; s2 < steps; s2++){
-      var sy = y + s2 * 12;
-      /* 台阶踏面 + 立面线 */
-      var sg = c.createLinearGradient(0, sy, 0, sy + 12);
-      sg.addColorStop(0, 'rgba(160,190,215,.22)');
-      sg.addColorStop(0.22, 'rgba(70,94,116,.12)');
-      sg.addColorStop(0.78, 'rgba(24,36,48,.30)');
-      sg.addColorStop(1, 'rgba(0,0,0,.55)');
-      c.fillStyle = sg; c.fillRect(x + 4, sy + 1.4, w - 8, 10.6);
-      c.fillStyle = 'rgba(210,232,250,.20)'; c.fillRect(x + 5.5, sy + 1.4, w - 11, 1.1);
+    /* v211：楼梯做成真台阶 —— 一级 = 踏面（顶面，抬高 z）+ 立面（朝南，深色）+ 防滑条；
+       从北往南画（远的先画），两侧立扶手 + 栏杆柱。画的时候 ctx 在地面剪切矩阵里，所以 y 往上抬 z 就是抬高。 */
+    var sd = 12, RISE = 6.2, N = Math.max(1, Math.floor(h / sd));
+    c.fillStyle = '#080D13'; c.fillRect(x, y, w, h);
+    /* 楼梯落在地面上的投影（南侧 + 东侧） */
+    var sg0 = c.createLinearGradient(0, y + h, 0, y + h + 16);
+    sg0.addColorStop(0, 'rgba(0,0,0,.5)'); sg0.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = sg0; c.fillRect(x + 4, y + h, w - 6, 16);
+    for(var s2 = N - 1; s2 >= 0; s2--){
+      var yf = y + h - s2 * sd;            /* 这一级的南沿（阶沿） */
+      var z = s2 * RISE;                   /* 这一级踏面的高度 */
+      /* 踏面：从阶沿往北 12px，抬高 z */
+      var tg2 = c.createLinearGradient(0, yf - sd - z, 0, yf - z);
+      tg2.addColorStop(0, 'rgba(96,118,140,.62)');
+      tg2.addColorStop(0.6, 'rgba(112,136,160,.66)');
+      tg2.addColorStop(1, 'rgba(168,196,222,.78)');
+      c.fillStyle = tg2; c.fillRect(x + 5, yf - sd - z, w - 10, sd);
+      /* 踏面木纹/磨痕：两条横向细线 */
+      c.fillStyle = 'rgba(0,0,0,.16)';
+      c.fillRect(x + 8, yf - sd * 0.65 - z, w - 16, 0.8);
+      c.fillRect(x + 8, yf - sd * 0.32 - z, w - 16, 0.8);
+      /* 防滑警示条（黄黑相间）贴在阶沿前 */
+      for(var q = 0; q < 8; q++){
+        c.fillStyle = (q % 2) ? 'rgba(18,20,23,.66)' : 'rgba(206,168,60,.52)';
+        c.fillRect(x + 7 + q * (w - 14) / 8, yf - 2.8 - z, (w - 14) / 8, 2.2);
+      }
+      /* 立面：从踏面高度往下 RISE（朝南的那一面） */
+      var rg2 = c.createLinearGradient(0, yf - z, 0, yf - z + RISE);
+      rg2.addColorStop(0, 'rgba(150,178,204,.66)');
+      rg2.addColorStop(0.22, 'rgba(52,70,88,.86)');
+      rg2.addColorStop(1, 'rgba(10,16,24,.92)');
+      c.fillStyle = rg2; c.fillRect(x + 5, yf - z, w - 10, RISE + 0.6);
+      /* 东侧挡板（台阶右沿露出来的一条侧面，压暗） */
+      c.fillStyle = 'rgba(14,22,32,.9)';
+      c.beginPath();
+      c.moveTo(x + w - 5, yf - z); c.lineTo(x + w - 1.6, yf - z - 1.2); c.lineTo(x + w - 1.6, yf - z - 1.2 + RISE + 0.6); c.lineTo(x + w - 5, yf - z + RISE + 0.6);
+      c.closePath(); c.fill();
     }
-    /* 两侧扶手栏杆 */
-    var rg = c.createLinearGradient(x + 2, 0, x + 7, 0);
-    rg.addColorStop(0, '#1A242E'); rg.addColorStop(0.45, '#66798C'); rg.addColorStop(1, '#141C24');
-    c.fillStyle = rg; c.fillRect(x + 2.4, y, 3.6, h);
-    c.fillStyle = rg; c.fillRect(x + w - 6, y, 3.6, h);
-    c.fillStyle = 'rgba(226,242,255,.26)'; c.fillRect(x + 2.4, y, 1.1, h); c.fillRect(x + w - 6, y, 1.1, h);
+    /* 两侧扶手：一条随台阶斜升的扶手杆 + 每隔一级的立柱 */
+    for(var hd2 = 0; hd2 < 2; hd2++){
+      var rxp = hd2 ? (x + w - 8.4) : (x + 4.6);
+      var railG = c.createLinearGradient(rxp - 2.4, 0, rxp + 2.4, 0);
+      railG.addColorStop(0, '#141C24'); railG.addColorStop(0.45, '#7C90A4'); railG.addColorStop(1, '#1A242E');
+      /* 立柱 */
+      for(var p2 = 0; p2 < N; p2 += 2){
+        var pyf = y + h - p2 * sd - 2;
+        c.fillStyle = '#33414F'; c.fillRect(rxp - 1.7, pyf - p2 * RISE - 13.5, 3.4, 13.5);
+        c.fillStyle = 'rgba(214,234,252,.5)'; c.fillRect(rxp - 1.7, pyf - p2 * RISE - 13.5, 1.1, 13.5);
+      }
+      /* 扶手：从最南一级立柱顶到最北一级立柱顶的直线 */
+      var y1r = y + h - 2 - 13.5, y2r = y + h - (N - 1) * sd - 2 - (N - 1) * RISE - 13.5;
+      railG = c.createLinearGradient(rxp - 2.6, 0, rxp + 2.6, 0);
+      railG.addColorStop(0, '#1B242E'); railG.addColorStop(0.4, '#9CB2C6'); railG.addColorStop(0.6, '#6C8094'); railG.addColorStop(1, '#18202A');
+      c.strokeStyle = railG; c.lineWidth = 4.0; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(rxp, y1r); c.lineTo(rxp, y2r); c.stroke();
+      c.strokeStyle = 'rgba(226,242,255,.65)'; c.lineWidth = 1.1;
+      c.beginPath(); c.moveTo(rxp - 0.9, y1r); c.lineTo(rxp - 0.9, y2r); c.stroke();
+    }
   }
 }
 
@@ -2869,8 +3168,8 @@ function bindInput(){
     if(!c || !c.getBoundingClientRect) return;
     var r = c.getBoundingClientRect();
     if(!r.width || !r.height) return;
-    MOUSE.x = (e.clientX - r.left) * (vw / r.width);
-    MOUSE.y = (e.clientY - r.top) * (vh / r.height);
+    MOUSE.x = (e.clientX - r.left) * (vw / r.width) / VZ;   /* v211：存进虚拟视口坐标（跟 render 里的 cam 同一坐标系） */
+    MOUSE.y = (e.clientY - r.top) * (vh / r.height) / VZ;
     MOUSE.t = G.elapsed; MOUSE.on = true;
   }
   if(window.PointerEvent) window.addEventListener('pointermove', onMouseMove, {passive:true});
@@ -3491,7 +3790,7 @@ function makeWinFx(){
   G.winFx = [];
   for(var i = 0; i < 46; i++){
     G.winFx.push({
-      x: Math.random() * vw, y: -Math.random() * vh * 0.9,
+      x: Math.random() * (vw / VZ), y: -Math.random() * (vh / VZ) * 0.9,   /* v211：按虚拟视口铺（render 里是放大后的坐标） */
       w: 8 + Math.random() * 12, h: 10 + Math.random() * 12,
       vx: (Math.random() - 0.5) * 26, vy: 26 + Math.random() * 46,
       rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 3.4,
@@ -3520,7 +3819,7 @@ function updateWinAnim(dt){
     var p = fx[i];
     p.x += p.vx * dt; p.y += p.vy * dt;
     p.vy += 34 * dt; p.rot += p.vr * dt;
-    if(p.y > vh + 50){ p.y = -40; p.x = Math.random() * vw; p.vy = 26 + Math.random() * 40; }
+    if(p.y > vh / VZ + 50){ p.y = -40; p.x = Math.random() * (vw / VZ); p.vy = 26 + Math.random() * 40; }
   }
   if(G.winT >= 3.15) showWinCard();
 }
@@ -4544,6 +4843,7 @@ function update(dt){
   if(G.doorOpen && G.doorK < 1) G.doorK = Math.min(1, G.doorK + dt * 1.05);   /* v179：约 0.95s 转开，看得清 */
   updateHunter(dt);
   updateGhosts(dt);
+  updateDoors(dt);                     /* v211：普通门走近开、走开关 */
   updatePuffs(dt);
   updateShots(dt);                     /* v196：空中的粉笔飞完 → 落地出声 */
   updateItemRespawn(dt);
@@ -5387,6 +5687,9 @@ function render(){
     drawExec(ctx);
     return;
   }
+  /* v211：虚拟视口 —— 把逻辑视口按 VZ 缩小、dpr 同步放大（输出像素数不变），整条渲染管线照原样跑即完成镜头拉近 */
+  var _rw = vw, _rh = vh, _rd = dpr;
+  if(VZ > 1.001){ vw = _rw / VZ; vh = _rh / VZ; dpr = _rd * VZ; }
   /* 允许相机略微越界：地图边缘的房间（尤其校门）不会顶到屏幕最底、被触屏按钮挡住
      v203：相机 x 跟着投影后的玩家位置走，世界宽是投影后的 PW = WW + SX*WH */
   var OVERX = Math.min(150, vw * 0.18), OVERY = Math.min(150, vh * 0.18);
@@ -5445,6 +5748,8 @@ function render(){
       setScrT(ctx); drawBoxSprite(ctx, e.sp, e.x, e.y);
     }else if(e.kind === 'leaf'){                /* 铁门门板（动态转开） */
       setScrT(ctx); drawDoorL(ctx, e.x, e.y);
+    }else if(e.kind === 'dleaf'){               /* v211：普通木门门扇（走近自动开合） */
+      setScrT(ctx); drawDoorLeaf(ctx, e);
     }else if(e.kind === 'prop'){                /* 椅子 */
       setScrT(ctx); drawProp(ctx, e);
     }else if(e.kind === 'furn'){                /* 家具 */
@@ -5494,6 +5799,8 @@ function render(){
     ctx.fillRect(0, 0, vw, vh);
   }
   drawWinAnim(ctx);
+  /* v211：还原真实视口（DOM / 输入 / 下一帧 resize 仍按真实像素） */
+  if(VZ > 1.001){ vw = _rw; vh = _rh; dpr = _rd; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
 }
 /* v179：能翻的抽屉 / 柜子 / 货架。不画成"地上浮着的电池"，而是在家具正面做一道
    半开的抽屉缝 + 铜把手，缝里透一点电池的绿光，暗示"这里能拉开"。翻过就关上。 */
@@ -5587,8 +5894,8 @@ function drawStash(ctx, st){
 }
 
 function drawItem(ctx, it){
-  var bob = Math.sin(G.elapsed * 2 + it.ph) * 1.4;
-  drawShadow(ctx, it.x, it.y + 6, 11, 4.2, 0.4);
+  var bob = Math.sin(G.elapsed * 2 + it.ph) * 1.2;
+  drawShadow(ctx, it.x, it.y + 5.5, 12.5, 4.6, 0.44);
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
@@ -5604,60 +5911,137 @@ function drawItem(ctx, it){
   ctx.beginPath(); ctx.arc(it.x, it.y, 28, 0, 6.3); ctx.fill();
   ctx.restore();
 
+  /* v211：地上的道具都按斜俯视画得有厚度：平躺的（卡/卷子/粉笔）走地面剪切矩阵（带厚度边+受光），
+     立着的（电池/钥匙/粉笔盒）画圆柱/棱柱的亮暗面 */
   ctx.save();
-  ctx.translate(it.x, it.y - 4 + bob);
+  ctx.translate(it.x, it.y - 1 + bob * 0.4);
   if(it.t === 'keycard'){
-    ctx.rotate(-0.22);
+    ctx.save();
+    ctx.transform(1, 0, SX, 1, 0, 0);
+    ctx.rotate(-0.2);
+    ctx.fillStyle = '#173A4B';
+    roundRectPath(ctx, -9.4, -5.4, 18.8, 12.6, 2.4); ctx.fill();
     var cg = ctx.createLinearGradient(-9, -6, 9, 6);
-    cg.addColorStop(0, '#BFE7F5'); cg.addColorStop(0.55, '#7EC3DF'); cg.addColorStop(1, '#3E7E97');
+    cg.addColorStop(0, '#D3F1FC'); cg.addColorStop(0.5, '#7EC3DF'); cg.addColorStop(1, '#3E7E97');
     ctx.fillStyle = cg;
-    roundRectPath(ctx, -9, -6, 18, 12, 2); ctx.fill();
-    ctx.fillStyle = 'rgba(12,26,34,.8)'; ctx.fillRect(-6.5, -4, 4, 3);
-    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-8, -5.5, 16, 1.2);
+    roundRectPath(ctx, -9.4, -6.2, 18.8, 12, 2.4); ctx.fill();
+    ctx.fillStyle = 'rgba(12,26,34,.8)'; ctx.fillRect(-8, -5.4, 16, 2.0);
+    ctx.fillStyle = '#E9C25C'; ctx.fillRect(-6.6, -1.6, 4.2, 3.4);
+    ctx.fillStyle = 'rgba(255,255,255,.42)';
+    ctx.beginPath(); ctx.moveTo(-8.8, 3.6); ctx.lineTo(2.6, -5.2); ctx.lineTo(5.6, -5.2); ctx.lineTo(-8.8, 5.0); ctx.closePath(); ctx.fill();
+    ctx.restore();
   }else if(it.t === 'key'){
-    var kg = ctx.createLinearGradient(-8, -4, 8, 4);
-    kg.addColorStop(0, '#FFE6A8'); kg.addColorStop(0.5, '#E2B44E'); kg.addColorStop(1, '#8A6420');
-    ctx.strokeStyle = kg; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    /* 铜钥匙：躺着的钥匙（暗底 + 亮面，环与齿有厚度） */
+    ctx.save();
+    ctx.transform(1, 0, SX, 1, 0, 0);
+    ctx.rotate(0.16);
+    ctx.translate(0, 1.6);
+    ctx.strokeStyle = '#6B4B16'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(-5, 0, 4, 0, 6.3); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(8, 0); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(6, 4); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(8, 3.4); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.arc(-6.4, -1.6, 1, 0, 6.3); ctx.fill();
+    ctx.translate(0, -1.6);
+    var kg = ctx.createLinearGradient(-8, -3.4, 8, 2);
+    kg.addColorStop(0, '#FFF0C0'); kg.addColorStop(0.45, '#E9BC55'); kg.addColorStop(1, '#9A7024');
+    ctx.strokeStyle = kg; ctx.lineWidth = 2.3;
+    ctx.beginPath(); ctx.arc(-5, 0, 4, 0, 6.3); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-1, 0); ctx.lineTo(8, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(6, 3.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(8, 3.0); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,250,220,.75)'; ctx.beginPath(); ctx.arc(-6.4, -1.8, 0.9, 0, 6.3); ctx.fill();
+    ctx.restore();
   }else if(it.t === 'battery'){
-    var bg = ctx.createLinearGradient(-5, 0, 5, 0);
-    bg.addColorStop(0, '#9BEBC0'); bg.addColorStop(0.45, '#5FCF95'); bg.addColorStop(1, '#1E6B4A');
+    /* 立着的电池：圆柱球面明暗 + 顶盖椭圆 + 正极凸起 + 底部压暗 */
+    var bg = ctx.createLinearGradient(-5.4, 0, 5.4, 0);
+    bg.addColorStop(0, '#164E36'); bg.addColorStop(0.26, '#4FC48A'); bg.addColorStop(0.46, '#C2F5D8');
+    bg.addColorStop(0.62, '#5FCF95'); bg.addColorStop(1, '#123D2B');
     ctx.fillStyle = bg;
-    roundRectPath(ctx, -4.5, -7, 9, 14, 2.2); ctx.fill();
-    ctx.fillStyle = '#CFE9DC'; ctx.fillRect(-4.5, -7, 9, 2.4);
-    ctx.fillStyle = '#2E3A34'; ctx.fillRect(-2, -9, 4, 2.6);
-    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(-3.4, -5, 1.6, 10);
+    roundRectPath(ctx, -5.4, -8.4, 10.8, 15.4, 2.6); ctx.fill();
+    ctx.fillStyle = '#DDF0E4';
+    ctx.beginPath(); ctx.ellipse(0, -8.4, 5.4, 2.4, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#F6FCF8';
+    ctx.beginPath(); ctx.ellipse(0, -8.9, 2.4, 1.1, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(14,42,30,.6)'; ctx.fillRect(-5.4, -1.0, 10.8, 1.4);
+    var bt = ctx.createLinearGradient(0, 1.6, 0, 7.2);
+    bt.addColorStop(0, 'rgba(0,0,0,0)'); bt.addColorStop(1, 'rgba(0,0,0,.5)');
+    ctx.fillStyle = bt; ctx.fillRect(-5.4, 1.6, 10.8, 5.4);
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-3.6, -6.6, 1.4, 12.2);
+    ctx.fillRect(-4.4, -2.2, 3.8, 0.8);
   }else if(it.t === 'plan'){
-    ctx.rotate(-0.1);
-    ctx.fillStyle = 'rgba(233,240,247,.95)';
-    roundRectPath(ctx, -10, -7, 20, 14, 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(88,116,140,.8)'; ctx.lineWidth = 1;
+    /* 地上的计划书/卷子：平躺（地面剪切矩阵）+ 厚度边 + 卷角 */
+    ctx.save();
+    ctx.transform(1, 0, SX, 1, 0, 0);
+    ctx.rotate(-0.12);
+    ctx.fillStyle = 'rgba(8,12,18,.5)';
+    roundRectPath(ctx, -9.2, -5.6, 21.4, 15.8, 2.4); ctx.fill();
+    ctx.fillStyle = '#9FACB8';
+    roundRectPath(ctx, -10.2, -7.4, 20.8, 15.4, 2.2); ctx.fill();
+    var pg = ctx.createLinearGradient(-10, -8, 10, 8);
+    pg.addColorStop(0, '#F8FCFF'); pg.addColorStop(0.6, '#E4EEF6'); pg.addColorStop(1, '#C6D4E0');
+    ctx.fillStyle = pg;
+    roundRectPath(ctx, -10.2, -8.0, 20.4, 14.6, 2.2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(-9.2, -8.0, 18.4, 1.0);
+    ctx.strokeStyle = 'rgba(88,116,140,.75)'; ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(-6.5, -4); ctx.lineTo(6, -4);
-    ctx.moveTo(-6.5, -1); ctx.lineTo(2.5, -1);
-    ctx.moveTo(-6.5, 2); ctx.lineTo(4, 2);
+    ctx.moveTo(-6.8, -4.4); ctx.lineTo(5.4, -4.4);
+    ctx.moveTo(-6.8, -1.4); ctx.lineTo(2.2, -1.4);
+    ctx.moveTo(-6.8, 1.6); ctx.lineTo(4.0, 1.6);
     ctx.stroke();
     ctx.fillStyle = 'rgba(198,58,38,.9)';
-    ctx.beginPath(); ctx.arc(5, 3.6, 2.3, 0, 6.3); ctx.fill();
-    ctx.strokeStyle = 'rgba(60,80,100,.4)'; ctx.strokeRect(-10, -7, 20, 14);
+    ctx.beginPath(); ctx.arc(5.0, 2.6, 2.4, 0, 6.3); ctx.fill();
+    ctx.fillStyle = 'rgba(8,12,18,.55)';
+    ctx.beginPath(); ctx.moveTo(10.2, 6.6); ctx.lineTo(10.2, 2.6); ctx.lineTo(6.0, 6.6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#F8FDFF';
+    ctx.beginPath(); ctx.moveTo(10.2, 5.4); ctx.lineTo(10.2, 1.8); ctx.lineTo(6.6, 5.4); ctx.closePath(); ctx.fill();
+    ctx.restore();
   }else if(it.box){
-    /* 讲台上那只粉笔盒 */
-    ctx.fillStyle = '#69798A';
-    roundRectPath(ctx, -10, -6, 20, 13, 2.4); ctx.fill();
-    ctx.fillStyle = 'rgba(14,19,25,.55)'; ctx.fillRect(-9.4, -5.4, 18.8, 4.2);
-    ctx.fillStyle = '#EDEFF2'; roundRectPath(ctx, -7.4, -10, 12.4, 5, 1.8); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.fillRect(-6.4, -9.2, 10.2, 1.3);
+    /* 讲台上的粉笔盒：小方盒（西侧面 + 顶面 + 正面）+ 顶盖口露出的几支粉笔 */
+    ctx.save();
+    ctx.transform(1, 0, SX, 1, 0, 0);
+    ctx.rotate(-0.05);
+    var bx0 = -10, bx1 = 10, bzt = -1.2, bzb = 7.8, bdp = 6.2, skd = SX * bdp;
+    /* 顶面 */
+    var tpg = ctx.createLinearGradient(0, bzt - bdp, 0, bzt);
+    tpg.addColorStop(0, '#A9B8C8'); tpg.addColorStop(1, '#7E8E9F');
+    ctx.fillStyle = tpg;
+    ctx.beginPath(); ctx.moveTo(bx0, bzt); ctx.lineTo(bx1, bzt); ctx.lineTo(bx1 - skd, bzt - bdp); ctx.lineTo(bx0 - skd, bzt - bdp); ctx.closePath(); ctx.fill();
+    /* 顶面开口里的暗槽 + 粉笔 */
+    ctx.fillStyle = 'rgba(14,20,28,.8)';
+    ctx.beginPath(); ctx.moveTo(bx0 + 2.2, bzt - 0.6); ctx.lineTo(bx1 - 2.2, bzt - 0.6); ctx.lineTo(bx1 - 2.2 - skd * 0.72, bzt - bdp * 0.72); ctx.lineTo(bx0 + 2.2 - skd * 0.72, bzt - bdp * 0.72); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#F2EFE2';
+    for(var ck = 0; ck < 3; ck++){ ctx.fillRect(bx0 + 4.4 + ck * 5.2 - skd * 0.3, bzt - 2.6, 2.6, bdp * 0.42); }
+    /* 西侧面 */
+    var spg = ctx.createLinearGradient(bx0 - skd, 0, bx0, 0);
+    spg.addColorStop(0, '#3B4857'); spg.addColorStop(1, '#56677A');
+    ctx.fillStyle = spg;
+    ctx.beginPath(); ctx.moveTo(bx0, bzt); ctx.lineTo(bx0 - skd, bzt - bdp); ctx.lineTo(bx0 - skd, bzb - bdp); ctx.lineTo(bx0, bzb); ctx.closePath(); ctx.fill();
+    /* 正面 */
+    var fpg = ctx.createLinearGradient(0, bzt, 0, bzb);
+    fpg.addColorStop(0, '#8797A8'); fpg.addColorStop(0.4, '#66788A'); fpg.addColorStop(1, '#3D4B5B');
+    ctx.fillStyle = fpg; ctx.fillRect(bx0, bzt, bx1 - bx0, bzb - bzt);
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(bx0, bzt, bx1 - bx0, 1.0);
+    ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.fillRect(bx0, bzb - 1.6, bx1 - bx0, 1.6);
+    ctx.fillStyle = 'rgba(228,242,255,.5)'; ctx.fillRect(bx0 + 3, bzt + 2.4, 8.4, 2.0);
+    ctx.fillStyle = 'rgba(30,52,74,.85)'; ctx.fillRect(bx0 + 3, bzt + 4.8, 6.4, 0.9);
+    ctx.restore();
   }else{
-    ctx.rotate(0.5);
-    var chg = ctx.createLinearGradient(0, -3, 0, 3);
-    chg.addColorStop(0, '#FFFDF6'); chg.addColorStop(1, '#B9B6AC');
+    /* 地上的粉笔：躺着的棱柱（侧面厚度 + 顶面高光） */
+    ctx.save();
+    ctx.transform(1, 0, SX, 1, 0, 0);
+    ctx.rotate(0.42);
+    ctx.fillStyle = 'rgba(0,0,0,.4)';
+    roundRectPath(ctx, -7.2, -1.2 + 3.2, 15.8, 5.6, 2.4); ctx.fill();
+    var sg = ctx.createLinearGradient(0, 0, 0, 6.4);
+    sg.addColorStop(0, '#DCD8CA'); sg.addColorStop(1, '#7E7B70');
+    ctx.fillStyle = sg;
+    roundRectPath(ctx, -8, -1.6 + 3.0, 16, 6.0, 2.2); ctx.fill();
+    var chg = ctx.createLinearGradient(0, -4, 0, 2);
+    chg.addColorStop(0, '#FFFFFF'); chg.addColorStop(0.55, '#F2EFE4'); chg.addColorStop(1, '#D3CFC0');
     ctx.fillStyle = chg;
-    roundRectPath(ctx, -8, -3, 16, 6, 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(-7, -2.4, 14, 1.2);
+    roundRectPath(ctx, -8, -4.0, 16, 5.4, 2.2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(-6.4, -3.4, 11.4, 1.1);
+    ctx.restore();
   }
   ctx.restore();
 }
