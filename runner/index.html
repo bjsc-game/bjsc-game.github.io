@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=6 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=7 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -9155,25 +9155,27 @@ function drawSpriteImg(im, ph){
 
 function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 
-/* ---------- 2D 骨骼动画（侦探试点 · v2 重新标定比例） ----------
+/* ---------- 2D 骨骼动画（侦探试点 · v3 关节定死 + 图层顺序） ----------
  * 一张拆件图切出 7 个部件（head / torso / tail / uarm / hand / thigh / shin）：
  * 臂 = 整条袖子(肩→腕) + 肤色手(白袖口+拳)；腿 = 大腿 + 靴(膝→脚底)；大衣后摆（披风）水平后飘、扣在颈肩处。
- * 姿态用通道表示（见 SK_RUN / SK_POSES），四肢前摆为正；远侧肢体用压暗副本画在躯干后面。 */
+ * 图层自下而上：披风 → 左臂(远侧袖、手) → 左腿(远侧大腿、靴) → 右腿(近侧大腿、靴) → 躯干 → 头 → 右臂袖 → 右手(最顶)。
+ * 关节点：肩=袖口圆帽圆心、腕=白袖口顶圆心（手件向上多插 0.02H 藏进袖口）、颈=领口内、胯=躯干底、膝=大腿底圆心；
+ * 每个部件带 rot0 把自身的斜轴摆正，子关节沿母骨方向取略短于部件边长的距离，保证转动时互相咬住不裂缝。 */
 var SKRIG = {
   detective: {
-    torsoLen: 0.290, shoulder: 0.200, shdSideF: 0.112, shdSideB: 0.098, tailBase: 1.50,
-    armLen: 0.170,
-    thighLen: 0.185,
+    torsoLen: 0.268, shdF:{a:-0.180, s:-0.088}, shdB:{a:-0.176, s:0.085}, tailBase: 1.50,
+    armLen: 0.150,
+    thighLen: 0.172,
     legFwdF: 0.020, legFwdB: -0.028, legDown: 0.020,
-    tailAlong: 0.250, tailDown: 0.018,
+    tailAlong: 0.255, tailDown: 0.018,
     parts: {
-      head:  { img:'sk_detective_head',  h:0.420, ax:0.50, ay:0.90 },
-      torso: { img:'sk_detective_torso', h:0.330, ax:0.50, ay:0.93 },
-      tail:  { img:'sk_detective_tail',  h:0.275, ax:0.51, ay:0.06 },
-      uarm:  { img:'sk_detective_uarm',  h:0.200, ax:0.58, ay:0.14 },
-      hand:  { img:'sk_detective_hand',  h:0.118, ax:0.50, ay:0.05 },
-      thigh: { img:'sk_detective_thigh', h:0.205, ax:0.51, ay:0.08 },
-      shin:  { img:'sk_detective_shin',  h:0.140, ax:0.37, ay:0.035 }
+      head:  { img:'sk_detective_head',  h:0.420, ax:0.50,  ay:0.94 },
+      torso: { img:'sk_detective_torso', h:0.330, ax:0.50,  ay:0.93, rot0:-0.0496 },
+      tail:  { img:'sk_detective_tail',  h:0.275, ax:0.51,  ay:0.06 },
+      uarm:  { img:'sk_detective_uarm',  h:0.200, ax:0.545, ay:0.115, rot0:-0.0935 },
+      hand:  { img:'sk_detective_hand',  h:0.118, ax:0.48,  ay:0.07 },
+      thigh: { img:'sk_detective_thigh', h:0.205, ax:0.51,  ay:0.07, rot0:-0.0735 },
+      shin:  { img:'sk_detective_shin',  h:0.140, ax:0.345, ay:0.04 }
     },
     order: [
       ['tail','tail',0], ['uarm','uarmB',1], ['hand','handB',1],
@@ -9183,7 +9185,7 @@ var SKRIG = {
     orderHF: [
       ['tail','tail',0], ['uarm','uarmB',1], ['hand','handB',1],
       ['thigh','thighB',1], ['shin','shinB',1], ['thigh','thighF',0], ['shin','shinF',0],
-      ['torso','torso',0], ['uarm','uarmF',0], ['head','head',0], ['hand','handF',0]
+      ['torso','torso',0], ['head','head',0], ['uarm','uarmF',0], ['hand','handF',0]
     ]
   }
 };
@@ -9196,12 +9198,12 @@ function skSolve(rig, P, H){
     var q = { x:-Math.sin(p.rot), y:Math.cos(p.rot) };
     return { x:p.x + d.x * along * H + q.x * side * H, y:p.y + d.y * along * H + q.y * side * H, rot:rot };
   }
-  B.head = child(tor, -rig.torsoLen, -0.012, Math.PI / 2 + (P.head || 0));
+  B.head = child(tor, -rig.torsoLen, 0, Math.PI / 2 + (P.head || 0));
   var af = Math.PI / 2 - (P.arm_f || 0), ab = Math.PI / 2 - (P.arm_b || 0);
-  B.uarmF = child(tor, -rig.shoulder, -rig.shdSideF, af);
-  B.handF = child(B.uarmF, rig.armLen, 0, af - (P.hand_f || 0));
-  B.uarmB = child(tor, -rig.shoulder, rig.shdSideB, ab);
-  B.handB = child(B.uarmB, rig.armLen, 0, ab - (P.hand_b || 0));
+  B.uarmF = child(tor, rig.shdF.a, rig.shdF.s, af);
+  B.handF = child(B.uarmF, rig.armLen, 0, af - 0.6 * (P.hand_f || 0));
+  B.uarmB = child(tor, rig.shdB.a, rig.shdB.s, ab);
+  B.handB = child(B.uarmB, rig.armLen, 0, ab - 0.6 * (P.hand_b || 0));
   var lf = Math.PI / 2 - (P.leg_f || 0), lb = Math.PI / 2 - (P.leg_b || 0);
   B.thighF = child(hip, rig.legFwdF, rig.legDown, lf);
   B.shinF = child(B.thighF, rig.thighLen, 0, lf + (P.knee_f || 0));
@@ -9234,7 +9236,7 @@ function skDraw(ctx, sk, H, P){
     var im = skPartImg(part.img, slot[2]); if (!im) continue;
     var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
     var hp = part.h * H, wp = hp * iw / ih;
-    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot - Math.PI / 2);
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot - Math.PI / 2 + (part.rot0 || 0));
     ctx.drawImage(im, -part.ax * wp, -part.ay * hp, wp, hp);
     ctx.restore();
   }
