@@ -756,7 +756,8 @@ var cam = {x:0, y:0};
 
 /* v196：粉笔抛物线投掷 —— 按住粉笔键进瞄准态（画抛物线 + 落点圈），松开才真的扔出去。
    AIM.on 期间玩家站住不动，P.face 跟着落点方向走；SHOTS 是飞在空中的粉笔，CHALK_REST 是落地后留在地上的粉笔头。 */
-var AIM = { on:false, src:'', t:0, t0:0, mode:'', ang:0, dist:0, tx:0, ty:0, blocked:false, hinted:false };
+var AIM = { on:false, src:'', t:0, t0:0, mode:'', ang:0, dist:0, tx:0, ty:0, blocked:false, hinted:false, drag:null };
+/* v206：右手控落点——触屏按住粉笔键后手指拖动 = AIM.drag{x0,y0,vx,vy,m}；手柄右摇杆走 input.rx/ry */
 var SHOTS = [];
 var CHALK_REST = [];
 var MOUSE = { x:0, y:0, t:-999, on:false };
@@ -2823,7 +2824,7 @@ function resetGame(){
 }
 
 /* ================= 输入 ================= */
-var input = {up:0, down:0, left:0, right:0, run:false, padrun:false, crouch:false, jx:0, jy:0, px:0, py:0, joyActive:false};
+var input = {up:0, down:0, left:0, right:0, run:false, padrun:false, crouch:false, jx:0, jy:0, px:0, py:0, rx:0, ry:0, joyActive:false};
 var PAD = {on:false, prev:{}, id:''};
 
 function bindInput(){
@@ -2935,13 +2936,41 @@ function bindInput(){
   if(el.bDodge) el.bDodge.addEventListener('click', function(e){ e.preventDefault(); doDodge(); });
   el.btnLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
   el.bAct.addEventListener('click', function(e){ e.preventDefault(); interact(); });
-  /* v196：粉笔键 = 按住瞄准（画抛物线，拖摇杆挪落点），松开扔出去 */
+  /* v206：粉笔键 = 右手瞄准（按住别松手，手指直接往想扔的方向拖来挪落点，滑出按钮也不落；松开才扔出去）
+     用 setPointerCapture 把后续 pointermove/pointerup 都留在按钮上——以前滑出按钮就 pointerleave 提前扔了，拖不了 */
   if(el.bChalk){
-    el.bChalk.addEventListener('pointerdown', function(e){ e.preventDefault(); chalkAimStart('btn'); el.bChalk.classList.add('down'); }, {passive:false});
-    var bChalkUp = function(e){ if(e) e.preventDefault(); el.bChalk.classList.remove('down'); chalkAimRelease('btn'); };
+    var chalkPid = null;
+    el.bChalk.addEventListener('pointerdown', function(e){
+      e.preventDefault();
+      chalkAimStart('btn');
+      el.bChalk.classList.add('down');
+      if(AIM.on && AIM.drag){
+        chalkPid = e.pointerId;
+        AIM.drag.x0 = e.clientX; AIM.drag.y0 = e.clientY; AIM.drag.vx = 0; AIM.drag.vy = 0; AIM.drag.m = 0;
+        try{ el.bChalk.setPointerCapture(e.pointerId); }catch(err){}
+      }
+    }, {passive:false});
+    /* 拖动/松手同时挂在 window 上兜底：万一某些 WebView 没吃到 pointer capture，滑出按钮也丢不了松手事件 */
+    var bChalkMove = function(e){
+      if(!AIM.on || chalkPid === null || e.pointerId !== chalkPid || !AIM.drag) return;
+      var dx = e.clientX - AIM.drag.x0, dy = e.clientY - AIM.drag.y0;
+      AIM.drag.vx = dx; AIM.drag.vy = dy;
+      AIM.drag.m = Math.min(1, Math.max(0, (Math.hypot(dx, dy) - 10) / 110));   /* 10px 起效，拖 120px 到最远 */
+      if(e.target === el.bChalk && e.cancelable) e.preventDefault();
+    };
+    var bChalkUp = function(e){
+      if(chalkPid !== null && e && e.pointerId !== undefined && e.pointerId !== chalkPid) return;
+      if(e && e.target === el.bChalk && e.cancelable) e.preventDefault();
+      chalkPid = null;
+      el.bChalk.classList.remove('down');
+      chalkAimRelease('btn');
+    };
+    el.bChalk.addEventListener('pointermove', bChalkMove, {passive:false});
+    window.addEventListener('pointermove', bChalkMove, {passive:true});
+    window.addEventListener('pointerup', bChalkUp);
     el.bChalk.addEventListener('pointerup', bChalkUp);
-    el.bChalk.addEventListener('pointercancel', bChalkUp);
-    el.bChalk.addEventListener('pointerleave', function(e){ if(el.bChalk.classList.contains('down')) bChalkUp(e); });
+    el.bChalk.addEventListener('pointercancel', function(e){ chalkPid = null; el.bChalk.classList.remove('down'); chalkAimCancel(); });
+    el.bChalk.addEventListener('lostpointercapture', function(e){ if(chalkPid !== null && e.pointerId === chalkPid){ chalkPid = null; el.bChalk.classList.remove('down'); chalkAimRelease('btn'); } });
     el.bChalk.addEventListener('contextmenu', function(e){ e.preventDefault(); });
   }
 }
@@ -3161,7 +3190,7 @@ function pollGamepad(){
   }catch(e){ gp = null; }
   var wasOn = PAD.on;
   PAD.on = !!gp;
-  if(!gp){ input.px = 0; input.py = 0; input.padrun = false; PAD.prev = {}; if(wasOn){ syncDeviceUI(); } return; }
+  if(!gp){ input.px = 0; input.py = 0; input.rx = 0; input.ry = 0; input.padrun = false; PAD.prev = {}; if(wasOn){ syncDeviceUI(); } return; }
   if(!wasOn){ PAD.id = gp.id || '手柄'; syncDeviceUI(); }
   var ax = gp.axes && gp.axes[0] || 0, ay = gp.axes && gp.axes[1] || 0;
   var dz = 0.26;
@@ -3173,6 +3202,12 @@ function pollGamepad(){
   if(padPressed(gp, 13)) ny += 1;      /* 下 */
   input.px = clamp(nx, -1, 1);
   input.py = clamp(ny, -1, 1);
+  /* v206：右摇杆（右手）——粉笔瞄准时推它挪落点：方向 = 往哪扔，推得越满扔越远 */
+  var rx = gp.axes && gp.axes[2] || 0, ry = gp.axes && gp.axes[3] || 0;
+  var nrx = Math.abs(rx) > dz ? (rx - (rx > 0 ? dz : -dz)) / (1 - dz) : 0;
+  var nry = Math.abs(ry) > dz ? (ry - (ry > 0 ? dz : -dz)) / (1 - dz) : 0;
+  input.rx = clamp(nrx, -1, 1);
+  input.ry = clamp(nry, -1, 1);
   input.padrun = padPressed(gp, 7);    /* v178：只有 RT 是跑；RB 不再是跑 */
 
   function edge(name, on, fn){
@@ -3182,7 +3217,7 @@ function pollGamepad(){
   if(G.state === 'play'){
     edge('a', padPressed(gp, 0), function(){ interact(); });
     edge('b', padPressed(gp, 1), function(){ toggleLight(); });
-    /* v196：手柄 X 也是按住瞄准（左摇杆挪落点），松开扔出去 */
+    /* v196：手柄 X 按住瞄准；v206：右手右摇杆挪落点（左摇杆兼容），松开扔出去 */
     var xHeld = padPressed(gp, 2);
     edge('x', xHeld, function(){ chalkAimStart('pad'); });
     if(!xHeld && AIM.on && AIM.src === 'pad'){ chalkAimRelease('pad'); }
@@ -3246,7 +3281,7 @@ var GUIDE_STEPS = [
   { need:function(){ return !!G.gcrouch; },
     kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 切到「蹲」：脚步没声，但走得慢。再按一下 Y 站起来。'}, touch:{k:'步态', t:'点一下步态键，从「走」切到「跑」再切到「蹲」。蹲着没声音。'}},
   { need:function(){ return !!G.gchalk; },
-    kb:{k:'Q', t:'按住 Q 看抛物线、挪落点，松开就扔出去。声音会把它引走。'}, pad:{k:'X', t:'按住 X 看抛物线、左摇杆挪落点，松开就扔出去。声音会把它引走。'}, touch:{k:'粉笔', t:'按住粉笔键看抛物线、摇杆挪落点，松开扔出去。声音会把它引走。'}},
+    kb:{k:'Q', t:'按住 Q 看抛物线，鼠标指哪落哪（方向键也行），松开就扔出去。声音会把它引走。'}, pad:{k:'X', t:'按住 X 看抛物线，右摇杆挪落点（左摇杆也行），松开就扔出去。声音会把它引走。'}, touch:{k:'粉笔', t:'按住粉笔键别松手，手指往想扔的方向拖来挪落点，松开扔出去。声音会把它引走。'}},
   { need:function(){ return !!G.ghide; },
     kb:{k:'E', t:'最后一步：贴到课桌或柜子边按 E 钻进去，等它走开。'}, pad:{k:'A', t:'最后一步：贴到课桌或柜子边按 A 钻进去，等它走开。'}, touch:{k:'门', t:'最后一步：贴到课桌或柜子边点门钻进去，等它走开。'}}
 ];
@@ -3872,7 +3907,7 @@ function toggleLight(){
 
 /* v196：粉笔改「按住瞄准 → 松开扔出」。
    - 按住：Q / 手柄 X / 触屏粉笔键 → 进 AIM 态，画一条抛物线 + 落点圈；
-   - 落点怎么挪：摇杆（推得越远越远）/ 方向键（按住越久越远）/ 电脑上鼠标指哪落哪；
+   - 落点怎么挪（v206 右手控制）：触屏按住粉笔键别松手、手指直接拖（拖得越远越远，滑出按钮也不取消）/ 手柄右摇杆（左摇杆兼容）/ 鼠标指哪落哪 / 方向键（按住越久越远）；
    - 松开：粉笔实体沿这条抛物线飞过去，落地才出声（puff + noiseAt + 脆响），半路撞墙就贴着墙根落地；
    - 还没攒够粉笔时按住只提示，不进瞄准态。 */
 function chalkAimStart(src){
@@ -3880,29 +3915,32 @@ function chalkAimStart(src){
   if(AIM.on){ return; }
   if(G.chalk <= 0){ toast('口袋里没有粉笔了——讲台上那盒还剩几支。', 2.2); return; }
   AIM.on = true; AIM.src = src || ''; AIM.t = 0; AIM.t0 = G.elapsed; AIM.mode = '';
+  AIM.drag = { on:true, x0:0, y0:0, vx:0, vy:0, m:0 };   /* v206：触屏拖动落点（按下时记录起点） */
   AIM.ang = P.face; AIM.dist = CHALK_MIN_D;
   AIM.tx = P.x + Math.cos(AIM.ang) * AIM.dist;
   AIM.ty = P.y + Math.sin(AIM.ang) * AIM.dist;
   AIM.blocked = false;
   if(!AIM.hinted){
     AIM.hinted = true;
-    if(src === 'btn') toast('按住不放就是瞄准：拖左边摇杆挪落点，松开就扔出去。', 3.0);
-    else if(src === 'pad') toast('按住 X 瞄准：左摇杆挪落点，松开就扔出去。', 3.0);
+    if(src === 'btn') toast('按住别松手：手指往想扔的方向拖，落点跟着走，松手就扔出去。', 3.0);
+    else if(src === 'pad') toast('按住 X 瞄准：推右摇杆挪落点（拖得越远扔越远），松开就扔出去。', 3.2);
     else toast('按住 Q 瞄准：鼠标指哪落哪（或方向键），松开就扔出去。', 3.0);
   }
   SND.click();
   updateHud();
 }
-function chalkAimCancel(){ AIM.on = false; }
+function chalkAimCancel(){ AIM.on = false; AIM.drag = null; }
 function chalkAimRelease(src){
   if(!AIM.on) return;
   if(src && AIM.src && src !== AIM.src) return;
   AIM.on = false;
+  if(AIM.drag) AIM.drag.on = false;
   if(G.state !== 'play' || G.hiding || G.climbing || G.fade) return;
   if(G.chalk <= 0) return;
   fireChalk(AIM.tx, AIM.ty);
 }
 function fireChalk(tx, ty){
+  AIM.drag = null;
   G.chalk--;
   G.gchalk = true;
   var dx = tx - P.x, dy = ty - P.y, dist = Math.hypot(dx, dy);
@@ -3915,16 +3953,30 @@ function fireChalk(tx, ty){
 }
 function updateAim(dt){
   if(!AIM.on) return;
-  if(G.state !== 'play' || G.hiding || G.climbing || G.fade || G.chalk <= 0){ AIM.on = false; return; }
+  if(G.state !== 'play' || G.hiding || G.climbing || G.fade || G.chalk <= 0){ AIM.on = false; AIM.drag = null; return; }
   AIM.t += dt;
+  var rsm = Math.hypot(input.rx || 0, input.ry || 0);   /* v206：手柄右摇杆（右手） */
+  var dg = AIM.drag;
   var sx = input.jx + (input.px || 0), sy = input.jy + (input.py || 0);
   var sm = Math.hypot(sx, sy);
   var kx = (input.right ? 1 : 0) - (input.left ? 1 : 0), ky = (input.down ? 1 : 0) - (input.up ? 1 : 0);
   var km = Math.hypot(kx, ky);
   /* 鼠标只在「按下之前 1.2 秒内动过」或「按下之后动过」时才算数：手机上点按钮合成的鼠标事件不会把落点带跑 */
-  var mAct = MOUSE.on && (MOUSE.t > AIM.t0 || (MOUSE.t > 0.05 && MOUSE.t > AIM.t0 - 1.2));
+  /* v206：鼠标只认键盘起手的瞄准（Q）——手柄右摇杆/触屏拖动回中时不能被桌面残留的鼠标位置抢走落点 */
+  var mAct = AIM.src === 'kb' && MOUSE.on && (MOUSE.t > AIM.t0 || (MOUSE.t > 0.05 && MOUSE.t > AIM.t0 - 1.2));
   var dist;
-  if(sm > 0.18){
+  if(rsm > 0.22){
+    /* v206：手柄右摇杆——方向 = 往哪扔，推得越满越远（1.0 顶到最大射程） */
+    AIM.mode = 'rstick';
+    AIM.ang = Math.atan2(input.ry, input.rx);
+    dist = CHALK_MIN_D + (CHALK_MAX_D - CHALK_MIN_D) * Math.min(1, rsm);
+  }else if(dg && dg.on && dg.m > 0.12){
+    /* v206：触屏——按住粉笔键的手指拖到哪，落点就在哪个方向；拖得越远扔越远。
+       屏幕位移先按斜俯视反斜切（x 轴被 SX 剪歪了）再转成世界方向 */
+    AIM.mode = 'drag';
+    AIM.ang = Math.atan2(dg.vy, dg.vx - SX * dg.vy);
+    dist = CHALK_MIN_D + (CHALK_MAX_D - CHALK_MIN_D) * dg.m;
+  }else if(sm > 0.18){
     /* 摇杆：方向 = 抛物线的方向，推出去的幅度就是扔多远 */
     AIM.mode = 'stick';
     AIM.ang = Math.atan2(sy, sx);
@@ -10233,7 +10285,7 @@ function updateHud(){
     if(el.barSta.parentNode) el.barSta.parentNode.classList.toggle('low', P.sta < 26 || !!G.winded);
   }
   el.chalkNum.textContent = '粉笔 ' + G.chalk + ' / ' + CHALK_MAX;
-  el.chalkNum.title = G.radioT > 0 ? ('广播还在响：她 ' + Math.ceil(G.radioT) + ' 秒内不会回头') : '粉笔：按住看抛物线，松开扔出去（落点出声把人引走）';
+  el.chalkNum.title = G.radioT > 0 ? ('广播还在响：她 ' + Math.ceil(G.radioT) + ' 秒内不会回头') : '粉笔：按住看抛物线，按住期间用右手（手指拖 / 右摇杆 / 鼠标）挪落点，松开扔出去';
   el.chipCard.classList.toggle('on', G.hasCard);
   el.chipKey.classList.toggle('on', G.hasKey);
   el.clock.textContent = fmtTime(G.elapsed);
