@@ -162,6 +162,24 @@ h2{font-size:17px;margin:12px 0 8px}
 @keyframes emHzPulse{from{box-shadow:0 0 2px rgba(255,110,92,.25)}to{box-shadow:0 0 12px rgba(255,110,92,.72)}}
 @media (max-width:760px){ .evt-mech-bar{right:5px;bottom:calc(var(--dbar-h,0px) + 4px);gap:4px} .evt-mech-bar .em-btn{height:24px;padding:0 6px;font-size:10px} .evt-mech-bar .em-hz{height:22px;padding:0 5px;font-size:9.5px} }
 @media (max-height:430px){ .evt-mech-bar{bottom:calc(var(--dbar-h,0px) + 4px);gap:4px} .evt-mech-bar .em-btn{height:24px;padding:0 6px;font-size:10px} .evt-mech-bar .em-hz{height:22px;padding:0 5px;font-size:9.5px} }
+/* v246 活动机制第一关教学：顶部教学卡 + 灯炉/英雄卡脉冲提示 */
+.mech-tut{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:6;width:min(600px,calc(100% - 16px));pointer-events:none;display:none}
+.mech-tut.show{display:block}
+.mech-tut-card{position:relative;background:linear-gradient(180deg,rgba(32,26,18,.94),rgba(16,20,30,.92));border:1.5px solid rgba(255,214,106,.82);border-radius:14px;padding:9px 13px 10px;box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.05);color:#fff4dd;backdrop-filter:blur(4px);pointer-events:none}
+.mech-tut-card::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:2px;background:linear-gradient(90deg,transparent,#ffd76a,transparent);opacity:.8}
+.mech-tut-eye{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:10.5px;font-weight:800;color:#ffd982;letter-spacing:.4px}
+.mech-tut-eye i{font-style:normal;color:#cfe0f4;font-weight:700;opacity:.85}
+.mech-tut-title{font-size:14.5px;font-weight:900;margin-top:2px;line-height:1.25;color:#fff7e6;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.mech-tut-text{font-size:11.5px;line-height:1.55;margin-top:3px;color:#e7edf6}
+.mech-tut-text b{color:#ffe08a}
+.mech-tut-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;margin-top:7px;height:29px;padding:0 16px;border-radius:9px;border:1px solid rgba(255,220,130,.9);background:linear-gradient(180deg,#a8652c,#7c431c);color:#fff7df;font-size:11.5px;font-weight:900;cursor:pointer;font-family:inherit;touch-action:manipulation}
+@keyframes tutGlow{0%,100%{box-shadow:0 0 0 0 rgba(255,222,120,.8),0 0 8px rgba(255,200,90,.45)}50%{box-shadow:0 0 0 7px rgba(255,222,120,0),0 0 16px rgba(255,210,110,.85)}}
+.evt-mech-bar .em-btn.tut-target,.dbar-item.tut-target{animation:tutGlow 1.15s ease-out infinite;border-color:#ffe27a!important}
+@media (max-height:430px){ .mech-tut{top:4px;width:calc(100% - 10px)} .mech-tut-card{padding:6px 9px 7px;border-radius:11px} .mech-tut-title{font-size:12.5px} .mech-tut-text{font-size:10px;line-height:1.42} .mech-tut-eye{font-size:9px} .mech-tut-btn{height:25px;padding:0 12px;font-size:10.5px;margin-top:5px} }
+@media (max-width:760px) and (min-height:431px){ .mech-tut-title{font-size:13.5px} .mech-tut-text{font-size:11px} }
+.evt-tut-btn{position:absolute;right:16px;top:52px;z-index:7;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,214,120,.62);background:rgba(54,34,18,.86);color:#ffe6b0;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35);touch-action:manipulation}
+.evt-tut-btn:active{transform:translateY(1px)}
+@media (max-height:620px){ .evt-tut-btn{right:10px;top:40px;height:26px;padding:0 10px;font-size:10.5px} }
 .dbar-track{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}
 .dbar-track::-webkit-scrollbar{display:none}
 .dbar-empty{font-size:11px;color:#9fb2c8;padding:8px 4px}

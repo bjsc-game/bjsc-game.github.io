@@ -10999,6 +10999,149 @@ function initEventMech(){
   B.mech = me;
   B._mechEnemySpdMul = 1; B._mechAtkMul = 1; B._mechTowerSpd = 1; B._mechRangeMul = 1; B._mechGoldMul = 1; B._mechRegen = 0;
 }
+/* ===== v246 瑞雪兆丰年 · 第一关「长街初雪」守岁灯火教学 =====
+   首次进入第一关（或从活动页点「机制教学」）触发，三步带做：
+   1 点亮灯炉（暂停等待点击）→ 2 趁灯亮把英雄放上场（暂停等待部署）→
+   3 等灯炉冷却好、岁夜风雪来袭时点亮驱散（暂停等待点击，完成后解锁正常节奏）。
+   教学完成写入 D.story.tutSuiHuo，后续关卡与重进不再重复；活动页可随时重看。 */
+const MECH_TUT_MAP = 'evt_cny1';
+function mechTutDone(){ try{ return !!(D && D.story && D.story.tutSuiHuo); }catch(e){ return false; } }
+function initMechTut(replay){
+  if(!B || !B.map || B.map.id !== MECH_TUT_MAP) return false;
+  if(!replay && mechTutDone()) return false;
+  B.tut = { active:true, step:0, hideAt:0, lampAt:0, hazardAt:0, replay:!!replay, done:false, blocked:false, __sig:'' };
+  B.tutHold = true;
+  return true;
+}
+function mechTutVisible(t){
+  if(!t || !t.active) return false;
+  if(t.step===2 && t.hideAt && B.time >= t.hideAt) return false;
+  return true;
+}
+function finishMechTut(blocked){
+  if(!B || !B.tut || B.tut.done) return;
+  const t = B.tut;
+  t.step = 4; t.done = true; t.blocked = !!blocked; t.hideAt = (B.time||0) + 9000;
+  t.hold = false; B.tutHold = false;
+  try{
+    D.story = D.story || {progress:{}};
+    D.story.tutSuiHuo = 1;
+    writeSaveData(currentSaveId(), D);
+  }catch(e){}
+  updateMechTut(true);
+  try{ toast(blocked ? '🎓 灯炉挡住了岁夜风雪，教学完成！' : '🎓 岁夜风雪被驱散，教学完成！', 2400); }catch(e){}
+}
+function updateMechTut(force){
+  if(!B || !B.tut) return;
+  const t = B.tut, mech = B.mech;
+  if(!t.active){
+    if(force || t.__sig !== 'off'){ t.__sig = 'off'; renderMechTutUI(); }
+    return;
+  }
+  if(t.step === 0){
+    const dev = mech && mech.devices && mech.devices[0];
+    if(dev && dev.until > B.time){
+      t.step = 1; t.lampAt = B.time; B.tutHold = true;
+    }
+  } else if(t.step === 1){
+    if(B.towers && B.towers.length > 0){
+      t.step = 2; B.tutHold = false;
+      const dev = mech && mech.devices && mech.devices[0];
+      const readyAt = dev ? (dev.readyAt || 0) : (B.time + 16000);
+      if(mech && mech.hazard){
+        mech.hazard.next = Math.max(readyAt + 2600, B.time + 9000);
+        t.hazardAt = mech.hazard.next;
+      }
+      t.hideAt = (B.time || 0) + 5200;
+    }
+  } else if(t.step === 2){
+    if(mech && mech.hazardActive){
+      t.step = 3; B.tutHold = true; t.hideAt = 0;
+    } else if(t.hazardAt && mech && mech.hazard && mech.hazard.next > t.hazardAt + 1000){
+      // 玩家提前点亮灯炉，把这一场岁夜风雪挡住了：同样算学会驱散
+      finishMechTut(true); return;
+    }
+  } else if(t.step === 4){
+    if(t.hideAt && B.time >= t.hideAt){ t.active = false; }
+  }
+  const vis = mechTutVisible(t);
+  const sig = t.step + '|' + (vis ? '1' : '0');
+  if(force || t.__sig !== sig){ t.__sig = sig; renderMechTutUI(); }
+}
+function mechTutHtml(){
+  const t = B.tut;
+  const head = (num, label) => `<div class="mech-tut-eye"><span>🎓 ${label}</span><i>${num}</i></div>`;
+  if(t.step === 0) return `<div class="mech-tut-card">${head('第一关 · 长街初雪','守岁灯火教学 1/3')}
+    <div class="mech-tut-title">点亮【守岁灯炉】</div>
+    <div class="mech-tut-text">点亮后 8 秒：敌人移速 <b>−30%</b>、英雄攻击 <b>+15%</b>、装填加快 <b>+15%</b>。<br>点地图上的 🏮 灯炉，或右下角【🏮 守岁灯炉】。</div></div>`;
+  if(t.step === 1) return `<div class="mech-tut-card">${head('第一关 · 长街初雪','守岁灯火教学 2/3')}
+    <div class="mech-tut-title">趁灯亮，把英雄放上场</div>
+    <div class="mech-tut-text">点下方发光的英雄卡 → 再点地图上高亮的槽位；电脑上也可以直接把英雄卡拖到槽位。</div></div>`;
+  if(t.step === 2) return `<div class="mech-tut-card">${head('第一关 · 长街初雪','守岁灯火教学 3/3')}
+    <div class="mech-tut-title">灯炉亮 8 秒，冷却 16 秒</div>
+    <div class="mech-tut-text">趁亮着的 8 秒清怪。等右下角灯炉冷却转好——岁夜风雪马上就到，风雪一来立刻点亮它！</div></div>`;
+  if(t.step === 3) return `<div class="mech-tut-card">${head('第一关 · 长街初雪','守岁灯火教学 3/3')}
+    <div class="mech-tut-title">❄️ 岁夜风雪来袭！</div>
+    <div class="mech-tut-text">敌人移速 <b>+28%</b>。立刻点亮【🏮 守岁灯炉】驱散风雪——灯炉已经冷却好了。</div></div>`;
+  if(t.step === 4) return `<div class="mech-tut-card">${head('第一关 · 长街初雪','守岁灯火 · 教学完成')}
+    <div class="mech-tut-title">${t.blocked ? '🏮 灯炉挡住了岁夜风雪！' : '🏮 风雪被灯炉驱散了！'}</div>
+    <div class="mech-tut-text">记住：岁夜风雪每 <b>22 秒</b>来一次；灯炉亮 <b>8 秒</b>、冷却 <b>16 秒</b>。留好冷却，风雪一到就点亮它——后面每一关都是同一个机制。</div>
+    <button type="button" class="mech-tut-btn" data-tutbtn="1">继续守城</button></div>`;
+  return '';
+}
+function renderMechTutUI(){
+  const el = document.getElementById('mechTut'); if(!el) return;
+  const t = B && B.tut;
+  if(!t || !mechTutVisible(t)){ el.classList.remove('show'); el.innerHTML = ''; applyMechTutTargets(); return; }
+  el.innerHTML = mechTutHtml();
+  el.classList.add('show');
+  const btn = el.querySelector('[data-tutbtn]');
+  if(btn) btn.addEventListener('click', ()=>{ t.active = false; B.tutHold = false; t.__sig = 'off'; renderMechTutUI(); });
+  applyMechTutTargets();
+}
+function applyMechTutTargets(){
+  document.querySelectorAll('.tut-target').forEach(el=>el.classList.remove('tut-target'));
+  const t = B && B.tut;
+  if(!t || !t.active || !mechTutVisible(t)) return;
+  if(t.step === 0 || t.step === 3){
+    document.querySelectorAll('#evtMechBar .em-btn[data-emid="suiHuo"]').forEach(el=>el.classList.add('tut-target'));
+  } else if(t.step === 1){
+    const el = document.querySelector('#deployBar .dbar-item[data-hero]:not(.used):not(.dis)');
+    if(el) el.classList.add('tut-target');
+  }
+}
+function drawMechTutOverlay(ctx, W, H){
+  const t = B && B.tut;
+  if(!t || !t.active || !mechTutVisible(t)) return;
+  const now = performance.now();
+  const pulse = 0.5 + 0.5 * Math.sin(now / 230);
+  ctx.save();
+  if(t.step === 0 || t.step === 3){
+    const d = B.mech && B.mech.devices && B.mech.devices[0];
+    if(d){
+      const p = axProject(d.r, d.c, 0);
+      const base = Math.max(22, Math.min(AX.gw, AX.gh) * 0.68);
+      const rad = base + pulse * 7;
+      ctx.strokeStyle = `rgba(255,224,120,${0.55 + 0.4 * pulse})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, rad, rad * 0.74, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.72)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, rad + 4, (rad + 4) * 0.74, 0, 0, Math.PI * 2); ctx.stroke();
+      const ay = p.y - rad * 0.74 - 6 - pulse * 5;
+      ctx.fillStyle = '#ffe27a';
+      ctx.beginPath(); ctx.moveTo(p.x, ay + 11); ctx.lineTo(p.x - 8, ay); ctx.lineTo(p.x + 8, ay); ctx.closePath(); ctx.fill();
+    }
+  } else if(t.step === 1){
+    const slots = (B.slots || []).filter(s=>!s.tower);
+    slots.forEach(s=>{
+      const p = axProject(s.r, s.c, s.kind === 'ranged' ? AX.hHigh : 0);
+      ctx.strokeStyle = `rgba(120,255,176,${0.42 + 0.45 * pulse})`; ctx.lineWidth = 2.2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, AX.gw * 0.40, AX.gh * 0.38, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    });
+  }
+  ctx.restore();
+}
 function mechHazardSuppressed(h){
   if(!B || !B.mech || !h || !h.suppressBy) return false;
   const ds = B.mech.devices.filter(d=>d.def.id === h.suppressBy);
@@ -11129,6 +11272,10 @@ function triggerEvtMech(dev){
     pulse(cc.x, cc.y, d.kind === 'toggle' ? '#ffd76a' : (d.color || '#ffe0a0'), 0.06);
   }
   updateEventMech(0);
+  if(B.tut && B.tut.active && d.id === 'suiHuo'){
+    if(B.tut.step === 3) finishMechTut(false);
+    else updateMechTut();
+  }
   renderEvtMechBar(true);
   return true;
 }
@@ -11196,6 +11343,7 @@ function renderEvtMechBar(force){
   const bar = document.getElementById('evtMechBar'); if(!bar) return;
   const html = evtMechBarHtml();
   if(force || bar._html !== html){ bar._html = html; bar.innerHTML = html; }
+  applyMechTutTargets();
 }
 function evtMechAtClient(clientX, clientY){
   if(!B || !B.mech || !B.mech.devices) return null;
@@ -11283,7 +11431,8 @@ function startBattle(mapId, hard, endless, lvOverride){
   const layer = endless ? Math.max(TOTAL_LEVELS+1, D.endlessLv || (TOTAL_LEVELS+1))
               : Math.max(1, Math.min(lvOverride || D.highestLayer, TOTAL_LEVELS));
   const freeTutorial = !endless && !D.tutorialDone && layer <= 1;   // 教学层（第 1 层）只免一次体力
-  if(!freeTutorial && !staminaSpend(STAMINA_COST.battle, endless ? '无尽层' : '推一层')) return;
+  const _tutReplay = !!window.__mechTutReplay; window.__mechTutReplay = false;   // v246 活动页「机制教学」免费重看
+  if(!_tutReplay && !freeTutorial && !staminaSpend(STAMINA_COST.battle, endless ? '无尽层' : '推一层')) return;
   const _sctx = window.__storyCtx || null; window.__storyCtx = null;   // 剧情上下文只给本次开战用，别残留到普通战斗/快速回顾
   const team = D.team.map(id=>HERO_MAP[id]).filter(Boolean);   // 过滤掉已不存在的英雄 id，避免队伍出现空位导致报错
   if(!team.length) team.push(HERO_MAP['detective'] || HEROES[0]);
@@ -11337,6 +11486,8 @@ function startBattle(mapId, hard, endless, lvOverride){
   B.mod = _mod;
   B.mechDef = _mechDef;
   initEventMech();
+  initMechTut(_tutReplay);
+  B.tutReplay = _tutReplay;   // 活动页免费重看教学：结算不走向奖励，直接返回活动地图
   B.tCdMul = 1;
   Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]; });
   if(_mod){
@@ -11381,14 +11532,15 @@ function startBattle(mapId, hard, endless, lvOverride){
   renderBattleShell();
   go('battle');
   syncBattleInset();
+  if(B.tut) updateMechTut(true);
   if(!B.adult){ pickQuestion(D); renderQuestion(); }
-  if(B.mech && _mechDef && _mechDef.intro){
+  if(B.mech && _mechDef && _mechDef.intro && !B.tut){
     const _bMech = B;
     // 同属性回响 toast 在 1400ms 弹出并占 1800ms；机关说明排在它之后再弹，避免刚出就被顶掉
     let _echoOn = false; try{ const _ee = echoBest(); _echoOn = !!(_ee && _ee.pct); }catch(e){}
     setTimeout(()=>{ if(B===_bMech && B.running && B.mech) toast(_mechDef.intro, 4400); }, _echoOn ? 3400 : 1300);
   }
-  if(layer<=1 && !B.adult){   // 教学层：把最要紧的三件事按节奏说一遍（成年模式无答题区，不弹答题提示；绑定本局避免切图后旧计时器串场）
+  if(layer<=1 && !B.adult && !B.tut){   // 教学层：把最要紧的三件事按节奏说一遍（成年模式无答题区，不弹答题提示；绑定本局避免切图后旧计时器串场）
     const _bTip=B;
     setTimeout(()=>{ if(B===_bTip&&B.running) toast('🎓 教学层：下方答题区答对题目，驻守英雄才会开火'); }, 1400);
     setTimeout(()=>{ if(B===_bTip&&B.running) toast('答对一题 → 全场火力全开 + 金币；答错 → 只扣 2 金币'); }, 5200);
@@ -11399,7 +11551,8 @@ function startBattle(mapId, hard, endless, lvOverride){
   const loop = (now)=>{
     if(!B || !B.running){ battleLoop=null; return; }
     const dt = Math.min(50, now-last); last = now;
-    if(!B.paused) updateBattle(dt, now);
+    if(!B.paused && !B.tutHold) updateBattle(dt, now);
+    updateMechTut();
     drawBattle();
     battleLoop = requestAnimationFrame(loop);
   };
@@ -11422,6 +11575,7 @@ function renderBattleShell(){
   <div class="battle-main">
     <div class="battle-field" id="battleField">
       <canvas id="battleCanvas"></canvas>
+      <div class="mech-tut" id="mechTut"></div>
       <div class="towerpanel" id="towerPanel"></div>
       <div class="evt-mech-bar" id="evtMechBar"></div>
       <div class="deploybar" id="deployBar"></div>
@@ -11539,6 +11693,7 @@ function renderDeployBar(){
     });
     b.addEventListener('pointerdown',(e)=>startDragDeploy(e,h,b));
   });
+  try{ applyMechTutTargets(); }catch(e){}
 }
 /* 金币匀速回复/答题扣加时同步可部署状态，避免金币够了但英雄卡仍灰着点不动（v228） */
 function syncDeployAfford(){
@@ -15096,10 +15251,24 @@ function drawBattle(){
   });
   // 技能闪光
   if(B.flash>0){ ctx.fillStyle = `rgba(255,255,255,${B.flash})`; ctx.fillRect(0,0,W,H); B.flash -= 0.03; }
+  // v246 第一关机制教学高亮层：灯炉脉冲圈/箭头、高亮部署槽位
+  drawMechTutOverlay(ctx, W, H);
 }
 
 /* ---------- 结算 ---------- */
 function endBattle(win){
+  if(B && B.tutReplay){
+    B.running = false; stopBattle();
+    const done = !!(B.tut && B.tut.done);
+    modal(`<div class="story-dlg">
+      <h2 style="margin-bottom:6px">${done ? '🎓 守岁灯火 · 教学完成' : '🎓 守岁灯火 · 教学结束'}</h2>
+      <p class="small mt8" style="line-height:1.75">点亮【守岁灯炉】8 秒：敌人移速 −30%、英雄攻击 +15%、装填加快 15%，还能驱散「岁夜风雪」。<br>岁夜风雪每 22 秒来一次，灯炉冷却 16 秒——留好冷却，风雪一到就点亮它。</p>
+      <div class="row mt12"><button class="btn" id="tutPreviewBack" style="flex:1">返回活动地图</button></div>
+    </div>`);
+    const bk = document.getElementById('tutPreviewBack');
+    if(bk) bk.onclick = ()=>{ closeModal(); go('evtmap'); };
+    return;
+  }
   if(B && B.rogue){ rogueEndBattle(win); return; }
   if(B && B.storyCtx){ storyEndBattle(win); return; }
   B.running = false;
@@ -17230,7 +17399,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '245';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '246';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
@@ -19156,6 +19325,7 @@ function evtMapPage(){
       <div class="sm-sub">独立限时地图 · 共 ${ch.nodes.length} 处实景 · ${open?'开放中':'未开放'} · ${fmtMD(w.start)} – ${fmtMD(w.end)}</div>
     </div>
     <div class="ev-up">李白 · 同期 UP</div>
+    <button class="evt-tut-btn" id="evtTutBtn" type="button" title="免费重看第一关的守岁灯火机制教学">🎓 机制教学</button>
     <div class="sm-area">
       <div class="sm-map">
         <img class="sm-map-base" src="art/wm/area_evt.webp?v=237" alt="瑞雪长街">
@@ -19201,6 +19371,13 @@ function evtMapPage(){
       return;
     }
     enterStoryNode('evt_cny2027', i);
+  };
+  const tutBtn = document.getElementById('evtTutBtn');
+  if(tutBtn) tutBtn.onclick = (e)=>{
+    e.stopPropagation();
+    if(!open){ toast('「瑞雪兆丰年」活动未开放'); return; }
+    window.__mechTutReplay = true;
+    startBattle('evt_cny1', false, false);
   };
   host.querySelectorAll('[data-ev-poly],[data-ev-tag]').forEach(el=>{
     el.addEventListener('click',e=>{
