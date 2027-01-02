@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=13 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=14 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -8926,7 +8926,9 @@ function drawPlayerSide(){
   var phase = S.dist * 0.46;
   var airborne = !S.onPlatform && S.jump > 0.06;   // 站在平台上算着地，不按空中处理
   var rising = airborne && S.jumpV > 0;
-  var runBob = (airborne || flying) ? 0 : Math.abs(Math.sin(phase)) * ph * 0.03;
+  var skRunHid = activeHero().id;
+  var skOn = skReady(skRunHid);
+  var runBob = (airborne || flying || skOn) ? 0 : Math.abs(Math.sin(phase)) * ph * 0.03;   // 骨骼角色：跑步起伏由骨架 hipH 自己给（支撑脚着地），不再叠这层额外颠簸
   var swingA = airborne ? (rising ? 0.5 : 0.18) : Math.sin(phase);
   var swingB = airborne ? (rising ? -0.3 : -0.1) : Math.sin(phase + Math.PI);
 
@@ -9210,7 +9212,7 @@ function drawSpriteImg(im, ph){
 
 function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 
-/* ---------- 2D 骨骼动画（侦探试点 · v3 关节定死 + 图层顺序） ----------
+/* ---------- 2D 骨骼动画 · 动作模板（侦探为基准模板 · 关节定死 + 图层顺序 + 跑步循环/姿态库） ----------
  * 一张拆件图切出 7 个部件（head / torso / tail / uarm / hand / thigh / shin）：
  * 臂 = 整条袖子(肩→腕) + 深色手套手(白袖口+深灰手套拳，原画手套色 #433B37)；腿 = 大腿 + 靴(膝→脚底)；大衣下摆（披风）从后腰大衣底边内侧伸出、向后下方飘（挂点=后腰 inside 大衣里，上沿腰带藏在躯干后面不露头）。
  * 图层自下而上：披风 → 左臂(远侧袖、手) → 左腿(远侧大腿、靴) → 右腿(近侧大腿、靴) → 躯干 → 头 → 右臂袖 → 右手(最顶)。右手手套件水平镜像（拇指朝外/朝前），左手保持原向，两只手套左右成对。
@@ -9218,7 +9220,17 @@ function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
  * 每个部件带 rot0 把自身的斜轴摆正，子关节沿母骨方向取略短于部件边长的距离，保证转动时互相咬住不裂缝。
  * 腿粗细：大腿件横向放宽 sx:1.20（膝部约 0.059H），靴筒件收窄 sx:0.80（筒口约 0.057H、筒身最宽 0.063H），上下粗细衔接一致，不再“大腿细小腿粗”。
  * 大衣后摆：原先拆件是“背面展开两片下摆”，侧视下像一块平直宽板、很硬；现换成沿竖直轴转到侧视后的近侧单片下摆（带浅棕衬里那一片，腰部腰带段贴在后腰里），
- * 并在 skDraw 里按 part.bend 沿摆长分 16 条带做二次曲线弯曲（腰带不动、越往下摆弯得越多、条带间斜率对齐无缝）；跑动/起跳/滑翔等再叠加 P.tailCurl 让布摆随步态摆动。 */
+ * 并在 skDraw 里按 part.bend 沿摆长分 16 条带做二次曲线弯曲（腰带不动、越往下摆弯得越多、条带间斜率对齐无缝）；跑动/起跳/滑翔等再叠加 P.tailCurl 让布摆随步态摆动。
+ *
+ * 【动作模板 · 新角色接入方式】
+ *  1) 新角色只需在 SKRIG 里加一项（id 与英雄 id 一致）：拆同样的 7 个部件（img / h / ax / ay / rot0 / sx / bend），关节比例按自己立绘微调 torsoLen、shdF/shdB、armLen、thighLen、legFwd/legDown、tailAlong/tailDown/tailBase；
+ *  2) 跑步循环 SK_RUN、静态姿态 SK_POSES、姿态混合 skBlendPose 全角色共用这一套（动作模板），不用再逐角色调曲线；
+ *  3) skReady(hid) 为真就走骨骼绘制，素材缺失自动回退到成品精灵帧 / 程序化小人。
+ * 【跑步循环口径（参考经典 8 拍跑步：contact → down → passing → up 左右镜像）】
+ *  - 一个周期 8 个关键拍（u=0..7/8）：接触(前腿伸出脚跟着地) → 下压(支撑腿屈膝、身体最低) → 通过(支撑腿蹬直、身体升到最高附近) → 腾空(后腿蹬离、双脚离地、髋最高) → 镜像；
+ *  - 腿部通道只写近侧腿 leg_f/knee_f，远侧腿 leg_b/knee_b = shift4 自动镜像；靴子刚性连在小腿骨上，脚面贴地时 knee≈leg（小腿竖直=脚底平），knee>leg 脚尖下压（蹬地/后踢），knee<leg 脚尖上翘（前伸接脚）；
+ *  - hipH 16 拍：按“小腿竖直=脚底平”的几何反解出支撑脚刚好踩地的髋高，并与起伏曲线取大者，保证接触/下压/通过三拍脚底不飘不穿地；
+ *  - 手臂 arm_f 与同侧腿反相、比腿慢 1 拍；手腕 hand_f 再慢半拍；躯干 torso 下压时最前倾、腾空时挺起；头 head 反向抵消躯干俯仰保持视线稳；后摆 tail 角度与摆尖弯曲 tailCurl 各慢半拍（重叠动作）。 */
 var SKRIG = {
   detective: {
     torsoLen: 0.268, shdF:{a:-0.180, s:-0.088}, shdB:{a:-0.176, s:0.085}, tailBase: 1.20,
@@ -9324,19 +9336,26 @@ function skCyc(arr, u){
 }
 function shift4(a){ return a.slice(4).concat(a.slice(0, 4)); }
 var SK_RUN = (function(){
-  var leg_f  = [ 0.55,  0.30,  0.00, -0.32, -0.60, -0.42,  0.10,  0.45];
-  var knee_f = [ 0.30,  0.30,  0.18,  0.22,  0.60,  1.55,  1.95,  0.75];
-  var arm_f  = [-0.19, -0.04,  0.15,  0.35,  0.52,  0.41,  0.15, -0.11];
-  var hand_f = [ 0.10,  0.10,  0.12,  0.20,  0.30,  0.28,  0.18,  0.10];
+  /* 跑步循环：一个周期 = 两步 = 8 个关键拍（接触 contact → 下压 down → 通过 passing → 腾空 up，各拍左右镜像）
+   * 几何基准：脚底在髋下距离 = legDown + thighLen·cos(腿角) + 靴长·cos(腿角 − 膝角)；支撑脚的髋高由此反解，保证接触/下压/通过三拍脚底正好踩在地面，
+   * 腾空拍髋最高、双脚离地；hipH 用 16 拍并取“期望曲线 vs 支撑脚刚好着地”的较大值，避免关键拍之间的插值把脚压进地面。 */
+  var leg_f  = [ 0.68, 0.82, 0.20, -0.52, -0.60, -0.05, 0.62, 0.86];
+  var knee_f = [ 0.50, 0.84, 0.22,  0.20,  1.00,  1.70, 1.55, 0.56];
+  /* 手臂与同侧腿反相、比腿慢 1 拍起摆（滞后）；手腕再慢半拍，甩起来有重叠 */
+  var arm_f  = [-0.50,-0.30, 0.05,  0.36,  0.55,  0.45,  0.12,-0.25];
+  var hand_f = [ 0.02, 0.14, 0.10,  0.16,  0.12,  0.20,  0.16, 0.04];
+  var torso  = [ 0.16, 0.22, 0.15,  0.10,  0.16,  0.22,  0.15, 0.10];   // 下压时最前倾、腾空时挺起
+  var head   = [ 0.00,-0.05, 0.00,  0.04,  0.00, -0.05,  0.00, 0.04];   // 头部反向抵消躯干俯仰（头顶稳、不点头）
+  var hipH   = [0.2860,0.2798,0.2717,0.3045,0.3229,0.3275,0.3320,0.3090,
+                0.2860,0.2798,0.2717,0.3045,0.3229,0.3275,0.3320,0.3090];
+  var tail   = [ 0.00, 0.12, 0.22,  0.10,  0.00,  0.12,  0.22, 0.10];   // 后摆随身体起伏滞后半拍：落下时兜起、腾空时垂一下
+  var tailCurl = [ 0.00, 0.32, 0.00,-0.32, 0.00,  0.32,  0.00,-0.32];   // 摆尖再慢半拍
   return {
     leg_f: leg_f, knee_f: knee_f, leg_b: shift4(leg_f), knee_b: shift4(knee_f),
     arm_f: arm_f, hand_f: hand_f, arm_b: shift4(arm_f), hand_b: shift4(hand_f),
-    torso:  [0.13, 0.13, 0.12, 0.12, 0.13, 0.14, 0.14, 0.13],
-    head:   [-0.04,-0.04,-0.05,-0.05,-0.04,-0.03,-0.03,-0.04],
-    hipH:   [0.292, 0.288, 0.284, 0.290, 0.300, 0.302, 0.298, 0.295],
-    hipX:   [0.004, 0.006, 0.006, 0.002, 0.004, 0.006, 0.006, 0.002],
-    tail:   [0.05, 0.18, 0.22, 0.10, -0.02, 0.10, 0.18, 0.12],
-    tailCurl: [-0.28, -0.02, 0.22, 0.34, 0.22, -0.02, -0.24, -0.34]   // 后摆随步态甩动：布摆滞后于腰，来回卷一下
+    torso: torso, head: head, hipH: hipH,
+    hipX:   [0.004, 0.006, 0.004, 0.004, 0.004, 0.006, 0.004, 0.004],
+    tail: tail, tailCurl: tailCurl
   };
 })();
 function skRunPose(u){
@@ -9357,21 +9376,46 @@ var SK_POSES = {
   });
 })();
 var SK_RUN_PERIOD = 4.0;   // 一个完整跑步周期对应的 phase 弧度（与旧 4 帧精灵的循环速度一致）
+/* 姿态过渡混合：跑/起跳/下落/落地/滑铲之间切换时，用 ~110ms 把上一个姿态平滑过渡到新姿态（只混数值通道），避免状态一换就硬切。
+ * 每个角色一份记录（键 = 角色 id），长时间没画（>0.4s）自动丢弃旧姿态。 */
+var SK_BLEND = {};
+var SK_BLEND_MS = 110;
+function skBlendPose(sk, P, tag){
+  var now = (typeof performance !== 'undefined' ? performance.now() : Date.now()), st = SK_BLEND[sk];
+  if (!st || st.tag !== tag){
+    var prev = (st && now - st.t0 < 400) ? st.P : null;
+    st = SK_BLEND[sk] = { tag: tag, from: prev, t0: now, P: null };
+  }
+  st.P = P;
+  if (!st.from) return P;
+  var k = Math.min(1, (now - st.t0) / SK_BLEND_MS);
+  if (k >= 1){ st.from = null; return P; }
+  var s = k * k * (3 - 2 * k), out = {};
+  for (var key in P) out[key] = P[key];
+  for (var key2 in P){
+    if (typeof P[key2] !== 'number') continue;
+    var a = (typeof st.from[key2] === 'number') ? st.from[key2] : 0;
+    out[key2] = a * (1 - s) + P[key2] * s;
+  }
+  return out;
+}
 function skDrawSide(sk, ph, st){
-  var P;
-  if (st.fly) P = SK_POSES.fly;
-  else if (st.landed) P = SK_POSES.land;
-  else if (st.airborne) P = st.rising ? SK_POSES.jumpUp : SK_POSES.jumpDown;
-  else P = skRunPose(st.u);
+  var P, tag;
+  if (st.fly){ P = SK_POSES.fly; tag = 'fly'; }
+  else if (st.landed){ P = SK_POSES.land; tag = 'land'; }
+  else if (st.airborne){ P = st.rising ? SK_POSES.jumpUp : SK_POSES.jumpDown; tag = st.rising ? 'jumpUp' : 'jumpDown'; }
+  else { P = skRunPose(st.u); tag = 'run'; }
+  P = skBlendPose(sk, P, tag);
   ctx.save();
   ctx.translate(0, ph * 0.04);
   skDraw(ctx, sk, ph * 1.04, P);
   ctx.restore();
 }
 function skDrawSlide(sk, ph, getUp){
+  var P = skBlendPose(sk, getUp ? SK_POSES.slideUp : SK_POSES.slide, getUp ? 'slideUp' : 'slide');
   ctx.save();
   ctx.translate(0, ph * 0.04);
-  skDraw(ctx, sk, ph * 1.04 * 0.95, getUp ? SK_POSES.slideUp : SK_POSES.slide);
+  skDraw(ctx, sk, ph * 1.04 * 0.95, P);
   ctx.restore();
 }
 
