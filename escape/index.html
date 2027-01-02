@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://bjsc-game.github.io/escape/">
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=200">
+<link rel="stylesheet" href="assets/style.css?v=212">
 </head>
 <body>
 <div id="app">
@@ -72,16 +72,23 @@
       </div>
     </div>
     <div class="joyzone" id="joyzone"><div class="joy" id="joy"><i class="knob" id="joyKnob"></i></div></div>
+    <!-- v212：右侧技能区改成王者荣耀式「一个大主键 + 两个小附键」——互动主键在右下角，粉笔附键在它左边（按住拖动瞄准），躲闪在斜上方 -->
     <div class="tbtns" id="tbtns">
-      <button class="tbtn" id="bChalk" aria-label="粉笔：按住拖动瞄准" title="按住别松手，手指拖动挪落点，松开扔出去">
-        <svg viewBox="0 0 24 24"><path d="M7.4 16.6 15.6 8.4" stroke-width="4"/><path d="M11.4 19.8 19 12.2" stroke-width="2.2" opacity=".45"/><path d="M5.8 19.8h3.4" stroke-width="1.8" opacity=".6"/></svg>
+      <button class="tbtn act" id="bAct" aria-label="互动" title="互动（开门/躲藏/答题）：走到发光的东西旁边点它">
+        <i class="pulse" aria-hidden="true"></i>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M6.4 20.3V5.4c0-.9.7-1.6 1.6-1.6h8c.9 0 1.6.7 1.6 1.6v14.9"/><path d="M4.4 20.3h15.2"/><circle cx="14.2" cy="12.2" r="1.25" fill="currentColor" stroke="none"/></svg></span>
+        <em class="cap">互动</em>
+      </button>
+      <!-- 粉笔附键：按住别松手，手指往想扔的方向拖，键里的小球跟着走，松开扔出去 -->
+      <button class="tbtn chalk" id="bChalk" aria-label="粉笔：按住拖动瞄准" title="按住别松手，手指往想扔的方向拖来挪落点，松开扔出去">
+        <i class="knob" aria-hidden="true"></i>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M7.4 16.6 15.6 8.4" stroke-width="4"/><path d="M11.4 19.8 19 12.2" stroke-width="2.2" opacity=".45"/><path d="M5.8 19.8h3.4" stroke-width="1.8" opacity=".6"/></svg></span>
+        <b class="cnt" id="chalkCnt">0</b>
       </button>
       <!-- v180：躲闪键（对应手柄 RB / 键盘空格）——朝走的方向瞬移一小段，落地很响 -->
       <button class="tbtn dodge" id="bDodge" aria-label="躲闪" title="躲闪：瞬间挪一小段，落地很响">
-        <svg viewBox="0 0 24 24"><path d="M4.6 6.4 9.4 12l-4.8 5.6" stroke-width="2.6"/><path d="M11.2 6.4 16 12l-4.8 5.6" stroke-width="2.6" opacity=".5"/><circle cx="20.2" cy="12" r="1.5" fill="currentColor" stroke="none" opacity=".8"/></svg>
-      </button>
-      <button class="tbtn act" id="bAct" aria-label="互动" title="互动（开门/躲藏/答题）">
-        <svg viewBox="0 0 24 24"><rect x="6.2" y="4.2" width="11.6" height="15.6" rx="1.8"/><circle cx="14.4" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+        <i class="cd" aria-hidden="true"></i>
+        <span class="ic"><svg viewBox="0 0 24 24"><path d="M4.6 6.4 9.4 12l-4.8 5.6" stroke-width="2.6"/><path d="M11.2 6.4 16 12l-4.8 5.6" stroke-width="2.6" opacity=".5"/><circle cx="20.2" cy="12" r="1.5" fill="currentColor" stroke="none" opacity=".8"/></svg></span>
       </button>
     </div>
   </div>
@@ -145,7 +152,7 @@
       <h1 class="small">手柄大小与位置</h1>
       <div class="pad-preview" id="padPreview">
         <i class="pv-joy" id="pvJoy"></i>
-        <span class="pv-btns" id="pvBtns"><i></i><i></i><i class="dg"></i><i class="act"></i></span>
+        <span class="pv-btns" id="pvBtns"><i class="c"></i><i class="dg"></i><i class="act"></i></span>
         <em class="pv-tip">手机横屏，大致长这样</em>
       </div>
 
@@ -318,10 +325,11 @@
           <p class="ktitle">手机触屏</p>
           <div class="krow"><b>左摇杆</b><span>按哪儿当圆心，往哪儿推就往哪儿走，推满加速</span></div>
           <div class="krow"><b>首页 · 操作设置</b><span>手柄的大小、位置、左手模式都在局外调</span></div>
-          <div class="krow"><b>门</b><span>互动</span></div>
-          <div class="krow"><b>左侧步态开关 · 粉笔</b><span>左侧开关像拨档：往上推是跑、中间是走、往下推是蹲（按住推过中线就换档，松手吸附）；粉笔按住别松手、手指往想扔的方向拖来挪落点，松开扔出去</span></div>
-          <div class="krow"><b>躲闪</b><span>大拇指旁的 » 键：朝走的方向瞬移一小段，落地很响（用一次歇一秒）</span></div>
-          <div class="krow"><b>右上角手电图标</b><span>手电开关搬到了顶栏：右边拇指区只剩三个键（粉笔 / 躲闪 / 互动），步态换成了左侧的三档开关</span></div>
+          <div class="krow"><b>互动（右下大圆键）</b><span>右下角最大的圆键：走到发光的东西旁边点它——开门、答题、躲藏、捡东西；能互动时会金色呼吸发光</span></div>
+          <div class="krow"><b>粉笔（互动左边）</b><span>按住别松手，手指往想扔的方向拖，落点跟着走（键里的小球会跟着偏），松开扔出去；键角小数字是还剩几支，0 支时键变灰</span></div>
+          <div class="krow"><b>躲闪（» 小圆键）</b><span>在互动键斜上方：朝走的方向瞬移一小段，落地很响；用过之后键上压一圈冷却，转完才好（约一秒）</span></div>
+          <div class="krow"><b>左侧步态开关</b><span>像拨档：往上推是跑、中间是走、往下推是蹲（按住推过中线就换档，松手吸附）</span></div>
+          <div class="krow"><b>右上角手电图标</b><span>手电开关在顶栏；右手拇指区现在是一个大号互动主键 + 粉笔、躲闪两个附键，粉笔按住拖动像拖技能</span></div>
           </div>
           <p class="ktitle ktitle-sep">手柄</p>
           <div class="krow"><b>左摇杆 / 十字键</b><span>走动</span></div>
@@ -359,7 +367,7 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=211"></script>
+<script src="assets/app.js?v=212"></script>
 <script>
 /* 老师测试入口：学生看不到，首页左下角一块看不见的热区，点开要密码 */
 window.TEACHER_GATE = {

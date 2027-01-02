@@ -988,7 +988,7 @@ function boot(){
   el.canvas = $('game');
   mainCtx = el.canvas.getContext('2d');
   ['hud','touch','chipFloor','chipCard','chipKey','chipAI','barSight','barSta','clock','barBat','chalkNum','mm','mmCv','mmFloor','hint','toast','flash',
-   'joy','joyKnob','bChalk','bAct','stanceSw','swTrack','swKnob','bDodge','btnLight','rotHint','guide','guideI','guideK','guideT','guideSkip',
+   'joy','joyKnob','bChalk','chalkCnt','bAct','stanceSw','swTrack','swKnob','bDodge','btnLight','rotHint','guide','guideI','guideK','guideT','guideSkip',
    'btnKeys','btnKeysClose','ovKeys','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
@@ -3360,11 +3360,27 @@ function syncStance(){
     }
   }
   if(el.btnLight) el.btnLight.classList.toggle('on', !!P.light);
+  syncTouchBtns();
+}
+/* v212：触屏按键状态——躲闪的锥形冷却、粉笔余量徽标 / 空态 / 瞄准态（键里小球跟着手指方向偏） */
+function syncTouchBtns(){
   if(el.bDodge){
-    /* v180：躲闪键冷却——压暗 + 键底一条进度条从空回满（和 RB 的 1.1s 同一个 cd） */
+    /* v180：躲闪键冷却（和 RB 的 1.1s 同一个 cd）——v212 改成锥形遮罩从满缩到没，转完才好 */
     var dc = P.dashCd || 0;
     el.bDodge.classList.toggle('cd', dc > 0.02);
-    el.bDodge.style.setProperty('--cdp', Math.round(clamp(1 - dc / 1.1, 0, 1) * 100) + '%');
+    el.bDodge.style.setProperty('--cda', Math.round(clamp(dc / 1.1, 0, 1) * 360) + 'deg');
+  }
+  if(el.bChalk){
+    var n = G.chalk || 0;
+    el.bChalk.classList.toggle('empty', n <= 0);
+    if(el.chalkCnt && el.chalkCnt.textContent !== String(n)) el.chalkCnt.textContent = String(n);
+    var aiming = !!(AIM.on && AIM.src === 'btn');
+    el.bChalk.classList.toggle('aiming', aiming);
+    if(aiming && AIM.drag){
+      /* 键内小球：朝手指拖动的方向偏，最多偏 16px（王者荣耀拖技能时键里的那颗球） */
+      el.bChalk.style.setProperty('--kx', clamp(AIM.drag.vx * 0.16, -16, 16).toFixed(1) + 'px');
+      el.bChalk.style.setProperty('--ky', clamp(AIM.drag.vy * 0.16, -16, 16).toFixed(1) + 'px');
+    }
   }
 }
 
@@ -3630,13 +3646,13 @@ var GUIDE_STEPS = [
   { need:function(){ return (G.gdist || 0) > 90; },
     kb:{k:'W A S D', t:'先走两步。躲她靠的就是走位。'}, pad:{k:'左摇杆', t:'先走两步。躲她靠的就是走位。'}, touch:{k:'手柄', t:'拖左边的手柄走两步。'}},
   { need:function(){ return !!G.gact; },
-    kb:{k:'E', t:'走到发光的东西旁边按 E：捡东西、开门、答题都靠它。'}, pad:{k:'A', t:'走到发光的东西旁边按 A：捡东西、开门、答题都靠它。'}, touch:{k:'门', t:'走到发光的东西旁边，点右下角的门。'}},
+    kb:{k:'E', t:'走到发光的东西旁边按 E：捡东西、开门、答题都靠它。'}, pad:{k:'A', t:'走到发光的东西旁边按 A：捡东西、开门、答题都靠它。'}, touch:{k:'互动', t:'走到发光的东西旁边，点右下角最大的「互动」键。'}},
   { need:function(){ return !!G.gcrouch; },
     kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 切到「蹲」：脚步没声，但走得慢。再按一下 Y 站起来。'}, touch:{k:'步态开关', t:'左侧的开关往上是跑、中间是走、往下是蹲——按住上下推就行。蹲着没声音。'}},
   { need:function(){ return !!G.gchalk; },
-    kb:{k:'Q', t:'按住 Q 看抛物线，鼠标指哪落哪（方向键也行），松开就扔出去。声音会把它引走。'}, pad:{k:'X', t:'按住 X 看抛物线，右摇杆挪落点（左摇杆也行），松开就扔出去。声音会把它引走。'}, touch:{k:'粉笔', t:'按住粉笔键别松手，手指往想扔的方向拖来挪落点，松开扔出去。声音会把它引走。'}},
+    kb:{k:'Q', t:'按住 Q 看抛物线，鼠标指哪落哪（方向键也行），松开就扔出去。声音会把它引走。'}, pad:{k:'X', t:'按住 X 看抛物线，右摇杆挪落点（左摇杆也行），松开就扔出去。声音会把它引走。'}, touch:{k:'粉笔', t:'按住「互动」左边的粉笔键别松手，手指往想扔的方向拖，落点跟着走，松开扔出去。声音会把它引走。'}},
   { need:function(){ return !!G.ghide; },
-    kb:{k:'E', t:'最后一步：贴到课桌或柜子边按 E 钻进去，等它走开。'}, pad:{k:'A', t:'最后一步：贴到课桌或柜子边按 A 钻进去，等它走开。'}, touch:{k:'门', t:'最后一步：贴到课桌或柜子边点门钻进去，等它走开。'}}
+    kb:{k:'E', t:'最后一步：贴到课桌或柜子边按 E 钻进去，等它走开。'}, pad:{k:'A', t:'最后一步：贴到课桌或柜子边按 A 钻进去，等它走开。'}, touch:{k:'互动', t:'最后一步：贴到课桌或柜子边点「互动」钻进去，等它走开。'}}
 ];
 function guideDone(){ try{ localStorage.setItem('esc_guide', '1'); }catch(e){} }
 function updateGuide(){
@@ -10820,6 +10836,8 @@ function updateHud(){
     el.hint.textContent = h;
     el.hint.classList.toggle('show', !!h);
   }
+  /* v212：有东西可以互动时，右下角互动主键金色脉冲（像技能亮了） */
+  if(el.bAct) el.bAct.classList.toggle('hot', !!(h && coarsePointer() && h.indexOf('点「互动」') === 0));
 }
 
 var toastTimer = null, toastHold = 0;
@@ -10870,6 +10888,7 @@ function applyCtrl(){
   if(t){
     t.style.setProperty('--joy', CTRL.joy + 'px');
     t.style.setProperty('--tb', CTRL.btn + 'px');
+    t.classList.toggle('lefty', !!CTRL.lefty);   /* v212：左手模式整组按键镜像到左下 */
   }
   if(el.joyzone){
     el.joyzone.style.left = CTRL.lefty ? 'auto' : 'calc(' + CTRL.jx + 'px + env(safe-area-inset-left))';
@@ -10893,8 +10912,9 @@ function refreshCtrlPanel(){
   }
   if(el.cLefty) el.cLefty.classList.toggle('on', !!CTRL.lefty);
   if(el.cInv) el.cInv.classList.toggle('on', !!CTRL.inv);
-  /* 小屏预览：同一套数值按比例缩小画一遍 */
-  var sc = 0.42;
+  /* 小屏预览：同一套数值按比例缩小画一遍。v212：矮屏（preview 框会被媒体查询压矮）按框高自动缩，别让躲闪/摇杆顶出框 */
+  var boxH = (el.padPreview && el.padPreview.clientHeight) || 150;
+  var sc = Math.min(0.42, (boxH - 32) / Math.max(CTRL.joy, CTRL.btn * 2.385, 1));
   if(el.pvJoy){
     var d = Math.round(CTRL.joy * sc);
     el.pvJoy.style.width = d + 'px'; el.pvJoy.style.height = d + 'px';
@@ -10904,8 +10924,8 @@ function refreshCtrlPanel(){
   }
   if(el.pvBtns){
     var b = Math.round(CTRL.btn * sc);
-    el.pvBtns.style.gridTemplateColumns = 'repeat(4,' + b + 'px)';
-    el.pvBtns.style.gridTemplateRows = b + 'px';
+    el.pvBtns.style.setProperty('--b', b + 'px');   /* v212：预览 = 大主键 + 两个附键，按同一套比例缩放 */
+    el.pvBtns.classList.toggle('lefty', !!CTRL.lefty);
     el.pvBtns.style.left = CTRL.lefty ? Math.round(CTRL.bx * 0.7) + 'px' : 'auto';
     el.pvBtns.style.right = CTRL.lefty ? 'auto' : Math.round(CTRL.bx * 0.7) + 'px';
     el.pvBtns.style.bottom = Math.round(CTRL.by * 0.5 + 14) + 'px';
@@ -10915,6 +10935,7 @@ function openCtrl(){
   applyCtrl();
   showOverlay('ovCtrl');
   try{ el.ovCtrl.scrollTop = 0; }catch(e){}
+  refreshCtrlPanel();   /* v212：面板显示出来后再量一次预览框高度（隐藏时 clientHeight=0） */
 }
 function ctrlReset(){
   var k;

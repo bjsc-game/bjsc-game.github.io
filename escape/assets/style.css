@@ -169,46 +169,76 @@ body{
 .joy{
   position:absolute;left:calc(var(--joy) * .2);bottom:0;
   width:var(--joy);height:var(--joy);border-radius:50%;
-  border:1px solid rgba(150,180,205,.3);
-  background-image:radial-gradient(circle at 50% 22%,rgba(60,82,104,.30),rgba(14,20,27,.55) 62%,rgba(6,9,13,.6));
-  box-shadow:inset 0 6px 14px rgba(0,0,0,.7), inset 0 -2px 0 rgba(255,255,255,.08),
-             0 3px 0 rgba(3,6,9,.75), 0 8px 18px rgba(0,0,0,.45);
+  border:1.5px solid rgba(164,200,230,.42);
+  background-image:radial-gradient(circle at 50% 18%,rgba(74,102,128,.34),rgba(14,21,28,.58) 60%,rgba(5,8,12,.66)),
+                   radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 58%,rgba(0,0,0,.35) 100%);
+  box-shadow:inset 0 8px 16px rgba(0,0,0,.66), inset 0 -2px 0 rgba(255,255,255,.10),
+             0 0 0 3px rgba(7,12,17,.5), 0 4px 0 rgba(3,6,9,.72), 0 10px 20px rgba(0,0,0,.48),
+             0 0 18px rgba(110,190,240,.10);
   pointer-events:auto;touch-action:none;
+  transition:border-color .14s ease, box-shadow .14s ease;
 }
-.joy.down{border-color:rgba(150,210,240,.55)}
-.joy.down::after{border-color:rgba(150,210,240,.3)}
+.joy.down{border-color:rgba(160,222,252,.8);
+  box-shadow:inset 0 8px 16px rgba(0,0,0,.6), inset 0 -2px 0 rgba(255,255,255,.12),
+             0 0 0 3px rgba(7,12,17,.5), 0 4px 0 rgba(3,6,9,.72), 0 10px 20px rgba(0,0,0,.48),
+             0 0 22px rgba(120,200,240,.30);}
+.joy.down::after{border-color:rgba(160,222,252,.34)}
 .joy::after{
   content:'';position:absolute;left:50%;top:50%;width:66%;height:66%;margin:-33% 0 0 -33%;
-  border-radius:50%;border:1px dashed rgba(150,180,205,.16);
+  border-radius:50%;border:1px dashed rgba(150,186,214,.20);
 }
 .joy .knob{
-  position:absolute;left:50%;top:50%;width:40%;height:40%;margin:-20% 0 0 -20%;border-radius:50%;
-  background-image:radial-gradient(circle at 36% 28%,rgba(255,255,255,.85),rgba(178,198,216,.55) 38%,rgba(92,118,140,.42) 72%,rgba(40,56,70,.5));
-  border:1px solid rgba(215,232,245,.4);
-  box-shadow:0 4px 8px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.35) inset, 0 -3px 6px rgba(0,0,0,.35) inset;
+  position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;
+  background-image:radial-gradient(circle at 36% 28%,rgba(255,255,255,.92),rgba(186,208,228,.62) 36%,rgba(96,126,152,.5) 70%,rgba(38,56,72,.58));
+  border:1px solid rgba(222,238,250,.5);
+  box-shadow:0 4px 9px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.42) inset, 0 -3px 6px rgba(0,0,0,.35) inset;
 }
+/* v212：右侧技能区改成王者荣耀式「右下大主键 + 小附键」的圆形按键。
+   互动 = 右下大圆主键；粉笔 = 正左方附键（按住拖动瞄准）；躲闪 = 斜上方小圆键。
+   三键统一圆形玻璃质感：亮边圈 + 左上高光 + 底内阴影 + 落影 + 外圈深色护圈。 */
 .tbtns{
   position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));
+  width:calc(var(--tb) * 2.555);height:calc(var(--tb) * 2.385);
+  pointer-events:none;
   transition:left .18s ease, right .18s ease, bottom .18s ease;
-  display:grid;grid-template-columns:repeat(3,auto);grid-template-rows:1fr;
-  align-items:end;gap:8px;pointer-events:auto;
 }
 .tbtn{
+  --sz:var(--tb);--rx:0px;--by:0px;
+  --c0:#16293B;--c1:#39607F;--rim:rgba(170,208,238,.66);--glow:rgba(110,190,240,.20);
+  position:absolute;right:var(--rx);bottom:var(--by);
+  width:var(--sz);height:var(--sz);padding:0;border-radius:50%;
   display:flex;align-items:center;justify-content:center;
-  width:var(--tb);height:var(--tb);border-radius:16px;border:1px solid rgba(160,192,215,.34);
-  background-image:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.16),rgba(255,255,255,0) 62%),
-                   linear-gradient(180deg,#31465A,#1B2836 58%,#101820);
-  color:#DDE9F4;font-size:12.5px;font-weight:800;
-  letter-spacing:.08em;cursor:pointer;touch-action:none;
-  text-shadow:0 1px 0 rgba(0,0,0,.7);
-  box-shadow:0 3px 0 #070C11, 0 7px 14px rgba(0,0,0,.45),
-             inset 0 1px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.4);
-  transition:transform .06s ease, box-shadow .06s ease, filter .1s;
+  border:1.5px solid var(--rim);
+  background-image:
+    radial-gradient(circle at 50% 118%,rgba(0,0,0,.58),rgba(0,0,0,0) 60%),
+    radial-gradient(circle at 36% 24%,rgba(255,255,255,.36),rgba(255,255,255,.08) 30%,rgba(255,255,255,0) 50%),
+    linear-gradient(180deg,var(--c1) 0%,var(--c0) 72%,#05090D 100%);
+  color:#E6F1FB;cursor:pointer;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 -5px 10px rgba(0,0,0,.5),
+    inset 0 0 0 3px rgba(6,11,16,.26),
+    0 3px 0 rgba(3,6,9,.72),
+    0 8px 16px rgba(0,0,0,.5),
+    0 0 0 3px rgba(7,12,17,.55),
+    0 0 16px var(--glow);
+  transition:transform .08s ease, filter .12s ease, box-shadow .14s ease, border-color .14s ease;
+}
+.tbtn::before{content:'';position:absolute;inset:-7px;border-radius:50%}      /* 隐形加大的触摸热区 */
+.tbtn::after{                                                                 /* 顶部玻璃反光弧 */
+  content:'';position:absolute;left:12%;right:12%;top:5%;height:34%;border-radius:50%;pointer-events:none;
+  background-image:radial-gradient(50% 100% at 50% 0%,rgba(255,255,255,.26),rgba(255,255,255,0) 78%);
 }
 .tbtn:active,.tbtn.down{
-  transform:translateY(3px);
-  filter:brightness(1.15);
-  box-shadow:0 0 0 #070C11, inset 0 3px 8px rgba(0,0,0,.65), inset 0 -1px 0 rgba(255,255,255,.1);
+  transform:translateY(3px) scale(.955);
+  filter:brightness(1.14);
+  box-shadow:
+    inset 0 2px 6px rgba(0,0,0,.55),
+    inset 0 0 0 3px rgba(6,11,16,.3),
+    0 0 0 rgba(3,6,9,0),
+    0 2px 6px rgba(0,0,0,.45),
+    0 0 0 3px rgba(7,12,17,.55),
+    0 0 20px var(--glow);
 }
 .rot-hint{
   position:absolute;left:50%;top:calc(46px + env(safe-area-inset-top));transform:translateX(-50%);
@@ -225,36 +255,79 @@ body{
   .icon-btn{height:30px;min-width:30px}
 }
 .tbtn svg{
-  width:56%;height:56%;display:block;
-  fill:none;stroke:currentColor;stroke-width:1.7;
+  width:54%;height:54%;display:block;
+  fill:none;stroke:currentColor;stroke-width:1.75;
   stroke-linecap:round;stroke-linejoin:round;
-  filter:drop-shadow(0 1px 0 rgba(0,0,0,.55));
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 0 6px rgba(255,255,255,.10));
   pointer-events:none;
 }
-.tbtn.on{
-  border-color:rgba(120,200,235,.85);color:#D9F1FF;
-  background-image:radial-gradient(120% 70% at 50% 0%,rgba(190,232,255,.32),rgba(255,255,255,0) 62%),
-                   linear-gradient(180deg,#3C5C74,#23384A 58%,#14212C);
-  box-shadow:0 0 0 #070C11, inset 0 3px 8px rgba(0,0,0,.55), inset 0 0 12px rgba(140,210,245,.35);
-}
+.tbtn .ic{display:flex;align-items:center;justify-content:center;width:100%;height:100%;pointer-events:none}
+
+/* 互动主键：右下角，1.45 倍大；图标 + 「互动」小字；能互动时金色呼吸脉冲（像技能亮了） */
 .tbtn.act{
-  grid-column:auto;grid-row:auto;width:calc(var(--tb) * 1.18);
-  border-color:rgba(242,169,59,.6);color:#FFE6BF;
-  background-image:radial-gradient(120% 70% at 50% 0%,rgba(255,214,150,.22),rgba(255,255,255,0) 62%),
-                   linear-gradient(180deg,#6A4B22,#3A2712 58%,#1E1409);
-  box-shadow:0 4px 0 #120A04, 0 8px 16px rgba(0,0,0,.5),
-             inset 0 1px 0 rgba(255,231,190,.32), inset 0 -3px 0 rgba(0,0,0,.45);
+  --sz:calc(var(--tb) * 1.45);--rx:0px;--by:0px;z-index:2;   /* 主键热区压在最上：三键热区略有交叠时优先判给互动 */
+  --c0:#3A2410;--c1:#96601F;--rim:rgba(255,208,136,.9);--glow:rgba(242,169,59,.30);
+  color:#FFEBC8;flex-direction:column;
 }
-/* v180：躲闪键（»）——青色描边和别的键区分开；冷却时压暗，键底一条进度条从满走到空 */
-.tbtn.dodge{position:relative;border-color:rgba(110,214,210,.5);color:#CFF7F4}
-.tbtn.dodge::after{
-  content:'';position:absolute;left:14%;right:14%;bottom:6px;height:3px;border-radius:3px;
-  background:linear-gradient(90deg,#7FE3DD var(--cdp,100%),rgba(160,210,225,.16) var(--cdp,100%));
-  opacity:0;transition:opacity .12s;pointer-events:none;
+.tbtn.act svg{width:44%;height:44%}
+.tbtn.act .cap{
+  font-style:normal;font-size:clamp(9px,calc(var(--tb) * .2),12px);font-weight:800;letter-spacing:.14em;
+  line-height:1;margin-top:1px;opacity:.95;text-shadow:0 1px 0 rgba(0,0,0,.6);pointer-events:none;
 }
-.tbtn.dodge.cd{filter:saturate(.55) brightness(.82)}
-.tbtn.dodge.cd svg{opacity:.45}
-.tbtn.dodge.cd::after{opacity:1}
+.tbtn.act .pulse{position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(255,196,96,.8);opacity:0;pointer-events:none}
+.tbtn.act.hot{--rim:rgba(255,228,176,.98);--glow:rgba(255,190,90,.5);color:#FFF6E2}
+.tbtn.act.hot .pulse{animation:actpulse 1.5s ease-out infinite}
+@keyframes actpulse{0%{transform:scale(.94);opacity:.85}70%{transform:scale(1.17);opacity:0}100%{transform:scale(1.17);opacity:0}}
+
+/* 粉笔附键：互动键正左方；按住拖动时键内小球跟着手指偏（王者荣耀拖技能的手感）；右下角徽标 = 剩余支数 */
+.tbtn.chalk{
+  --sz:calc(var(--tb) * 1);--rx:calc(var(--tb) * 1.555);--by:calc(var(--tb) * .325);
+  --c0:#0F2E40;--c1:#2C6E8C;--rim:rgba(146,224,246,.78);--glow:rgba(88,204,242,.22);
+  color:#DBF3FF;
+}
+.tbtn.chalk .cnt{
+  position:absolute;right:-5%;bottom:-3%;min-width:40%;height:40%;padding:0 3px;
+  display:flex;align-items:center;justify-content:center;border-radius:999px;
+  font-size:clamp(9px,calc(var(--tb) * .21),12px);font-weight:800;line-height:1;
+  color:#1B1206;background-image:linear-gradient(180deg,#FFE2A6,#F0A83E);
+  border:1px solid rgba(255,240,200,.85);
+  box-shadow:0 2px 4px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6);
+  pointer-events:none;
+}
+.tbtn.chalk.empty{filter:saturate(.25) brightness(.72)}
+.tbtn.chalk.empty .cnt{color:#9FB2C2;background-image:linear-gradient(180deg,#4A5C6C,#2A3642);border-color:rgba(150,175,195,.35);box-shadow:none}
+.tbtn.chalk .knob{
+  position:absolute;left:50%;top:50%;width:36%;height:36%;margin:-18% 0 0 -18%;border-radius:50%;
+  opacity:0;transform:translate(0,0);pointer-events:none;
+  background-image:radial-gradient(circle at 36% 30%,#FFF8E4,#FFD27A 48%,#B97B22);
+  border:1px solid rgba(255,240,200,.9);
+  box-shadow:0 2px 6px rgba(0,0,0,.55), 0 0 10px rgba(255,200,110,.55);
+  transition:opacity .1s ease;
+}
+.tbtn.chalk.aiming{--rim:rgba(255,226,160,.98);--glow:rgba(255,196,96,.48);color:#FFF3D8}
+.tbtn.chalk.aiming::after{opacity:.45}
+.tbtn.chalk.aiming .knob{opacity:1;transform:translate(var(--kx,0px),var(--ky,0px))}
+.tbtn.chalk.aiming .cnt{opacity:.25}
+
+/* 躲闪附键：互动键斜上方；冷却 = 锥形遮罩从满缩到没（转完才能再按） */
+.tbtn.dodge{
+  --sz:calc(var(--tb) * .88);--rx:calc(var(--tb) * .885);--by:calc(var(--tb) * 1.505);
+  --c0:#0C2B2E;--c1:#1F6A6C;--rim:rgba(122,226,220,.72);--glow:rgba(92,220,214,.22);
+  color:#D3FBF7;
+}
+.tbtn.dodge .cd{
+  position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .12s;
+  background-image:conic-gradient(rgba(3,9,12,.74) var(--cda,0deg),rgba(3,9,12,0) 0);
+}
+.tbtn.dodge.cd{filter:saturate(.6) brightness(.86)}
+.tbtn.dodge.cd .ic{opacity:.5}
+.tbtn.dodge.cd .cd{opacity:1}
+
+/* 左手模式：整组按键镜像到屏幕左下（容器贴左，键位改从左边起算） */
+.touch.lefty .tbtns .tbtn{right:auto;left:var(--rx)}
+/* v212：右下角账号小圆钮（account-gate 的 .ag-chip，默认 30px/内缩 8px）缩到 24px 贴角，
+   让开「互动」大主键的右下圆边，免得压住「互动」两个小字 */
+body button.ag-chip.br{right:2px;bottom:2px;width:24px;height:24px;font-size:11px}
 /* v207：步态开关尺寸跟着 --tb 缩放 */
 .touch{--joy:clamp(104px,29vmin,140px);--tb:clamp(46px,12.5vmin,62px)}
 @media (max-height:480px){.touch{--joy:clamp(92px,26vmin,120px);--tb:clamp(40px,11vmin,52px)}}
@@ -639,14 +712,24 @@ body{
   content:'';position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19% 0 0 -19%;border-radius:50%;
   background-image:radial-gradient(circle at 36% 28%,rgba(255,255,255,.8),rgba(150,175,195,.5) 46%,rgba(60,80,98,.6));
 }
-.pv-btns{position:absolute;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr;gap:4px;align-items:end}
+/* v212：设置面板小预览——和实机同一套「大主键 + 附键」位置（--b = 缩比后的按键直径） */
+.pv-btns{position:absolute;display:block;width:calc(var(--b,22px) * 2.555);height:calc(var(--b,22px) * 2.385)}
 .pv-btns i{
-  border-radius:5px;border:1px solid rgba(160,192,215,.35);
-  background-image:linear-gradient(180deg,#31465A,#16202B);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+  position:absolute;border-radius:50%;border:1px solid rgba(160,192,215,.4);
+  background-image:radial-gradient(circle at 36% 26%,rgba(255,255,255,.30),rgba(255,255,255,0) 46%),
+                   linear-gradient(180deg,#31465A,#16202B);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 2px 4px rgba(0,0,0,.35);
 }
-.pv-btns i.act{grid-column:auto;grid-row:auto;border-color:rgba(242,169,59,.55);background-image:linear-gradient(180deg,#60451F,#22160A)}
-.pv-btns i.dg{border-color:rgba(110,214,210,.5);background-image:linear-gradient(180deg,#1F4A4A,#0A1C1C)}
+.pv-btns i.act{width:calc(var(--b,22px) * 1.45);height:calc(var(--b,22px) * 1.45);right:0;bottom:0;border-color:rgba(255,208,136,.85);
+  background-image:radial-gradient(circle at 36% 26%,rgba(255,255,255,.3),rgba(255,255,255,0) 46%),linear-gradient(180deg,#96601F,#2A1708)}
+.pv-btns i.c{width:calc(var(--b,22px) * 1);height:calc(var(--b,22px) * 1);right:calc(var(--b,22px) * 1.555);bottom:calc(var(--b,22px) * .325);border-color:rgba(146,224,246,.75);
+  background-image:radial-gradient(circle at 36% 26%,rgba(255,255,255,.3),rgba(255,255,255,0) 46%),linear-gradient(180deg,#2C6E8C,#0C1A22)}
+.pv-btns i.dg{width:calc(var(--b,22px) * .88);height:calc(var(--b,22px) * .88);right:calc(var(--b,22px) * .885);bottom:calc(var(--b,22px) * 1.505);border-color:rgba(122,226,220,.7);
+  background-image:radial-gradient(circle at 36% 26%,rgba(255,255,255,.3),rgba(255,255,255,0) 46%),linear-gradient(180deg,#1F6A6C,#08191A)}
+.pv-btns.lefty i{right:auto}
+.pv-btns.lefty i.act{left:0}
+.pv-btns.lefty i.c{left:calc(var(--b,22px) * 1.555)}
+.pv-btns.lefty i.dg{left:calc(var(--b,22px) * .885)}
 .pv-tip{
   position:absolute;left:0;right:0;bottom:6px;text-align:center;font-style:normal;
   font-size:10.5px;letter-spacing:.06em;color:rgba(170,192,210,.6);
