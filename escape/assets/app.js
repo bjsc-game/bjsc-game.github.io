@@ -1081,9 +1081,10 @@ var FLOOR_TINT = {
 };
 /* 每类家具"立起来"的高度（px）；按"椅面 11px ≈ 0.45m"折算：课桌 ≈ 26（0.75m 桌高）、书架/柜 ≈ 46（1.8m）
    v213：实物比例校准——黑板的宽/深、书架/储物柜的高/瘦、课桌的 2 座宽 都按椅子(22×22)当尺子重定 */
-var FURN_H = { desk:26, board:38, locker:46, shelf:46, counter:30, bench:19, plant:14, printer:26 };
+var FURN_H = { desk:26, board:38, locker:46, shelf:46, counter:30, bench:19, plant:14, printer:30 };
 /* v213：家具视觉盒（不改碰撞 footprint，只改画出来的盒子）：[视觉宽, 视觉深, 视觉高, 横向锚点, 纵向锚点]
    宽/深 ≤1 时表示占 footprint 的比例；锚点 0=贴北/贴左，0.5=居中，1=贴南(脚底对齐，抽屉提示位置不变) */
+/* v224：存档点打印机原来占满一格(40×40×26)像条长柜，缩成办公一体机的正常比例 [28,24,30]；paintFurn 的 printer 段与 drawPrinters 的屏光/纸反光/存档虚线环/「存档」字标全部改按 furnVis(f) 视觉盒定位 */
 var FURN_VIS = {
   desk:   [56, 38, 26, 0.5, 1],
   board:  [0.62, 14, 38, 0.5, 0],
@@ -1092,7 +1093,7 @@ var FURN_VIS = {
   counter:[0.88, 26, 30, 0.5, 1],
   bench:  [0.84, 22, 19, 0.5, 1],
   plant:  [1, 1, 14, 0.5, 0.5],
-  printer:[1, 1, 26, 0.5, 0.5]
+  printer:[28, 24, 30, 0.5, 0.5]
 };
 /* 返回家具视觉盒（世界 px）：{w, d, H, ox, oy}——ox/oy 是视觉盒相对 footprint 左上角的偏移 */
 function furnVis(f){
@@ -2973,67 +2974,92 @@ function paintFurn(c, B, t, seed){
     c.restore();
 
   }else if(t === 'printer'){
-    /* ===== 存档点打印机：米白机身 + 顶盖/出纸槽/纸盒抽屉 ===== */
+    /* ===== 存档点打印机（v224：从占满一格的长条柜缩成办公一体机的正常比例 28×24×30） =====
+       三段：顶面（深色扫描盖板 + 出纸托盘 + 右前控制面板）/ 南立面（吐纸口 + 纸盒抽屉）/ 西侧（散热格栅） */
     c.save(); B.top();
     var pg4 = c.createLinearGradient(0, 0, 0, h);
-    pg4.addColorStop(0, '#B4BBB6'); pg4.addColorStop(0.5, '#CBD1CB'); pg4.addColorStop(1, '#E2E6DF');
+    pg4.addColorStop(0, '#C4CAC4'); pg4.addColorStop(0.55, '#D4D9D2'); pg4.addColorStop(1, '#E5E8E1');
     c.fillStyle = pg4; c.fillRect(0, 0, w, h);
-    /* 顶盖接缝 */
-    c.strokeStyle = 'rgba(40,50,56,.42)'; c.lineWidth = 0.9;
-    roundRectPath(c, 3.6, 3.2, w - 7.2, h - 15, 2.4); c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 0.7;
-    roundRectPath(c, 4.4, 4.0, w - 8.8, h - 16.6, 2); c.stroke();
-    /* 出纸槽：顶面前缘黑口 + 吐出来的纸 */
-    c.fillStyle = 'rgba(8,12,16,.9)'; c.fillRect(5, h - 12.6, w - 10, 7.6);
-    c.fillStyle = '#F2F2E8'; c.fillRect(7.6, h - 11, w - 15.2, 4.8);
-    c.fillStyle = 'rgba(120,126,130,.5)';
-    for(var pl2 = 1; pl2 <= 2; pl2++) c.fillRect(10, h - 9.8 + pl2 * 1.4, w - 20, 0.6);
-    c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(7.6, h - 11, w - 15.2, 0.8);
-    /* 控制面板条（右前） */
-    c.fillStyle = '#1A2630'; c.fillRect(w * 0.50, h - 5.6, w * 0.42, 4.2);
-    c.fillStyle = '#5CF09C'; c.fillRect(w * 0.54, h - 4.2, 2.2, 1.6);
-    c.fillStyle = '#E6B45A'; c.fillRect(w * 0.62, h - 4.2, 1.6, 1.6);
-    c.fillStyle = '#5A8CB0'; c.fillRect(w * 0.69, h - 4.2, 1.6, 1.6);
-    c.fillStyle = 'rgba(210,224,234,.45)'; c.fillRect(w * 0.74, h - 4.0, w * 0.14, 1.1);
-    c.fillStyle = 'rgba(255,236,200,.36)'; c.fillRect(0, h - 2.2, w, 2.2);
-    c.fillStyle = 'rgba(0,0,0,.26)'; c.fillRect(w - 1.8, 0, 1.8, h);
-    c.fillStyle = 'rgba(255,250,238,.34)'; c.fillRect(0, 0, w, 1.6);
+    c.fillStyle = 'rgba(255,255,250,.42)'; c.fillRect(0, 0, w, 1.1);
+    c.fillStyle = 'rgba(30,38,42,.34)'; c.fillRect(0, h - 1.1, w, 1.1);
+    /* 扫描台盖板：深色玻璃面板 + 斜向反光 */
+    var lidY = 2.0, lidH = h * 0.40;
+    var lg = c.createLinearGradient(0, lidY, 0, lidY + lidH);
+    lg.addColorStop(0, '#2C373F'); lg.addColorStop(0.55, '#3B4953'); lg.addColorStop(1, '#253038');
+    c.fillStyle = lg; roundRectPath(c, 2.6, lidY, w - 5.2, lidH, 1.4); c.fill();
+    c.save(); roundRectPath(c, 2.6, lidY, w - 5.2, lidH, 1.4); c.clip();
+    c.strokeStyle = 'rgba(210,228,238,.17)'; c.lineWidth = 2.0;
+    c.beginPath(); c.moveTo(1, lidY + lidH * 0.22); c.lineTo(w * 0.60, lidY - 1); c.stroke();
+    c.strokeStyle = 'rgba(210,228,238,.08)'; c.lineWidth = 1.1;
+    c.beginPath(); c.moveTo(w * 0.36, lidY + lidH + 1); c.lineTo(w + 1, lidY + lidH * 0.40); c.stroke();
+    c.restore();
+    c.strokeStyle = 'rgba(14,20,24,.55)'; c.lineWidth = 0.7;
+    roundRectPath(c, 2.6, lidY, w - 5.2, lidH, 1.4); c.stroke();
+    /* 出纸托盘：盖板前一条黑色凹槽 + 落在槽里的纸 */
+    var trY = lidY + lidH + 1.5, trB = h - 5.6, trH = trB - trY;
+    c.fillStyle = 'rgba(10,14,18,.88)'; roundRectPath(c, 2.6, trY, w - 5.2, trH, 1.0); c.fill();
+    c.fillStyle = '#F1F1E6'; c.fillRect(4.4, trY + 1.1, w - 8.8, trH - 1.9);
+    c.fillStyle = 'rgba(120,126,130,.55)';
+    c.fillRect(6.2, trY + 2.2, w - 12.4, 0.5); c.fillRect(6.2, trY + 3.3, w - 14.6, 0.5);
+    c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(4.4, trY + 1.1, w - 8.8, 0.55);
+    /* 控制面板条（右前角）：绿色小屏 + 指示灯 + 条码窗 */
+    c.fillStyle = '#17222B'; roundRectPath(c, w * 0.49, h - 5.1, w * 0.47, 4.0, 0.8); c.fill();
+    c.fillStyle = '#2FA968'; c.fillRect(w * 0.525, h - 4.2, w * 0.17, 2.1);
+    c.fillStyle = 'rgba(150,244,190,.6)'; c.fillRect(w * 0.525, h - 4.2, w * 0.17, 0.6);
+    c.fillStyle = '#E6B45A'; c.fillRect(w * 0.735, h - 4.0, 1.4, 1.4);
+    c.fillStyle = '#5A8CB0'; c.fillRect(w * 0.795, h - 4.0, 1.4, 1.4);
+    c.fillStyle = 'rgba(210,224,234,.42)'; c.fillRect(w * 0.85, h - 3.7, w * 0.08, 0.8);
+    c.fillStyle = 'rgba(0,0,0,.26)'; c.fillRect(w - 1.4, 0, 1.4, h);
     c.restore();
 
     c.save(); B.front();
     var pf = c.createLinearGradient(0, 0, 0, Ht);
-    pf.addColorStop(0, '#D2D6D0'); pf.addColorStop(0.3, '#AAB0AC'); pf.addColorStop(1, '#42484C');
+    pf.addColorStop(0, '#D4D8D1'); pf.addColorStop(0.28, '#AEB4AF'); pf.addColorStop(1, '#3E4448');
     c.fillStyle = pf; c.fillRect(0, 0, w, Ht);
-    /* 上沿高光 */
-    c.fillStyle = 'rgba(255,255,250,.55)'; c.fillRect(0, 0, w, 1.4);
-    /* 出纸口（顶上前缘的纸垂下来一截） */
-    c.fillStyle = 'rgba(10,14,18,.9)'; c.fillRect(6, 3.4, w - 12, 5.4);
-    c.fillStyle = '#F4F4EA'; c.fillRect(8.4, 3.4, w - 16.8, 5.4);
-    c.fillStyle = 'rgba(150,156,160,.55)';
-    c.fillRect(11, 5.4, w - 22, 0.7); c.fillRect(11, 7.0, w - 26, 0.7);
-    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(8.4, 8.2, w - 16.8, 0.8);
+    c.fillStyle = 'rgba(255,255,250,.55)'; c.fillRect(0, 0, w, 1.2);
+    /* 扫描台上盖的前沿台阶 */
+    c.fillStyle = 'rgba(40,48,52,.30)'; c.fillRect(0, 1.2, w, 2.4);
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(0, 3.6, w, 0.7);
+    /* 出纸口：黑口 + 吐出来垂下的纸 */
+    c.fillStyle = 'rgba(8,12,16,.92)'; roundRectPath(c, 3.2, 5.2, w - 6.4, 6.8, 0.9); c.fill();
+    var ppf = c.createLinearGradient(0, 5.4, 0, 12.6);
+    ppf.addColorStop(0, '#FFFFFF'); ppf.addColorStop(0.7, '#EDEDE1'); ppf.addColorStop(1, '#C7C8BC');
+    c.fillStyle = ppf; c.fillRect(4.8, 5.4, w - 9.6, 7.4);
+    c.fillStyle = 'rgba(130,136,140,.6)';
+    c.fillRect(6.6, 7.3, w - 13.2, 0.5); c.fillRect(6.6, 8.7, w - 15.6, 0.5); c.fillRect(6.6, 10.1, w - 17.6, 0.5);
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(4.8, 12.6, w - 9.6, 0.9);
+    /* 机身接缝 */
+    c.fillStyle = 'rgba(20,26,30,.35)'; c.fillRect(0, 14.4, w, 0.8);
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, 15.2, w, 0.6);
     /* 纸盒抽屉 */
-    c.fillStyle = 'rgba(16,22,26,.82)'; c.fillRect(3.8, 9.8, w - 7.6, Ht - 12.4);
-    c.strokeStyle = 'rgba(214,222,216,.30)'; c.lineWidth = 0.8; c.strokeRect(3.8, 9.8, w - 7.6, Ht - 12.4);
-    c.fillStyle = 'rgba(230,236,230,.34)'; c.fillRect(5, 10.8, w - 10, 1.2);
+    c.fillStyle = 'rgba(16,22,26,.84)'; roundRectPath(c, 2.6, 16.8, w - 5.2, Ht - 19.8, 1.4); c.fill();
+    c.strokeStyle = 'rgba(214,222,216,.28)'; c.lineWidth = 0.7;
+    roundRectPath(c, 2.6, 16.8, w - 5.2, Ht - 19.8, 1.4); c.stroke();
+    c.fillStyle = 'rgba(230,236,230,.30)'; c.fillRect(3.6, 17.6, w - 7.2, 1.0);
     /* 抽屉拉手槽 */
-    c.fillStyle = 'rgba(6,10,12,.75)'; roundRectPath(c, w * 0.32, 15.2, w * 0.36, 3.2, 1.6); c.fill();
-    c.fillStyle = 'rgba(220,228,222,.35)'; c.fillRect(w * 0.34, 15.6, w * 0.32, 0.8);
+    c.fillStyle = 'rgba(6,10,12,.78)'; roundRectPath(c, w * 0.30, 21.6, w * 0.40, 3.0, 1.5); c.fill();
+    c.fillStyle = 'rgba(220,228,222,.32)'; c.fillRect(w * 0.32, 22.0, w * 0.36, 0.7);
+    /* 纸盒尺寸小窗 */
+    c.fillStyle = 'rgba(214,222,216,.20)'; c.fillRect(4.8, 24.8, 5.6, 2.2);
+    c.fillStyle = 'rgba(16,22,26,.72)'; c.fillRect(5.2, 25.2, 4.8, 0.5); c.fillRect(5.2, 26.2, 3.4, 0.5);
     /* 底部脚垫 */
-    c.fillStyle = '#1A1E22'; c.fillRect(2, Ht - 2.4, 6, 2.4); c.fillRect(w - 8, Ht - 2.4, 6, 2.4);
+    c.fillStyle = 'rgba(0,0,0,.30)'; c.fillRect(0, Ht - 2.6, w, 2.6);
+    c.fillStyle = '#1A1E22'; c.fillRect(2, Ht - 2.6, 5.4, 2.6); c.fillRect(w - 7.4, Ht - 2.6, 5.4, 2.6);
     c.restore();
 
     c.save(); B.side();
     var psg2 = c.createLinearGradient(0, 0, 0, Ht);
-    psg2.addColorStop(0, '#A8AFA9'); psg2.addColorStop(0.5, '#868D8A'); psg2.addColorStop(1, '#363C40');
+    psg2.addColorStop(0, '#A8AFA9'); psg2.addColorStop(0.5, '#868D8A'); psg2.addColorStop(1, '#343A3E');
     c.fillStyle = psg2; c.fillRect(0, 0, h, Ht);
-    c.fillStyle = 'rgba(255,255,250,.34)'; c.fillRect(0, 0, h, 1.3);
-    /* 散热格栅 */
+    c.fillStyle = 'rgba(255,255,250,.34)'; c.fillRect(0, 0, h, 1.2);
+    /* 盖板侧缝 */
+    c.fillStyle = 'rgba(20,26,30,.4)'; c.fillRect(0, 13.4, h, 0.8);
+    /* 散热格栅（下半机身） */
     c.fillStyle = 'rgba(14,20,24,.75)';
-    for(var vs = 0; vs < 4; vs++) c.fillRect(6, 8 + vs * 3.2, h - 12, 1.3);
+    for(var vs = 0; vs < 5; vs++) c.fillRect(4.4, 15.6 + vs * 2.4, h - 8.8, 1.2);
     c.fillStyle = 'rgba(255,255,250,.14)';
-    for(var vs2 = 0; vs2 < 4; vs2++) c.fillRect(6, 9.3 + vs2 * 3.2, h - 12, 0.6);
-    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(0, Ht - 2.6, h, 2.6);
+    for(var vs2 = 0; vs2 < 5; vs2++) c.fillRect(4.4, 16.8 + vs2 * 2.4, h - 8.8, 0.5);
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(0, Ht - 2.4, h, 2.4);
     c.restore();
   }
 }
@@ -11229,40 +11255,45 @@ function drawPrinters(ctx){
   for(var i = 0; i < FURN.length; i++){
     var f = FURN[i];
     if(f.t !== 'printer') continue;
-    var x0 = f.x * TILE, y0 = f.y * TILE, Ht = FURN_H.printer || 26;
-    var cx0 = projX(x0 + 20, y0 + 20) - cam.x, cy0 = y0 + 20 - cam.y;
+    var vv = furnVis(f);
+    var x0 = f.x * TILE + vv.ox, y0 = f.y * TILE + vv.oy, Ht = vv.H, pw = vv.w, pd = vv.d;
+    var cx0 = projX(x0 + pw / 2, y0 + pd / 2) - cam.x, cy0 = y0 + pd / 2 - cam.y;
     var on = 0.5 + Math.sin(G.elapsed * 3.1 + i * 1.7) * 0.34;
-    /* 控制面板排灯：就在机顶右前方那条面板上，绿光一闪一闪 */
-    var lx0 = projX(x0 + 23, y0 + 35) - cam.x, ly0 = y0 + 35 - Ht - cam.y;
+    /* 控制面板排灯：就在机顶右前方那条面板上，绿光一闪一闪（位置跟视觉盒走） */
+    var lv = pd - 4.1, lu = pw * 0.60;
+    var lx0 = projX(x0 + lu, y0 + lv) - cam.x, ly0 = y0 + lv - Ht - cam.y;
+    var gr = Math.max(13, pw * 0.62);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    var g = ctx.createRadialGradient(lx0, ly0, 1, lx0, ly0, 22);
+    var g = ctx.createRadialGradient(lx0, ly0, 1, lx0, ly0, gr);
     g.addColorStop(0, 'rgba(102,228,162,' + (0.34 * on).toFixed(3) + ')');
     g.addColorStop(1, 'rgba(102,228,162,0)');
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(lx0, ly0, 22, 0, 6.3); ctx.fill();
-    /* 刚吐出来的那张纸，顶上一道反光 */
-    var px0 = projX(x0 + 20, y0 + 28) - cam.x, py0 = y0 + 28 - Ht - cam.y;
+    ctx.beginPath(); ctx.arc(lx0, ly0, gr, 0, 6.3); ctx.fill();
+    /* 出纸托盘里那张纸，顶上一道反光 */
+    var pv = pd * 0.63, ppx = projX(x0 + pw / 2, y0 + pv) - cam.x, ppy = y0 + pv - Ht - cam.y;
+    var phw = pw * 0.30, pdh = phw * SX;
     ctx.fillStyle = 'rgba(255,255,246,' + (0.08 + on * 0.08).toFixed(3) + ')';
     ctx.beginPath();
-    ctx.moveTo(px0 - 13, py0 - 2); ctx.lineTo(px0 + 13, py0 + 4.6);
-    ctx.lineTo(px0 + 13, py0 + 8.6); ctx.lineTo(px0 - 13, py0 + 2);
+    ctx.moveTo(ppx - phw, ppy - pdh * 0.55); ctx.lineTo(ppx + phw, ppy + pdh * 0.55);
+    ctx.lineTo(ppx + phw, ppy + pdh * 0.55 + pdh * 0.62); ctx.lineTo(ppx - phw, ppy - pdh * 0.55 + pdh * 0.62);
     ctx.closePath(); ctx.fill();
     ctx.restore();
 
     if(G.state === 'play' || G.state === 'winning'){
-      var d = Math.hypot(P.x - (x0 + 20), P.y - (y0 + 20));
+      var d = Math.hypot(P.x - (x0 + pw / 2), P.y - (y0 + pd / 2));
       if(d < 78){
+        var rrx = pw * 0.86;
         ctx.save();
         ctx.setLineDash([4, 5]);
         ctx.strokeStyle = 'rgba(150,225,190,' + (d < 66 ? 0.55 : 0.3) + ')';
         ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.ellipse(cx0, cy0 + 2, 30 + Math.sin(G.elapsed * 3) * 2, 17 + Math.sin(G.elapsed * 3) * 1.2, 0, 0, 6.3); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx0, cy0 + 2, rrx + Math.sin(G.elapsed * 3) * 1.6, rrx * 0.57 + Math.sin(G.elapsed * 3) * 1.0, 0, 0, 6.3); ctx.stroke();
         ctx.setLineDash([]);
         ctx.font = 'bold 10px -apple-system,"PingFang SC",sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = 'rgba(178,241,208,.92)';
-        ctx.fillText('存档', cx0, cy0 - Ht - 18);
+        ctx.fillText('存档', cx0, cy0 - Ht - pd / 2 - 10);
         ctx.restore();
       }
     }
