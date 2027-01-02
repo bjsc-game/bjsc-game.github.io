@@ -16,7 +16,7 @@
 <meta property="og:url" content="https://bjsc-game.github.io/escape/">
 <meta name="description" content="熄灯后的教学楼里，穿红裙的女老师还在等你交卷。答题开锁、找地方躲，别被她的戒尺抓住。">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=226">
+<link rel="stylesheet" href="assets/style.css?v=227">
 </head>
 <body>
 <div id="app">
@@ -46,6 +46,12 @@
     <div class="mm" id="mm" hidden>
       <canvas id="mmCv" width="240" height="180"></canvas>
       <b class="mm-f" id="mmFloor">1F</b>
+    </div>
+    <!-- v227：这一层还没拿到平面图时，小地图的位置先放一枚指南针——指针一直朝着图纸所在的方向 -->
+    <div class="mmc" id="mmc" hidden role="img" aria-label="指南针：指向这一层平面图的位置">
+      <canvas id="mmcCv" width="240" height="240"></canvas>
+      <b class="mm-f" id="mmcFloor">1F</b>
+      <div class="mmc-lab" id="mmcLab">找图纸</div>
     </div>
 
     <div class="bottom">
@@ -355,7 +361,7 @@
         <li><b>躲</b>课桌下、黑板后、储物柜、书架后、柜台下、长椅下都能钻。柜子和柜门最安全，桌下最容易被掀开——开闸后灯全亮，桌下和长椅下直接失效。</li>
         <li><b>声</b>跑起来最快（RT），也最吵、耗体力：体力越少跑得越慢，跑空了会喘得弯腰撑膝硬直住动不了，回到三成体力才又能跑。走路脚步能传五格左右；蹲行没声。躲闪（电脑鼠标右键 / 空格 / 手柄 A / 手机右侧 » 键）按推的方向来：往前推＝蹬腿前冲，往左右＝朝那边冲，往后拉或原地按＝面朝前向后撤步；不是瞬移，是一整套冲刺/后撤动作，落地很响。粉笔按住会画出抛物线和落点圈（键盘 Q / 手柄 RB / 手机粉笔键），按住期间用右手挪落点（手机拖动手指 / 手柄右摇杆 / 电脑鼠标），按住时剩余支数才会出现（手机在粉笔键正上方，键盘 / 手柄在角色头顶），松开才飞出去，落地才响——让它去追一个空响。</li>
         <li><b>眼</b>关闸时她的视野窄（左右各 35°），而且是靠一层一层的扫视看路：走到观察点停下、左右各扫两次、再转身走。蹲只抹掉脚步声，不会让她看不见你——绕到她背后，才是能过去的那条线；开闸后她的视野放到左右各 54°，看你也更远。</li>
-        <li><b>图</b>每层有一个房间放着这一层的平面图，捡到之后左上角才会有小地图。</li>
+        <li><b>图</b>每层有一个房间放着这一层的平面图。还没拿到时，左上角是一枚指南针，指针一直朝着图纸的方向；捡到之后那里换成这一层的小地图，白箭头跟着你走。</li>
       </ul>
       <p class="lead dim">路线：教导处抽屉（门禁卡）→ 门卫室保险柜（钥匙）→ 校门。</p>
       <button class="btn primary" id="btnHelpClose">知道了</button>
@@ -363,7 +369,7 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=226"></script>
+<script src="assets/app.js?v=227"></script>
 <script>
 /* 老师测试入口：学生看不到，首页左下角一块看不见的热区，点开要密码 */
 window.TEACHER_GATE = {

@@ -802,15 +802,15 @@ body button.ag-chip.br{right:2px;bottom:2px;width:24px;height:24px;font-size:11p
   .ctrl-note{display:none}
 }
 
-/* ---------------- 左上角小地图 ---------------- */
-.mm{
+/* ---------------- 左上角小地图 + 指南针 ---------------- */
+.mm,.mmc{
   position:absolute;left:10px;top:calc(52px + env(safe-area-inset-top));
   width:134px;padding:5px;border-radius:11px;
   background:rgba(8,13,19,.74);
   border:1px solid rgba(130,165,195,.3);
   box-shadow:0 2px 0 rgba(3,6,9,.8), 0 6px 16px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.12);
 }
-.mm[hidden]{display:none}
+.mm[hidden],.mmc[hidden]{display:none}
 .mm canvas{display:block;width:100%;height:auto;border-radius:6px;background:#070C11}
 .mm-f{
   position:absolute;right:9px;top:8px;
@@ -818,9 +818,26 @@ body button.ag-chip.br{right:2px;bottom:2px;width:24px;height:24px;font-size:11p
   padding:1px 5px;border-radius:5px;background:rgba(8,13,19,.78);
   border:1px solid rgba(130,165,195,.3);
 }
-@media (max-height:470px){
-  .mm{width:112px;top:calc(46px + env(safe-area-inset-top))}
+/* v227：指南针——还没拿到这一层平面图时，占着小地图的格位，指针朝着图纸的方向 */
+.mmc{
+  padding:4px 5px 4px;
+  border-color:rgba(205,166,98,.42);
+  background:rgba(9,13,18,.8);
+  box-shadow:0 2px 0 rgba(3,6,9,.8), 0 6px 16px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,235,196,.14);
 }
+.mmc canvas{display:block;width:100%;height:auto}
+.mmc-lab{
+  margin-top:1px;text-align:center;white-space:nowrap;
+  font-size:11px;font-weight:800;letter-spacing:.03em;color:#FFE3B0;
+  text-shadow:0 1px 0 rgba(0,0,0,.6);
+}
+.mmc.near .mmc-lab{color:#FFC45C}
+@media (max-height:470px){
+  .mm,.mmc{width:112px;top:calc(46px + env(safe-area-inset-top))}
+  .mmc-lab{font-size:10px}
+}
+/* v227：触屏的步态开关占着左边，地图/指南针往右让一格，别叠在开关上 */
+.hud.coarse .mm,.hud.coarse .mmc{left:calc(68px + env(safe-area-inset-left))}
 
 /* ---------------- v207：左侧步态开关（上 跑 / 中 走 / 下 蹲，按住上下推换档） ---------------- */
 .stance-sw{

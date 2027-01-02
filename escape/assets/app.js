@@ -516,7 +516,7 @@ function doFloorSwitch(to){
   if(!G.plans[to] && !G.planHint[to]){
     G.planHint[to] = 1;
     setTimeout(function(){
-      if(G.state === 'play' && !G.plans[to]) toast('这一层还没摸清结构。某个房间的墙角，卷着一张' + FLOORS[to].tag + ' 的平面图。', 3.4);
+      if(G.state === 'play' && !G.plans[to]) toast('这一层还没摸清结构。左上角的指南针指着那张 ' + FLOORS[to].tag + ' 平面图——卷在某个房间的墙角。', 3.4);
     }, 1200);
   }
   /* 她留在原来那层——过一会儿才顺着楼梯跟上来 */
@@ -1017,7 +1017,7 @@ function boot(){
   mainCtx = el.canvas.getContext('2d');
   mainCtx.imageSmoothingEnabled = true;
   mainCtx.imageSmoothingQuality = 'high';   /* v217：高清图集缩小绘制走高质量滤波，人物边缘更清晰 */
-  ['hud','touch','chipFloor','chipCard','chipKey','chipAI','clock','mm','mmCv','mmFloor','hint','toast','flash',
+  ['hud','touch','chipFloor','chipCard','chipKey','chipAI','clock','mm','mmCv','mmFloor','mmc','mmcCv','mmcFloor','mmcLab','hint','toast','flash',
    'joy','joyKnob','bChalk','chalkCnt','bAct','stanceSw','swTrack','swKnob','bDodge','btnLight','rotHint','guide','guideI','guideK','guideT','guideSkip',
    'btnKeys','btnKeysClose','ovKeys','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
@@ -1066,6 +1066,7 @@ function resize(){
 
   /* 触屏设备才显示虚拟摇杆，桌面用键盘 */
   el.touch.hidden = !coarsePointer();
+  if(el.hud) el.hud.classList.toggle('coarse', coarsePointer());   /* v227：触屏时地图/指南针往右让开左侧步态开关 */
   applyCtrl();
   syncOrientation();
 }
@@ -4373,7 +4374,7 @@ function pickItem(it){
   }else if(it.t === 'plan'){
     G.plans[G.floor] = 1;
     var rn = roomAt(Math.floor(it.x / TILE), Math.floor(it.y / TILE)) || '这一层';
-    toast('捡到「' + FLOORS[G.floor].tag + ' 平面图」——' + rn + '墙角卷着的那张。左上角开始有小地图了。', 3.4, 1);
+    toast('捡到「' + FLOORS[G.floor].tag + ' 平面图」——' + rn + '墙角卷着的那张。左上角的指南针换成小地图了。', 3.4, 1);
   }else if(it.t === 'chalk'){
     var add = it.box ? 2 : 1;
     var before = G.chalk;
@@ -11312,6 +11313,160 @@ function drawMinimap(){
   if(el.mmFloor) el.mmFloor.textContent = FLOORS[G.floor].tag;
 }
 
+/* ================= v227：左上角指南针 =================
+   还没拿到这一层的平面图时，占着小地图的格位：金针一直指着那张图纸，下面写还剩多远。
+   捡到图纸（G.plans[G.floor] 置 1）之后指南针自动收起，换成小地图。 */
+var CMP = { on:false, show:false, ang:-Math.PI/2, want:-Math.PI/2, dist:0, tx:0, ty:0, lab:'', near:false };
+function planOnFloor(){
+  for(var i = 0; i < items.length; i++){
+    var it = items[i];
+    if(it && it.t === 'plan' && !it.taken) return it;
+  }
+  return null;
+}
+function drawCompass(){
+  if(!el.mmc || !el.mmcCv) return;
+  var active = G.state !== 'exec' && G.state !== 'winanim';
+  var has = !!(G.plans && G.plans[G.floor]);
+  var tgt = (active && !has) ? planOnFloor() : null;
+  var show = !!tgt;
+  el.mmc.hidden = !show;
+  CMP.show = show;
+  if(!show){ CMP.on = false; return; }
+  var dx = tgt.x - P.x, dy = tgt.y - P.y;
+  var dist = Math.hypot(dx, dy) || 1;
+  var want = Math.atan2(dy, dx);
+  CMP.dist = dist; CMP.tx = tgt.x; CMP.ty = tgt.y; CMP.want = want;
+  if(!CMP.on){ CMP.on = true; CMP.ang = want; }
+  else {
+    var df = want - CMP.ang;                               /* 走最短弧，别转一整圈 */
+    while(df > Math.PI) df -= Math.PI * 2;
+    while(df < -Math.PI) df += Math.PI * 2;
+    CMP.ang += df * 0.16;
+  }
+  var near = dist < 76;
+  var lab = near ? '图纸就在附近' : ('找图纸 · 约 ' + Math.max(1, Math.round(dist / TILE)) + ' 米');
+  if(lab !== CMP.lab || near !== CMP.near){
+    CMP.lab = lab; CMP.near = near;
+    if(el.mmcLab) el.mmcLab.textContent = lab;
+    el.mmc.classList.toggle('near', near);
+    el.mmc.setAttribute('aria-label', '指南针：' + lab);
+  }
+  if(el.mmcFloor) el.mmcFloor.textContent = FLOORS[G.floor].tag;
+
+  var fc = el.mmcCv, g = fc.getContext('2d');
+  var cx = 120, cy = 120, FR = 90, R = 103;
+  g.clearRect(0, 0, 240, 240);
+  var t = G.elapsed || 0;
+  var pulse = 0.5 + 0.5 * Math.sin(t * (near ? 6.2 : 3.1));
+
+  /* 1) 外圈暖光：离得越近、跳得越急 */
+  var halo = g.createRadialGradient(cx, cy, R - 8, cx, cy, 120);
+  halo.addColorStop(0, 'rgba(255,196,96,' + (0.10 + (near ? 0.24 : 0.06) * pulse).toFixed(3) + ')');
+  halo.addColorStop(1, 'rgba(255,196,96,0)');
+  g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, 120, 0, 6.3); g.fill();
+
+  /* 2) 表壳投影 + 黄铜表圈（左上亮、右下暗） */
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(cx, cy + 3, R, 0, 6.3); g.fill();
+  var bez = g.createLinearGradient(30, 24, 208, 214);
+  bez.addColorStop(0, '#F8DA98'); bez.addColorStop(0.30, '#C99B4C'); bez.addColorStop(0.55, '#8B632A');
+  bez.addColorStop(0.78, '#DDB56B'); bez.addColorStop(1, '#68491E');
+  g.fillStyle = bez; g.beginPath(); g.arc(cx, cy, R, 0, 6.3); g.fill();
+  g.lineWidth = 1.6; g.strokeStyle = 'rgba(22,14,5,.72)'; g.beginPath(); g.arc(cx, cy, R - 0.8, 0, 6.3); g.stroke();
+  g.fillStyle = '#0A121B'; g.beginPath(); g.arc(cx, cy, R - 7, 0, 6.3); g.fill();
+  g.lineWidth = 2; g.strokeStyle = 'rgba(255,236,190,.34)'; g.beginPath(); g.arc(cx, cy, R - 7.4, 0, 6.3); g.stroke();
+
+  /* 3) 表盘：深蓝玻璃径向渐变 + 内阴影 */
+  var face = g.createRadialGradient(cx - 20, cy - 26, 4, cx, cy, FR);
+  face.addColorStop(0, '#1C3044'); face.addColorStop(0.52, '#0E1A26'); face.addColorStop(1, '#050B11');
+  g.fillStyle = face; g.beginPath(); g.arc(cx, cy, FR, 0, 6.3); g.fill();
+  g.save(); g.beginPath(); g.arc(cx, cy, FR, 0, 6.3); g.clip();
+  g.lineWidth = 12; g.strokeStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(cx, cy, FR - 3, 0, 6.3); g.stroke();
+  g.restore();
+
+  /* 4) 底纹八角罗盘花 */
+  for(var k = 0; k < 8; k++){
+    var a = k * Math.PI / 4, len = (k % 2 === 0) ? 56 : 38, wd = (k % 2 === 0) ? 9 : 6;
+    g.save(); g.translate(cx, cy); g.rotate(a);
+    g.fillStyle = (k % 2 === 0) ? 'rgba(150,190,222,.13)' : 'rgba(150,190,222,.07)';
+    g.beginPath(); g.moveTo(0, -len); g.lineTo(wd, 0); g.lineTo(0, len * 0.28); g.lineTo(-wd, 0); g.closePath(); g.fill();
+    g.restore();
+  }
+
+  /* 5) 刻度：48 格，每 90° 加长加亮 */
+  for(var i = 0; i < 48; i++){
+    var ang = i * Math.PI / 24;
+    var major = i % 12 === 0, mid = i % 6 === 0;
+    var r1 = FR - 4, r2 = r1 - (major ? 11 : (mid ? 8 : 4.5));
+    g.strokeStyle = major ? 'rgba(255,222,152,.95)' : (mid ? 'rgba(188,214,234,.62)' : 'rgba(150,180,204,.34)');
+    g.lineWidth = major ? 2.6 : (mid ? 1.8 : 1.2);
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(cx + Math.sin(ang) * r1, cy - Math.cos(ang) * r1);
+    g.lineTo(cx + Math.sin(ang) * r2, cy - Math.cos(ang) * r2);
+    g.stroke();
+  }
+  /* 四方字：北在上（金色），其余三面压暗当底纹 */
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  var dirs = [['北', 0, '#F4CF8C', '700 15px "PingFang SC","Microsoft YaHei",sans-serif'],
+              ['东', Math.PI / 2, 'rgba(146,178,203,.55)', '600 12px "PingFang SC","Microsoft YaHei",sans-serif'],
+              ['南', Math.PI, 'rgba(146,178,203,.55)', '600 12px "PingFang SC","Microsoft YaHei",sans-serif'],
+              ['西', Math.PI * 1.5, 'rgba(146,178,203,.55)', '600 12px "PingFang SC","Microsoft YaHei",sans-serif']];
+  for(var d = 0; d < dirs.length; d++){
+    var da = dirs[d][1];
+    g.font = dirs[d][3]; g.fillStyle = dirs[d][2];
+    g.fillText(dirs[d][0], cx + Math.sin(da) * 64, cy - Math.cos(da) * 64 + 0.5);
+  }
+
+  /* 6) 盘面玻璃高光 */
+  g.save(); g.beginPath(); g.arc(cx, cy, FR - 0.5, 0, 6.3); g.clip();
+  var sheen = g.createLinearGradient(cx - 60, cy - 86, cx + 26, cy + 18);
+  sheen.addColorStop(0, 'rgba(255,255,255,.17)'); sheen.addColorStop(0.42, 'rgba(255,255,255,.03)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = sheen;
+  g.beginPath(); g.ellipse(cx - 20, cy - 48, 66, 38, -0.5, 0, 6.3); g.fill();
+  g.restore();
+
+  /* 7) 指针：金头指图纸、蓝尾；针尖上是「图纸」小圆标（保持竖直） */
+  var rot = CMP.ang + Math.PI / 2;
+  g.save(); g.translate(cx, cy); g.rotate(rot);
+  var tg = g.createLinearGradient(0, 4, 0, 44);
+  tg.addColorStop(0, '#93B5D0'); tg.addColorStop(1, '#3C5A74');
+  g.fillStyle = tg;
+  g.beginPath(); g.moveTo(-5.4, 2); g.lineTo(-2.2, 43); g.lineTo(2.2, 43); g.lineTo(5.4, 2); g.closePath(); g.fill();
+  g.lineWidth = 1.2; g.strokeStyle = 'rgba(5,11,17,.6)'; g.stroke();
+  var hg = g.createLinearGradient(0, -56, 0, 6);
+  hg.addColorStop(0, '#FFF2C6'); hg.addColorStop(0.35, '#F7C560'); hg.addColorStop(1, '#C4852A');
+  g.fillStyle = hg;
+  g.beginPath(); g.moveTo(0, -56); g.lineTo(9.8, -12); g.lineTo(0, 5); g.lineTo(-9.8, -12); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,252,230,.34)'; g.beginPath(); g.moveTo(0, -56); g.lineTo(0, 5); g.lineTo(-9.8, -12); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(96,54,10,.22)'; g.beginPath(); g.moveTo(0, -56); g.lineTo(9.8, -12); g.lineTo(0, 5); g.closePath(); g.fill();
+  g.lineWidth = 1.4; g.strokeStyle = 'rgba(28,17,4,.75)';
+  g.beginPath(); g.moveTo(0, -56); g.lineTo(9.8, -12); g.lineTo(0, 5); g.lineTo(-9.8, -12); g.closePath(); g.stroke();
+  g.save();
+  g.translate(0, -63); g.rotate(-rot);
+  var bgl = g.createRadialGradient(0, 0, 2, 0, 0, 22);
+  bgl.addColorStop(0, 'rgba(255,204,108,' + (0.34 + 0.24 * pulse).toFixed(3) + ')');
+  bgl.addColorStop(1, 'rgba(255,204,108,0)');
+  g.fillStyle = bgl; g.beginPath(); g.arc(0, 0, 22, 0, 6.3); g.fill();
+  g.fillStyle = 'rgba(9,15,22,.96)'; g.beginPath(); g.arc(0, 0, 12.6, 0, 6.3); g.fill();
+  g.lineWidth = 2; g.strokeStyle = 'rgba(255,216,134,' + (0.80 + 0.20 * pulse).toFixed(3) + ')'; g.beginPath(); g.arc(0, 0, 12.6, 0, 6.3); g.stroke();
+  g.fillStyle = '#EBF3FA';
+  g.beginPath(); g.moveTo(-6.2, -7.8); g.lineTo(2.6, -7.8); g.lineTo(6.2, -4.2); g.lineTo(6.2, 7.8); g.lineTo(-6.2, 7.8); g.closePath(); g.fill();
+  g.fillStyle = '#B4CBDD'; g.beginPath(); g.moveTo(2.6, -7.8); g.lineTo(2.6, -4.2); g.lineTo(6.2, -4.2); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(52,96,132,.9)'; g.lineWidth = 1.1; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-3.7, -2.8); g.lineTo(3.3, -2.8); g.moveTo(-3.7, 0.4); g.lineTo(1.2, 0.4); g.moveTo(-3.7, 3.6); g.lineTo(3.1, 3.6); g.stroke();
+  g.restore();
+  g.restore();
+
+  /* 8) 轴心：黄铜小圆帽 */
+  var hub = g.createRadialGradient(cx - 2.6, cy - 3.2, 1, cx, cy, 9.6);
+  hub.addColorStop(0, '#FFF4CE'); hub.addColorStop(0.45, '#E0B15A'); hub.addColorStop(1, '#7A541D');
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(cx, cy + 1.2, 9.8, 0, 6.3); g.fill();
+  g.fillStyle = hub; g.beginPath(); g.arc(cx, cy, 9.1, 0, 6.3); g.fill();
+  g.lineWidth = 1.3; g.strokeStyle = 'rgba(28,17,4,.72)'; g.beginPath(); g.arc(cx, cy, 9.1, 0, 6.3); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.72)'; g.beginPath(); g.arc(cx - 2.4, cy - 2.8, 1.8, 0, 6.3); g.fill();
+}
+
 function drawPrinters(ctx){
   for(var i = 0; i < FURN.length; i++){
     var f = FURN[i];
@@ -11695,6 +11850,7 @@ function updateHud(){
     el.chipAI.classList.toggle('dazzle', !!(daz || adp));
   }
   drawMinimap();
+  drawCompass();                                         /* v227：没有平面图时同一格位显示指南针 */
   syncStance();
 
   var h = '', pz = null, sp = null;
@@ -12037,6 +12193,10 @@ if(document.readyState === 'loading'){
     ctrl:function(){ return {CTRL:CTRL, el:{cLefty:!!el.cLefty, cJoy:!!el.cJoy, pvJoy:!!el.pvJoy}}; },
     plans:function(){ return G.plans; },
     giveplan:function(f){ G.plans[f === undefined ? G.floor : f] = 1; updateHud(); },
+    compass:function(){ return {on:!!(CMP.show && el.mmc && !el.mmc.hidden && el.hud && !el.hud.hidden), ang:+CMP.ang.toFixed(3), want:+CMP.want.toFixed(3), dist:+CMP.dist.toFixed(1),
+      target:[+CMP.tx.toFixed(1), +CMP.ty.toFixed(1)], label:el.mmcLab ? el.mmcLab.textContent : '', near:!!CMP.near,
+      mapOn:!!(el.mm && !el.mm.hidden && el.hud && !el.hud.hidden), mmcHidden:el.mmc ? el.mmc.hidden : true,
+      floor:el.mmcFloor ? el.mmcFloor.textContent : '', px:+P.x.toFixed(1), py:+P.y.toFixed(1)}; },
     hurt:function(k, w){ hitPlayer(k || 'chase', w || 'ghost'); },
     free:function(tx, ty){ return canBeAt((tx + 0.5) * TILE, (ty + 0.5) * TILE); },
     heal:function(){ G.hits = 0; P.hurt = 0; G.iframes = 0; updateHud(); },
