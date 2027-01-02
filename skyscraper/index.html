@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=126 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=127 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -2672,11 +2672,13 @@ function layout(){
   var avail = Math.max(220, GEO.barY - 10 - GEO.wallTop);
   /* 矮窗口（笔记本 599 高）里墙占 46% 太贪：墙面顶上来，地面只剩一条，
      椅子挤在最底下、下面一大片空蓝。窄的时候让墙收一点，把地面还回来 */
-  /* 试过在矮窗口把墙压薄来换地面，结果等位墩和椅背直接撞在一起 ——
-     地面本来就不够两段用，墙面比例还是留 0.46，只把 squat 标记留给吊灯避让挂钟 */
+  /* v127：1280x800 笔记本按 46% 会算出 groundH=290.5，刚好掉进"一排四座"分支，
+     扩建过的 6 座店会被裁成 4 座；宽屏先把地面保底 340 给两排工位，墙再按需让位 */
   var squat = (wide && avail < 420);
   GEO.squat = squat;
-  GEO.wallH = clamp(avail * 0.46, 110, wide ? 380 : 220);
+  GEO.wallH = wide
+    ? clamp(Math.min(avail * 0.46, avail - 340), 110, 380)
+    : clamp(avail * 0.46, 110, 220);
   GEO.floorY = GEO.wallTop + GEO.wallH;         /* 墙脚线 */
   GEO.groundH = GEO.barY - 10 - GEO.floorY;
   GEO.seatSc = 78;
@@ -2739,8 +2741,9 @@ function layout(){
   GEO.waitGap = wide ? 20 : 8;
   GEO.waitY = GEO.waitTop + GEO.waitH - 9;
 
-  /* 工位：3 列 × 2 排；1 级只开左两列，第三列靠"扩建" */
-  GEO.cols = wide ? 4 : 3;
+  /* 工位：宽屏两排时 4 列网格（6 座实际占左 3 列，右列留给扩建）；
+     宽屏一排的矮窗口改 6 列网格，6 座不再被裁成 4 座，1 级时右边两列留给扩建框 */
+  GEO.cols = wide ? (GEO.rowY.length === 1 ? 6 : 4) : 3;
   GEO.seatPadL = wide ? 116 : 72;
   GEO.cw = (W - GEO.seatPadL - 10) / GEO.cols;
   GEO.cx = [];
@@ -2783,8 +2786,10 @@ function autoGainPerSec(){
 function relayoutShop(){
   var n = seatCountFor(SHOP.f);
   var rows = GEO.rowY.length;
-  /* 一排时横向铺开（矮窗口），两排时仍是 2 列/3 列阵 */
-  var cols = rows === 1 ? Math.min(n, 4) : (n > 4 ? 3 : 2);
+  /* 一排时横向铺开（矮窗口）：宽屏 6 座要铺满 6 列，不能再用旧的 min(n,4) 砍掉两座 */
+  var cols = rows === 1
+    ? ((GEO.wide && n > 4) ? 6 : Math.min(n, 4))
+    : (n > 4 ? 3 : 2);
 
   var want = [];
   for (var r = 0; r < rows; r++){
@@ -2934,7 +2939,9 @@ function enterShop(i){
   /* 打烊状态跟着存档走：剩 0 秒进店就直接是"今天已经结束"，不会白送一段时长 */
   SHOP.dayDone = SAVE.day.left <= 0;
   UI.view = 'shop';
-  relayoutShop();
+  /* 视图切换必须重排几何：宽屏塔视图里操作栏在右侧（sideW=330），
+     整宽店铺不能再沿用那套 barY/rowY，否则底栏停在右列、第二排工位被裁掉 */
+  layout();
   if (n > 4) toast('这层已经扩建过，六个工位一起转');
   /* 攒着的老客券得说一声，否则玩家不知道"为什么今天来的都是熟脸" */
   /* 晚 1 秒弹：进店时上面还有一条"扩建过"的 toast，同时弹会被吞掉 */
@@ -2951,6 +2958,8 @@ function leaveShop(){
   SAVE.cur = SHOP.i;
   SHOP = null;
   UI.view = 'tower';
+  /* 回塔视图同样重排：宽屏要把右侧 330px 操作栏还原，不能沿用店里的整宽几何 */
+  layout();
   TOWER.scroll = clamp(TOWER.scroll, towerRange(), ROOF);
   saveNow();
   hint('点楼里的空层可以开店，底部“快速租房”帮你挑最便宜的那层');
@@ -7719,9 +7728,18 @@ function drawPetSeat(seat, x, w, sy, idx){
   ];
   var petPick = PETS[(idx || 0) % 6];
   var catBody = petPick[1], catDark = shade(catBody, 0.80);
+  /* v127：盆里的 6 种猫狗走贴纸（一张 6 只裁切），缺图/加载中回退原矢量 */
+  var petKey = ['pet_cat_orange', 'pet_corgi', 'pet_cat_grey', 'pet_husky', 'pet_cat_cream', 'pet_teddy'][(idx || 0) % 6];
+  /* v127：泡泡贴纸放在小家伙右上方、画在它身后，别糊住脸 */
+  if (seat.g && spr('pet_bubbles')){
+    ctx.save();
+    ctx.translate(0, Math.sin((SHOP.t || 0) * 2.2 + (idx || 0) * 1.3) * 1.1 * petK);
+    drawSprBox('pet_bubbles', bcx + 14 * petK, bcy, petK);
+    ctx.restore();
+  }
   /* 台上的小家伙：猫和狗轮着来（宠物店不可能只有猫）。
      画法共用一套：圆身 + 圆头 + 一对外耳 + 白嘴 + 尾巴，耳朵形状和吻部决定它是猫还是狗 */
-  drawPetAnimal(petPick[0], cx2, cy2, pr, catBody, catDark);
+  if (!drawSprBox(petKey, bcx, bcy, petK)) drawPetAnimal(petPick[0], cx2, cy2, pr, catBody, catDark);
   /* 盆沿压在猫的下半截前面，猫才是"坐在盆里"（贴图自带盆沿，不用再描） */
   if (!petSp){
   ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
@@ -7729,8 +7747,8 @@ function drawPetSeat(seat, x, w, sy, idx){
   ctx.strokeStyle = 'rgba(74,61,99,.18)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.ellipse(bcx, bcy, brx, bry, 0, 0.18, Math.PI - 0.18); ctx.stroke();
   }
-  /* 服务中：泡泡从盆里冒出来 */
-  if (seat.g){
+  /* 服务中：缺泡泡贴纸时回退三颗矢量圆泡泡（贴纸版已在画宠物前叠好） */
+  if (seat.g && !spr('pet_bubbles')){
     [[-0.44, -8.5, 2.8], [0.10, -12.0, 3.6], [0.52, -7.5, 2.4]].forEach(function(b){
       ctx.fillStyle = 'rgba(255,255,255,.94)';
       ctx.beginPath(); ctx.arc(tx + tw * b[0], tTop + b[1], b[2], 0, 6.283); ctx.fill();
@@ -8389,7 +8407,8 @@ function drawSpaBed(seat, x, w, sy, idx){
 /* 自习室：书桌。桌面要在人身上盖住大腿，所以整张桌子走"前景"那一道，
    这里只留一个空座提示与地面影子 */
 function drawStudySeat(seat, x, w, sy, idx){
-  var sw = shopSw();
+  /* v127：桌前客人背后的自习椅贴纸（书桌是前景，只露出椅背上沿/两侧）；缺图回退旧地面影 */
+  if (spr('seat_study')){ drawSprBox('seat_study', x, sy, sprK(w)); return; }
   ctx.fillStyle = 'rgba(74,61,99,.10)';
   ctx.beginPath(); ctx.ellipse(x, sy + 22, w * 0.44, 6, 0, 0, 6.283); ctx.fill();
   /* 空座不画地上的虚线圈：桌子已经把它挡没了，座号另有桌面小牌，
@@ -8659,6 +8678,8 @@ function drawLaundrySeat(seat, x, w, sy, idx){
 /* 花店：藤凳（前景另有扎花桌） */
 function drawFlowerSeat(seat, x, w, sy, idx){
   var sw = shopSw();
+  /* v127：花店藤凳贴纸（大部分被前景扎花桌挡住）；缺图回退旧藤凳矢量 */
+  if (seatSpr('seat_flower', seat, x, w, sy, idx)) return;
   drawStool(x, sy, w * 0.46, 'wicker', sw);
   if (!seat.g) drawSeatSlotHint(seat, x, sy, idx, sw);
 }
@@ -8799,6 +8820,15 @@ var SPR_LIST = {
   seat_noodle: 'art/seat_noodle.webp?v=126',
   seat_chicken: 'art/seat_chicken.webp?v=126',
   seat_hotpot: 'art/seat_hotpot.webp?v=126',
+  seat_flower: 'art/seat_flower.webp?v=127',
+  seat_study: 'art/seat_study.webp?v=127',
+  pet_cat_orange: 'art/pet_cat_orange.webp?v=127',
+  pet_corgi: 'art/pet_corgi.webp?v=127',
+  pet_cat_grey: 'art/pet_cat_grey.webp?v=127',
+  pet_husky: 'art/pet_husky.webp?v=127',
+  pet_cat_cream: 'art/pet_cat_cream.webp?v=127',
+  pet_teddy: 'art/pet_teddy.webp?v=127',
+  pet_bubbles: 'art/pet_bubbles.webp?v=127',
   prop_pet: 'art/prop_pet.webp?v=118',
   prop_petstool: 'art/prop_petstool.webp?v=118',
   prop_laundry: 'art/prop_laundry.webp?v=118',
@@ -8910,6 +8940,16 @@ var SPR_BOX = {
   seat_noodle:     [-18, -12, 36, 35],
   seat_chicken:    [-18, -12, 36, 35],
   seat_hotpot:     [-18, -12, 36, 35],
+  /* v127：花店藤凳、自习室椅子、宠物店 6 种猫狗 + 泡泡（2x 图等比贴合） */
+  seat_flower:     [-18, -14.5, 36, 37.5],
+  seat_study:      [-28, -54, 56, 78],
+  pet_cat_orange:  [-12.25, -21.5, 24.5, 25],
+  pet_corgi:       [-11.25, -21.5, 22.5, 25],
+  pet_cat_grey:    [-11.5, -21.5, 23, 25],
+  pet_husky:       [-9.75, -21.5, 19.5, 25],
+  pet_cat_cream:   [-12, -21.5, 24, 25],
+  pet_teddy:       [-13.25, -21.5, 26.5, 25],
+  pet_bubbles:     [-11, -26.25, 22, 18.5],
   /* v114 第二批：宠物店美容台+小圆凳、洗衣店滚筒机、理发店小推车（锚点=摆放点 x / 落地 baseY） */
   prop_pet:        [-23, -53, 46, 53],
   prop_petstool:   [-20, -41, 40, 41],
@@ -9401,19 +9441,31 @@ function drawSeat(seat, idx){
   drawBizProp(SHOP.biz.key, x + w * 0.46, sy + 20, seat.g ? 1 : 0.82);
 }
 
-/* 扩建入口：1 级时第三列是空的，画个虚线框点它就扩建 */
+/* 扩建入口：1 级时空的工位列画个虚线框，点它就扩建。
+   两排宽屏是"第三列 × 两排"竖框；一排矮宽屏是 6 列，框放在右边两列（4→6 正好补两座） */
 function drawExpandSlot(){
   if (SHOP.f.seatLv >= 2) return;
-  var x = GEO.cx[2], w = GEO.seatW;
-  var y0 = GEO.rowY[0] - 96, y1 = GEO.rowY[1] + 8;
+  var w = GEO.seatW;
+  var x, bw, y0, y1;
+  if (GEO.wide && GEO.rowY.length === 1 && GEO.cols >= 6){
+    x = (GEO.cx[4] + GEO.cx[5]) / 2;
+    bw = (GEO.cx[5] - GEO.cx[4]) + w * 0.88;
+    y0 = GEO.rowY[0] - 96; y1 = GEO.rowY[0] + 8;
+  } else {
+    x = GEO.cx[2];
+    bw = w * 0.88;
+    y0 = GEO.rowY[0] - 96;
+    y1 = (GEO.rowY[1] != null ? GEO.rowY[1] : GEO.rowY[0]) + 8;
+  }
   ctx.save();
   ctx.globalAlpha = 0.75;
-  strokeRR(x - w * 0.44, y0, w * 0.88, y1 - y0, 14, 'rgba(74,61,99,.45)', 2);
+  strokeRR(x - bw / 2, y0, bw, y1 - y0, 14, 'rgba(74,61,99,.45)', 2);
   txt('＋', x, (y0 + y1) / 2 - 10, 22, PAL.brd, 900, 'center');
   txt('扩建工位', x, (y0 + y1) / 2 + 14, 10, PAL.brd, 900, 'center');
   txt(SEAT_COST[SHOP.f.seatLv] + '红钞', x, (y0 + y1) / 2 + 28, 10, PAL.amber, 900, 'center');
   ctx.restore();
-  SHOP.expandHit = { x: x - w * 0.46, y: y0, w: w * 0.92, h: y1 - y0 };
+  var hw = bw + w * 0.08;
+  SHOP.expandHit = { x: x - hw / 2, y: y0, w: hw, h: y1 - y0 };
 }
 
 /* 等位格：顶部一排，客人先坐这儿等 */
@@ -10268,7 +10320,7 @@ function drawShop(){
       } else if (bk0 === 'laundry'){
         /* v121：沙发本身朝右前方，坐客镜像后再向右微转，与沙发朝向一致 */
         if (spr('seat_laundry')) turnA = -0.30;
-      } else if (bk0 === 'study'){ if (spr('fg_study')) turnA = 0.26; }
+      } else if (bk0 === 'study'){ if (spr('fg_study') || spr('seat_study')) turnA = 0.26; }
       else if (bk0 === 'flower'){ if (spr('fg_flower')) turnA = 0.26; }
       else if (DINING_KEYS[bk0]){ if (spr('fg_' + bk0) || spr('fg_dining')) turnA = 0.24; }
     }
