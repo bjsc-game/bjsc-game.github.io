@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=15 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=16 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -319,25 +319,25 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
 #hdBtn{margin-top:auto;width:100%;padding:11px 14px;border-radius:13px;font-size:14.5px}
 .hcard.locked .hface{filter:grayscale(.35)}
 
-/* 英雄详情弹层 */
+/* 英雄详情弹层（技能描述）：面板限高在视口内，描述区可滚动，关闭键 / 出战按钮永远留在屏内可点 */
 #heroDetailSheet{z-index:30}
-.heroDetail{max-width:640px;text-align:left;position:relative}
-.hdClose{position:absolute;top:14px;right:14px;width:34px;height:34px;border:0;border-radius:50%;background:#EFE7D5;color:#6C7C88;font-size:15px;font-weight:900;cursor:pointer;z-index:2}
-.hdBody{display:flex;gap:18px;align-items:stretch}
-.hdFace{flex:0 0 200px;border-radius:16px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;min-height:264px}
+.panel.heroDetail{max-width:640px;width:100%;max-height:calc(100vh - 24px);padding:16px 18px 14px;position:relative;text-align:left;display:flex;flex-direction:column;overflow:hidden}
+.hdClose{position:absolute;top:12px;right:12px;width:34px;height:34px;border:0;border-radius:50%;background:#EFE7D5;color:#6C7C88;font-size:15px;font-weight:900;cursor:pointer;z-index:3}
+.hdBody{display:flex;gap:16px;align-items:stretch;flex:1 1 auto;min-height:0}
+.hdFace{flex:0 0 190px;aspect-ratio:3/4;align-self:center;border-radius:16px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
 .hdFace img{width:100%;height:100%;object-fit:contain;object-position:bottom}
 .hdFace.rar-R{background:linear-gradient(180deg,#D6DFE6,#A7B8C4)}
 .hdFace.rar-SR{background:linear-gradient(180deg,#9FD2F2,#53A6DC)}
 .hdFace.rar-SSR{background:linear-gradient(180deg,#F8CE82,#E89A3A)}
 .hdFace.rar-UR{background:linear-gradient(180deg,#CE9FF2,#8A55D8)}
-.hdInfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.hdName{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:900;color:#23404F}
-.hdSkill{font-size:13px;color:#2C6E8E;font-weight:800}
-.hdDesc{font-size:12.5px;color:var(--ink2);line-height:1.55}
-.hdStats{display:flex;flex-wrap:wrap;gap:6px}
+.hdInfo{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;gap:7px}
+.hdName{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:900;color:#23404F;flex:0 0 auto;padding-right:40px}
+.hdSkill{font-size:13px;color:#2C6E8E;font-weight:800;flex:0 0 auto}
+.hdDesc{flex:1 1 auto;min-height:0;overflow-y:auto;font-size:12.5px;color:var(--ink2);line-height:1.55;padding-right:4px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.hdStats{display:flex;flex-wrap:wrap;gap:6px;flex:0 0 auto}
 .hdStats .st{font-size:11px;font-weight:800;background:#EFE7D5;color:#33505F;border-radius:8px;padding:3px 9px}
-.hdLv{font-size:12px;color:#5A3D99;font-weight:800}
-#hdBtn{margin-top:auto}
+.hdLv{font-size:12px;color:#5A3D99;font-weight:800;flex:0 0 auto}
+#hdBtn{margin-top:2px;flex:0 0 auto}
 .rtag{font-size:10.5px;font-weight:900;color:#fff;border-radius:999px;padding:2px 9px}
 
 /* ===================== 道具铺（背包 / 商店 / 装配） ===================== */
@@ -367,8 +367,8 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
 .prow.claimed{opacity:.55}
 .prow.ready{border-color:#FFD24A;box-shadow:0 0 0 2px #FFD24A}
 /* 窄窗口回退单列：教程与入口上下排，左栏可滚动 */
-/* 竖握 / 超窄屏：单列铺满 */
-@media (orientation:portrait), (max-width:600px){
+/* 竖握：单列铺满（横握的窄屏手机仍走两栏，不再被 max-width:600 误判成竖屏单列） */
+@media (orientation:portrait){
   .homeMain{grid-template-columns:minmax(0,1fr)}
   .homeLeft{overflow-y:auto}
   .homeRight{gap:10px}
@@ -376,7 +376,7 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
   .brandLogo{width:min(300px,60vw)}
 }
 /* 横屏手机 / 小平板：两栏，操作区铺满可用宽度，不锁 340 */
-@media (orientation:landscape) and (min-width:601px) and (max-width:1099px){
+@media (orientation:landscape) and (max-width:1099px){
   .homeMain{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:100%;gap:12px}
   .opts.card,.herobar,.startbig{max-width:100%}
   .homeRight{gap:10px}
@@ -422,6 +422,114 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
   .wallet{font-size:10.5px;padding:2px 9px}
   .meta{font-size:10.5px;margin:0}
   .startbig{font-size:14px;padding:7px;border-radius:12px;margin-top:0;box-shadow:0 3px 0 #3B7E29,0 8px 16px rgba(60,120,40,.32),inset 0 1px 0 rgba(255,255,255,.5)}
+  #home .site-credit{margin:2px 0 0!important;padding:3px 8px!important;font-size:9.5px!important;line-height:1.35!important;border-radius:9px!important}
+  /* 技能描述（英雄详情）矮屏：立绘缩窄 + 描述区可滚动 + 关闭键 / 出战按钮留在屏内 */
+  .panel.heroDetail{max-height:calc(100vh - 16px);padding:10px 12px;border-radius:18px}
+  .hdBody{gap:10px}
+  .hdFace{flex-basis:116px;border-radius:11px}
+  .hdInfo{gap:4px}
+  .hdName{font-size:16px;gap:6px;padding-right:34px}
+  .hdSkill{font-size:11.5px}
+  .hdDesc{font-size:11.5px;line-height:1.45}
+  .hdStats{gap:4px}
+  .hdStats .st{font-size:10px;padding:2px 7px;border-radius:7px}
+  .hdLv{font-size:11px}
+  .hdClose{top:8px;right:8px;width:28px;height:28px;font-size:13px}
+  #hdBtn{padding:8px 12px;font-size:13px;border-radius:11px}
+  /* 矮屏结算 / 暂停面板压缩，避免顶出屏外 */
+  #over .panel,#pause .panel{padding:12px 14px;border-radius:18px}
+  #over h2,#pause h2{font-size:18px;margin-bottom:0}
+  #over .sub{margin-bottom:8px;font-size:11.5px}
+  #over .stats{gap:6px;margin-bottom:8px}
+  #over .stat{padding:5px 4px;border-radius:11px}
+  #over .stat b{font-size:17px}
+  #over .stat span{font-size:10.5px}
+  #over .newrec{margin-bottom:4px}
+  #over .btn,#pause .btn{padding:9px;font-size:14px;border-radius:11px}
+}
+/* 极矮横屏（320 高老机型，如 568×320）：再收紧一档，首页「开始游戏」仍在一屏内 */
+@media (orientation:landscape) and (max-height:360px){
+  #home{padding:2px 10px 2px}
+  .back{width:26px;height:26px;font-size:14px;left:6px;top:6px}
+  .brand{margin:0 0 2px;gap:6px}
+  .brandLogo{width:min(96px,13vw)}
+  .brand p{font-size:9.5px}
+  .homeMain{gap:6px}
+  .homeLeft{gap:2px}
+  .hgroup{padding:3px 7px;border-radius:9px}
+  .htitle{font-size:9.5px;margin-bottom:1px}
+  .hitem{gap:4px;padding:0}
+  .hitem .ic{font-size:11px;flex:0 0 13px}
+  .hitem b{font-size:9.5px}
+  .hitem p{font-size:8.5px;line-height:1.2}
+  .hitem kbd{font-size:8.5px;padding:0 3px}
+  .homeRight{gap:3px}
+  .opts.card{padding:3px 6px;border-radius:10px}
+  .optstitle{font-size:9.5px;margin-bottom:1px}
+  .optrow{margin-top:2px;gap:4px}
+  .optlab{font-size:9.5px;flex:0 0 22px}
+  .opts .chips{gap:3px}
+  .chip{font-size:10px;padding:2px 8px}
+  .herobar{gap:3px}
+  .heroEntry{font-size:10.5px;padding:4px 8px;border-radius:8px}
+  .heroEntry .activeName{font-size:9px;margin-left:4px}
+  .wallet{font-size:9.5px;padding:1px 7px}
+  .herobar .wallet{padding:1px 7px}
+  .meta{font-size:9.5px}
+  .startbig{font-size:13px;padding:5px;border-radius:10px}
+  .sheet{padding:4px}
+  /* 极矮屏：任意弹层面板限高可滚动兜底 + 结算 / 暂停压缩，按钮不被顶出屏外 */
+  .panel{max-height:calc(100vh - 8px);overflow-y:auto}
+  #over .panel,#pause .panel{padding:8px 10px;border-radius:14px}
+  #over h2,#pause h2{font-size:15px}
+  #over .sub,#pause .sub{margin-bottom:4px;font-size:10px}
+  #over .stats{gap:4px;margin-bottom:5px}
+  #over .stat{padding:3px 3px;border-radius:9px}
+  #over .stat b{font-size:14px}
+  #over .stat span{font-size:9px}
+  #over .newrec{margin-bottom:2px;padding:1px 8px;font-size:10px}
+  #over .btn,#pause .btn{padding:6px;font-size:12px;border-radius:10px}
+  /* 技能描述极矮屏 */
+  .panel.heroDetail{padding:6px 8px;border-radius:14px;max-height:calc(100vh - 8px)}
+  .hdFace{flex-basis:72px;border-radius:8px}
+  .hdInfo{gap:2px}
+  .hdName{font-size:14px;padding-right:28px}
+  .hdSkill{font-size:10.5px}
+  .hdDesc{font-size:10.5px;line-height:1.35}
+  .hdStats .st{font-size:9px;padding:1px 5px}
+  .hdLv{font-size:10px}
+  .hdClose{top:5px;right:5px;width:24px;height:24px;font-size:11px}
+  #hdBtn{padding:6px 10px;font-size:12px;border-radius:9px}
+}
+/* 中矮屏（720p / 768p 笔记本、小桌面横窗）：首页整体收一档，保证「开始游戏」一屏可见不用滚 */
+@media (orientation:landscape) and (min-height:521px) and (max-height:800px){
+  #home{padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+  .brand{margin:0 0 4px}
+  .brandLogo{width:min(170px,20vw)}
+  .brand p{font-size:11px;margin-top:0}
+  .homeMain{gap:10px}
+  .homeLeft{gap:4px}
+  .hgroup{padding:5px 10px;border-radius:13px}
+  .htitle{font-size:10.5px;margin-bottom:2px}
+  .hitem{padding:1px 0;gap:6px}
+  .hitem .ic{font-size:13px;flex:0 0 16px}
+  .hitem b{font-size:11px}
+  .hitem p{font-size:9.8px;line-height:1.28}
+  .hitem kbd{font-size:10px;padding:0 5px}
+  .homeRight{gap:7px;justify-content:flex-start}
+  .opts.card{padding:8px 12px;border-radius:15px}
+  .optstitle{font-size:11px;margin-bottom:5px}
+  .optrow{margin-top:6px;gap:6px}
+  .optlab{font-size:11px;flex:0 0 30px}
+  .opts .chips{gap:6px}
+  .chip{font-size:12.5px;padding:5px 13px}
+  .herobar{gap:6px}
+  .heroEntry{font-size:12.5px;padding:7px 12px;border-radius:11px}
+  .heroEntry .activeName{display:inline;margin-top:0;margin-left:6px;font-size:10.5px}
+  .wallet{font-size:11.5px;padding:4px 11px}
+  .herobar .wallet{align-self:center;padding:3px 10px}
+  .meta{font-size:11px}
+  .startbig{font-size:17px;padding:10px;border-radius:13px;margin-top:0;box-shadow:0 3px 0 #3B7E29,0 8px 16px rgba(60,120,40,.32),inset 0 1px 0 rgba(255,255,255,.5)}
   #home .site-credit{margin:2px 0 0!important;padding:3px 8px!important;font-size:9.5px!important;line-height:1.35!important;border-radius:9px!important}
 }
 
@@ -479,6 +587,21 @@ body:not(.touch) .guide{bottom:calc(28px + env(safe-area-inset-bottom))}
 .btn.main{background:linear-gradient(180deg,rgba(255,255,255,.25) 0%,rgba(255,255,255,0) 46%),linear-gradient(180deg,#7BD85F,#4C9F36);color:#fff;box-shadow:0 3px 0 #3B7E29,inset 0 1px 0 rgba(255,255,255,.5)}
 .btn.ghost{background:#EFE7D5;color:#6C7C88}
 .newrec{display:inline-block;background:#FFE17A;color:#7A5200;font-size:11.5px;font-weight:900;border-radius:999px;padding:2px 10px;margin-bottom:8px}
+
+/* ===== 极矮横屏（≤360 高）：答题卡等基础规则写在其后以覆盖同权重默认样式 ===== */
+@media (orientation:landscape) and (max-height:360px){
+  #quiz{padding:4px}
+  .qcard{max-height:calc(100vh - 8px);overflow-y:auto}
+  .qhead{padding:3px 10px 2px}
+  .qhead .clock{font-size:14px;min-width:36px}
+  .qbar{margin:0 10px 2px}
+  .qbody{padding:3px 10px 2px;font-size:12px;line-height:1.3}
+  .qopts{grid-template-columns:1fr 1fr;gap:3px;padding:3px 10px 5px}
+  .qo{padding:3px 7px;font-size:11.5px;border-radius:8px;line-height:1.25}
+  .qo .k{flex:0 0 17px;height:17px;font-size:10px}
+  .qexp{padding:0 10px 4px;font-size:10.5px}
+  .qfoot{display:none}
+}
 </style>
 </head>
 <body>
