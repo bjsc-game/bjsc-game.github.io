@@ -706,7 +706,9 @@ var G = {
   gdodge:false,
   doorK:0             /* v179：铁门转开的进度 0→1 */
 };
-var P = {x:0, y:0, face:-Math.PI/2, light:true, bat:70, sta:100, noise:0, moving:false, run:false, crouch:false, stepAcc:0, hideSpot:null, animPh:0, dashCd:0};
+var P = {x:0, y:0, face:-Math.PI/2, light:true, bat:70, sta:100, noise:0, moving:false, run:false, crouch:false, stepAcc:0, hideSpot:null, animPh:0, dashCd:0, dash:null};
+/* v220：闪避冲刺留下的残影点 {x,y,t,life,dx,dy,flip}，0.26s 内淡出 */
+var DASH_TRAIL = [];
 var AI = {x:0, y:0, face:Math.PI, state:'patrol', path:[], target:null, think:0, sight:0, lastSeen:null, lostT:0, waitT:0, patrolI:0, hearT:0, floor:0, followT:0, litT:0, dazzleT:0};
 /* ================= 追捕强度：她的视距 / 听觉 / 步速 / 掀柜狠劲 ================= */
 var DIFF = {
@@ -3166,7 +3168,7 @@ function resetGame(){
   loadItems(G.floor);
   loadStashes(G.floor);
   items.forEach(function(it, i){ it.taken = false; it.ph = (i * 1.7) % 6.3; if(it.rest) it.restT = it.rest; });
-  puffs = []; figure = null;
+  puffs = []; figure = null; P.dash = null; DASH_TRAIL.length = 0;
   if(typeof AIM !== 'undefined'){ AIM.on = false; SHOTS = []; CHALK_REST = []; MOUSE.t = -999; MOUSE.on = false; }   /* v196：新开一局清掉上一次的瞄准/飞行/鼠标时间戳 */
 
   G.elapsed = 0; G.hasCard = false; G.hasKey = false; G.doorOpen = false;
@@ -3248,6 +3250,14 @@ function bindInput(){
   }
   if(window.PointerEvent) window.addEventListener('pointermove', onMouseMove, {passive:true});
   else window.addEventListener('mousemove', onMouseMove, {passive:true});
+
+  /* v220：电脑端鼠标右键 = 闪避（和手柄 X、手机右侧 » 键同一个动作）；play 里右键不弹浏览器菜单 */
+  window.addEventListener('mousedown', function(e){
+    if(e.button === 2 && G.state === 'play'){ e.preventDefault(); doDodge(); }
+  });
+  window.addEventListener('contextmenu', function(e){
+    if(G.state === 'play') e.preventDefault();
+  }, {passive:false});
 
   /* 虚拟摇杆：按下的那一点就是圆心，之后只看"手指相对它挪了多少"。
      以前用圆圈在屏幕上的几何中心当圆心，靠 getBoundingClientRect 换算；
@@ -4133,7 +4143,7 @@ function applyRun(r){
   G.hasCard = !!r.hasCard; G.hasKey = !!r.hasKey; G.doorOpen = !!r.doorOpen;
   G.doorK = G.doorOpen ? 1 : 0;
   G.chalk = r.chalk || 0;
-  G.hasFuse = !!r.hasFuse; G.fused = !!(r.fused || r.powerOn); G.powerK = G.fused ? 1 : 0; G.powerT = G.fused ? 999 : 0; G.winded = false; P.dashCd = 0; P.animPh = 0; AI.dazzleT = 0;
+  G.hasFuse = !!r.hasFuse; G.fused = !!(r.fused || r.powerOn); G.powerK = G.fused ? 1 : 0; G.powerT = G.fused ? 999 : 0; G.winded = false; P.dashCd = 0; P.dash = null; DASH_TRAIL.length = 0; P.animPh = 0; AI.dazzleT = 0;
   G.spotted = r.spotted || 0;
   G.solved = r.solved || {};
   G.plans = r.plans || {};
@@ -4588,9 +4598,12 @@ function drawChalkLayer(ctx){
   }
 }
 
-/* v178：空格 —— 躲闪（手柄 v178–v218 是 RB，v219 起换回 X）：朝当前移动方向（站着就是面朝方向）瞬间挪一小段，落地很响 */
+/* v178：空格 / v220：鼠标右键 —— 闪避（手柄 v219 起是 X；手机右侧 » 键）：朝当前移动方向（站着就是面朝方向）挪一小段，落地很响。
+   v220 重做动作：不再是「一帧瞬移」，改成 0.155 秒的低身冲刺——蹲行侧帧俯身滑步 + 顺冲刺方向前倾 + 残影 + 沿途扬尘 + 速度线，
+   冲到点（或撞墙）才落地：烟圈 + 噪声 250 + 落地声。距离最多 104px、冷却 1.1 秒，和旧版数值一致。 */
+var DODGE_DIST = 104, DODGE_DUR = 0.155;
 function doDodge(){
-  if(G.state !== 'play' || G.hiding || G.climbing || G.fade) return;
+  if(G.state !== 'play' || G.hiding || G.climbing || G.fade || P.dash) return;
   if((P.dashCd || 0) > 0) return;
   AIM.on = false;   /* v196：躲闪优先，把瞄准撤掉 */
   var ax = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.jx + (input.px || 0);
@@ -4598,25 +4611,58 @@ function doDodge(){
   var len = Math.hypot(ax, ay), dx, dy;
   if(len > 0.25){ dx = ax / len; dy = ay / len; } else { dx = Math.cos(P.face); dy = Math.sin(P.face); }
   P.face = Math.atan2(dy, dx);
-  var sx = P.x, sy = P.y, dist = 104, step = 4, moved = 0;
-  for(var i = 0; i < dist / step; i++){
-    var nx2 = P.x + dx * step, ny2 = P.y + dy * step;
-    if(!canBeAt(nx2, ny2)) break;
-    P.x = nx2; P.y = ny2; moved += step;
+  /* 先探路：沿方向最多能冲多远（4px 一步，碰到墙就停），这里不动位置 */
+  var step = 4, probe = 0;
+  for(var i = 0; i < DODGE_DIST / step; i++){
+    if(!canBeAt(P.x + dx * (probe + step), P.y + dy * (probe + step))) break;
+    probe += step;
   }
   G.gdodge = true;
-  if(moved > 4){
-    P.dashCd = 1.1;
-    puffs.push({x:sx, y:sy + 2, t:0, life:0.55});
-    puffs.push({x:P.x, y:P.y + 2, t:0, life:0.9});
-    G.gdist = (G.gdist || 0) + moved;
+  if(probe <= 4){
+    /* 贴墙 / 死角：原地一小团灰，短冷却 */
+    P.dashCd = 0.3;
+    puffs.push({x:P.x, y:P.y + 2, t:0, life:0.40, dust:1});
+    updateHud();
+    return;
+  }
+  P.dashCd = 1.1;
+  P.dash = { t:0, dur: DODGE_DUR, dx: dx, dy: dy, dist: probe, moved: 0, last: 0, flip: dx >= 0 };
+  DASH_TRAIL.length = 0;
+  DASH_TRAIL.push({x:P.x, y:P.y, t:0, life:0.26, dx:dx, dy:dy, flip:dx >= 0});
+  puffs.push({x:P.x, y:P.y + 2, t:0, life:0.42, dust:1});
+  SND.noise(0.12, 'bandpass', 1900, 0.9, 0.20, 900);     /* 起步的破风声 */
+  updateHud();
+}
+/* v220：闪避冲刺每帧推进：按 dist/dur 匀速冲完；沿途每 22ms 记一个残影点 + 小烟；到点（或撞墙）落地：烟圈 + 噪声 250 + 落地声 */
+function stepDash(dt){
+  var d = P.dash;
+  d.t += dt;
+  var per = d.dist / d.dur, remain = d.dist - d.moved;
+  var move = Math.min(remain, per * dt);
+  var steps = Math.max(1, Math.ceil(move / 4)), hit = false;
+  for(var i = 0; i < steps; i++){
+    var sx = d.dx * move / steps, sy = d.dy * move / steps;
+    if(canBeAt(P.x + sx, P.y + sy)){ P.x += sx; P.y += sy; d.moved += move / steps; }
+    else { hit = true; break; }
+  }
+  G.gdist = (G.gdist || 0) + move;
+  if(hit || d.t >= d.dur || d.moved >= d.dist - 0.01){
+    DASH_TRAIL.push({x:P.x, y:P.y, t:0, life:0.26, dx:d.dx, dy:d.dy, flip:d.flip});
+    puffs.push({x:P.x, y:P.y + 2, t:0, life:0.85});
+    puffs.push({x:P.x - d.dx * 9, y:P.y + 2 - d.dy * 8, t:0, life:0.55, dust:1});
+    puffs.push({x:P.x - d.dx * 20 + (d.flip ? 5 : -5), y:P.y + 2 - d.dy * 16, t:0, life:0.48, dust:1});
     noiseAt(P.x, P.y, 250);                       /* 很响：附近的巡逻幽灵会过来，女鬼也听得到 */
     SND.noise(0.10, 'bandpass', 1500, 0.9, 0.22, 320);
     SND.noise(0.07, 'lowpass', 620, 0.7, 0.16, 220);
-  }else{
-    P.dashCd = 0.3;
+    P.dash = null;
+    return;
   }
-  updateHud();
+  if(d.t - d.last >= 0.022 || !d.last){
+    d.last = d.t;
+    DASH_TRAIL.push({x:P.x, y:P.y, t:0, life:0.26, dx:d.dx, dy:d.dy, flip:d.flip});
+    puffs.push({x:P.x - d.dx * 5 + (d.flip ? 3 : -3), y:P.y + 2 - (d.dy ? d.dy * 3 : 0), t:0, life:0.30, dust:1});
+    if(DASH_TRAIL.length > 16) DASH_TRAIL.shift();
+  }
 }
 
 function noiseAt(x, y, r){
@@ -4980,11 +5026,15 @@ function slide(e, dx, dy){
 function updatePlayer(dt){
   if(G.climbing) return;
   if(P.dashCd > 0) P.dashCd = Math.max(0, P.dashCd - dt);
+  /* v220：残影点老化 */
+  for(var ti = DASH_TRAIL.length - 1; ti >= 0; ti--){ DASH_TRAIL[ti].t += dt; if(DASH_TRAIL[ti].t >= DASH_TRAIL[ti].life) DASH_TRAIL.splice(ti, 1); }
+  /* v220：闪避冲刺中：本帧只推进冲刺，不走普通移动 */
+  if(P.dash) stepDash(dt);
   var ax = (input.right ? 1 : 0) - (input.left ? 1 : 0) + input.jx + (input.px || 0);
   var ay = (input.down ? 1 : 0) - (input.up ? 1 : 0) + input.jy + (input.py || 0);
   var len = Math.hypot(ax, ay);
   if(len > 1){ ax /= len; ay /= len; len = 1; }
-  if(AIM.on){ ax = 0; ay = 0; len = 0; }   /* v196：瞄准里站住不动，P.face 由 updateAim 跟着落点方向走 */
+  if(AIM.on || P.dash){ ax = 0; ay = 0; len = 0; }   /* v196：瞄准里站住不动，P.face 由 updateAim 跟着落点方向走；v220：冲刺中不吃方向输入 */
 
   P.moving = len > 0.14 && !G.hiding;
   if(P.moving) P.face = Math.atan2(ay, ax);
@@ -6389,6 +6439,25 @@ function drawPlayer3D(ctx){
   ctx.translate(P.x, P.y);
   ctx.scale(1.2, 1.2);
 
+  /* v220：闪避残影——沿冲刺路径留在身后的蹲行侧帧，0.26s 淡出（世界坐标换算回局部坐标） */
+  if(DASH_TRAIL.length && HERO3D.ok){
+    var Sg = HERO3D.S, cwA = HERO3D.anims['cwalk'][2];
+    for(var gi = 0; gi < DASH_TRAIL.length; gi++){
+      var gtr = DASH_TRAIL[gi];
+      var ga = 1 - gtr.t / gtr.life;
+      if(ga <= 0.03) continue;
+      var gfr = cwA[(gi * 2 + 1) % cwA.length];
+      ctx.save();
+      ctx.translate((gtr.x - P.x) / 1.2, (gtr.y - P.y) / 1.2);
+      ctx.rotate(0.17 * (gtr.dx >= 0 ? 1 : -1) * Math.min(1, Math.abs(gtr.dx) + 0.45));
+      if(gtr.flip) ctx.scale(-1, 1);
+      ctx.globalAlpha = ga * 0.42;
+      ctx.drawImage(HERO3D.img, gfr[0], gfr[1], gfr[2], gfr[3], gfr[4] / Sg, gfr[5] / Sg, gfr[2] / Sg, gfr[3] / Sg);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   var lit2 = P.light && P.bat > 0;
   var shdx = lit2 ? -fx * 4.6 : 0, shdy = lit2 ? -fy * 2.6 : 0;
   drawShadow(ctx, shdx, 1.4 + shdy, 12.4 + Math.abs(shdx) * 0.35, 5, lit2 ? 0.46 : 0.55);
@@ -6415,6 +6484,34 @@ function drawPlayer3D(ctx){
   if(P.crouch && moving) idx = fx >= 0 ? 2 : 6;
   var yi = idx <= 4 ? idx : 8 - idx;
   var flip = idx > 4;
+
+  /* v220：闪避冲刺姿态——低身俯冲：蹲行侧帧按进度换帧，身体顺冲刺方向前倾、略压低 + 身后速度线 */
+  if(P.dash){
+    var dd = P.dash, prog = Math.min(1, dd.t / dd.dur);
+    var cwF = HERO3D.anims['cwalk'][2], dfr = cwF[Math.min(cwF.length - 1, Math.floor(prog * 9))];
+    var Sd = HERO3D.S;
+    if(dfr.length >= 8) HERO_TORCH = { x: P.x + (dd.flip ? -dfr[6] : dfr[6]) * 1.2 / Sd, y: P.y + dfr[7] * 1.2 / Sd };
+    else HERO_TORCH = null;
+    ctx.save();
+    ctx.rotate(0.17 * (dd.dx >= 0 ? 1 : -1) * Math.min(1, Math.abs(dd.dx) + 0.45));
+    ctx.scale(1.03, 0.93);
+    ctx.translate(0, -1.0);
+    if(dd.flip){ ctx.save(); ctx.scale(-1, 1); ctx.drawImage(HERO3D.img, dfr[0], dfr[1], dfr[2], dfr[3], dfr[4] / Sd, dfr[5] / Sd, dfr[2] / Sd, dfr[3] / Sd); ctx.restore(); }
+    else ctx.drawImage(HERO3D.img, dfr[0], dfr[1], dfr[2], dfr[3], dfr[4] / Sd, dfr[5] / Sd, dfr[2] / Sd, dfr[3] / Sd);
+    /* 速度线：冲刺反方向拉 3 根细亮线 */
+    ctx.strokeStyle = 'rgba(214,232,248,' + (0.34 * (1 - prog)).toFixed(3) + ')';
+    ctx.lineWidth = 1.1;
+    for(var sl = 0; sl < 3; sl++){
+      var ly = -13 - sl * 11;
+      ctx.beginPath();
+      ctx.moveTo(-dd.dx * 9 - dd.dy * (sl - 1) * 4, ly - dd.dy * 8 + dd.dy * (sl - 1) * 5);
+      ctx.lineTo(-dd.dx * (26 + sl * 7) - dd.dy * (sl - 1) * 4, ly - dd.dy * 22 + dd.dy * (sl - 1) * 5);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
 
   var an, i;
   if(G.hiding){
@@ -10987,9 +11084,20 @@ function drawPuffs(ctx){
   for(var i = 0; i < puffs.length; i++){
     var p = puffs[i], k = p.t / p.life;
     ctx.save();
-    ctx.strokeStyle = 'rgba(230,236,242,' + (0.30 * (1 - k)) + ')';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 8 + k * 34, 0, 6.3); ctx.stroke();
+    if(p.dust){
+      /* v220：闪避带起的软尘——椭圆径向渐变晕开再散掉（旧烟圈只留给落地那一下） */
+      var dr = 5 + k * 13, da = 0.22 * (1 - k) * (1 - k);
+      var dg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, dr);
+      dg.addColorStop(0, 'rgba(216,222,228,' + da.toFixed(3) + ')');
+      dg.addColorStop(0.6, 'rgba(206,214,222,' + (da * 0.55).toFixed(3) + ')');
+      dg.addColorStop(1, 'rgba(200,210,220,0)');
+      ctx.fillStyle = dg;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, dr * 1.3, dr * 0.8, 0, 0, 6.3); ctx.fill();
+    } else {
+      ctx.strokeStyle = 'rgba(230,236,242,' + (0.30 * (1 - k)) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 8 + k * 34, 0, 6.3); ctx.stroke();
+    }
     ctx.restore();
   }
 }
