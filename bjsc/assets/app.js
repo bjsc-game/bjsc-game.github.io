@@ -1517,21 +1517,36 @@ const SkillVoice = (function(){
       finishCap(mySeq, 2200);
       return last;
     }
-    var a = cache[last.url];
-    if(!a){ a = new Audio(); a.preload = 'auto'; a.src = last.url; cache[last.url] = a; }
-    try{ a.pause(); a.currentTime = 0; }catch(e){}
-    try{ a.volume = volume(); }catch(e){}
-    cur = a;
+    var baseUrl = last.url, tries = 0;
     last.played = true;
-    var done = function(ms){
-      if(cur === a){ cur = null; finishCap(mySeq, ms); }
-    };
-    a.onended = function(){ done(380); };
-    a.onerror = function(){ done(1200); };
-    try{
-      var p = a.play();
-      if(p && p.catch) p.catch(function(){ done(1400); });
-    }catch(e){ done(1400); }
+    function done(ms){
+      if(cur){ cur = null; }
+      if(mySeq === seq) finishCap(mySeq, ms);
+    }
+    function attempt(){
+      if(mySeq !== seq) return;
+      var u = tries ? (baseUrl + '&r=' + tries) : baseUrl;
+      var a = tries ? null : cache[u];
+      if(!a){ a = new Audio(); a.preload = 'auto'; a.src = u; cache[u] = a; }
+      try{ a.pause(); a.currentTime = 0; }catch(e){}
+      try{ a.volume = volume(); }catch(e){}
+      cur = a;
+      last.url = u;
+      var retry = function(){
+        if(cur !== a) return;   // 已被新一次尝试/停播接管
+        cur = null;
+        if(mySeq !== seq) return;
+        if(tries < 2){ tries++; setTimeout(attempt, 350 * tries); }   // 站点偶发 503：换 query 重取，最多 2 次
+        else done(1200);
+      };
+      a.onended = function(){ if(cur === a){ cur = null; if(mySeq === seq) finishCap(mySeq, 380); } };
+      a.onerror = retry;
+      try{
+        var p = a.play();
+        if(p && p.catch) p.catch(function(){ if(a.error) retry(); else if(cur === a){ cur = null; if(mySeq === seq) finishCap(mySeq, 1400); } });
+      }catch(e){ retry(); }
+    }
+    attempt();
     finishCap(mySeq, 6500);   // 兜底：音频异常时不长期占屏
     return last;
   }
@@ -17703,7 +17718,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '248';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '249';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
