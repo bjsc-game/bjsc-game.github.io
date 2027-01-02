@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=17 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=18 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -9357,6 +9357,10 @@ function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
  *  1) 新角色只需在 SKRIG 里加一项（id 与英雄 id 一致）：拆同样的 7 个部件（img / h / ax / ay / rot0 / sx / bend），关节比例按自己立绘微调 torsoLen、shdF/shdB、armLen、thighLen、legFwd/legDown、tailAlong/tailDown/tailBase；
  *  2) 跑步循环 SK_RUN、静态姿态 SK_POSES、姿态混合 skBlendPose 全角色共用这一套（动作模板），不用再逐角色调曲线；
  *  3) skReady(hid) 为真就走骨骼绘制，素材缺失自动回退到成品精灵帧 / 程序化小人。
+ * 【双肩挂点与图层（v7 修正）】
+ *  - 近侧臂(uarmF/handF，不加深) 挂躯干左侧大袖筒肩心(图 u25%,v40% → shdF a-0.180,s+0.085)：压在大衣/腿之上、头之下（头永远最上，不再让袖子盖住脸）；
+ *  - 远侧臂(uarmB/handB，深色压暗) 挂胸前右肩小袖筒(图 u84%,v35% → shdB a-0.190,s-0.113)：默认压在躯干之下，袖子从大衣前襟边缘探出（对齐原画 run/jump 精灵）；
+ *    前伸探出体外的姿势（滑铲撑地）用 P.armBF=1 切到 orderBF，把远臂抬到躯干之上；手镜像 slot[3]=1 只给近手 handF（手套拇指朝外）。
  * 【跑步循环口径（参考经典 8 拍跑步：contact → down → passing → up 左右镜像）】
  *  - 一个周期 8 个关键拍（u=0..7/8）：接触(前腿伸出脚跟着地) → 下压(支撑腿屈膝、身体最低) → 通过(支撑腿蹬直、身体升到最高附近) → 腾空(后腿蹬离、双脚离地、髋最高) → 镜像；
  *  - 腿部通道只写近侧腿 leg_f/knee_f，远侧腿 leg_b/knee_b = shift4 自动镜像；靴子刚性连在小腿骨上，脚面贴地时 knee≈leg（小腿竖直=脚底平），knee>leg 脚尖下压（蹬地/后踢），knee<leg 脚尖上翘（前伸接脚）；
@@ -9365,14 +9369,14 @@ function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
  * 【滑铲 / 滑翔口径（v6，参考网上动作拆解与动画十二法则重做）】
  *  - 滑铲不再是在 SK_POSES.slide / slideUp 两张静态图之间硬切：skSlidePose(p,t) 用 5 个关键拍（蓄势 0 / 低姿滑行 0.11 / 0.66 / 撑地起身 0.82 / 接跑 1.0）按进度 p 平滑插值，
  *    段内再按包络叠 7.5Hz 细碎摩擦抖动 + 2.2Hz 衣摆飘动（moving hold，避免一帧死图）；drawSideSlide 传入 p=1-S.sliding/0.96 与时间；
- *  - 滑行姿态：髋沉 0.126H、躯干后仰 0.60、收下巴抬眼；近侧腿蹬直前伸脚跟擦地、远侧腿 figure-4 折叠收在身下（靴底贴地不穿地）；远侧手向后下撑地、近侧臂后展配重；后摆抬起飘动；
+ *  - 滑行姿态：髋沉 0.126H、躯干后仰 0.60、收下巴抬眼；近侧腿蹬直前伸脚跟擦地、远侧腿 figure-4 折叠收在身下（靴底贴地不穿地）；近侧臂向后上摆配重、远侧臂前伸下撑（armBF=1 抬到躯干之上）；后摆抬起飘动；
  *    全段最低点在 0.02~0.045（与跑步脚底同一地面线），不再像旧静态姿态那样把靴子插进跑道 0.1H；
- *  - 滑翔：skGlidePose(t,gt) 1.7s 循环——躯干前倾 ~23°、头反向抬平、近侧臂前上伸 / 远侧臂后展（两臂成翼）、双腿后拖脚尖下垂且远侧膝更弯（破对称）、
+ *  - 滑翔：skGlidePose(t,gt) 1.7s 循环——躯干前倾 ~23°、头反向抬平、近侧臂后展 / 远侧臂前伸（两臂成翼）、双腿后拖脚尖下垂且远侧膝更弯（破对称）、
  *    浮沉±0.012H、双臂与双膝错相呼吸摆动、衣摆 2 倍频颤动；起滑 0.26s 叠开伞过冲（overshoot）；骨骼角色滑翔时画布整体再前倾 0.09rad + 2.6rad/s 轻摇 + 3.7rad/s 浮动（仅 skOn 生效，精灵图角色姿态在图里）；
  *  - skDrawSide 增 st.glide 分支（fly → glide → land → airborne → run）；drawPlayerSide 传 glide/t/gt 并维护 SK_GLIDE_T0/SK_GLIDE_ON。 */
 var SKRIG = {
   detective: {
-    torsoLen: 0.268, shdF:{a:-0.180, s:-0.088}, shdB:{a:-0.176, s:0.085}, tailBase: 1.20,
+    torsoLen: 0.268, shdF:{a:-0.180, s:0.085}, shdB:{a:-0.190, s:-0.113}, tailBase: 1.20,
     armLen: 0.150,
     thighLen: 0.172,
     legFwdF: 0.020, legFwdB: -0.028, legDown: 0.020,
@@ -9386,15 +9390,21 @@ var SKRIG = {
       thigh: { img:'sk_detective_thigh', h:0.205, ax:0.51,  ay:0.07, rot0:-0.0735, sx:1.20 },
       shin:  { img:'sk_detective_shin',  h:0.140, ax:0.345, ay:0.04, sx:0.80 }
     },
+    /* 图层：远侧臂(uarmB/handB，挂在胸前右肩袖筒)默认压在躯干之下，从大衣前襟边缘探出；近侧臂(uarmF/handF，挂在左肩大袖筒)压在大衣之上、头之下。
+       orderBF：滑铲撑地这类「远臂前伸探出体外」的姿势，把远臂抬到躯干之上。 */
     order: [
       ['tail','tail',0], ['uarm','uarmB',1], ['hand','handB',1],
       ['thigh','thighB',1], ['shin','shinB',1], ['thigh','thighF',0], ['shin','shinF',0],
-      ['torso','torso',0], ['head','head',0], ['uarm','uarmF',0], ['hand','handF',0,1]
+      ['torso','torso',0], ['uarm','uarmF',0], ['hand','handF',0,1], ['head','head',0]
     ],
     orderHF: [
       ['tail','tail',0], ['uarm','uarmB',1], ['hand','handB',1],
       ['thigh','thighB',1], ['shin','shinB',1], ['thigh','thighF',0], ['shin','shinF',0],
-      ['torso','torso',0], ['head','head',0], ['uarm','uarmF',0], ['hand','handF',0,1]
+      ['torso','torso',0], ['uarm','uarmF',0], ['hand','handF',0,1], ['head','head',0]
+    ],
+    orderBF: [
+      ['tail','tail',0], ['thigh','thighB',1], ['shin','shinB',1], ['thigh','thighF',0], ['shin','shinF',0],
+      ['torso','torso',0], ['uarm','uarmB',1], ['hand','handB',1], ['uarm','uarmF',0], ['hand','handF',0,1], ['head','head',0]
     ]
   }
 };
@@ -9438,7 +9448,7 @@ function skReady(hid){
 }
 function skDraw(ctx, sk, H, P){
   var rig = SKRIG[sk]; var B = skSolve(rig, P, H);
-  var ord = (P.headFront && rig.orderHF) ? rig.orderHF : rig.order;
+  var ord = (P.armBF > 0.5 && rig.orderBF) ? rig.orderBF : ((P.headFront && rig.orderHF) ? rig.orderHF : rig.order);
   ctx.save(); ctx.imageSmoothingEnabled = true;
   for (var i = 0; i < ord.length; i++){
     var slot = ord[i]; var part = rig.parts[slot[0]]; var b = B[slot[1]];
@@ -9501,12 +9511,12 @@ function skRunPose(u){
   var P = {}; for (var k in SK_RUN) P[k] = skCyc(SK_RUN[k], u); return P;
 }
 var SK_POSES = {
-  jumpUp:   { hipH:0.300, torso:0.12, head:-0.06, leg_f:0.85, knee_f:1.05, leg_b:-0.35, knee_b:0.75, arm_f:0.95, hand_f:0.25, arm_b:-1.15, hand_b:0.20, tail:0.35, tailCurl:-0.12 },
-  jumpDown: { hipH:0.300, torso:0.08, head:-0.03, leg_f:0.35, knee_f:0.30, leg_b:-0.35, knee_b:0.55, arm_f:0.50, hand_f:0.15, arm_b:-0.60, hand_b:0.15, tail:0.25, tailCurl:-0.25 },
+  jumpUp:   { hipH:0.300, torso:0.12, head:-0.06, leg_f:0.85, knee_f:1.05, leg_b:-0.35, knee_b:0.75, arm_f:-1.15, hand_f:0.20, arm_b:0.95, hand_b:0.25, tail:0.35, tailCurl:-0.12 },
+  jumpDown: { hipH:0.300, torso:0.08, head:-0.03, leg_f:0.35, knee_f:0.30, leg_b:-0.35, knee_b:0.55, arm_f:-0.60, hand_f:0.15, arm_b:0.50, hand_b:0.15, tail:0.25, tailCurl:-0.25 },
   land:     { hipH:0.248, torso:0.20, head:-0.12, leg_f:0.50, knee_f:0.95, leg_b:-0.30, knee_b:0.85, arm_f:-0.45, hand_f:0.35, arm_b:0.40, hand_b:0.35, tail:0.05, tailCurl:-0.35 },
-  fly:      { hipH:0.300, torso:0.18, head:-0.08, leg_f:0.30, knee_f:0.45, leg_b:-0.50, knee_b:0.75, arm_f:-0.85, hand_f:0.15, arm_b:-1.05, hand_b:0.15, tail:0.55, tailCurl:-0.25 },
-  slide:    { headFront:1, hipH:0.130, hipX:-0.02, torso:-0.90, head:0.28, leg_f:1.35, knee_f:0.15, leg_b:0.75, knee_b:1.50, arm_f:-0.55, hand_f:0.25, arm_b:-1.45, hand_b:0.15, tail:0.20, tailCurl:0.0 },
-  slideUp:  { hipH:0.250, torso:0.40, head:-0.22, leg_f:0.85, knee_f:1.15, leg_b:-0.25, knee_b:1.30, arm_f:0.25, hand_f:0.45, arm_b:-0.55, hand_b:0.45, tail:0.10, tailCurl:0.0 }
+  fly:      { hipH:0.300, torso:0.18, head:-0.08, leg_f:0.30, knee_f:0.45, leg_b:-0.50, knee_b:0.75, arm_f:-0.95, hand_f:0.15, arm_b:1.05, hand_b:0.15, tail:0.55, tailCurl:-0.25 },
+  slide:    { headFront:1, armBF:1, hipH:0.130, hipX:-0.02, torso:-0.90, head:0.28, leg_f:1.35, knee_f:0.15, leg_b:0.75, knee_b:1.50, arm_f:-1.38, hand_f:-0.12, arm_b:0.98, hand_b:0.32, tail:0.20, tailCurl:0.0 },
+  slideUp:  { armBF:1, hipH:0.250, torso:0.40, head:-0.22, leg_f:0.85, knee_f:1.15, leg_b:-0.25, knee_b:1.30, arm_f:-0.34, hand_f:0.22, arm_b:0.45, hand_b:0.22, tail:0.10, tailCurl:0.0 }
 };
 (function(){
   Object.keys(SKRIG).forEach(function(hid){
@@ -9551,11 +9561,11 @@ function skBlendPose(sk, P, tag){
  *   浮沉 bob ±0.012H、躯干轻摇、双臂呼吸摆动错相、衣摆向后上方飘并带 2 倍频颤动（travelling wave）；
  *   起滑 0.26s 内叠一层开伞过冲（双臂外展/身体上提再回落，overshoot）。 */
 var SK_SLIDE_KEYS = [
-  [0.00, { hipH:0.225, hipX: 0.012, torso: 0.40, head:-0.14, leg_f: 0.85, knee_f: 0.95, leg_b:-0.15, knee_b: 1.45, arm_f:-0.50, hand_f:0.22, arm_b: 0.55, hand_b:0.22, tail:0.24, tailCurl:-0.12 }],
-  [0.11, { hipH:0.126, hipX:-0.030, torso:-0.60, head: 0.30, leg_f: 1.38, knee_f: 0.14, leg_b: 0.92, knee_b: 2.80, arm_f:-1.48, hand_f:-0.15, arm_b: 0.52, hand_b:0.22, tail:0.52, tailCurl: 0.10 }],
-  [0.66, { hipH:0.122, hipX:-0.034, torso:-0.66, head: 0.34, leg_f: 1.42, knee_f: 0.09, leg_b: 0.96, knee_b: 2.86, arm_f:-1.38, hand_f:-0.12, arm_b: 0.56, hand_b:0.24, tail:0.62, tailCurl: 0.16 }],
-  [0.82, { hipH:0.228, hipX:-0.004, torso: 0.30, head:-0.10, leg_f: 0.95, knee_f: 1.28, leg_b:-0.12, knee_b: 1.45, arm_f: 0.34, hand_f:0.30, arm_b:-0.42, hand_b:0.30, tail:0.26, tailCurl:-0.12 }],
-  [1.00, { hipH:0.262, hipX: 0.000, torso: 0.20, head:-0.07, leg_f: 0.60, knee_f: 0.72, leg_b:-0.30, knee_b: 0.96, arm_f:-0.34, hand_f:0.22, arm_b: 0.40, hand_b:0.22, tail:0.16, tailCurl:-0.10 }]
+  [0.00, { hipH:0.225, hipX: 0.012, torso: 0.40, head:-0.14, leg_f: 0.85, knee_f: 0.95, leg_b:-0.15, knee_b: 1.45, arm_f:-0.50, hand_f:0.22, arm_b: 0.85, hand_b:0.22, tail:0.24, tailCurl:-0.12 }],
+  [0.11, { hipH:0.126, hipX:-0.030, torso:-0.60, head: 0.30, leg_f: 1.38, knee_f: 0.14, leg_b: 0.92, knee_b: 2.80, arm_f:-1.48, hand_f:-0.15, arm_b: 0.95, hand_b:0.30, tail:0.52, tailCurl: 0.10 }],
+  [0.66, { hipH:0.122, hipX:-0.034, torso:-0.66, head: 0.34, leg_f: 1.42, knee_f: 0.09, leg_b: 0.96, knee_b: 2.86, arm_f:-1.38, hand_f:-0.12, arm_b: 0.98, hand_b:0.32, tail:0.62, tailCurl: 0.16 }],
+  [0.82, { hipH:0.228, hipX:-0.004, torso: 0.30, head:-0.10, leg_f: 0.95, knee_f: 1.28, leg_b:-0.12, knee_b: 1.45, arm_f: 0.34, hand_f:0.30, arm_b: 0.30, hand_b:0.30, tail:0.26, tailCurl:-0.12 }],
+  [1.00, { hipH:0.262, hipX: 0.000, torso: 0.20, head:-0.07, leg_f: 0.60, knee_f: 0.72, leg_b:-0.30, knee_b: 0.96, arm_f:-0.34, hand_f:0.22, arm_b: 0.50, hand_b:0.22, tail:0.16, tailCurl:-0.10 }]
 ];
 function skKeys(keys, p){
   var i = 0; while (i < keys.length - 2 && p > keys[i + 1][0]) i++;
@@ -9568,7 +9578,7 @@ function skKeys(keys, p){
 }
 function skSlidePose(p, t){
   var P = skKeys(SK_SLIDE_KEYS, p);
-  P.headFront = 1;
+  P.headFront = 1; P.armBF = 1;
   // 滑行段包络：0.10→0.18 淡入、0.58→0.68 淡出（只在低姿滑行段叠微动）
   var env = Math.max(0, Math.min(1, (p - 0.10) / 0.08)) * Math.max(0, Math.min(1, (0.68 - p) / 0.10));
   if (env > 0){
@@ -9593,16 +9603,16 @@ function skGlidePose(t, gt){
     knee_f: 0.42 + 0.10 * Math.sin(w + 1.2),
     leg_b: -0.82 + 0.06 * Math.sin(w + 1.5),
     knee_b: 0.88 + 0.12 * Math.sin(w + 2.1),
-    arm_f: 1.42 + 0.10 * Math.sin(w + 0.9),
-    hand_f: -0.12 + 0.08 * Math.sin(w + 1.4),
-    arm_b: -1.18 + 0.10 * Math.sin(w + 1.7),
+    arm_f: -1.20 + 0.10 * Math.sin(w + 0.9),
+    hand_f: 0.08 + 0.08 * Math.sin(w + 1.4),
+    arm_b: 1.32 + 0.12 * Math.sin(w + 1.7),
     hand_b: 0.18 + 0.08 * Math.sin(w + 2.2),
-    tail: 0.90 + 0.12 * Math.sin(w + 1.0),
+    tail: 0.52 + 0.10 * Math.sin(w + 1.0),
     tailCurl: 0.30 + 0.32 * Math.sin(2 * w - 0.6)
   };
   if (gt !== undefined && gt >= 0 && gt < 0.26){
     var e = 1 - gt / 0.26; e *= e;   // 开伞过冲：双臂甩开、身体上提、衣摆甩起，0.26s 内回落
-    P.arm_f += 0.34 * e; P.arm_b -= 0.30 * e; P.torso += 0.05 * e;
+    P.arm_f -= 0.30 * e; P.arm_b += 0.34 * e; P.torso += 0.05 * e;
     P.hipH += 0.02 * e; P.tailCurl += 0.25 * e; P.leg_b -= 0.10 * e;
   }
   return P;
