@@ -3001,14 +3001,14 @@ function pickQuestion(d){
 /* ================= 剧情故事系统 ================= */
 /* 活动/剧情地图：独立于推层层序，复用守城战斗框架，不参与层数推进与图鉴计数 */
 const EVENT_MAPS = [
-  {id:'evt_cny1', name:'长街初雪', buffName:'瑞雪兆年', buffIcon:'❄️', buffDesc:'新岁初雪，长街直道；敌人移速 −5%。机关：点亮【融雪火盆】减速敌人并强化英雄，还能驱散每 22 秒的「朔风」。'},
-  {id:'evt_cny2', name:'灯市灯谜', buffName:'灯火迷离', buffIcon:'🏮', buffDesc:'双路灯市；击杀金币 +10%，答对另 +2。机关：点亮【走马灯】强化攻击/射程，可驱散「灯影迷离」（装填变慢）。'},
-  {id:'evt_cny3', name:'桃符朱门', buffName:'朱门春帖', buffIcon:'🚪', buffDesc:'朱门折巷；英雄装填 −12%。机关：点【桃符朱门】切换守势/攻势——守势阻挡爆竹，攻势攻击/金币更高但敌人更快。'},
-  {id:'evt_cny4', name:'桥畔烟花', buffName:'烟花映水', buffIcon:'🎆', buffDesc:'双路交叉，水洼可推敌落水。机关：点【桥头水闸】放水浇灭烟花并减速敌人，或点【烟花筒】眩晕群敌；每 17 秒烟花升空敌人 +22%。'},
-  {id:'evt_cny5', name:'暗香梅坞', buffName:'梅影横斜', buffIcon:'🌸', buffDesc:'蛇形梅坞；敌人生命 +10%、英雄射程 +8%。机关：点燃【梅香炉】强化射程并修复驻守单位，驱散「落梅迷阵」。'},
-  {id:'evt_cny6', name:'酒肆高朋', buffName:'高朋满座', buffIcon:'🍶', buffDesc:'三路来客，每波 +2、金币 +15%。机关：点【酒旗】切换闭门/迎客——闭门阻挡酒雾，迎客金币更高但敌人更快。'},
-  {id:'evt_cny7', name:'诗剑留痕', buffName:'剑走诗行', buffIcon:'🗡️', buffDesc:'双路折回；敌人移速 +10%、英雄射程 +10%。机关：点【剑碑】横扫并减速敌人，打断并压制「剑气反噬」（英雄攻击 −20%）。'},
-  {id:'evt_cny8', name:'岁守归人', buffName:'岁夜守关', buffIcon:'🏮', buffDesc:'终局三路汇合，末波精英。机关：点【岁灯】强化全队并驱散「岁夜寒潮」，擂【年鼓】群伤眩晕敌人。'},
+  {id:'evt_cny1', name:'长街初雪', buffName:'守岁灯火', buffIcon:'🏮', buffDesc:'新岁初雪，长街直道。【守岁灯火】：点亮地图上的【守岁灯炉】8 秒，敌人移速 −30%、英雄攻击 +15%、装填加快 15%，并驱散每 22 秒的「岁夜风雪」。'},
+  {id:'evt_cny2', name:'灯市灯谜', buffName:'守岁灯火', buffIcon:'🏮', buffDesc:'双路灯市，花灯满街。【守岁灯火】：点亮地图上的【守岁灯炉】8 秒，敌人移速 −30%、英雄攻击 +15%、装填加快 15%，并驱散每 22 秒的「岁夜风雪」。'},
+  {id:'evt_cny3', name:'桃符朱门', buffName:'守岁灯火', buffIcon:'🏮', buffDesc:'朱门折巷，红灯贴福。【守岁灯火】：点亮地图上的【守岁灯炉】8 秒，敌人移速 −30%、英雄攻击 +15%、装填加快 15%，并驱散每 22 秒的「岁夜风雪」。'},
+  {id:'evt_cny4', name:'桥畔烟花', buffName:'守岁灯火', buffIcon:'🏮', buffDesc:'双路交叉，水洼可推敌落水。【守岁灯火】：点亮地图上的【守岁灯炉】8 秒，敌人移速 −30%、英雄攻击 +15%、装填加快 15%，并驱散每 22 秒的「岁夜风雪」。'},
+  {id:'evt_cny5', name:'暗香梅坞', buffName:'守岁灯火', buffIcon:'🏮', buffDesc:'蛇形梅坞，暗香浮雪。【守岁灯火】：点亮地图上的【守岁灯炉】8 秒，敌人移速 −30%、英雄攻击 +15%、装填加快 15%，并驱散每 22 秒的「岁夜风雪」。'},
+  {id:'evt_cny6', name:'酒肆高朋', buffName:'守岁灯火', buffIcon:'🏮', buffDesc:'三路来客，酒肆高朋。【守岁灯火】：点亮地图上的【守岁灯炉】8 秒，敌人移速 −30%、英雄攻击 +15%、装填加快 15%，并驱散每 22 秒的「岁夜风雪」。'},
+  {id:'evt_cny7', name:'诗剑留痕', buffName:'守岁灯火', buffIcon:'🏮', buffDesc:'双路折回，竹林诗剑。【守岁灯火】：点亮地图上的【守岁灯炉】8 秒，敌人移速 −30%、英雄攻击 +15%、装填加快 15%，并驱散每 22 秒的「岁夜风雪」。'},
+  {id:'evt_cny8', name:'岁守归人', buffName:'守岁灯火', buffIcon:'🏮', buffDesc:'终局三路汇合，末波精英压境。【守岁灯火】：点亮地图上的【守岁灯炉】8 秒，敌人移速 −30%、英雄攻击 +15%、装填加快 15%，并驱散每 22 秒的「岁夜风雪」。'},
 ];
 const EVENT_ROUTES = {
   evt_cny1: [[[0.95,0.50],[0.10,0.50]]],
@@ -3023,15 +3023,10 @@ const EVENT_ROUTES = {
 /* ===== 瑞雪兆丰年 · 活动战斗地图独立设计（v242） =====
    活动图不再套用主线通用障碍/配色，逐图手排障碍格（9×10：'#' 障碍物、'~' 水洼坑杀）、
    独立国风配色、主题障碍道具与节日氛围层；机制与主线地图词条一一对应。 */
+/* 瑞雪兆丰年：8 张活动图统一走同一个核心机制「守岁灯火」，不再逐图叠独立词条；
+   仅终局图保留末波额外精英作为关卡收尾，难度递进由 startBattle 的 diff 统一给出。 */
 Object.assign(MAP_MODS, {
-  evt_cny1: { eSpd:0.95 },
-  evt_cny2: { answerGold:2, gold:1.10 },
-  evt_cny3: { tCd:0.88 },
-  evt_cny4: { firework:0.22 },
-  evt_cny5: { eHp:1.10, range:1.08 },
-  evt_cny6: { pack:2, gold:1.15 },
-  evt_cny7: { eSpd:1.10, range:1.10 },
-  evt_cny8: { eHp:1.15, eSpd:1.08, gold:1.10, eliteFinal:1 },
+  evt_cny8: { eliteFinal:1 },
 });
 const EVENT_OBS_GRID = {
   evt_cny1: ['..........','..#....#..','.......#..','..........','..........','..........','..#.......','..#....#..','..........'],
@@ -3059,147 +3054,41 @@ const EVENT_PROP = {
   evt_cny7:{block:'bamboo'}, evt_cny8:{block:'gate',cave:'water'},
 };
 
-/* ===== 瑞雪兆丰年 · 地图机关与活动机制（v243） =====
-   每张活动图都有「我方增益机关」与「敌方增益事件」：
-   - 机关可在战场格子上直接点，也可点右下机关条触发；格子会在开局从部署槽位中预留，不挡放人。
-   - device.kind: aura=持续光环（cd 冷却、dur 持续）；toggle=守/攻切换；burst=立即生效并带冷却。
-   - hazard: 周期性敌方增益事件，部分可被机关驱散/打断/压制；effect 会实时并入本局倍率。 */
-const EVENT_MECH = {
-  evt_cny1: {
-    intro:'❄️ 点【融雪火盆】给英雄加成并减速敌人，还能驱散「朔风」',
-    devices:[
-      {id:'brazier', name:'融雪火盆', icon:'🔥', cells:[[3,3],[5,6]], kind:'aura', cd:16000, dur:8000,
-       effect:{enemySpd:0.70, atkMul:1.15, towerSpd:1.15},
-       desc:'点亮 8 秒：敌人移速 −30%，英雄攻击 +15%、装填 −15%',
-       triggerBanner:'🔥 融雪火盆点亮 · 敌人减速 / 英雄强化'}
-    ],
-    hazard:{id:'cold', name:'朔风', icon:'🌬️', period:22000, first:12000, dur:4500,
-      effect:{enemySpd:1.28}, suppressBy:'brazier',
-      banner:'🌬️ 朔风来袭 · 敌人移速 +28%',
-      clearBanner:'🔥 火盆驱散朔风',
-      blockedBanner:'🔥 火盆挡住了朔风',
-      desc:'每 22 秒朔风 4.5 秒：敌人移速 +28%；点亮火盆可驱散'}
-  },
-  evt_cny2: {
-    intro:'🏮 点【走马灯】强化攻击与射程，可驱散「灯影迷离」',
-    devices:[
-      {id:'lamp', name:'走马灯', icon:'🏮', cells:[[2,3],[6,6]], kind:'aura', cd:17000, dur:8000,
-       effect:{atkMul:1.28, rangeMul:1.20},
-       desc:'点亮 8 秒：英雄攻击 +28%、射程 +20%',
-       triggerBanner:'🏮 走马灯亮起 · 英雄攻击与射程提升'}
-    ],
-    hazard:{id:'shadow', name:'灯影迷离', icon:'🌫️', period:19000, first:11000, dur:4000,
-      effect:{towerSpd:0.78}, suppressBy:'lamp',
-      banner:'🌫️ 灯影迷离 · 英雄装填 −22%',
-      clearBanner:'🏮 走马灯照散灯影',
-      blockedBanner:'🏮 走马灯压住了灯影',
-      desc:'每 19 秒灯影迷离 4 秒：英雄装填 −22%；点亮走马灯可驱散'}
-  },
-  evt_cny3: {
-    intro:'🚪 点【桃符朱门】切换守势/攻势：守势挡「爆竹惊门」，攻势加攻击和金币但敌人更快',
-    devices:[
-      {id:'gate', name:'桃符朱门', icon:'🚪', cells:[[4,6]], kind:'toggle', cd:5000, defaultState:0,
-       modes:[
-         {name:'守势', icon:'🛡', short:'敌人移速 −14%、英雄攻击 −8%，阻挡爆竹惊门', effect:{enemySpd:0.86, atkMul:0.92}},
-         {name:'攻势', icon:'⚔', short:'英雄攻击 +26%、击杀金币 +25%，敌人移速 +16%', effect:{enemySpd:1.16, atkMul:1.26, goldMul:1.25}}
-       ],
-       desc:'点朱门切换守/攻：守势敌人减速 14%、英雄攻击 −8%，阻挡爆竹；攻势英雄攻击 +26%、金币 +25%，但敌人移速 +16%',
-       triggerBanner:'🚪 桃符朱门切换'}
-    ],
-    hazard:{id:'cracker', name:'爆竹惊门', icon:'🧨', period:16000, first:9000, dur:3500,
-      effect:{towerSpd:0.75}, suppressBy:'gate', suppressState:0,
-      banner:'🧨 爆竹惊门 · 英雄装填 −25%',
-      clearBanner:'🛡 桃符守势挡住爆竹',
-      blockedBanner:'🛡 桃符守势挡住爆竹',
-      desc:'每 16 秒爆竹惊门 3.5 秒：英雄装填 −25%；朱门守势可阻挡'}
-  },
-  evt_cny4: {
-    intro:'💧 点【桥头水闸】放水浇灭烟花并减速敌人；点【烟花筒】可群伤眩晕；每 17 秒烟花升空敌人加速',
-    devices:[
-      {id:'sluice', name:'桥头水闸', icon:'💧', cells:[[5,6]], kind:'burst', cd:18000,
-       burst:{damage:55, elem:'water', slow:45, slowMs:4000, knock:0.035, silenceMs:6000},
-       desc:'开闸放水：全场敌人减速 45% 4 秒、后退并受 55 水伤；浇灭烟花 6 秒',
-       triggerBanner:'💧 桥头开闸 · 水势冲阵，烟花被浇灭'},
-      {id:'mortar', name:'烟花筒', icon:'🎆', cells:[[2,2]], kind:'burst', cd:24000,
-       burst:{damage:110, elem:'fire', stunMs:1200},
-       desc:'点燃大烟花：全场敌人受 110 火伤并眩晕 1.2 秒',
-       triggerBanner:'🎆 大烟花绽放 · 全场敌人受创眩晕'}
-    ],
-    hazard:{id:'firework', name:'烟花升空', icon:'🎆', period:17000, first:9000, dur:4000,
-      effect:{enemySpd:1.22},
-      banner:'🎆 烟花升空 · 敌人短暂提速',
-      clearBanner:'💧 水闸浇灭了烟花',
-      blockedBanner:'💧 水闸压制了烟花',
-      desc:'每 17 秒烟花升空 4 秒：敌人移速 +22%；开闸放水可浇灭并压制 6 秒'}
-  },
-  evt_cny5: {
-    intro:'🌸 点【梅香炉】强化射程/攻击并修复驻守单位，可驱散「落梅迷阵」',
-    devices:[
-      {id:'incense', name:'梅香炉', icon:'🌸', cells:[[2,6],[6,6]], kind:'aura', cd:17000, dur:8000,
-       effect:{rangeMul:1.35, atkMul:1.12}, onTrigger:{healTowersPct:0.12},
-       desc:'点燃 8 秒：英雄射程 +35%、攻击 +12%，并立刻修复所有驻守单位 12% 生命',
-       triggerBanner:'🌸 梅香满坞 · 英雄射程扩展，驻守单位修复'}
-    ],
-    hazard:{id:'petalfall', name:'落梅迷阵', icon:'🌸', period:20000, first:12000, dur:4000,
-      effect:{enemySpd:1.22, regen:0.008}, suppressBy:'incense',
-      banner:'🌸 落梅迷阵 · 敌人加速并回复生命',
-      clearBanner:'🌸 梅香驱散落梅迷阵',
-      blockedBanner:'🌸 梅香护住全阵，落梅迷阵失效',
-      desc:'每 20 秒落梅迷阵 4 秒：敌人移速 +22% 且每秒回复 0.8% 生命；点燃梅香炉可驱散'}
-  },
-  evt_cny6: {
-    intro:'🍶 点【酒旗】切换闭门/迎客：闭门挡「酒雾」，迎客金币更高但敌人更快',
-    devices:[
-      {id:'wineflag', name:'酒旗', icon:'🍶', cells:[[3,2]], kind:'toggle', cd:5000, defaultState:0,
-       modes:[
-         {name:'闭门', icon:'🚪', short:'敌人移速 −12%、击杀金币 −10%，阻挡酒雾', effect:{enemySpd:0.88, goldMul:0.90}},
-         {name:'迎客', icon:'🎊', short:'击杀金币 +35%，敌人移速 +12%', effect:{enemySpd:1.12, goldMul:1.35}}
-       ],
-       desc:'点酒旗切换闭门/迎客：闭门敌人减速 12%、金币 −10%，阻挡酒雾；迎客金币 +35%，但敌人移速 +12%',
-       triggerBanner:'🍶 酒旗切换'}
-    ],
-    hazard:{id:'winefog', name:'酒雾弥漫', icon:'🍶', period:19000, first:11000, dur:4000,
-      effect:{regen:0.012}, suppressBy:'wineflag', suppressState:0,
-      banner:'🍶 酒雾弥漫 · 敌人持续回复生命',
-      clearBanner:'🍶 闭门谢客，酒雾散去',
-      blockedBanner:'🍶 闭门挡住了酒雾',
-      desc:'每 19 秒酒雾弥漫 4 秒：敌人每秒回复 1.2% 生命；酒旗闭门可阻挡'}
-  },
-  evt_cny7: {
-    intro:'🗡️ 点【剑碑】横扫并减速敌人，可打断「剑气反噬」（英雄攻击 −20%）',
-    devices:[
-      {id:'stele', name:'剑碑', icon:'🗡️', cells:[[2,7]], kind:'burst', cd:16000,
-       burst:{damage:90, elem:'phys', slow:35, slowMs:3000, knock:0.02, silenceMs:6000},
-       desc:'挥出剑气：全场敌人受 90 伤害并减速 35% 3 秒；打断并压制剑气反噬 6 秒',
-       triggerBanner:'🗡️ 剑碑出鞘 · 剑气横扫，反噬被压制'}
-    ],
-    hazard:{id:'backlash', name:'剑气反噬', icon:'🗡️', period:18000, first:10500, dur:4000,
-      effect:{atkMul:0.80},
-      banner:'🗡️ 剑气反噬 · 英雄攻击 −20%',
-      clearBanner:'🗡️ 剑碑出鞘，反噬打断',
-      blockedBanner:'🗡️ 剑碑压制了剑气反噬',
-      desc:'每 18 秒剑气反噬 4 秒：英雄攻击 −20%；剑碑可打断并压制 6 秒'}
-  },
-  evt_cny8: {
-    intro:'🏮 点【岁灯】强化全队并驱散「岁夜寒潮」，擂【年鼓】群伤眩晕敌人',
-    devices:[
-      {id:'lamp', name:'岁守长灯', icon:'🏮', cells:[[3,5],[5,5]], kind:'aura', cd:20000, dur:8000,
-       effect:{atkMul:1.25, towerSpd:1.12, enemySpd:0.82},
-       desc:'点亮 8 秒：英雄攻击 +25%、装填 −12%，敌人移速 −18%',
-       triggerBanner:'🏮 岁灯长明 · 英雄强化，敌人减速'},
-      {id:'drum', name:'年鼓', icon:'🥁', cells:[[7,7]], kind:'burst', cd:22000,
-       burst:{damage:140, elem:'fire', stunMs:1500, knock:0.045},
-       desc:'擂响年鼓：全场敌人受 140 伤害并眩晕 1.5 秒、后退一段',
-       triggerBanner:'🥁 年鼓擂响 · 全场敌人受创眩晕'}
-    ],
-    hazard:{id:'nightsurge', name:'岁夜寒潮', icon:'🌙', period:22000, first:13000, dur:5000,
-      effect:{enemySpd:1.28, regen:0.010}, suppressBy:'lamp',
-      banner:'🌙 岁夜寒潮 · 敌人加速并回复生命',
-      clearBanner:'🏮 岁灯驱散岁夜寒潮',
-      blockedBanner:'🏮 岁灯挡住了岁夜寒潮',
-      desc:'每 22 秒岁夜寒潮 5 秒：敌人移速 +28% 且每秒回复 1% 生命；点亮岁灯可驱散'}
-  },
+/* ===== 瑞雪兆丰年 · 活动统一机制「守岁灯火」（v244） =====
+   同一活动只贯彻这一个核心机制，8 张图规则完全一致，只有灯炉位置随地图布局变化：
+   - 我方机关【守岁灯炉】：点地图灯炉或右下按钮点亮 8 秒（冷却 16 秒）：
+     全场敌人移速 −30%，英雄攻击 +15%、装填加快 15%。
+   - 敌方事件【岁夜风雪】：每 22 秒吹 4.5 秒（首次 12 秒）：敌人移速 +28%；
+     点亮守岁灯炉可驱散/挡住风雪。
+   - 机关格开局从部署槽位、障碍、路径中预留，不挡放人；其余地图词条不再逐图叠加。 */
+const EVENT_SUIHUO_CELLS = {
+  evt_cny1: [3,3], evt_cny2: [2,3], evt_cny3: [4,6], evt_cny4: [5,6],
+  evt_cny5: [2,6], evt_cny6: [3,2], evt_cny7: [2,7], evt_cny8: [3,5],
 };
+const EVENT_MECH = {};
+(function(){
+  const intro = '🏮 本活动机制【守岁灯火】：点亮【守岁灯炉】8 秒，敌人减速、英雄强化，还能驱散每 22 秒的「岁夜风雪」';
+  const hazard = {
+    id:'snowwind', name:'岁夜风雪', icon:'❄️', period:22000, first:12000, dur:4500,
+    effect:{enemySpd:1.28}, suppressBy:'suiHuo',
+    banner:'❄️ 岁夜风雪来袭 · 敌人移速 +28%',
+    clearBanner:'🏮 守岁灯炉驱散岁夜风雪',
+    blockedBanner:'🏮 守岁灯炉挡住了岁夜风雪',
+    desc:'每 22 秒岁夜风雪 4.5 秒：敌人移速 +28%；点亮守岁灯炉可驱散/挡住'
+  };
+  Object.keys(EVENT_SUIHUO_CELLS).forEach(id=>{
+    EVENT_MECH[id] = {
+      intro,
+      devices:[{
+        id:'suiHuo', name:'守岁灯炉', icon:'🏮', cells:[EVENT_SUIHUO_CELLS[id]], kind:'aura', cd:16000, dur:8000,
+        effect:{enemySpd:0.70, atkMul:1.15, towerSpd:1.15},
+        desc:'点亮 8 秒：敌人移速 −30%，英雄攻击 +15%、装填加快 15%',
+        triggerBanner:'🏮 守岁灯炉点亮 · 敌人减速 / 英雄强化'
+      }],
+      hazard,
+    };
+  });
+})();
 /* 章节：type=main 主线（默认开放） / event 限时活动（按 s/e 日期窗口）。
    节点 node：{id,title,mapId,intro:[{who,text}],outro:[{who,text}],reward:{items,shards}}
    who 为英雄 id；'narr' 为旁白。 */
@@ -14591,7 +14480,7 @@ function drawBattle(){
   drawEventBackdropFx(ctx, W, H);
   // 本图行军路线：出怪口脉动标记（动态，每帧画）
   drawRouteHints(ctx, W, H);
-  // v243 活动图机关（火盆/走马灯/朱门/水闸/梅香炉/酒旗/剑碑/岁灯年鼓）
+  // v244 活动统一机制「守岁灯火」：8 张活动图共用守岁灯炉 + 岁夜风雪
   drawEventMech(ctx, W, H);
   // 多路多城：每条路线终点各立一座城墙，所有城墙共享同一道血量（顶部 HUD 统一显示）
   const ksize = Math.max(34, AX.gw*1.5);
@@ -17214,7 +17103,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '243';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '244';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
