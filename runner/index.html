@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=32 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=33 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -892,6 +892,7 @@ var S = {
   lane: 1, laneFx: 1,
   jump: 0, jumpV: 0, sliding: 0, slideGrace: 0,
   jumps: 0, bounce: 0,
+  jumpSpin: 0,            // 二/三段跳（连续点按跳跃触发）剩余旋转时间：>0 时贴 jump_1 顺时针转一圈，转完立刻切回 jump_0
   jumpHeld: false, slideHeld: false, glide: false, canGlide: false,
   hearts: 3, coins: 0, falls: 0, props: 0,
   asked: 0, correct: 0,
@@ -1776,7 +1777,7 @@ function startGame(){
   S.dist = 0; S.speed = 9; S.speedTarget = S.speed;
   S.lane = 1; S.laneFx = 1;
   S.jump = 0; S.jumpV = 0; S.sliding = 0; S.slideGrace = 0;
-  S.jumps = 0; S.bounce = 0;
+  S.jumps = 0; S.bounce = 0; S.jumpSpin = 0;
   S.jumpHeld = false; S.slideHeld = false; S.glide = false; S.canGlide = !!activeHero().glide;
   S.hearts = 3; S.coins = 0; S.falls = 0; S.props = 0;
   S.asked = 0; S.correct = 0;
@@ -1880,17 +1881,23 @@ function toHome(){
 function canAct(){ return S.screen === 'game' && S.running && !S.paused && !S.quiz; }
 function haptic(ms){ try{ if (navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
 
+var JUMP_SPIN_DUR = 0.34;   // 二/三段跳：jump_1 抱腿帧在空中顺时针快速转一圈的时长（秒），转完立刻切回 jump_0
+/* 空中追加跳（二段跳/三段跳）：只有连续点按跳跃才走这里 → 触发 jump_1 顺时针旋转一圈；弹簧/踩怪弹起不调用本函数、不转 */
+function airJump(){
+  S.jumpV = 2.85; S.jumps = S.jumps + 1; S.bounce = 0.18; S.jumpBuf = 0;
+  S.jumpSpin = JUMP_SPIN_DUR;
+}
 function doJump(){
   var grounded = S.jumpV === 0 && S.jump <= 0.02 && S.sliding <= 0 || S.onPlatform;
   if (grounded || S.coyote > 0){
     var base = S.onPlatform ? S.onPlatform.py : Math.max(0, S.jump);   // 多层跑道：从当前所站平台面起跳
     if (S.onPlatform) S.assistY = S.onPlatform.py;
     S.onPlatform = null;
-    S.jumpV = 3.05; S.jump = base; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.sliding = 0;   // 起跳打断滑铲（按住滑铲键也要松开重按才再滑）
+    S.jumpV = 3.05; S.jump = base; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.sliding = 0; S.jumpSpin = 0;   // 起跳打断滑铲（按住滑铲键也要松开重按才再滑）；地面起跳不转
     sfxJump(); haptic(12);
     spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * base * 2.2, 4);
   } else if (S.sliding <= 0 && S.jumpV !== 0 && S.jumps < hJumps()){
-    S.jumpV = 2.85; S.jumps = S.jumps + 1; S.bounce = 0.18; S.jumpBuf = 0;
+    airJump();
     sfxJump(); haptic(12);
   } else {
     S.jumpBuf = 0.14;                 // 未落地：记录预输入，落地后自动起跳
@@ -2191,7 +2198,7 @@ function pitFall(msg){
   if (S.revive > 0){
     S.revive = 0; S.hearts = 2; S.inv = 1.4; S.hurt = 0;
     // 复活回台：从原层高度弹起，安全落台保护让前方最近的平台接住
-    S.jump = Math.max(0.05, S.assistY || 0); S.jumpV = 3.3; S.jumps = 1; S.onPlatform = null;
+    S.jump = Math.max(0.05, S.assistY || 0); S.jumpV = 3.3; S.jumps = 1; S.jumpSpin = 0; S.onPlatform = null;
     S.landAssist = 1.6;
     toast('复活！弹回跑道', '#6FCB4E', 'top'); updateHud();
     return true;
@@ -2247,7 +2254,7 @@ function exitBonusNow(){
   S.speedLines = 0;
   // 回跑道：重铺起步长直道（多层跑道），从 0 层站稳
   S.jump = 0; S.jumpV = 0; S.onPlatform = null; S.landAssist = 0; S.assistY = 0;
-  S.sliding = 0; S.slideHeld = false; S.slideGrace = 0; S.jumps = 0; S.coyote = 0; S.jumpBuf = 0;
+  S.sliding = 0; S.slideHeld = false; S.slideGrace = 0; S.jumps = 0; S.jumpSpin = 0; S.coyote = 0; S.jumpBuf = 0;
   S.sinceSpawn = 0;
   initTrack(1.9);
   toast('回到跑道', '#7CC7FF', 'top');
@@ -3484,6 +3491,7 @@ function step(dt){
   // 计时器：无敌 / 落地挤压 / 屏震 / 缓冲 / 土狼
   if (S.inv > 0) S.inv = Math.max(0, S.inv - real);
   if (S.landSq > 0) S.landSq = Math.max(0, S.landSq - real);
+  if (S.jumpSpin > 0) S.jumpSpin = Math.max(0, S.jumpSpin - d);
   if (S.shake > 0) S.shake = Math.max(0, S.shake - real);
   if (S.jumpBuf > 0) S.jumpBuf = Math.max(0, S.jumpBuf - d);
   if (S.landAssist > 0){ S.landAssist = Math.max(0, S.landAssist - real); if (S.landAssist <= 0) S.landSoft = 0; }
@@ -3492,7 +3500,8 @@ function step(dt){
 
   // 滑翔判定（带翼英雄被动；蜡翼·近日期间无翼也可滑翔且几乎悬停）：空中按住跳跃键就一直滑翔
   var glideOk = (S.canGlide || S.sun > 0) && S.jump > 0.05 && S.sliding <= 0 && !S.onPlatform &&
-                S.jumpHeld && S.jumpV <= (S.sun > 0 ? 0.9 : 0.2) && S.rocket <= 0 && S.dash <= 0 && S.wave <= 0;
+                S.jumpHeld && S.jumpV <= (S.sun > 0 ? 0.9 : 0.2) && S.rocket <= 0 && S.dash <= 0 && S.wave <= 0 &&
+                S.jumpSpin <= 0;   // 二/三段跳的 jump_1 一圈没转完不切滑翔，转完再滑
 
   // 跳跃 / 滑铲（多层跑道：脚下没台就一路下落进深渊，不再钳制到 0 层）
   if (S.jump > -1 || S.jumpV !== 0){
@@ -3549,7 +3558,7 @@ function step(dt){
       for (var pk = 0; pk < plats.length; pk++){
         var pl = plats[pk];
         if (S.jumpV <= 0 && S.jump <= pl.py + 0.06 && S.jump >= pl.py - 0.12){
-          S.jump = pl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = pl;
+          S.jump = pl.py; S.jumpV = 0; S.jumps = 0; S.jumpSpin = 0; S.onPlatform = pl;
           S.landSq = 0.18; S.assistY = pl.py;
           spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * pl.py * 2.2, 5);
           break;
@@ -3569,7 +3578,7 @@ function step(dt){
     if (apl){
       var _agap = apl.py - S.jump;
       if (Math.abs(_agap) <= 0.03){
-        S.jump = apl.py; S.jumpV = 0; S.jumps = 0; S.onPlatform = apl; S.landSq = 0.16; S.assistY = apl.py; S.landAssist = 0; S.landSoft = 0;
+        S.jump = apl.py; S.jumpV = 0; S.jumps = 0; S.jumpSpin = 0; S.onPlatform = apl; S.landSq = 0.16; S.assistY = apl.py; S.landAssist = 0; S.landSoft = 0;
         spawnSparkle(GEO.sideX, GEO.sideGround - GEO.playerH * apl.py * 2.2, 8);
       } else {
         S.jump += _agap * Math.min(1, d * 11); S.jumpV = 0; S.assistY = S.jump;
@@ -3606,15 +3615,16 @@ function step(dt){
     if (groundedAfter || S.coyote > 0){
       var bBase = S.onPlatform ? S.onPlatform.py : Math.max(0, S.jump);
       S.onPlatform = null;
-      S.jumpV = 3.05; S.jump = bBase; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0;
+      S.jumpV = 3.05; S.jump = bBase; S.jumps = 1; S.coyote = 0; S.jumpBuf = 0; S.landSq = 0; S.jumpSpin = 0;
     } else if (S.sliding <= 0 && S.jumpV !== 0 && S.jumps < hJumps()){
-      S.jumpV = 2.85; S.jumps = S.jumps + 1; S.bounce = 0.18; S.jumpBuf = 0;
+      airJump();
     }
   }
 
   // 落地事件：挤压回弹 + 尘土 + 轻振
   if (!groundedBefore && groundedAfter){
     S.landSq = 0.22;
+    S.jumpSpin = 0;
     S.glide = false;
     if (activeHero().act === 'coinstorm') S.buff = Math.max(S.buff, 2);   // 妄：落地 2 秒霸体
     spawnDust(GEO.sideX, GEO.sideGround - GEO.playerH * Math.max(0, S.jump) * 2.2, 6);
@@ -3844,7 +3854,7 @@ function step(dt){
           // 多层跑道：跳板弹射必须松开脚下平台，否则下一帧会被“站在平台上”的贴台逻辑按回台面
           if (S.onPlatform) S.assistY = S.onPlatform.py;
           S.onPlatform = null;
-          S.jumpV = 3.7; S.jumps = 2; S.bounce = 0.25;
+          S.jumpV = 3.7; S.jumps = 2; S.bounce = 0.25; S.jumpSpin = 0;   // 跳板弹起不是点按跳跃 → 不播 jump_1 旋转
           S.inv = Math.max(S.inv, 0.15);
           sfxBounce();
           spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.2 + oBase * 2.2), 10);
@@ -3926,7 +3936,7 @@ function step(dt){
         if ((S.dash > 0 || S.giant > 0 || S.buff > 0) && !ok) ok = true;      // 冲刺 / 巨人 / 霸体撞碎
         if (stomp){
           o.hit = true;
-          S.jumpV = 2.9; S.jumps = 2; S.bounce = 0.2; sfxStomp(); haptic(12);
+          S.jumpV = 2.9; S.jumps = 2; S.bounce = 0.2; S.jumpSpin = 0; sfxStomp(); haptic(12);   // 踩怪弹起不是点按跳跃 → 不播 jump_1 旋转
           S.coins += 2; updateHud();
           spawnSparkle(sideX(o.z), GEO.sideGround - GEO.playerH * (0.5 + oBase * 2.2), 10);
           spawnFloat(sideX(o.z), GEO.sideGround - GEO.playerH * (0.9 + oBase * 2.2), '+2', '#FFD24A');
@@ -10332,11 +10342,17 @@ function drawPlayerSide(){
   if (S.hurt > 0) ctx.rotate(0.09);
   if (S.glide && !look.wing && !look.magic) drawGlideWings(ph);
   var hid = activeHero().id;
-  // 精灵帧口径（v30）：跑 2 帧循环（开腿/并腿）；跳 2 帧：jump_0 起跳张开双手+双腿并拢收腿、jump_1 腾空双膝靠近胸口双手抱腿；
-  // 二段跳（含弹簧/踩怪弹起 S.jumps>=2）固定用 jump_1 腾空抱腿，单跳下落也切 jump_1；滑铲/滑翔各 1 帧。
-  // 老英雄只有 jump_0 时 spriteFrame 取模自动回落 jump_0；冲刺/火箭漂浮仍用 jump_0
+  // 精灵帧口径（v33）：跑 2 帧循环（开腿/并腿）；跳 2 帧：jump_0 起跳张开双手+双腿并拢收腿、jump_1 腾空双膝靠近胸口双手抱腿。
+  // jump_1 只在「连续点按跳跃」触发的二段跳/三段跳时出场：贴 jump_1 在空中顺时针快速转一圈（JUMP_SPIN_DUR=0.34s），转完立刻切回 jump_0；
+  // 单跳上升/下落都用 jump_0，弹簧/踩怪弹起（没点跳跃键）也用 jump_0 不转；滑铲/滑翔各 1 帧。
+  // 老英雄只有 jump_0 时 spriteFrame 取模自动回落 jump_0（旋转照做）；冲刺/火箭漂浮仍用 jump_0
   var spPose = flying ? 'jump' : pose;
-  var spIdx = flying ? 0 : (pose === 'jump' ? ((S.jumps >= 2 || S.jumpV <= 0) ? 1 : 0) : Math.floor(phase));
+  var spinOn = !flying && pose === 'jump' && airborne && S.jumpSpin > 0;
+  var spIdx = flying ? 0 : (pose === 'jump' ? (spinOn ? 1 : 0) : Math.floor(phase));
+  var spinA = spinOn ? (1 - S.jumpSpin / JUMP_SPIN_DUR) * Math.PI * 2 : 0;   // canvas 正角 = 屏幕顺时针
+  if (spinA){
+    ctx.translate(0, -ph * 0.46); ctx.rotate(spinA); ctx.translate(0, ph * 0.46);
+  }
   var sp = spriteFrame(hid, spPose, spIdx);
   if (sp) drawSpriteImg(sp, ph); else drawChibi(look, flying ? 'comet' : pose);
   if (S.glide && look.magic) drawPeachGlide(ph);
@@ -10482,7 +10498,7 @@ loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
 
 /* 成品对局精灵帧：有合格帧则贴图，无帧/未加载则回退程序化小人
-   新英雄最少只需 6–7 帧：run 2 帧（前后开腿 / 并腿）、jump 2 帧（jump_0 起跳张开双手、双腿并拢收腿 / jump_1 腾空双膝靠近胸口双手抱腿）、
+   新英雄最少只需 6–7 帧：run 2 帧（前后开腿 / 并腿）、jump 2 帧（jump_0 起跳张开双手、双腿并拢收腿 / jump_1 二段跳旋转抱腿帧：顺时针转一圈 0.34s 后切回 jump_0）、
    slide 1 帧、glide 1 帧（仅带翼英雄）。run 写 2 帧或 4 帧都可（spriteFrame 按数组长度取模循环）；
    二段跳固定取 jump_1。现有老英雄仍是 4 跑帧 + 单 jump_0，暂不重做。 */
 var SPRITES = {
