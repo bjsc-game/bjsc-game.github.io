@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=4 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=5 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -9153,15 +9153,15 @@ function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 
 /* ---------- 2D 骨骼动画（侦探试点 · v2 重新标定比例） ----------
  * 一张拆件图切出 7 个部件（head / torso / tail / uarm / hand / thigh / shin）：
- * 臂 = 整条袖子(肩→腕) + 肤色手(白袖口+拳)；腿 = 大腿 + 靴(膝→脚底)；大衣后摆挂在胯后。
+ * 臂 = 整条袖子(肩→腕) + 肤色手(白袖口+拳)；腿 = 大腿 + 靴(膝→脚底)；大衣后摆（披风）水平后飘、扣在颈肩处。
  * 姿态用通道表示（见 SK_RUN / SK_POSES），四肢前摆为正；远侧肢体用压暗副本画在躯干后面。 */
 var SKRIG = {
   detective: {
-    torsoLen: 0.290, shoulder: 0.200, shdSideF: 0.112, shdSideB: 0.098, tailBase: 0.80,
+    torsoLen: 0.290, shoulder: 0.200, shdSideF: 0.112, shdSideB: 0.098, tailBase: 1.50,
     armLen: 0.170,
     thighLen: 0.185,
     legFwdF: 0.020, legFwdB: -0.028, legDown: 0.020,
-    tailAlong: 0.030, tailDown: 0.012,
+    tailAlong: 0.250, tailDown: 0.018,
     parts: {
       head:  { img:'sk_detective_head',  h:0.420, ax:0.50, ay:0.90 },
       torso: { img:'sk_detective_torso', h:0.330, ax:0.50, ay:0.93 },
@@ -9203,7 +9203,7 @@ function skSolve(rig, P, H){
   B.shinF = child(B.thighF, rig.thighLen, 0, lf + (P.knee_f || 0));
   B.thighB = child(hip, rig.legFwdB, rig.legDown, lb);
   B.shinB = child(B.thighB, rig.thighLen, 0, lb + (P.knee_b || 0));
-  B.tail = child(hip, -rig.tailAlong, rig.tailDown, Math.PI / 2 + rig.tailBase + (P.tail || 0));
+  B.tail = child(tor, -rig.tailAlong, rig.tailDown, Math.PI / 2 + rig.tailBase + (P.tail || 0));
   return B;
 }
 var SK_DARK = {};
