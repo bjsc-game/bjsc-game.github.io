@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=31 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=32 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -10332,7 +10332,7 @@ function drawPlayerSide(){
   if (S.hurt > 0) ctx.rotate(0.09);
   if (S.glide && !look.wing && !look.magic) drawGlideWings(ph);
   var hid = activeHero().id;
-  // 精灵帧口径（v30）：跑 2 帧循环（开腿/并腿）；跳 2 帧：jump_0 起跳张开双手双腿、jump_1 腾空双膝靠近胸口双手抱腿；
+  // 精灵帧口径（v30）：跑 2 帧循环（开腿/并腿）；跳 2 帧：jump_0 起跳张开双手+双腿并拢收腿、jump_1 腾空双膝靠近胸口双手抱腿；
   // 二段跳（含弹簧/踩怪弹起 S.jumps>=2）固定用 jump_1 腾空抱腿，单跳下落也切 jump_1；滑铲/滑翔各 1 帧。
   // 老英雄只有 jump_0 时 spriteFrame 取模自动回落 jump_0；冲刺/火箭漂浮仍用 jump_0
   var spPose = flying ? 'jump' : pose;
@@ -10482,7 +10482,7 @@ loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
 
 /* 成品对局精灵帧：有合格帧则贴图，无帧/未加载则回退程序化小人
-   新英雄最少只需 6–7 帧：run 2 帧（前后开腿 / 并腿）、jump 2 帧（jump_0 起跳张开双手双腿 / jump_1 腾空双膝靠近胸口双手抱腿）、
+   新英雄最少只需 6–7 帧：run 2 帧（前后开腿 / 并腿）、jump 2 帧（jump_0 起跳张开双手、双腿并拢收腿 / jump_1 腾空双膝靠近胸口双手抱腿）、
    slide 1 帧、glide 1 帧（仅带翼英雄）。run 写 2 帧或 4 帧都可（spriteFrame 按数组长度取模循环）；
    二段跳固定取 jump_1。现有老英雄仍是 4 跑帧 + 单 jump_0，暂不重做。 */
 var SPRITES = {
