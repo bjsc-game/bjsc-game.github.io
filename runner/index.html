@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=10 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=11 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -9213,7 +9213,7 @@ function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 /* ---------- 2D 骨骼动画（侦探试点 · v3 关节定死 + 图层顺序） ----------
  * 一张拆件图切出 7 个部件（head / torso / tail / uarm / hand / thigh / shin）：
  * 臂 = 整条袖子(肩→腕) + 深色手套手(白袖口+深灰手套拳，原画手套色 #433B37)；腿 = 大腿 + 靴(膝→脚底)；大衣下摆（披风）从后腰大衣底边内侧伸出、向后下方飘（挂点=后腰 inside 大衣里，上沿腰带藏在躯干后面不露头）。
- * 图层自下而上：披风 → 左臂(远侧袖、手) → 左腿(远侧大腿、靴) → 右腿(近侧大腿、靴) → 躯干 → 头 → 右臂袖 → 右手(最顶)。
+ * 图层自下而上：披风 → 左臂(远侧袖、手) → 左腿(远侧大腿、靴) → 右腿(近侧大腿、靴) → 躯干 → 头 → 右臂袖 → 右手(最顶)。右手手套件水平镜像（拇指朝外/朝前），左手保持原向，两只手套左右成对。
  * 关节点：肩=袖口圆帽圆心、腕=白袖口顶圆心（手件向上多插 0.02H 藏进袖口）、颈=领口内、胯=躯干底、膝=大腿底圆心；
  * 每个部件带 rot0 把自身的斜轴摆正，子关节沿母骨方向取略短于部件边长的距离，保证转动时互相咬住不裂缝。 */
 var SKRIG = {
@@ -9235,12 +9235,12 @@ var SKRIG = {
     order: [
       ['tail','tail',0], ['uarm','uarmB',1], ['hand','handB',1],
       ['thigh','thighB',1], ['shin','shinB',1], ['thigh','thighF',0], ['shin','shinF',0],
-      ['torso','torso',0], ['head','head',0], ['uarm','uarmF',0], ['hand','handF',0]
+      ['torso','torso',0], ['head','head',0], ['uarm','uarmF',0], ['hand','handF',0,1]
     ],
     orderHF: [
       ['tail','tail',0], ['uarm','uarmB',1], ['hand','handB',1],
       ['thigh','thighB',1], ['shin','shinB',1], ['thigh','thighF',0], ['shin','shinF',0],
-      ['torso','torso',0], ['head','head',0], ['uarm','uarmF',0], ['hand','handF',0]
+      ['torso','torso',0], ['head','head',0], ['uarm','uarmF',0], ['hand','handF',0,1]
     ]
   }
 };
@@ -9292,6 +9292,7 @@ function skDraw(ctx, sk, H, P){
     var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
     var hp = part.h * H, wp = hp * iw / ih;
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot - Math.PI / 2 + (part.rot0 || 0));
+    if (slot[3]) ctx.scale(-1, 1);          // 右手镜像：手套拇指朝外（朝前），与左手成对
     ctx.drawImage(im, -part.ax * wp, -part.ay * hp, wp, hp);
     ctx.restore();
   }
