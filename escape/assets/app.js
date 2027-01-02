@@ -413,12 +413,9 @@ function floorLoad(f){
   W = MAP[0].length; H = MAP.length; WW = W * TILE; WH = H * TILE;
   if(!SOLID[f]) SOLID[f] = buildSolidFor(F);
   solidGrid = SOLID[f];
-  if(!WORLDS[f]){
-    buildWorld();
-    WORLDS[f] = { cv: worldCv, fd: furnDraw, pd: propDraw };
-  }
-  var w = WORLDS[f];
-  worldCv = w.cv; furnDraw = w.fd; propDraw = w.pd;
+  /* v198：世界图改 2 倍超采样后，单层就 ~27MB；四层全缓存会撑爆手机内存。
+     只留当前层，换层时重烘焙（worldCv 只是一次性静态层，切层有淡入遮着） */
+  buildWorld();
   if(!EXPLORED[f]) newExplored(f);
   else { exploredCv = EXPLORED[f]; exploredCx = exploredCv.getContext('2d'); }
   makeGhosts(F);
@@ -1074,9 +1071,14 @@ function drawShadow(ctx, x, y, rx, ry, a){
 
 function buildWorld(){
   if(!FURN) FURN = (FLOORS[G.floor || 0] && FLOORS[G.floor || 0].furn) || [];   /* 兜底：换层瞬间 FURN 可能还没落位，别让整块世界图炸掉 */
+  /* v198：世界图按 2 倍超采样烘焙 —— 砖缝、倒角、告示这些小东西在 1 倍时线条发毛，
+     放大后再缩回屏幕，细节边缘才干净（地图只有一张，内存多占 20MB 换观感） */
+  /* 世界图像素密度跟着屏幕走：Retina / 高分屏 dpr>=1.5 用 2 倍，普通屏 1 倍 */
+  var SS = (window.innerWidth >= 900 || (window.devicePixelRatio || 1) >= 1.5) ? 2 : 1;
   worldCv = document.createElement('canvas');
-  worldCv.width = WW; worldCv.height = WH;
+  worldCv.width = WW * SS; worldCv.height = WH * SS;
   var c = worldCv.getContext('2d');
+  c.scale(SS, SS);
 
   c.fillStyle = '#05080c'; c.fillRect(0, 0, WW, WH);
 
@@ -1896,10 +1898,26 @@ function drawFurnArt(c, t, w, h, Ht, seed){
       c.fillRect(bx2, h - 15 - bh, (w - 16) / bn - 1.6, 1.6);
     }
     c.fillStyle = 'rgba(0,0,0,.42)'; c.fillRect(6, h - 15, w - 12, 2);
-    var fg4 = c.createLinearGradient(0, h, 0, h + Ht);
-    fg4.addColorStop(0, '#3C3024'); fg4.addColorStop(1, '#130F0A');
-    c.fillStyle = fg4; c.fillRect(0, h, w, Ht);
-    c.fillStyle = 'rgba(255,222,176,.1)'; c.fillRect(0, h, w, 1.6);
+    /* v198：朝南立面拆成"抽屉档板 + 两条桌腿"。原来是一整块木板，
+       看上去像桌子贴着地面拖，只留档板和腿，桌子才是四脚站着 */
+    var fg4 = c.createLinearGradient(0, h, 0, h + 9);
+    fg4.addColorStop(0, '#4C3D2E'); fg4.addColorStop(0.5, '#342920'); fg4.addColorStop(1, '#1A1410');
+    c.fillStyle = fg4; c.fillRect(0, h, w, 9);
+    c.fillStyle = 'rgba(255,222,176,.14)'; c.fillRect(0, h, w, 1.6);
+    /* 档板上的抽屉缝 + 铜把手 */
+    c.fillStyle = 'rgba(0,0,0,.34)'; c.fillRect(3, h + 4.6, w - 6, 1.1);
+    c.fillStyle = 'rgba(198,150,90,.5)'; c.fillRect(w * 0.42, h + 2.8, w * 0.16, 1.5);
+    /* 两条桌腿 + 落地暗影 */
+    var legW = Math.max(3.4, w * 0.075), legTop = h + 8;
+    c.fillStyle = '#17110D';
+    c.fillRect(w * 0.085, legTop, legW, Ht - 8);
+    c.fillRect(w - w * 0.085 - legW, legTop, legW, Ht - 8);
+    c.fillStyle = 'rgba(255,222,176,.10)';
+    c.fillRect(w * 0.085, legTop, legW, 1.3);
+    c.fillRect(w - w * 0.085 - legW, legTop, legW, 1.3);
+    c.fillStyle = 'rgba(0,0,0,.55)';
+    c.fillRect(w * 0.085, h + Ht - 2, legW, 2);
+    c.fillRect(w - w * 0.085 - legW, h + Ht - 2, legW, 2);
 
   }else if(t === 'counter'){
     var g5 = c.createLinearGradient(0, 0, 0, h);
@@ -2004,6 +2022,28 @@ function drawLampGlow(ctx){
     var dimK = 0.30 + 0.85 * (G.powerK == null ? 1 : G.powerK);
     var flick = (0.85 + Math.sin(G.elapsed * (1.6 + i * 0.5) + i) * 0.12) * dimK;
     ctx.save();
+    /* v198：原来只画光斑，天花板上是"凭空一团亮"。先补灯本体：
+       吊线 + 金属伞罩 + 灯口的一线白，光才有出处 */
+    var flickL = Math.max(0.35, Math.min(1, 0.55 + 0.45 * flick));
+    ctx.strokeStyle = 'rgba(120,132,144,.5)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(x, y - 22); ctx.lineTo(x, y - 12); ctx.stroke();
+    var hood = 15, hoodH = 11;
+    var hg2 = ctx.createLinearGradient(x, y - hoodH, x, y);
+    hg2.addColorStop(0, '#2B333C'); hg2.addColorStop(0.42, '#48545F'); hg2.addColorStop(1, '#79868F');
+    ctx.beginPath();
+    ctx.moveTo(x - hood, y - 1.5);
+    ctx.lineTo(x + hood, y - 1.5);
+    ctx.lineTo(x + hood * 0.24, y - hoodH - 1.5);
+    ctx.lineTo(x - hood * 0.24, y - hoodH - 1.5);
+    ctx.closePath();
+    ctx.fillStyle = hg2; ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 0.9; ctx.stroke();
+    /* 灯口内壁：亮起来的一圈 */
+    ctx.beginPath(); ctx.ellipse(x, y - 1.2, hood * 0.92, 2.2, 0, 0, 6.3);
+    ctx.fillStyle = 'rgba(255,246,224,' + (0.5 * flickL).toFixed(3) + ')'; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, y - 1.0, hood * 0.5, 1.4, 0, 0, 6.3);
+    ctx.fillStyle = 'rgba(255,255,248,' + (0.8 * flickL).toFixed(3) + ')'; ctx.fill();
+
     ctx.globalCompositeOperation = 'lighter';
     var g = ctx.createRadialGradient(x, y, 4, x, y, 132);
     g.addColorStop(0, 'rgba(255,214,150,' + (0.16 * flick) + ')');
@@ -2011,6 +2051,13 @@ function drawLampGlow(ctx){
     g.addColorStop(1, 'rgba(255,190,120,0)');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.ellipse(x, y + 6, 132, 100, 0, 0, 6.3); ctx.fill();
+    /* 灯正下方地面上的一条竖长反光：地砖是亮的，光要在上面照出形来 */
+    var streak = ctx.createLinearGradient(x, y, x, y + 46);
+    streak.addColorStop(0, 'rgba(255,222,168,' + (0.30 * flick) + ')');
+    streak.addColorStop(0.55, 'rgba(255,206,140,' + (0.13 * flick) + ')');
+    streak.addColorStop(1, 'rgba(255,196,120,0)');
+    ctx.fillStyle = streak;
+    ctx.beginPath(); ctx.ellipse(x, y + 22, 30, 24, 0, 0, 6.3); ctx.fill();
     var core = ctx.createRadialGradient(x, y, 1, x, y, 26);
     core.addColorStop(0, 'rgba(255,246,222,' + (0.5 * flick) + ')');
     core.addColorStop(0.35, 'rgba(255,222,170,' + (0.22 * flick) + ')');
@@ -4541,7 +4588,7 @@ function render(){
   ctx.save();
   ctx.translate(-cx, -cy);
 
-  ctx.drawImage(worldCv, 0, 0);
+  ctx.drawImage(worldCv, 0, 0, WW, WH);
   drawLampGlow(ctx);
   drawFloorFx(ctx);
   drawPuffs(ctx);
