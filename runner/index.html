@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=24 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=25 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -1193,6 +1193,7 @@ if (AU.muted) $('muteBtn').textContent = '🔇';
  * v22：妄/鲁班/卢米埃尔 试听反馈少年音太幼，重出为成年男声线（干净中低音，不要烟嗓）。
  * v23：妄 按温润松弛的成年中低音返工（凯亚式从容玩味、带笑腔），另留一版更低沉的 take 未入库。
  * v24：侦探退出 2D 骨骼绑定，对局/滑铲回退原版 detective_run/jump/slide 精灵帧；骨骼拆件规格存档 SKRIG_ARCHIVE，不再加载部件。
+ * v25：放弃 2D 骨骼动画方案——整套骨骼运行时（SKRIG/skSolve/skDraw/skDrawSide/skDrawSlide/SK_POSES/SK_RUN 等）与侦探 7 张拆件图删除，全员走成品精灵帧 / 程序化小人。
  * 播放时 BGM 自动压低（duck），静音键 / 暂停 / 结算 / 回首页都会停播。 */
 var SKILL_VO = {
   libai:   { line:'人生得意须尽欢，莫使金樽空对月',   voice:'Yunjian' },
@@ -9057,9 +9058,7 @@ function drawPlayerSide(){
   var phase = S.dist * 0.46;
   var airborne = !S.onPlatform && S.jump > 0.06;   // 站在平台上算着地，不按空中处理
   var rising = airborne && S.jumpV > 0;
-  var skRunHid = activeHero().id;
-  var skOn = skReady(skRunHid);
-  var runBob = (airborne || flying || skOn) ? 0 : Math.abs(Math.sin(phase)) * ph * 0.03;   // 骨骼角色：跑步起伏由骨架 hipH 自己给（支撑脚着地），不再叠这层额外颠簸
+  var runBob = (airborne || flying) ? 0 : Math.abs(Math.sin(phase)) * ph * 0.03;
   var swingA = airborne ? (rising ? 0.5 : 0.18) : Math.sin(phase);
   var swingB = airborne ? (rising ? -0.3 : -0.1) : Math.sin(phase + Math.PI);
 
@@ -9075,15 +9074,12 @@ function drawPlayerSide(){
   var _hurtMain = null;
   if (hurtOn) _hurtMain = hurtTintEnter(GEO.sideX, y, ph, gscale);
   ctx.save();
-  var glideSk = S.glide && skOn;   // 骨骼角色滑翔：整体俯冲角略前倾 + 轻微浮动（精灵图角色姿态已画在图里，不改）
-  var glideBobY = glideSk ? Math.sin(nowS * 3.7) * ph * 0.022 : 0;
-  ctx.translate(GEO.sideX, y - runBob - bobY - glideBobY);
+  ctx.translate(GEO.sideX, y - runBob - bobY);
   var sqE = S.landSq;
   var sxE = (1 - sqE * 0.28) * gscale, syE = (1 + sqE * 0.34) * gscale;
   if (S.jumpV > 2.4){ syE = 1.06 * gscale; sxE = 0.96 * gscale; }
   ctx.scale(sxE, syE);
   var rotBase = flying ? (-0.20 + bobRot) : (airborne ? -0.08 : -0.05);
-  if (glideSk) rotBase += 0.09 + Math.sin(nowS * 2.6) * 0.03;
   ctx.rotate(rotBase);
   if (S.hurt > 0) ctx.rotate(0.09);
   if (S.glide && !look.wing && !look.magic) drawGlideWings(ph);
@@ -9093,15 +9089,8 @@ function drawPlayerSide(){
   // 冲刺 / 火箭漂浮：套用成品精灵的“起跳帧”（jump_0），不再走程序化小人
   var spPose = flying ? 'jump' : (landed ? 'jump' : pose);
   var spIdx = flying ? 0 : (landed ? 1 : (pose === 'jump' ? 0 : Math.floor(phase)));
-  // 2D 骨骼动画（侦探试点）：部件就绪就走骨骼姿态；其余英雄仍旧走成品精灵帧 / 程序化小人
-  if (skReady(hid)){
-    if (S.glide && !SK_GLIDE_ON) SK_GLIDE_T0 = nowS;
-    SK_GLIDE_ON = !!S.glide;
-    skDrawSide(hid, ph, { fly: flying, airborne: airborne, rising: rising, landed: landed, glide: !!S.glide, t: nowS, gt: nowS - SK_GLIDE_T0, u: (phase / SK_RUN_PERIOD) % 1 });
-  } else {
-    var sp = spriteFrame(hid, spPose, spIdx);
-    if (sp) drawSpriteImg(sp, ph); else drawChibi(look, flying ? 'comet' : pose);
-  }
+  var sp = spriteFrame(hid, spPose, spIdx);
+  if (sp) drawSpriteImg(sp, ph); else drawChibi(look, flying ? 'comet' : pose);
   if (S.glide && look.magic) drawPeachGlide(ph);
   ctx.restore();
   if (S.dash > 0) drawCometFront(ph * gscale, GEO.sideX, y - bobY);
@@ -9129,11 +9118,7 @@ function drawSideSlide(y){
   var hurtMain = S.hurt > 0 ? hurtTintEnter(GEO.sideX, y, ph, 1) : null;
   ctx.save();
   ctx.translate(GEO.sideX, y);
-  if (skReady(hid)){
-    ctx.rotate(0.06);
-    var sp0 = 1 - Math.max(0, Math.min(1, S.sliding / 0.96));   // 滑铲进度 0→1（蓄势→低姿滑行→撑地起身）
-    skDrawSlide(hid, ph, sp0, performance.now() / 1000);
-  } else if (sp){
+  if (sp){
     ctx.rotate(0.06);
     drawSpriteImg(sp, ph * SLIDE_SPR_SCALE);
   } else {
@@ -9350,303 +9335,6 @@ function drawSpriteImg(im, ph){
 
 function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
 
-/* ---------- 2D 骨骼动画 · 动作模板（侦探为基准模板 · 关节定死 + 图层顺序 + 跑步循环/姿态库） ----------
- * 一张拆件图切出 7 个部件（head / torso / tail / uarm / hand / thigh / shin）：
- * 臂 = 整条袖子(肩→腕) + 深色手套手(白袖口+深灰手套拳，原画手套色 #433B37)；腿 = 大腿 + 靴(膝→脚底)；大衣下摆（披风）从后腰大衣底边内侧伸出、向后下方飘（挂点=后腰 inside 大衣里，上沿腰带藏在躯干后面不露头）。
- * 图层自下而上：披风 → 左臂(远侧袖、手) → 左腿(远侧大腿、靴) → 右腿(近侧大腿、靴) → 躯干 → 头 → 右臂袖 → 右手(最顶)。右手手套件水平镜像（拇指朝外/朝前），左手保持原向，两只手套左右成对。
- * 关节点：肩=袖口圆帽圆心、腕=白袖口顶圆心（手件向上多插 0.02H 藏进袖口）、颈=领口内、胯=躯干底、膝=大腿底圆心；
- * 每个部件带 rot0 把自身的斜轴摆正，子关节沿母骨方向取略短于部件边长的距离，保证转动时互相咬住不裂缝。
- * 腿粗细：大腿件横向放宽 sx:1.20（膝部约 0.059H），靴筒件收窄 sx:0.80（筒口约 0.057H、筒身最宽 0.063H），上下粗细衔接一致，不再“大腿细小腿粗”。
- * 大衣后摆：原先拆件是“背面展开两片下摆”，侧视下像一块平直宽板、很硬；现换成沿竖直轴转到侧视后的近侧单片下摆（带浅棕衬里那一片，腰部腰带段贴在后腰里），
- * 并在 skDraw 里按 part.bend 沿摆长分 16 条带做二次曲线弯曲（腰带不动、越往下摆弯得越多、条带间斜率对齐无缝）；跑动/起跳/滑翔等再叠加 P.tailCurl 让布摆随步态摆动。
- *
- * 【动作模板 · 新角色接入方式】
- *  1) 新角色只需在 SKRIG 里加一项（id 与英雄 id 一致）：拆同样的 7 个部件（img / h / ax / ay / rot0 / sx / bend），关节比例按自己立绘微调 torsoLen、shdF/shdB、armLen、thighLen、legFwd/legDown、tailAlong/tailDown/tailBase；
- *  2) 跑步循环 SK_RUN、静态姿态 SK_POSES、姿态混合 skBlendPose 全角色共用这一套（动作模板），不用再逐角色调曲线；
- *  3) skReady(hid) 为真就走骨骼绘制，素材缺失自动回退到成品精灵帧 / 程序化小人。
- * 【双肩挂点与图层（v7 修正）】
- *  - 近侧臂(uarmF/handF，不加深) 挂躯干左侧大袖筒肩心(图 u25%,v40% → shdF a-0.180,s+0.085)：压在大衣/腿之上、头之下（头永远最上，不再让袖子盖住脸）；
- *  - 远侧臂(uarmB/handB，深色压暗) 挂胸前右肩小袖筒(图 u84%,v35% → shdB a-0.190,s-0.113)：默认压在躯干之下，袖子从大衣前襟边缘探出（对齐原画 run/jump 精灵）；
- *    前伸探出体外的姿势（滑铲撑地）用 P.armBF=1 切到 orderBF，把远臂抬到躯干之上；手镜像 slot[3]=1 只给近手 handF（手套拇指朝外）。
- * 【跑步循环口径（参考经典 8 拍跑步：contact → down → passing → up 左右镜像）】
- *  - 一个周期 8 个关键拍（u=0..7/8）：接触(前腿伸出脚跟着地) → 下压(支撑腿屈膝、身体最低) → 通过(支撑腿蹬直、身体升到最高附近) → 腾空(后腿蹬离、双脚离地、髋最高) → 镜像；
- *  - 腿部通道只写近侧腿 leg_f/knee_f，远侧腿 leg_b/knee_b = shift4 自动镜像；靴子刚性连在小腿骨上，脚面贴地时 knee≈leg（小腿竖直=脚底平），knee>leg 脚尖下压（蹬地/后踢），knee<leg 脚尖上翘（前伸接脚）；
- *  - hipH 16 拍：按“小腿竖直=脚底平”的几何反解出支撑脚刚好踩地的髋高，并与起伏曲线取大者，保证接触/下压/通过三拍脚底不飘不穿地；
- *  - 手臂 arm_f 与同侧腿反相、比腿慢 1 拍；手腕 hand_f 再慢半拍；躯干 torso 下压时最前倾、腾空时挺起；头 head 反向抵消躯干俯仰保持视线稳；后摆 tail 角度与摆尖弯曲 tailCurl 各慢半拍（重叠动作）。
- * 【滑铲 / 滑翔口径（v6，参考网上动作拆解与动画十二法则重做）】
- *  - 滑铲不再是在 SK_POSES.slide / slideUp 两张静态图之间硬切：skSlidePose(p,t) 用 5 个关键拍（蓄势 0 / 低姿滑行 0.11 / 0.66 / 撑地起身 0.82 / 接跑 1.0）按进度 p 平滑插值，
- *    段内再按包络叠 7.5Hz 细碎摩擦抖动 + 2.2Hz 衣摆飘动（moving hold，避免一帧死图）；drawSideSlide 传入 p=1-S.sliding/0.96 与时间；
- *  - 滑行姿态：髋沉 0.126H、躯干后仰 0.60、收下巴抬眼；近侧腿蹬直前伸脚跟擦地、远侧腿 figure-4 折叠收在身下（靴底贴地不穿地）；近侧臂向后上摆配重、远侧臂前伸下撑（armBF=1 抬到躯干之上）；后摆抬起飘动；
- *    全段最低点在 0.02~0.045（与跑步脚底同一地面线），不再像旧静态姿态那样把靴子插进跑道 0.1H；
- *  - 滑翔：skGlidePose(t,gt) 1.7s 循环——躯干前倾 ~23°、头反向抬平、近侧臂后展 / 远侧臂前伸（两臂成翼）、双腿后拖脚尖下垂且远侧膝更弯（破对称）、
- *    浮沉±0.012H、双臂与双膝错相呼吸摆动、衣摆 2 倍频颤动；起滑 0.26s 叠开伞过冲（overshoot）；骨骼角色滑翔时画布整体再前倾 0.09rad + 2.6rad/s 轻摇 + 3.7rad/s 浮动（仅 skOn 生效，精灵图角色姿态在图里）；
- *  - skDrawSide 增 st.glide 分支（fly → glide → land → airborne → run）；drawPlayerSide 传 glide/t/gt 并维护 SK_GLIDE_T0/SK_GLIDE_ON。 */
-// 侦探已回退原版精灵帧（detective_run/jump/slide），不再注册骨骼；下方拆件规格存档为 SKRIG_ARCHIVE，仅作动作模板参考，不参与绘制与资源加载
-var SKRIG = {};
-var SKRIG_ARCHIVE = {
-  detective: {
-    torsoLen: 0.268, shdF:{a:-0.180, s:0.085}, shdB:{a:-0.190, s:-0.113}, tailBase: 1.20,
-    armLen: 0.150,
-    thighLen: 0.172,
-    legFwdF: 0.020, legFwdB: -0.028, legDown: 0.020,
-    tailAlong: 0.060, tailDown: 0.060,
-    parts: {
-      head:  { img:'sk_detective_head',  h:0.420, ax:0.50,  ay:0.94 },
-      torso: { img:'sk_detective_torso', h:0.330, ax:0.50,  ay:0.93, rot0:-0.0496 },
-      tail:  { img:'sk_detective_tail',  h:0.275, ax:0.51,  ay:0.06, bend:0.55 },
-      uarm:  { img:'sk_detective_uarm',  h:0.200, ax:0.545, ay:0.115, rot0:-0.0935 },
-      hand:  { img:'sk_detective_hand',  h:0.118, ax:0.48,  ay:0.07 },
-      thigh: { img:'sk_detective_thigh', h:0.205, ax:0.51,  ay:0.07, rot0:-0.0735, sx:1.20 },
-      shin:  { img:'sk_detective_shin',  h:0.140, ax:0.345, ay:0.04, sx:0.80 }
-    },
-    /* 图层：远侧臂(uarmB/handB，挂在胸前右肩袖筒)默认压在躯干之下，从大衣前襟边缘探出；近侧臂(uarmF/handF，挂在左肩大袖筒)压在大衣之上、头之下。
-       orderBF：滑铲撑地这类「远臂前伸探出体外」的姿势，把远臂抬到躯干之上。 */
-    order: [
-      ['tail','tail',0], ['uarm','uarmB',1], ['hand','handB',1],
-      ['thigh','thighB',1], ['shin','shinB',1], ['thigh','thighF',0], ['shin','shinF',0],
-      ['torso','torso',0], ['uarm','uarmF',0], ['hand','handF',0,1], ['head','head',0]
-    ],
-    orderHF: [
-      ['tail','tail',0], ['uarm','uarmB',1], ['hand','handB',1],
-      ['thigh','thighB',1], ['shin','shinB',1], ['thigh','thighF',0], ['shin','shinF',0],
-      ['torso','torso',0], ['uarm','uarmF',0], ['hand','handF',0,1], ['head','head',0]
-    ],
-    orderBF: [
-      ['tail','tail',0], ['thigh','thighB',1], ['shin','shinB',1], ['thigh','thighF',0], ['shin','shinF',0],
-      ['torso','torso',0], ['uarm','uarmB',1], ['hand','handB',1], ['uarm','uarmF',0], ['hand','handF',0,1], ['head','head',0]
-    ]
-  }
-};
-function skSolve(rig, P, H){
-  var hip = { x:(P.hipX || 0) * H, y:-(P.hipH) * H, rot:0 };
-  var tor = { x:hip.x, y:hip.y, rot:Math.PI / 2 + (P.torso || 0) };
-  var B = { hip:hip, torso:tor };
-  function child(p, along, side, rot){
-    var d = { x:Math.cos(p.rot), y:Math.sin(p.rot) };
-    var q = { x:-Math.sin(p.rot), y:Math.cos(p.rot) };
-    return { x:p.x + d.x * along * H + q.x * side * H, y:p.y + d.y * along * H + q.y * side * H, rot:rot };
-  }
-  B.head = child(tor, -rig.torsoLen, 0, Math.PI / 2 + (P.head || 0));
-  var af = Math.PI / 2 - (P.arm_f || 0), ab = Math.PI / 2 - (P.arm_b || 0);
-  B.uarmF = child(tor, rig.shdF.a, rig.shdF.s, af);
-  B.handF = child(B.uarmF, rig.armLen, 0, af - 0.6 * (P.hand_f || 0));
-  B.uarmB = child(tor, rig.shdB.a, rig.shdB.s, ab);
-  B.handB = child(B.uarmB, rig.armLen, 0, ab - 0.6 * (P.hand_b || 0));
-  var lf = Math.PI / 2 - (P.leg_f || 0), lb = Math.PI / 2 - (P.leg_b || 0);
-  B.thighF = child(hip, rig.legFwdF, rig.legDown, lf);
-  B.shinF = child(B.thighF, rig.thighLen, 0, lf + (P.knee_f || 0));
-  B.thighB = child(hip, rig.legFwdB, rig.legDown, lb);
-  B.shinB = child(B.thighB, rig.thighLen, 0, lb + (P.knee_b || 0));
-  B.tail = child(tor, -rig.tailAlong, rig.tailDown, Math.PI / 2 + rig.tailBase + (P.tail || 0));
-  return B;
-}
-var SK_DARK = {};
-function skPartImg(name, dark){
-  var img = IMG[name]; if (!spriteReady(img)) return null;
-  if (!dark) return img;
-  if (SK_DARK[name]) return SK_DARK[name];
-  var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-  var x = c.getContext('2d'); x.drawImage(img, 0, 0);
-  x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(18,14,30,0.34)'; x.fillRect(0, 0, c.width, c.height);
-  SK_DARK[name] = c; return c;
-}
-function skReady(hid){
-  var rig = SKRIG[hid]; if (!rig) return false;
-  for (var k in rig.parts){ if (!spriteReady(IMG[rig.parts[k].img])) return false; }
-  return true;
-}
-function skDraw(ctx, sk, H, P){
-  var rig = SKRIG[sk]; var B = skSolve(rig, P, H);
-  var ord = (P.armBF > 0.5 && rig.orderBF) ? rig.orderBF : ((P.headFront && rig.orderHF) ? rig.orderHF : rig.order);
-  ctx.save(); ctx.imageSmoothingEnabled = true;
-  for (var i = 0; i < ord.length; i++){
-    var slot = ord[i]; var part = rig.parts[slot[0]]; var b = B[slot[1]];
-    var im = skPartImg(part.img, slot[2]); if (!im) continue;
-    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
-    var hp = part.h * H, wp = hp * iw / ih * (part.sx || 1);   // sx：部件横向缩放（绕挂点），调腿上下粗细衔接
-    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot - Math.PI / 2 + (part.rot0 || 0));
-    if (slot[3]) ctx.scale(-1, 1);          // 右手镜像：手套拇指朝外（朝前），与左手成对
-    if (part.bend){
-      /* 布料弯曲：沿后摆长度分 16 条带，每条带横向剪切（t 二次曲线，腰部不动、越到下摆弯得越多），条带间斜率对齐无缝 */
-      var NB=16, y0=-part.ay*hp, L=(1-part.ay)*hp, kB=(part.bend + (P.tailCurl || 0));
-      for (var j=0;j<NB;j++){
-        var t0=j/NB, t1=(j+1)/NB, tm=(t0+t1)/2;
-        var ya=t0*L, yb=t1*L;
-        var dxa=-kB*L*0.5*t0*t0;
-        var sy0=part.ay*ih + t0*(1-part.ay)*ih;
-        ctx.save(); ctx.translate(dxa, ya); ctx.transform(1,0,-kB*tm,1,0,0);
-        ctx.drawImage(im, 0, sy0-0.5, iw, (t1-t0)*(1-part.ay)*ih+1.0, -part.ax*wp, -0.5, wp, (yb-ya)+1.0);
-        ctx.restore();
-      }
-      if (part.ay>0) ctx.drawImage(im, 0, 0, iw, part.ay*ih, -part.ax*wp, y0, wp, part.ay*hp);
-    } else {
-      ctx.drawImage(im, -part.ax * wp, -part.ay * hp, wp, hp);
-    }
-    ctx.restore();
-  }
-  ctx.restore();
-}
-function skCyc(arr, u){
-  var n = arr.length; var f = ((u % 1) + 1) % 1 * n;
-  var i0 = Math.floor(f) % n, i1 = (i0 + 1) % n, t = f - Math.floor(f);
-  var s = t * t * (3 - 2 * t);
-  return arr[i0] * (1 - s) + arr[i1] * s;
-}
-function shift4(a){ return a.slice(4).concat(a.slice(0, 4)); }
-var SK_RUN = (function(){
-  /* 跑步循环：一个周期 = 两步 = 8 个关键拍（接触 contact → 下压 down → 通过 passing → 腾空 up，各拍左右镜像）
-   * 几何基准：脚底在髋下距离 = legDown + thighLen·cos(腿角) + 靴长·cos(腿角 − 膝角)；支撑脚的髋高由此反解，保证接触/下压/通过三拍脚底正好踩在地面，
-   * 腾空拍髋最高、双脚离地；hipH 用 16 拍并取“期望曲线 vs 支撑脚刚好着地”的较大值，避免关键拍之间的插值把脚压进地面。 */
-  var leg_f  = [ 0.68, 0.82, 0.20, -0.52, -0.60, -0.05, 0.62, 0.86];
-  var knee_f = [ 0.50, 0.84, 0.22,  0.20,  1.00,  1.70, 1.55, 0.56];
-  /* 手臂与同侧腿反相、比腿慢 1 拍起摆（滞后）；手腕再慢半拍，甩起来有重叠 */
-  var arm_f  = [-0.50,-0.30, 0.05,  0.36,  0.55,  0.45,  0.12,-0.25];
-  var hand_f = [ 0.02, 0.14, 0.10,  0.16,  0.12,  0.20,  0.16, 0.04];
-  var torso  = [ 0.16, 0.22, 0.15,  0.10,  0.16,  0.22,  0.15, 0.10];   // 下压时最前倾、腾空时挺起
-  var head   = [ 0.00,-0.05, 0.00,  0.04,  0.00, -0.05,  0.00, 0.04];   // 头部反向抵消躯干俯仰（头顶稳、不点头）
-  var hipH   = [0.2860,0.2798,0.2717,0.3045,0.3229,0.3275,0.3320,0.3090,
-                0.2860,0.2798,0.2717,0.3045,0.3229,0.3275,0.3320,0.3090];
-  var tail   = [ 0.00, 0.12, 0.22,  0.10,  0.00,  0.12,  0.22, 0.10];   // 后摆随身体起伏滞后半拍：落下时兜起、腾空时垂一下
-  var tailCurl = [ 0.00, 0.32, 0.00,-0.32, 0.00,  0.32,  0.00,-0.32];   // 摆尖再慢半拍
-  return {
-    leg_f: leg_f, knee_f: knee_f, leg_b: shift4(leg_f), knee_b: shift4(knee_f),
-    arm_f: arm_f, hand_f: hand_f, arm_b: shift4(arm_f), hand_b: shift4(hand_f),
-    torso: torso, head: head, hipH: hipH,
-    hipX:   [0.004, 0.006, 0.004, 0.004, 0.004, 0.006, 0.004, 0.004],
-    tail: tail, tailCurl: tailCurl
-  };
-})();
-function skRunPose(u){
-  var P = {}; for (var k in SK_RUN) P[k] = skCyc(SK_RUN[k], u); return P;
-}
-var SK_POSES = {
-  jumpUp:   { hipH:0.300, torso:0.12, head:-0.06, leg_f:0.85, knee_f:1.05, leg_b:-0.35, knee_b:0.75, arm_f:-1.15, hand_f:0.20, arm_b:0.95, hand_b:0.25, tail:0.35, tailCurl:-0.12 },
-  jumpDown: { hipH:0.300, torso:0.08, head:-0.03, leg_f:0.35, knee_f:0.30, leg_b:-0.35, knee_b:0.55, arm_f:-0.60, hand_f:0.15, arm_b:0.50, hand_b:0.15, tail:0.25, tailCurl:-0.25 },
-  land:     { hipH:0.248, torso:0.20, head:-0.12, leg_f:0.50, knee_f:0.95, leg_b:-0.30, knee_b:0.85, arm_f:-0.45, hand_f:0.35, arm_b:0.40, hand_b:0.35, tail:0.05, tailCurl:-0.35 },
-  fly:      { hipH:0.300, torso:0.18, head:-0.08, leg_f:0.30, knee_f:0.45, leg_b:-0.50, knee_b:0.75, arm_f:-0.95, hand_f:0.15, arm_b:1.05, hand_b:0.15, tail:0.55, tailCurl:-0.25 },
-  slide:    { headFront:1, armBF:1, hipH:0.130, hipX:-0.02, torso:-0.90, head:0.28, leg_f:1.35, knee_f:0.15, leg_b:0.75, knee_b:1.50, arm_f:-1.38, hand_f:-0.12, arm_b:0.98, hand_b:0.32, tail:0.20, tailCurl:0.0 },
-  slideUp:  { armBF:1, hipH:0.250, torso:0.40, head:-0.22, leg_f:0.85, knee_f:1.15, leg_b:-0.25, knee_b:1.30, arm_f:-0.34, hand_f:0.22, arm_b:0.45, hand_b:0.22, tail:0.10, tailCurl:0.0 }
-};
-(function(){
-  Object.keys(SKRIG).forEach(function(hid){
-    var ps = SKRIG[hid].parts;
-    Object.keys(ps).forEach(function(k){ loadAsset(ps[k].img, 'art/' + ps[k].img + '.webp?v=4'); });
-  });
-})();
-var SK_RUN_PERIOD = 4.0;   // 一个完整跑步周期对应的 phase 弧度（与旧 4 帧精灵的循环速度一致）
-/* 姿态过渡混合：跑/起跳/下落/落地/滑铲之间切换时，用 ~110ms 把上一个姿态平滑过渡到新姿态（只混数值通道），避免状态一换就硬切。
- * 每个角色一份记录（键 = 角色 id），长时间没画（>0.4s）自动丢弃旧姿态。 */
-var SK_BLEND = {};
-var SK_BLEND_MS = 110;
-function skBlendPose(sk, P, tag){
-  var now = (typeof performance !== 'undefined' ? performance.now() : Date.now()), st = SK_BLEND[sk];
-  if (!st || st.tag !== tag){
-    var prev = (st && now - st.t0 < 400) ? st.P : null;
-    st = SK_BLEND[sk] = { tag: tag, from: prev, t0: now, P: null };
-  }
-  st.P = P;
-  if (!st.from) return P;
-  var k = Math.min(1, (now - st.t0) / SK_BLEND_MS);
-  if (k >= 1){ st.from = null; return P; }
-  var s = k * k * (3 - 2 * k), out = {};
-  for (var key in P) out[key] = P[key];
-  for (var key2 in P){
-    if (typeof P[key2] !== 'number') continue;
-    var a = (typeof st.from[key2] === 'number') ? st.from[key2] : 0;
-    out[key2] = a * (1 - s) + P[key2] * s;
-  }
-  return out;
-}
-/* ---------- 滑铲 / 滑翔 动作（v6：按网上动作拆解重做，全角色共用模板） ----------
- * 【滑铲 · 0.96s 进度驱动 p=0..1 + 时间 t】三拍：蓄势 → 低姿滑行 → 撑地起身（参考足球铲球/棒球滑垒/平台跳跃滑铲的分解）
- *   · 蓄势(anticipation)：身体前压、重心下沉（hipH 0.225），前腿踏出、双臂后摆蓄力；
- *   · 低姿滑行：髋沉到 ~0.126H，躯干后仰 ~-0.60、收下巴抬眼看向前方；前腿（近侧）蹬直前伸、脚跟擦地滑；
- *     后腿（远侧）figure-4 折叠收在身下（大腿前压、小腿折回，靴底贴着地面线不穿地）；远侧手向后下撑地、近侧手臂向后上方展开配重；
- *     大衣后摆被气流顶起向后上方飘（tail 抬高 + tailCurl 弯曲）；
- *   · 移动保持(moving hold)：滑行段叠 7.5Hz 细碎摩擦抖动 + 2.2Hz 衣摆飘动，跑完一整段不是一张死图；
- *   · 起身(follow-through)：前膝收回踩地、后手推地，躯干前倾、双臂回摆，接到跑步起拍。
- * 【滑翔 · 1.7s 循环 + 开伞过冲】超人式/翼展式：躯干前倾 ~23°、头反向抬平看路（头随躯干延迟抵消）；
- *   近侧臂向前上方伸出、远侧臂向后伸展（两臂展开成翼）；双腿向后拖、脚尖下垂，远侧膝更弯（左右不对称）；
- *   浮沉 bob ±0.012H、躯干轻摇、双臂呼吸摆动错相、衣摆向后上方飘并带 2 倍频颤动（travelling wave）；
- *   起滑 0.26s 内叠一层开伞过冲（双臂外展/身体上提再回落，overshoot）。 */
-var SK_SLIDE_KEYS = [
-  [0.00, { hipH:0.225, hipX: 0.012, torso: 0.40, head:-0.14, leg_f: 0.85, knee_f: 0.95, leg_b:-0.15, knee_b: 1.45, arm_f:-0.50, hand_f:0.22, arm_b: 0.85, hand_b:0.22, tail:0.24, tailCurl:-0.12 }],
-  [0.11, { hipH:0.126, hipX:-0.030, torso:-0.60, head: 0.30, leg_f: 1.38, knee_f: 0.14, leg_b: 0.92, knee_b: 2.80, arm_f:-1.48, hand_f:-0.15, arm_b: 0.95, hand_b:0.30, tail:0.52, tailCurl: 0.10 }],
-  [0.66, { hipH:0.122, hipX:-0.034, torso:-0.66, head: 0.34, leg_f: 1.42, knee_f: 0.09, leg_b: 0.96, knee_b: 2.86, arm_f:-1.38, hand_f:-0.12, arm_b: 0.98, hand_b:0.32, tail:0.62, tailCurl: 0.16 }],
-  [0.82, { hipH:0.228, hipX:-0.004, torso: 0.30, head:-0.10, leg_f: 0.95, knee_f: 1.28, leg_b:-0.12, knee_b: 1.45, arm_f: 0.34, hand_f:0.30, arm_b: 0.30, hand_b:0.30, tail:0.26, tailCurl:-0.12 }],
-  [1.00, { hipH:0.262, hipX: 0.000, torso: 0.20, head:-0.07, leg_f: 0.60, knee_f: 0.72, leg_b:-0.30, knee_b: 0.96, arm_f:-0.34, hand_f:0.22, arm_b: 0.50, hand_b:0.22, tail:0.16, tailCurl:-0.10 }]
-];
-function skKeys(keys, p){
-  var i = 0; while (i < keys.length - 2 && p > keys[i + 1][0]) i++;
-  var a = keys[i], b = keys[i + 1];
-  var k = Math.max(0, Math.min(1, (p - a[0]) / (b[0] - a[0])));
-  var s = k * k * (3 - 2 * k);
-  var out = {}, A = a[1], Bp = b[1];
-  for (var key in Bp){ var av = (A[key] === undefined) ? Bp[key] : A[key]; out[key] = av * (1 - s) + Bp[key] * s; }
-  return out;
-}
-function skSlidePose(p, t){
-  var P = skKeys(SK_SLIDE_KEYS, p);
-  P.headFront = 1; P.armBF = 1;
-  // 滑行段包络：0.10→0.18 淡入、0.58→0.68 淡出（只在低姿滑行段叠微动）
-  var env = Math.max(0, Math.min(1, (p - 0.10) / 0.08)) * Math.max(0, Math.min(1, (0.68 - p) / 0.10));
-  if (env > 0){
-    var w = 6.2832 * 7.5 * t, w2 = 6.2832 * 2.2 * t;
-    P.hipH += 0.0032 * env * Math.sin(w);
-    P.torso += 0.018 * env * Math.sin(w + 0.7);
-    P.tail += 0.10 * env * Math.sin(w2);
-    P.tailCurl += 0.30 * env * Math.sin(w2 - 0.8);
-    P.leg_f += 0.022 * env * Math.sin(w2 * 0.5);
-    P.arm_f += 0.05 * env * Math.sin(w2 * 0.6 + 0.4);
-  }
-  return P;
-}
-function skGlidePose(t, gt){
-  var w = 6.2832 * t / 1.7;
-  var P = {
-    hipH: 0.300 + 0.012 * Math.sin(w),
-    hipX: 0.006 * Math.sin(w * 0.5 + 0.4),
-    torso: 0.40 + 0.045 * Math.sin(w - 0.6),
-    head: -0.30 - 0.020 * Math.sin(w - 0.2),
-    leg_f: -1.00 + 0.07 * Math.sin(w + 0.3),
-    knee_f: 0.42 + 0.10 * Math.sin(w + 1.2),
-    leg_b: -0.82 + 0.06 * Math.sin(w + 1.5),
-    knee_b: 0.88 + 0.12 * Math.sin(w + 2.1),
-    arm_f: -1.20 + 0.10 * Math.sin(w + 0.9),
-    hand_f: 0.08 + 0.08 * Math.sin(w + 1.4),
-    arm_b: 1.32 + 0.12 * Math.sin(w + 1.7),
-    hand_b: 0.18 + 0.08 * Math.sin(w + 2.2),
-    tail: 0.52 + 0.10 * Math.sin(w + 1.0),
-    tailCurl: 0.30 + 0.32 * Math.sin(2 * w - 0.6)
-  };
-  if (gt !== undefined && gt >= 0 && gt < 0.26){
-    var e = 1 - gt / 0.26; e *= e;   // 开伞过冲：双臂甩开、身体上提、衣摆甩起，0.26s 内回落
-    P.arm_f -= 0.30 * e; P.arm_b += 0.34 * e; P.torso += 0.05 * e;
-    P.hipH += 0.02 * e; P.tailCurl += 0.25 * e; P.leg_b -= 0.10 * e;
-  }
-  return P;
-}
-function skDrawSide(sk, ph, st){
-  var P, tag;
-  if (st.fly){ P = SK_POSES.fly; tag = 'fly'; }
-  else if (st.glide){ P = skGlidePose(st.t || 0, st.gt); tag = 'glide'; }
-  else if (st.landed){ P = SK_POSES.land; tag = 'land'; }
-  else if (st.airborne){ P = st.rising ? SK_POSES.jumpUp : SK_POSES.jumpDown; tag = st.rising ? 'jumpUp' : 'jumpDown'; }
-  else { P = skRunPose(st.u); tag = 'run'; }
-  P = skBlendPose(sk, P, tag);
-  ctx.save();
-  ctx.translate(0, ph * 0.04);
-  skDraw(ctx, sk, ph * 1.04, P);
-  ctx.restore();
-}
-function skDrawSlide(sk, ph, p, t){
-  var P = skBlendPose(sk, skSlidePose(p, t || 0), 'slide');
-  ctx.save();
-  ctx.translate(0, ph * 0.04);
-  skDraw(ctx, sk, ph * 1.04 * 0.95, P);
-  ctx.restore();
-}
-var SK_GLIDE_T0 = 0, SK_GLIDE_ON = false;   // 骨骼角色滑翔起始计时（开伞过冲用）
 
 /* ---------- 对局内 emoji 素材（原生渲染，零图片额度） ---------- */
 var EMOJI = {
