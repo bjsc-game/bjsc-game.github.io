@@ -3304,7 +3304,7 @@ function bindInput(){
   }
   /* v207：左侧步态开关（上跑 / 中走 / 下蹲）——按住上下推换档，松手吸附，绑定在 bindStanceSwitch */
   if(el.stanceSw) bindStanceSwitch();
-  /* v180：拇指区第 4 个键——躲闪（= 手柄 RB / 键盘空格） */
+  /* v180：拇指区第 4 个键——躲闪（= 手柄 X（v219 起，原 RB）/ 键盘空格） */
   if(el.bDodge) el.bDodge.addEventListener('click', function(e){ e.preventDefault(); doDodge(); });
   el.btnLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
   el.bAct.addEventListener('click', function(e){ e.preventDefault(); interact(); });
@@ -3439,7 +3439,7 @@ function syncStance(){
 /* v212：触屏按键状态——躲闪的锥形冷却、粉笔余量徽标 / 空态 / 瞄准态（键里小球跟着手指方向偏） */
 function syncTouchBtns(){
   if(el.bDodge){
-    /* v180：躲闪键冷却（和 RB 的 1.1s 同一个 cd）——v212 改成锥形遮罩从满缩到没，转完才好 */
+    /* v180：躲闪键冷却（和手柄 X 的 1.1s 同一个 cd）——v212 改成锥形遮罩从满缩到没，转完才好 */
     var dc = P.dashCd || 0;
     el.bDodge.classList.toggle('cd', dc > 0.02);
     el.bDodge.style.setProperty('--cda', Math.round(clamp(dc / 1.1, 0, 1) * 360) + 'deg');
@@ -3473,7 +3473,7 @@ function bindDom(){
   });
   window.addEventListener('gamepadconnected', function(e){
     PAD.id = (e.gamepad && e.gamepad.id) || '手柄';
-    toast('手柄接上了：A 互动 · B 手电 · X 粉笔 · Y 走⇄蹲 · RT 跑 · RB 躲闪 · Back 键位', 4.4);
+    toast('手柄接上了：A 互动 · B 手电 · X 躲闪 · Y 走⇄蹲 · RT 跑 · RB 粉笔 · Back 键位', 4.4);
   });
   el.btnResume.addEventListener('click', resumeGame);
   el.btnQuit.addEventListener('click', function(){ goHome(); });
@@ -3542,9 +3542,11 @@ function bindDom(){
 }
 
 /* ================= 手柄 =================
-   标准 XInput 映射：左摇杆/十字键走，A 互动、B 手电、X 粉笔、Y 走⇄蹲、RT 跑、RB 躲闪、Start 暂停、Back 键位
+   标准 XInput 映射：左摇杆/十字键走，A 互动、B 手电、X 躲闪、Y 走⇄蹲、RT 跑、RB 粉笔（按住+右摇杆挪落点）、Start 暂停、Back 键位
    v178：① 首页 / 存档 / 设置 / 结算等菜单也能用手柄：十字键或左摇杆挪光标、A 确认、B 返回；
-         ② RB 不再是「跑」（跑只留 RT），改成躲闪；③ Y 只在走和蹲之间切，不再切出跑。 */
+         ② RB 不再是「跑」（跑只留 RT），改成躲闪；③ Y 只在走和蹲之间切，不再切出跑。
+   v219：粉笔瞄准从 X 挪到 RB——RB 在右肩，右食指按，右手拇指留给右摇杆挪落点（不再一个手拇指同时管两个键）；
+         X 改回躲闪。 */
 function padPressed(gp, i){ var b = gp && gp.buttons && gp.buttons[i]; return !!(b && b.pressed); }
 
 /* ---- 菜单导航（首页/存档/设置/出题/结算）：在可见按钮之间轮转 ---- */
@@ -3660,12 +3662,12 @@ function pollGamepad(){
   if(G.state === 'play'){
     edge('a', padPressed(gp, 0), function(){ interact(); });
     edge('b', padPressed(gp, 1), function(){ toggleLight(); });
-    /* v196：手柄 X 按住瞄准；v206：右手右摇杆挪落点（左摇杆兼容），松开扔出去 */
-    var xHeld = padPressed(gp, 2);
-    edge('x', xHeld, function(){ chalkAimStart('pad'); });
-    if(!xHeld && AIM.on && AIM.src === 'pad'){ chalkAimRelease('pad'); }
+    /* v219：RB 按住瞄准（右肩在食指上，右手拇指留给右摇杆挪落点，左摇杆兼容），松开扔出去；X 改回躲闪 */
+    var rbHeld = padPressed(gp, 5);
+    edge('rb', rbHeld, function(){ chalkAimStart('pad'); });
+    if(!rbHeld && AIM.on && AIM.src === 'pad'){ chalkAimRelease('pad'); }
     edge('y', padPressed(gp, 3), function(){ padToggleStance(); });
-    edge('rb', padPressed(gp, 5), function(){ doDodge(); });
+    edge('x', padPressed(gp, 2), function(){ doDodge(); });
     edge('start', padPressed(gp, 9), function(){ pauseGame(); });
     edge('back', padPressed(gp, 8), function(){ toggleKeys(); });
     /* play 状态里把这几个键的边沿状态清掉，回到菜单时不会「一进去就当成刚按下」 */
@@ -3724,7 +3726,7 @@ var GUIDE_STEPS = [
   { need:function(){ return !!G.gcrouch; },
     kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 切到「蹲」：脚步没声，但走得慢。再按一下 Y 站起来。'}, touch:{k:'步态开关', t:'左侧的开关往上是跑、中间是走、往下是蹲——按住上下推就行。蹲着没声音。'}},
   { need:function(){ return !!G.gchalk; },
-    kb:{k:'Q', t:'按住 Q 看抛物线，鼠标指哪落哪（方向键也行），松开就扔出去。声音会把它引走。'}, pad:{k:'X', t:'按住 X 看抛物线，右摇杆挪落点（左摇杆也行），松开就扔出去。声音会把它引走。'}, touch:{k:'粉笔', t:'按住「互动」左边的粉笔键别松手，手指往想扔的方向拖，落点跟着走，松开扔出去。声音会把它引走。'}},
+    kb:{k:'Q', t:'按住 Q 看抛物线，鼠标指哪落哪（方向键也行），松开就扔出去。声音会把它引走。'}, pad:{k:'RB', t:'按住 RB 看抛物线，右摇杆挪落点（左摇杆也行），松开就扔出去。声音会把它引走。'}, touch:{k:'粉笔', t:'按住「互动」左边的粉笔键别松手，手指往想扔的方向拖，落点跟着走，松开扔出去。声音会把它引走。'}},
   { need:function(){ return !!G.ghide; },
     kb:{k:'E', t:'最后一步：贴到课桌或柜子边按 E 钻进去，等它走开。'}, pad:{k:'A', t:'最后一步：贴到课桌或柜子边按 A 钻进去，等它走开。'}, touch:{k:'互动', t:'最后一步：贴到课桌或柜子边点「互动」钻进去，等它走开。'}}
 ];
@@ -4349,7 +4351,7 @@ function toggleLight(){
 }
 
 /* v196：粉笔改「按住瞄准 → 松开扔出」。
-   - 按住：Q / 手柄 X / 触屏粉笔键 → 进 AIM 态，画一条抛物线 + 落点圈；
+   - 按住：Q / 手柄 RB（v219，原 X）/ 触屏粉笔键 → 进 AIM 态，画一条抛物线 + 落点圈；
    - 落点怎么挪（v206 右手控制）：触屏按住粉笔键别松手、手指直接拖（拖得越远越远，滑出按钮也不取消）/ 手柄右摇杆（左摇杆兼容）/ 鼠标指哪落哪 / 方向键（按住越久越远）；
    - 松开：粉笔实体沿这条抛物线飞过去，落地才出声（puff + noiseAt + 脆响），半路撞墙就贴着墙根落地；
    - 还没攒够粉笔时按住只提示，不进瞄准态。 */
@@ -4366,7 +4368,7 @@ function chalkAimStart(src){
   if(!AIM.hinted){
     AIM.hinted = true;
     if(src === 'btn') toast('按住别松手：手指往想扔的方向拖，落点跟着走，松手就扔出去。', 3.0);
-    else if(src === 'pad') toast('按住 X 瞄准：推右摇杆挪落点（拖得越远扔越远），松开就扔出去。', 3.2);
+    else if(src === 'pad') toast('按住 RB 瞄准：推右摇杆挪落点（拖得越远扔越远），松开就扔出去。', 3.2);
     else toast('按住 Q 瞄准：鼠标指哪落哪（或方向键），松开就扔出去。', 3.0);
   }
   SND.click();
@@ -4586,7 +4588,7 @@ function drawChalkLayer(ctx){
   }
 }
 
-/* v178：RB / 空格 —— 躲闪：朝当前移动方向（站着就是面朝方向）瞬间挪一小段，落地很响 */
+/* v178：空格 —— 躲闪（手柄 v178–v218 是 RB，v219 起换回 X）：朝当前移动方向（站着就是面朝方向）瞬间挪一小段，落地很响 */
 function doDodge(){
   if(G.state !== 'play' || G.hiding || G.climbing || G.fade) return;
   if((P.dashCd || 0) > 0) return;
