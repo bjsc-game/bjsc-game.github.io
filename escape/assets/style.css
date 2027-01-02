@@ -72,60 +72,6 @@ body{
   box-shadow:inset 0 1px 2px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.05);
 }
 
-.meters{
-  position:absolute;top:calc(172px + env(safe-area-inset-top));left:10px;
-  display:flex;flex-direction:column;gap:6px;align-items:flex-start;
-}
-.meter{
-  position:relative;width:96px;height:8px;border-radius:5px;
-  background:linear-gradient(180deg,rgba(4,7,10,.95),rgba(16,24,33,.9));
-  border:1px solid rgba(120,150,175,.3);overflow:hidden;
-  box-shadow:inset 0 2px 3px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.07);
-}
-.meter i{position:absolute;inset:0;width:100%;transform-origin:left center;transition:transform .12s linear}
-.meter i.bat{
-  background-image:linear-gradient(180deg,#FFD48A,#F2A93B 55%,#B87718);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.5), 0 0 8px rgba(242,169,59,.5);
-}
-.meter i.sight{
-  background-image:linear-gradient(180deg,#FF9C86,#E2513C 55%,#8C2A18);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 8px rgba(226,81,60,.55);
-}
-.chip.floor{
-  border-color:rgba(150,178,200,.5); color:#DCE7F0;
-  font-weight:700; letter-spacing:.5px;
-  background:linear-gradient(180deg,rgba(40,58,74,.95),rgba(16,24,32,.95));
-}
-.chip.ai{
-  border-color:rgba(120,150,175,.34);
-  color:#9FB3C4;
-}
-.chip.ai.alert{
-  border-color:rgba(242,169,59,.55); color:#F2C36B;
-  box-shadow:0 0 10px rgba(242,169,59,.28) inset;
-}
-.chip.ai.chase{
-  border-color:rgba(224,90,69,.65); color:#FF8F7A;
-  box-shadow:0 0 12px rgba(224,90,69,.35) inset;
-  animation:aiPulse .7s ease-in-out infinite alternate;
-}
-@keyframes aiPulse{ from{opacity:.72} to{opacity:1} }
-/* v180：开闸后她「被灯晃到 / 适应灯光 xx%」——冷蓝提示，和循声的琥珀、追你的红区分开 */
-.chip.ai.dazzle{
-  border-color:rgba(150,210,255,.6); color:#CFE9FF;
-  box-shadow:0 0 10px rgba(120,190,255,.3) inset;
-}
-.meter i.sta{
-  background-image:linear-gradient(180deg,#8BE9C5,#3DC98A 55%,#1E8A5E);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 8px rgba(61,201,138,.45);
-}
-.meter b{display:none}
-.chalk-num{
-  font-size:11px;letter-spacing:.04em;color:#C6D4E0;margin-top:2px;
-  padding:1px 7px;border-radius:7px;background:rgba(8,13,19,.65);
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.6);
-}
-
 /* v214：目标/互动提示永远贴底（以前窄于 720 宽时贴在 184px，在 375~400 高的横屏手机上正好压在画面正中） */
 .bottom{position:absolute;left:0;right:0;bottom:calc(40px + env(safe-area-inset-bottom));display:flex;justify-content:center;padding:0 12px}
 .hint{
@@ -312,23 +258,27 @@ body{
 .tbtn.act.hot .pulse{animation:actpulse 1.5s ease-out infinite}
 @keyframes actpulse{0%{transform:scale(.94);opacity:.85}70%{transform:scale(1.17);opacity:0}100%{transform:scale(1.17);opacity:0}}
 
-/* 粉笔附键：互动键正左方；按住拖动时键内小球跟着手指偏（王者荣耀拖技能的手感）；右下角徽标 = 剩余支数 */
+/* 粉笔附键：互动键正左方；按住拖动时键内小球跟着手指偏（王者荣耀拖技能的手感）
+   v226：剩余支数平时不显示（左上角的条/数字都撤了）——只有按住瞄准时，键的正上方才浮出一颗数字圆泡 */
 .tbtn.chalk{
   --sz:calc(var(--tb) * 1);--rx:calc(var(--tb) * 1.555);--by:calc(var(--tb) * .325);
   --c0:#0C2637;--c1:#3185B3;--rim:rgba(150,226,250,.86);--glow:rgba(84,198,250,.28);
   color:#DBF3FF;
 }
 .tbtn.chalk .cnt{
-  position:absolute;right:-5%;bottom:-3%;min-width:40%;height:40%;padding:0 3px;
-  display:flex;align-items:center;justify-content:center;border-radius:999px;
-  font-size:clamp(9px,calc(var(--tb) * .21),12px);font-weight:800;line-height:1;
-  color:#1B1206;background-image:linear-gradient(180deg,#FFE2A6,#F0A83E);
-  border:1px solid rgba(255,240,200,.85);
-  box-shadow:0 2px 5px rgba(0,0,0,.55), 0 0 0 1.5px rgba(8,12,16,.55), inset 0 1px 0 rgba(255,255,255,.72);
+  position:absolute;left:50%;bottom:calc(100% + 6px);
+  width:clamp(20px,calc(var(--tb) * .40),27px);height:clamp(20px,calc(var(--tb) * .40),27px);
+  padding:0;box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;border-radius:50%;
+  font-size:clamp(11px,calc(var(--tb) * .25),15px);font-weight:800;line-height:1;
+  color:#FFEBC6;background-image:linear-gradient(180deg,rgba(34,27,15,.97),rgba(12,10,8,.97));
+  border:1.5px solid rgba(255,216,142,.95);
+  box-shadow:0 2px 8px rgba(0,0,0,.62), 0 0 12px rgba(255,190,90,.42), inset 0 1px 0 rgba(255,255,255,.24);
   pointer-events:none;
+  opacity:0;transform:translate(-50%,5px) scale(.7);
+  transition:opacity .11s ease, transform .15s cubic-bezier(.2,1.5,.4,1);
 }
 .tbtn.chalk.empty{filter:saturate(.25) brightness(.72)}
-.tbtn.chalk.empty .cnt{color:#9FB2C2;background-image:linear-gradient(180deg,#4A5C6C,#2A3642);border-color:rgba(150,175,195,.35);box-shadow:none}
 .tbtn.chalk .knob{
   position:absolute;left:50%;top:50%;width:36%;height:36%;margin:-18% 0 0 -18%;border-radius:50%;
   opacity:0;transform:translate(0,0);pointer-events:none;
@@ -340,7 +290,7 @@ body{
 .tbtn.chalk.aiming{--rim:rgba(255,230,168,.98);--glow:rgba(255,198,98,.5);color:#FFF3D8}
 .tbtn.chalk.aiming::after{opacity:.45}
 .tbtn.chalk.aiming .knob{opacity:1;transform:translate(var(--kx,0px),var(--ky,0px))}
-.tbtn.chalk.aiming .cnt{opacity:.25}
+.tbtn.chalk.aiming .cnt{opacity:1;transform:translate(-50%,0) scale(1)}
 
 /* 躲闪附键：互动键斜上方；冷却 = 锥形遮罩从满缩到没（转完才能再按） */
 .tbtn.dodge{
@@ -455,7 +405,6 @@ body button.ag-chip.br{right:2px;bottom:2px;width:24px;height:24px;font-size:11p
 }
 @media (min-width:720px){
   .sheet{padding:32px 30px 26px}
-  .meters{left:18px}
 }
 
 /* ---------------- 出题设定（开局） ---------------- */
@@ -871,7 +820,6 @@ body button.ag-chip.br{right:2px;bottom:2px;width:24px;height:24px;font-size:11p
 }
 @media (max-height:470px){
   .mm{width:112px;top:calc(46px + env(safe-area-inset-top))}
-  .meters{top:calc(152px + env(safe-area-inset-top))}
 }
 
 /* ---------------- v207：左侧步态开关（上 跑 / 中 走 / 下 蹲，按住上下推换档） ---------------- */
@@ -962,13 +910,6 @@ body button.ag-chip.br{right:2px;bottom:2px;width:24px;height:24px;font-size:11p
   animation:titleIn .85s .35s cubic-bezier(.2,.75,.2,1) both;
 }
 /* 体力条见底 / 喘上了：变红轻轻闪 */
-.meter.low{ border-color:rgba(226,81,60,.8); }
-.meter.low i.sta{
-  background-image:linear-gradient(180deg,#FF9C86,#E2513C 55%,#8C2A18);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 8px rgba(226,81,60,.6);
-  animation:staPulse .55s ease-in-out infinite alternate;
-}
-@keyframes staPulse{ from{opacity:.62} to{opacity:1} }
 /* v178：面板比视口高时（键位面板加了空格/躲闪、RB 躲闪等行）从顶部排起、可滚动，不再上下被裁掉 */
 .overlay > .sheet{margin:auto 0}
 @media (max-height:780px){

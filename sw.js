@@ -13,7 +13,7 @@
  * 改了站要让人看到新版：把 VER 里的日期加一，或在 index.html 里改 ?v=。
  * 这两条都会让 SW 重新安装，旧缓存自动清掉。
  */
-var VER = '2027-01-03cd';
+var VER = '2027-01-03ce';
 var PREFIX = 'bjsc-';
 var CACHE = PREFIX + VER;
 

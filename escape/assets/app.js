@@ -1017,7 +1017,7 @@ function boot(){
   mainCtx = el.canvas.getContext('2d');
   mainCtx.imageSmoothingEnabled = true;
   mainCtx.imageSmoothingQuality = 'high';   /* v217：高清图集缩小绘制走高质量滤波，人物边缘更清晰 */
-  ['hud','touch','chipFloor','chipCard','chipKey','chipAI','barSight','clock','chalkNum','mm','mmCv','mmFloor','hint','toast','flash',
+  ['hud','touch','chipFloor','chipCard','chipKey','chipAI','clock','mm','mmCv','mmFloor','hint','toast','flash',
    'joy','joyKnob','bChalk','chalkCnt','bAct','stanceSw','swTrack','swKnob','bDodge','btnLight','rotHint','guide','guideI','guideK','guideT','guideSkip',
    'btnKeys','btnKeysClose','ovKeys','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
@@ -3477,7 +3477,8 @@ function syncStance(){
   if(el.btnLight) el.btnLight.classList.toggle('on', !!P.light);
   syncTouchBtns();
 }
-/* v212：触屏按键状态——躲闪的锥形冷却、粉笔余量徽标 / 空态 / 瞄准态（键里小球跟着手指方向偏） */
+/* v212：触屏按键状态——躲闪的锥形冷却、粉笔空态 / 瞄准态（键里小球跟着手指方向偏）
+   v226：粉笔余量徽标改成「按住瞄准时」才在键正上方浮出的数字圆泡（CSS .aiming .cnt 显隐），平时藏起来 */
 function syncTouchBtns(){
   if(el.bDodge){
     /* v180：躲闪键冷却（和手柄 A（v221 起）的 1.1s 同一个 cd）——v212 改成锥形遮罩从满缩到没，转完才好 */
@@ -4627,6 +4628,22 @@ function drawChalkLayer(ctx){
     ctx.strokeStyle = 'rgba(' + col + ',.55)'; ctx.lineWidth = 1.4; ctx.setLineDash([2, 4]);
     ctx.beginPath(); ctx.moveTo(tp[0], tp[1]); ctx.lineTo(tp[0], tp[1] - 14); ctx.stroke();
     ctx.setLineDash([]);
+    /* v226：键盘 Q / 手柄 RB 瞄准时，在角色头顶浮出剩余粉笔支数（触屏有自己的键顶数字泡，这里不重复画） */
+    if(AIM.src !== 'btn'){
+      var bp = SP(P.x, P.y, 86 + Math.sin(t * 5.2) * 1.4);
+      var br = 11;
+      ctx.globalAlpha = Math.min(1, AIM.t / 0.1 + 0.25);
+      ctx.beginPath(); ctx.arc(bp[0], bp[1] + 1.6, br, 0, 6.3);
+      ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(bp[0], bp[1], br, 0, 6.3);
+      ctx.fillStyle = 'rgba(16,15,12,.93)'; ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(' + col + ',.95)'; ctx.stroke();
+      ctx.font = '800 13px -apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = AIM.blocked ? '#FFB4A2' : '#FFEBC6';
+      ctx.fillText(String(G.chalk), bp[0], bp[1] + 0.5);
+      ctx.globalAlpha = 1;
+    }
     ctx.restore();
   }
 }
@@ -11659,9 +11676,7 @@ function drawGateProgress(ctx){
 
 /* ================= HUD ================= */
 function updateHud(){
-  if(!el.chalkNum) return;   /* v225：灯条/力条已从 HUD 撤掉（低电靠手电闪/暗、喘气靠变慢+硬直+黄遮罩读），这里不再早退在 barBat 上 */
-  el.chalkNum.textContent = '粉笔 ' + G.chalk + ' / ' + CHALK_MAX;
-  el.chalkNum.title = G.radioT > 0 ? ('广播还在响：她 ' + Math.ceil(G.radioT) + ' 秒内不会回头') : '粉笔：按住看抛物线，按住期间用右手（手指拖 / 右摇杆 / 鼠标）挪落点，松开扔出去';
+  if(!el.chipCard) return;   /* v226：左上角 meters（觉条 + 粉笔数字）整块撤掉——条类 HUD 清零；粉笔支数只在按住瞄准时显示（触屏：粉笔键正上方；键鼠/手柄：角色头顶） */
   el.chipCard.classList.toggle('on', G.hasCard);
   el.chipKey.classList.toggle('on', G.hasKey);
   el.clock.textContent = fmtTime(G.elapsed);
@@ -11679,7 +11694,6 @@ function updateHud(){
     el.chipAI.classList.toggle('alert', !away && (AI.state === 'investigate' || AI.state === 'search' || AI.state === 'sweep' || AI.state === 'sweepWalk'));
     el.chipAI.classList.toggle('dazzle', !!(daz || adp));
   }
-  if(el.barSight) el.barSight.style.transform = 'scaleX(' + clamp(away ? 0 : AI.sight, 0, 1) + ')';
   drawMinimap();
   syncStance();
 
