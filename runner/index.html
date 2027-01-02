@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=23 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=24 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -1192,6 +1192,7 @@ if (AU.muted) $('muteBtn').textContent = '🔇';
  *   （裁首尾静音、压缩过长停顿、响度均值 -18.5dB、限幅 -1dB、单声道 24kHz vorbis）；voice 字段仅留档，SR/SSR 仍为 edge_tts。
  * v22：妄/鲁班/卢米埃尔 试听反馈少年音太幼，重出为成年男声线（干净中低音，不要烟嗓）。
  * v23：妄 按温润松弛的成年中低音返工（凯亚式从容玩味、带笑腔），另留一版更低沉的 take 未入库。
+ * v24：侦探退出 2D 骨骼绑定，对局/滑铲回退原版 detective_run/jump/slide 精灵帧；骨骼拆件规格存档 SKRIG_ARCHIVE，不再加载部件。
  * 播放时 BGM 自动压低（duck），静音键 / 暂停 / 结算 / 回首页都会停播。 */
 var SKILL_VO = {
   libai:   { line:'人生得意须尽欢，莫使金樽空对月',   voice:'Yunjian' },
@@ -9380,7 +9381,9 @@ function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
  *  - 滑翔：skGlidePose(t,gt) 1.7s 循环——躯干前倾 ~23°、头反向抬平、近侧臂后展 / 远侧臂前伸（两臂成翼）、双腿后拖脚尖下垂且远侧膝更弯（破对称）、
  *    浮沉±0.012H、双臂与双膝错相呼吸摆动、衣摆 2 倍频颤动；起滑 0.26s 叠开伞过冲（overshoot）；骨骼角色滑翔时画布整体再前倾 0.09rad + 2.6rad/s 轻摇 + 3.7rad/s 浮动（仅 skOn 生效，精灵图角色姿态在图里）；
  *  - skDrawSide 增 st.glide 分支（fly → glide → land → airborne → run）；drawPlayerSide 传 glide/t/gt 并维护 SK_GLIDE_T0/SK_GLIDE_ON。 */
-var SKRIG = {
+// 侦探已回退原版精灵帧（detective_run/jump/slide），不再注册骨骼；下方拆件规格存档为 SKRIG_ARCHIVE，仅作动作模板参考，不参与绘制与资源加载
+var SKRIG = {};
+var SKRIG_ARCHIVE = {
   detective: {
     torsoLen: 0.268, shdF:{a:-0.180, s:0.085}, shdB:{a:-0.190, s:-0.113}, tailBase: 1.20,
     armLen: 0.150,
