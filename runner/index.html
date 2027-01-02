@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=34 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=35 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -1881,7 +1881,7 @@ function toHome(){
 function canAct(){ return S.screen === 'game' && S.running && !S.paused && !S.quiz; }
 function haptic(ms){ try{ if (navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
 
-var JUMP_SPIN_DUR = 0.34;   // 二/三段跳：jump_1 抱腿帧在空中顺时针快速转一圈的时长（秒），转完立刻切回 jump_0
+var JUMP_SPIN_DUR = 0.24;   // 二/三段跳：jump_1 抱腿帧在空中顺时针快速转一圈的时长（秒，v35 由 0.34 加快到 0.24），旋转时带动态模糊；转完立刻切回 jump_0
 /* 空中追加跳（二段跳/三段跳）：只有连续点按跳跃才走这里 → 触发 jump_1 顺时针旋转一圈；弹簧/踩怪弹起不调用本函数、不转 */
 function airJump(){
   S.jumpV = 2.85; S.jumps = S.jumps + 1; S.bounce = 0.18; S.jumpBuf = 0;
@@ -10343,18 +10343,33 @@ function drawPlayerSide(){
   if (S.glide && !look.wing && !look.magic) drawGlideWings(ph);
   var hid = activeHero().id;
   // 精灵帧口径（v33）：跑 2 帧循环（开腿/并腿）；跳 2 帧：jump_0 起跳张开双手+双腿并拢收腿、jump_1 腾空双膝靠近胸口双手抱腿。
-  // jump_1 只在「连续点按跳跃」触发的二段跳/三段跳时出场：贴 jump_1 在空中顺时针快速转一圈（JUMP_SPIN_DUR=0.34s），转完立刻切回 jump_0；
+  // jump_1 只在「连续点按跳跃」触发的二段跳/三段跳时出场：贴 jump_1 在空中顺时针快速转一圈（JUMP_SPIN_DUR=0.24s，v35 加速+旋转动态模糊），转完立刻切回 jump_0；
   // 单跳上升/下落都用 jump_0，弹簧/踩怪弹起（没点跳跃键）也用 jump_0 不转；滑铲/滑翔各 1 帧。
   // 老英雄只有 jump_0 时 spriteFrame 取模自动回落 jump_0（旋转照做）；冲刺/火箭漂浮仍用 jump_0
   var spPose = flying ? 'jump' : pose;
   var spinOn = !flying && pose === 'jump' && airborne && S.jumpSpin > 0;
   var spIdx = flying ? 0 : (pose === 'jump' ? (spinOn ? 1 : 0) : Math.floor(phase));
   var spinA = spinOn ? (1 - S.jumpSpin / JUMP_SPIN_DUR) * Math.PI * 2 : 0;   // canvas 正角 = 屏幕顺时针
-  if (spinA){
-    ctx.translate(0, -ph * 0.46); ctx.rotate(spinA); ctx.translate(0, ph * 0.46);
-  }
   var sp = spriteFrame(hid, spPose, spIdx);
-  if (sp) drawSpriteImg(sp, ph); else drawChibi(look, flying ? 'comet' : pose);
+  if (spinOn && sp){
+    // v35 旋转动态模糊：沿旋转反方向按当前角速度补画 8 层渐隐残影（覆盖约 30ms 的扫过角，约 45°），再叠画清晰本帧
+    var spinSweep = Math.min(1.6, (Math.PI * 2 / JUMP_SPIN_DUR) * 0.030);
+    var blurN = 8, ga0 = ctx.globalAlpha;
+    for (var bi = blurN; bi >= 1; bi--){
+      ctx.save();
+      ctx.translate(0, -ph * 0.46); ctx.rotate(spinA - spinSweep * bi / blurN); ctx.translate(0, ph * 0.46);
+      ctx.globalAlpha = ga0 * 0.38 * (1 - bi / (blurN + 1));
+      drawSpriteImg(sp, ph);
+      ctx.restore();
+    }
+    ctx.translate(0, -ph * 0.46); ctx.rotate(spinA); ctx.translate(0, ph * 0.46);
+    drawSpriteImg(sp, ph);
+  } else {
+    if (spinA){
+      ctx.translate(0, -ph * 0.46); ctx.rotate(spinA); ctx.translate(0, ph * 0.46);
+    }
+    if (sp) drawSpriteImg(sp, ph); else drawChibi(look, flying ? 'comet' : pose);
+  }
   if (S.glide && look.magic) drawPeachGlide(ph);
   ctx.restore();
   if (S.dash > 0 || S.startDash > 0) drawCometFront(ph * gscale, GEO.sideX, y - bobY);
@@ -10498,7 +10513,7 @@ loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
 
 /* 成品对局精灵帧：有合格帧则贴图，无帧/未加载则回退程序化小人
-   新英雄最少只需 5–6 帧：run 2 帧（前后开腿 / 并腿）、jump 2 帧（jump_0 起跳张开双手、双腿并拢收腿 / jump_1 二段跳旋转抱腿帧：顺时针转一圈 0.34s 后切回 jump_0）、
+   新英雄最少只需 5–6 帧：run 2 帧（前后开腿 / 并腿）、jump 2 帧（jump_0 起跳张开双手、双腿并拢收腿 / jump_1 二段跳旋转抱腿帧：顺时针转一圈 0.24s 后切回 jump_0，带动态模糊）、
    slide 1 帧（足球滑铲：后倾半躺、前腿前伸、另一腿屈膝收身下）、glide 1 帧（仅带翼英雄）。run 写 2 帧或 4 帧都可（spriteFrame 按数组长度取模循环）；
    二段跳固定取 jump_1。现有老英雄仍是 4 跑帧 + 单 jump_0，暂不重做；德古拉 v34 起已按新口径（跑2+跳2+铲1+滑翔1）。 */
 var SPRITES = {
