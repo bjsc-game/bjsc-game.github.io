@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=28 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=29 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -3404,16 +3404,18 @@ function step(dt){
   updateHud();
 
   // 冲刺 / 受伤计时
-  var dashWas = S.dash > 0, rocketWas = S.rocket > 0;
+  var dashWas = S.dash > 0, rocketWas = S.rocket > 0, startDashWas = S.startDash > 0;
   if (S.dash > 0) S.dash = Math.max(0, S.dash - real);
+  if (S.startDash > 0) S.startDash = Math.max(0, S.startDash - real);
   if (S.magnet > 0) S.magnet = Math.max(0, S.magnet - real);
   if (S.giant > 0) S.giant = Math.max(0, S.giant - real);
   if (S.rocket > 0) S.rocket = Math.max(0, S.rocket - real);
   // 冲刺 / 火箭飞行期间恒定附带磁铁吸金（计时跟着冲刺/火箭一起走）
   if (S.dash > 0) S.magnet = Math.max(S.magnet, S.dash);
   if (S.rocket > 0) S.magnet = Math.max(S.magnet, S.rocket);
+  if (S.startDash > 0) S.magnet = Math.max(S.magnet, S.startDash);   // 开局彗星冲刺：同样带磁铁吸金
   // 冲刺 / 火箭飞行结束：给一段安全落台保护（下方正对断口不至于直接坠渊）
-  if ((dashWas && S.dash <= 0) || (rocketWas && S.rocket <= 0)){ S.landAssist = 1.8; S.assistY = 0; }
+  if ((dashWas && S.dash <= 0) || (rocketWas && S.rocket <= 0) || (startDashWas && S.startDash <= 0)){ S.landAssist = 1.8; S.assistY = 0; }
   if (S.double > 0) S.double = Math.max(0, S.double - real);
   if (S.buff > 0) S.buff = Math.max(0, S.buff - real);
   if (S.phase > 0) S.phase = Math.max(0, S.phase - real);
@@ -3474,7 +3476,6 @@ function step(dt){
     }
   }
   if (S.speedLines > 0 && S.dash <= 0) S.speedLines = 0;
-  if (S.startDash > 0) S.startDash = Math.max(0, S.startDash - real);
   if (S.inBonus){
     S.bonus -= real;
     if (S.bonus <= 0) exitBonus();
@@ -3527,7 +3528,7 @@ function step(dt){
   if ((S.ice > 0 || S.iceGrace > 0) && !S.inBonus) plats.push({ type: 'platform', py: 0, z: 1, halfZ: 99, style: 'ice', _virt: true, _ice: true });   // 碎心：冰封深渊，整层 0 高度可踏冰面（含碎冰宽限期）
   if (plats.length > 1) plats.sort(function(pa, pb){ return pb.py - pa.py; });
   // 火箭 / 主动冲刺 / 海洋主宰踏浪：飞行期间不站台、不判落台，统一由下方“固定飞行高度”接管
-  var flyingNow = S.rocket > 0 || S.dash > 0 || S.wave > 0;
+  var flyingNow = S.rocket > 0 || S.dash > 0 || S.startDash > 0 || S.wave > 0;
   if (!flyingNow){
     if (S.onPlatform){
       var op = S.onPlatform;
@@ -3622,12 +3623,12 @@ function step(dt){
   passivePass(real);
   skillFxTick(real, d);   // 技能持续特效：剑气/花瓣/雪花/彩带/紫方块/齿轮/光点
 
-  // 主动冲刺彗星：整个角色裹进蓝色光弹 + 超长拖尾星屑；开局助跑/技能段保留普通光粒
-  var cometOn = S.dash > 0;
+  // 彗星冲刺（主动冲刺 / 开局无敌冲刺）：整个角色裹进蓝色光弹 + 超长拖尾星屑；技能段/火箭保留普通光粒
+  var cometOn = S.dash > 0 || S.startDash > 0;
   if (cometOn){
     var trailY = GEO.sideGround - GEO.playerH * (0.5 + S.jump * 2.2);
     if (Math.random() < 0.92) spawnComet(GEO.sideX - 10, trailY, 4);
-  } else if (S.skillActive > 0 || S.rocket > 0 || S.startDash > 0){
+  } else if (S.skillActive > 0 || S.rocket > 0){
     var trailY2 = GEO.sideGround - GEO.playerH * (0.90 + S.jump);
     if (Math.random() < 0.8) spawnTrail(GEO.sideX - 12, trailY2, 2);
   }
@@ -7026,7 +7027,7 @@ function drawWorldSide(){
     ctx.restore();
   }
 
-  if (S.running) drawSkillScreen(skillFxKind());   // 技能全屏叠加：紫罩故障条 / 胶片齿孔条 / 冰蓝角晕
+  if (S.running) drawSkillScreen(skillFxKind() || (S.startDash > 0 ? 'dash' : null));   // 技能全屏叠加：紫罩故障条 / 胶片齿孔条 / 冰蓝角晕（开局彗星冲刺同款蓝调）
   drawLowHealthVignette();                         // 残血：屏幕四周一圈红色呼吸遮罩
 
   if (S.hurt > 0 || S.flash > 0){
@@ -9896,7 +9897,7 @@ function drawPlayerSide(){
   var y = gy - lift;
   var gscale = S.giant > 0 ? 1.45 : 1;
   // 冲刺 / 火箭：漂浮前冲——纯视觉的上下浮动（不动物理高度）
-  var flying = S.rocket > 0 || S.dash > 0 || S.wave > 0;
+  var flying = S.rocket > 0 || S.dash > 0 || S.startDash > 0 || S.wave > 0;
   var nowS = performance.now() / 1000;
   var bobY = flying ? Math.sin(nowS * 4.6) * ph * 0.075 : 0;
   var bobRot = flying ? Math.sin(nowS * 4.6 + 0.8) * 0.055 : 0;
@@ -9941,7 +9942,7 @@ function drawPlayerSide(){
   if (flying) pose = 'fly';
   var look = lookOf(activeHero().id);
   // 主动冲刺：彗星底层（长尾 + 光壳 + 弹头）垫在人物下面，前层（弧光高光）盖在人物上面
-  if (S.dash > 0) drawCometBack(ph * gscale, GEO.sideX, y - bobY);
+  if (S.dash > 0 || S.startDash > 0) drawCometBack(ph * gscale, GEO.sideX, y - bobY);
   var _hurtMain = null;
   if (hurtOn) _hurtMain = hurtTintEnter(GEO.sideX, y, ph, gscale);
   ctx.save();
@@ -9963,7 +9964,7 @@ function drawPlayerSide(){
   if (sp) drawSpriteImg(sp, ph); else drawChibi(look, flying ? 'comet' : pose);
   if (S.glide && look.magic) drawPeachGlide(ph);
   ctx.restore();
-  if (S.dash > 0) drawCometFront(ph * gscale, GEO.sideX, y - bobY);
+  if (S.dash > 0 || S.startDash > 0) drawCometFront(ph * gscale, GEO.sideX, y - bobY);
   if (_hurtMain) hurtTintLeave(_hurtMain);
   if (!airborne && !S.onPlatform && S.speed > 8){
     ctx.save();
