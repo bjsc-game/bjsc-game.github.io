@@ -3251,7 +3251,7 @@ function bindInput(){
   if(window.PointerEvent) window.addEventListener('pointermove', onMouseMove, {passive:true});
   else window.addEventListener('mousemove', onMouseMove, {passive:true});
 
-  /* v220：电脑端鼠标右键 = 闪避（和手柄 X、手机右侧 » 键同一个动作）；play 里右键不弹浏览器菜单 */
+  /* v220：电脑端鼠标右键 = 闪避（和手柄 A（v221 起，原 X）、手机右侧 » 键同一个动作）；play 里右键不弹浏览器菜单 */
   window.addEventListener('mousedown', function(e){
     if(e.button === 2 && G.state === 'play'){ e.preventDefault(); doDodge(); }
   });
@@ -3314,7 +3314,7 @@ function bindInput(){
   }
   /* v207：左侧步态开关（上跑 / 中走 / 下蹲）——按住上下推换档，松手吸附，绑定在 bindStanceSwitch */
   if(el.stanceSw) bindStanceSwitch();
-  /* v180：拇指区第 4 个键——躲闪（= 手柄 X（v219 起，原 RB）/ 键盘空格） */
+  /* v180：拇指区第 4 个键——闪避（= 手柄 A（v221 起，原 X；v219 起曾用 X）/ 键盘空格 / 鼠标右键） */
   if(el.bDodge) el.bDodge.addEventListener('click', function(e){ e.preventDefault(); doDodge(); });
   el.btnLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
   el.bAct.addEventListener('click', function(e){ e.preventDefault(); interact(); });
@@ -3449,7 +3449,7 @@ function syncStance(){
 /* v212：触屏按键状态——躲闪的锥形冷却、粉笔余量徽标 / 空态 / 瞄准态（键里小球跟着手指方向偏） */
 function syncTouchBtns(){
   if(el.bDodge){
-    /* v180：躲闪键冷却（和手柄 X 的 1.1s 同一个 cd）——v212 改成锥形遮罩从满缩到没，转完才好 */
+    /* v180：躲闪键冷却（和手柄 A（v221 起）的 1.1s 同一个 cd）——v212 改成锥形遮罩从满缩到没，转完才好 */
     var dc = P.dashCd || 0;
     el.bDodge.classList.toggle('cd', dc > 0.02);
     el.bDodge.style.setProperty('--cda', Math.round(clamp(dc / 1.1, 0, 1) * 360) + 'deg');
@@ -3483,7 +3483,7 @@ function bindDom(){
   });
   window.addEventListener('gamepadconnected', function(e){
     PAD.id = (e.gamepad && e.gamepad.id) || '手柄';
-    toast('手柄接上了：A 互动 · B 手电 · X 躲闪 · Y 走⇄蹲 · RT 跑 · RB 粉笔 · Back 键位', 4.4);
+    toast('手柄接上了：A 闪避 · B 手电 · X 互动 · Y 走⇄蹲 · RT 跑 · RB 粉笔 · Back 键位', 4.4);
   });
   el.btnResume.addEventListener('click', resumeGame);
   el.btnQuit.addEventListener('click', function(){ goHome(); });
@@ -3552,11 +3552,12 @@ function bindDom(){
 }
 
 /* ================= 手柄 =================
-   标准 XInput 映射：左摇杆/十字键走，A 互动、B 手电、X 躲闪、Y 走⇄蹲、RT 跑、RB 粉笔（按住+右摇杆挪落点）、Start 暂停、Back 键位
+   标准 XInput 映射：左摇杆/十字键走，A 闪避、B 手电、X 互动、Y 走⇄蹲、RT 跑、RB 粉笔（按住+右摇杆挪落点）、Start 暂停、Back 键位
    v178：① 首页 / 存档 / 设置 / 结算等菜单也能用手柄：十字键或左摇杆挪光标、A 确认、B 返回；
          ② RB 不再是「跑」（跑只留 RT），改成躲闪；③ Y 只在走和蹲之间切，不再切出跑。
    v219：粉笔瞄准从 X 挪到 RB——RB 在右肩，右食指按，右手拇指留给右摇杆挪落点（不再一个手拇指同时管两个键）；
-         X 改回躲闪。 */
+         X 改回躲闪。
+   v221：A 与 X 对调——A（下排最顺手的键）改回闪避，X 改成互动；菜单里 A 仍是确认、答题牌仍是 A B X Y 选 A/B/C/D。 */
 function padPressed(gp, i){ var b = gp && gp.buttons && gp.buttons[i]; return !!(b && b.pressed); }
 
 /* ---- 菜单导航（首页/存档/设置/出题/结算）：在可见按钮之间轮转 ---- */
@@ -3620,7 +3621,7 @@ function padMenuNav(gp){
 
   var ok = padPressed(gp, 0);
   if(ok && !PAD.prev.navOk){
-    PAD.prev.a = true;                     /* 免得点「进楼/继续」后下一帧又在 play 里触发一次 A 互动 */
+    PAD.prev.a = true;                     /* 免得点「进楼/继续」后下一帧又在 play 里触发一次 A 闪避（v221 起 A＝闪避） */
     try{ SND.click(); }catch(e){}
     if(sel) sel.click();
   }
@@ -3670,14 +3671,15 @@ function pollGamepad(){
     PAD.prev[name] = on;
   }
   if(G.state === 'play'){
-    edge('a', padPressed(gp, 0), function(){ interact(); });
+    /* v221：A 与 X 对调——A＝闪避（原 X），X＝互动（原 A）；菜单确认 A、答题 A B X Y 不变 */
+    edge('a', padPressed(gp, 0), function(){ doDodge(); });
     edge('b', padPressed(gp, 1), function(){ toggleLight(); });
-    /* v219：RB 按住瞄准（右肩在食指上，右手拇指留给右摇杆挪落点，左摇杆兼容），松开扔出去；X 改回躲闪 */
+    /* v219：RB 按住瞄准（右肩在食指上，右手拇指留给右摇杆挪落点，左摇杆兼容），松开扔出去 */
     var rbHeld = padPressed(gp, 5);
     edge('rb', rbHeld, function(){ chalkAimStart('pad'); });
     if(!rbHeld && AIM.on && AIM.src === 'pad'){ chalkAimRelease('pad'); }
     edge('y', padPressed(gp, 3), function(){ padToggleStance(); });
-    edge('x', padPressed(gp, 2), function(){ doDodge(); });
+    edge('x', padPressed(gp, 2), function(){ interact(); });
     edge('start', padPressed(gp, 9), function(){ pauseGame(); });
     edge('back', padPressed(gp, 8), function(){ toggleKeys(); });
     /* play 状态里把这几个键的边沿状态清掉，回到菜单时不会「一进去就当成刚按下」 */
@@ -3732,13 +3734,13 @@ var GUIDE_STEPS = [
   { need:function(){ return (G.gdist || 0) > 90; },
     kb:{k:'W A S D', t:'先走两步。躲她靠的就是走位。'}, pad:{k:'左摇杆', t:'先走两步。躲她靠的就是走位。'}, touch:{k:'手柄', t:'拖左边的手柄走两步。'}},
   { need:function(){ return !!G.gact; },
-    kb:{k:'E', t:'走到发光的东西旁边按 E：捡东西、开门、答题都靠它。'}, pad:{k:'A', t:'走到发光的东西旁边按 A：捡东西、开门、答题都靠它。'}, touch:{k:'互动', t:'走到发光的东西旁边，点右下角最大的「互动」键。'}},
+    kb:{k:'E', t:'走到发光的东西旁边按 E：捡东西、开门、答题都靠它。'}, pad:{k:'X', t:'走到发光的东西旁边按 X：捡东西、开门、答题都靠它。'}, touch:{k:'互动', t:'走到发光的东西旁边，点右下角最大的「互动」键。'}},
   { need:function(){ return !!G.gcrouch; },
     kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 切到「蹲」：脚步没声，但走得慢。再按一下 Y 站起来。'}, touch:{k:'步态开关', t:'左侧的开关往上是跑、中间是走、往下是蹲——按住上下推就行。蹲着没声音。'}},
   { need:function(){ return !!G.gchalk; },
     kb:{k:'Q', t:'按住 Q 看抛物线，鼠标指哪落哪（方向键也行），松开就扔出去。声音会把它引走。'}, pad:{k:'RB', t:'按住 RB 看抛物线，右摇杆挪落点（左摇杆也行），松开就扔出去。声音会把它引走。'}, touch:{k:'粉笔', t:'按住「互动」左边的粉笔键别松手，手指往想扔的方向拖，落点跟着走，松开扔出去。声音会把它引走。'}},
   { need:function(){ return !!G.ghide; },
-    kb:{k:'E', t:'最后一步：贴到课桌或柜子边按 E 钻进去，等它走开。'}, pad:{k:'A', t:'最后一步：贴到课桌或柜子边按 A 钻进去，等它走开。'}, touch:{k:'互动', t:'最后一步：贴到课桌或柜子边点「互动」钻进去，等它走开。'}}
+    kb:{k:'E', t:'最后一步：贴到课桌或柜子边按 E 钻进去，等它走开。'}, pad:{k:'X', t:'最后一步：贴到课桌或柜子边按 X 钻进去，等它走开。'}, touch:{k:'互动', t:'最后一步：贴到课桌或柜子边点「互动」钻进去，等它走开。'}}
 ];
 function guideDone(){ try{ localStorage.setItem('esc_guide', '1'); }catch(e){} }
 function updateGuide(){
@@ -3825,7 +3827,7 @@ function refreshHome(){
         ('0' + when.getHours()).slice(-2) + ':' + ('0' + when.getMinutes()).slice(-2) + '</span>';
     }else{
       el.homeMeta.innerHTML = '<span class="hm-k">提示</span>还没有存档。进楼以后找打印机，' +
-        (usingPad() ? '按 A' : (coarsePointer() ? '点「互动」' : '按 E')) + ' 存一次。';
+        (usingPad() ? '按 X' : (coarsePointer() ? '点「互动」' : '按 E')) + ' 存一次。';
     }
     el.homeMeta.hidden = false;
   }
@@ -3845,7 +3847,7 @@ function refreshSaves(){
       ' · 被留下 ' + (s.left || 0) + ' 次';
   }
   if(!r){
-    var saveKey = usingPad() ? '按 A' : (coarsePointer() ? '点「互动」' : '按 E');
+    var saveKey = usingPad() ? '按 X' : (coarsePointer() ? '点「互动」' : '按 E');
     el.saveCard.innerHTML = '<p class="save-empty">还没有存档。<br>走到<b>打印机</b>前，' + saveKey +
       ' 存一次。<br>每层两台：走廊一台，另一间屋一台。</p>';
     if(el.btnSaveLoad) el.btnSaveLoad.hidden = true;
@@ -4598,7 +4600,7 @@ function drawChalkLayer(ctx){
   }
 }
 
-/* v178：空格 / v220：鼠标右键 —— 闪避（手柄 v219 起是 X；手机右侧 » 键）：朝当前移动方向（站着就是面朝方向）挪一小段，落地很响。
+/* v178：空格 / v220：鼠标右键 —— 闪避（手柄 v221 起是 A，v219 曾用 X；手机右侧 » 键）：朝当前移动方向（站着就是面朝方向）挪一小段，落地很响。
    v220 重做动作：不再是「一帧瞬移」，改成 0.155 秒的低身冲刺——蹲行侧帧俯身滑步 + 顺冲刺方向前倾 + 残影 + 沿途扬尘 + 速度线，
    冲到点（或撞墙）才落地：烟圈 + 噪声 250 + 落地声。距离最多 104px、冷却 1.1 秒，和旧版数值一致。 */
 var DODGE_DIST = 104, DODGE_DUR = 0.155;
@@ -11591,10 +11593,11 @@ function updateHud(){
     else if(!G.fused) h = '目标：1F 楼梯间：把保险丝装进闸刀箱、合闸开灯（在闸刀箱边按 E）';
     else h = '目标：1F 校门（答题开锁，出去）';
   }
-  /* 手机上没有 E 键，把开头的 "E " 换成"点互动"；手柄在用时换成手柄的 A 键说法 */
+  /* 手机上没有 E 键，把开头的 "E " 换成"点互动"；手柄在用时换成手柄的 X 键说法（v221 起互动＝X） */
   if(h && coarsePointer()) h = h.replace(/^E /, '点「互动」');
   else if(h && usingPad()){
-    h = h.replace(/^E /, 'A ');
+    h = h.replace(/^E /, 'X ');
+    h = h.replace(/按 E/g, '按 X');
     h = h.replace('松开 Ctrl / C 起身', '再按 Y 切回走');
   }
   if(el.hint.textContent !== h){
@@ -11766,7 +11769,7 @@ function syncDeviceUI(){
   if(el.btnKeysClose) el.btnKeysClose.textContent = p ? '知道了（B）' : '知道了（H）';
   if(el.quizTip) el.quizTip.textContent = p ? '按 A B X Y 选。一整组答完才判对错。' : '按 1 2 3 4 选。一整组答完才判对错。';
   if(el.homePad) el.homePad.hidden = !p;                        /* v178：首页也认手柄——接上就亮手柄提示 */
-  if(G.state === 'menu'){ try{ refreshHome(); }catch(e){} }     /* 首页里「按 E / 按 A 存档」的文案跟着设备换 */
+  if(G.state === 'menu'){ try{ refreshHome(); }catch(e){} }     /* 首页里「按 E / 按 X 存档」的文案跟着设备换 */
   if(!p && padNav.sig){ try{ padMenuClear(); }catch(e){} }      /* 拔了手柄就把选中环去掉 */
 }
 function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
