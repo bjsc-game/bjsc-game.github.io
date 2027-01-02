@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=30 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=31 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -7902,56 +7902,126 @@ function drawMud(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 蜗牛（可踩敌人）：斜视角 —— 螺旋壳（径向高光 + 壳沿厚边）+ 软体腹足 + 触角 */
+/* 校园蜗牛（可踩敌人）：侧身朝右，琥珀螺旋大壳（双层浮雕螺旋 + 壳口亮唇）+ 软体褶皱 + 摆动的眼柄 */
 function drawSnail(x, gy, ph, s, wid){
-  var bw = wid * 0.86, bh = ph * 0.36 * s;
-  var edge = '#3A4E2A', lw = Math.max(1.3, 1.9 * s);
+  var u = ph * s / 100, T = performance.now() / 1000;
+  var bob = Math.sin(T * 2.6 + x * 0.02) * 0.7;
+  var edge = '#3E4A26', lw = 2.1;
   ctx.save();
-  // 腹足（贴地）
-  var bg = ctx.createLinearGradient(0, gy - bh * 0.34, 0, gy);
-  bg.addColorStop(0, '#B4DC92'); bg.addColorStop(1, '#7EB060');
-  ctx.fillStyle = bg;
+  ctx.translate(x, gy + bob);
+  ctx.scale(u, u);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // 身后的黏液小水珠
+  ctx.fillStyle = 'rgba(230,248,210,.5)';
+  ctx.beginPath(); ctx.ellipse(-29.5, -1.2, 2.2, 1.1, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-33.2, -1.0, 1.4, 0.8, 0, 0, 6.2832); ctx.fill();
+  // 身体（软体，右侧抬头）
+  var bg = ctx.createLinearGradient(0, -28, 0, 0);
+  bg.addColorStop(0, '#D2EE9C'); bg.addColorStop(0.5, '#A6D47A'); bg.addColorStop(1, '#7FB25A');
+  ctx.fillStyle = bg; ctx.strokeStyle = edge; ctx.lineWidth = lw;
   ctx.beginPath();
-  ctx.moveTo(x - bw * 0.46, gy - bh * 0.14);
-  ctx.quadraticCurveTo(x - bw * 0.50, gy - bh * 0.36, x - bw * 0.28, gy - bh * 0.36);
-  ctx.lineTo(x + bw * 0.30, gy - bh * 0.36);
-  ctx.quadraticCurveTo(x + bw * 0.50, gy - bh * 0.34, x + bw * 0.46, gy - bh * 0.10);
-  ctx.quadraticCurveTo(x + bw * 0.40, gy, x + bw * 0.22, gy);
-  ctx.lineTo(x - bw * 0.32, gy);
-  ctx.quadraticCurveTo(x - bw * 0.46, gy, x - bw * 0.46, gy - bh * 0.14);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
-  ctx.fillStyle = 'rgba(60,90,40,.30)';
-  roundRect(x - bw * 0.30, gy - bh * 0.10, bw * 0.62, bh * 0.10, 3 * s); ctx.fill();
-  // 壳：壳沿厚边（右下偏移暗圆）+ 球面径向渐变 + 螺旋
-  var hx = x - bw * 0.06, hy = gy - bh * 0.66, hr = bh * 0.46;
-  ctx.fillStyle = '#7A4818';
-  ctx.beginPath(); ctx.arc(hx + hr * 0.10, hy + hr * 0.07, hr, 0, 6.2832); ctx.fill();
-  var sg = ctx.createRadialGradient(hx - hr * 0.36, hy - hr * 0.40, hr * 0.16, hx, hy, hr * 1.02);
-  sg.addColorStop(0, '#F4BC74'); sg.addColorStop(0.55, '#CD8842'); sg.addColorStop(1, '#8A5322');
-  ctx.fillStyle = sg;
-  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#4E2E12'; ctx.lineWidth = lw; ctx.stroke();
-  ctx.strokeStyle = 'rgba(78,46,18,.72)'; ctx.lineWidth = Math.max(1.6, 2.4 * s);
-  ctx.beginPath();
-  for (var a = 0; a <= 6.2832 * 1.35; a += 0.16){
-    var rr2 = hr * (0.07 + a * 0.10);
-    var px2 = hx + Math.cos(a + 0.6) * rr2, py2 = hy + Math.sin(a + 0.6) * rr2 * 0.94;
-    if (a === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
+  ctx.moveTo(-26.5, -5.2);
+  ctx.quadraticCurveTo(-23.5, -11.8, -14, -12.6);
+  ctx.quadraticCurveTo(-1, -13.4, 11.5, -11.2);
+  ctx.quadraticCurveTo(16.8, -10.4, 19.2, -14.6);
+  ctx.quadraticCurveTo(20.8, -20.2, 21.2, -25.4);
+  ctx.quadraticCurveTo(21.6, -30.4, 25.4, -30.2);
+  ctx.quadraticCurveTo(30.2, -29.8, 30.6, -24.8);
+  ctx.quadraticCurveTo(31.0, -19.6, 26.4, -16.4);
+  ctx.quadraticCurveTo(22.8, -13.6, 23.2, -9.2);
+  ctx.quadraticCurveTo(24.2, -4.2, 19.5, -2.2);
+  ctx.quadraticCurveTo(11, 0.2, -8, 0.2);
+  ctx.quadraticCurveTo(-21.5, 0.2, -25.4, -1.8);
+  ctx.quadraticCurveTo(-27.2, -3.2, -26.5, -5.2);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // 腹足底缘亮边（黏液高光）
+  ctx.strokeStyle = 'rgba(244,255,220,.75)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-21.5, -1.4); ctx.quadraticCurveTo(-8, -0.8, 8, -1.2); ctx.quadraticCurveTo(15.5, -1.6, 19.5, -3.4); ctx.stroke();
+  // 腹足波浪褶
+  ctx.strokeStyle = 'rgba(70,105,45,.42)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-17, -4.2); ctx.quadraticCurveTo(-12, -3.4, -8.5, -4.4); ctx.moveTo(10.5, -4.0); ctx.quadraticCurveTo(14.6, -3.0, 18.2, -4.6); ctx.stroke();
+  // 身体顶光
+  ctx.strokeStyle = 'rgba(246,255,222,.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(16.4, -12.4); ctx.quadraticCurveTo(19.2, -15.8, 20.6, -21.4); ctx.stroke();
+  // 头部（眼柄根部的圆润头）
+  // 腮红
+  ctx.fillStyle = 'rgba(255,140,146,.44)';
+  ctx.beginPath(); ctx.ellipse(25.8, -20.8, 2.5, 1.5, 0.1, 0, 6.2832); ctx.fill();
+  // 下触角（嘴前一对短触须）
+  ctx.strokeStyle = edge; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.moveTo(29.4, -21.6); ctx.lineTo(32.8, -20.0); ctx.stroke();
+  ctx.strokeStyle = '#A6D47A'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(29.4, -21.6); ctx.lineTo(32.8, -20.0); ctx.stroke();
+  // 微笑
+  ctx.strokeStyle = '#3A4E22'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(26.8, -19.2); ctx.quadraticCurveTo(29.4, -17.4, 31.4, -19.2); ctx.stroke();
+  // 眼柄（两根，一远一近，随呼吸轻摆）
+  var sw = Math.sin(T * 3.1 + x * 0.03) * 1.4;
+  // 远眼柄（偏左、稍暗、稍矮）
+  ctx.beginPath(); ctx.moveTo(20.6, -27.2); ctx.quadraticCurveTo(19.8, -32.4, 20.6 + sw * 0.6, -36.0);
+  ctx.strokeStyle = edge; ctx.lineWidth = 5.6; ctx.stroke();
+  ctx.strokeStyle = '#7FAE5C'; ctx.lineWidth = 3.2; ctx.stroke();
+  // 近眼柄
+  ctx.beginPath(); ctx.moveTo(24.8, -28.4); ctx.quadraticCurveTo(26.4, -33.4, 27.2 + sw, -38.4);
+  ctx.strokeStyle = edge; ctx.lineWidth = 6.2; ctx.stroke();
+  ctx.strokeStyle = '#9ECA72'; ctx.lineWidth = 3.6; ctx.stroke();
+  // 眼球（白底 + 黑瞳 + 高光 + 眨眼）
+  var blink = Math.pow(Math.max(0, Math.sin(T * 1.9 + 0.4 + x * 0.06)), 30);
+  function eyeBall(ex, ey, er, dim){
+    ctx.save();
+    ctx.translate(ex, ey); ctx.scale(1, Math.max(0.15, 1 - blink * 0.85));
+    ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = edge; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, er, 0, 6.2832); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2A2622';
+    ctx.beginPath(); ctx.arc(er * 0.26, er * 0.08, er * 0.52, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(er * 0.06, -er * 0.26, er * 0.22, 0, 6.2832); ctx.fill();
+    ctx.restore();
   }
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,238,200,.50)';
-  ctx.beginPath(); ctx.ellipse(hx - hr * 0.36, hy - hr * 0.44, hr * 0.24, hr * 0.13, -0.65, 0, 6.2832); ctx.fill();
-  // 触角 + 眼睛（朝右）
-  ctx.strokeStyle = '#5E8E46'; ctx.lineWidth = Math.max(1.6, 2.4 * s); ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x + bw * 0.30, gy - bh * 0.36); ctx.lineTo(x + bw * 0.40, gy - bh * 0.74); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + bw * 0.20, gy - bh * 0.36); ctx.lineTo(x + bw * 0.24, gy - bh * 0.74); ctx.stroke();
-  ctx.fillStyle = '#2E2A26';
-  ctx.beginPath(); ctx.arc(x + bw * 0.41, gy - bh * 0.76, Math.max(2.2, 3 * s), 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + bw * 0.24, gy - bh * 0.76, Math.max(2.2, 3 * s), 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(x + bw * 0.40, gy - bh * 0.79, Math.max(1, 1.3 * s), 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + bw * 0.23, gy - bh * 0.79, Math.max(1, 1.3 * s), 0, 6.2832); ctx.fill();
+  eyeBall(20.8 + sw * 0.6, -37.2, 3.2);
+  eyeBall(27.4 + sw, -39.6, 3.6);
+  // 壳投影（落在身体上）
+  ctx.fillStyle = 'rgba(50,80,35,.30)';
+  ctx.beginPath(); ctx.ellipse(-3.2, -10.6, 15.6, 3.4, -0.05, 0, 6.2832); ctx.fill();
+  // 壳（琥珀大圆壳）
+  var cx = -3.6, cy = -22.8, R = 17.2;
+  var sg2 = ctx.createRadialGradient(cx - R * 0.38, cy - R * 0.46, R * 0.12, cx, cy, R * 1.04);
+  sg2.addColorStop(0, '#FFE1AA'); sg2.addColorStop(0.45, '#EBA455'); sg2.addColorStop(0.82, '#BC7230'); sg2.addColorStop(1, '#8A4E20');
+  ctx.fillStyle = sg2; ctx.strokeStyle = '#4E2C10'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.2832); ctx.fill(); ctx.stroke();
+  // 壳面淡色生长带（外圈一圈浅弧）
+  ctx.strokeStyle = 'rgba(255,228,182,.32)'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 0.86, Math.PI * 0.78, Math.PI * 1.42); ctx.stroke();
+  // 螺旋（先亮浮雕边，再深沟槽）
+  function spiralPath(turns, r0, r1, a0, dir){
+    ctx.beginPath();
+    var steps = 46;
+    for (var i = 0; i <= steps; i++){
+      var tt = i / steps, a = a0 + tt * turns * 6.2832 * dir, rr = r0 + (r1 - r0) * tt;
+      var px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr * 0.94;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+  }
+  ctx.lineCap = 'round';
+  spiralPath(2.15, 1.4, R * 0.86, 0.55, -1);
+  ctx.strokeStyle = 'rgba(255,236,196,.7)'; ctx.lineWidth = 3.6; ctx.stroke();
+  spiralPath(2.15, 1.4, R * 0.86, 0.55, -1);
+  ctx.strokeStyle = '#7A4418'; ctx.lineWidth = 1.9; ctx.stroke();
+  // 螺旋核
+  ctx.fillStyle = '#7A4418';
+  ctx.beginPath(); ctx.arc(cx + Math.cos(0.55) * 1.4, cy + Math.sin(0.55) * 1.3, 1.5, 0, 6.2832); ctx.fill();
+  // 壳口亮唇（右下，身体探出处的厚边）
+  ctx.strokeStyle = '#4E2C10'; ctx.lineWidth = 6.4;
+  ctx.beginPath(); ctx.arc(cx, cy, R - 1.2, 0.28, 1.06); ctx.stroke();
+  ctx.strokeStyle = '#FFE9C8'; ctx.lineWidth = 3.6;
+  ctx.beginPath(); ctx.arc(cx, cy, R - 1.2, 0.30, 1.04); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(cx, cy, R - 2.4, 0.5, 0.95); ctx.stroke();
+  // 壳面高光
+  ctx.fillStyle = 'rgba(255,246,222,.6)';
+  ctx.beginPath(); ctx.ellipse(cx - R * 0.40, cy - R * 0.46, R * 0.26, R * 0.12, -0.62, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.ellipse(cx - R * 0.50, cy - R * 0.56, R * 0.09, R * 0.045, -0.62, 0, 6.2832); ctx.fill();
   ctx.restore();
 }
 
@@ -8160,63 +8230,169 @@ function drawCan(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 乌龟（可踩敌人）：斜视角 —— 拱壳（顶面亮 + 壳壁厚 + 甲片纹）+ 前伸头 + 四肢 + 尾 */
+/* 校园乌龟（踩滑敌人）：侧身朝右，拱顶龟壳（蜂窝六边甲片 + 内倒角高光）+ 厚裙边 + 四只划动短腿 + 伸缩脖子 */
 function drawTurtle(x, gy, ph, s, wid){
-  var bw = wid * 0.98, bh = ph * 0.40 * s;
-  var edge = '#2E4A26', lw = Math.max(1.3, 1.9 * s);
+  var u = ph * s / 100, T = performance.now() / 1000;
+  var step = T * 5.0 + x * 0.02;
+  var bob = Math.abs(Math.sin(step)) * 1.0;
+  var edge = '#1F3A1C', lw = 2.1;
   ctx.save();
-  var fw = ph * 0.085 * s, fh = ph * 0.072 * s;
-  // 后脚（暗，右后错位）
-  ctx.fillStyle = '#4E8A42';
-  roundRect(x + bw * 0.0, gy - fh * 0.9, fw, fh * 0.9, 2 * s); ctx.fill();
-  roundRect(x + bw * 0.26, gy - fh * 0.9, fw, fh * 0.9, 2 * s); ctx.fill();
-  // 前脚（亮）
-  ctx.fillStyle = '#7FBF6A';
-  roundRect(x - bw * 0.32, gy - fh, fw, fh, 2 * s); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = lw * 0.7; ctx.stroke();
-  roundRect(x + bw * 0.14, gy - fh, fw, fh, 2 * s); ctx.fill(); ctx.stroke();
-  // 腹部躯干
-  var bd = ctx.createLinearGradient(0, gy - bh * 0.52, 0, gy);
-  bd.addColorStop(0, '#9AD482'); bd.addColorStop(1, '#67A856');
+  ctx.translate(x, gy);
+  ctx.scale(u, u);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.translate(0, -bob);
+  // 远侧两只脚（暗，与近侧反相摆动；脚底贴地 y≈0）
+  function leg(lx, ang, far){
+    ctx.save();
+    ctx.translate(lx, -11.6); ctx.rotate(ang);
+    var lg = ctx.createLinearGradient(0, -2, 0, 11.6);
+    if (far){ lg.addColorStop(0, '#5A9446'); lg.addColorStop(1, '#3E7237'); }
+    else { lg.addColorStop(0, '#93CC78'); lg.addColorStop(1, '#5E9C4F'); }
+    ctx.fillStyle = lg; ctx.strokeStyle = edge; ctx.lineWidth = far ? 1.5 : 1.9;
+    roundRect(-4.2, 0, 8.4, 11.6, 3.8); ctx.fill(); ctx.stroke();
+    // 脚背受光 + 脚趾小爪
+    if (!far){
+      ctx.strokeStyle = 'rgba(226,252,196,.55)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(-2.2, 1.6); ctx.quadraticCurveTo(-2.4, 5.4, -2.0, 8.2); ctx.stroke();
+    }
+    ctx.strokeStyle = far ? 'rgba(24,46,20,.65)' : '#2C5026'; ctx.lineWidth = 1.15;
+    ctx.beginPath(); ctx.moveTo(-1.7, 11.0); ctx.lineTo(-1.7, 8.6); ctx.moveTo(1.7, 11.0); ctx.lineTo(1.7, 8.6); ctx.stroke();
+    ctx.restore();
+  }
+  leg(6.6, Math.sin(step) * 0.24, true);
+  leg(-10.6, Math.sin(step + Math.PI) * 0.24, true);
+  // 尾巴（左侧小尖，摆动）
+  ctx.save();
+  ctx.translate(-25.6, -12.4); ctx.rotate(Math.sin(step * 2) * 0.32);
+  ctx.fillStyle = '#76B45E'; ctx.strokeStyle = edge; ctx.lineWidth = 1.9;
+  ctx.beginPath(); ctx.moveTo(0.5, -3.8); ctx.quadraticCurveTo(-6.5, -3.2, -10, 0.6); ctx.quadraticCurveTo(-5.6, 2.6, 0.5, 3.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(226,252,196,.5)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-1.4, -1.6); ctx.quadraticCurveTo(-4.6, -1.4, -7.4, 0.2); ctx.stroke();
+  ctx.restore();
+  // 腹部躯干（浅绿腹甲 + 腹甲分节纹）
+  var bd = ctx.createLinearGradient(0, -21, 0, -3);
+  bd.addColorStop(0, '#CDEB9F'); bd.addColorStop(0.55, '#A9D986'); bd.addColorStop(1, '#7CB761');
   ctx.fillStyle = bd;
-  roundRect(x - bw * 0.50, gy - bh * 0.50, bw, bh * 0.50, bh * 0.24); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-24, -18); ctx.quadraticCurveTo(-28, -11, -24, -5.6); ctx.quadraticCurveTo(-14, -1.0, 0, -1.4);
+  ctx.quadraticCurveTo(14, -1.0, 23, -6.2); ctx.quadraticCurveTo(26.5, -12, 23, -18); ctx.closePath();
+  ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
+  ctx.strokeStyle = 'rgba(52,86,42,.45)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-15, -6.2); ctx.quadraticCurveTo(-15, -9.6, -15.5, -12.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-3, -3.0); ctx.quadraticCurveTo(-3, -6.6, -3.2, -10); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(9.5, -3.4); ctx.quadraticCurveTo(9.5, -6.8, 9.2, -10); ctx.stroke();
+  // 近侧两只脚（亮）
+  leg(16.2, Math.sin(step + Math.PI) * 0.22, false);
+  leg(-19.2, Math.sin(step) * 0.22, false);
+  // 龟壳裙边（外沿厚环，上亮下暗）
+  var rimG = ctx.createLinearGradient(0, -34, 0, -8);
+  rimG.addColorStop(0, '#5AA550'); rimG.addColorStop(0.5, '#3E8138'); rimG.addColorStop(1, '#2A5B2B');
+  ctx.fillStyle = rimG;
+  ctx.beginPath(); ctx.ellipse(-2, -21.4, 28.4, 12.8, 0, 0, 6.2832); ctx.fill();
   ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
-  // 头（右侧探出，朝右）
-  var hx = x + bw * 0.50, hy = gy - bh * 0.44, hrx = bh * 0.230, hry = bh * 0.190;
-  var hg = ctx.createRadialGradient(hx - hrx * 0.3, hy - hry * 0.4, 1, hx, hy, hrx * 1.1);
-  hg.addColorStop(0, '#9AD482'); hg.addColorStop(1, '#5E9E4E');
-  ctx.fillStyle = hg;
-  ctx.beginPath(); ctx.ellipse(hx, hy, hrx, hry, 0.12, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = edge; ctx.lineWidth = lw * 0.85; ctx.stroke();
-  ctx.fillStyle = '#2B2B2B';
-  ctx.beginPath(); ctx.arc(hx + hrx * 0.34, hy - hry * 0.18, Math.max(1.8, bh * 0.055), 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(hx + hrx * 0.28, hy - hry * 0.28, Math.max(0.8, bh * 0.020), 0, 6.2832); ctx.fill();
-  // 壳：右下厚壁（暗）+ 拱顶（亮，径向渐变）+ 甲片纹
-  var cx = x - bw * 0.06, cy = gy - bh * 0.60, rx = bw * 0.44, ry = bh * 0.36;
-  ctx.fillStyle = '#3F7A3A';
-  ctx.beginPath(); ctx.ellipse(cx + rx * 0.055, cy + ry * 0.14, rx, ry, 0, 0, 6.2832); ctx.fill();
-  var sg = ctx.createRadialGradient(cx - rx * 0.34, cy - ry * 0.48, ry * 0.14, cx, cy, rx * 1.05);
-  sg.addColorStop(0, '#8ED07A'); sg.addColorStop(0.55, '#5FA854'); sg.addColorStop(1, '#3B7336');
+  // 裙边分节纹（沿前后下沿）
+  ctx.strokeStyle = 'rgba(20,42,18,.55)'; ctx.lineWidth = 1.3;
+  for (var si = -3; si <= 3; si++){
+    var sa = Math.PI * 0.5 + si * 0.27;
+    ctx.beginPath();
+    ctx.moveTo(-2 + Math.cos(sa) * 24.6, -21.4 + Math.sin(sa) * 9.2);
+    ctx.lineTo(-2 + Math.cos(sa) * 28.2, -21.4 + Math.sin(sa) * 12.4);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(190,236,160,.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.ellipse(-2, -22.0, 27.2, 11.6, 0, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+  // 拱顶龟壳
+  var cx = -2, cy = -25.4, rx = 25.4, ry = 16.2;
+  var sg = ctx.createRadialGradient(cx - rx * 0.34, cy - ry * 0.52, ry * 0.12, cx, cy, rx * 1.06);
+  sg.addColorStop(0, '#ABE491'); sg.addColorStop(0.5, '#63B258'); sg.addColorStop(1, '#387135');
   ctx.fillStyle = sg;
   ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 6.2832); ctx.fill();
   ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
-  ctx.strokeStyle = 'rgba(46,74,38,.55)'; ctx.lineWidth = Math.max(1.2, 1.7 * s);
-  ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.56, ry * 0.52, 0, 0, 6.2832); ctx.stroke();
-  for (var k = 0; k < 6; k++){
-    var ang = k * Math.PI / 3 + 0.2;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(ang) * rx * 0.56, cy + Math.sin(ang) * ry * 0.52);
-    ctx.lineTo(cx + Math.cos(ang) * rx * 0.97, cy + Math.sin(ang) * ry * 0.93);
-    ctx.stroke();
+  // 甲片（裁剪在拱顶内）：标准蜂窝六边甲片（尖角朝左右、竖向压扁），先填渐变再描甲缝 → 接缝干净一致
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx - 0.6, ry - 0.6, 0, 0, 6.2832); ctx.clip();
+  var hr = 8.8, sy = 0.92, hx0 = cx - 1.0;
+  var rowH = 1.732 * hr * sy, colW = 1.5 * hr;
+  var rowY = [-2.2, -2.2 + rowH];               // 中排 + 下排（上排被壳顶裁掉不画）
+  function scute(hx, hy){
+    var pts = [];
+    for (var hi = 0; hi < 6; hi++){
+      var ha = hi * Math.PI / 3;
+      pts.push(hx + Math.cos(ha) * hr, hy + Math.sin(ha) * hr * sy);
+    }
+    ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+    for (var pi = 2; pi < pts.length; pi += 2) ctx.lineTo(pts[pi], pts[pi + 1]);
+    ctx.closePath();
+    // 甲片渐变底（上亮下暗）
+    var pg = ctx.createLinearGradient(0, hy - hr * sy, 0, hy + hr * sy);
+    pg.addColorStop(0, '#98DC82'); pg.addColorStop(0.5, '#70BD60'); pg.addColorStop(1, '#509C4A');
+    ctx.fillStyle = pg; ctx.fill();
+    // 内倒角：左上受光亮边 + 底部内暗边
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = 'rgba(232,255,206,.62)'; ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.moveTo(pts[0], pts[1] + 0.4); ctx.lineTo(pts[10], pts[11] + 0.4); ctx.lineTo(pts[8], pts[9] + 0.4); ctx.stroke();
+    ctx.strokeStyle = 'rgba(20,48,18,.30)'; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.moveTo(pts[2], pts[3] - 0.4); ctx.lineTo(pts[4], pts[5] - 0.4); ctx.stroke();
+    ctx.restore();
+    // 甲缝
+    ctx.strokeStyle = 'rgba(20,46,18,.80)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+    for (var qi = 2; qi < pts.length; qi += 2) ctx.lineTo(pts[qi], pts[qi + 1]);
+    ctx.closePath(); ctx.stroke();
   }
-  // 壳顶高光
-  ctx.fillStyle = 'rgba(236,255,220,.45)';
-  ctx.beginPath(); ctx.ellipse(cx - rx * 0.36, cy - ry * 0.48, rx * 0.26, ry * 0.16, -0.5, 0, 6.2832); ctx.fill();
-  // 小尾巴
-  ctx.fillStyle = '#67A856';
-  ctx.beginPath(); ctx.moveTo(x - bw * 0.50, gy - bh * 0.22); ctx.lineTo(x - bw * 0.60, gy - bh * 0.10); ctx.lineTo(x - bw * 0.48, gy - bh * 0.08); ctx.closePath(); ctx.fill();
+  // 中排 4 片（左右两片被壳沿裁切）
+  for (var k1 = -2; k1 <= 1; k1++) scute(hx0 + k1 * colW, cy + rowY[0]);
+  // 下排 4 片（错半格，紧贴中排下沿；下部被壳底裁切）
+  for (var k2 = -2; k2 <= 1; k2++) scute(hx0 + (k2 + 0.5) * colW, cy + rowY[1]);
+  ctx.restore();
+  // 壳顶高光（两段弧光 + 亮点）
+  ctx.fillStyle = 'rgba(236,255,220,.34)';
+  ctx.beginPath(); ctx.ellipse(cx - rx * 0.40, cy - ry * 0.58, rx * 0.24, ry * 0.13, -0.52, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.62)';
+  ctx.beginPath(); ctx.ellipse(cx - rx * 0.50, cy - ry * 0.66, rx * 0.10, ry * 0.05, -0.52, 0, 6.2832); ctx.fill();
+  // 头颈（伸缩 + 轻晃）
+  ctx.save();
+  ctx.translate(0, Math.sin(step + 0.6) * 0.9);
+  // 脖子（粗管状）
+  ctx.beginPath(); ctx.moveTo(21, -20.5); ctx.quadraticCurveTo(27.5, -21.5, 30.2, -26);
+  ctx.strokeStyle = edge; ctx.lineWidth = 11.8; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(21, -20.5); ctx.quadraticCurveTo(27.5, -21.5, 30.2, -26);
+  ctx.strokeStyle = '#8CC873'; ctx.lineWidth = 7.8; ctx.stroke();
+  ctx.strokeStyle = 'rgba(214,244,186,.58)'; ctx.lineWidth = 1.9;
+  ctx.beginPath(); ctx.moveTo(22.6, -23.6); ctx.quadraticCurveTo(26.4, -24.8, 29.2, -27.6); ctx.stroke();
+  // 头
+  var hx = 32.4, hy = -27.4;
+  var hgd = ctx.createRadialGradient(hx - 3.6, hy - 3.8, 1, hx, hy, 11.6);
+  hgd.addColorStop(0, '#B6E898'); hgd.addColorStop(0.55, '#85C26C'); hgd.addColorStop(1, '#5B994B');
+  ctx.fillStyle = hgd; ctx.strokeStyle = edge; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.ellipse(hx, hy, 10.2, 8.7, 0.12, 0, 6.2832); ctx.fill(); ctx.stroke();
+  // 腮红
+  ctx.fillStyle = 'rgba(255,146,146,.44)';
+  ctx.beginPath(); ctx.ellipse(hx - 1.6, hy + 2.8, 2.7, 1.6, 0.1, 0, 6.2832); ctx.fill();
+  // 眼睛（白底黑瞳 + 高光 + 眨眼）
+  var blink = Math.pow(Math.max(0, Math.sin(T * 1.7 + 0.3 + x * 0.05)), 30);
+  var eyeH = 1 - blink * 0.86;
+  ctx.save();
+  ctx.translate(hx + 3.8, hy - 1.8); ctx.scale(1, Math.max(0.12, eyeH));
+  ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = edge; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.ellipse(0, 0, 3.4, 4.0, 0, 0, 6.2832); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#221E1A';
+  ctx.beginPath(); ctx.arc(0.9, 0.4, 1.95, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.arc(0.2, -0.9, 0.8, 0, 6.2832); ctx.fill();
+  ctx.restore();
+  // 上眼皮弧
+  ctx.strokeStyle = edge; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(hx + 0.2, hy - 3.4); ctx.quadraticCurveTo(hx + 4.0, hy - 6.8, hx + 7.6, hy - 3.0); ctx.stroke();
+  // 鼻孔 + 微笑
+  ctx.fillStyle = 'rgba(30,50,26,.72)';
+  ctx.beginPath(); ctx.arc(hx + 8.0, hy - 0.4, 0.68, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#2C4A24'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(hx + 2.0, hy + 4.5); ctx.quadraticCurveTo(hx + 5.8, hy + 6.0, hx + 8.2, hy + 2.8); ctx.stroke();
+  ctx.restore();
   ctx.restore();
 }
+
 
 /* ================= 高位门架（滑铲钻过）· 斜视角两趟分层绘制 =================
    斜视角：左柱=远（矮小）、右柱=近（高大），横杆/布面/牌面/顶梁一律画成左低右高的
@@ -9192,126 +9368,326 @@ function drawRailBar(x, gy, ph, s, wid){
   ctx.restore();
 }
 
-/* 校园小猫（可踩敌人）：蹲坐朝左，尾巴摆动 */
+/* 校园小猫（可踩敌人）：Q 版橘猫侧身朝左，四爪着地、尾巴上翘摆动，虎斑+白肚皮+大眼高光，带呼吸/摆尾/眨眼 */
 function drawCat(x, gy, ph, s, wid){
-  var bw = ph * 0.52 * s, bh = ph * 0.42 * s;
-  var T = performance.now() / 1000;
-  var bob = Math.sin(T * 3 + x * 0.03) * ph * 0.008;
-  var by = gy + bob;
+  var u = ph * s / 100, T = performance.now() / 1000;
+  var bob = Math.sin(T * 3.0 + x * 0.02) * 0.9;
+  var blink = Math.pow(Math.max(0, Math.sin(T * 1.9 + x * 0.05)), 30);
+  var edge = '#3A2A20', lw = 2.1, lwS = 1.3;
   ctx.save();
-  // 尾巴（右后方摆动）
-  ctx.strokeStyle = '#E8963C'; ctx.lineCap = 'round';
-  ctx.lineWidth = Math.max(3.5, ph * 0.045 * s);
-  ctx.beginPath();
-  ctx.moveTo(x + bw * 0.30, by - bh * 0.16);
-  ctx.quadraticCurveTo(x + bw * 0.64, by - bh * 0.50 + Math.sin(T * 4 + x * 0.02) * bh * 0.14, x + bw * 0.48, by - bh * 0.82);
-  ctx.stroke();
-  // 身体
-  var bg = ctx.createLinearGradient(0, by - bh, 0, by);
-  bg.addColorStop(0, '#F7B267'); bg.addColorStop(1, '#E08A34');
+  ctx.translate(x, gy + bob);
+  ctx.scale(u, u);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // 远侧腿（暗）
+  ctx.fillStyle = '#C4732A';
+  roundRect(0.5, -15, 6.4, 15, 3.2); ctx.fill();
+  ctx.fillStyle = '#E6CFAE';
+  ctx.beginPath(); ctx.ellipse(3.9, -1.5, 4.0, 2.2, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#C4732A';
+  roundRect(17.5, -12.5, 7.2, 12.5, 3.4); ctx.fill();
+  ctx.fillStyle = '#E6CFAE';
+  ctx.beginPath(); ctx.ellipse(21.4, -1.5, 4.2, 2.2, 0, 0, 6.2832); ctx.fill();
+  // 尾巴（右侧上翘，绕尾根摆动）
+  var tw = Math.sin(T * 3.4 + x * 0.03) * 0.24;
+  ctx.save();
+  ctx.translate(19.5, -21); ctx.rotate(tw);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(8.5, 2, 15.5, -5, 13.5, -17.5);
+  ctx.strokeStyle = edge; ctx.lineWidth = 9.6; ctx.stroke();
+  ctx.strokeStyle = '#EE9A45'; ctx.lineWidth = 5.6; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(13.75, -13.2); ctx.lineTo(13.5, -17.5);
+  ctx.strokeStyle = '#FFF3E0'; ctx.lineWidth = 5.4; ctx.stroke();
+  ctx.restore();
+  // 身体（橘色豆形）
+  var bg = ctx.createLinearGradient(0, -33, 0, -2);
+  bg.addColorStop(0, '#FCC584'); bg.addColorStop(0.5, '#F09C4A'); bg.addColorStop(1, '#D67A2B');
   ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.ellipse(x + bw * 0.04, by - bh * 0.40, bw * 0.38, bh * 0.42, 0, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.4, 2 * s); ctx.stroke();
-  // 肚皮
-  ctx.fillStyle = '#FFF1DC';
-  ctx.beginPath(); ctx.ellipse(x - bw * 0.06, by - bh * 0.30, bw * 0.18, bh * 0.26, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(6, -17, 18.5, 14.6, -0.05, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
+  // 肚皮（奶白）
+  ctx.fillStyle = '#FFF3E0';
+  ctx.beginPath(); ctx.ellipse(-1.5, -9.6, 10.2, 6.6, -0.12, 0, 6.2832); ctx.fill();
   // 背部虎斑
-  ctx.strokeStyle = '#C9762B'; ctx.lineWidth = Math.max(1.4, 2 * s);
-  ctx.beginPath(); ctx.moveTo(x + bw * 0.10, by - bh * 0.76); ctx.lineTo(x + bw * 0.22, by - bh * 0.62); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + bw * 0.26, by - bh * 0.66); ctx.lineTo(x + bw * 0.34, by - bh * 0.50); ctx.stroke();
-  // 头（左侧）
-  var hx = x - bw * 0.30, hy = by - bh * 0.86, hr = bw * 0.38;
-  ctx.fillStyle = '#F7B267';
-  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.4, 2 * s); ctx.stroke();
+  ctx.strokeStyle = '#C4691F'; ctx.lineWidth = 2.0;
+  ctx.beginPath(); ctx.moveTo(5, -31); ctx.quadraticCurveTo(7.5, -27.5, 6, -23.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(12, -30.5); ctx.quadraticCurveTo(14.5, -27, 13, -23); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(18.6, -27.6); ctx.quadraticCurveTo(20.6, -25, 19, -21.8); ctx.stroke();
+  // 身体顶光
+  ctx.strokeStyle = 'rgba(255,240,210,.62)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-9.5, -24); ctx.quadraticCurveTo(1, -35.2, 13, -30.8); ctx.stroke();
+  // 臀弧（后腿肌肉）
+  ctx.strokeStyle = 'rgba(150,80,20,.35)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.arc(15, -13.5, 8.6, -1.15, 0.55); ctx.stroke();
+  // 近侧腿
+  ctx.fillStyle = '#F3A453';
+  roundRect(-8.8, -15.5, 8.2, 15.8, 4); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = '#FFF3E0';
+  ctx.beginPath(); ctx.ellipse(-4.6, -1.6, 5.0, 2.5, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(90,60,40,.6)'; ctx.lineWidth = 1.0;
+  ctx.beginPath(); ctx.moveTo(-6.4, -1.2); ctx.lineTo(-6.4, -2.6); ctx.moveTo(-4.4, -1.0); ctx.lineTo(-4.4, -2.4); ctx.stroke();
+  ctx.fillStyle = '#E89442';
+  roundRect(10.2, -13, 8.8, 13.2, 4.2); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = '#FFF3E0';
+  ctx.beginPath(); ctx.ellipse(14.8, -1.7, 5.4, 2.6, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(90,60,40,.6)'; ctx.lineWidth = 1.0;
+  ctx.beginPath(); ctx.moveTo(13.2, -1.2); ctx.lineTo(13.2, -2.7); ctx.moveTo(15.2, -1.0); ctx.lineTo(15.2, -2.5); ctx.stroke();
+  // 头（带轻晃）
+  var hw = Math.sin(T * 2.2 + 0.4) * 0.04;
+  ctx.save();
+  ctx.translate(-18, -34); ctx.rotate(hw); ctx.translate(18, 34);
+  // 脸颊绒毛（左右小尖）
+  ctx.fillStyle = '#F4A455'; ctx.strokeStyle = edge; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(-30.5, -33); ctx.lineTo(-37.5, -31.2); ctx.lineTo(-30, -27.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-5.6, -34); ctx.lineTo(0.8, -32); ctx.lineTo(-5.8, -27.4); ctx.closePath(); ctx.fill(); ctx.stroke();
   // 耳朵
-  ctx.fillStyle = '#F7B267';
-  ctx.beginPath(); ctx.moveTo(hx - hr * 0.70, hy - hr * 0.42); ctx.lineTo(hx - hr * 0.54, hy - hr * 1.16); ctx.lineTo(hx - hr * 0.02, hy - hr * 0.82); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(hx + hr * 0.12, hy - hr * 0.86); ctx.lineTo(hx + hr * 0.60, hy - hr * 1.12); ctx.lineTo(hx + hr * 0.82, hy - hr * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#FFC7C7';
-  ctx.beginPath(); ctx.moveTo(hx - hr * 0.52, hy - hr * 0.64); ctx.lineTo(hx - hr * 0.46, hy - hr * 0.96); ctx.lineTo(hx - hr * 0.20, hy - hr * 0.78); ctx.closePath(); ctx.fill();
-  // 额头虎斑
-  ctx.strokeStyle = '#C9762B'; ctx.lineWidth = Math.max(1.4, 2 * s);
-  ctx.beginPath(); ctx.moveTo(hx - hr * 0.10, hy - hr * 0.94); ctx.lineTo(hx - hr * 0.18, hy - hr * 1.06); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(hx - hr * 0.44, hy - hr * 0.92); ctx.lineTo(hx - hr * 0.52, hy - hr * 1.04); ctx.stroke();
-  // 眼睛（朝左看）
-  ctx.fillStyle = '#2E2A26';
-  ctx.beginPath(); ctx.ellipse(hx - hr * 0.36, hy - hr * 0.02, hr * 0.11, hr * 0.17, 0, 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(hx + hr * 0.14, hy - hr * 0.02, hr * 0.11, hr * 0.17, 0, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(hx - hr * 0.40, hy - hr * 0.09, hr * 0.045, 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(hx + hr * 0.10, hy - hr * 0.09, hr * 0.045, 0, 6.2832); ctx.fill();
-  // 鼻 / 胡须
-  ctx.fillStyle = '#FF8FA3';
-  ctx.beginPath(); ctx.moveTo(hx - hr * 0.16, hy + hr * 0.26); ctx.lineTo(hx - hr * 0.02, hy + hr * 0.26); ctx.lineTo(hx - hr * 0.09, hy + hr * 0.35); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(58,46,38,.55)'; ctx.lineWidth = Math.max(1, 1.2 * s);
-  ctx.beginPath(); ctx.moveTo(hx - hr * 0.44, hy + hr * 0.24); ctx.lineTo(hx - hr * 0.96, hy + hr * 0.14); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(hx - hr * 0.44, hy + hr * 0.38); ctx.lineTo(hx - hr * 0.94, hy + hr * 0.48); ctx.stroke();
-  // 前爪
-  ctx.fillStyle = '#FFF1DC';
-  roundRect(x - bw * 0.34, by - bh * 0.15, bw * 0.26, bh * 0.15, 3 * s); ctx.fill();
+  var hg1 = ctx.createLinearGradient(0, -56, 0, -40);
+  hg1.addColorStop(0, '#F8B468'); hg1.addColorStop(1, '#E58E3C');
+  ctx.fillStyle = hg1;
+  ctx.beginPath(); ctx.moveTo(-29.5, -40.5); ctx.lineTo(-31.5, -55.5); ctx.lineTo(-18, -47); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-13.2, -48.5); ctx.lineTo(-6.5, -56.5); ctx.lineTo(-3.6, -43.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#FFC0C4';
+  ctx.beginPath(); ctx.moveTo(-27.8, -43.6); ctx.lineTo(-29, -51.2); ctx.lineTo(-21.4, -46.6); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-10.4, -47.6); ctx.lineTo(-6.8, -52.4); ctx.lineTo(-5.2, -45.2); ctx.closePath(); ctx.fill();
+  // 耳根绒毛
+  ctx.strokeStyle = 'rgba(255,243,224,.85)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(-26.5, -44.5); ctx.lineTo(-24.4, -42.2); ctx.moveTo(-24.4, -45.2); ctx.lineTo(-22.4, -43); ctx.stroke();
+  // 头
+  var hg = ctx.createRadialGradient(-23.5, -41, 2, -18, -35, 16.5);
+  hg.addColorStop(0, '#FDC98B'); hg.addColorStop(0.55, '#F19D4C'); hg.addColorStop(1, '#DB7F31');
+  ctx.fillStyle = hg;
+  ctx.beginPath(); ctx.arc(-18, -35, 14.4, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
+  // 额头 M 虎斑 + 脸颊纹
+  ctx.strokeStyle = '#C4691F'; ctx.lineWidth = 1.9;
+  ctx.beginPath(); ctx.moveTo(-18, -47.4); ctx.lineTo(-18, -42.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-23.2, -46.6); ctx.lineTo(-21.4, -42.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-12.8, -46.6); ctx.lineTo(-14.6, -42.8); ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-30.2, -33.4); ctx.lineTo(-25.4, -32.6); ctx.moveTo(-29.8, -29.6); ctx.lineTo(-25.4, -29.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-9.2, -33.2); ctx.lineTo(-5.8, -32.4); ctx.moveTo(-9.2, -29.6); ctx.lineTo(-5.8, -29.8); ctx.stroke();
+  // 腮红
+  ctx.fillStyle = 'rgba(255,140,150,.42)';
+  ctx.beginPath(); ctx.ellipse(-26.8, -30.4, 2.6, 1.5, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-9.4, -30.4, 2.4, 1.4, 0, 0, 6.2832); ctx.fill();
+  // 嘴套 + 鼻 + ω 嘴
+  ctx.fillStyle = '#FFF3E0';
+  ctx.beginPath(); ctx.ellipse(-19.6, -29.2, 6.6, 4.5, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#FF8FA3'; ctx.strokeStyle = 'rgba(130,55,65,.6)'; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(-18.0, -32.4); ctx.lineTo(-15.4, -32.4); ctx.lineTo(-16.7, -30.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#5A3A26'; ctx.lineWidth = 1.25;
+  ctx.beginPath(); ctx.moveTo(-16.7, -30.4); ctx.quadraticCurveTo(-17.5, -27.9, -19.6, -28.3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-16.7, -30.4); ctx.quadraticCurveTo(-15.9, -27.9, -13.8, -28.3); ctx.stroke();
+  // 眼睛（琥珀大眼 + 双高光 + 眨眼）
+  var eyeY = -36, eyeH = 1 - blink * 0.86;
+  var eXs = [-23.6, -12.0];
+  for (var ei = 0; ei < 2; ei++){
+    var ex = eXs[ei];
+    ctx.save();
+    ctx.translate(ex, eyeY); ctx.scale(1, Math.max(0.12, eyeH));
+    ctx.fillStyle = '#3B2A1E';
+    ctx.beginPath(); ctx.ellipse(0, 0, 3.7, 4.3, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#F5A623';
+    ctx.beginPath(); ctx.ellipse(0, 2.1, 2.3, 1.8, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#2A1B12';
+    ctx.beginPath(); ctx.ellipse(0, 0.4, 1.5, 2.6, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(-1.25, -1.6, 1.25, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(1.1, 1.0, 0.6, 0, 6.2832); ctx.fill();
+    ctx.restore();
+    // 上眼线
+    ctx.strokeStyle = edge; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(ex - 4.1, eyeY - 1.6); ctx.quadraticCurveTo(ex, eyeY - 5.2, ex + 4.1, eyeY - 1.8); ctx.stroke();
+  }
+  // 胡须（左长右短，带弧度）
+  ctx.strokeStyle = 'rgba(90,60,40,.58)'; ctx.lineWidth = 1.0;
+  ctx.beginPath(); ctx.moveTo(-25.8, -31.2); ctx.quadraticCurveTo(-32, -32.6, -37.6, -33.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-26.0, -29.4); ctx.quadraticCurveTo(-33, -29.4, -38.6, -28.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-25.8, -27.8); ctx.quadraticCurveTo(-32, -26.8, -36.8, -24.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-8.4, -31.2); ctx.quadraticCurveTo(-3.8, -32.6, 0.2, -33.2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-8.2, -29.4); ctx.quadraticCurveTo(-3.4, -29.4, 0.8, -29.0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-8.4, -27.8); ctx.quadraticCurveTo(-4.0, -26.8, 0.2, -25.8); ctx.stroke();
+  ctx.restore();
   ctx.restore();
 }
 
-/* 校园小狗（可踩敌人）：垂耳棕狗，吐舌头喘气 */
+/* 校园小狗（可踩敌人）：垂耳棕狗侧身朝左，四爪站立、红项圈金铃铛、吐舌喘气、垂耳摆动 */
 function drawDog(x, gy, ph, s, wid){
-  var bw = ph * 0.56 * s, bh = ph * 0.42 * s;
-  var T = performance.now() / 1000;
-  var bob = Math.sin(T * 3.4 + x * 0.03) * ph * 0.008;
-  var by = gy + bob;
+  var u = ph * s / 100, T = performance.now() / 1000;
+  var bob = Math.sin(T * 3.3 + x * 0.02) * 0.9;
+  var pant = Math.sin(T * 6.4 + x * 0.02);
+  var edge = '#38261A', lw = 2.1, lwS = 1.3;
   ctx.save();
-  // 尾巴
-  ctx.strokeStyle = '#9C6B3E'; ctx.lineCap = 'round';
-  ctx.lineWidth = Math.max(3.5, ph * 0.045 * s);
-  ctx.beginPath();
-  ctx.moveTo(x + bw * 0.32, by - bh * 0.26);
-  ctx.quadraticCurveTo(x + bw * 0.58, by - bh * 0.42 + Math.sin(T * 5) * bh * 0.10, x + bw * 0.60, by - bh * 0.70);
-  ctx.stroke();
+  ctx.translate(x, gy + bob);
+  ctx.scale(u, u);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // 远侧腿（暗）
+  ctx.fillStyle = '#8E5A2E';
+  roundRect(1.5, -15.5, 7.2, 15.5, 3.4); ctx.fill();
+  ctx.fillStyle = '#E7D2B4';
+  ctx.beginPath(); ctx.ellipse(5.2, -1.6, 4.3, 2.3, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#8E5A2E';
+  roundRect(17, -13, 7.8, 13, 3.6); ctx.fill();
+  ctx.fillStyle = '#E7D2B4';
+  ctx.beginPath(); ctx.ellipse(21.0, -1.6, 4.4, 2.3, 0, 0, 6.2832); ctx.fill();
+  // 尾巴（快速摇摆，奶油尾尖）
+  var tw = Math.sin(T * 7.2 + x * 0.03) * 0.34;
+  ctx.save();
+  ctx.translate(21, -21); ctx.rotate(tw);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(8, -1, 13.5, -7, 11.5, -17.5);
+  ctx.strokeStyle = edge; ctx.lineWidth = 9.8; ctx.stroke();
+  ctx.strokeStyle = '#B57C47'; ctx.lineWidth = 5.8; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(12.1, -12.6); ctx.lineTo(11.6, -17.2);
+  ctx.strokeStyle = '#F8E8D0'; ctx.lineWidth = 5.6; ctx.stroke();
+  ctx.restore();
   // 身体
-  var bg = ctx.createLinearGradient(0, by - bh, 0, by);
-  bg.addColorStop(0, '#C98F5B'); bg.addColorStop(1, '#A66E3E');
+  var bg = ctx.createLinearGradient(0, -34, 0, -2);
+  bg.addColorStop(0, '#D7A16D'); bg.addColorStop(0.5, '#BC844F'); bg.addColorStop(1, '#99632F');
   ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.ellipse(x + bw * 0.04, by - bh * 0.40, bw * 0.40, bh * 0.42, 0, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.4, 2 * s); ctx.stroke();
-  // 肚皮
-  ctx.fillStyle = '#F5E3CC';
-  ctx.beginPath(); ctx.ellipse(x - bw * 0.06, by - bh * 0.30, bw * 0.19, bh * 0.26, 0, 0, 6.2832); ctx.fill();
-  // 项圈
-  ctx.strokeStyle = '#E4574C'; ctx.lineWidth = Math.max(2.5, ph * 0.035 * s);
-  ctx.beginPath(); ctx.moveTo(x - bw * 0.22, by - bh * 0.58); ctx.lineTo(x + bw * 0.16, by - bh * 0.66); ctx.stroke();
-  // 头
-  var hx = x - bw * 0.30, hy = by - bh * 0.84, hr = bw * 0.38;
+  ctx.beginPath(); ctx.ellipse(5.5, -18, 19.2, 14.8, -0.04, 0, 6.2832); ctx.fill();
+  // 背部深色鞍斑（裁剪在身体内）
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(5.5, -18, 19.2, 14.8, -0.04, 0, 6.2832); ctx.clip();
+  ctx.fillStyle = '#A2683A';
+  ctx.beginPath(); ctx.ellipse(10.5, -29.5, 14.5, 8.5, -0.1, 0, 6.2832); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = edge; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.ellipse(5.5, -18, 19.2, 14.8, -0.04, 0, 6.2832); ctx.stroke();
+  // 胸口奶白毛（波浪边）
+  ctx.fillStyle = '#F8E8D0';
+  ctx.beginPath();
+  ctx.moveTo(-12.5, -25); ctx.quadraticCurveTo(-9.5, -15, -11.5, -5.2);
+  ctx.quadraticCurveTo(-8.4, -6.6, -6.4, -4.2); ctx.quadraticCurveTo(-3.6, -7.2, -1.6, -5.2);
+  ctx.quadraticCurveTo(-1.4, -13, -3.4, -20.5); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,55,25,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+  // 身体顶光
+  ctx.strokeStyle = 'rgba(255,238,208,.6)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-10, -25); ctx.quadraticCurveTo(1, -36.2, 13.5, -32.2); ctx.stroke();
+  // 臀弧
+  ctx.strokeStyle = 'rgba(110,65,25,.35)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.arc(14.6, -14, 8.8, -1.15, 0.55); ctx.stroke();
+  // 近侧腿
   ctx.fillStyle = '#C98F5B';
-  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.4, 2 * s); ctx.stroke();
-  // 吻部
-  ctx.fillStyle = '#F5E3CC';
-  ctx.beginPath(); ctx.ellipse(hx - hr * 0.46, hy + hr * 0.22, hr * 0.52, hr * 0.40, 0, 0, 6.2832); ctx.fill();
-  // 垂耳
-  ctx.fillStyle = '#9C6B3E';
-  ctx.beginPath(); ctx.ellipse(hx + hr * 0.52, hy - hr * 0.04, hr * 0.36, hr * 0.66, 0.25, 0, 6.2832); ctx.fill();
-  ctx.strokeStyle = '#3A2E26'; ctx.lineWidth = Math.max(1.2, 1.6 * s); ctx.stroke();
-  ctx.fillStyle = '#B47B48';
-  ctx.beginPath(); ctx.ellipse(hx - hr * 0.86, hy - hr * 0.28, hr * 0.26, hr * 0.48, -0.3, 0, 6.2832); ctx.fill();
-  // 眼睛
-  ctx.fillStyle = '#2E2A26';
-  ctx.beginPath(); ctx.ellipse(hx - hr * 0.42, hy - hr * 0.06, hr * 0.11, hr * 0.16, 0, 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(hx + hr * 0.10, hy - hr * 0.06, hr * 0.11, hr * 0.16, 0, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(hx - hr * 0.46, hy - hr * 0.12, hr * 0.045, 0, 6.2832); ctx.fill();
-  ctx.beginPath(); ctx.arc(hx + hr * 0.06, hy - hr * 0.12, hr * 0.045, 0, 6.2832); ctx.fill();
-  // 鼻头
-  ctx.fillStyle = '#3A2E26';
-  ctx.beginPath(); ctx.ellipse(hx - hr * 0.72, hy + hr * 0.12, hr * 0.16, hr * 0.12, 0, 0, 6.2832); ctx.fill();
-  // 舌头（喘气）
-  ctx.fillStyle = '#FF8FA3';
-  var tg = hr * (0.28 + 0.08 * Math.sin(T * 6));
-  roundRect(hx - hr * 0.72, hy + hr * 0.30, hr * 0.26, tg, hr * 0.10); ctx.fill();
-  // 前爪
-  ctx.fillStyle = '#F5E3CC';
-  roundRect(x - bw * 0.34, by - bh * 0.15, bw * 0.28, bh * 0.15, 3 * s); ctx.fill();
+  roundRect(-8.2, -16, 8.6, 16, 4.2); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = '#F8E8D0';
+  ctx.beginPath(); ctx.ellipse(-3.8, -1.7, 5.3, 2.6, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(90,60,40,.6)'; ctx.lineWidth = 1.0;
+  ctx.beginPath(); ctx.moveTo(-5.6, -1.2); ctx.lineTo(-5.6, -2.8); ctx.moveTo(-3.6, -1.0); ctx.lineTo(-3.6, -2.6); ctx.stroke();
+  ctx.fillStyle = '#BC844F';
+  roundRect(10, -13.5, 9.2, 13.6, 4.4); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = '#F8E8D0';
+  ctx.beginPath(); ctx.ellipse(14.8, -1.7, 5.5, 2.7, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.strokeStyle = 'rgba(90,60,40,.6)'; ctx.lineWidth = 1.0;
+  ctx.beginPath(); ctx.moveTo(13.0, -1.2); ctx.lineTo(13.0, -2.8); ctx.moveTo(15.0, -1.0); ctx.lineTo(15.0, -2.6); ctx.stroke();
+  // 头（轻晃）
+  var hw = Math.sin(T * 2.6 + 0.5) * 0.045;
+  ctx.save();
+  ctx.translate(-18, -35); ctx.rotate(hw); ctx.translate(18, 35);
+  // 远侧耳（左上垂，圆润下垂）
+  ctx.fillStyle = '#8E5A30'; ctx.strokeStyle = edge; ctx.lineWidth = 1.9;
+  ctx.beginPath(); ctx.ellipse(-27.2, -40.4, 4.2, 7.4, 0.62, 0, 6.2832); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(70,40,18,.4)';
+  ctx.beginPath(); ctx.ellipse(-28.0, -39.2, 1.8, 4.0, 0.62, 0, 6.2832); ctx.fill();
+  // 头
+  var hg = ctx.createRadialGradient(-23.5, -42, 2, -18, -36, 16);
+  hg.addColorStop(0, '#DFAB77'); hg.addColorStop(0.55, '#C28A55'); hg.addColorStop(1, '#9C6633');
+  ctx.fillStyle = hg;
+  ctx.beginPath(); ctx.arc(-18, -36, 14.0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = lw; ctx.stroke();
+  // 头顶一撮呆毛
+  ctx.fillStyle = '#C28A55';
+  ctx.beginPath(); ctx.moveTo(-21, -49.4); ctx.quadraticCurveTo(-20, -54, -17.4, -55.4); ctx.quadraticCurveTo(-17.4, -51.5, -15, -49.2); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = edge; ctx.lineWidth = 1.6; ctx.stroke();
+  // 近侧垂耳（摆动）
+  var es = Math.sin(T * 3.3 + 0.7) * 0.16;
+  ctx.save();
+  ctx.translate(-11.6, -44.5); ctx.rotate(es);
+  var eg = ctx.createLinearGradient(0, 0, 8, 18);
+  eg.addColorStop(0, '#A0663A'); eg.addColorStop(1, '#7A4A24');
+  ctx.fillStyle = eg; ctx.strokeStyle = edge; ctx.lineWidth = 2.0;
+  ctx.beginPath(); ctx.moveTo(0, -1); ctx.bezierCurveTo(7.5, -3, 11.5, 5, 8.6, 16.5); ctx.bezierCurveTo(5.2, 19.5, 0.2, 12.5, -2, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(70,40,18,.45)';
+  ctx.beginPath(); ctx.ellipse(4.4, 7.5, 2.3, 5.2, 0.18, 0, 6.2832); ctx.fill();
+  ctx.restore();
+  // 眉点
+  ctx.fillStyle = '#F4DFC0';
+  ctx.beginPath(); ctx.arc(-25.4, -42.8, 1.7, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(-14.2, -42.4, 1.7, 0, 6.2832); ctx.fill();
+  // 腮红
+  ctx.fillStyle = 'rgba(255,140,150,.36)';
+  ctx.beginPath(); ctx.ellipse(-11.4, -31.5, 2.6, 1.5, 0, 0, 6.2832); ctx.fill();
+  // 嘴套（向前突出的奶白吻部）
+  ctx.fillStyle = '#F8E8D0';
+  ctx.beginPath(); ctx.ellipse(-28.2, -32.6, 9.6, 7.4, 0, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,55,25,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+  // 张开的嘴 + 喘气舌头
+  ctx.fillStyle = '#6B2B2E';
+  ctx.beginPath(); ctx.ellipse(-30.4, -28.6, 4.2, 2.9, 0.1, 0, 6.2832); ctx.fill();
+  var tg = 5.2 + pant * 1.6;
+  ctx.save();
+  ctx.translate(-31.2, -28.0); ctx.rotate(0.12 + pant * 0.05);
+  ctx.fillStyle = '#FF8FA3'; ctx.strokeStyle = '#9C3B4E'; ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(-2.2, 0); ctx.lineTo(-2.2, tg * 0.62); ctx.quadraticCurveTo(-2.2, tg, 0, tg);
+  ctx.quadraticCurveTo(2.2, tg, 2.2, tg * 0.62); ctx.lineTo(2.2, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(156,59,78,.65)'; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(0, 0.6); ctx.lineTo(0, tg * 0.72); ctx.stroke();
+  ctx.restore();
+  // 小虎牙
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath(); ctx.moveTo(-33.8, -28.6); ctx.lineTo(-32.6, -26.4); ctx.lineTo(-31.6, -28.6); ctx.closePath(); ctx.fill();
+  // 鼻头（带高光）
+  ctx.fillStyle = '#2E2420';
+  ctx.beginPath(); ctx.ellipse(-36.4, -33.8, 3.1, 2.4, -0.12, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.72)';
+  ctx.beginPath(); ctx.ellipse(-37.2, -34.6, 0.9, 0.55, -0.2, 0, 6.2832); ctx.fill();
+  // 人中 + 嘴角弧
+  ctx.strokeStyle = '#5A3A26'; ctx.lineWidth = 1.15;
+  ctx.beginPath(); ctx.moveTo(-35.4, -31.6); ctx.lineTo(-34.8, -30.4); ctx.stroke();
+  // 眼睛（圆亮黑眼 + 双高光 + 眨眼）
+  var blink = Math.pow(Math.max(0, Math.sin(T * 1.8 + 0.8 + x * 0.05)), 30);
+  var eyeY = -37.4, eyeH = 1 - blink * 0.86;
+  var eXs = [-25.2, -15.2];
+  for (var ei = 0; ei < 2; ei++){
+    var ex = eXs[ei];
+    ctx.save();
+    ctx.translate(ex, eyeY); ctx.scale(1, Math.max(0.12, eyeH));
+    ctx.fillStyle = '#2E2118';
+    ctx.beginPath(); ctx.ellipse(0, 0, 3.3, 3.9, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#5A3B22';
+    ctx.beginPath(); ctx.ellipse(0, 1.8, 2.0, 1.5, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(-1.1, -1.4, 1.2, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(1.0, 1.0, 0.55, 0, 6.2832); ctx.fill();
+    ctx.restore();
+  }
+  // 红项圈 + 金铃铛
+  ctx.strokeStyle = '#7A1D16'; ctx.lineWidth = 5.6;
+  ctx.beginPath(); ctx.moveTo(-25.5, -22.6); ctx.quadraticCurveTo(-16.5, -17.2, -7.2, -21.2); ctx.stroke();
+  ctx.strokeStyle = '#E4574C'; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.moveTo(-25.5, -22.6); ctx.quadraticCurveTo(-16.5, -17.2, -7.2, -21.2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,170,160,.55)'; ctx.lineWidth = 1.0;
+  ctx.beginPath(); ctx.moveTo(-23.5, -23); ctx.quadraticCurveTo(-17.4, -19.4, -11.5, -20.2); ctx.stroke();
+  // 铃铛
+  ctx.fillStyle = '#E8A51C'; ctx.strokeStyle = '#6A4408'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(-15.6, -17.2, 3.6, 0, 6.2832); ctx.fill(); ctx.stroke();
+  var bellG = ctx.createRadialGradient(-16.8, -18.6, 0.4, -15.6, -17.2, 3.6);
+  bellG.addColorStop(0, '#FFF2B0'); bellG.addColorStop(0.6, '#FFD24A'); bellG.addColorStop(1, '#D99810');
+  ctx.fillStyle = bellG;
+  ctx.beginPath(); ctx.arc(-15.6, -17.2, 2.7, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#6A4408'; ctx.lineWidth = 1.0;
+  ctx.beginPath(); ctx.moveTo(-17.4, -16.6); ctx.lineTo(-13.8, -16.6); ctx.stroke();
+  ctx.fillStyle = '#6A4408';
+  ctx.beginPath(); ctx.arc(-15.6, -15.6, 0.7, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.beginPath(); ctx.arc(-16.6, -18.2, 0.7, 0, 6.2832); ctx.fill();
+  ctx.restore();
   ctx.restore();
 }
+
 
 /* 地刺排（低位跳过）：斜视角金属底板（正面+顶面+右侧面）+ 前后两排四棱钢刺 */
 function drawSpikes(x, gy, ph, s, wid){
