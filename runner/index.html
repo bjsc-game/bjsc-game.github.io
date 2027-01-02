@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=20 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=21 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -1188,6 +1188,8 @@ if (AU.muted) $('muteBtn').textContent = '🔇';
  *   Yunjian=zh-CN-YunjianNeural 成年男·豪爽有力（德古拉/李白）；
  *   Yunxi=zh-CN-YunxiNeural 青年男（蜡翼/妄/鲁班/卢米埃尔）；Xiaoyi=zh-CN-XiaoyiNeural 少女（帕拉莎）；Xiaoxiao=zh-CN-XiaoxiaoNeural 青年女（折枝）。
  * 音频文件：audio/vo/<英雄id>.ogg（去首尾静音 -45dB、响度归一到 mean -18.5dB + 限幅 -1dB、单声道 24kHz vorbis）。
+ * v21：7 位 UR（妄/李白/高斯/鲁班/卢米埃尔/帕拉莎/折枝）按《配音声线情绪规格表》用文生音频重做声线
+ *   （裁首尾静音、压缩过长停顿、响度均值 -18.5dB、限幅 -1dB、单声道 24kHz vorbis）；voice 字段仅留档，SR/SSR 仍为 edge_tts。
  * 播放时 BGM 自动压低（duck），静音键 / 暂停 / 结算 / 回首页都会停播。 */
 var SKILL_VO = {
   libai:   { line:'人生得意须尽欢，莫使金樽空对月',   voice:'Yunjian' },
