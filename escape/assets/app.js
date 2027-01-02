@@ -5569,6 +5569,7 @@ function seg(ctx, ax, ay, bx, by, wa, wb, fill){
    自制低模版：escape3d/hero3d.py + export.py；v197 起换成 CC0 写实少年版：escape3d/export_cc0_hero.py
    （Grab3D teen-rigged.glb → gltfpy 蒙皮采样 → raster.py 出帧；walk/run 用模型自带 clip，idle/蹲/蹲行用 rig.py 手摆）。
    5 个朝向（0/45/90/135/180）× 32 帧（idle4 walk12 run12 crouch4）+ 只有侧面的 cwalk12（yaw90），左半边 3 个朝向用水平镜像。
+   v205：主角贴图换成按 3D 位置逐纹素重绘的干净版（去噪/去杂色/暖肤色，out/hero_texture_clean.png），主角改平滑光照（骨骼外法线）+ 只描外轮廓墨线（raster.outline）。
    v204：crouch / cwalk 改 escape3d/cwpose.py 的 IK 步态重烘（脚跟着地→踏实→提踵→抬脚前摆，鞋底逐帧贴地，cwalk 10→12 帧；躯干前倾抬头、右手持手电身前、左臂反摆）。
    v198：帧表第 7、8 项（fr[6],fr[7]）是右手手电筒镜片相对锚点的图像素偏移 → HERO_TORCH 世界坐标 → 光束从镜片发出。
    v200：图集改为逐像素贴图采样（簇 UV + hero3d/hero_tex_up.py 的 4096 增强贴图，几何/轮廓/帧表与 v199 相同）。
@@ -5578,7 +5579,7 @@ HERO3D.meta = {"S":4.0,"yaws":[0,45,90,135,180],"W":2048,"H":1969,"anims":{"idle
 (function(){
   var im = new Image();
   im.onload = function(){ HERO3D.img = im; HERO3D.anims = HERO3D.meta.anims; HERO3D.ok = true; };
-  im.src = 'assets/hero3d.png?v=204';
+  im.src = 'assets/hero3d.png?v=205';
 })();
 
 /* v180：躲藏用的小图——3渲2 深蹲侧面那组（yaw 90）预先压暗一点烘成一张小画布，
