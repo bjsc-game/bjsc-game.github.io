@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=2 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=3 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -8897,8 +8897,13 @@ function drawPlayerSide(){
   // 冲刺 / 火箭漂浮：套用成品精灵的“起跳帧”（jump_0），不再走程序化小人
   var spPose = flying ? 'jump' : (landed ? 'jump' : pose);
   var spIdx = flying ? 0 : (landed ? 1 : (pose === 'jump' ? 0 : Math.floor(phase)));
-  var sp = spriteFrame(hid, spPose, spIdx);
-  if (sp) drawSpriteImg(sp, ph); else drawChibi(look, flying ? 'comet' : pose);
+  // 2D 骨骼动画（侦探试点）：部件就绪就走骨骼姿态；其余英雄仍旧走成品精灵帧 / 程序化小人
+  if (skReady(hid)){
+    skDrawSide(hid, ph, { fly: flying, airborne: airborne, rising: rising, landed: landed, u: (phase / SK_RUN_PERIOD) % 1 });
+  } else {
+    var sp = spriteFrame(hid, spPose, spIdx);
+    if (sp) drawSpriteImg(sp, ph); else drawChibi(look, flying ? 'comet' : pose);
+  }
   if (S.glide && look.magic) drawPeachGlide(ph);
   ctx.restore();
   if (S.dash > 0) drawCometFront(ph * gscale, GEO.sideX, y - bobY);
@@ -8926,7 +8931,10 @@ function drawSideSlide(y){
   var hurtMain = S.hurt > 0 ? hurtTintEnter(GEO.sideX, y, ph, 1) : null;
   ctx.save();
   ctx.translate(GEO.sideX, y);
-  if (sp){
+  if (skReady(hid)){
+    ctx.rotate(0.06);
+    skDrawSlide(hid, ph, si !== 0);
+  } else if (sp){
     ctx.rotate(0.06);
     drawSpriteImg(sp, ph * SLIDE_SPR_SCALE);
   } else {
@@ -9142,6 +9150,142 @@ function drawSpriteImg(im, ph){
 }
 
 function spriteReady(im){ return !!(im && im.complete && im.naturalWidth > 0); }
+
+/* ---------- 2D 骨骼动画（侦探试点） ----------
+ * 一张拆件图切出 7 个部件（head / torso / tail / uarm / farm / thigh / shin），
+ * 骨骼层级：hip ─ torso ─ 近/远臂(uarm→farm) / head；hip ─ 近/远腿(thigh→shin)；hip ─ 大衣后摆 tail。
+ * 姿态用通道表示（见 SK_RUN / SK_POSES），四肢前摆为正；远侧肢体用压暗副本画在躯干后面。 */
+var SKRIG = {
+  detective: {
+    torsoLen: 0.235, shoulder: 0.197, shdSideF: 0.060, shdSideB: 0.040,
+    armULen: 0.126, thighLen: 0.176, legFwdF: 0.022, legFwdB: -0.030, legDown: 0.012,
+    tailAlong: 0.030, tailDown: 0.012,
+    parts: {
+      head:  { img:'sk_detective_head',  h:0.425, ax:0.50, ay:0.92 },
+      torso: { img:'sk_detective_torso', h:0.300, ax:0.50, ay:0.94 },
+      tail:  { img:'sk_detective_tail',  h:0.340, ax:0.51, ay:0.06 },
+      uarm:  { img:'sk_detective_uarm',  h:0.165, ax:0.50, ay:0.06 },
+      farm:  { img:'sk_detective_farm',  h:0.165, ax:0.52, ay:0.06 },
+      thigh: { img:'sk_detective_thigh', h:0.235, ax:0.50, ay:0.05 },
+      shin:  { img:'sk_detective_shin',  h:0.225, ax:0.36, ay:0.05 }
+    },
+    order: [
+      ['tail','tail',0], ['uarm','uarmB',1], ['farm','farmB',1],
+      ['thigh','thighB',1], ['shin','shinB',1], ['thigh','thighF',0], ['shin','shinF',0],
+      ['torso','torso',0], ['head','head',0], ['uarm','uarmF',0], ['farm','farmF',0]
+    ]
+  }
+};
+(function(){
+  Object.keys(SKRIG).forEach(function(hid){
+    var ps = SKRIG[hid].parts;
+    Object.keys(ps).forEach(function(k){ loadAsset(ps[k].img, 'art/' + ps[k].img + '.webp?v=1'); });
+  });
+})();
+/* 姿态解算：rot = 该部件图片 +y 轴的世界朝向（π/2 竖直向下；画面角，顺时针为正） */
+function skSolve(rig, P, H){
+  var hip = { x:(P.hipX || 0) * H, y:-(P.hipH) * H, rot:0 };
+  var tor = { x:hip.x, y:hip.y, rot:Math.PI / 2 + (P.torso || 0) };
+  var B = { hip:hip, torso:tor };
+  function child(p, along, side, rot){
+    var d = { x:Math.cos(p.rot), y:Math.sin(p.rot) };
+    var q = { x:-Math.sin(p.rot), y:Math.cos(p.rot) };
+    return { x:p.x + d.x * along * H + q.x * side * H, y:p.y + d.y * along * H + q.y * side * H, rot:rot };
+  }
+  B.head = child(tor, -rig.torsoLen, -0.012, Math.PI / 2 + (P.head || 0));
+  var af = Math.PI / 2 - (P.armU_f || 0), ab = Math.PI / 2 - (P.armU_b || 0);
+  B.uarmF = child(tor, -rig.shoulder, -rig.shdSideF, af);
+  B.farmF = child(B.uarmF, rig.armULen, 0, af - (P.elbow_f || 0));
+  B.uarmB = child(tor, -rig.shoulder, rig.shdSideB, ab);
+  B.farmB = child(B.uarmB, rig.armULen, 0, ab - (P.elbow_b || 0));
+  var lf = Math.PI / 2 - (P.leg_f || 0), lb = Math.PI / 2 - (P.leg_b || 0);
+  B.thighF = child(hip, rig.legFwdF, rig.legDown, lf);
+  B.shinF = child(B.thighF, rig.thighLen, 0, lf + (P.knee_f || 0));
+  B.thighB = child(hip, rig.legFwdB, rig.legDown, lb);
+  B.shinB = child(B.thighB, rig.thighLen, 0, lb + (P.knee_b || 0));
+  B.tail = child(hip, -rig.tailAlong, rig.tailDown, Math.PI / 2 + 0.30 + (P.tail || 0));
+  return B;
+}
+var SK_DARK = {};
+function skPartImg(name, dark){
+  var img = IMG[name]; if (!spriteReady(img)) return null;
+  if (!dark) return img;
+  if (SK_DARK[name]) return SK_DARK[name];
+  var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  var x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(18,14,30,0.34)'; x.fillRect(0, 0, c.width, c.height);
+  SK_DARK[name] = c; return c;
+}
+function skReady(hid){
+  var rig = SKRIG[hid]; if (!rig) return false;
+  for (var k in rig.parts){ if (!spriteReady(IMG[rig.parts[k].img])) return false; }
+  return true;
+}
+function skDraw(ctx, sk, H, P){
+  var rig = SKRIG[sk]; var B = skSolve(rig, P, H);
+  ctx.save(); ctx.imageSmoothingEnabled = true;
+  for (var i = 0; i < rig.order.length; i++){
+    var slot = rig.order[i]; var part = rig.parts[slot[0]]; var b = B[slot[1]];
+    var im = skPartImg(part.img, slot[2]); if (!im) continue;
+    var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+    var hp = part.h * H, wp = hp * iw / ih;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot - Math.PI / 2);
+    ctx.drawImage(im, -part.ax * wp, -part.ay * hp, wp, hp);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+/* 8 样本周期关键帧通道：平滑插值（smoothstep），u ∈ [0,1) 为一整个跑步周期 */
+function skCyc(arr, u){
+  var n = arr.length; var f = ((u % 1) + 1) % 1 * n;
+  var i0 = Math.floor(f) % n, i1 = (i0 + 1) % n, t = f - Math.floor(f);
+  var s = t * t * (3 - 2 * t);
+  return arr[i0] * (1 - s) + arr[i1] * s;
+}
+var SK_RUN = {
+  leg_f:  [0.12, 0.60, 0.80, 0.60, 0.12,-0.36,-0.58,-0.36],
+  knee_f: [1.15, 0.72, 0.22, 0.20, 0.45, 0.85, 1.25, 1.45],
+  leg_b:  [0.12,-0.36,-0.58,-0.36, 0.12, 0.60, 0.80, 0.60],
+  knee_b: [0.45, 0.85, 1.25, 1.45, 1.15, 0.72, 0.22, 0.20],
+  armU_f: [0.10,-0.32,-0.50,-0.32, 0.10, 0.52, 0.70, 0.52],
+  elbow_f:[1.25, 1.43, 1.50, 1.43, 1.25, 1.07, 1.00, 1.07],
+  armU_b: [0.10, 0.52, 0.70, 0.52, 0.10,-0.32,-0.50,-0.32],
+  elbow_b:[1.25, 1.07, 1.00, 1.07, 1.25, 1.43, 1.50, 1.43],
+  torso:  [0.17, 0.16, 0.15, 0.16, 0.17, 0.16, 0.15, 0.16],
+  head:   [-0.05,-0.06,-0.07,-0.06,-0.05,-0.06,-0.07,-0.06],
+  hipH:   [0.392, 0.398, 0.404, 0.398, 0.392, 0.398, 0.404, 0.398],
+  hipX:   [0.008, 0.010, 0.008, 0.004, 0.008, 0.010, 0.008, 0.004],
+  tail:   [0.50, 0.62, 0.58, 0.44, 0.50, 0.62, 0.58, 0.44]
+};
+function skRunPose(u){
+  var P = {}; for (var k in SK_RUN) P[k] = skCyc(SK_RUN[k], u); return P;
+}
+var SK_POSES = {
+  jumpUp:   { hipH:0.40, torso:0.16, head:-0.08, leg_f:0.75, knee_f:0.95, leg_b:-0.35, knee_b:1.15, armU_f:1.90, elbow_f:0.50, armU_b:-1.20, elbow_b:0.60, tail:0.50 },
+  jumpDown: { hipH:0.40, torso:0.10, head:-0.05, leg_f:0.45, knee_f:0.45, leg_b:-0.25, knee_b:0.65, armU_f:1.00, elbow_f:0.80, armU_b:-0.90, elbow_b:0.70, tail:0.55 },
+  land:     { hipH:0.385, torso:0.20, head:-0.12, leg_f:0.35, knee_f:0.62, leg_b:-0.25, knee_b:0.62, armU_f:-0.30, elbow_f:0.90, armU_b:0.50, elbow_b:0.90, tail:0.40 },
+  fly:      { hipH:0.40, torso:0.25, head:-0.15, leg_f:0.28, knee_f:0.35, leg_b:-0.45, knee_b:0.55, armU_f:-0.90, elbow_f:0.35, armU_b:-1.15, elbow_b:0.30, tail:0.75 },
+  slide:    { hipH:0.155, hipX:-0.02, torso:-1.05, head:0.18, leg_f:1.30, knee_f:0.25, leg_b:0.80, knee_b:1.55, armU_b:-0.95, elbow_b:0.10, armU_f:0.95, elbow_f:1.35, tail:0.30 },
+  slideUp:  { hipH:0.27, torso:0.45, head:-0.25, leg_f:0.75, knee_f:1.25, leg_b:-0.35, knee_b:1.35, armU_f:0.40, elbow_f:1.00, armU_b:-0.50, elbow_b:1.00, tail:0.35 }
+};
+var SK_RUN_PERIOD = 4.0;   // 一个完整跑步周期对应的 phase 弧度（与旧 4 帧精灵的循环速度一致）
+function skDrawSide(sk, ph, st){
+  var P;
+  if (st.fly) P = SK_POSES.fly;
+  else if (st.landed) P = SK_POSES.land;
+  else if (st.airborne) P = st.rising ? SK_POSES.jumpUp : SK_POSES.jumpDown;
+  else P = skRunPose(st.u);
+  ctx.save();
+  ctx.translate(0, ph * 0.04);
+  skDraw(ctx, sk, ph * 1.02, P);
+  ctx.restore();
+}
+function skDrawSlide(sk, ph, getUp){
+  ctx.save();
+  ctx.translate(0, ph * 0.04);
+  skDraw(ctx, sk, ph * 1.02 * 0.95, getUp ? SK_POSES.slideUp : SK_POSES.slide);
+  ctx.restore();
+}
 
 /* ---------- 对局内 emoji 素材（原生渲染，零图片额度） ---------- */
 var EMOJI = {
