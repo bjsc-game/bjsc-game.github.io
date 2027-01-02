@@ -4872,7 +4872,7 @@ HERO3D.meta = {"S":4.0,"yaws":[0,45,90,135,180],"W":2048,"H":1960,"anims":{"idle
 (function(){
   var im = new Image();
   im.onload = function(){ HERO3D.img = im; HERO3D.anims = HERO3D.meta.anims; HERO3D.ok = true; };
-  im.src = 'assets/hero3d.png?v=198';
+  im.src = 'assets/hero3d.png?v=199';
 })();
 
 /* v180：躲藏用的小图——3渲2 深蹲侧面那组（yaw 90）预先压暗一点烘成一张小画布，
