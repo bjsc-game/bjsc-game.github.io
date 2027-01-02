@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
-<!-- 版本 ?v=118 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=126 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -8196,6 +8196,9 @@ var DINING_KEYS = { cake:1, milktea:1, noodle:1, chicken:1, hotpot:1 };
    在前景 pass 里画（客人之后），桌子才挡在客人前面 */
 function drawDiningSeat(seat, x, w, sy, idx){
   var sw = shopSw();
+  /* v126：餐饮 5 家各自专属的小凳子贴图；没图（或加载中）回退旧矢量矮凳 */
+  var dk = SHOP.biz && SHOP.biz.key;
+  if (dk && seatSpr('seat_' + dk, seat, x, w, sy, idx)) return;
   var stW = w * 0.42;
   ctx.fillStyle = 'rgba(74,61,99,.12)';
   ctx.beginPath(); ctx.ellipse(x, sy + 11, stW * 0.58, 5.2, 0, 0, 6.283); ctx.fill();
@@ -8226,7 +8229,8 @@ function drawDiningTable(seat, x, w, sy, idx){
   var apronH = Math.max(9, tw * 0.10);
   var legW = Math.max(5, tw * 0.055);
 
-  if (!drawSprBox('fg_dining', x, sy, sprK(w))){
+  /* v126：先找本店专属餐桌贴图，没做/没载入再回退原来的通用圆桌 fg_dining，最后回退矢量 */
+  if (!drawSprBox('fg_' + key, x, sy, sprK(w)) && !drawSprBox('fg_dining', x, sy, sprK(w))){
   /* 地面影子（椭圆压在地砖上，桌面才有重量） */
   ctx.save();
   ctx.fillStyle = 'rgba(74,61,99,.15)';
@@ -8785,6 +8789,16 @@ var SPR_LIST = {
   fg_study: 'art/fg_study.webp?v=118',
   fg_flower: 'art/fg_flower.webp?v=118',
   fg_dining: 'art/fg_dining.webp?v=118',
+  fg_cake: 'art/fg_cake.webp?v=126',
+  fg_milktea: 'art/fg_milktea.webp?v=126',
+  fg_noodle: 'art/fg_noodle.webp?v=126',
+  fg_chicken: 'art/fg_chicken.webp?v=126',
+  fg_hotpot: 'art/fg_hotpot.webp?v=126',
+  seat_cake: 'art/seat_cake.webp?v=126',
+  seat_milktea: 'art/seat_milktea.webp?v=126',
+  seat_noodle: 'art/seat_noodle.webp?v=126',
+  seat_chicken: 'art/seat_chicken.webp?v=126',
+  seat_hotpot: 'art/seat_hotpot.webp?v=126',
   prop_pet: 'art/prop_pet.webp?v=118',
   prop_petstool: 'art/prop_petstool.webp?v=118',
   prop_laundry: 'art/prop_laundry.webp?v=118',
@@ -8885,6 +8899,17 @@ var SPR_BOX = {
   fg_flower:       [-44.3, -42, 89, 73],
   fg_study:        [-45.3, -26, 91, 55],
   fg_dining:       [-38.3, -35, 77, 64],
+  /* v126：餐饮 5 家专属餐桌（贴图 2x，盒底≈落地，桌面中心≈sy-18 对齐上菜点）+ 配套矮凳 */
+  fg_cake:         [-40.5, -36.45, 81, 61.5],
+  fg_milktea:      [-40.5, -35.98, 81, 62],
+  fg_noodle:       [-40.5, -33.47, 81, 59.5],
+  fg_chicken:      [-40.5, -34.74, 81, 62],
+  fg_hotpot:       [-40.5, -34, 81, 64],
+  seat_cake:       [-18, -12, 36, 35],
+  seat_milktea:    [-18, -12, 36, 35],
+  seat_noodle:     [-18, -12, 36, 35],
+  seat_chicken:    [-18, -12, 36, 35],
+  seat_hotpot:     [-18, -12, 36, 35],
   /* v114 第二批：宠物店美容台+小圆凳、洗衣店滚筒机、理发店小推车（锚点=摆放点 x / 落地 baseY） */
   prop_pet:        [-23, -53, 46, 53],
   prop_petstool:   [-20, -41, 40, 41],
@@ -10245,7 +10270,7 @@ function drawShop(){
         if (spr('seat_laundry')) turnA = -0.30;
       } else if (bk0 === 'study'){ if (spr('fg_study')) turnA = 0.26; }
       else if (bk0 === 'flower'){ if (spr('fg_flower')) turnA = 0.26; }
-      else if (DINING_KEYS[bk0]){ if (spr('fg_dining')) turnA = 0.24; }
+      else if (DINING_KEYS[bk0]){ if (spr('fg_' + bk0) || spr('fg_dining')) turnA = 0.24; }
     }
     var flipSeat = !!(onSeat && seatObj && SHOP.biz.key === 'laundry' && !sprCross);
     var gOpts = {
