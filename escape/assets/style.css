@@ -190,7 +190,7 @@ body{
 .tbtns{
   position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));
   transition:left .18s ease, right .18s ease, bottom .18s ease;
-  display:grid;grid-template-columns:repeat(4,auto);grid-template-rows:1fr;
+  display:grid;grid-template-columns:repeat(3,auto);grid-template-rows:1fr;
   align-items:end;gap:8px;pointer-events:auto;
 }
 .tbtn{
@@ -255,6 +255,7 @@ body{
 .tbtn.dodge.cd{filter:saturate(.55) brightness(.82)}
 .tbtn.dodge.cd svg{opacity:.45}
 .tbtn.dodge.cd::after{opacity:1}
+/* v207：步态开关尺寸跟着 --tb 缩放 */
 .touch{--joy:clamp(104px,29vmin,140px);--tb:clamp(46px,12.5vmin,62px)}
 @media (max-height:480px){.touch{--joy:clamp(92px,26vmin,120px);--tb:clamp(40px,11vmin,52px)}}
 @media (max-width:380px){.touch{--tb:clamp(44px,12vmin,54px)}}
@@ -743,24 +744,53 @@ body{
   .meters{top:calc(152px + env(safe-area-inset-top))}
 }
 
-/* ---------------- 步态键（走 / 跑 / 蹲 合一） ---------------- */
-.tbtn.stance{position:relative}
-.tbtn.stance .st{display:none}
-.tbtn.stance[data-st="walk"] .s-walk,
-.tbtn.stance[data-st="run"] .s-run,
-.tbtn.stance[data-st="crouch"] .s-crouch{display:block}
-.tbtn.stance .st-tag{
-  position:absolute;right:4px;bottom:2px;
-  font-size:9px;font-weight:800;letter-spacing:.06em;
-  color:#D8E6F2;text-shadow:0 1px 0 rgba(0,0,0,.6);opacity:.9;
+/* ---------------- v207：左侧步态开关（上 跑 / 中 走 / 下 蹲，按住上下推换档） ---------------- */
+.stance-sw{
+  --swst:clamp(24px, calc(var(--tb) * .46), 28px);
+  position:absolute;left:calc(10px + env(safe-area-inset-left));top:calc(58px + env(safe-area-inset-top));
+  width:clamp(42px, calc(var(--tb) * .86), 52px);height:calc(var(--swst) * 3 + 6px);
+  padding:3px;box-sizing:border-box;z-index:4;pointer-events:auto;touch-action:none;
+  border-radius:calc(var(--swst) * .5 + 3px);
+  border:1px solid rgba(160,192,215,.34);
+  background-image:linear-gradient(180deg,#1B2836,#101820);
+  box-shadow:0 3px 0 #070C11, 0 8px 16px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -2px 0 rgba(0,0,0,.4);
+  -webkit-user-select:none;user-select:none;
+  transition:filter .1s;
 }
-.tbtn.stance[data-st="run"]{
-  border-color:rgba(242,169,59,.62);
-  background-image:linear-gradient(180deg,#4B3718,#1C1306 70%);
+.stance-sw::before{content:'';position:absolute;inset:-7px;border-radius:inherit}   /* 隐形加大的触摸热区：不用摸正中心 */
+@media (max-height:340px){.stance-sw{top:calc(53px + env(safe-area-inset-top))}}   /* 超矮屏（568×320 一类）往上提一点，离状态条更远、压在摇杆透明区之上 */
+.stance-sw .sw-track{position:relative;width:100%;height:100%;display:flex;flex-direction:column}
+.stance-sw .sw-knob{
+  position:absolute;left:0;top:0;width:100%;height:var(--swst);border-radius:999px;
+  background-image:linear-gradient(180deg,#3C5C74,#23384A 58%,#14212C);
+  border:1px solid rgba(140,205,240,.6);
+  box-shadow:0 2px 4px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.28), inset 0 -2px 0 rgba(0,0,0,.35);
+  transform:translateY(calc(var(--swi, 1) * var(--swst)));
+  transition:transform .16s cubic-bezier(.3,1.35,.5,1), background-image .16s, border-color .16s, box-shadow .16s;
+  pointer-events:none;
 }
-.tbtn.stance[data-st="run"] .st-tag{color:#FFCE7A}
-.tbtn.stance[data-st="crouch"]{border-color:rgba(61,201,138,.5)}
-.tbtn.stance[data-st="crouch"] .st-tag{color:#8FE3B8}
+.stance-sw.drag .sw-knob{transition:background-image .12s, border-color .12s, box-shadow .12s}
+.stance-sw .sw-stop{
+  position:relative;z-index:2;height:var(--swst);display:flex;align-items:center;justify-content:center;gap:2px;
+  font-size:clamp(11px, calc(var(--tb) * .24), 13px);font-weight:800;line-height:1;color:#76899B;
+  text-shadow:0 1px 0 rgba(0,0,0,.6);pointer-events:none;transition:color .12s;
+}
+.stance-sw .sw-stop svg{
+  width:clamp(12px, calc(var(--tb) * .27), 15px);height:clamp(12px, calc(var(--tb) * .27), 15px);flex:none;display:block;
+  fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
+}
+.stance-sw[data-st="walk"] .s-walk{color:#E8F2FB}
+.stance-sw[data-st="run"] .s-run{color:#FFD489}
+.stance-sw[data-st="crouch"] .s-crouch{color:#8FE3B8}
+.stance-sw[data-st="run"] .sw-knob{
+  background-image:linear-gradient(180deg,#7A5626,#3E2A12 58%,#1E1409);border-color:rgba(242,169,59,.78);
+  box-shadow:0 2px 4px rgba(0,0,0,.55), 0 0 10px rgba(242,169,59,.35), inset 0 1px 0 rgba(255,231,190,.32), inset 0 -2px 0 rgba(0,0,0,.35);
+}
+.stance-sw[data-st="crouch"] .sw-knob{
+  background-image:linear-gradient(180deg,#236650,#143D2D 58%,#0A2319);border-color:rgba(61,201,138,.72);
+  box-shadow:0 2px 4px rgba(0,0,0,.55), 0 0 10px rgba(61,201,138,.32), inset 0 1px 0 rgba(190,245,215,.28), inset 0 -2px 0 rgba(0,0,0,.35);
+}
+.stance-sw.down{filter:brightness(1.1)}
 
 /* 顶栏手电开关（从拇指区搬上来的那个键） */
 .icon-btn.light{color:#8FA5B8}

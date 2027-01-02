@@ -986,7 +986,7 @@ function boot(){
   el.canvas = $('game');
   mainCtx = el.canvas.getContext('2d');
   ['hud','touch','chipFloor','chipCard','chipKey','chipAI','barSight','barSta','clock','barBat','chalkNum','mm','mmCv','mmFloor','hint','toast','flash',
-   'joy','joyKnob','bChalk','bAct','bStance','bDodge','stTag','btnLight','rotHint','guide','guideI','guideK','guideT','guideSkip',
+   'joy','joyKnob','bChalk','bAct','stanceSw','swTrack','swKnob','bDodge','btnLight','rotHint','guide','guideI','guideK','guideT','guideSkip',
    'btnKeys','btnKeysClose','ovKeys','btnBack','btnHelp','btnStart','btnAgain',
    'btnHomeWin','btnRetry','btnHomeLose','btnResume','btnQuit','btnHelpClose','winStats','loseStats',
    'loseLine','ovStart','ovWin','ovLose','ovPause','ovHelp','ovQuiz','qLock','qBar','qCount','qText',
@@ -2929,9 +2929,8 @@ function bindInput(){
     btn.addEventListener('pointercancel', off);
     btn.addEventListener('pointerleave', function(){ if(btn.classList.contains('down')) off(); });
   }
-  /* 手机上「跑」和「蹲」合成一个步态键：点一下 走→跑→蹲→走
-     键盘和手柄还是各按各的（Shift 按住跑、Ctrl 蹲），互不影响 */
-  if(el.bStance) el.bStance.addEventListener('click', function(e){ e.preventDefault(); cycleStance(); });
+  /* v207：左侧步态开关（上跑 / 中走 / 下蹲）——按住上下推换档，松手吸附，绑定在 bindStanceSwitch */
+  if(el.stanceSw) bindStanceSwitch();
   /* v180：拇指区第 4 个键——躲闪（= 手柄 RB / 键盘空格） */
   if(el.bDodge) el.bDodge.addEventListener('click', function(e){ e.preventDefault(); doDodge(); });
   el.btnLight.addEventListener('click', function(e){ e.preventDefault(); toggleLight(); });
@@ -2975,17 +2974,65 @@ function bindInput(){
   }
 }
 
-/* 步态：走 → 跑 → 蹲 → 走。蹲压过跑（蹲着不能跑），跟键盘的语义一致 */
-function cycleStance(){
-  var now = stanceName();
-  if(now === 'walk'){ input.crouch = false; input.autoRun = true; }
-  else if(now === 'run'){ input.autoRun = false; input.crouch = true; }
-  else { input.crouch = false; input.autoRun = false; }
-  syncStance();
-  var st = stanceName();
-  if(st === 'run') toast('' + '跑起来：快，但走廊里全是你的脚步声。', 1.8);
+/* v207：步态三档——上跑 / 中走 / 下蹲。蹲压过跑（蹲着不能跑），跟键盘的语义一致 */
+function announceStance(st){
+  if(st === 'run') toast('跑起来：快，但走廊里全是你的脚步声。', 1.8);
   else if(st === 'crouch') toast('蹲下：脚步没声了，就是慢。', 1.8);
   else toast('正常走。', 1.4);
+}
+function setStance(st, quiet){
+  var was = stanceName();
+  if(st === 'run'){ input.crouch = false; input.autoRun = true; }
+  else if(st === 'crouch'){ input.autoRun = false; input.crouch = true; }
+  else { input.crouch = false; input.autoRun = false; }
+  syncStance();
+  if(!quiet && st !== was){ SND.click(); announceStance(st); }
+}
+function cycleStance(){    /* 兼容旧入口：走 → 跑 → 蹲 → 走 */
+  var now = stanceName();
+  setStance(now === 'walk' ? 'run' : now === 'run' ? 'crouch' : 'walk');
+}
+function stanceIdx(st){ return st === 'run' ? 0 : st === 'crouch' ? 2 : 1; }
+/* v207：左侧步态开关——像拨动开关：按住手指在开关上上下推，越过中线就换档（过程不刷提示），松手吸附到当前档再报一次 */
+function bindStanceSwitch(){
+  var pid = null, st0 = '';
+  function val(e){
+    var r = el.swTrack.getBoundingClientRect();
+    if(r.height <= 0) return 1;
+    return Math.max(0, Math.min(2, ((e.clientY - r.top) / r.height) * 3 - 0.5));   /* 三档中心 = 0 / 1 / 2，中线 0.5 / 1.5 */
+  }
+  function apply(v){
+    var idx = v < 0.5 ? 0 : (v < 1.5 ? 1 : 2);
+    el.stanceSw.style.setProperty('--swi', (pid === null ? idx : v).toFixed(2));
+    el.stanceSw._si = -1;
+    var st = idx === 0 ? 'run' : idx === 2 ? 'crouch' : 'walk';
+    if(st !== stanceName()) setStance(st, true);
+  }
+  el.stanceSw.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    pid = e.pointerId; st0 = stanceName();
+    el.stanceSw.classList.add('drag','down');
+    try{ el.stanceSw.setPointerCapture(e.pointerId); }catch(err){}
+    apply(val(e));
+  });
+  el.stanceSw.addEventListener('pointermove', function(e){
+    if(pid === null || e.pointerId !== pid) return;
+    apply(val(e));
+    if(e.cancelable) e.preventDefault();
+  }, {passive:false});
+  var up = function(e){
+    if(pid === null) return;
+    if(e && e.pointerId !== undefined && e.pointerId !== pid) return;
+    pid = null;
+    el.stanceSw.classList.remove('drag','down');
+    el.stanceSw._si = -1;
+    syncStance();                 /* 松手吸附到当前这一档 */
+    var st = stanceName();
+    if(st !== st0){ SND.click(); announceStance(st); }
+  };
+  el.stanceSw.addEventListener('pointerup', up);
+  el.stanceSw.addEventListener('pointercancel', up);
+  window.addEventListener('pointerup', up);
 }
 function stanceName(){
   /* v178：跑优先显示（蹲着按 RT 也是跑起来）；步态只有 走 / 跑 / 蹲 三档 */
@@ -2993,7 +3040,7 @@ function stanceName(){
   if(input.crouch) return 'crouch';
   return 'walk';
 }
-/* v178：手柄 Y 只在「走 ⇄ 蹲」之间切（跑只归 RT）；触屏那个步态键还是三档轮回（手机没有 RT） */
+/* v178：手柄 Y 只在「走 ⇄ 蹲」之间切（跑只归 RT）；触屏那套是左侧三档开关（上跑/中走/下蹲，手机没有 RT） */
 function padToggleStance(){
   input.autoRun = false;
   input.crouch = !P.crouch;
@@ -3001,11 +3048,18 @@ function padToggleStance(){
   toast(input.crouch ? '蹲下：脚步没声了，就是慢。' : '正常走。', 1.5);
 }
 function syncStance(){
-  if(!el.bStance) return;
   var st = stanceName();
-  el.bStance.setAttribute('data-st', st);
-  el.bStance.classList.toggle('on', st !== 'walk');
-  if(el.stTag) el.stTag.textContent = st === 'run' ? '跑' : st === 'crouch' ? '蹲' : '走';
+  if(el.stanceSw){
+    if(el.stanceSw.getAttribute('data-st') !== st){
+      el.stanceSw.setAttribute('data-st', st);
+      el.stanceSw.setAttribute('aria-valuetext', st === 'run' ? '跑' : st === 'crouch' ? '蹲' : '走');
+      el.stanceSw.setAttribute('aria-valuenow', String(stanceIdx(st) + 1));
+    }
+    if(!el.stanceSw.classList.contains('drag')){
+      var si = stanceIdx(st);
+      if(el.stanceSw._si !== si){ el.stanceSw._si = si; el.stanceSw.style.setProperty('--swi', String(si)); }
+    }
+  }
   if(el.btnLight) el.btnLight.classList.toggle('on', !!P.light);
   if(el.bDodge){
     /* v180：躲闪键冷却——压暗 + 键底一条进度条从空回满（和 RB 的 1.1s 同一个 cd） */
@@ -3279,7 +3333,7 @@ var GUIDE_STEPS = [
   { need:function(){ return !!G.gact; },
     kb:{k:'E', t:'走到发光的东西旁边按 E：捡东西、开门、答题都靠它。'}, pad:{k:'A', t:'走到发光的东西旁边按 A：捡东西、开门、答题都靠它。'}, touch:{k:'门', t:'走到发光的东西旁边，点右下角的门。'}},
   { need:function(){ return !!G.gcrouch; },
-    kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 切到「蹲」：脚步没声，但走得慢。再按一下 Y 站起来。'}, touch:{k:'步态', t:'点一下步态键，从「走」切到「跑」再切到「蹲」。蹲着没声音。'}},
+    kb:{k:'Ctrl', t:'按 Ctrl 蹲下：脚步没声，但走得慢。'}, pad:{k:'Y', t:'按 Y 切到「蹲」：脚步没声，但走得慢。再按一下 Y 站起来。'}, touch:{k:'步态开关', t:'左侧的开关往上是跑、中间是走、往下是蹲——按住上下推就行。蹲着没声音。'}},
   { need:function(){ return !!G.gchalk; },
     kb:{k:'Q', t:'按住 Q 看抛物线，鼠标指哪落哪（方向键也行），松开就扔出去。声音会把它引走。'}, pad:{k:'X', t:'按住 X 看抛物线，右摇杆挪落点（左摇杆也行），松开就扔出去。声音会把它引走。'}, touch:{k:'粉笔', t:'按住粉笔键别松手，手指往想扔的方向拖来挪落点，松开扔出去。声音会把它引走。'}},
   { need:function(){ return !!G.ghide; },
@@ -10336,7 +10390,7 @@ function updateHud(){
     if(!h && !G.fused && G.floor === 0 && nearPoint(FUSE.px, FUSE.py, FUSE.r)){
       h = G.hasFuse ? 'E 装上保险丝、合上总闸：全楼灯亮、校门通电（她会看得更远）' : '闸刀箱缺一根保险丝——二楼档案室的配电柜';
     }
-    if(!h && P.crouch) h = coarsePointer() ? '蹲行：脚步没声，但走得慢（再点两下步态键起身）' : '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
+    if(!h && P.crouch) h = coarsePointer() ? '蹲行：脚步没声，但走得慢（把左侧开关往上推到「走」起身）' : '蹲行：脚步没声，但走得慢（松开 Ctrl / C 起身）';
     if(!h){
       for(var hi = 0; hi < GHOSTS.length; hi++){
         if(GHOSTS[hi].lookT > 0){

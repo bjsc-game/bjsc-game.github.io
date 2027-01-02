@@ -62,15 +62,17 @@
 
   <!-- ============ 触屏控制 ============ -->
   <div class="touch" id="touch" hidden>
+    <!-- v207：左侧步态开关——像拨动开关：上 = 跑，中 = 走，下 = 蹲；按住上下推，越过中线就换档，松手吸附到这一档 -->
+    <div class="stance-sw" id="stanceSw" role="slider" aria-label="步态开关：上跑 中走 下蹲" aria-valuemin="1" aria-valuemax="3" aria-valuenow="2" aria-valuetext="走" data-st="walk">
+      <div class="sw-track" id="swTrack">
+        <i class="sw-knob" id="swKnob"></i>
+        <div class="sw-stop s-run"><svg viewBox="0 0 24 24"><circle cx="15.4" cy="5.8" r="2.4" fill="currentColor" stroke="none"/><path d="M13.6 9 10 12.2l3.6 1.6"/><path d="M10 12.2 6.6 15.4M13.6 13.8 11.8 18.4"/><path d="M17.6 10.6 20.4 12" opacity=".6"/></svg><b>跑</b></div>
+        <div class="sw-stop s-walk"><svg viewBox="0 0 24 24"><path d="M5.6 9.2 10.4 12l-4.8 2.8" opacity=".5"/><path d="M11.6 9.2 16.4 12l-4.8 2.8" opacity=".5"/><circle cx="18.6" cy="6.6" r="2" fill="currentColor" stroke="none" opacity=".75"/><path d="M18.6 9.2v4.4l-2 3"/></svg><b>走</b></div>
+        <div class="sw-stop s-crouch"><svg viewBox="0 0 24 24"><circle cx="13.4" cy="6.2" r="2.6" fill="currentColor" stroke="none"/><path d="M12.8 9.4 9.8 12.8h5.2"/><path d="M9.8 12.8v4.6H7.4"/><path d="M16.4 12.8l1.4 4.6" opacity=".55"/></svg><b>蹲</b></div>
+      </div>
+    </div>
     <div class="joyzone" id="joyzone"><div class="joy" id="joy"><i class="knob" id="joyKnob"></i></div></div>
     <div class="tbtns" id="tbtns">
-      <!-- 步态：一个键轮回 走 → 跑 → 蹲，替代原来的「跑」+「蹲」两个键 -->
-      <button class="tbtn stance" id="bStance" aria-label="步态：走 / 跑 / 蹲" title="步态：点一下切走→跑→蹲">
-        <svg class="st s-walk" viewBox="0 0 24 24"><path d="M5.6 9.2 10.4 12l-4.8 2.8" stroke-width="2.2" opacity=".5"/><path d="M11.6 9.2 16.4 12l-4.8 2.8" stroke-width="2.2" opacity=".5"/><circle cx="18.6" cy="6.6" r="2" fill="currentColor" stroke="none" opacity=".75"/><path d="M18.6 9.2v4.4l-2 3" stroke-width="2.2"/></svg>
-        <svg class="st s-run" viewBox="0 0 24 24"><circle cx="15.4" cy="5.8" r="2.4" fill="currentColor" stroke="none"/><path d="M13.6 9 10 12.2l3.6 1.6" stroke-width="2.4"/><path d="M10 12.2 6.6 15.4M13.6 13.8 11.8 18.4" stroke-width="2.4"/><path d="M17.6 10.6 20.4 12" stroke-width="2" opacity=".6"/></svg>
-        <svg class="st s-crouch" viewBox="0 0 24 24"><circle cx="13.4" cy="6.2" r="2.6" fill="currentColor" stroke="none"/><path d="M12.8 9.4 9.8 12.8h5.2" stroke-width="2.4"/><path d="M9.8 12.8v4.6H7.4" stroke-width="2.4"/><path d="M16.4 12.8l1.4 4.6" stroke-width="2.4" opacity=".55"/></svg>
-        <b class="st-tag" id="stTag">走</b>
-      </button>
       <button class="tbtn" id="bChalk" aria-label="粉笔：按住拖动瞄准" title="按住别松手，手指拖动挪落点，松开扔出去">
         <svg viewBox="0 0 24 24"><path d="M7.4 16.6 15.6 8.4" stroke-width="4"/><path d="M11.4 19.8 19 12.2" stroke-width="2.2" opacity=".45"/><path d="M5.8 19.8h3.4" stroke-width="1.8" opacity=".6"/></svg>
       </button>
@@ -208,7 +210,7 @@
           <button class="pick on" data-n="3">3 题</button>
           <button class="pick" data-n="5">5 题</button>
         </div>
-        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各一组题，一次答完、全对才开；中途不提示对错，答完发现错了会亮「密码好像不对哦」，锁自锁十几秒并且出声，它会顺着声音过来。<br>蹲着走（Ctrl / C）没声音，但慢——注意：蹲不隐身，她的眼睛照样看得见你。她的视野只有正前方的一小条（左右各 35°；开闸后放到 54°——不过合闸那一下灯会先把她晃住三四秒，之后她的眼睛还要十几秒才慢慢适应到全亮档），而且她到一个观察点会原地左右扫两次、再慢慢转身走开；所以从她背后蹲着溜过去才是正路，正面贴着走一样会被抓。粉笔按住不放会先画出一条抛物线和落点圈——按住别松手，手指（手机）/右摇杆（手柄）/鼠标（电脑）往想扔的方向挪，落点跟着走，松开才扔出去——落点出声，把她的耳朵引开。手机上一个「步态」键就够：点一下切走→跑→蹲。</p>
+        <p class="setup-note">锁全部是做题：抽屉、保险柜、校门各一组题，一次答完、全对才开；中途不提示对错，答完发现错了会亮「密码好像不对哦」，锁自锁十几秒并且出声，它会顺着声音过来。<br>蹲着走（Ctrl / C）没声音，但慢——注意：蹲不隐身，她的眼睛照样看得见你。她的视野只有正前方的一小条（左右各 35°；开闸后放到 54°——不过合闸那一下灯会先把她晃住三四秒，之后她的眼睛还要十几秒才慢慢适应到全亮档），而且她到一个观察点会原地左右扫两次、再慢慢转身走开；所以从她背后蹲着溜过去才是正路，正面贴着走一样会被抓。粉笔按住不放会先画出一条抛物线和落点圈——按住别松手，手指（手机）/右摇杆（手柄）/鼠标（电脑）往想扔的方向挪，落点跟着走，松开才扔出去——落点出声，把她的耳朵引开。手机左侧有一个三档步态开关：像拨开关一样按住上下推——上推是跑、中间是走、下推是蹲。</p>
       </div>
 
       <button class="btn primary" id="btnStart">进楼</button>
@@ -317,9 +319,9 @@
           <div class="krow"><b>左摇杆</b><span>按哪儿当圆心，往哪儿推就往哪儿走，推满加速</span></div>
           <div class="krow"><b>首页 · 操作设置</b><span>手柄的大小、位置、左手模式都在局外调</span></div>
           <div class="krow"><b>门</b><span>互动</span></div>
-          <div class="krow"><b>步态 · 粉笔</b><span>步态键点一下轮回走→跑→蹲；粉笔按住别松手、手指往想扔的方向拖来挪落点，松开扔出去</span></div>
+          <div class="krow"><b>左侧步态开关 · 粉笔</b><span>左侧开关像拨档：往上推是跑、中间是走、往下推是蹲（按住推过中线就换档，松手吸附）；粉笔按住别松手、手指往想扔的方向拖来挪落点，松开扔出去</span></div>
           <div class="krow"><b>躲闪</b><span>大拇指旁的 » 键：朝走的方向瞬移一小段，落地很响（用一次歇一秒）</span></div>
-          <div class="krow"><b>右上角手电图标</b><span>手电开关搬到了顶栏，拇指区只剩四个键</span></div>
+          <div class="krow"><b>右上角手电图标</b><span>手电开关搬到了顶栏：右边拇指区只剩三个键（粉笔 / 躲闪 / 互动），步态换成了左侧的三档开关</span></div>
           </div>
           <p class="ktitle ktitle-sep">手柄</p>
           <div class="krow"><b>左摇杆 / 十字键</b><span>走动</span></div>
@@ -357,7 +359,7 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=206"></script>
+<script src="assets/app.js?v=207"></script>
 <script>
 /* 老师测试入口：学生看不到，首页左下角一块看不见的热区，点开要密码 */
 window.TEACHER_GATE = {
