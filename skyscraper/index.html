@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#CFEBFF">
 <script src="/assets/account-gate.js?v=4" data-game="skyscraper" data-name="摩天大楼" data-accent="#59a7e0" data-theme="light" data-chip="br"></script>
-<!-- 版本 ?v=127 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=128 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <link rel="icon" href="data:,">
 <title>摩天大楼 · 边境游戏站</title>
 <style>
@@ -6476,6 +6476,57 @@ var GUEST_CROSS_C = [256, 488];
 var GUEST_LIE_C = [[255.5,378.5,500,236],[255.5,380.5,500,232],[255.5,382.5,486,228],[255.5,351.5,500,290],[255.5,362.5,488,268],[255.5,365.5,500,262],[255.5,370,498,253],[255.5,378,470,237],[255.5,369.5,480,254],[255.5,372,492,249],[255.5,363,500,267],[255,368.5,479,256]];
 /* 每位街坊坐/盘腿贴纸内容顶端到着座点的距离（已含 0.82 缩放，单位 k） */
 var GUEST_TOPC = {"0":{"sit":70.22,"cross":72.92},"1":{"sit":67.16,"cross":75.27},"2":{"sit":66.08,"cross":70.04},"3":{"sit":66.62,"cross":72.92},"4":{"sit":66.62,"cross":71.66},"5":{"sit":67.52,"cross":74.73},"6":{"sit":65.9,"cross":70.04},"7":{"sit":62.66,"cross":71.48},"8":{"sit":71.66,"cross":71.84},"9":{"sit":66.44,"cross":74.73},"10":{"sit":66.98,"cross":69.86},"11":{"sit":64.64,"cross":69.68}};
+/* v128：12 张图集四姿势（站/坐/盘腿/横躺）alpha 实测内容包围盒 [x0,y0,x1,y1]（512 格源坐标）。
+   拖拽/点客命中框直接跟着贴纸实际画出来的头发、手臂、裙摆走，宽屏放大时也同步放大。 */
+var GUEST_BBOX = [
+  [[120,43,391,497],[124,44,387,497],[118,83,394,497],[6,261,506,497]],
+  [[131,43,381,497],[123,50,389,497],[129,69,383,497],[6,265,506,497]],
+  [[128,43,383,497],[129,64,382,497],[120,99,391,497],[13,269,499,497]],
+  [[114,42,398,498],[115,39,396,498],[109,82,402,498],[5,206,507,498]],
+  [[134,43,378,498],[130,48,382,497],[131,90,380,497],[12,229,500,497]],
+  [[51,43,460,497],[57,49,454,497],[49,73,462,497],[6,235,506,497]],
+  [[130,43,382,498],[128,43,384,498],[128,98,382,498],[6,243,506,498]],
+  [[111,42,400,498],[123,48,388,498],[103,90,410,498],[20,260,492,498]],
+  [[95,42,418,498],[92,42,420,498],[87,88,426,498],[15,242,496,497]],
+  [[120,43,391,497],[120,38,392,497],[115,73,397,497],[10,248,502,497]],
+  [[132,42,381,498],[129,42,382,497],[128,100,383,498],[5,229,507,498]],
+  [[134,42,378,498],[123,51,388,497],[130,100,382,498],[15,240,496,498]]
+];
+/* 记录贴纸这一帧实际画在屏幕上的身体框；只有 drawShop 主绘制传 opts.hit 才写，避免图鉴头像/拖动虚影污染 */
+function setGuestHitSpr(g, rid, pose, sc, opts, x, y){
+  if (!g || !opts || !opts.hit) return;
+  var bb = (GUEST_BBOX[rid] || GUEST_BBOX[0])[pose === 'stand' ? 0 : (pose === 'sit' ? 1 : (pose === 'cross' ? 2 : 3))];
+  var k = sc / 78, q = k / GUEST_SPR_PXK * GUEST_SPR_S;
+  var x0, y0, x1, y1;
+  if (pose === 'lie'){
+    var lc = GUEST_LIE_C[rid] || GUEST_LIE_C[0];
+    var lq = k / GUEST_SPR_PXK * (opts.lieScale || GUEST_LIE_SC);
+    var tx0 = opts.lieAt ? opts.lieAt[0] : x, ty0 = opts.lieAt ? opts.lieAt[1] : y;
+    var lrot = opts.lieRot || 0;
+    var hw = lc[2] * lq / 2, hh = lc[3] * lq / 2;
+    var ca = Math.abs(Math.cos(lrot)), sa = Math.abs(Math.sin(lrot));
+    var rx = hw * ca + hh * sa, ry = hw * sa + hh * ca;
+    x0 = tx0 - rx; x1 = tx0 + rx; y0 = ty0 - ry; y1 = ty0 + ry;
+  } else if (opts.cal){
+    var C = pose === 'sit' ? (GUEST_SIT_C[rid] || GUEST_SIT_C[0]) : GUEST_CROSS_C;
+    var tx = opts.cal[0], ty = opts.cal[1] + (opts.sink != null ? opts.sink : 1.5) * k;
+    if (opts.flip){
+      x0 = tx + (C[0] - bb[2]) * q; x1 = tx + (C[0] - bb[0]) * q;
+    } else {
+      x0 = tx + (bb[0] - C[0]) * q; x1 = tx + (bb[2] - C[0]) * q;
+    }
+    y0 = ty + (bb[1] - C[1]) * q; y1 = ty + (bb[3] - C[1]) * q;
+  } else {
+    var size = 512 * q;
+    var dx = x - size / 2;
+    var byK = pose === 'sit' ? 19.5 : (pose === 'cross' ? 15.5 : 3);
+    var dy = y + byK * GUEST_SPR_S * k + (pose === 'stand' ? (opts.walkBob || 0) : 0) - 500 * q;
+    x0 = dx + bb[0] * q; x1 = dx + bb[2] * q;
+    y0 = dy + bb[1] * q; y1 = dy + bb[3] * q;
+  }
+  var pad = 5 + 2 * k;
+  g._hit = { x0: x0 - pad, y0: y0 - pad, x1: x1 + pad, y1: y1 + pad + 2 };
+}
 /* 各店座椅贴图画出来的「坐面接触点」相对 seat.x / seat.sy 的偏移（家具 k=1）：
    hair 椅垫中心 / stationery 圆凳 / pharmacy 绿凳 / laundry 沙发座 / photo 木凳 / pet 宠物店小方凳 */
 var SEAT_CAL = { hair: [-1, -6.5], stationery: [-2.8, 3.2], pharmacy: [0, -1.5], laundry: [4.5, 1], photo: [-1.6, 2.8], pet: [-8.5, -14] };
@@ -6540,6 +6591,7 @@ function drawGuestSpr(g, img, rid, x, y, sc, opts){
     ctx.drawImage(img, 512, 512, 512, 512, -lc[0] * lq, -lc[1] * lq, 512 * lq, 512 * lq);
     ctx.restore();
     ctx.restore();
+    setGuestHitSpr(g, rid, 'lie', sc, opts, x, y);
     return;
   }
 
@@ -6638,6 +6690,7 @@ function drawGuestSpr(g, img, rid, x, y, sc, opts){
     if (g.nbr) emoji('🍭', vx - 28 * k, embY - 2 * k, Math.round(15 * k));
   }
   ctx.restore();
+  setGuestHitSpr(g, rid, pose, sc, opts, x, y);
 }
 
 var GUEST_TURN_A = null, GUEST_TURN_B = null;
@@ -10168,7 +10221,7 @@ function drawWalkingGuest(g){
     drawMiniPet(specs[pidx], g.x + 15, g.y - 27, 0.86);
   }
   drawGuest(g, g.x, gy, sc, {
-    angry: g.mood < 25, sit: false, stand: true, outline: true,
+    angry: g.mood < 25, sit: false, stand: true, outline: true, hit: true,
     name: g.name, badge: g.ret ? '熟客' : '',
     alpha: gAlpha, walkBob: walkBobY
   });
@@ -10176,6 +10229,8 @@ function drawWalkingGuest(g){
 }
 
 function drawShop(){
+  /* v128：每帧重算可点身体框，状态切换（进店→等位→坐下→拖走）不残留旧框 */
+  SHOP.guests.forEach(function(g){ g._hit = null; });
   drawShopBg();
   if (decoFlag('lamp')) drawCeilLamps();   /* 灯在地面光斑之后、家具之前：光铺在地上，桌椅压住它，才有层次 */
   drawDoor();
@@ -10253,7 +10308,7 @@ function drawShop(){
         var sKspa = sprK(seatObj.cw || GEO.seatW);
         var lrotd = GUEST_LIE_ROT[Math.floor(g.gid) % 12]; if (lrotd == null) lrotd = 0.02;
         drawGuest(g, seatObj.x, seatObj.sy, 80 * sKspa, {
-          lie: true, outline: true,
+          lie: true, outline: true, hit: true,
           lieAt: [seatObj.x - 1.5 * sKspa, seatObj.sy - 9.5 * sKspa],
           lieScale: 0.56, lieRot: lrotd,
           alpha: gAlpha
@@ -10335,7 +10390,7 @@ function drawShop(){
       sit: !walking, stand: walking, outline: true,
       cal: sprCal,
       name: turnA ? '' : g.name, badge: g.ret ? '熟客' : '',
-      alpha: gAlpha,
+      alpha: gAlpha, hit: true,
       walkBob: walkBobY
     };
     if (turnA){
@@ -10730,10 +10785,13 @@ function hit(node, x, y){
 }
 function hitGuest(g, x, y){
   if (g.st === 'drag' || g.st === 'leave') return false;
-  /* 等位格里的客人只有工位客人的七成大小，命中框也得跟着缩 */
+  /* v128：优先用贴纸这一帧实际画出来的身体包围盒（头发/胳膊/衣摆/躺姿都算），
+     宽屏放大/等位墩放大时框跟着一起放大；还没画到第一帧时才退回兜底框 */
+  var b = g._hit;
+  if (b) return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1;
   var small = g.st === 'wait' || g.st === 'enter';
-  var hw = small ? 22 : 27, hh = small ? 58 : 84;
-  return Math.abs(x - g.x) < hw && y > g.y - hh && y < g.y + 8;
+  var hw = small ? 26 : 32, hh = small ? 64 : 90;
+  return Math.abs(x - g.x) < hw && y > g.y - hh && y < g.y + 10;
 }
 function seatAt(x, y){
   for (var i = 0; i < SHOP.seats.length; i++){
