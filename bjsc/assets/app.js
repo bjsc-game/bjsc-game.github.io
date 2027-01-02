@@ -250,28 +250,30 @@ function battleSlotAtClient(clientX, clientY){
   const rw=geo.rect.width||geo.W, rh=geo.rect.height||geo.H;
   const px=(clientX-geo.rect.left)*(geo.W/rw), py=(clientY-geo.rect.top)*(geo.H/rh);
   const cellMin=Math.min(AX.gw,AX.gh);
-  let best=null, bestIn=false, bestD=1e9;
-  B.slots.forEach(sl=>{
-    if(sl.r==null||sl.c==null) return;
+  // v257：全图都是地块——按绘制顺序从前往后（r+c 大→小）测，前排格的顶面/立面会盖住后排格，先命中者即视觉上最靠前的格
+  for(let i=B.slots.length-1;i>=0;i--){
+    const sl=B.slots[i];
+    if(sl.r==null||sl.c==null) continue;
     const bot=axCellPts(sl.r,sl.c);
-    const elev=sl.kind==='melee'?0:AX.hHigh;
-    const anchor=axProject(sl.r,sl.c,elev);
-    let inside=axPointInPoly(px,py,bot);
-    if(!inside && elev>0){
-      const top=bot.map(q=>({x:q.x,y:q.y-elev}));
-      if(axPointInPoly(px,py,top)) inside=true;
-      else {
-        const s1=[top[0],top[3],bot[3],bot[0]];
-        const s2=[top[1],top[2],bot[2],bot[1]];
-        const s3=[top[2],top[3],bot[3],bot[2]];
-        if(axPointInPoly(px,py,s1)||axPointInPoly(px,py,s2)||axPointInPoly(px,py,s3)) inside=true;
-      }
-    }
+    if(sl.kind==='ranged'){
+      const top=bot.map(q=>({x:q.x,y:q.y-AX.hHigh}));
+      if(axPointInPoly(px,py,top)) return sl;
+      if(axPointInPoly(px,py,[top[0],top[3],bot[3],bot[0]])) return sl;
+      if(axPointInPoly(px,py,[top[1],top[2],bot[2],bot[1]])) return sl;
+      if(axPointInPoly(px,py,[top[2],top[3],bot[3],bot[2]])) return sl;
+    } else if(axPointInPoly(px,py,bot)) return sl;
+  }
+  // 没点进任何格：就近吸附到最近的格（点在格缝/边缘时）
+  let best=null, bestD=1e9;
+  for(let i=0;i<B.slots.length;i++){
+    const sl=B.slots[i];
+    if(sl.r==null||sl.c==null) continue;
+    const anchor=axProject(sl.r,sl.c, sl.kind==='ranged'?AX.hHigh:0);
     const d=Math.hypot(px-anchor.x, py-anchor.y);
-    if(inside){ if(!bestIn || d<bestD){ best=sl; bestIn=true; bestD=d; } }
-    else if(!bestIn && d<cellMin*0.62 && d<bestD){ best=sl; bestD=d; }
-  });
-  return best;
+    if(d<bestD){ bestD=d; best=sl; }
+  }
+  if(best && bestD < cellMin*0.62) return best;
+  return null;
 }
 // 兼容旧调用：格心投影
 function isoLayout(W,H){ axLayout(W,H); }
@@ -320,6 +322,54 @@ function hashCell(r, c){
   h = (h^(h>>>13))*1274126177>>>0;
   return (h>>>0)/4294967295;
 }
+function strHash32(s){
+  let h = 2166136261>>>0;
+  for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619)>>>0; }
+  return h;
+}
+/* v257 明日方舟式全格地形：路径/障碍(橙X)/坑洞/机关格之外的每一格都是可部署地块，分成 地面 / 高台。
+   高台按 2×2 块状伪随机（按地图 id 播种）生成、只落在离行军路线 ≤2.8 格的腹地、数量保底 10 个；
+   其余全部是地面。地面位英雄可放任意地面格，高台位英雄可放任意高台格。 */
+const TERRAIN_P = { blockP:0.72, cellP:0.92, maxE:2.8, minHigh:10, nearD:1.5 };
+function buildTerrain(grid, obs, reserved, mapId){
+  const resv = reserved || new Set();
+  const high = new Set(), ground = new Set();
+  const path = grid.set;
+  const free = [];
+  for(let r=0;r<GRID_ROWS;r++) for(let c=0;c<GRID_COLS;c++){
+    const k = cellKey(r,c);
+    if(path.has(k) || (obs && obs.block.has(k)) || (obs && obs.cave.has(k)) || resv.has(k)) continue;
+    free.push({r, c, k});
+  }
+  const pcs = [];
+  path.forEach(k=>{ const a = k.split(','); pcs.push([a[0]|0, a[1]|0]); });
+  const distR = (r,c)=>{ let best=99; for(let i=0;i<pcs.length;i++){ const d=Math.hypot(r-pcs[i][0], c-pcs[i][1]); if(d<best) best=d; } return best; };
+  const sd = strHash32(mapId || '');
+  const s1 = sd % 97, s2 = (sd>>>8) % 89, s3 = (sd>>>16) % 83;
+  for(let i=0;i<free.length;i++){
+    const o = free[i];
+    if(o.r===0 || o.r===GRID_ROWS-1 || o.c===0 || o.c===GRID_COLS-1) continue;
+    const d = distR(o.r, o.c);
+    if(d > TERRAIN_P.maxE) continue;
+    if(d <= TERRAIN_P.nearD) continue;   // 贴路格（可站地面位卡怪的那一圈）固定为地面，不被高台占走
+    if(hashCell(Math.floor(o.r/2)+s1, Math.floor(o.c/2)+s2) >= TERRAIN_P.blockP) continue;
+    if(hashCell(o.r*7+s2, o.c*11+s3) >= TERRAIN_P.cellP) continue;
+    high.add(o.k);
+  }
+  if(high.size < TERRAIN_P.minHigh){
+    const okIn = (o)=>o.r>0 && o.r<GRID_ROWS-1 && o.c>0 && o.c<GRID_COLS-1;
+    const rest = free.filter(o=>!high.has(o.k) && okIn(o) && distR(o.r,o.c)<=TERRAIN_P.maxE && distR(o.r,o.c)>TERRAIN_P.nearD)
+      .sort((a,b)=>distR(a.r,a.c)-distR(b.r,b.c) || a.r-b.r || a.c-b.c);
+    for(let i=0;i<rest.length && high.size<TERRAIN_P.minHigh;i++) high.add(rest[i].k);
+    if(high.size < TERRAIN_P.minHigh){   // 极窄地图再退一步：允许从离路 ≤2.4 的格补足（最后兜底，保证高台位可用）
+      const rest2 = free.filter(o=>!high.has(o.k) && okIn(o) && distR(o.r,o.c)<=2.4)
+        .sort((a,b)=>distR(a.r,a.c)-distR(b.r,b.c) || a.r-b.r || a.c-b.c);
+      for(let i=0;i<rest2.length && high.size<TERRAIN_P.minHigh;i++) high.add(rest2[i].k);
+    }
+  }
+  for(let i=0;i<free.length;i++) if(!high.has(free[i].k)) ground.add(free[i].k);
+  return {high, ground, free};
+}
 function buildEventObstacles(mapId, grid, used){
   const layout = EVENT_OBS_GRID[mapId]; if(!layout) return null;
   const block = new Set(), cave = new Set();
@@ -338,11 +388,11 @@ function buildEventObstacles(mapId, grid, used){
 function buildObstacles(grid, usedSet, mapId){
   const id = mapId || (typeof B !== 'undefined' && B && B.map ? B.map.id : '');
   if(id && typeof EVENT_OBS_GRID !== 'undefined' && EVENT_OBS_GRID[id]){
-    const usedEv = usedSet || new Set((B && B.slots || []).filter(s=>s.r!=null&&s.c!=null).map(s=>cellKey(s.r,s.c)));
+    const usedEv = usedSet || (B && B._mechReserved) || new Set();   // v257：只让开机关格，槽位即全图地块不再参与
     return buildEventObstacles(id, grid, usedEv);
   }
   const block = new Set(), cave = new Set();
-  const used = usedSet || new Set((B && B.slots || []).filter(s=>s.r!=null&&s.c!=null).map(s=>cellKey(s.r,s.c)));
+  const used = usedSet || (B && B._mechReserved) || new Set();   // v257：只让开机关格
   const adjDirs = [[1,0],[-1,0],[0,1],[0,-1]];
   const isAdjPath = (r,c)=> adjDirs.some(([dr,dc])=>{
     const rr=r+dr, cc=c+dc;
@@ -540,93 +590,44 @@ function routeInfo(id){
   const len = g.reduce((a,x)=>a+x.len, 0) / g.length;
   return {n:rs.length, bends, len};
 }
-/* 槽位（#197）：地面位(melee/ground)贴路径、沿前后多点；高台位(ranged/high)在路径外左右两侧。
-   数量随路数递增：单路 8、两路 9、三路 10，槽位多于编队人数（上限 8），同类给左右/前后多个候选点供自由选位。
-   部署仍按职业匹配：地面角色只能放地面位，高台角色只能放高台位。 */
-function makeSlots(grid, obs, team, reserved){
-  const reservedKeys = reserved || new Set();
-  const out = [];
-  const routes = ROUTE_GEOM;
-  const n = routes.length;
-  let seq = 0;
-  let plan = n<=1 ? {g:3,h:5} : n===2 ? {g:4,h:5} : {g:4,h:6};
-  // v241 槽位数量按本队地面/高台构成兜底，保证每位上场英雄至少有 1 个同类型空位可放
-  if(team && team.length){
-    const gn=team.filter(h=>heroSlot(h)==='ground').length, hn=team.length-gn;
-    plan = {g:Math.max(plan.g, gn), h:Math.max(plan.h, hn)};
+/* v257 明日方舟式全格部署：每一格自由地块都是一个部署位（地面 kind:'melee' / 高台 kind:'ranged'），
+   不再只有固定 8~10 个槽位。地面位英雄可放任意地面格，高台位英雄可放任意高台格；路径/障碍/坑洞/机关格不可部署。
+   槽位保留 lane/p/near/rd：p=该格在最近路线上的最近点进度（用于阻挡与自动选位），near=贴路可阻挡的路线列表（≤1.30 格），rd=离路距离(格)。 */
+const BLOCK_LANE_D = 1.45;   // 覆盖正交(1.0)与斜角(≈1.42)贴路格
+function laneClosest(lane, x, y){
+  const g = ROUTE_GEOM[lane]; if(!g) return null;
+  let best = 1e9, bp = 0.5;
+  const dw = gridCellW()||0.084, dh = gridCellH()||0.081;
+  for(let i=1;i<g.pts.length;i++){
+    const a=g.pts[i-1], b=g.pts[i];
+    const vx=b[0]-a[0], vy=b[1]-a[1], L2=vx*vx+vy*vy||1e-6;
+    const k=Math.max(0,Math.min(1,((x-a[0])*vx+(y-a[1])*vy)/L2));
+    const px=a[0]+vx*k, py=a[1]+vy*k;
+    const d=Math.hypot((x-px)/dw, (y-py)/dh);
+    if(d<best){ best=d; bp=(g.cum[i-1]+Math.hypot(px-a[0],(py-a[1])*GEO_ASPECT))/g.len; }
   }
-  const GROUND_P = [0.16, 0.28, 0.40, 0.52, 0.64, 0.76, 0.86, 0.93];
-  const HIGH_P = [0.16, 0.28, 0.40, 0.52, 0.64, 0.76, 0.86, 0.93];
-  const inside = (x,y)=> x>=0.072 && x<=0.938 && y>=0.072 && y<=0.95;
-  const tooClose = (x,y,thr)=> out.some(s=>Math.hypot(s.x-x,(s.y-y)/0.86)<thr);
+  return {lane, p:bp, d:best};
+}
+function makeSlots(grid, obs, team, reserved, mapId){
   grid = grid || (B && B.grid) || rasterizeRoutes();
-  const usedKeys = ()=>{ const u = new Set(out.map(s=>cellKey(s.r,s.c))); reservedKeys.forEach(k=>u.add(k)); return u; };
-  const add = (kind,l,p,off,side,thr=0.05)=>{
-    const a = lanePos(l, Math.max(0.012,p-0.012)), b = lanePos(l, Math.min(0.988,p+0.012));
-    let x=a.x, y=a.y;
-    if(off){
-      const dx=b.x-a.x, dy=b.y-a.y, L=Math.hypot(dx,dy)||1e-6;
-      const nx=-dy/L, ny=dx/L, mx=Math.max(Math.abs(nx),Math.abs(ny),0.35), sc=off/mx;
-      x=a.x+nx*sc*side; y=a.y+ny*sc*side;
-    }
-    if(!inside(x,y)) return false;
-    const used = usedKeys();
-    const cc0 = cellOf(x,y);
-    const fr = freeCellNear(cc0.r, cc0.c, grid, used);
-    if(!fr) return false;
-    const frk = cellKey(fr.r, fr.c);
-    if(obs && obs.block.has(frk)) return false;            // 不可部署格：任何单位禁站
-    if(obs && obs.cave.has(frk) && kind==='melee') return false;  // 深坑：近战地面会掉坑，高台远程可驻守坑沿
-    const cc = cellCenter(fr.r, fr.c);
-    if(tooClose(cc.x, cc.y, thr)) return false;
-    out.push({key:`s${seq++}`, lane:l, x:cc.x, y:cc.y, r:fr.r, c:fr.c, p, kind, tower:null, rubble:false, hitAt:0});
-    return true;
-  };
-  // 1) 地面位：按路均分，贴路径、沿前后档位
-  const gPer = Math.floor(plan.g/n), gRem = plan.g - gPer*n;
-  routes.forEach((g,l)=>{
-    const cnt = gPer + (l<gRem?1:0);
-    GROUND_P.slice(0,cnt).forEach(p=>{ add('melee',l,p,0,1); });
+  obs = obs || (B && B.obstacles) || {block:new Set(), cave:new Set()};
+  const mid = mapId || (B && B.map && B.map.id) || '';
+  const terr = buildTerrain(grid, obs, reserved, mid);
+  const out = [];
+  terr.free.forEach(o=>{
+    const kind = terr.high.has(o.k) ? 'ranged' : 'melee';
+    const cc = cellCenter(o.r, o.c);
+    const all = [];
+    for(let l=0;l<ROUTE_GEOM.length;l++){ const q = laneClosest(l, cc.x, cc.y); if(q) all.push(q); }
+    all.sort((a,b)=>a.d-b.d);
+    const main = all[0] || {lane:0, p:0.5, d:99};
+    const near = [];
+    for(let i=0;i<all.length;i++) if(all[i].d <= BLOCK_LANE_D) near.push({lane:all[i].lane, p:all[i].p});
+    out.push({key:'t'+o.r+'_'+o.c, r:o.r, c:o.c, x:cc.x, y:cc.y, kind, lane:main.lane, p:main.p,
+              rd:+main.d.toFixed(2), near, tower:null, rubble:false, hitAt:0});
   });
-  // 2) 高台位：按路均分，路径外左右两侧
-  const hPer = Math.floor(plan.h/n), hRem = plan.h - hPer*n;
-  routes.forEach((g,l)=>{
-    let cnt = hPer + (l<hRem?1:0);
-    HIGH_P.forEach(p=>{
-      if(cnt<=0) return;
-      [1,-1].forEach(side=>{ if(cnt>0 && add('ranged',l,p,0.075,side)) cnt--; });
-    });
-  });
-  // 3) 保底：每条路至少 1 个地面近战位（放宽邻近档/偏移/间距，避免地面位被坑位或障碍挤光）
-  routes.forEach((g,l)=>{
-    if(out.some(s=>s.kind==='melee' && s.lane===l)) return;
-    for(const p of [0.30,0.50,0.70,0.15,0.85]){
-      for(const side of [1,-1]){
-        if(add('melee',l,p,0.06,side,0.03)) return;
-      }
-    }
-  });
-  // v241 保底补齐：仍不足 plan 数量（地形窄/坑位挤占）时，从离路径最近的空格按距离补位
-  const ensureSlots=(kind,need)=>{
-    if(out.filter(s=>s.kind===kind).length>=need) return;
-    const cands=[];
-    for(let r=0;r<GRID_ROWS;r++) for(let c=0;c<GRID_COLS;c++){
-      const k=cellKey(r,c);
-      if(grid.set.has(k)||reservedKeys.has(k)||usedKeys().has(k)) continue;
-      if(obs && obs.block.has(k)) continue;
-      if(obs && obs.cave.has(k) && kind==='melee') continue;
-      const cc=cellCenter(r,c), nr=nearestRoute(cc.x,cc.y);
-      cands.push({r,c,cc,nr,d:nr.dist});
-    }
-    cands.sort((a,b)=>a.d-b.d);
-    for(const cd of cands){
-      if(out.filter(s=>s.kind===kind).length>=need) break;
-      if(tooClose(cd.cc.x,cd.cc.y,0.02)) continue;
-      out.push({key:`s${seq++}`, lane:cd.nr.lane, x:cd.cc.x, y:cd.cc.y, r:cd.r, c:cd.c, p:cd.nr.p, kind, tower:null, rubble:false, hitAt:0});
-    }
-  };
-  ensureSlots('melee', plan.g);
-  ensureSlots('ranged', plan.h);
+  // 按绘制顺序排（r+c 小→大）：battleSlotAtClient 反向遍历即可优先命中前排格
+  out.sort((a,b)=>(a.r+a.c)-(b.r+b.c) || a.r-b.r || a.c-b.c);
   return out;
 }
 const ART_ELEM={emotion:"@@A765@@", reason:"@@A766@@", memory:"@@A767@@"};
@@ -2607,8 +2608,8 @@ MAPS.push(
  {id:'wormhole',    name:'虫洞回廊', buffIcon:'🌀', buffName:'空间跳跃', buffDesc:'敌人每秒有 12% 概率瞬移前进一小段（同一只 6 秒冷却）。'},
  {id:'twinhall',    name:'双生回廊', buffIcon:'🪞', buffName:'镜像夹击', buffDesc:'两条路交叉成 X，敌人生命 +12%。'},
  {id:'nighttheater',name:'永夜剧院', buffIcon:'🎭', buffName:'聚光灯', buffDesc:'英雄射程 −15%，但击杀金币 +25%。'},
- {id:'starring',    name:'星环轨道', buffIcon:'🪐', buffName:'环轨超长路', buffDesc:'一整圈的超长路线，敌人移速 +12%，适合多放驻守位。'},
- {id:'bramble',     name:'荆棘迷宫', buffIcon:'🌿', buffName:'荆棘丛生', buffDesc:'敌人生命 +20%，但可驻守位 +15%。'},
+ {id:'starring',    name:'星环轨道', buffIcon:'🪐', buffName:'环轨超长路', buffDesc:'一整圈的超长路线，敌人移速 +12%，适合多放英雄驻守。'},
+ {id:'bramble',     name:'荆棘迷宫', buffIcon:'🌿', buffName:'荆棘丛生', buffDesc:'敌人生命 +20%，但可部署人数 +15%。'},
  {id:'cloudstairs', name:'云海天梯', buffIcon:'☁️', buffName:'云梯疾行', buffDesc:'敌人移速 +15%，英雄攻击间隔 −10%：双方都快。'},
 );
 
@@ -2640,7 +2641,7 @@ Object.assign(MAP_MODS, {
 MAPS.push(
  {id:'meltworks',    name:'熔金铸造厂', buffIcon:'🏭', buffName:'滚烫钢水', buffDesc:'击杀金币 +40%，敌人生命 +15%：钱多也硬，考验输出。'},
  {id:'saltflat',     name:'盐碱荒滩',   buffIcon:'🧂', buffName:'盐壳打滑', buffDesc:'敌人移速 +18%，英雄装填 +10%：追不上也打不快。'},
- {id:'snowridge',    name:'雪脊山脊',   buffIcon:'🏔️', buffName:'雪脊风道', buffDesc:'敌人移速 +30%，可驻守位 +12%：路窄人多，靠驻守位堆密度。'},
+ {id:'snowridge',    name:'雪脊山脊',   buffIcon:'🏔️', buffName:'雪脊风道', buffDesc:'敌人移速 +30%，可部署人数 +12%：路窄人多，靠人数堆密度。'},
  {id:'rootcourt',    name:'巨树根庭',   buffIcon:'🌳', buffName:'盘根错节', buffDesc:'敌人生命 +25%，击杀金币 +20%。'},
  {id:'stardust',     name:'星尘浅滩',   buffIcon:'✨', buffName:'星尘跃迁', buffDesc:'敌人每秒 8% 概率向前跃一小段。'},
  {id:'thundertower', name:'雷霆塔林',   buffIcon:'⚡', buffName:'雷励充能', buffDesc:'英雄装填 −15%，但敌人每秒自愈 0.6% 最大生命：要嘛一次打穿。'},
@@ -2649,7 +2650,7 @@ MAPS.push(
  {id:'shadowwalk',   name:'幽影长廊',   buffIcon:'🌑', buffName:'幽影蔽目', buffDesc:'英雄射程 −25%，敌人移速 +12%：只能贴脸打。'},
  {id:'tidebreak',    name:'潮涌断桥',   buffIcon:'🌊', buffName:'断桥潮涌', buffDesc:'每 26 秒涨潮 6 秒，期间全线敌人加速 35%。'},
  {id:'sandtomb',     name:'黄沙墓冢',   buffIcon:'🏺', buffName:'沉沙墓道', buffDesc:'敌人生命 +30%，开局金币 −40%：开局最穷的一关。'},
- {id:'crystalcave',  name:'水晶洞窟',   buffIcon:'💎', buffName:'晶簇折射', buffDesc:'敌人生命 +10%，可驻守位 +20%：驻守位最多的一张图。'},
+ {id:'crystalcave',  name:'水晶洞窟',   buffIcon:'💎', buffName:'晶簇折射', buffDesc:'敌人生命 +10%，可部署人数 +20%：人数上限最高的一张图。'},
  {id:'forgeheart',   name:'熔炉之心',   buffIcon:'🔥', buffName:'炉心着火', buffDesc:'敌人每秒烧掉 2% 最大生命（自己也会被烧），每波 +2 只。'},
  {id:'silentsnow',   name:'寂静雪原',   buffIcon:'❄️', buffName:'寂静风雪', buffDesc:'敌人移速 +20%，英雄射程 −15%。'},
  {id:'floatingstones',name:'浮空石阵',  buffIcon:'🪨', buffName:'浮石乱流', buffDesc:'敌人每秒 15% 概率瞬移前冲，移速 +15%。'},
@@ -9156,7 +9157,7 @@ PAGES.maps = function(){
   document.getElementById('page_maps').innerHTML = `
   ${codexTabs('maps')}
   
-  <div class="card small">${MAPS.length} 张主题区域：<b>多路多城</b>——每条路的终点都有一座城墙，敌人突破任意一条路的城墙都会扣共享血量。第 21 张区域图起每张都有<b>独立机制</b>（着火 / 传送 / 涨潮 / 迷雾射程 / 冰面加速 / 荆棘加槽位…），第 33 张起又加了 <b>敌人自愈</b> 和 <b>每波加兵</b> 两类。点卡片看路线全图与机制说明。</div>
+  <div class="card small">${MAPS.length} 张主题区域：<b>多路多城</b>——每条路的终点都有一座城墙，敌人突破任意一条路的城墙都会扣共享血量。第 21 张区域图起每张都有<b>独立机制</b>（着火 / 传送 / 涨潮 / 迷雾射程 / 冰面加速 / 荆棘加部署人数…），第 33 张起又加了 <b>敌人自愈</b> 和 <b>每波加兵</b> 两类。点卡片看路线全图与机制说明。</div>
   <div class="rgrid">
     ${MAPS.map((m,i)=>`<button class="rtile" data-map="${m.id}">
       <img src="${ART_MAP[m.id]||''}" alt="${m.name}">
@@ -9173,7 +9174,7 @@ PAGES.maps = function(){
       <button class="btn mt12" style="width:100%" id="goMap">${mapUnlockedById(m.id)?`▶ 进入「${m.name}」当前关 ${lvCode(m.id)}-${Math.min(LV_PER_MAP,mapClearedCount(MAPS.findIndex(x=>x.id===m.id))+1)}`:'🔒 这张地图还没解锁（过主线解锁）'}</button>
       <div class="card mt8 small"><b>行军路线 · ${routeInfo(m.id).n} 条 · ${routeInfo(m.id).bends} 处转弯</b>
         <div class="route-preview"><svg viewBox="0 0 100 64" preserveAspectRatio="none">${routeSVG(m.id)}</svg></div>
-        <p class="mt8">${routeInfo(m.id).n===1?'单路推进，守住一条线就行。':routeInfo(m.id).n===2?'两路夹击，驻守单位要分在两条路旁。':'三路并进，必须靠技能与槽位覆盖全场。'}</p></div>
+        <p class="mt8">${routeInfo(m.id).n===1?'单路推进，守住一条线就行。':routeInfo(m.id).n===2?'两路夹击，驻守单位要分在两条路旁。':'三路并进，必须靠技能与地块覆盖全场。'}</p></div>
       <div class="card mt8 small"><b>关卡强度 · 难度 ×${(1+Math.max(0,MAPS.findIndex(x=>x.id===m.id))*0.055).toFixed(2)}</b>
         <p class="mt8">推荐作为第 ${MAPS.findIndex(x=>x.id===m.id)+1} 关攻略；敌人血量与速度按区域序号递增。</p></div>
       <div class="card mt8 small"><b>场地 Buff · ${m.buffName}</b><p class="mt8">${m.buffDesc}</p></div>
@@ -9212,7 +9213,7 @@ PAGES.hard = function(){
   }).join('');
   document.getElementById('page_hard').innerHTML = `
   ${codexTabs('hard')}
-  <div class="card small">每张区域都配了一套「高难」规则：敌人更硬更快，再叠加一条限制——禁用一种单位、开局金币减半、城墙少 1 心、可用槽位 −18%。
+  <div class="card small">每张区域都配了一套「高难」规则：敌人更硬更快，再叠加一条限制——禁用一种单位、开局金币减半、城墙少 1 心、可部署人数 −18%。
   通关主线第 N 层后就能挑战该层高难，<b>每关首通给点券 +80 和自选英雄碎片 ×1</b>。</div>
   <div class="card small"><b>高难进度 ${got} / ${MAPS.length}（${pct}%）</b>
     <div class="hbarwrap"><i style="width:${pct}%"></i></div></div>
@@ -9507,8 +9508,8 @@ PAGES.guide = function(){
     <p class="small mt8">概率：SSR/UR 0.8%（出时 50% 为池内 UP，歪一次下次必中）· SR 5.1% · R 60% · 碎片 30%，其余为点券。第 74 抽起软保底、80 抽硬保底，每个池子单独记保底计数、跨周累计。</p>
   </div>`}
   <div class="card">
-    <h2>槽位与驻守</h2>
-    <p class="small mt8">每张图有 <b>5</b> 个槽位：路径上的 <b>⚔ 近战位</b>会挡住最多 3 名同路敌人（满员后其余挤过），优先打自己挡住的敌人；路径外的 <b>🏹 远程位</b>不阻挡，优先打离自己最近的敌人。少数带「锁定最强 / 生命最高 / 精英·Boss」天赋的英雄不受此限，会优先打 Boss 与精英。</p>
+    <h2>地块与驻守</h2>
+    <p class="small mt8">地图上除进攻路线、障碍格（橙 X）、坑洞和机关格之外，<b>每一格都可以部署</b>：平坦的 <b>⚔ 地面格</b>可放地面位英雄，隆起的 <b>🏹 高台格</b>可放高台位英雄。地面位英雄放在贴路的格子上会挡住最多 3 名同路敌人（满员后其余挤过），优先打自己挡住的敌人；高台位英雄不阻挡，优先打离自己最近的敌人。每局可部署人数有上限（单路 8 / 两路 9 / 三路 10，高难与「窄地」会扣减）。少数带「锁定最强 / 生命最高 / 精英·Boss」天赋的英雄不受目标选择限制，会优先打 Boss 与精英。</p>
     <p class="small mt8"><b>催战</b>：把下一波敌人提前叫来，立刻拿 20 金币，但场上压力更大。每一波只能催一次——缺钱时用它换节奏，稳的时候别乱按。</p>
   </div>
   <div class="card">
@@ -11262,7 +11263,7 @@ const ENDLESS_AFFIX = [
   {ic:'🌊', nm:'狂潮', ds:'每波额外涌出 2 只敌人',            pack:2},
   {ic:'🩸', nm:'腐蚀', ds:'敌人每秒回复 0.6% 血量',            regen:0.006},
   {ic:'🥀', nm:'断粮', ds:'开局金币只有 70%',                  gold0:0.7},
-  {ic:'🧱', nm:'窄地', ds:'可用槽位减少 15%',                  slotMul:0.85},
+  {ic:'🧱', nm:'窄地', ds:'可部署人数减少 15%',                slotMul:0.85},
   {ic:'💨', nm:'迅影', ds:'敌人移速 +15%',                     eSpd:1.15},
   {ic:'🛡️', nm:'重甲', ds:'敌人血量 +18%',                     eHp:1.18},
   {ic:'🕸️', nm:'滞涩', ds:'所有英雄冷却 +12%',                 tCd:1.12},
@@ -11274,7 +11275,7 @@ function hardRuleOf(mapId){
   const goldMul = (idx % 2 === 0) ? 0.55 : 1;
   const heartMinus = (idx % 3 === 1) ? 1 : 0;
   const slotCut = (idx % 3 === 2) ? 0.82 : 1;
-  const parts = [`禁用${ban.n}`, goldMul<1?'开局金币减半':'开局金币 +60', heartMinus?'城墙少 1 心':'', slotCut<1?'可用槽位 −18%':''].filter(Boolean);
+  const parts = [`禁用${ban.n}`, goldMul<1?'开局金币减半':'开局金币 +60', heartMinus?'城墙少 1 心':'', slotCut<1?'可部署人数 −18%':''].filter(Boolean);
   return {ban:ban.k, banName:ban.n, goldMul, heartMinus, slotCut, text: parts.join(' · ')};
 }
 /* ---------- 关卡分层：每张区域图 = 10 关（原"一层一图"改为"十关一图"） ---------- */
@@ -11475,7 +11476,7 @@ function mechTutHtml(){
     <div class="mech-tut-text">点亮后 8 秒：敌人移速 <b>−30%</b>、英雄攻击 <b>+15%</b>、装填加快 <b>+15%</b>。<br>点地图上的 🏮 灯炉，或右下角【🏮 守岁灯炉】。</div></div>`;
   if(t.step === 1) return `<div class="mech-tut-card">${head('第一关 · 长街初雪','守岁灯火教学 2/3')}
     <div class="mech-tut-title">趁灯亮，把英雄放上场</div>
-    <div class="mech-tut-text">点下方发光的英雄卡 → 再点地图上高亮的槽位；电脑上也可以直接把英雄卡拖到槽位。</div></div>`;
+    <div class="mech-tut-text">点下方发光的英雄卡 → 再点地图上高亮的可部署地块；电脑上也可以直接把英雄卡拖到地块。</div></div>`;
   if(t.step === 2) return `<div class="mech-tut-card">${head('第一关 · 长街初雪','守岁灯火教学 3/3')}
     <div class="mech-tut-title">灯炉亮 8 秒，冷却 16 秒</div>
     <div class="mech-tut-text">趁亮着的 8 秒清怪。等右下角灯炉冷却转好——岁夜风雪马上就到，风雪一来立刻点亮它！</div></div>`;
@@ -11530,13 +11531,18 @@ function drawMechTutOverlay(ctx, W, H){
       ctx.beginPath(); ctx.moveTo(p.x, ay + 11); ctx.lineTo(p.x - 8, ay); ctx.lineTo(p.x + 8, ay); ctx.closePath(); ctx.fill();
     }
   } else if(t.step === 1){
-    const slots = (B.slots || []).filter(s=>!s.tower);
+    const fh = (B.team || []).find(h=>!(B.deployedIds || []).includes(h.id) && !heroHardBanned(h));
+    const slots = (B.slots || []).filter(s=>{
+      if(s.tower || !fh || !slotHeroMatch(fh, s)) return false;
+      return s.kind === 'melee' ? (s.near && s.near.length > 0) : (s.rd <= 2.8);
+    }).slice(0, 14);
     slots.forEach(s=>{
       const p = axProject(s.r, s.c, s.kind === 'ranged' ? AX.hHigh : 0);
-      ctx.strokeStyle = `rgba(120,255,176,${0.42 + 0.45 * pulse})`; ctx.lineWidth = 2.2;
-      ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.ellipse(p.x, p.y, AX.gw * 0.40, AX.gh * 0.38, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
+      const pts = s.kind === 'ranged' ? axCellPts(s.r, s.c).map(q=>({x:q.x, y:q.y-AX.hHigh})) : axCellPts(s.r, s.c);
+      traceCell(ctx, pts);
+      ctx.fillStyle = `rgba(120,255,176,${(0.10 + 0.10 * pulse).toFixed(2)})`; ctx.fill();
+      ctx.strokeStyle = `rgba(120,255,176,${0.55 + 0.40 * pulse})`; ctx.lineWidth = 2.2;
+      ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
     });
   }
   ctx.restore();
@@ -11852,16 +11858,20 @@ function startBattle(mapId, hard, endless, lvOverride){
   if(_mechDef && _mechDef.devices){
     _mechDef.devices.forEach(d=>{ const cs=d.cells||(d.cell?[d.cell]:[]); cs.forEach(([r,c])=>_mechReserved.add(cellKey(r,c))); });
   }
-  // v241 先生成槽位、再让障碍避开槽位格：避免洞穴/禁区把槽位挤光（尤其地面位只剩 1 个，放不下人）
-  const _slots = makeSlots(_grid, null, team, _mechReserved);
-  const _usedSlotCells = new Set(_slots.filter(s=>s.r!=null&&s.c!=null).map(s=>cellKey(s.r,s.c)));
-  _mechReserved.forEach(k=>_usedSlotCells.add(k));
-  const _obs = buildObstacles(_grid, _usedSlotCells, bmap.id);
+  // v257 明日方舟式全格地形：障碍只避开机关格；其余每个非路径格都是可部署地块（地面 / 高台）
+  const _obs = buildObstacles(_grid, _mechReserved, bmap.id);
+  const _terrain = buildTerrain(_grid, _obs, _mechReserved, bmap.id);
+  const _slots = makeSlots(_grid, _obs, team, _mechReserved, bmap.id);
+  // 可部署人数上限（独立于地块数）：与原槽位数同口径 单路8/两路9/三路10，再按本队地高构成兜底
+  const _nLane = ROUTE_GEOM.length;
+  const _gn0 = team.filter(h=>heroSlot(h)==='ground').length, _hn0 = team.length - _gn0;
+  const _capG = Math.max(_nLane<=1?3:4, _gn0), _capH = Math.max(_nLane<=1?5:(_nLane===2?5:6), _hn0);
+  const _deployCap = _capG + _capH;
   B = {
     layer: evtIdx>=0?1:layer, lvInMap: evtIdx>=0?1:lvInMap(layer), wave: 1, wavesPerLayer: 3,
     hearts: wallHearts(D.wallLv||1), heartsCap: wallHearts(D.wallLv||1),
     gold: ECO.startCost,   // 方舟式：开局初始费用，随时间回复，部署/专精消耗
-    monsters: [], towers: [], slots: _slots, grid: _grid, obstacles: _obs, selectedSlot: null, towerLost: 0,
+    monsters: [], towers: [], slots: _slots, grid: _grid, obstacles: _obs, terrain: _terrain, deployCap: _deployCap, _mechReserved, selectedSlot: null, towerLost: 0,
     deployedIds: [], pendingHero: null,
     warriors: [], projectiles: [], floats: [],
     marked: null,
@@ -11896,7 +11906,7 @@ function startBattle(mapId, hard, endless, lvOverride){
     if(_mod.gold)  B.goldMul = (B.goldMul||1) * _mod.gold;
     if(_mod.gold0) B.gold = Math.round(B.gold * _mod.gold0);
     if(_mod.tCd)   B.tCdMul *= _mod.tCd;
-    if(_mod.slotMul) B.slots = capSlotsBalanced(B.slots, Math.max(3, Math.floor(B.slots.length*_mod.slotMul)));
+    if(_mod.slotMul) B.deployCap = Math.max(3, Math.floor((B.deployCap||8)*_mod.slotMul));
     if(_mod.pack)   B.packAdd = (_mod.pack|0);
     if(_mod.regen)  B.regen = _mod.regen;
     if(_mod.range) Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]*_mod.range; });
@@ -11912,7 +11922,7 @@ function startBattle(mapId, hard, endless, lvOverride){
     if(aff.eSpd)  B.eSpdMul = (B.eSpdMul||1) * aff.eSpd;
     if(aff.gold0) B.gold = Math.round(B.gold * aff.gold0);
     if(aff.tCd)   B.tCdMul *= aff.tCd;
-    if(aff.slotMul) B.slots = capSlotsBalanced(B.slots, Math.max(3, Math.floor(B.slots.length*aff.slotMul)));
+    if(aff.slotMul) B.deployCap = Math.max(3, Math.floor((B.deployCap||8)*aff.slotMul));
     if(aff.pack)  B.packAdd = (B.packAdd||0) + (aff.pack|0);
     if(aff.regen) B.regen = Math.max(B.regen||0, aff.regen);
     if(aff.range) Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]*aff.range; });
@@ -11925,7 +11935,7 @@ function startBattle(mapId, hard, endless, lvOverride){
     if(rule.goldMul < 1) B.gold = Math.round(B.gold * rule.goldMul);
     else addGold(60);   // 对应文案：开局金币 +60
     if(rule.heartMinus){ B.hearts = Math.max(1, B.hearts-1); B.heartsCap = B.hearts; }
-    if(rule.slotCut < 1) B.slots = capSlotsBalanced(B.slots, Math.max(3, Math.floor(B.slots.length*rule.slotCut)));
+    if(rule.slotCut < 1) B.deployCap = Math.max(3, Math.floor((B.deployCap||8)*rule.slotCut));
     const _bHard=B; setTimeout(()=>{ if(B===_bHard&&B.running) toast('⚔ 高难模式：' + rule.text, 2600); }, 800);
   }
   // 方舟式：开局槽位留空，攒够费用后点槽位手动部署（autoDeployHeroes 仅乱斗临时局使用）
@@ -12024,7 +12034,7 @@ function renderBattleShell(){
 function deployStatText(){
   // 活动图 buff 名只在宽屏信息头展示，窄屏手机保持原排版，避免把「🛡 驻守 N/M」挤成省略号
   const _evtTag = (B.map && /^evt_cny/.test(B.map.id) && window.innerWidth >= 1000) ? ` · ${B.map.buffIcon||''} ${B.map.buffName||''}` : '';
-  return `🗺 ${B.map.name}${_evtTag} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.slots.filter(s=>s.tower).length}/${B.slots.length}`;
+  return `🗺 ${B.map.name}${_evtTag} · ${ROUTE_GEOM.length}路 · 难度 ×${(B.diff||1).toFixed(2)}${B.hard?` · <b style="color:#ff9c5a">⚔ 高难</b> <span style="opacity:.75;font-size:11px">${B.hardRule?B.hardRule.text:''}</span>`:''}　🛡 驻守 ${B.towers.length}/${B.deployCap||B.slots.length}`;
 }
 function renderBuildbar(){
   const el = document.getElementById('bDeployStat'); if(el && B) el.innerHTML = deployStatText();
@@ -12038,7 +12048,7 @@ function togglePending(h){
   B.pendingHero = (B.pendingHero && B.pendingHero.id===h.id) ? null : h;
   B.selectedSlot=null; B.selectedTower=null;
   renderTowerPanel(); renderDeployBar();
-  if(B.pendingHero) toast(`点地图上的高亮槽位部署：${h.name}`);
+  if(B.pendingHero) toast(`点地图上高亮的${heroSlot(h)==='ground'?'地面':'高台'}地块部署：${h.name}`);
 }
 function skillCdMax(h){ const lv=h.levels&&h.levels[0]; return (lv&&lv.cd)||30; }
 function skillChargePct(h){
@@ -12200,13 +12210,13 @@ function finishDragDeploy(e,h,field){
   const at=document.elementFromPoint(e.clientX,e.clientY);
   if(at && at.id!=='battleCanvas'){
     if(B.gold < deployCost(h)) toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`);
-    else toast(`把 ${h.name} 拖到地图上高亮的${heroSlot(h)==='ground'?'地面':'高台'}空位`);
+    else toast(`把 ${h.name} 拖到地图上高亮的${heroSlot(h)==='ground'?'地面':'高台'}空地块`);
     return;
   }
   const sl=battleSlotAtClient(e.clientX,e.clientY);
   if(!sl){
     if(B.gold < deployCost(h)) toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`);
-    else toast(`把 ${h.name} 拖到地图上高亮的${heroSlot(h)==='ground'?'地面':'高台'}空位`);
+    else toast(`把 ${h.name} 拖到地图上高亮的${heroSlot(h)==='ground'?'地面':'高台'}空地块`);
     return;
   }
   if(sl.tower){ toast('这个位置已经有英雄驻守了，换个空位'); return; }
@@ -12249,7 +12259,7 @@ function deployHeroToSlot(h, slot){
   if(ob === 'cave' && slot.kind==='melee'){ toast('地穴深坑，地面单位无法驻守'); return false; }
   const cost = deployCost(h);
   if(B.gold < cost){ toast(`金币不足：${h.name} 需要 ${cost}💰，当前 ${Math.floor(B.gold)}💰`); return false; }
-  if(B.towers.length >= B.slots.length){ toast('部署位已满'); return false; }
+  if(B.towers.length >= (B.deployCap||B.slots.length)){ toast('部署人数已满'); return false; }
   spendGold(cost);
   const k = attackTowerType(h.id, h.element);
   const meta = TOWER_META[k];
@@ -12274,11 +12284,11 @@ function specUpgrade(h){
   renderBuildbar(); renderSkillBtns(); renderTowerPanel();
   return true;
 }
-/* 开局自动把编队英雄铺到槽位（英雄替代防御塔，槽位放立绘缩略图） */
+/* 开局自动把编队英雄铺到地块（乱斗临时局用；正式局手动部署） */
 function autoDeployHeroes(){
   if(!B || !B.team) return;
-  const meleeFree = B.slots.filter(s=>!s.tower && s.kind==='melee' && slotObstacle(s)===null);
-  const rangedFree = B.slots.filter(s=>!s.tower && s.kind==='ranged' && slotObstacle(s)!=='block');
+  const groundFree = B.slots.filter(s=>!s.tower && s.kind==='melee');
+  const highFree = B.slots.filter(s=>!s.tower && s.kind==='ranged');
   // v247：按「该路已驻守人数最少」选位，避免多路图把同一路槽位先占满、其余路空门
   const laneCnt = {};
   const pickSlot = (list)=>{
@@ -12286,16 +12296,15 @@ function autoDeployHeroes(){
     let bi=0, bs=1e9;
     list.forEach((s,i)=>{
       const lc = laneCnt[s.lane]||0;
-      const score = lc*100 + Math.abs((s.p==null?0.5:s.p)-0.45)*10;
+      const score = lc*100 + (s.near && s.near.length ? 0 : 40) + Math.abs((s.p==null?0.5:s.p)-0.45)*10;
       if(score < bs){ bs=score; bi=i; }
     });
     return list.splice(bi,1)[0];
   };
   B.team.forEach(h=>{
     if(heroHardBanned(h)) return;
-    const ground = heroSlot(h)==='ground';
-    let slot = pickSlot(ground ? meleeFree : rangedFree);
-    if(!slot) slot = pickSlot(ground ? rangedFree : meleeFree);
+    if(B.towers.length >= (B.deployCap||B.slots.length)) return;
+    const slot = pickSlot(heroSlot(h)==='ground' ? groundFree : highFree);
     if(!slot) return;
     laneCnt[slot.lane] = (laneCnt[slot.lane]||0)+1;
     const k = attackTowerType(h.id, h.element);
@@ -12318,31 +12327,37 @@ function releaseBlock(m){
   if(!m.blocker) return;
   const i = (m.blocker.blocked||[]).indexOf(m);
   if(i>=0) m.blocker.blocked.splice(i,1);
-  m.blocker = null;
+  m.blocker = null; m.blockP = null;
+}
+/* v257：任意地面格都能阻挡——该格贴路（≤1.30 格）的每条路线都记了最近点进度；按怪物所在路线取对应进度 */
+function slotBlockP(sl, lane){
+  const arr = sl && sl.near;
+  if(!arr || !arr.length) return null;
+  for(let i=0;i<arr.length;i++) if(arr[i].lane===lane) return arr[i].p;
+  return null;
 }
 function tryBlockMelee(m){
+  if(m.blocker && (!m.blocker.blocked || m.blocker.blocked.indexOf(m) < 0)){ m.blocker = null; m.blockP = null; }
   if(m.blocker){
-    if(!m.blocker.blocked || m.blocker.blocked.indexOf(m) < 0) m.blocker = null;
-  }
-  if(m.blocker){
-    const sl = m.blocker.slot;
-    if(m.progress > sl.p - MELEE_BLOCK_GAP) m.progress = sl.p - MELEE_BLOCK_GAP;
+    if(m.blockP == null) return true;
+    if(m.progress > m.blockP - MELEE_BLOCK_GAP) m.progress = m.blockP - MELEE_BLOCK_GAP;
     return true;
   }
-  let best = null, bp = 1e9;
+  let best = null, bestGap = 1e9, bestP = null;
   if(m.progress < 0) return false;  // v247：尚未入场的排队敌人不触发阻挡
   B.slots.forEach(sl=>{
     if(!sl.tower || sl.tower.weapon!=='melee') return;
-    if(sl.lane!==m.lane || sl.p==null) return;
-    const gap = sl.p-m.progress;
-    if(gap <= 0 || gap > MELEE_BLOCK_ENGAGE) return;  // v247：只在走近单位身前时才拦
-    if(gap < bp){ bp=gap; best=sl; }
+    if((sl.tower.blocked||[]).length >= MELEE_BLOCK_MAX) return;   // 满员：找下一格
+    const bp = slotBlockP(sl, m.lane);
+    if(bp == null) return;
+    const gap = bp - m.progress;
+    if(gap <= 0 || gap > MELEE_BLOCK_ENGAGE) return;  // 只在走近单位身前时才拦
+    if(gap < bestGap){ bestGap = gap; best = sl; bestP = bp; }
   });
   if(!best) return false;
   const tw = best.tower;
-  if((tw.blocked||[]).length >= MELEE_BLOCK_MAX) return false;  // 满员：挤过
-  tw.blocked.push(m); m.blocker = tw;
-  if(m.progress > best.p-MELEE_BLOCK_GAP) m.progress = best.p-MELEE_BLOCK_GAP;
+  tw.blocked.push(m); m.blocker = tw; m.blockP = bestP;
+  if(m.progress > bestP-MELEE_BLOCK_GAP) m.progress = bestP-MELEE_BLOCK_GAP;
   return true;
 }
 
@@ -16179,6 +16194,8 @@ function drawGrid(ctx, W, H){
   const grid = B.grid || rasterizeRoutes();
   if(!B.obstacles) B.obstacles = buildObstacles(grid, null, B.map && B.map.id);
   const obs = B.obstacles;
+  if(!B.terrain) B.terrain = buildTerrain(grid, obs, B._mechReserved || null, B.map && B.map.id);
+  const terr = B.terrain;
   const pal = gridPalette();
   const evp = (typeof EVENT_PROP !== 'undefined' && B.map) ? EVENT_PROP[B.map.id] : null;
   axLayout(W, H);
@@ -16195,11 +16212,34 @@ function drawGrid(ctx, W, H){
   cells.forEach(({r,c,path,block,cave})=>{
     const p = axProject(r,c,0);
     const even = (r+c)%2===0;
+    const k = cellKey(r,c);
     if(path){
       // v245 进攻路线：格面只留浅底，连续道路带与流动方向标由 drawRouteRoads/drawRouteHints 沿曲线整条绘制，
       // 不再逐格拼内框，避免路线看起来像“一格一格”的方块路径
       traceCell(ctx, axCellPts(r,c));
       ctx.fillStyle=pal.pathA; ctx.fill();
+      return;
+    }
+    if(!block && !cave && terr.high.has(k)){
+      // v257 高台地块：立体凸台（地面投影 → 右侧中暗立面 → 前侧最暗立面 → 亮顶面 + 描边 + 后沿高光）
+      const botPts = axCellPts(r,c);
+      const topPts = botPts.map(q=>({x:q.x, y:q.y-AX.hHigh}));
+      traceCell(ctx, botPts);
+      ctx.fillStyle='rgba(0,0,0,.34)'; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(topPts[1].x,topPts[1].y); ctx.lineTo(topPts[2].x,topPts[2].y);
+      ctx.lineTo(botPts[2].x,botPts[2].y); ctx.lineTo(botPts[1].x,botPts[1].y); ctx.closePath();
+      ctx.fillStyle='rgba(110,74,56,.60)'; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(topPts[3].x,topPts[3].y); ctx.lineTo(topPts[2].x,topPts[2].y);
+      ctx.lineTo(botPts[2].x,botPts[2].y); ctx.lineTo(botPts[3].x,botPts[3].y); ctx.closePath();
+      ctx.fillStyle='rgba(58,38,30,.88)'; ctx.fill();
+      traceCell(ctx, topPts);
+      ctx.fillStyle='rgba(168,118,90,.55)'; ctx.fill();
+      ctx.strokeStyle='rgba(224,186,156,.55)'; ctx.lineWidth=1.4; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(topPts[0].x,topPts[0].y); ctx.lineTo(topPts[1].x,topPts[1].y);
+      ctx.strokeStyle='rgba(255,220,190,.30)'; ctx.lineWidth=1.2; ctx.stroke();
       return;
     }
     traceCell(ctx, inner(r,c,0.96));
@@ -16227,6 +16267,10 @@ function drawGrid(ctx, W, H){
         ctx.beginPath(); ctx.ellipse(p.x,p.y,AX.gw*0.13,AX.gh*0.13,0,0,Math.PI*2);
         ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fill();
       }
+    } else if(terr.ground.has(k)){
+      // v257 可部署地面：内收细框作为“可放置地块”的底纹提示
+      traceCell(ctx, inner(r,c,0.86));
+      ctx.strokeStyle='rgba(190,208,226,.22)'; ctx.lineWidth=1; ctx.stroke();
     }
   });
   drawRouteRoads(ctx, W, H);
@@ -16427,7 +16471,8 @@ function drawBattle(){
   axLayout(W,H);
   const _mi = B.map ? mapImage(B.map.id) : null;
   const _imgReady = !!(_mi && _mi.complete && _mi.naturalWidth);
-  const sKey = W+'x'+H+'@'+dpr+'|'+(B.map?B.map.id:'')+'|'+(B.grid&&B.grid.seq?B.grid.seq.length:0)+'|'+(_imgReady?1:0);
+  const _tsig = B.terrain ? (B.terrain.high?B.terrain.high.size:0)+'/'+(B.terrain.ground?B.terrain.ground.size:0) : '0';
+  const sKey = W+'x'+H+'@'+dpr+'|'+(B.map?B.map.id:'')+'|'+(B.grid&&B.grid.seq?B.grid.seq.length:0)+'|'+(_imgReady?1:0)+'|'+_tsig;
   if(!B._staticCv){ B._staticCv = document.createElement('canvas'); B._staticKey = ''; }
   const sc = B._staticCv;
   if(B._staticKey !== sKey){
@@ -16471,24 +16516,26 @@ function drawBattle(){
     ctx.fillStyle='rgba(120,180,255,.95)'; ctx.fillText('守护',0,0);
     ctx.restore();
   });
-  // 槽位石台（空位 / 废墟）——先画在地面层
+  // v257 全格部署：地面/高台地块底形已画进静态地形层，这里只画驻守落影 / 废墟 / 选中与待部署高亮
   const dscale = Math.max(1, Math.min(1.4, W/700));
   const base = Math.max(40, Math.min(168, Math.min(W*0.185, H*0.155)) * dscale);
+  const _pendH = B.pendingHero;
+  const _pulseH = 0.55 + 0.45*Math.sin(B.time/220);
   B.slots.forEach(sl=>{
-    const _slp = (sl.r!=null && sl.c!=null) ? axProject(sl.r, sl.c, sl.kind==='ranged'?AX.hHigh:0) : {x:W*sl.x, y:H*sl.y};
+    const pendMatch = !!(_pendH && !sl.tower && slotHeroMatch(_pendH, sl));
+    const pendNo = !!(_pendH && !sl.tower && !pendMatch);
+    const _slp = axProject(sl.r, sl.c, sl.kind==='ranged'?AX.hHigh:0);
     const x = _slp.x, y = _slp.y;
-    const pw = base*(sl.tower?0.66:0.56), ph = pw*0.30;
-    const pend = B.pendingHero;
-    const pendMatch = !!(pend && !sl.tower && slotHeroMatch(pend, sl));
-    const pendNo = !!(pend && !sl.tower && !pendMatch);
-    ctx.beginPath(); ctx.ellipse(x, y, pw/2, ph/2, 0, 0, Math.PI*2);
     if(sl.tower){
       // 等距建筑自带走台基座，这里只留两层柔和落影，避免"白瓷盘"割裂
+      const pw = base*0.66, ph = pw*0.30;
       ctx.beginPath(); ctx.ellipse(x, y+ph*0.34, pw*0.58, ph*0.62, 0, 0, Math.PI*2);
       ctx.fillStyle='rgba(18,14,10,.20)'; ctx.fill();
       ctx.beginPath(); ctx.ellipse(x, y+ph*0.18, pw*0.46, ph*0.46, 0, 0, Math.PI*2);
       ctx.fillStyle='rgba(18,14,10,.16)'; ctx.fill();
     } else if(sl.rubble){
+      const pw = base*0.56, ph = pw*0.30;
+      ctx.beginPath(); ctx.ellipse(x, y, pw/2, ph/2, 0, 0, Math.PI*2);
       ctx.fillStyle='rgba(24,20,16,.62)'; ctx.fill();
       ctx.strokeStyle='rgba(150,124,96,.70)'; ctx.lineWidth=1.4; ctx.stroke();
       // 碎石堆
@@ -16502,62 +16549,18 @@ function drawBattle(){
       ctx.save(); ctx.translate(x, y - ph*0.10); ctx.rotate(-0.45);
       ctx.fillStyle='rgba(96,74,52,.9)'; ctx.fillRect(-pw*0.16, -rr*0.28, pw*0.32, rr*0.56);
       ctx.restore();
-    } else {
-      // 空部署格：方舟平行四边形盒子，高台竖直立面 / 地面凹陷，中性低饱和轮廓
-      const isMelee = sl.kind==='melee';
-      const hasCell = sl.r!=null && sl.c!=null;
-      const botPts = hasCell ? axCellPts(sl.r,sl.c) : null;
-      const topPts = hasCell ? axCellPts(sl.r,sl.c).map(q=>({x:q.x, y:q.y-AX.hHigh})) : null;
-      if(!isMelee && topPts){
-        // 高台凸起：地面投影 → 右侧中暗立面 → 前侧最暗立面 → 亮顶面（近顶视伪3D明暗）
-        traceCell(ctx, botPts);
-        ctx.fillStyle='rgba(0,0,0,.34)'; ctx.fill();
-        // 右侧立面（中暗，暖棕）
-        ctx.beginPath();
-        ctx.moveTo(topPts[1].x,topPts[1].y); ctx.lineTo(topPts[2].x,topPts[2].y);
-        ctx.lineTo(botPts[2].x,botPts[2].y); ctx.lineTo(botPts[1].x,botPts[1].y); ctx.closePath();
-        ctx.fillStyle='rgba(110,74,56,.60)'; ctx.fill();
-        // 前侧立面（最暗，朝向镜头）
-        ctx.beginPath();
-        ctx.moveTo(topPts[3].x,topPts[3].y); ctx.lineTo(topPts[2].x,topPts[2].y);
-        ctx.lineTo(botPts[2].x,botPts[2].y); ctx.lineTo(botPts[3].x,botPts[3].y); ctx.closePath();
-        ctx.fillStyle='rgba(58,38,30,.88)'; ctx.fill();
-        // 顶面（暖棕亮面）+ 描边 + 后沿高光
-        traceCell(ctx, topPts);
-        ctx.fillStyle='rgba(168,118,90,.55)'; ctx.fill();
-        ctx.strokeStyle='rgba(224,186,156,.55)'; ctx.lineWidth=1.4; ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(topPts[0].x,topPts[0].y); ctx.lineTo(topPts[1].x,topPts[1].y);
-        ctx.strokeStyle='rgba(255,220,190,.30)'; ctx.lineWidth=1.2; ctx.stroke();
-      } else if(botPts){
-        // 地面平地：冷灰平涂 + 前侧内凹暗边，表现略低于高台
-        traceCell(ctx, botPts);
-        ctx.fillStyle='rgba(150,172,196,.10)'; ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(botPts[3].x,botPts[3].y); ctx.lineTo(botPts[2].x,botPts[2].y); ctx.lineTo(botPts[1].x,botPts[1].y);
-        ctx.strokeStyle='rgba(0,0,0,.30)'; ctx.lineWidth=1.4; ctx.stroke();
-        traceCell(ctx, botPts);
-        ctx.strokeStyle='rgba(190,208,226,.28)'; ctx.lineWidth=1; ctx.stroke();
-      } else {
-        ctx.beginPath(); ctx.ellipse(x,y,base*0.28,base*0.10,0,0,Math.PI*2);
-        ctx.fillStyle='rgba(150,172,196,.10)'; ctx.fill();
-      }
     }
     if(B.selectedSlot===sl && !sl.tower){
-      const selPts = sl.kind==='ranged' ? (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c).map(q=>({x:q.x,y:q.y-AX.hHigh})) : null)
-                                        : (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c) : null);
-      if(selPts){ traceCell(ctx, selPts); ctx.strokeStyle='rgba(255,196,90,.95)'; ctx.lineWidth=2.4; ctx.stroke(); }
+      const selPts = sl.kind==='ranged' ? axCellPts(sl.r,sl.c).map(q=>({x:q.x,y:q.y-AX.hHigh})) : axCellPts(sl.r,sl.c);
+      traceCell(ctx, selPts); ctx.strokeStyle='rgba(255,196,90,.95)'; ctx.lineWidth=2.4; ctx.stroke();
     }
     if(pendMatch){
-      const gp = sl.kind==='ranged' ? (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c).map(q=>({x:q.x,y:q.y-AX.hHigh})) : null)
-                                    : (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c) : null);
-      const pulse=0.55+0.45*Math.sin(B.time/220);
-      if(gp){ traceCell(ctx,gp); ctx.fillStyle=`rgba(80,220,140,${(0.10+0.08*pulse).toFixed(2)})`; ctx.fill();
-        ctx.strokeStyle=`rgba(80,220,140,${(0.55+0.35*pulse).toFixed(2)})`; ctx.lineWidth=2.4; ctx.stroke(); }
+      const gp = sl.kind==='ranged' ? axCellPts(sl.r,sl.c).map(q=>({x:q.x,y:q.y-AX.hHigh})) : axCellPts(sl.r,sl.c);
+      traceCell(ctx,gp); ctx.fillStyle=`rgba(80,220,140,${(0.10+0.08*_pulseH).toFixed(2)})`; ctx.fill();
+      ctx.strokeStyle=`rgba(80,220,140,${(0.55+0.35*_pulseH).toFixed(2)})`; ctx.lineWidth=2.4; ctx.stroke();
     } else if(pendNo){
-      const gp = sl.kind==='ranged' ? (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c).map(q=>({x:q.x,y:q.y-AX.hHigh})) : null)
-                                    : (sl.r!=null&&sl.c!=null ? axCellPts(sl.r,sl.c) : null);
-      if(gp){ traceCell(ctx,gp); ctx.fillStyle='rgba(30,38,50,.34)'; ctx.fill(); }
+      const gp = sl.kind==='ranged' ? axCellPts(sl.r,sl.c).map(q=>({x:q.x,y:q.y-AX.hHigh})) : axCellPts(sl.r,sl.c);
+      traceCell(ctx,gp); ctx.fillStyle='rgba(30,38,50,.30)'; ctx.fill();
     }
   });
   // 选中塔的射程圈
@@ -16573,8 +16576,8 @@ function drawBattle(){
     ctx.ellipse(ip.x, ip.y, Math.max(16, _cells*AX.gw), Math.max(14, _cells*AX.gh), 0, 0, Math.PI*2);
     ctx.fill(); ctx.stroke(); ctx.restore();
   }
-  // 塔
-  B.towers.forEach(t=>{
+  // 塔（按格深度 r+c 从小到大画：前排塔盖后排塔）
+  [...B.towers].sort((a,b)=>{ const sa=a.slot||{}, sb=b.slot||{}; return ((sa.r||0)+(sa.c||0))-((sb.r||0)+(sb.c||0)); }).forEach(t=>{
     const _s = t.slot;
     const _ip = (_s.r!=null && _s.c!=null) ? isoProject(_s.r,_s.c,_s.kind==='ranged'?ISO.hHigh:0) : {x:W*_s.x,y:H*_s.y};
     const x = _ip.x, y = _ip.y;
@@ -16585,7 +16588,9 @@ function drawBattle(){
     ctx.fillStyle='rgba(0,0,0,.20)'; ctx.fill();
     const kick = (t.kick && B.time - t.kick < 110) ? 2.5 : 0;
     if(av && av.complete && av.naturalWidth){
-      const d = size*0.86, ax = x-d/2, ay = y-size*0.86+kick;
+      const d = size*0.86, ax = x-d/2;
+      let ay = y-size*0.86+kick;
+      if(ay < 1) ay = 1;   // v257：最上排格也能站人，头像不越过画布上沿被裁掉
       ctx.save();
       ctx.beginPath(); ctx.arc(x, ay+d/2, d/2, 0, Math.PI*2);
       ctx.fillStyle='#FFFDF8'; ctx.fill();
@@ -17275,7 +17280,7 @@ function rogueTabBody(){
     <div class="small mt8" style="line-height:1.75">
       · 每层 1 张随机地图（纯随机，可能重复）+ 3 波敌人，每 5 层是精英层<br>
       · 开局送 3 次抽卡（抽齐 3 位临时英雄），之后<b>每打赢一层抽 1 次</b>，再<b>三选一增益</b><br>
-      · 每层开局 300 金币，之后每层 +80；槽位 6~8 个（按地图路数）<br>
+      · 每层开局 300 金币，之后每层 +80；可部署人数上限 8 人，全图地面/高台地块任选<br>
       · 答题照旧：答对火力全开、加金币；答错只扣 2 金币<br>
       · 城墙 5 心（增益可加），心掉光本局结束；只记最高层数，不给任何可消耗资源
     </div>
@@ -17465,11 +17470,15 @@ function startRogueBattle(mapId){
   const bf = ROGUE.buffs || {};
   const heartAdd = Math.min(2, bf.heart||0);
   initRoutes(bmap.id); syncCvSize();
+  const _rgGrid = rasterizeRoutes();
+  const _rgObs = buildObstacles(_rgGrid, null, bmap.id);
+  const _rgTerr = buildTerrain(_rgGrid, _rgObs, null, bmap.id);
+  const _rgSlots = makeSlots(_rgGrid, _rgObs, team, null, bmap.id);
   B = {
     rogue: true, layer: L, wave: 1, wavesPerLayer: 3,
     hearts: 5 + heartAdd, heartsCap: 5 + heartAdd,
     gold: ECO.startCost + 20,   // 方舟式：低开局费，随时间回复；roguelike 增益走 killGoldMul 倍率
-    monsters: [], towers: [], slots: capSlotsBalanced(makeSlots(), ROGUE.SLOT_CAP), selectedSlot: null, towerLost: 0,
+    monsters: [], towers: [], slots: _rgSlots, grid: _rgGrid, obstacles: _rgObs, terrain: _rgTerr, deployCap: ROGUE.SLOT_CAP, selectedSlot: null, towerLost: 0,
     deployedIds: [], pendingHero: null,
     warriors: [], projectiles: [], floats: [],
     marked: null,
@@ -17507,7 +17516,7 @@ function startRogueBattle(mapId){
     if(_mod.gold) B.goldMul = _mod.gold;
     if(_mod.gold0) B.gold = Math.round(B.gold * _mod.gold0);
     if(_mod.tCd)  B.tCdMul *= _mod.tCd;
-    if(_mod.slotMul) B.slots = capSlotsBalanced(B.slots, Math.max(3, Math.floor(B.slots.length*_mod.slotMul)));
+    if(_mod.slotMul) B.deployCap = Math.max(3, Math.floor((B.deployCap||8)*_mod.slotMul));
     if(_mod.pack)  B.packAdd = (_mod.pack|0);
     if(_mod.regen) B.regen = _mod.regen;
     if(_mod.range) Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]*_mod.range; });
@@ -19106,7 +19115,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '256';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '257';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
