@@ -8247,7 +8247,7 @@ GHOST3D.meta = {"S":4.0,"yaws":[0,90],"anims":{"float":[[[609,0,171,278,-101,-26
 (function(){
   var im = new Image();
   im.onload = function(){ GHOST3D.img = im; GHOST3D.anims = GHOST3D.meta.anims; GHOST3D.ok = true; };
-  im.src = 'assets/ghost3d.png?v=201';
+  im.src = 'assets/ghost3d.png?v=202';
 })();
 
 /* v201：处决特写用的模型动画帧 —— 同一套 CC0 女鬼（export_cc0_ghost.py → out/ghost3d_exec_cc0_atlas_q.png）→
@@ -8258,7 +8258,7 @@ GHOST3D_EXEC.meta = {"S":6.0,"yaws":[0],"anims":{"lunge":[[[250,1934,288,433,-16
 (function(){
   var im = new Image();
   im.onload = function(){ GHOST3D_EXEC.img = im; GHOST3D_EXEC.anims = GHOST3D_EXEC.meta.anims; GHOST3D_EXEC.ok = true; };
-  im.src = 'assets/ghost3d_exec.png?v=201';
+  im.src = 'assets/ghost3d_exec.png?v=202';
 })();
 
 function drawHunter3D(ctx, o){
