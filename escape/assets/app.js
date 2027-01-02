@@ -1048,8 +1048,30 @@ var FLOOR_TINT = {
   '主走廊':'#151F29', '储物间':'#111922', '楼梯间':'#121B24',
   '卫生间':'#161E26', '门卫室':'#161F27', '门厅':'#161D25'
 };
-/* 每类家具"立起来"的高度（px）；按"人 48px ≈ 1.7m"折算，课桌约 20px */
-var FURN_H = { desk:20, board:34, locker:34, shelf:28, counter:24, bench:15, plant:14, printer:26 };
+/* 每类家具"立起来"的高度（px）；按"椅面 11px ≈ 0.45m"折算：课桌 ≈ 26（0.75m 桌高）、书架/柜 ≈ 46（1.8m）
+   v213：实物比例校准——黑板的宽/深、书架/储物柜的高/瘦、课桌的 2 座宽 都按椅子(22×22)当尺子重定 */
+var FURN_H = { desk:26, board:38, locker:46, shelf:46, counter:30, bench:19, plant:14, printer:26 };
+/* v213：家具视觉盒（不改碰撞 footprint，只改画出来的盒子）：[视觉宽, 视觉深, 视觉高, 横向锚点, 纵向锚点]
+   宽/深 ≤1 时表示占 footprint 的比例；锚点 0=贴北/贴左，0.5=居中，1=贴南(脚底对齐，抽屉提示位置不变) */
+var FURN_VIS = {
+  desk:   [56, 38, 26, 0.5, 1],
+  board:  [0.62, 14, 38, 0.5, 0],
+  locker: [26, 32, 46, 0.5, 0.5],
+  shelf:  [0.80, 32, 46, 0.5, 0.5],
+  counter:[0.88, 26, 30, 0.5, 1],
+  bench:  [0.84, 22, 19, 0.5, 1],
+  plant:  [1, 1, 14, 0.5, 0.5],
+  printer:[1, 1, 26, 0.5, 0.5]
+};
+/* 返回家具视觉盒（世界 px）：{w, d, H, ox, oy}——ox/oy 是视觉盒相对 footprint 左上角的偏移 */
+function furnVis(f){
+  var fw = f.w * TILE, fd = f.h * TILE, sp = FURN_VIS[f.t];
+  if(!sp) return { w: fw, d: fd, H: FURN_H[f.t] || 0, ox: 0, oy: 0 };
+  var vw = sp[0] <= 1 ? fw * sp[0] : sp[0];
+  var vd = sp[1] <= 1 ? fd * sp[1] : sp[1];
+  vw = Math.min(vw, fw); vd = Math.min(vd, fd);
+  return { w: vw, d: vd, H: sp[2], ox: (fw - vw) * sp[3], oy: (fd - vd) * sp[4] };
+}
 var furnSprites = [], furnDraw = [];
 var grainCv = null, grainPat = null, gradeCv = null, gradeW = 0, gradeH = 0;
 
@@ -1748,6 +1770,7 @@ function buildWorld(){
         c.save();
         c.translate(gx0 + 8 + hash2(dx2, dy2, 22) * 22, gy0 + 8 + hash2(dx2, dy2, 23) * 22);
         c.rotate((hash2(dx2, dy2, 24) - 0.5) * 1.4);
+        c.scale(0.72, 0.72);   /* v213：卷子从 17×21 缩到 12×15（原来比 A2 还大，像张海报） */
         /* 地上的落影：往右下偏一点、形状略歪 */
         c.fillStyle = 'rgba(4,6,10,.5)';
         c.beginPath(); c.moveTo(-7.0, -8.4); c.lineTo(10.6, -7.2); c.lineTo(11.6, 12.8); c.lineTo(-5.6, 12.2); c.closePath(); c.fill();
@@ -1955,7 +1978,7 @@ function buildWorld(){
   furnDraw = [];
   for(var k = 0; k < FURN.length; k++){
     if(!furnSprites[k]) continue;
-    furnDraw.push({ kind:'furn', f:FURN[k], sp:furnSprites[k], base:FURN[k].y * TILE + FURN[k].h * TILE });
+    furnDraw.push({ kind:'furn', f:FURN[k], sp:furnSprites[k], base:FURN[k].y * TILE + furnSprites[k].oy + furnSprites[k].vd });
   }
   buildChairProp();
   buildGrain();
@@ -2219,71 +2242,86 @@ function drawFlatFurn(c, f){
     c.restore();
   }else if(f.t === 'stairs'){
     /* v211：楼梯做成真台阶 —— 一级 = 踏面（顶面，抬高 z）+ 立面（朝南，深色）+ 防滑条；
-       从北往南画（远的先画），两侧立扶手 + 栏杆柱。画的时候 ctx 在地面剪切矩阵里，所以 y 往上抬 z 就是抬高。 */
-    var sd = 12, RISE = 6.2, N = Math.max(1, Math.floor(h / sd));
-    c.fillStyle = '#080D13'; c.fillRect(x, y, w, h);
-    /* 楼梯落在地面上的投影（南侧 + 东侧） */
+       从北往南画（远的先画），两侧立扶手 + 栏杆柱。画的时候 ctx 在地面剪切矩阵里，所以 y 往上抬 z 就是抬高。
+       v213：比例校准——原来 23 级 × 6.2 = 142px 抬升（人高 45px 的 3 倍多，像大扶梯）。
+       改成 14 级：踏面 20px / 抬升 5.4（总高 ~73px ≈ 1.6 人高），梯段宽 78%，两侧钢扶手重画成看得清的亮面。 */
+    var N = 14, sd = h / N, RISE = 5.4;
+    var sw = w * 0.78, sx0 = x + (w - sw) / 2;
+    var rl = sx0 + 3.2, rr = sx0 + sw - 3.2;          /* 左/右扶手中线 */
+    c.fillStyle = '#080D13'; c.fillRect(sx0 - 2, y, sw + 4, h);
+    /* 楼梯落在地面上的投影（南侧） */
     var sg0 = c.createLinearGradient(0, y + h, 0, y + h + 16);
     sg0.addColorStop(0, 'rgba(0,0,0,.5)'); sg0.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = sg0; c.fillRect(x + 4, y + h, w - 6, 16);
+    c.fillStyle = sg0; c.fillRect(sx0 + 2, y + h, sw - 2, 16);
     for(var s2 = N - 1; s2 >= 0; s2--){
       var yf = y + h - s2 * sd;            /* 这一级的南沿（阶沿） */
       var z = s2 * RISE;                   /* 这一级踏面的高度 */
-      /* 踏面：从阶沿往北 12px，抬高 z */
+      /* 踏面：从阶沿往北 sd，抬高 z */
       var tg2 = c.createLinearGradient(0, yf - sd - z, 0, yf - z);
       tg2.addColorStop(0, 'rgba(96,118,140,.62)');
       tg2.addColorStop(0.6, 'rgba(112,136,160,.66)');
       tg2.addColorStop(1, 'rgba(168,196,222,.78)');
-      c.fillStyle = tg2; c.fillRect(x + 5, yf - sd - z, w - 10, sd);
-      /* 踏面木纹/磨痕：两条横向细线 */
+      c.fillStyle = tg2; c.fillRect(sx0 + 4, yf - sd - z, sw - 8, sd);
+      /* 踏面木纹/磨痕 + 阶沿投在踏面上的暗带（台阶感来自这条） */
+      c.fillStyle = 'rgba(0,0,0,.34)';
+      c.fillRect(sx0 + 4, yf - sd - z, sw - 8, 3.2);
+      c.fillStyle = 'rgba(255,244,224,.10)';
+      c.fillRect(sx0 + 4, yf - sd - z + 3.2, sw - 8, 1.1);
       c.fillStyle = 'rgba(0,0,0,.16)';
-      c.fillRect(x + 8, yf - sd * 0.65 - z, w - 16, 0.8);
-      c.fillRect(x + 8, yf - sd * 0.32 - z, w - 16, 0.8);
+      c.fillRect(sx0 + 7, yf - sd * 0.55 - z, sw - 14, 0.8);
+      c.fillRect(sx0 + 7, yf - sd * 0.28 - z, sw - 14, 0.8);
       /* 防滑警示条（黄黑相间）贴在阶沿前 */
       for(var q = 0; q < 8; q++){
         c.fillStyle = (q % 2) ? 'rgba(18,20,23,.66)' : 'rgba(206,168,60,.52)';
-        c.fillRect(x + 7 + q * (w - 14) / 8, yf - 2.8 - z, (w - 14) / 8, 2.2);
+        c.fillRect(sx0 + 5 + q * (sw - 10) / 8, yf - 3.0 - z, (sw - 10) / 8, 2.3);
       }
       /* 立面：从踏面高度往下 RISE（朝南的那一面） */
-      var rg2 = c.createLinearGradient(0, yf - z, 0, yf - z + RISE);
+      var rg2 = c.createLinearGradient(0, yf - z, 0, yf - z + RISE + 0.6);
       rg2.addColorStop(0, 'rgba(150,178,204,.66)');
       rg2.addColorStop(0.22, 'rgba(52,70,88,.86)');
       rg2.addColorStop(1, 'rgba(10,16,24,.92)');
-      c.fillStyle = rg2; c.fillRect(x + 5, yf - z, w - 10, RISE + 0.6);
+      c.fillStyle = rg2; c.fillRect(sx0 + 4, yf - z, sw - 8, RISE + 0.6);
       /* 东侧挡板（台阶右沿露出来的一条侧面，压暗） */
       c.fillStyle = 'rgba(14,22,32,.9)';
       c.beginPath();
-      c.moveTo(x + w - 5, yf - z); c.lineTo(x + w - 1.6, yf - z - 1.2); c.lineTo(x + w - 1.6, yf - z - 1.2 + RISE + 0.6); c.lineTo(x + w - 5, yf - z + RISE + 0.6);
+      c.moveTo(sx0 + sw - 4, yf - z); c.lineTo(sx0 + sw - 0.8, yf - z - 1.2); c.lineTo(sx0 + sw - 0.8, yf - z - 1.2 + RISE + 0.6); c.lineTo(sx0 + sw - 4, yf - z + RISE + 0.6);
       c.closePath(); c.fill();
     }
-    /* 两侧扶手：一条随台阶斜升的扶手杆 + 每隔一级的立柱 */
+    /* 两侧钢扶手（v213 重画：原来深色渐变贴在暗底上看不见） */
+    var rTop = 15;                                   /* 扶手离踏面的高度 */
     for(var hd2 = 0; hd2 < 2; hd2++){
-      var rxp = hd2 ? (x + w - 8.4) : (x + 4.6);
-      var railG = c.createLinearGradient(rxp - 2.4, 0, rxp + 2.4, 0);
-      railG.addColorStop(0, '#141C24'); railG.addColorStop(0.45, '#7C90A4'); railG.addColorStop(1, '#1A242E');
-      /* 立柱 */
+      var rxp = hd2 ? rr : rl;
+      /* 立柱：每两级一根，柱体带亮面 */
       for(var p2 = 0; p2 < N; p2 += 2){
-        var pyf = y + h - p2 * sd - 2;
-        c.fillStyle = '#33414F'; c.fillRect(rxp - 1.7, pyf - p2 * RISE - 13.5, 3.4, 13.5);
-        c.fillStyle = 'rgba(214,234,252,.5)'; c.fillRect(rxp - 1.7, pyf - p2 * RISE - 13.5, 1.1, 13.5);
+        var pyf = y + h - p2 * sd - 3;
+        var ptop = pyf - p2 * RISE - rTop;
+        c.fillStyle = 'rgba(0,0,0,.42)'; c.fillRect(rxp - 1.2, ptop + 1.2, 4.4, rTop);
+        c.fillStyle = '#4A5D70'; c.fillRect(rxp - 1.7, ptop, 3.4, rTop);
+        c.fillStyle = 'rgba(198,220,240,.72)'; c.fillRect(rxp - 1.7, ptop, 1.2, rTop);
+        c.fillStyle = 'rgba(12,18,26,.65)'; c.fillRect(rxp + 0.9, ptop, 0.8, rTop);
       }
-      /* 扶手：从最南一级立柱顶到最北一级立柱顶的直线 */
-      var y1r = y + h - 2 - 13.5, y2r = y + h - (N - 1) * sd - 2 - (N - 1) * RISE - 13.5;
-      railG = c.createLinearGradient(rxp - 2.6, 0, rxp + 2.6, 0);
-      railG.addColorStop(0, '#1B242E'); railG.addColorStop(0.4, '#9CB2C6'); railG.addColorStop(0.6, '#6C8094'); railG.addColorStop(1, '#18202A');
-      c.strokeStyle = railG; c.lineWidth = 4.0; c.lineCap = 'round';
+      /* 扶手横杆：从最南一根柱顶到最北一根柱顶 */
+      var y1r = y + h - 3 - rTop, y2r = y + h - (N - 1) * sd - 3 - (N - 1) * RISE - rTop;
+      var railG = c.createLinearGradient(rxp - 3, 0, rxp + 3, 0);
+      railG.addColorStop(0, '#2B3846'); railG.addColorStop(0.32, '#C6D8E8'); railG.addColorStop(0.6, '#7E93A6'); railG.addColorStop(1, '#1D2732');
+      c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 5.6; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(rxp + 0.8, y1r + 1.4); c.lineTo(rxp + 0.8, y2r + 1.4); c.stroke();
+      c.strokeStyle = railG; c.lineWidth = 4.4; c.lineCap = 'round';
       c.beginPath(); c.moveTo(rxp, y1r); c.lineTo(rxp, y2r); c.stroke();
-      c.strokeStyle = 'rgba(226,242,255,.65)'; c.lineWidth = 1.1;
-      c.beginPath(); c.moveTo(rxp - 0.9, y1r); c.lineTo(rxp - 0.9, y2r); c.stroke();
+      c.strokeStyle = 'rgba(240,248,255,.78)'; c.lineWidth = 1.15;
+      c.beginPath(); c.moveTo(rxp - 1.15, y1r); c.lineTo(rxp - 1.15, y2r); c.stroke();
     }
   }
 }
 
-/* ---------- 家具斜立体精灵：顶面平行四边形 + 南立面 + 西侧面 ---------- */
+/* ---------- 家具斜立体精灵：顶面平行四边形 + 南立面 + 西侧面 ----------
+   v213：按 FURN_VIS 视觉盒出图（footprint 只用来定位/碰撞），ox/oy 记录视觉盒在 footprint 里的偏移 */
 function makeFurnSprite(f){
-  var w = f.w * TILE, h = f.h * TILE, Ht = FURN_H[f.t] || 0;
+  var v = furnVis(f);
   var seed = (f.x * 7 + f.y * 13) % 97;
-  return boxCv(w, h, Ht, function(c, B){ paintFurn(c, B, f.t, seed); });
+  var sp = boxCv(v.w, v.d, v.H, function(c, B){ paintFurn(c, B, f.t, seed); });
+  sp.ox = v.ox; sp.oy = v.oy; sp.vd = v.d;
+  return sp;
 }
 
 function paintFurn(c, B, t, seed){
@@ -2409,10 +2447,10 @@ function paintFurn(c, B, t, seed){
       c.fillStyle = 'rgba(255,230,190,.20)'; c.fillRect(u0, 4.4, 1, Ht - 4.4);
       c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(u0, Ht - 1.6, u1 - u0, 1.6);
     }
-    leg(2.4, 8.4); leg(w - 8.4, w - 2.4);
-    if(w >= 64){
+    leg(2.2, 7.4); leg(w - 7.4, w - 2.2);
+    if(w >= 40){
       /* 桌斗抽屉 */
-      var dx0 = 12, dx1 = w - 12, dy0 = 5.6, dy1 = Ht - 3.6;
+      var dx0 = 10, dx1 = w - 10, dy0 = 5.2, dy1 = Ht - 3.2;
       var dg2 = c.createLinearGradient(0, dy0, 0, dy1);
       dg2.addColorStop(0, '#4C3B2B'); dg2.addColorStop(0.6, '#3C2E21'); dg2.addColorStop(1, '#2A2016');
       c.fillStyle = dg2; c.fillRect(dx0, dy0, dx1 - dx0, dy1 - dy0);
@@ -2420,11 +2458,12 @@ function paintFurn(c, B, t, seed){
       c.fillStyle = 'rgba(255,226,184,.16)'; c.fillRect(dx0 + 1, dy0 + 0.8, dx1 - dx0 - 2, 1);
       /* 拉手 */
       var hcx = (dx0 + dx1) / 2, hcy = (dy0 + dy1) / 2;
-      c.fillStyle = 'rgba(8,6,4,.65)'; c.fillRect(hcx - 7.4, hcy - 1.2, 14.8, 3.6);
+      var hwl = Math.min(13.6, (dx1 - dx0) * 0.38);
+      c.fillStyle = 'rgba(8,6,4,.65)'; c.fillRect(hcx - hwl / 2 - 0.8, hcy - 1.2, hwl + 1.6, 3.4);
       var hgr = c.createLinearGradient(0, hcy - 1.4, 0, hcy + 1.6);
       hgr.addColorStop(0, '#D8C8A6'); hgr.addColorStop(0.5, '#9A8A6C'); hgr.addColorStop(1, '#5C503E');
-      c.fillStyle = hgr; c.fillRect(hcx - 6.6, hcy - 1.0, 13.2, 2.6);
-      c.fillStyle = 'rgba(255,250,232,.6)'; c.fillRect(hcx - 5.4, hcy - 0.8, 10.8, 0.8);
+      c.fillStyle = hgr; c.fillRect(hcx - hwl / 2, hcy - 1.0, hwl, 2.5);
+      c.fillStyle = 'rgba(255,250,232,.6)'; c.fillRect(hcx - hwl / 2 + 1.1, hcy - 0.8, hwl - 2.2, 0.8);
     }
     c.restore();
 
@@ -2456,16 +2495,16 @@ function paintFurn(c, B, t, seed){
     bg2.addColorStop(0, '#1C3328'); bg2.addColorStop(0.5, '#14271F'); bg2.addColorStop(1, '#0C1A14');
     c.fillStyle = bg2; c.fillRect(2.6, 2.6, w - 5.2, Ht - 7.2);
     c.strokeStyle = 'rgba(4,8,6,.8)'; c.lineWidth = 0.9; c.strokeRect(2.6, 2.6, w - 5.2, Ht - 7.2);
-    /* 板擦抹过的粉笔灰雾 */
+    /* 板擦抹过的粉笔灰雾（v213：按 Ht 比例排，板变高后灰雾跟着拉长） */
     for(var sm = 0; sm < 3; sm++){
-      var smy = 8 + sm * 7.5;
-      var smg = c.createLinearGradient(0, smy, 0, smy + 6);
+      var smy = Ht * 0.18 + sm * Ht * 0.20;
+      var smg = c.createLinearGradient(0, smy, 0, smy + Ht * 0.16);
       smg.addColorStop(0, 'rgba(228,238,230,0)'); smg.addColorStop(0.5, 'rgba(228,238,230,.07)'); smg.addColorStop(1, 'rgba(228,238,230,0)');
-      c.fillStyle = smg; c.fillRect(4, smy, w - 8, 6);
+      c.fillStyle = smg; c.fillRect(4, smy, w - 8, Ht * 0.16);
     }
-    /* 板书：标题线 + 几行字迹 + 图形 */
+    /* 板书：标题线 + 几行字迹 + 图形（行距按 Ht 摊开） */
     c.strokeStyle = 'rgba(236,242,234,.72)'; c.lineWidth = 1.15; c.lineCap = 'round';
-    var rows2 = [7.4, 11.2, 14.4, 17.4];
+    var rows2 = [Ht * 0.21, Ht * 0.33, Ht * 0.45, Ht * 0.57];
     for(var r2 = 0; r2 < 3; r2++){
       var ly2 = rows2[r2], endx = w * (0.34 + hash2(r2 + seed, 3, 74) * 0.24);
       c.beginPath(); c.moveTo(9, ly2);
@@ -2473,15 +2512,15 @@ function paintFurn(c, B, t, seed){
       c.stroke();
     }
     /* 右侧几何图 + 粉笔字线 */
-    var gx0 = w * 0.66, gy0 = 6.4;
+    var gx0 = w * 0.66, gy0 = Ht * 0.17;
     c.beginPath(); c.moveTo(gx0, gy0 + 8); c.lineTo(gx0 + 8, gy0); c.lineTo(gx0 + 12, gy0 + 8); c.closePath(); c.stroke();
     c.beginPath(); c.arc(gx0 + 7, gy0 + 4.4, 1.6, 0, 6.3); c.stroke();
     c.beginPath(); c.moveTo(gx0 + 20, gy0 + 1); c.lineTo(gx0 + 34, gy0 + 1); c.moveTo(gx0 + 23, gy0 + 4.4); c.lineTo(gx0 + 31, gy0 + 4.4); c.moveTo(gx0 + 20, gy0 + 7.6); c.lineTo(gx0 + 36, gy0 + 7.6); c.moveTo(gx0 + 28, gy0 + 10); c.lineTo(gx0 + 36, gy0 + 10); c.stroke();
     /* 黄色/红色粉笔强调 */
     c.strokeStyle = 'rgba(236,206,110,.75)'; c.lineWidth = 1.1;
-    c.beginPath(); c.moveTo(9, rows2[2] + 1.6); c.lineTo(w * 0.42, rows2[2] + 1.6); c.stroke();
+    c.beginPath(); c.moveTo(9, rows2[2] + 1.8); c.lineTo(w * 0.42, rows2[2] + 1.8); c.stroke();
     c.strokeStyle = 'rgba(224,110,96,.7)';
-    c.beginPath(); c.moveTo(w * 0.48, 6); c.quadraticCurveTo(w * 0.52, 12, w * 0.48, 17); c.stroke();
+    c.beginPath(); c.moveTo(w * 0.48, Ht * 0.16); c.quadraticCurveTo(w * 0.52, Ht * 0.31, w * 0.48, Ht * 0.46); c.stroke();
     /* 粉笔槽 + 粉笔 + 板擦 */
     c.fillStyle = '#8E9AA0'; c.fillRect(1.4, Ht - 5, w - 2.8, 2.6);
     c.fillStyle = 'rgba(232,242,248,.55)'; c.fillRect(1.4, Ht - 5, w - 2.8, 0.9);
@@ -2497,19 +2536,20 @@ function paintFurn(c, B, t, seed){
     c.fillStyle = '#7E8A92'; c.fillRect(w * 0.66, Ht - 5.8, 11, 1.4);
     c.restore();
 
-    /* ===== 顶面：板框顶沿 + 板厚侧影 ===== */
+    /* ===== 顶面：板框顶沿 + 板厚侧影（v213：h 只有 14，按 h 比例重排） ===== */
     c.save(); B.top();
     var tg2 = c.createLinearGradient(0, 0, 0, h);
     tg2.addColorStop(0, '#30261B'); tg2.addColorStop(0.6, '#443628'); tg2.addColorStop(1, '#5A4835');
     c.fillStyle = tg2; c.fillRect(0, 0, w, h);
     /* 内板顶面：墨绿板面 + 灰痕 */
-    c.fillStyle = '#163024'; c.fillRect(3, 4, w - 6, h - 12);
-    var bg4 = c.createLinearGradient(0, 4, 0, h - 8);
+    var bty = h * 0.26, bth = h * 0.48;
+    c.fillStyle = '#163024'; c.fillRect(3, bty, w - 6, bth);
+    var bg4 = c.createLinearGradient(0, bty, 0, bty + bth);
     bg4.addColorStop(0, 'rgba(0,0,0,.35)'); bg4.addColorStop(0.6, 'rgba(0,0,0,0)'); bg4.addColorStop(1, 'rgba(210,228,216,.08)');
-    c.fillStyle = bg4; c.fillRect(3, 4, w - 6, h - 12);
+    c.fillStyle = bg4; c.fillRect(3, bty, w - 6, bth);
     c.fillStyle = 'rgba(206,226,212,.10)';
-    for(var du2 = 0; du2 < 5; du2++) c.fillRect(8 + du2 * (w - 24) / 4.6, h - 17, 10 + du2, 2);
-    c.strokeStyle = 'rgba(0,0,0,.65)'; c.lineWidth = 0.9; c.strokeRect(3, 4, w - 6, h - 12);
+    for(var du2 = 0; du2 < 5; du2++) c.fillRect(8 + du2 * (w - 24) / 4.6, bty + bth * 0.4, 10 + du2, Math.max(1, bth * 0.4));
+    c.strokeStyle = 'rgba(0,0,0,.65)'; c.lineWidth = 0.9; c.strokeRect(3, bty, w - 6, bth);
     c.fillStyle = 'rgba(255,236,200,.34)'; c.fillRect(0, h - 2.2, w, 2.2);
     c.fillStyle = 'rgba(255,236,200,.16)'; c.fillRect(0, 0, 1.8, h);
     c.fillStyle = 'rgba(0,0,0,.32)'; c.fillRect(w - 1.8, 0, 1.8, h);
@@ -2544,27 +2584,28 @@ function paintFurn(c, B, t, seed){
       /* 门内凹边 */
       c.strokeStyle = 'rgba(190,214,236,.16)'; c.lineWidth = 0.7;
       c.strokeRect(u0 + 4.4, 4.6, dw - 8.8, Ht - 11);
-      /* 百叶通风槽（3 组 × 4 条） */
+      /* 百叶通风槽（3 组 × 4 条）—— v213：y 按 Ht 摊开，柜子加高后通风槽/编号/拉手跟着走到该在的位置 */
+      var ky = Ht / 34;
       c.fillStyle = 'rgba(6,10,14,.75)';
       for(var vg = 0; vg < 3; vg++){
         for(var vl = 0; vl < 4; vl++){
-          var vyy = 7.4 + vg * 5.2 + vl * 1.15;
-          c.fillRect(u0 + dw * 0.24, vyy, dw * 0.52, 0.8);
+          var vyy = (7.4 + vg * 5.2 + vl * 1.15) * ky;
+          c.fillRect(u0 + dw * 0.20, vyy, dw * 0.48, 0.8);
         }
         c.fillStyle = 'rgba(200,222,244,.16)';
-        for(var vl2 = 0; vl2 < 4; vl2++) c.fillRect(u0 + dw * 0.24, 7.4 + vg * 5.2 + vl2 * 1.15 + 0.8, dw * 0.52, 0.5);
+        for(var vl2 = 0; vl2 < 4; vl2++) c.fillRect(u0 + dw * 0.20, (7.4 + vg * 5.2 + vl2 * 1.15) * ky + 0.8, dw * 0.48, 0.5);
         c.fillStyle = 'rgba(6,10,14,.75)';
       }
       /* 编号牌 */
-      c.fillStyle = 'rgba(226,234,240,.82)'; c.fillRect(u0 + dw * 0.30, 4.6, dw * 0.26, 3.2);
-      c.fillStyle = 'rgba(40,52,66,.7)'; c.fillRect(u0 + dw * 0.33, 5.4, dw * 0.20, 1.4);
+      c.fillStyle = 'rgba(226,234,240,.82)'; c.fillRect(u0 + dw * 0.30, 4.6 * ky, dw * 0.26, 3.2);
+      c.fillStyle = 'rgba(40,52,66,.7)'; c.fillRect(u0 + dw * 0.33, 5.4 * ky, dw * 0.20, 1.4);
       /* 拉手 + 锁孔 */
       var hx3 = u0 + dw - 7.2;
-      c.fillStyle = 'rgba(6,10,14,.6)'; c.fillRect(hx3 - 0.8, 14, 4.6, 8.4);
+      c.fillStyle = 'rgba(6,10,14,.6)'; c.fillRect(hx3 - 0.8, 14 * ky, 4.6, 8.4 * ky);
       var hg3 = c.createLinearGradient(hx3, 0, hx3 + 3, 0);
       hg3.addColorStop(0, '#DCE8F2'); hg3.addColorStop(0.5, '#8CA0B4'); hg3.addColorStop(1, '#46566A');
-      c.fillStyle = hg3; c.fillRect(hx3, 14.4, 2.8, 7.6);
-      c.fillStyle = '#141C24'; c.fillRect(hx3 + 0.6, 22.4, 1.4, 2.2);
+      c.fillStyle = hg3; c.fillRect(hx3, 14.4 * ky, 2.8, 7.6 * ky);
+      c.fillStyle = '#141C24'; c.fillRect(hx3 + 0.6, 22.4 * ky, 1.4, 2.2);
       /* 门底锈迹 */
       c.fillStyle = 'rgba(150,86,44,.20)'; c.fillRect(u0 + 3, Ht - 7.4, dw - 6, 4.4);
       /* 中缝阴影 */
@@ -2623,8 +2664,9 @@ function paintFurn(c, B, t, seed){
     c.fillStyle = '#5E4832'; c.fillRect(0, 0, 3, Ht); c.fillRect(w - 3, 0, 3, Ht);
     c.fillStyle = 'rgba(255,232,196,.32)'; c.fillRect(0, 0, 1.1, Ht); c.fillRect(w - 3, 0, 1.1, Ht);
     c.fillStyle = 'rgba(0,0,0,.45)'; c.fillRect(3, 0, 1, Ht); c.fillRect(w - 4, 0, 1, Ht);
-    /* 两层书格 */
-    var comp = [[3.4, 13.6], [15.4, 25.2]];
+    /* 两层书格（v213：书格高度按 Ht 摊开，柜子加高后两层格才不挤在顶上） */
+    var st0 = 3.2, st1 = Ht - 3.6, smid = (st0 + st1) / 2;
+    var comp = [[st0, smid - 1.1], [smid + 1.1, st1]];
     var pal = ['#7A3B34', '#3E5A74', '#6B5B34', '#445C46', '#5B4A6B', '#8A6A3A', '#2F6F74', '#8E4A48', '#B09050', '#354A66'];
     for(var ci = 0; ci < 2; ci++){
       var cy0 = comp[ci][0], cy1 = comp[ci][1], ch2 = cy1 - cy0;
@@ -2657,11 +2699,11 @@ function paintFurn(c, B, t, seed){
       c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(3.4, cy1 - 0.8, w - 6.8, 1.2);
     }
     /* 中间层板 + 底座 */
-    c.fillStyle = '#6E543A'; c.fillRect(2.4, 13.6, w - 4.8, 2.0);
-    c.fillStyle = 'rgba(255,232,196,.34)'; c.fillRect(2.4, 13.6, w - 4.8, 0.8);
-    c.fillStyle = 'rgba(0,0,0,.42)'; c.fillRect(2.4, 15.1, w - 4.8, 0.6);
-    c.fillStyle = '#3E2E1E'; c.fillRect(2.4, 25.2, w - 4.8, Ht - 25.2);
-    c.fillStyle = 'rgba(255,232,196,.18)'; c.fillRect(2.4, 25.2, w - 4.8, 0.9);
+    c.fillStyle = '#6E543A'; c.fillRect(2.4, smid - 1.1, w - 4.8, 2.2);
+    c.fillStyle = 'rgba(255,232,196,.34)'; c.fillRect(2.4, smid - 1.1, w - 4.8, 0.8);
+    c.fillStyle = 'rgba(0,0,0,.42)'; c.fillRect(2.4, smid + 0.4, w - 4.8, 0.6);
+    c.fillStyle = '#3E2E1E'; c.fillRect(2.4, st1, w - 4.8, Ht - st1);
+    c.fillStyle = 'rgba(255,232,196,.18)'; c.fillRect(2.4, st1, w - 4.8, 0.9);
     /* 顶沿 */
     c.fillStyle = 'rgba(255,232,196,.30)'; c.fillRect(0, 0, w, 1.4);
     c.restore();
@@ -2695,7 +2737,7 @@ function paintFurn(c, B, t, seed){
     sg5.addColorStop(0, '#3C2E1E'); sg5.addColorStop(0.5, '#2E2216'); sg5.addColorStop(1, '#170F09');
     c.fillStyle = sg5; c.fillRect(0, 0, h, Ht);
     c.fillStyle = 'rgba(255,232,196,.24)'; c.fillRect(0, 0, h, 1.2);
-    c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, 13.6, h, 2); c.fillRect(0, 25.2, h, 1.4);
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, smid - 1.1, h, 2.2); c.fillRect(0, st1, h, 1.6);
     c.fillStyle = 'rgba(255,232,196,.10)'; c.fillRect(0, 0, 1.2, Ht);
     c.fillStyle = 'rgba(0,0,0,.5)'; c.fillRect(0, Ht - 2, h, 2);
     c.restore();
@@ -2726,11 +2768,12 @@ function paintFurn(c, B, t, seed){
     for(var l5 = 1; l5 <= 3; l5++){ c.beginPath(); c.moveTo(px0 + 3, py0 + l5 * h * 0.11); c.lineTo(px0 + w * 0.21, py0 + l5 * h * 0.11); c.stroke(); }
     c.fillStyle = 'rgba(190,52,42,.85)'; c.fillRect(px0 + w * 0.13, py0 + h * 0.30, w * 0.07, h * 0.10);
     /* 蓝色圆杯/印泥 */
-    c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(w * 0.62 + 1, h * 0.48 + 1.6, 7, 0, 6.3); c.fill();
-    var cg = c.createRadialGradient(w * 0.60, h * 0.44, 1, w * 0.62, h * 0.48, 7);
+    var cr5 = Math.min(7, h * 0.24);
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.arc(w * 0.62 + 1, h * 0.48 + 1.6, cr5, 0, 6.3); c.fill();
+    var cg = c.createRadialGradient(w * 0.60, h * 0.44, 1, w * 0.62, h * 0.48, cr5);
     cg.addColorStop(0, '#5E86A8'); cg.addColorStop(0.7, '#345A7C'); cg.addColorStop(1, '#1E3A54');
-    c.fillStyle = cg; c.beginPath(); c.arc(w * 0.62, h * 0.48, 6.6, 0, 6.3); c.fill();
-    c.fillStyle = 'rgba(210,232,250,.5)'; c.beginPath(); c.ellipse(w * 0.60, h * 0.44, 2.6, 1.4, 0.5, 0, 6.3); c.fill();
+    c.fillStyle = cg; c.beginPath(); c.arc(w * 0.62, h * 0.48, cr5 * 0.94, 0, 6.3); c.fill();
+    c.fillStyle = 'rgba(210,232,250,.5)'; c.beginPath(); c.ellipse(w * 0.60, h * 0.44, cr5 * 0.38, cr5 * 0.2, 0.5, 0, 6.3); c.fill();
     /* 文件夹 */
     var fx0 = w * 0.76, fy0 = h * 0.16;
     c.fillStyle = 'rgba(0,0,0,.34)'; c.fillRect(fx0 + 1.2, fy0 + 1.6, w * 0.16, h * 0.5);
@@ -2785,7 +2828,9 @@ function paintFurn(c, B, t, seed){
     /* ===== 长椅：三条木条座面 + 裙板 + 椅腿 ===== */
     c.save(); B.top();
     c.fillStyle = '#15100A'; c.fillRect(0, 0, w, h);
-    var slats = [[1.4, 13.6], [14.8, 27.0], [28.2, 39.2]];
+    /* v213：三条木条按深度 h 均分（原来写死 40 深：1.4/13.6/14.8/27/28.2/39.2） */
+    var slats = [], slA = 1.2, slB = h - 1.2, slS = (slB - slA) / 3;
+    for(var sk2 = 0; sk2 < 3; sk2++) slats.push([slA + sk2 * slS + 0.4, slA + (sk2 + 1) * slS - 0.8]);
     for(var si2 = 0; si2 < 3; si2++){
       var v0 = slats[si2][0], v1 = Math.min(h, slats[si2][1]);
       var bg6 = c.createLinearGradient(0, v0, 0, v1);
@@ -2972,8 +3017,8 @@ function drawProp(ctx, e){
 /* 家具：地面投影 + 斜立体精灵（精灵自身带顶面/立面，不再整体上抬） */
 function drawFurn(ctx, e){
   var f = e.f, sp = e.sp;
-  var x = f.x * TILE, y = f.y * TILE;
-  var w = f.w * TILE, d = f.h * TILE;
+  var x = f.x * TILE + (sp.ox || 0), y = f.y * TILE + (sp.oy || 0);
+  var w = sp.w, d = sp.h;
   /* 落在地面上的贴地阴影：贴着家具脚底往右下压一层 */
   ctx.save();
   ctx.fillStyle = 'rgba(0,0,0,.34)';
@@ -5826,11 +5871,12 @@ function drawStash(ctx, st){
   /* v203：抽屉不再"浮在家具顶面上"——按斜立体投影钉到所属家具的南立面（正面）中间 */
   var _tx = Math.floor(st.x / TILE), _ty = Math.floor(st.y / TILE), _ff = null;
   for(var _fi = 0; _fi < FURN.length; _fi++){ var _fq = FURN[_fi]; if(FURN_H[_fq.t] && _tx >= _fq.x && _tx < _fq.x + _fq.w && _ty >= _fq.y && _ty < _fq.y + _fq.h){ _ff = _fq; break; } }
-  var _fHt = _ff ? (FURN_H[_ff.t] || 20) : 18;
-  var _fw = _ff ? _ff.w * TILE : 44, _fyF = _ff ? (_ff.y + _ff.h) * TILE : st.y + 20;
-  var w = Math.min(36, _fw - 18), h = 15;
-  var sx = _ff ? (projX(_ff.x * TILE + _fw / 2, _fyF) - cam.x) : (projX(st.x, st.y + 20) - cam.x);
-  var by = (_fyF - cam.y) - _fHt * 0.60 - h / 2;
+  var _vv = _ff ? furnVis(_ff) : null;
+  var _fHt = _vv ? _vv.H : 18;
+  var _fw = _vv ? _vv.w : 44, _fyF = _ff ? (_ff.y * TILE + _vv.oy + _vv.d) : st.y + 20;
+  var w = Math.min(30, _fw - 12), h = 13;
+  var sx = _ff ? (projX(_ff.x * TILE + _vv.ox + _fw / 2, _fyF) - cam.x) : (projX(st.x, st.y + 20) - cam.x);
+  var by = (_fyF - cam.y) - _fHt * 0.58 - h / 2;
   var bx = sx - w / 2;
   /* 一、木头桌面上"挖"出来的那道缝：先铺一圈木质围边，抽屉才像长在柜子上（不是墙上贴一块铁） */
   ctx.save();
@@ -6163,8 +6209,20 @@ function drawPlayer3D(ctx){
     /* v180：躲起来用 3渲2 的深蹲帧缩成一团——只出侧面那套（yaw 90），左右按脸的方向镜像；
        横向 0.86、纵向 0.80 再往下沉 3.4px，比蹲着还矮一截，像缩在桌板 / 柜台底下 */
     var hd = hero3dHid(), Sh = HERO3D.S;
+    /* v213：躲藏位置对齐家具的"视觉盒"中心（视觉盒比 footprint 小一截还贴南放，原来按 footprint 中心会从桌后探出来） */
+    var hvx = 0, hvy = 0;
+    for(var hj = 0; hj < FURN.length; hj++){
+      var hfj = FURN[hj];
+      if(!HIDE[hfj.t]) continue;
+      var hjx = hfj.x * TILE, hjy = hfj.y * TILE;
+      if(P.x < hjx || P.x > hjx + hfj.w * TILE || P.y < hjy || P.y > hjy + hfj.h * TILE) continue;
+      var hvv = furnVis(hfj);
+      hvx = hvv.ox + hvv.w / 2 - hfj.w * TILE / 2;
+      hvy = hvv.oy + hvv.d / 2 - hfj.h * TILE / 2;
+      break;
+    }
     ctx.save();
-    ctx.translate(0, 3.4);
+    ctx.translate(hvx, hvy + 3.4);
     ctx.scale(fx >= 0 ? 0.86 : -0.86, 0.80);
     if(hd){
       var hi = Math.floor((((t / 2.9) % 1) + 1) % 1 * hd.n);
