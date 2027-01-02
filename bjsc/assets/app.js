@@ -34,7 +34,7 @@ function heroSkinOwned(skinKey){
   if(D && D.skins && D.skins[skinKey]) return true;
   return !!skinOwnMap().hero[skinKey];
 }
-const GEO_ASPECT = 1.55;   // 归一化坐标换算成"设计像素"的纵横比（只用于算路程与法线）
+const GEO_ASPECT = 0.85 * (0.84 / 10) / (0.73 / 9);   // ≈0.880：与 axLayout 轴测投影像素比例一致（格高/格宽=0.85），横竖方向移速一致不忽快忽慢
 const MAP_ROUTES = {
   desert:    [[[0.95,0.50],[0.10,0.50]]],
   grassland: [[[0.95,0.28],[0.10,0.28]],[[0.95,0.72],[0.10,0.72]]],
@@ -154,7 +154,7 @@ function mergeLanesToSingleEnd(rs){
 }
 const MAP_ROUTES_ONE = Object.fromEntries(Object.keys(MAP_ROUTES).map(k=>[k, mergeLanesToSingleEnd(MAP_ROUTES[k])]));
 const MAP_ROUTES_RAW = Object.fromEntries(Object.keys(MAP_ROUTES).map(k=>[k, MAP_ROUTES[k]]));
-let ROUTES = [], ROUTE_GEOM = [];
+let ROUTES = [], ROUTE_GEOM = [], ROUTE_CELLS = [];
 let CW = 1200, CH = 700;    // 画布逻辑尺寸（每帧刷新，供像素级距离判断用）
 function syncCvSize(){
   const cv = document.getElementById('battleCanvas');
@@ -277,9 +277,19 @@ function battleSlotAtClient(clientX, clientY){
 function isoLayout(W,H){ axLayout(W,H); }
 function isoProject(r,c,elev=0){ return axProject(r,c,elev); }
 const ISO = AX;
-/* 由当前地图折线栅格化路径格：返回 {set: Set<key>, seq: [{r,c,lane}]}，seq 按沿路顺序 */
+/* 由当前地图折线栅格化路径格：返回 {set: Set<key>, seq: [{r,c,lane}]}，seq 按沿路顺序
+   v245：路线已对齐到格心（ROUTE_CELLS），路径格与行军曲线严格一致 */
 function rasterizeRoutes(){
   const set = new Set(), seq = [];
+  if(typeof ROUTE_CELLS !== 'undefined' && ROUTE_CELLS && ROUTE_CELLS.length){
+    ROUTE_CELLS.forEach((cells, lane)=>{
+      cells.forEach(({r,c})=>{
+        const k = cellKey(r,c);
+        if(!set.has(k)){ set.add(k); seq.push({r,c,lane}); }
+      });
+    });
+    return { set, seq };
+  }
   ROUTE_GEOM.forEach((g, lane)=>{
     const STEP = 0.008;
     for(let p=0; p<=1.0001; p+=STEP){
@@ -291,8 +301,11 @@ function rasterizeRoutes(){
   });
   return { set, seq };
 }
-/* 每条路线的端点格：start=出怪格(seq 首)，end=守护格(seq 末)，供门点对齐到地图边缘 */
+/* 每条路线的端点格：start=出怪格，end=守护格（按各车道实际首尾格，汇合车道共享终点格） */
 function routeEndpoints(){
+  if(typeof ROUTE_CELLS !== 'undefined' && ROUTE_CELLS && ROUTE_CELLS.length){
+    return ROUTE_CELLS.map((cells, lane)=>({ lane, start: cells[0], end: cells[cells.length-1] }));
+  }
   const grid = B.grid || rasterizeRoutes();
   const by = {};
   grid.seq.forEach(s=>{ (by[s.lane]=by[s.lane]||[]).push(s); });
@@ -367,13 +380,77 @@ function buildGeom(rs){
     return {pts, cum, len:Math.max(1e-4, L)};
   });
 }
+/* v245：路线转角倒圆角，敌人和连续路径沿同一条曲线顺滑转弯，不再走硬折线 */
+function roundRouteCorners(pts, rad){
+  if(!pts || pts.length < 3) return pts.map(p=>[p[0], p[1]]);
+  const out = [[pts[0][0], pts[0][1]]];
+  for(let i=1;i<pts.length-1;i++){
+    const a=pts[i-1], b=pts[i], c=pts[i+1];
+    const v1x=a[0]-b[0], v1y=a[1]-b[1], v2x=c[0]-b[0], v2y=c[1]-b[1];
+    const l1=Math.hypot(v1x,v1y), l2=Math.hypot(v2x,v2y);
+    if(l1<1e-5 || l2<1e-5){ out.push([b[0], b[1]]); continue; }
+    const d=Math.min(rad, l1*0.42, l2*0.42);
+    const p1x=b[0]+v1x/l1*d, p1y=b[1]+v1y/l1*d;
+    const p2x=b[0]+v2x/l2*d, p2y=b[1]+v2y/l2*d;
+    const prev=out[out.length-1];
+    if(!prev || Math.hypot(prev[0]-p1x, prev[1]-p1y)>1e-5) out.push([p1x, p1y]);
+    const SEG=6;
+    for(let j=1;j<=SEG;j++){
+      const t=j/SEG, u=1-t;
+      out.push([u*u*p1x+2*u*t*b[0]+t*t*p2x, u*u*p1y+2*u*t*b[1]+t*t*p2y]);
+    }
+  }
+  const last=pts[pts.length-1], ol=out[out.length-1];
+  if(!ol || Math.hypot(last[0]-ol[0], last[1]-ol[1])>1e-5) out.push([last[0], last[1]]);
+  return out;
+}
+/* v245：把策划折线按经过的格子转成「格心路径」（4 邻接、去回头路），
+   敌人沿格心连续行走、路径格高亮/连续道路/出怪口/守护城门全部对齐同一条路 */
+function laneCellsFromPolyline(pts){
+  const g = buildGeom([pts])[0];
+  const raw = [];
+  const N = Math.max(400, Math.min(1600, Math.ceil(g.len / 0.0016)));
+  let lastKey = '';
+  for(let i=0;i<=N;i++){
+    const q = posOnGeom(g, i/N);
+    const cc = cellOf(q.x, q.y);
+    const k = cellKey(cc.r, cc.c);
+    if(k !== lastKey){ raw.push({r:cc.r, c:cc.c}); lastKey = k; }
+  }
+  const full = [];
+  for(const cc of raw){
+    const last = full[full.length-1];
+    if(!last){ full.push({r:cc.r, c:cc.c}); continue; }
+    if(last.r===cc.r && last.c===cc.c) continue;
+    if(full.length>=2){ const prev=full[full.length-2]; if(prev.r===cc.r && prev.c===cc.c){ full.pop(); continue; } }
+    let r=last.r, c=last.c;
+    while(Math.abs(cc.r-r)+Math.abs(cc.c-c) > 1){
+      if(Math.abs(cc.c-c) >= Math.abs(cc.r-r)) c += Math.sign(cc.c-c);
+      else r += Math.sign(cc.r-r);
+      if(r!==cc.r || c!==cc.c){
+        const pv=full[full.length-1];
+        if(pv.r!==r || pv.c!==c) full.push({r, c});
+      }
+    }
+    const pv=full[full.length-1];
+    if(pv.r===cc.r && pv.c===cc.c && Math.abs(cc.r-pv.r)+Math.abs(cc.c-pv.c)<=1 && full.length>1){
+      // 已经是当前格（通常不会进入）
+    } else if(pv.r!==cc.r || pv.c!==cc.c) full.push({r:cc.r, c:cc.c});
+  }
+  return full.length ? full : [{r:GRID_ROWS-1, c:GRID_COLS-1}, {r:0, c:0}];
+}
 function initRoutes(mapId){
-  ROUTES = (MAP_ROUTES_RAW[mapId] || EVENT_ROUTES[mapId] || MAP_ROUTES_RAW.desert);
-  ROUTES = ROUTES.map(r=>r.map(p=>[Math.min(0.945, Math.max(0.105, p[0])), Math.min(0.865, Math.max(0.135, p[1]))]));
+  const rawRoutes = (MAP_ROUTES_RAW[mapId] || EVENT_ROUTES[mapId] || MAP_ROUTES_RAW.desert)
+    .map(r=>r.map(p=>[Math.min(0.945, Math.max(0.105, p[0])), Math.min(0.865, Math.max(0.135, p[1]))]));
+  ROUTE_CELLS = rawRoutes.map(r=>laneCellsFromPolyline(r));
+  const rad = Math.min(gridCellW(), gridCellH()) * 0.30;
+  ROUTES = ROUTE_CELLS.map(cells=>roundRouteCorners(cells.map(cc=>{
+    const ctr = cellCenter(cc.r, cc.c);
+    return [ctr.x, ctr.y];
+  }), rad));
   ROUTE_GEOM = buildGeom(ROUTES);
 }
-function lanePos(lane, p){
-  const g = ROUTE_GEOM[Math.min(lane|0, ROUTE_GEOM.length-1)] || ROUTE_GEOM[0];
+function posOnGeom(g, p){
   if(!g) return {x:0.5, y:0.5, ang:Math.PI};
   const pts = g.pts;
   if(p < 0){
@@ -386,6 +463,10 @@ function lanePos(lane, p){
   const seg = (g.cum[i]-g.cum[i-1]) || 1e-6;
   const k = Math.max(0, Math.min(1, (t-g.cum[i-1])/seg));
   return {x:a[0]+(b[0]-a[0])*k, y:a[1]+(b[1]-a[1])*k, ang:Math.atan2((b[1]-a[1])*GEO_ASPECT, b[0]-a[0])};
+}
+function lanePos(lane, p){
+  const g = ROUTE_GEOM[Math.min(lane|0, ROUTE_GEOM.length-1)] || ROUTE_GEOM[0];
+  return posOnGeom(g, p);
 }
 function monsterPos(m){
   if(m.px!=null){
@@ -14276,12 +14357,10 @@ function drawGrid(ctx, W, H){
     const p = axProject(r,c,0);
     const even = (r+c)%2===0;
     if(path){
-      // 进攻路线：石板通路带，比地面格深一档，连片成清晰通路
+      // v245 进攻路线：格面只留浅底，连续道路带与流动方向标由 drawRouteRoads/drawRouteHints 沿曲线整条绘制，
+      // 不再逐格拼内框，避免路线看起来像“一格一格”的方块路径
       traceCell(ctx, axCellPts(r,c));
       ctx.fillStyle=pal.pathA; ctx.fill();
-      traceCell(ctx, inner(r,c,0.74));
-      ctx.fillStyle=pal.pathB; ctx.fill();
-      ctx.strokeStyle=pal.pathLine; ctx.lineWidth=1; ctx.stroke();
       return;
     }
     traceCell(ctx, inner(r,c,0.96));
@@ -14311,8 +14390,53 @@ function drawGrid(ctx, W, H){
       }
     }
   });
+  drawRouteRoads(ctx, W, H);
+}
+/* v245：沿真实行军曲线整条绘制连续道路带（静态层缓存），敌人、流动方向标与道路共用同一条 lanePos 曲线 */
+function drawRouteRoads(ctx, W, H){
+  if(typeof ROUTE_GEOM==='undefined' || !ROUTE_GEOM.length) return;
+  const pal = gridPalette();
+  axLayout(W, H);
+  const w = Math.max(12, AX.gh*0.66);
+  ctx.save();
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  ROUTE_GEOM.forEach((g, lane)=>{
+    const N=Math.max(24, Math.min(140, g.pts.length*3));
+    const pts=[];
+    for(let i=0;i<=N;i++){
+      const lp=lanePos(lane, i/N);
+      pts.push(axLogicalToPx(lp.x, lp.y));
+    }
+    const trace=()=>{ ctx.beginPath(); pts.forEach((q,i)=> i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)); };
+    trace(); ctx.strokeStyle='rgba(8,12,20,.34)'; ctx.lineWidth=w+8; ctx.stroke();
+    trace(); ctx.strokeStyle=pal.pathA; ctx.lineWidth=w; ctx.stroke();
+    trace(); ctx.strokeStyle=pal.pathB; ctx.lineWidth=w*0.64; ctx.stroke();
+    trace(); ctx.strokeStyle='rgba(255,240,208,.15)'; ctx.lineWidth=Math.max(2, w*0.16); ctx.stroke();
+  });
+  ctx.restore();
 }
 function drawRouteHints(ctx, W, H){
+  axLayout(W, H);
+  // v245 行军路径流动方向标：沿曲线由出怪口流向城门，匀速滑动、首尾淡入淡出
+  ROUTE_GEOM.forEach((g, lane)=>{
+    const flowN = Math.max(4, Math.min(16, Math.round(g.len / 0.14)));
+    const sz = Math.max(3.6, Math.min(7.5, AX.gh*0.095));
+    for(let i=0;i<flowN;i++){
+      const u = (((B.time/4200 + i/flowN) % 1) + 1) % 1;
+      const p = 0.03 + 0.94*u;
+      const lp = lanePos(lane, p);
+      const pt = axLogicalToPx(lp.x, lp.y);
+      const lpa = lanePos(lane, Math.max(0, p-0.012)), lpb = lanePos(lane, Math.min(1, p+0.012));
+      const pa = axLogicalToPx(lpa.x, lpa.y), pb = axLogicalToPx(lpb.x, lpb.y);
+      let fx=pb.x-pa.x, fy=pb.y-pa.y; const fl=Math.hypot(fx,fy); if(fl<0.001) continue; fx/=fl; fy/=fl;
+      ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(Math.atan2(fy,fx));
+      ctx.globalAlpha = 0.22 + 0.62*Math.sin(Math.PI*u);
+      ctx.beginPath(); ctx.moveTo(-sz*0.7,-sz*0.62); ctx.lineTo(sz*0.52,0); ctx.lineTo(-sz*0.7,sz*0.62);
+      ctx.strokeStyle='rgba(255,238,200,.95)'; ctx.lineWidth=Math.max(1.6, sz*0.34); ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke();
+      ctx.restore();
+    }
+  });
+  ctx.globalAlpha = 1;
   routeEndpoints().forEach(({lane, start})=>{
     const sp = axProject(start.r, start.c, 0);
     const pulse = 0.5 + 0.5*Math.sin(B.time/420 + lane*1.7);
@@ -14680,8 +14804,7 @@ function drawBattle(){
     // v241 敌人沿线连续轴测投影（不再吸附到格心逐格跳，走位和转向都顺滑）
     const _mp = axLogicalToPx(MPd.x, MPd.y);
     const x = _mp.x;
-    const bob = Math.sin((B.time + m.progress*600)/220) * 1.2;
-    const y = _mp.y + bob;
+    const y = _mp.y;
     if(m.progress < -0.02) return;
     const col = ELEM_COLOR[m.def.element] || '#9aa4b2';
     const es = Math.max(1, Math.min(1.4, W/700));
@@ -14695,12 +14818,24 @@ function drawBattle(){
     ctx.font = ((m.elite || m.def.isBoss ? 17 : 14) * es | 0) + 'px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(m.def.emoji, x, y+5.5);
-    // 朝向标记：沿路线切线的小箭头（转折路线上也永远指向前进方向）
-    const pA = lanePos(m.lane, Math.max(0, m.progress-0.006)), pB = lanePos(m.lane, m.progress+0.006);
+    // 沿路径拖尾：直接按进度回退取样，贴着真实曲线渐隐，不闪跳
+    if(!((m.frozenUntil||0)>B.time) && !((m.stunUntil||0)>B.time)){
+      for(let k=3;k>=1;k--){
+        const tp = lanePos(m.lane, Math.max(0, m.progress-0.006*k));
+        const tP = axLogicalToPx(tp.x, tp.y);
+        ctx.beginPath(); ctx.ellipse(tP.x, tP.y+r*0.24, r*(0.44-0.07*k), r*(0.19-0.03*k), 0, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(255,242,214,${(0.11 - k*0.022).toFixed(3)})`; ctx.fill();
+      }
+    }
+    // 朝向标记：沿路线切线的小箭头（v245 平滑转角朝向，始终顺着道路前进方向）
+    const pA = lanePos(m.lane, Math.max(0, m.progress-0.008)), pB = lanePos(m.lane, Math.min(1, m.progress+0.008));
     const _paP = axLogicalToPx(pA.x,pA.y), _pbP = axLogicalToPx(pB.x,pB.y);
-    let fx = _pbP.x-_paP.x, fy = _pbP.y-_paP.y;
-    const fl = Math.hypot(fx, fy) || 1; fx/=fl; fy/=fl;
-    if(m.faceDir === 1){ fx=-fx; fy=-fy; }           // 被击退时箭头翻向
+    let tfx = _pbP.x-_paP.x, tfy = _pbP.y-_paP.y;
+    const tfl = Math.hypot(tfx, tfy) || 1; tfx/=tfl; tfy/=tfl;
+    if(m.faceDir === 1){ tfx=-tfx; tfy=-tfy; }           // 被击退时箭头翻向
+    if(m._arrowDir !== m.faceDir || m._ax==null){ m._arrowDir = m.faceDir; m._ax = tfx; m._ay = tfy; }
+    else { m._ax += (tfx-m._ax)*0.30; m._ay += (tfy-m._ay)*0.30; const al=Math.hypot(m._ax,m._ay)||1; m._ax/=al; m._ay/=al; }
+    const fx = m._ax, fy = m._ay;
     const nx = x + fx*(r+5.5), ny = y + fy*(r+5.5);
     const cw = Math.max(4.4, r*0.44);
     ctx.save(); ctx.translate(nx, ny); ctx.rotate(Math.atan2(fy, fx));
@@ -14710,15 +14845,7 @@ function drawBattle(){
     ctx.strokeStyle='rgba(40,34,28,.5)'; ctx.lineWidth=4.6; ctx.stroke();
     ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.lineWidth=2.3; ctx.stroke();
     ctx.restore();
-    // 身后尘土：方向感 + 速度感
-    if(!((m.frozenUntil||0)>B.time) && !((m.stunUntil||0)>B.time)){
-      for(let d0=1; d0<=2; d0++){
-        const ph = ((B.time/260 + m.progress*6 + d0*0.5) % 1);
-        const gx = x - fx*(r + 5 + ph*13), gy = y - fy*(r + 5 + ph*13) + 2;
-        ctx.beginPath(); ctx.arc(gx, gy, 2.2*(1-ph)+0.7, 0, Math.PI*2);
-        ctx.fillStyle = `rgba(232,222,200,${(0.36*(1-ph)).toFixed(2)})`; ctx.fill();
-      }
-    }
+    // v245：原地周期尘土环已移除（会周期性闪一下），改为上方沿路径取样拖尾
     // 受击闪白
     if(B.time - (m.hitAt||-9999) < 80){
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2);
@@ -17103,7 +17230,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '244';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '245';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
