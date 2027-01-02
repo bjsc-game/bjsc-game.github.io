@@ -49,9 +49,7 @@
     </div>
 
     <div class="meters">
-      <div class="meter" title="手电电量"><i id="barBat" class="bat"></i><b>灯</b></div>
       <div class="meter sight" title="她的警觉：条满了她就追你"><i id="barSight" class="sight"></i><b>觉</b></div>
-      <div class="meter" title="体力：跑起来会掉；喘上了要回到三成才能再跑"><i id="barSta" class="sta"></i><b>力</b></div>
       <div class="chalk-num" id="chalkNum" title="粉笔：按住看抛物线，右手（手指拖 / 右摇杆 / 鼠标）挪落点，松开扔出去">粉笔 ×0</div>
     </div>
 
@@ -279,10 +277,10 @@
       <h1 class="small">先喘口气</h1>
       <div class="keys" id="pauseKeysKb">
         <div><b>WASD / 方向键</b><span>移动</span></div>
-        <div><b>Shift</b><span>跑：快，但很吵、耗体力</span></div>
+        <div><b>Shift</b><span>跑：快，但很吵、耗体力，体力越少跑得越慢；跑空了会喘得弯腰撑膝动不了（缓回三成才又能跑）</span></div>
         <div><b>Ctrl / C</b><span>蹲：静步，走得慢</span></div>
         <div><b>鼠标右键</b><span>闪避：推方向键＋闪避＝朝该方向蹬腿冲刺，往后拉或原地按＝向后撤步；落地很响（空格也行）</span></div>
-        <div><b>F</b><span>手电开关（照到她会惊动她；也能把巡逻的幽灵引过来）</span></div>
+        <div><b>F</b><span>手电开关（照到她会惊动她；也能把巡逻的幽灵引过来；快没电时会闪、越来越暗）</span></div>
         <div><b>E</b><span>拾取 / 答题开锁 / 躲起来 / 开门</span></div>
         <div><b>Q</b><span>按住出抛物线，鼠标指哪落哪，松开扔粉笔（落点出声把人引开）</span></div>
         <div><b>1-4</b><span>答题时选选项</span></div>
@@ -291,10 +289,10 @@
       <div class="keys" id="pauseKeysPad" style="display:none">
         <div><b>左摇杆 / 十字键</b><span>移动</span></div>
         <div><b>A</b><span>闪避：推左摇杆＝朝该方向蹬腿冲刺，后拉或原地按＝向后撤步；落地很响</span></div>
-        <div><b>B</b><span>手电开关（照到她会惊动她；也能把巡逻的幽灵引过来）</span></div>
+        <div><b>B</b><span>手电开关（照到她会惊动她；也能把巡逻的幽灵引过来；快没电时会闪、越来越暗）</span></div>
         <div><b>X</b><span>互动：拾取 / 答题开锁 / 躲起来 / 开门</span></div>
         <div><b>Y</b><span>步态：走 ⇄ 蹲（不再切到跑）</span></div>
-        <div><b>RT</b><span>跑（声音大，耗体力）</span></div>
+        <div><b>RT</b><span>跑：声音大、耗体力，体力越少跑得越慢；跑空了会喘得弯腰撑膝动不了（缓回三成才又能跑）</span></div>
         <div><b>RB</b><span>按住出抛物线，右摇杆挪落点（左摇杆也行），松开扔粉笔</span></div>
         <div><b>A B X Y</b><span>答题时选选项</span></div>
         <div><b>Start</b><span>暂停 · <b>Back</b> 键位提示 · 菜单里 <b>A</b> 确认 <b>B</b> 返回</span></div>
@@ -313,11 +311,11 @@
         <div class="kcol kcol-kb">
           <p class="ktitle">键盘 + 鼠标</p>
           <div class="krow"><b>W A S D</b><span>走动（方向键也行）</span></div>
-          <div class="krow"><b>Shift</b><span>跑：快，但很吵、耗体力（喘上了要回到三成才能再跑）</span></div>
+          <div class="krow"><b>Shift</b><span>跑：快，但很吵、耗体力（体力越少跑得越慢；跑空了会喘得弯腰撑膝动不了，缓回三成才又能跑）</span></div>
           <div class="krow"><b>Ctrl / C</b><span>蹲：静步，走得慢</span></div>
           <div class="krow"><b>鼠标右键</b><span>闪避：推方向键＋闪避＝朝该方向蹬腿冲刺，往后拉或原地按＝向后撤步；落地很响（空格也行）</span></div>
           <div class="krow"><b>E</b><span>互动：开门、答题、躲、捡东西</span></div>
-          <div class="krow"><b>F</b><span>手电开关（照到她会惊动她；也能把巡逻的幽灵引过来）</span></div>
+          <div class="krow"><b>F</b><span>手电开关（照到她会惊动她；也能把巡逻的幽灵引过来；快没电时会闪、越来越暗）</span></div>
           <div class="krow"><b>Q</b><span>按住瞄准抛粉笔（鼠标指哪落哪），松开扔出</span></div>
           <div class="krow"><b>1 - 4</b><span>答题时选选项</span></div>
           <div class="krow"><b>Esc</b><span>暂停</span></div>
@@ -331,16 +329,16 @@
           <div class="krow"><b>互动（右下大圆键）</b><span>右下角最大的圆键：走到发光的东西旁边点它——开门、答题、躲藏、捡东西；能互动时会金色呼吸发光</span></div>
           <div class="krow"><b>粉笔（互动左边）</b><span>按住别松手，手指往想扔的方向拖，落点跟着走（键里的小球会跟着偏），松开扔出去；键角小数字是还剩几支，0 支时键变灰</span></div>
           <div class="krow"><b>闪避（» 小圆键）</b><span>在右手主键区、互动键斜上方：按住左侧摇杆/方向键再按＝朝那个方向蹬腿冲刺，往后拉或原地按＝向后撤步；不是瞬移、有整套动作，落地很响；用过之后键上压一圈冷却，转完才好（约一秒）</span></div>
-          <div class="krow"><b>左侧步态开关</b><span>像拨档：往上推是跑、中间是走、往下推是蹲（按住推过中线就换档，松手吸附）</span></div>
-          <div class="krow"><b>右上角手电图标</b><span>手电开关在顶栏；右手拇指区现在是一个大号互动主键 + 粉笔、躲闪两个附键，粉笔按住拖动像拖技能</span></div>
+          <div class="krow"><b>左侧步态开关</b><span>像拨档：往上推是跑、中间是走、往下推是蹲（按住推过中线就换档，松手吸附）；跑起来耗体力，体力越少跑得越慢，跑空了会喘得弯腰撑膝动不了，缓回三成才又能跑</span></div>
+          <div class="krow"><b>右上角手电图标</b><span>手电开关在顶栏，快没电时会闪、越来越暗；右手拇指区现在是一个大号互动主键 + 粉笔、躲闪两个附键，粉笔按住拖动像拖技能</span></div>
           </div>
           <p class="ktitle ktitle-sep">手柄</p>
           <div class="krow"><b>左摇杆 / 十字键</b><span>走动</span></div>
           <div class="krow"><b>A</b><span>闪避：推左摇杆＝朝该方向蹬腿冲刺，后拉或原地按＝向后撤步；落地很响</span></div>
-          <div class="krow"><b>B</b><span>手电</span></div>
+          <div class="krow"><b>B</b><span>手电（快没电时会闪、越来越暗）</span></div>
           <div class="krow"><b>X</b><span>互动</span></div>
           <div class="krow"><b>Y</b><span>步态：走 ⇄ 蹲（不再切到跑）</span></div>
-          <div class="krow"><b>RT</b><span>跑（耗体力）</span></div>
+          <div class="krow"><b>RT</b><span>跑（耗体力，体力越少跑得越慢；跑空了会喘得弯腰撑膝动不了，缓回三成才又能跑）</span></div>
           <div class="krow"><b>RB</b><span>粉笔画抛物线（按住 RB + 右摇杆挪落点，松开扔出；右手拇指只管摇杆）</span></div>
           <div class="krow"><b>A B X Y</b><span>答题时选选项</span></div>
           <div class="krow"><b>首页 / 菜单</b><span>十字键或左摇杆选 · A 确认 · B 返回</span></div>
@@ -357,10 +355,10 @@
       <h1 class="small">七条活路</h1>
       <ul class="rules">
         <li><b>题</b>抽屉、保险柜、校门都是密码锁：一组题一次答完，全对才开。中途不给对错提示，答完才告诉你「密码好像不对哦」——错了锁自锁十几秒，还会出声，声音比你跑得远。</li>
-        <li><b>灯</b>总闸平时是关着的：整层几乎全黑，只有你身边一小圈和手电那一束是亮的，而且这圈光跟着你走。手电的光扫到她身上，会被她发现、过来看；扫到巡逻的幽灵，它会僵一下、朝光飘过来，一直照着（约一秒半）才抬手喊人——闪一下就收能把它引离巡逻路线；电量也有限。</li>
+        <li><b>灯</b>总闸平时是关着的：整层几乎全黑，只有你身边一小圈和手电那一束是亮的，而且这圈光跟着你走。手电的光扫到她身上，会被她发现、过来看；扫到巡逻的幽灵，它会僵一下、朝光飘过来，一直照着（约一秒半）才抬手喊人——闪一下就收能把它引离巡逻路线。电量也有限：快没电时灯会偶尔闪一下、越来越暗——看到光闪就该找电池了。</li>
         <li><b>闸</b>楼梯间的总闸缺一根保险丝（在 2F 档案室配电柜）。装上、合闸 → 开闸：整层灯全亮、校门通电。可她跟着变强：视距×1.42、视野从左右各 35° 放到 54°，桌下和长椅下也藏不住了。合闸前先想好路线。</li>
         <li><b>躲</b>课桌下、黑板后、储物柜、书架后、柜台下、长椅下都能钻。柜子和柜门最安全，桌下最容易被掀开——开闸后灯全亮，桌下和长椅下直接失效。</li>
-        <li><b>声</b>跑起来最快（RT），也最吵、耗体力；喘上了要回到三成体力才能再跑。走路脚步能传五格左右；蹲行没声。躲闪（电脑鼠标右键 / 空格 / 手柄 A / 手机右侧 » 键）按推的方向来：往前推＝蹬腿前冲，往左右＝朝那边冲，往后拉或原地按＝面朝前向后撤步；不是瞬移，是一整套冲刺/后撤动作，落地很响。粉笔按住会画出抛物线和落点圈（键盘 Q / 手柄 RB / 手机粉笔键），按住期间用右手挪落点（手机拖动手指 / 手柄右摇杆 / 电脑鼠标），松开才飞出去，落地才响——让它去追一个空响。</li>
+        <li><b>声</b>跑起来最快（RT），也最吵、耗体力：体力越少跑得越慢，跑空了会喘得弯腰撑膝硬直住动不了，回到三成体力才又能跑。走路脚步能传五格左右；蹲行没声。躲闪（电脑鼠标右键 / 空格 / 手柄 A / 手机右侧 » 键）按推的方向来：往前推＝蹬腿前冲，往左右＝朝那边冲，往后拉或原地按＝面朝前向后撤步；不是瞬移，是一整套冲刺/后撤动作，落地很响。粉笔按住会画出抛物线和落点圈（键盘 Q / 手柄 RB / 手机粉笔键），按住期间用右手挪落点（手机拖动手指 / 手柄右摇杆 / 电脑鼠标），松开才飞出去，落地才响——让它去追一个空响。</li>
         <li><b>眼</b>关闸时她的视野窄（左右各 35°），而且是靠一层一层的扫视看路：走到观察点停下、左右各扫两次、再转身走。蹲只抹掉脚步声，不会让她看不见你——绕到她背后，才是能过去的那条线；开闸后她的视野放到左右各 54°，看你也更远。</li>
         <li><b>图</b>每层有一个房间放着这一层的平面图，捡到之后左上角才会有小地图。</li>
       </ul>
@@ -370,7 +368,7 @@
   </section>
 </div>
 <script src="assets/questions.js?v=102"></script>
-<script src="assets/app.js?v=224"></script>
+<script src="assets/app.js?v=225"></script>
 <script>
 /* 老师测试入口：学生看不到，首页左下角一块看不见的热区，点开要密码 */
 window.TEACHER_GATE = {
