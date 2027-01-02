@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=9 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=10 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -854,7 +854,7 @@ function bgmNextTrack(){
   AU.trackIdx = (AU.trackIdx + 1) % BGM_PLAYLIST.length;
   try{
     a.src = BGM_PLAYLIST[AU.trackIdx];
-    a.volume = AU.muted ? 0 : 0.9;
+    a.volume = bgmTrackVol();
     if (AU.bgmOn){
       var p = a.play();
       if (p && p.catch) p.catch(function(){ if (AU.bgmOn && AU.track === a) startSynthBGM(); });
@@ -1035,7 +1035,7 @@ function startBGM(){
   AU.bgmOn = true;
   if (AU.track){
     AU.backing = false;                 // 曲目自带鼓点贝斯，不再叠加合成垫底，避免两套节奏打架
-    AU.track.volume = AU.muted ? 0 : 0.9;
+    AU.track.volume = bgmTrackVol();
     var p = AU.track.play();
     if (p && p.catch) p.catch(function(){ AU.backing = false; startSynthBGM(); });
   } else {
@@ -1046,15 +1046,69 @@ function startBGM(){
 function stopBGM(){
   AU.bgmOn = false;
   if (AU.track) AU.track.pause();
+  stopSkillVoice();
 }
 function setMuted(m){
   AU.muted = m; try{ localStorage.setItem('runner_muted', m ? '1' : '0'); }catch(e){}
   if (AU.master) AU.master.gain.value = m ? 0 : 1;
-  if (AU.track) AU.track.volume = m ? 0 : 0.9;
+  if (m) stopSkillVoice();
+  if (AU.track) AU.track.volume = bgmTrackVol();
   var b = $('muteBtn'); if (b) b.textContent = m ? '🔇' : '🔊';
 }
 $('muteBtn').addEventListener('click', function(){ ensureAudio(); setMuted(!AU.muted); if (!AU.muted) sfxClick(); });
 if (AU.muted) $('muteBtn').textContent = '🔇';
+
+/* ===================== 技能语音（放技能时播报角色台词） =====================
+ * 台词来源：李白 / 高斯 / 国王 / 鲁班 四句直接抄《边境守城》(bjsc) 剧情原句（标 bjsc：出处见行尾）；
+ * 其余 7 位（蜡翼 / 波塞冬 / 德古拉 / 妄 / 卢米埃尔 / 帕拉莎 / 折枝）在 bjsc 剧情里没有出场台词，按各自人设与技能名补写同风格短句（标 new）。
+ * 音频文件：audio/vo/<英雄id>.ogg（文字转语音生成，去首尾静音、统一响度约 -16 LUFS）。
+ * 播放时 BGM 自动压低（duck），静音键 / 暂停 / 结算 / 回首页都会停播。 */
+var SKILL_VO = {
+  libai:   { line:'人生得意须尽欢，莫使金樽空对月！', from:'bjsc' },            // 边境守城 活动「瑞雪迎春·诗剑贺岁」第六幕·宴席
+  gauss:   { line:'阵形已经排好，不管来几路，都有对应的守法。', from:'bjsc' },  // 边境守城 主线第二章·城防列阵 第三幕
+  king:    { line:'这笔银子，花得值！', from:'bjsc' },                           // 边境守城 支线「城下的家底」
+  luban:   { line:'百机百变，城上的家伙，一件都不能停！', from:'bjsc' },         // 边境守城 支线「百机入城」
+  layi:    { line:'烈日当空——展翅近日！', from:'new' },
+  poseidon:{ line:'海洋主宰——起浪！', from:'new' },
+  dracula: { line:'血夜降临——血之拥抱！', from:'new' },
+  wan:     { line:'狂欢时刻——都别想走！', from:'new' },
+  lumiere: { line:'影戏重演——放映开始！', from:'new' },
+  parasha: { line:'碎心——冰封深渊！', from:'new' },
+  zhezhi:  { line:'山寺桃花——开了！', from:'new' }
+};
+var VO = { cur:null, cache:{}, duck:false, last:null };
+function bgmTrackVol(){ return AU.muted ? 0 : (VO.duck ? 0.32 : 0.9); }
+function duckBgm(on){
+  VO.duck = !!on;
+  if (AU.track) AU.track.volume = bgmTrackVol();
+  if (AU.bgmBus) AU.bgmBus.gain.value = VO.duck ? 0.12 : 0.32;
+}
+function stopSkillVoice(){
+  var a = VO.cur; VO.cur = null;
+  if (a){ try{ a.pause(); a.currentTime = 0; }catch(e){} }
+  if (VO.duck) duckBgm(false);
+}
+function playSkillVoice(h){
+  if (!h || !h.id) return;
+  var def = SKILL_VO[h.id]; if (!def) return;
+  VO.last = { id:h.id, line:def.line, from:def.from, at:Date.now() };
+  if (AU.muted) return;
+  try{
+    stopSkillVoice();
+    var a = VO.cache[h.id];
+    if (!a){
+      a = new Audio('audio/vo/' + h.id + '.ogg');
+      a.preload = 'auto'; a.volume = 0.95;
+      a.addEventListener('ended', function(){ if (VO.cur === a){ VO.cur = null; duckBgm(false); } });
+      a.addEventListener('error', function(){ if (VO.cur === a){ VO.cur = null; duckBgm(false); } });
+      VO.cache[h.id] = a;
+    }
+    try{ a.currentTime = 0; }catch(e){}
+    duckBgm(true); VO.cur = a;
+    var p = a.play();
+    if (p && p.catch) p.catch(function(){ if (VO.cur === a){ VO.cur = null; duckBgm(false); } });
+  }catch(e){ stopSkillVoice(); }
+}
 
 var GEO = {};
 function layout(){
@@ -1811,6 +1865,7 @@ function doSkill(){
   S.skillCD = h.cd || 10;
   S.skillDur = S.skillActive;
   spawnSkillCast(h.act);   // 释放瞬间特效：冲击环 + 专属粒子（剑类甩出贯穿月牙剑气）
+  playSkillVoice(h);       // 技能语音：播报该英雄的台词（BGM 自动压低）
   kickSkillBtn();
   haptic(20); updateHud();
 }
