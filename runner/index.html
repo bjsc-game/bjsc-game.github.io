@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=25 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=26 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -1194,6 +1194,7 @@ if (AU.muted) $('muteBtn').textContent = '🔇';
  * v23：妄 按温润松弛的成年中低音返工（凯亚式从容玩味、带笑腔），另留一版更低沉的 take 未入库。
  * v24：侦探退出 2D 骨骼绑定，对局/滑铲回退原版 detective_run/jump/slide 精灵帧；骨骼拆件规格存档 SKRIG_ARCHIVE，不再加载部件。
  * v25：放弃 2D 骨骼动画方案——整套骨骼运行时（SKRIG/skSolve/skDraw/skDrawSide/skDrawSlide/SK_POSES/SK_RUN 等）与侦探 7 张拆件图删除，全员走成品精灵帧 / 程序化小人。
+ * v26：李白被动「诗剑护体」就绪特效重做——旧的红色月牙剑气换成红白双股交织的波浪纹带绕身流动（前后分层画在人物两侧、带柔光/渐变/亮芯线/浪尖星芒）。
  * 播放时 BGM 自动压低（duck），静音键 / 暂停 / 结算 / 回首页都会停播。 */
 var SKILL_VO = {
   libai:   { line:'人生得意须尽欢，莫使金樽空对月',   voice:'Yunjian' },
@@ -1282,7 +1283,7 @@ var HEROES = [
   {id:'poseidon',   name:'波塞冬',   rarity:'SSR',  art:'art/hero/poseidon.webp',   skill:'海洋主宰', desc:'得分 ×1.16，每枚金币 +2。主动·海洋主宰：乘巨浪冲行7秒，沿浪峰起伏无惧障碍与深渊、速度提升并吸金，拍碎的障碍化作高分珍珠（CD42s）；奖励时间金币变珍珠，珍珠积分×1.5', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:42, act:'wave', special:'pearl', specialMult:1.5},
   {id:'dracula',    name:'德古拉',   rarity:'SSR',  art:'art/hero/dracula.webp',   skill:'血之拥抱', desc:'得分 ×1.16，每枚金币 +2；蝙蝠翼滑翔，空中按住跳跃键可缓降。主动·血之拥抱：披风化蝠群护体8秒，噬碎障碍凝成高分血宝石，血宝石自动飞回；每集4枚血宝石回复1心，满心则转为血盾（CD44s）；奖励时间金币变血宝石，血宝石积分×1.5', cost:88888,  mult:1.16, coin:2, magnet:0, jumps:2, cd:44, act:'bat', special:'bloodgem', specialMult:1.5, glide:true},
   {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD32s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6, jumps:3, cd:32, act:'coinstorm', coinMult:1.5, special:'petal'},
-  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD22s）；被动：撞障自动击破不碎心（内置CD 6秒，就绪时身侧环绕红色剑气），变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:22, act:'sword', revive:1, special:'goblet', specialMult:1.5},
+  {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD22s）；被动：撞障自动击破不碎心（内置CD 6秒，就绪时身侧环绕红白剑气波纹），变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:22, act:'sword', revive:1, special:'goblet', specialMult:1.5},
   {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD42s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:42, act:'phase', revive:1, starMult:1.5, bonusMult:1.2},
   {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD35s）；被动：残血全速冲刺6秒（内置60秒冷却），破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:35, act:'dash', glide:true, bonusMult:1.2, special:'gear'},
   {id:'lumiere',   name:'卢米埃尔', rarity:'UR',   art:'art/hero/lumiere.webp',    skill:'影戏重演', desc:'3段跳，滑铲期间霸体。主动·影戏重演：进入放映时间并获得磁铁（CD35s）；被动：奖励时间替换为放映时间，金币变高分胶卷，累积×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:35, act:'screen', bonusMult:1.5, special:'film'},
@@ -4486,51 +4487,117 @@ function skillFxTick(real, d){
   }
   if (S.fx.length > 440) S.fx.splice(0, S.fx.length - 440);
 }
-/* 李白被动「诗剑护体」就绪时（不在 6 秒内置冷却里）：身侧环绕的红色月牙剑气 + 两道红色气流带 + 上升红火星 */
-function drawLibaiPassiveQi(cx, cy, ph, T){
+/* 李白被动「诗剑护体」就绪时（不在 6 秒内置冷却里）：红白剑气交织成的波浪纹样绕身流动（重做 v26，取代旧月牙剑气）
+ * 波浪带：沿倾斜椭圆轨道等距采样 96 点，纵向叠 amp·sin(k·θ + φ + T·flow) 起伏成波浪带；
+ *   红带 amp 取正、白带取反 → 两条带上下反相、在节点处相扣，像双股剑气拧成麻花绕身流动。
+ *   远侧（身后）带子收窄压暗，近侧（身前）加宽提亮；每条带三层：柔光垫底 → 渐变主体 → 沿带心的细亮芯线（剑芒）。
+ * 分前后两层画：'back' 在人物之前画（光晕 + 远侧半环，被人物挡住），'front' 在人物之后画（近侧半环 + 剑芒星点 + 火星），
+ *   这样带子真的从身后绕到身前，不会整条糊在脸上。 */
+function libaiWavePoint(cx, cy, ph, T, o, a){
+  var cr = Math.cos(o.rot), sr = Math.sin(o.rot);
+  var lx = o.rx * ph * Math.cos(a);
+  var ly = o.ry * ph * Math.sin(a) + o.amp * ph * Math.sin(a * o.k + o.phase + T * o.flow);
+  return [cx + lx * cr - ly * sr, cy + lx * sr + ly * cr];
+}
+function libaiWaveBand(cx, cy, ph, T, o, clip){
+  var N = 96, pts = [], wide = [], glowW = [], core = [];
+  for (var i = 0; i <= N; i++){
+    var a = i / N * 6.2832;
+    pts.push(libaiWavePoint(cx, cy, ph, T, o, a));
+  }
+  var vy = o.ry * ph + Math.abs(o.amp) * ph * 0.55, w0 = o.w * ph;
+  for (var j = 0; j <= N; j++){
+    var a2 = j / N * 6.2832;
+    var dep = Math.max(0, Math.min(1, 0.5 + (pts[j][1] - cy) / (2 * vy)));   // 0=身后远侧 1=身前近侧
+    var pulse = 0.86 + 0.14 * Math.sin(a2 * 2 - T * 3.0 + o.phase);           // 沿带流动的提亮脉冲
+    var crest = o.taper ? (0.60 + 0.40 * Math.abs(Math.sin(a2 * o.k + o.phase + T * o.flow))) : 1;   // 波峰粗、过节点处收细 → 剑笔锋
+    var w = w0 * (0.40 + 0.60 * dep) * pulse * crest;
+    wide.push(w); glowW.push(w * 1.9); core.push(w * 0.32);
+  }
+  var y0 = cy - vy * 1.2, y1 = cy + vy * 1.2;
   ctx.save();
-  ctx.lineCap = 'round';
-  // 身侧淡红辉光：一眼能看出被动正挂在身上
-  var rg = ctx.createRadialGradient(cx, cy, ph * 0.12, cx, cy, ph * 1.22);
-  rg.addColorStop(0, 'rgba(255,64,54,.20)'); rg.addColorStop(0.55, 'rgba(255,48,44,.09)'); rg.addColorStop(1, 'rgba(255,48,44,0)');
-  ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, ph * 1.22, 0, 6.2832); ctx.fill();
-  // 两道红色气流带绕身流动（左右各半圈）
-  for (var r = 0; r < 2; r++){
-    var ph0 = T * 2.8 + r * 3.1416;
-    ctx.globalAlpha = 0.46 + 0.16 * Math.sin(T * 5 + r * 1.3);
-    ctx.strokeStyle = r ? '#FF8A7A' : '#FF3B30';
-    ctx.lineWidth = Math.max(2, ph * 0.028);
-    ctx.beginPath(); ctx.ellipse(cx, cy + ph * 0.03, ph * 0.66, ph * 0.30, 0, ph0, ph0 + 1.85); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(cx, cy + ph * 0.03, ph * 0.66, ph * 0.30, 0, ph0 + 3.1416, ph0 + 3.1416 + 1.85); ctx.stroke();
+  if (clip){
+    var hw = ph * 1.5;
+    ctx.beginPath();
+    if (clip === 'back') ctx.rect(cx - hw, cy - ph * 0.48, hw * 2, ph * 0.48 + 1.5);
+    else ctx.rect(cx - hw, cy - 1.5, hw * 2, ph * 0.48 + 4);
+    ctx.clip();
   }
-  // 3 枚红色月牙剑气绕身飞旋（转到身前更亮更大，转到身后变小变淡）
-  for (var i = 0; i < 3; i++){
-    var a = T * 3.4 + i * 2.0944;
-    var dep = 0.74 + 0.26 * (Math.sin(a) * 0.5 + 0.5);
-    var ox = cx + Math.cos(a) * ph * 0.66, oy = cy + Math.sin(a) * ph * 0.33;
-    var rr = ph * (0.19 + 0.07 * dep) * (0.92 + 0.08 * Math.sin(T * 6 + i * 2));
-    ctx.save(); ctx.translate(ox, oy);
-    ctx.rotate(Math.cos(a) * 0.42 + (i % 2 ? 0.18 : -0.12));
-    ctx.scale(dep, dep);
-    ctx.globalAlpha = 0.32; ctx.strokeStyle = '#FF2E2A'; ctx.lineWidth = rr * 0.62;
-    ctx.beginPath(); ctx.arc(0, 0, rr * 0.92, -1.05, 1.05); ctx.stroke();
-    var qg = ctx.createLinearGradient(0, -rr, 0, rr);
-    qg.addColorStop(0, '#A50F1A'); qg.addColorStop(0.5, '#FF3B30'); qg.addColorStop(1, '#A50F1A');
-    ctx.globalAlpha = 0.96; ctx.fillStyle = qg;
-    var qRi = rr * Math.sqrt(Math.pow(Math.cos(1.06) + 0.8, 2) + Math.pow(Math.sin(1.06), 2));
-    var qB = Math.atan2(Math.sin(1.06), Math.cos(1.06) + 0.8);
-    ctx.beginPath(); ctx.arc(0, 0, rr, -1.06, 1.06); ctx.arc(-rr * 0.8, 0, qRi, qB, -qB, true); ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = 0.92; ctx.strokeStyle = '#FFE9E4'; ctx.lineWidth = Math.max(1.4, rr * 0.11);
-    ctx.beginPath(); ctx.arc(0, 0, rr * 0.93, -0.92, 0.92); ctx.stroke();
-    ctx.restore();
+  // ① 柔光层（比主体宽、低透明）
+  ctx.globalAlpha = o.aGlow; ctx.fillStyle = o.cGlow;
+  inkStrokePoly(ctx, pts, glowW); ctx.fill();
+  // ② 主体：远侧暗、近侧亮
+  var g = ctx.createLinearGradient(0, y0, 0, y1);
+  g.addColorStop(0, o.cFar); g.addColorStop(0.42, o.cMid); g.addColorStop(0.64, o.cHot); g.addColorStop(1, o.cHotB);
+  ctx.globalAlpha = o.alpha; ctx.fillStyle = g;
+  inkStrokePoly(ctx, pts, wide); ctx.fill();
+  // ③ 芯线（剑芒）：沿带子中线的细亮丝，近侧实、远侧淡
+  var g2 = ctx.createLinearGradient(0, y0, 0, y1);
+  g2.addColorStop(0, o.cCoreFar); g2.addColorStop(0.5, o.cCore); g2.addColorStop(1, o.cCoreB);
+  ctx.globalAlpha = o.aCore; ctx.fillStyle = g2;
+  inkStrokePoly(ctx, pts, core); ctx.fill();
+  ctx.restore();
+}
+/* 四条波纹带参数：内圈副带（右倾、反向、2 波、细淡）红白两条 + 外圈主带（左倾、3 波、红白双股）红白两条 */
+var LIB_PASSIVE_WAVES = [
+  { rot:-0.12, rx:0.60, ry:0.290, amp:0.060, k:3, w:0.046, phase:0.6, flow:4.8, taper:1,
+    cGlow:'rgba(255,96,76,.48)', aGlow:0.28, alpha:0.92,
+    cFar:'rgba(150,16,26,.24)', cMid:'rgba(255,66,54,.86)', cHot:'#FF3B30', cHotB:'#FF5A4A',
+    cCoreFar:'rgba(255,214,205,.14)', cCore:'rgba(255,244,240,.74)', cCoreB:'#FFF6F2', aCore:0.80 },
+  { rot:-0.12, rx:0.60, ry:0.290, amp:-0.060, k:3, w:0.038, phase:0.6, flow:4.8, taper:1,
+    cGlow:'rgba(255,126,104,.42)', aGlow:0.24, alpha:0.90,
+    cFar:'rgba(255,226,218,.20)', cMid:'rgba(255,244,238,.82)', cHot:'#FFF9F5', cHotB:'#FFFFFF',
+    cCoreFar:'rgba(255,236,230,.14)', cCore:'rgba(255,250,246,.80)', cCoreB:'#FFFFFF', aCore:0.78 }
+];
+function libaiPassiveReady(){ var h = activeHero(); return !!(h && h.act === 'sword' && S.lbCd <= 0); }
+function drawLibaiPassiveQi(cx, cy0, ph, T, part){
+  var front = part === 'front';
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  var cy = cy0 + ph * 0.07;                      // 环挂在腰腹而不是穿脸，人物五官始终露出来
+  if (!front){
+    // 背层（人物之前）：暖红光晕 + 远侧半环（被人物挡住）
+    var rg = ctx.createRadialGradient(cx, cy, ph * 0.05, cx, cy, ph * 1.18);
+    rg.addColorStop(0, 'rgba(255,146,124,.26)'); rg.addColorStop(0.30, 'rgba(255,64,52,.14)');
+    rg.addColorStop(0.62, 'rgba(255,88,74,.05)'); rg.addColorStop(1, 'rgba(255,60,50,0)');
+    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, ph * 1.18, 0, 6.2832); ctx.fill();
+    for (var i = 0; i < LIB_PASSIVE_WAVES.length; i++) libaiWaveBand(cx, cy, ph, T, LIB_PASSIVE_WAVES[i], 'back');
+  } else {
+    // 前层（人物之后）：近侧半环
+    for (var i2 = 0; i2 < LIB_PASSIVE_WAVES.length; i2++) libaiWaveBand(cx, cy, ph, T, LIB_PASSIVE_WAVES[i2], 'front');
   }
-  // 缓慢上升的红色火星
-  for (var s2 = 0; s2 < 5; s2++){
-    var sp = (T * 0.85 + s2 * 0.23) % 1;
-    var sx2 = cx - ph * 0.42 + ((s2 * 37) % 10) / 10 * ph * 0.84;
-    var sy2 = cy + ph * 0.42 - sp * ph * 1.02;
-    ctx.globalAlpha = (1 - sp) * 0.85; ctx.fillStyle = s2 % 2 ? '#FF5A4A' : '#FF9B8A';
-    ctx.beginPath(); ctx.arc(sx2 + Math.sin(T * 5 + s2) * 3, sy2, ph * (0.034 - sp * 0.014), 0, 6.2832); ctx.fill();
+  // 剑芒星点：沿外圈主带轨道游走，按前后半环分到两层；火星只在前层画
+  var oS = LIB_PASSIVE_WAVES[0];
+  var vyS = ph * (oS.ry + Math.abs(oS.amp) * 0.55);
+  for (var s = 0; s < 3; s++){
+    var as = T * 1.25 + s * 2.0944;
+    var p = libaiWavePoint(cx, cy, ph, T, oS, as);
+    var ox = p[0] - cx, oy = p[1] - cy, ol = Math.sqrt(ox * ox + oy * oy) || 1;
+    p[0] += ox / ol * ph * 0.055; p[1] += oy / ol * ph * 0.055;   // 往外推一点，星芒浮在带子外侧当浪尖
+    if ((p[1] >= cy) !== front) continue;
+    var depS = Math.max(0, Math.min(1, 0.5 + (p[1] - cy) / (2 * vyS)));
+    var tw = 0.55 + 0.45 * Math.sin(T * 5.4 + s * 1.9);
+    var rs = ph * (0.022 + 0.038 * depS) * (0.55 + 0.45 * tw) * (front ? 1 : 0.72);
+    ctx.globalAlpha = (0.20 + 0.74 * depS) * (0.5 + 0.5 * tw);
+    ctx.fillStyle = 'rgba(255,232,216,.30)';                    // 星芒外垫一团小柔光
+    ctx.beginPath(); ctx.arc(p[0], p[1], rs * 1.05, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = s % 2 ? '#FFF9F2' : '#FFFFFF';
+    ctx.beginPath();
+    ctx.moveTo(p[0], p[1] - rs);
+    ctx.quadraticCurveTo(p[0] + rs * 0.14, p[1] - rs * 0.14, p[0] + rs, p[1]);
+    ctx.quadraticCurveTo(p[0] + rs * 0.14, p[1] + rs * 0.14, p[0], p[1] + rs);
+    ctx.quadraticCurveTo(p[0] - rs * 0.14, p[1] + rs * 0.14, p[0] - rs, p[1]);
+    ctx.quadraticCurveTo(p[0] - rs * 0.14, p[1] - rs * 0.14, p[0], p[1] - rs);
+    ctx.fill();
+  }
+  if (front){
+    for (var s2 = 0; s2 < 3; s2++){
+      var sp = (T * 0.85 + s2 * 0.33) % 1;
+      var sx2 = cx - ph * 0.42 + ((s2 * 37) % 10) / 10 * ph * 0.84 + Math.sin(T * 5 + s2) * 3;
+      var sy2 = cy + ph * 0.36 - sp * ph * 0.96;
+      ctx.globalAlpha = (1 - sp) * 0.78; ctx.fillStyle = s2 % 2 ? '#FF6A5A' : '#FFE9E2';
+      ctx.beginPath(); ctx.arc(sx2, sy2, ph * (0.026 - sp * 0.010), 0, 6.2832); ctx.fill();
+    }
   }
   ctx.restore();
   ctx.globalAlpha = 1;
@@ -4544,7 +4611,7 @@ function drawSkillAura(kind){
   var lbReady = !!(hNow && hNow.act === 'sword' && S.lbCd <= 0);   // 李白破障被动就绪（不在内置冷却中）
   if (!kind && !lbReady) return;
   ctx.save();
-  if (lbReady) drawLibaiPassiveQi(cx, cy, ph, T);
+  if (lbReady) drawLibaiPassiveQi(cx, cy, ph, T, 'front');
   if (!kind){ ctx.restore(); ctx.globalAlpha = 1; return; }
   if (kind === 'giant'){
     for (var i = 0; i < 6; i++){
@@ -6640,6 +6707,7 @@ function drawWorldSide(){
     GATE_PASS = 1;
     for (var i2 = 0; i2 < behind.length; i2++) drawObjSide(behind[i2]);
 
+    if (libaiPassiveReady()) drawLibaiPassiveQi(GEO.sideX, GEO.sideGround - ph * (0.52 + S.jump * 2.2), ph, performance.now() / 1000, 'back');
     drawPlayerSide();
     if (S.magnet > 0) drawMagnetRings(ph);
     if (S.running) drawSkillAura(skillFxKind());
