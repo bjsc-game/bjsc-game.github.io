@@ -102,7 +102,7 @@ var FLOORS = [
     ],
     lamps:[{x:4,y:10},{x:12,y:10},{x:20,y:10},{x:28,y:10},{x:36,y:10},{x:35,y:23},{x:11,y:17}],
     patrol:[[33,10],[36,14],[36,22],[33,17],[24,10],[16,10],[12,10],[4,10],[28,10],[20,10]],
-    start:{x:3,y:2}, hunter:{x:30,y:10}, stair:{x:11,y:22}, gpatrol:[[20,10]]
+    start:{x:3,y:2}, hunter:{x:30,y:10}, stair:{x:11,y:22}, gpatrol:[[20,10]], dpatrol:[[35,4],[34,10],[22,10],[10,10]]
   },
   { id:2, name:'二楼', tag:'2F',
     map:[
@@ -173,7 +173,7 @@ var FLOORS = [
     ],
     lamps:[{x:12,y:10},{x:28,y:10},{x:33,y:22}],
     patrol:[[4,10],[12,10],[20,10],[28,10],[34,10],[33,17],[24,10],[16,10],[8,10]],
-    start:{x:11,y:22}, hunter:{x:30,y:10}, stair:{x:11,y:22}, gpatrol:[[14,10],[32,10]]
+    start:{x:11,y:22}, hunter:{x:30,y:10}, stair:{x:11,y:22}, gpatrol:[[14,10],[32,10]], dpatrol:[[35,4],[34,10],[20,10],[8,10]]
   },
   { id:3, name:'三楼', tag:'3F',
     map:[
@@ -249,6 +249,7 @@ var FLOORS = [
     lamps:[{x:6,y:12},{x:20,y:12},{x:34,y:12},{x:11,y:18}],
     patrol:[[4,12],[14,12],[24,12],[34,12],[30,20],[20,20],[10,20]],
     gpatrol:[[18,12],[30,12]],
+    dpatrol:[[19,5],[18,12],[32,12],[6,12]],
     start:{x:11,y:23}, hunter:{x:32,y:12}, stair:{x:11,y:22}
   },
   { id:4, name:'四楼', tag:'4F',
@@ -320,6 +321,7 @@ var FLOORS = [
     lamps:[{x:8,y:12},{x:28,y:12},{x:11,y:18}],
     patrol:[[4,12],[16,12],[30,12],[34,20],[24,18],[8,18]],
     gpatrol:[[20,12],[32,12]],
+    dpatrol:[[17,4],[30,12],[16,12],[6,12]],
     start:{x:11,y:23}, hunter:{x:30,y:12}, stair:{x:11,y:22}
   }
 ];
@@ -425,6 +427,7 @@ function floorLoad(f){
   if(!EXPLORED[f]) newExplored(f);
   else { exploredCv = EXPLORED[f]; exploredCx = exploredCv.getContext('2d'); }
   makeGhosts(F);
+  makeDean(F, f);
   loadItems(f);
   loadStashes(f);
   G.floor = f;
@@ -442,6 +445,29 @@ function makeGhosts(F){
                   look:null, lookT:0, litT:0, litSum:0, litCool:0, litLure:false, range:168,
                   bob:Math.random() * 6.3, spd:50 + i * 6 });
   }
+}
+
+/* ---------------- v216：教导主任（第三个鬼，男） ----------------
+   胖胖的男老师：戴眼镜、秃顶地方支援中央、深渊巨口、浑身恶臭，右手拎一把大教学圆规，针尖扎人。
+   行为：沿 dpatrol 的检查点慢悠悠地晃（教导处↔走廊）→ 看见 / 被手电扫到 / 听见脚步 → 追
+   → 贴近 52px 站定举圆规蓄力 0.55s → 扎下（68px 内、正面 ±60° 才算中，扎空硬直 0.85s）。
+   恶臭：150px 内屏幕边缘泛绿、体力回复减半，第一次靠近弹字幕。 */
+var DEAN = { floor:-1, x:0, y:0, face:0, state:'patrol', path:[], target:null, pi:0, waitT:1.0, think:0, sight:0,
+             hearT:0, lastSeen:null, lostT:0, chaseT:0, stabT:0, stabDone:false, cd:0, range:0, stink:0, litT:0,
+             spd:0, walkPh:0, _hx:null, _hy:null, _sdx:0, _sdy:0, _side:0, _sideW:0, _lastSDir:null, _turnAt:null,
+             _stinkSaid:0 };
+var DEAN_STINK_R = 150;
+function makeDean(F, f){
+  var dp = F.dpatrol || [];
+  DEAN.floor = -1; DEAN.x = -9999; DEAN.y = -9999; DEAN.path = []; DEAN.target = null; DEAN.state = 'patrol';
+  DEAN.sight = 0; DEAN.litT = 0; DEAN.stabT = 0; DEAN.stabDone = false; DEAN.cd = 0; DEAN.lastSeen = null;
+  DEAN.stink = 0; DEAN.spd = 0; DEAN.think = 0; DEAN.hearT = 0; DEAN.chaseT = 0; DEAN.lostT = 0;
+  DEAN._hx = null; DEAN._hy = null; DEAN._sdx = 0; DEAN._sdy = 0; DEAN._side = 0; DEAN._sideW = 0;
+  DEAN._lastSDir = null; DEAN._turnAt = null; DEAN._stinkSaid = 0;
+  if(!dp.length) return;
+  DEAN.floor = f;
+  DEAN.x = (dp[0][0] + 0.5) * TILE; DEAN.y = (dp[0][1] + 0.5) * TILE;
+  DEAN.face = Math.PI / 2; DEAN.pi = 1 % dp.length; DEAN.waitT = 0.9 + Math.random() * 1.3;
 }
 
 /* 上下楼是淡出—换图—淡入，不做建模，也不用看人瞬移 */
@@ -4903,6 +4929,7 @@ function update(dt){
   updatePlayer(dt);
   if(G.doorOpen && G.doorK < 1) G.doorK = Math.min(1, G.doorK + dt * 1.05);   /* v179：约 0.95s 转开，看得清 */
   updateHunter(dt);
+  updateDean(dt);
   updateGhosts(dt);
   updateDoors(dt);                     /* v211：普通门走近开、走开关 */
   updatePuffs(dt);
@@ -4984,7 +5011,11 @@ function updatePlayer(dt){
     toast('喘不上气了。先走两步，缓一缓再跑。', 2.2);
   }
   if(P.run) P.sta = Math.max(0, P.sta - 22 * dt);
-  else P.sta = Math.min(100, P.sta + (G.winded ? 16 : 10) * dt);
+  else {
+    /* v216：教导主任的恶臭里体力回复减半 */
+    var stinkK = (DEAN.floor === G.floor && Math.hypot(P.x - DEAN.x, P.y - DEAN.y) < DEAN_STINK_R) ? 0.5 : 1;
+    P.sta = Math.min(100, P.sta + (G.winded ? 16 : 10) * stinkK * dt);
+  }
   if(P.sta > 34) G.winded = false;
 
   /* 蹲着走是静步：鞋底蹭地，她基本听不见；站着走 v178 从 120 提到 180（听得到范围更大）、跑起来 300 */
@@ -5646,6 +5677,179 @@ function updateHunter(dt){
   if(d2 < 26 && !G.climbing && G.state === 'play') hitPlayer('chase');
 }
 
+function updateDean(dt){
+  if(G.state !== 'play') return;
+  if(DEAN.floor !== G.floor) return;
+  var f = FLOORS[G.floor], dp = (f && f.dpatrol) || [];
+  if(!dp.length) return;
+  if(DEAN.cd > 0) DEAN.cd = Math.max(0, DEAN.cd - dt);
+  var D = DIFF[G.hard] || DIFF.std;
+  var dx = P.x - DEAN.x, dy = P.y - DEAN.y, d = Math.hypot(dx, dy) || 1;
+  var lit = P.light && P.bat > 0;
+
+  /* 恶臭光环：150px 内开始泛绿，体力回复减半 */
+  var inStink = d < DEAN_STINK_R;
+  DEAN.stink += ((inStink ? 1 : 0) - DEAN.stink) * Math.min(1, dt * 3.0);
+  if(inStink && !DEAN._stinkSaid){ DEAN._stinkSaid = 1; toast('一股酸腐的恶臭扑面而来——他就在附近。', 2.6, 1); }
+  if(!inStink && d > DEAN_STINK_R + 70) DEAN._stinkSaid = 0;
+
+  /* —— 圆规动作状态机：站定盯着你 → 举过头顶（0.55s）→ 一针扎下 → 收手硬直（0.85s） —— */
+  if(DEAN.state === 'stabWind' || DEAN.state === 'stabHit' || DEAN.state === 'stabRec'){
+    DEAN.stabT += dt;
+    DEAN.spd *= 0.8;
+    if(DEAN.state === 'stabWind'){
+      DEAN.face += clamp(angDiff(Math.atan2(dy, dx), DEAN.face), -3.4 * dt, 3.4 * dt);
+      if(DEAN.stabT >= 0.55){ DEAN.state = 'stabHit'; DEAN.stabT = 0; DEAN.stabDone = false; try{ SND.growl(); }catch(e){} }
+    }else if(DEAN.state === 'stabHit'){
+      if(!DEAN.stabDone && DEAN.stabT >= 0.125){
+        DEAN.stabDone = true;
+        var dd = Math.hypot(P.x - DEAN.x, P.y - DEAN.y);
+        var fa = Math.abs(angDiff(Math.atan2(P.y - DEAN.y, P.x - DEAN.x), DEAN.face));
+        try{ SND.noise(0.18, 'highpass', 1600, 1.2, 0.20); }catch(e){}
+        if(G.iframes <= 0 && G.state === 'play'){
+          if(!G.hiding && dd < 68 && fa < 1.05) hitPlayer('stab', 'dean');
+          else if(G.hiding && dd < 52) hitPlayer('hide', 'dean');
+        }
+      }
+      if(DEAN.state === 'stabHit' && DEAN.stabT >= 0.30){ DEAN.state = 'stabRec'; DEAN.stabT = 0; }
+    }else{ /* stabRec */
+      DEAN.face += clamp(angDiff(Math.atan2(dy, dx), DEAN.face), -1.5 * dt, 1.5 * dt);
+      if(DEAN.stabT >= 0.85){
+        DEAN.stabT = 0; DEAN.path = []; DEAN.waitT = 1.4;
+        DEAN.state = (d < 230 && hasLOS(DEAN.x, DEAN.y, P.x, P.y)) ? 'chase' : 'search';
+      }
+    }
+    return;
+  }
+
+  /* —— 视野：比女鬼近、比女鬼窄，但开闸后也会变长 —— */
+  var adK = powerAdapt();
+  var range = (lit ? 300 : 210) * D.sight * (1 + 0.18 * adK);
+  if(G.fused) range *= 1.12;
+  DEAN.range = range;
+  var sees = false;
+  if(!G.hiding){
+    var ang = Math.abs(angDiff(Math.atan2(dy, dx), DEAN.face));
+    sees = d < range && ang < 0.62 && hasLOS(DEAN.x, DEAN.y, P.x, P.y);
+  }
+  if(sees) DEAN.sight += dt * (2.3 - 1.1 * Math.min(1, d / 520));
+  else DEAN.sight -= dt * 0.85;
+  DEAN.sight = clamp(DEAN.sight, 0, 1.5);
+
+  /* 手电扫到他：他知道那边有人，过来看 */
+  if(DEAN.litT > 0) DEAN.litT = Math.max(0, DEAN.litT - dt);
+  if(lit && DEAN.state !== 'chase' && !G.hiding){
+    var bdx = DEAN.x - P.x, bdy = DEAN.y - P.y, bd = Math.hypot(bdx, bdy);
+    if(bd < 320 && bd > 1){
+      var bang = Math.abs(angDiff(Math.atan2(bdy, bdx), P.face));
+      if(bang < 0.56 && hasLOS(P.x, P.y, DEAN.x, DEAN.y)){
+        if(!(DEAN.litT > 0)){ toast('手电的光扫到了他——那张巨口慢慢咧开了。', 2.4); SND.stinger(); }
+        DEAN.litT = 1.4;
+        DEAN.sight = Math.min(1.5, DEAN.sight + dt * 1.5);
+        if(DEAN.state === 'patrol' || DEAN.state === 'search'){
+          DEAN.state = 'investigate'; DEAN.target = {x:P.x, y:P.y}; DEAN.path = []; DEAN.waitT = 0;
+        }
+      }
+    }
+  }
+
+  if(DEAN.sight >= 1 && DEAN.state !== 'chase'){
+    DEAN.state = 'chase'; DEAN.lostT = 0; DEAN.chaseT = 0; DEAN.path = [];
+    DEAN.lastSeen = {x:P.x, y:P.y};
+    onSpotted();
+  }
+
+  /* 听觉：墙那边的脚步（没女鬼灵） */
+  DEAN.hearT -= dt;
+  if(DEAN.hearT <= 0 && P.noise > 0 && DEAN.state !== 'chase'){
+    DEAN.hearT = 0.5;
+    if(d < P.noise * 1.0 * D.hear){
+      DEAN.state = 'investigate';
+      DEAN.target = {x:P.x + (Math.random() - 0.5) * 50, y:P.y + (Math.random() - 0.5) * 50};
+      DEAN.path = []; DEAN.waitT = 0;
+    }
+  }
+
+  /* —— 状态行为 —— */
+  var speed = 62;
+  if(DEAN.state === 'chase'){
+    speed = 112 * (0.90 + 0.10 * D.spd);
+    DEAN.chaseT += dt;
+    if(sees){ DEAN.lostT = 0; DEAN.lastSeen = {x:P.x, y:P.y}; DEAN.sight = 1.2; }
+    else DEAN.lostT += dt;
+    /* 贴到 52px：站定举圆规 */
+    if(DEAN.cd <= 0 && d < 52 && !G.hiding && hasLOS(DEAN.x, DEAN.y, P.x, P.y)){
+      DEAN.state = 'stabWind'; DEAN.stabT = 0; DEAN.path = []; DEAN.cd = 0.5;
+      DEAN.face = Math.atan2(dy, dx);
+      return;
+    }
+    if(DEAN.lostT > 2.4 || DEAN.chaseT > 9){
+      DEAN.state = 'search'; DEAN.target = DEAN.lastSeen ? {x:DEAN.lastSeen.x, y:DEAN.lastSeen.y} : {x:P.x, y:P.y};
+      DEAN.path = []; DEAN.waitT = 2.8; DEAN.chaseT = 0;
+    }
+    DEAN.think -= dt;
+    if(DEAN.think <= 0 && DEAN.lastSeen){
+      DEAN.think = 0.32;
+      DEAN.path = findPath(tileOf(DEAN), {tx:Math.floor(DEAN.lastSeen.x / TILE), ty:Math.floor(DEAN.lastSeen.y / TILE)});
+    }
+    /* 躲桌子底下也没用：他走到跟前会直接把桌布一掀 */
+    if(G.hiding && d < 46){ G.hiddenCaught = true; G.touchHiddenAt = 1; hitPlayer('hide', 'dean'); return; }
+  }else if(DEAN.state === 'investigate'){
+    speed = 96;
+    if(DEAN.target){
+      if(!DEAN.path.length){
+        DEAN.path = findPath(tileOf(DEAN), {tx:Math.floor(DEAN.target.x / TILE), ty:Math.floor(DEAN.target.y / TILE)});
+        if(!DEAN.path.length){ DEAN.state = 'search'; DEAN.waitT = 1.6; }
+      }
+    }else DEAN.state = 'patrol';
+  }else if(DEAN.state === 'search'){
+    speed = 84;
+    if(!DEAN.path.length){
+      DEAN.waitT -= dt;
+      DEAN.face += dt * 1.9 * Math.sin(G.elapsed * 2.3);
+      if(DEAN.waitT <= 0){ DEAN.sight = 0; DEAN.state = 'patrol'; DEAN.path = []; DEAN.waitT = 0.3; }
+    }
+  }else{
+    /* 巡逻：沿 dpatrol 检查点慢吞吞地晃，到点停下来嗅两下 */
+    if(!DEAN.path.length){
+      if(DEAN.waitT > 0){
+        DEAN.waitT -= dt;
+        DEAN.face += dt * 1.2 * Math.sin(G.elapsed * 1.5);
+      }else{
+        var wp = dp[DEAN.pi % dp.length];
+        var wx = (wp[0] + 0.5) * TILE, wy = (wp[1] + 0.5) * TILE;
+        if(Math.abs(wx - DEAN.x) < 22 && Math.abs(wy - DEAN.y) < 22){
+          DEAN.pi++; DEAN.waitT = 1.6 + Math.random() * 1.6;
+        }else{
+          var pth = findPath(tileOf(DEAN), {tx:wp[0], ty:wp[1]});
+          if(pth.length){ DEAN.path = pth; DEAN.pi++; }
+          else { DEAN.pi++; DEAN.waitT = 0.35; }
+        }
+      }
+    }
+  }
+
+  /* 沿路径走 */
+  var moved = 0;
+  if(DEAN.path.length){
+    var node = DEAN.path[0];
+    var tx2 = (node[0] + 0.5) * TILE, ty2 = (node[1] + 0.5) * TILE;
+    var vx = tx2 - DEAN.x, vy = ty2 - DEAN.y, l = Math.hypot(vx, vy) || 1;
+    var stepLen = Math.min(l, speed * dt);
+    DEAN.x += vx / l * stepLen; DEAN.y += vy / l * stepLen;
+    moved = stepLen;
+    if(DEAN.state === 'chase') turnToward(DEAN, Math.atan2(P.y - DEAN.y, P.x - DEAN.x), 4.2, dt);
+    else turnToward(DEAN, Math.atan2(vy, vx), 3.4, dt);
+    if(l < 5){
+      DEAN.path.shift();
+      if(!DEAN.path.length && DEAN.state === 'patrol') DEAN.waitT = 1.5 + Math.random() * 1.5;
+    }
+  }
+  var inst = moved / Math.max(dt, 0.001);
+  DEAN.spd += (inst - DEAN.spd) * Math.min(1, dt * 8);
+  DEAN.walkPh = ((DEAN.walkPh || 0) + dt * (0.5 + 0.95 * clamp(DEAN.spd / 110, 0, 1))) % 1;
+}
+
 function onSpotted(){
   SND.stinger();
   el.flash.classList.remove('hit');
@@ -5801,6 +6005,7 @@ function render(){
   for(i = 0; i < GHOSTS.length; i++) list.push({ kind:'ghost', ref:GHOSTS[i], base:GHOSTS[i].y - 2 });
   list.push({ kind:'player', base:P.y + 9 });
   list.push({ kind:'hunter', base:AI.y + 10 });
+  if(DEAN.floor === G.floor && G.state !== 'winanim') list.push({ kind:'dean', base:DEAN.y + 10 });
   list.sort(function(x1, x2){ return x1.base - x2.base; });
 
   for(var k = 0; k < list.length; k++){
@@ -5823,6 +6028,8 @@ function render(){
       setBillT(ctx, P.y); drawPlayer(ctx);
     }else if(e.kind === 'hunter'){
       setBillT(ctx, AI.y); drawHunter(ctx);
+    }else if(e.kind === 'dean'){
+      setBillT(ctx, DEAN.y); drawDean(ctx);
     }else if(e.kind === 'ghost'){
       setBillT(ctx, e.ref.y); drawPatrolGhost(ctx, e.ref);
     }
@@ -5847,6 +6054,7 @@ function render(){
   drawWarm(ctx, cx, cy);
   drawFigure(ctx, cx, cy);
   drawVignette(ctx);
+  drawStink(ctx);
   drawGrade(ctx);
   drawGateProgress(ctx);
   if(G.alarm > 0){
@@ -9587,6 +9795,378 @@ GHOST3D_EXEC.meta = {"S":6.0,"yaws":[0],"anims":{"lunge":[[[721,1470,267,425,-15
   im.src = 'assets/ghost3d_exec.png?v=210';
 })();
 
+/* v216：教导主任的 3渲2 帧 —— escape3d/dean3d.py（自建低模：胖男老师/眼镜/深渊巨口/秃顶地方支援中央/红袖章/大圆规）
+   → export_dean.py → out/dean3d_atlas_q.png → assets/dean3d.png + 下面的 meta。
+   常规图集：stand 4 / walk 8 / stab 8 × yaw[0,90]，向左走用镜像；图没就绪时 drawDean 走 2D 剪影兜底。 */
+var DEAN3D = { S:4, ok:false, img:null, anims:null };
+DEAN3D.meta = {"S":4.0,"yaws":[0,90],"anims":[{"name":"stand","n":4,"frames":[[[0,1109,203,253,-76,-244],[0,1363,204,252,-77,-243],[204,1109,196,253,-75,-244],[401,1109,195,253,-74,-244]],[[0,852,110,256,-35,-245],[615,582,109,257,-34,-246],[505,582,109,258,-33,-247],[725,582,109,257,-33,-246]]]},{"name":"walk","n":8,"frames":[[[597,1109,202,253,-74,-246],[351,1363,201,250,-68,-246],[160,1616,198,249,-66,-241],[599,852,197,254,-70,-241],[800,1109,197,253,-77,-246],[553,1363,195,250,-81,-246],[359,1616,196,249,-82,-241],[797,852,200,254,-80,-241]],[[250,582,126,261,-49,-250],[377,582,127,260,-56,-249],[205,1363,145,251,-69,-242],[722,1616,136,247,-69,-242],[835,582,132,257,-49,-250],[445,852,153,255,-56,-250],[111,852,170,256,-69,-244],[282,852,162,256,-69,-244]]]},{"name":"stab","n":8,"frames":[[[717,0,240,282,-84,-274],[0,301,250,280,-87,-273],[251,301,260,276,-89,-269],[0,582,249,269,-86,-260],[248,1867,244,240,-82,-229],[0,1867,247,241,-84,-230],[749,1363,247,250,-85,-239],[653,301,245,270,-84,-261]],[[115,0,148,299,-74,-291],[381,0,162,295,-89,-288],[544,0,172,289,-102,-283],[264,0,116,299,-47,-293],[556,1616,165,248,-43,-241],[0,1616,159,250,-42,-242],[512,301,140,273,-43,-265],[0,0,114,300,-43,-292]]]}],"W":1024,"H":2108};
+(function(){
+  var im = new Image();
+  im.onload = function(){ DEAN3D.img = im; DEAN3D.anims = {}; DEAN3D.meta.anims.forEach(function(a){ DEAN3D.anims[a.name] = a.frames; }); DEAN3D.ok = true; };
+  im.src = 'assets/dean3d.png?v=216';
+})();
+/* v216：教导主任处决特写 —— lunge 8（踱近）/ stab 16（举圆规一针一针扎下）/ loom 4（扎完喘气），
+   只出正面 yaw0，S=5 单独大图集（export_dean.py → out/dean3d_exec_atlas_q.png → assets/dean3d_exec.png） */
+var DEAN3D_EXEC = { S:5, ok:false, img:null, anims:null };
+DEAN3D_EXEC.meta = {"S":5.0,"yaws":[0],"anims":[{"name":"lunge","n":8,"frames":[[[617,1738,246,308,-93,-300],[596,2064,251,306,-92,-300],[276,2372,262,305,-92,-301],[0,2372,275,306,-95,-302],[539,2372,284,305,-99,-301],[0,2064,292,307,-104,-302],[619,1401,295,329,-106,-323],[311,704,291,347,-106,-340]]]},{"name":"stab","n":16,"frames":[[[296,0,299,351,-105,-343],[0,353,302,350,-106,-344],[0,704,310,348,-108,-343],[312,1053,318,345,-110,-341],[631,1053,323,343,-111,-339],[603,704,323,347,-110,-342],[306,1401,312,335,-107,-328],[293,2064,302,307,-104,-298],[0,2985,303,299,-102,-287],[614,2679,305,300,-103,-288],[308,2679,305,301,-104,-288],[0,2679,307,305,-105,-292],[308,1738,308,311,-106,-299],[0,1738,307,325,-105,-314],[0,1401,305,336,-105,-326],[303,353,302,349,-105,-340]]]},{"name":"loom","n":4,"frames":[[[0,0,295,352,-103,-345],[606,353,300,349,-102,-344],[0,1053,311,347,-107,-338],[596,0,306,351,-108,-340]]]}],"W":1024,"H":3284};
+(function(){
+  var im = new Image();
+  im.onload = function(){ DEAN3D_EXEC.img = im; DEAN3D_EXEC.anims = {}; DEAN3D_EXEC.meta.anims.forEach(function(a){ DEAN3D_EXEC.anims[a.name] = a.frames; }); DEAN3D_EXEC.ok = true; };
+  im.src = 'assets/dean3d_exec.png?v=216';
+})();
+
+/* ================= v216：教导主任的画法 ================= */
+function drawDean3D(ctx, o){
+  var A = DEAN3D.anims, S = DEAN3D.S;
+  if(!A || !DEAN3D.img) return false;
+  var side = !!o.side, frs, i;
+  if(o.stabU != null){
+    frs = A.stab && A.stab[side ? 1 : 0];
+    if(!frs || !frs.length) return false;
+    i = Math.floor(clamp(o.stabU, 0, 0.999) * frs.length);
+  }else{
+    var moving = o.speed > 0.10;
+    var an = moving ? 'walk' : 'stand';
+    frs = A[an] && A[an][side ? 1 : 0];
+    if(!frs || !frs.length) return false;
+    if(an === 'stand') i = Math.floor((((o.t / 2.6) + 0.13) % 1) * frs.length);
+    else i = Math.floor(clamp(o.walkPh || 0, 0, 0.999) * frs.length);
+  }
+  if(i < 0) i = 0; else if(i >= frs.length) i = frs.length - 1;
+  var fr = frs[i];
+  ctx.save();
+  ctx.scale(1.04, 1.04);
+  if(side && o.sideDir < 0) ctx.scale(-1, 1);
+  ctx.drawImage(DEAN3D.img, fr[0], fr[1], fr[2], fr[3], fr[4] / S, fr[5] / S, fr[2] / S, fr[3] / S);
+  ctx.restore();
+  return true;
+}
+
+function drawDean(ctx){
+  if(DEAN.floor !== G.floor || G.state === 'winanim') return;
+  var chase = DEAN.state === 'chase';
+  var dxh = (DEAN._hx == null) ? 0 : (DEAN.x - DEAN._hx);
+  var dyh = (DEAN._hy == null) ? 0 : (DEAN.y - DEAN._hy);
+  DEAN._hx = DEAN.x; DEAN._hy = DEAN.y;
+  DEAN._sdx = (DEAN._sdx || 0) + ((dxh || 0) - (DEAN._sdx || 0)) * 0.12;
+  DEAN._sdy = (DEAN._sdy || 0) + ((dyh || 0) - (DEAN._sdy || 0)) * 0.12;
+  var sMag = Math.abs(DEAN._sdx) + Math.abs(DEAN._sdy);
+  var sideWant = DEAN._sideW || 0;
+  if(sMag > 0.10){
+    var sRat = Math.abs(DEAN._sdx) / (Math.abs(DEAN._sdy) + 0.001);
+    if(sRat > 1.9) sideWant = 1; else if(sRat < 1.25) sideWant = 0;
+  }
+  DEAN._sideW = sideWant;
+  DEAN._side = (DEAN._side || 0) + (sideWant - (DEAN._side || 0)) * 0.09;
+  var sideDir = Math.abs(DEAN._sdx) > 0.05 ? (DEAN._sdx >= 0 ? 1 : -1)
+    : (Math.cos(DEAN.face) >= 0 ? 1 : -1);
+  /* 圆规进度：蓄力 0→0.25（举到最高）、扎下 0.25→0.5（0.5 落针）、收手 0.5→1 */
+  var stabU = null;
+  if(DEAN.state === 'stabWind') stabU = clamp(DEAN.stabT / 0.55, 0, 1) * 0.25;
+  else if(DEAN.state === 'stabHit') stabU = 0.25 + clamp(DEAN.stabT / 0.30, 0, 1) * 0.25;
+  else if(DEAN.state === 'stabRec') stabU = 0.5 + clamp(DEAN.stabT / 0.85, 0, 1) * 0.5;
+  var speedN = clamp(DEAN.spd / 120, 0, 1);
+
+  ctx.save();
+  ctx.translate(DEAN.x, DEAN.y);
+  drawShadow(ctx, 0, 7.5, 23, 8.6, (chase || stabU != null) ? 0.58 : 0.46);
+  if(DEAN._lastSDir == null) DEAN._lastSDir = sideDir;
+  if(DEAN._lastSDir !== sideDir){ DEAN._lastSDir = sideDir; DEAN._turnAt = G.elapsed; }
+  var sqFlip = 1;
+  if(DEAN._turnAt != null){
+    var tu = (G.elapsed - DEAN._turnAt) / 0.26;
+    if(tu < 1) sqFlip = 0.16 + 0.84 * Math.sin(Math.max(0.0, tu) * Math.PI / 2);
+    else DEAN._turnAt = null;
+  }
+  var sqSide = 1, sd = DEAN._side;
+  if(sd > 0.22 && sd < 0.78) sqSide = 0.46 + 0.54 * (Math.abs(sd - 0.5) / 0.28);
+  var sq = Math.min(sqFlip, sqSide);
+  if(sq < 0.985){ ctx.save(); ctx.scale(sq, 1); }
+  var ok = false;
+  if(DEAN3D.ok){
+    ok = drawDean3D(ctx, {side: DEAN._side > 0.5, sideDir: sideDir, speed: speedN, walkPh: DEAN.walkPh || 0,
+                          stabU: stabU, t: G.elapsed});
+  }
+  if(!ok){
+    /* 图集没就绪的 2D 兜底：敦实西装剪影 + 秃顶脑袋 + 红袖章 + 一把圆规 */
+    ctx.save();
+    ctx.scale(1.04, 1.04);
+    ctx.fillStyle = '#2E2A21';
+    ctx.beginPath(); ctx.ellipse(0, -24, 15, 24, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#CBB89A';
+    ctx.beginPath(); ctx.ellipse(0, -53, 7.4, 8, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#8E2222';
+    ctx.fillRect(-15, -34, 5, 8);
+    ctx.strokeStyle = '#9AA6B2'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(12, -16); ctx.lineTo(18, 0); ctx.moveTo(12, -16); ctx.lineTo(6, 0); ctx.stroke();
+    ctx.restore();
+  }
+  if(sq < 0.985) ctx.restore();
+  ctx.restore();
+
+  /* 恶臭：一圈黄绿瘴气 + 往上飘的臭气波纹 + 绕着飞的小虫 */
+  if(DEAN.stink > 0.02){
+    var tt = G.elapsed;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    var rg = ctx.createRadialGradient(DEAN.x, DEAN.y - 12, 4, DEAN.x, DEAN.y - 12, 74);
+    rg.addColorStop(0, 'rgba(118,150,50,' + (0.30 * DEAN.stink).toFixed(3) + ')');
+    rg.addColorStop(0.55, 'rgba(70,104,34,' + (0.16 * DEAN.stink).toFixed(3) + ')');
+    rg.addColorStop(1, 'rgba(20,30,10,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.ellipse(DEAN.x, DEAN.y - 14, 74, 62, 0, 0, 6.3); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(168,190,92,' + (0.34 * DEAN.stink).toFixed(3) + ')';
+    ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    for(var si = 0; si < 3; si++){
+      var ph = tt * (1.1 + si * 0.23) + si * 2.1;
+      var bx0 = DEAN.x + (si - 1) * 11 + Math.sin(ph * 1.7) * 3;
+      ctx.beginPath();
+      for(var sj = 0; sj <= 7; sj++){
+        var fy = DEAN.y - 48 - sj * 5.2 - ((ph % 1) * 8);
+        var fx = bx0 + Math.sin(ph + sj * 0.9) * (2.4 + sj * 0.7);
+        if(sj === 0) ctx.moveTo(fx, fy); else ctx.lineTo(fx, fy);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(20,22,14,.9)';
+    for(var fi = 0; fi < 5; fi++){
+      var fa = tt * (2.6 + fi * 0.7) + fi * 1.9;
+      var fr2 = 16 + (fi % 3) * 8 + Math.sin(tt * 5.1 + fi) * 5;
+      var fx2 = DEAN.x + Math.cos(fa) * fr2, fy2 = DEAN.y - 34 - fi * 5 + Math.sin(fa * 1.6) * 8;
+      ctx.fillRect(fx2, fy2, 2.1, 1.5);
+    }
+    ctx.restore();
+  }
+}
+
+/* 恶臭沾满屏幕时：四周压一层病恹恹的黄绿，还有臭气云慢慢往上飘 */
+function drawStink(ctx){
+  var k = DEAN.stink || 0;
+  if(k < 0.02 || DEAN.floor !== G.floor) return;
+  var w = vw, h = vh, t = G.elapsed;
+  ctx.save();
+  var g = ctx.createRadialGradient(w * 0.5, h * 0.55, h * 0.30, w * 0.5, h * 0.55, h * 0.86);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(0.72, 'rgba(96,120,40,' + (0.06 * k).toFixed(3) + ')');
+  g.addColorStop(1, 'rgba(74,98,30,' + (0.24 * k).toFixed(3) + ')');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'lighter';
+  for(var i = 0; i < 5; i++){
+    var u = ((t * (0.09 + i * 0.013) + i * 0.23) % 1);
+    var px = w * ((i * 0.37 + Math.sin(t * 0.6 + i) * 0.08 + 1) % 1);
+    var py = h * (1.05 - u * 1.1);
+    var rad = h * (0.10 + 0.05 * Math.sin(t + i));
+    var cg = ctx.createRadialGradient(px, py, 2, px, py, rad);
+    cg.addColorStop(0, 'rgba(130,160,60,' + (0.075 * k * Math.sin(u * Math.PI)).toFixed(3) + ')');
+    cg.addColorStop(1, 'rgba(60,80,30,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(px, py, rad, 0, 6.3); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- 处决：教导主任的圆规 ----------
+   节奏和女鬼处决一致（drawGhostExec）：T0=1.45 第一针、之后每 0.42 秒一针、4.60 后换成扎完喘气。 */
+function drawDeanExecFrame(ctx, k, t){
+  var X = DEAN3D_EXEC;
+  if(!X || !X.ok || !X.anims || !X.img) return false;
+  var A = X.anims, S = X.S;
+  var T0 = 1.45, P = 0.42, T_IN = 1.05, LASTS = 4.60;
+  var frs, u;
+  if(t < T_IN){ frs = A.lunge[0]; u = t / T_IN; }
+  else if(t < T0){ frs = A.stab[0]; u = (t - T_IN) / (T0 - T_IN) * 0.5; }
+  else if(t < LASTS){ frs = A.stab[0]; var phE = (t - T0) / P; u = 0.5 + (phE - Math.floor(phE)); }
+  else { frs = A.loom[0]; var q = (t - LASTS) / 1.25; u = q - Math.floor(q); }
+  var n = frs.length, i = Math.floor(u * n);
+  if(i < 0) i = 0; else if(i >= n) i = n - 1;
+  var fr = frs[i];
+  ctx.save();
+  ctx.scale(k, k);
+  ctx.drawImage(X.img, fr[0], fr[1], fr[2], fr[3], fr[4] / S, fr[5] / S, fr[2] / S, fr[3] / S);
+  ctx.restore();
+  return true;
+}
+
+function drawDeanExec(ctx, x, t){
+  var w = vw, h = vh;
+  var shk = x.shake * 8;
+  var shx = Math.sin(t * 93) * shk, shy = Math.cos(t * 77) * shk;
+  ctx.save();
+  ctx.translate(shx, shy);
+
+  /* 夜里的教导处：发绿的墙，一盏接触不良的灯管 */
+  var bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#070B06'); bg.addColorStop(0.45, '#0E150C'); bg.addColorStop(1, '#050805');
+  ctx.fillStyle = bg; ctx.fillRect(-40, -40, w + 80, h + 80);
+  var fl = 0.55 + 0.35 * Math.sin(t * 17) * Math.sin(t * 3.1);
+  ctx.fillStyle = 'rgba(120,150,90,' + (0.05 * fl).toFixed(3) + ')';
+  ctx.fillRect(-40, -40, w + 80, h + 80);
+
+  /* 墙上的「教导处」木牌 + 一排名誉奖状 */
+  var px0 = w * 0.5, py0 = h * 0.06;
+  ctx.fillStyle = '#141008';
+  roundRectPath(ctx, px0 - w * 0.115, py0, w * 0.23, h * 0.10, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(190,150,70,.35)'; ctx.lineWidth = 1.6;
+  roundRectPath(ctx, px0 - w * 0.115, py0, w * 0.23, h * 0.10, 3); ctx.stroke();
+  ctx.fillStyle = 'rgba(214,180,100,.72)';
+  ctx.textAlign = 'center';
+  ctx.font = '700 ' + Math.round(Math.min(w * 0.036, 21)) + 'px "Noto Serif CJK SC","Songti SC",serif';
+  ctx.fillText('教 导 处', px0, py0 + h * 0.074);
+  for(var qi = 0; qi < 5; qi++){
+    var qx = w * (0.055 + qi * 0.045), qy = h * 0.085;
+    ctx.fillStyle = 'rgba(170,60,44,.30)';
+    ctx.fillRect(qx, qy, w * 0.024, h * 0.062);
+  }
+
+  /* 两侧书柜剪影 */
+  ctx.fillStyle = 'rgba(8,10,6,.92)';
+  ctx.fillRect(w * 0.02, h * 0.36, w * 0.17, h * 0.54);
+  ctx.fillRect(w * 0.81, h * 0.40, w * 0.17, h * 0.50);
+  ctx.fillStyle = 'rgba(120,110,70,.14)';
+  for(var bi = 0; bi < 4; bi++){
+    ctx.fillRect(w * 0.034, h * (0.40 + bi * 0.12), w * 0.142, h * 0.085);
+    ctx.fillRect(w * 0.824, h * (0.44 + bi * 0.11), w * 0.142, h * 0.08);
+  }
+
+  /* 地板透视 */
+  ctx.strokeStyle = 'rgba(130,150,110,.14)'; ctx.lineWidth = 1;
+  for(var fi = -6; fi <= 6; fi++){
+    ctx.beginPath(); ctx.moveTo(w * 0.5 + fi * w * 0.02, h * 0.42); ctx.lineTo(w * 0.5 + fi * w * 0.30, h); ctx.stroke();
+  }
+  for(var ri = 1; ri <= 5; ri++){
+    var yy = h * 0.42 + (h - h * 0.42) * Math.pow(ri / 5, 1.8);
+    ctx.fillStyle = 'rgba(130,150,110,' + (0.04 + ri * 0.012).toFixed(3) + ')';
+    ctx.fillRect(-40, yy, w + 80, 1);
+  }
+
+  /* 他一步一步踱到镜头前 */
+  var ap = clamp((t - 0.1) / 1.1, 0, 1);
+  var ez = 1 - Math.pow(1 - ap, 3);
+  var k = 2.15 + 4.25 * ez + 0.10 * Math.sin(t * 1.6);
+  k *= Math.min(1, h / 640);
+  var feetY = h * (1.065 - 0.11 * ez) + Math.sin(t * 2.1) * 2.0;
+  var gx0 = w * (0.50 - 0.01 * ez);
+  var since = t - (x.next - 0.42);
+  var ph = clamp(since / 0.42, 0, 1);
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.55)';
+  ctx.beginPath(); ctx.ellipse(gx0, feetY + 2, 34 * k / 2.6, 8 * k / 2.6, 0, 0, 6.3); ctx.fill();
+  ctx.restore();
+  /* 身后一团黄绿色瘴气 */
+  var halo = ctx.createRadialGradient(gx0, feetY - 27 * k * 0.62, 8, gx0, feetY - 27 * k * 0.62, 0.34 * w);
+  halo.addColorStop(0, 'rgba(96,132,40,.44)');
+  halo.addColorStop(0.45, 'rgba(56,84,26,.22)');
+  halo.addColorStop(1, 'rgba(10,18,6,0)');
+  ctx.fillStyle = halo; ctx.fillRect(0, 0, w, h);
+
+  ctx.save();
+  var lean = x.strikes ? 0.05 * Math.max(0, 1 - ph) : 0;
+  var sink = 3 + Math.sin(t * 1.9) * 1.6 + (x.strikes ? 4 * Math.max(0, 1 - ph) : 0);
+  ctx.translate(gx0 + Math.sin(t * 1.7) * 4 - shx * 1.5, feetY + sink);
+  ctx.rotate(lean * 0.6);
+  if(!drawDeanExecFrame(ctx, k, t)){
+    /* 图集没就绪的兜底剪影 */
+    ctx.save(); ctx.scale(k, k);
+    ctx.fillStyle = '#2E2A21'; ctx.beginPath(); ctx.ellipse(0, -24, 15, 24, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#CBB89A'; ctx.beginPath(); ctx.ellipse(0, -53, 7.4, 8, 0, 0, 6.3); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  /* 每一针的白光（偏黄绿）+ 针尖划过的一道亮线 */
+  if(x.flash > 0.02){
+    ctx.globalCompositeOperation = 'lighter';
+    var fg = ctx.createRadialGradient(w * 0.5, h * 0.52, 10, w * 0.5, h * 0.52, w * 0.9);
+    fg.addColorStop(0, 'rgba(232,244,200,' + (0.16 * x.flash) + ')');
+    fg.addColorStop(0.5, 'rgba(120,150,40,' + (0.15 * x.flash) + ')');
+    fg.addColorStop(1, 'rgba(20,40,0,0)');
+    ctx.fillStyle = fg;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(246,255,224,' + (0.24 * x.flash) + ')';
+    ctx.lineWidth = 2; ctx.lineCap = 'round';
+    var sxx = w * (0.42 + 0.08 * Math.sin(t * 7)), syy = h * (0.30 + 0.05 * Math.cos(t * 5));
+    ctx.beginPath(); ctx.moveTo(sxx, syy); ctx.lineTo(sxx + w * 0.16, syy + h * 0.30); ctx.stroke();
+    ctx.strokeStyle = 'rgba(240,255,210,' + (0.10 * x.flash) + ')';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(sxx - 3, syy - 4); ctx.lineTo(sxx + w * 0.175, syy + h * 0.33); ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* 记下的红叉：像批卷子 */
+  for(var mi = 0; mi < x.marks.length; mi++){
+    var m = x.marks[mi];
+    ctx.save();
+    ctx.translate(w * 0.5 + m.x * (w / 420), h * 0.52 + m.y * (h / 900));
+    ctx.rotate(m.r);
+    ctx.globalAlpha = 0.30 + 0.45 * m.a;
+    ctx.strokeStyle = 'rgba(198,32,28,.92)';
+    ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-11, -11); ctx.lineTo(11, 11); ctx.moveTo(11, -11); ctx.lineTo(-11, 11); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 上浮的臭气云与飞虫 */
+  for(var gi2 = 0; gi2 < 22; gi2++){
+    var gx = (Math.sin(gi2 * 37.7 + t * 1.1) * 0.5 + 0.5) * w;
+    var gy = ((gi2 * 61.3 + t * 34) % (h + 60)) + 20;
+    ctx.fillStyle = 'rgba(150,176,70,' + (0.035 + 0.025 * Math.sin(t * 2 + gi2)).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(gx, gy, 5 + (gi2 % 4) * 2.5, 0, 6.3); ctx.fill();
+  }
+
+  /* 边缘压黑 + 暗角 */
+  var vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.16, w * 0.5, h * 0.5, h * 0.72);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(2,4,2,.94)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(-40, -40, w + 80, h + 80);
+
+  /* 那句台词 */
+  if(x.said || t > 1.0){
+    var said = clamp((t - 1.0) / 0.25, 0, 1);
+    var jit = x.shake * 6;
+    ctx.save();
+    ctx.globalAlpha = said * (0.86 + 0.14 * Math.sin(t * 22));
+    ctx.textAlign = 'left';
+    var fs = Math.round(Math.min(w * 0.086, 36));
+    ctx.font = '900 ' + fs + 'px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif';
+    var tx0 = w * 0.045, ty = h * 0.50;
+    var l1 = '校服穿成这样，', l2 = '还像个学生吗？！';
+    ctx.fillStyle = 'rgba(20,40,8,.7)';
+    ctx.fillText(l1, tx0 + 3 + jit * 0.4, ty + 3);
+    ctx.fillText(l2, tx0 + 3 + jit * 0.4, ty + fs * 1.16);
+    ctx.fillStyle = '#EDF2DC';
+    ctx.shadowColor = 'rgba(120,150,40,.7)'; ctx.shadowBlur = 12;
+    ctx.fillText(l1, tx0 + (Math.random() - 0.5) * jit, ty);
+    ctx.fillText(l2, tx0 + (Math.random() - 0.5) * jit, ty + fs * 1.16);
+    ctx.shadowBlur = 0;
+    ctx.font = '700 11.5px -apple-system,"PingFang SC",sans-serif';
+    ctx.fillStyle = 'rgba(214,224,186,.62)';
+    ctx.fillText('——教导主任的嘴裂到耳根，每个字都喷出一股腐臭', tx0, ty + fs * 1.16 + 24);
+    ctx.restore();
+  }
+
+  if(x.shake > 0.05){
+    ctx.fillStyle = 'rgba(70,96,20,' + (0.10 * x.shake) + ')';
+    ctx.fillRect(-40, -40, w + 80, h + 80);
+  }
+  ctx.restore();
+
+  /* 第一人称：办公桌的台面压在下沿 */
+  var dkg = ctx.createLinearGradient(0, h * 0.80, 0, h);
+  dkg.addColorStop(0, '#4A3A26'); dkg.addColorStop(0.35, '#33261A'); dkg.addColorStop(1, '#17110C');
+  ctx.fillStyle = dkg;
+  poly(ctx, [[w * 0.012, h * 0.80], [w * 0.988, h * 0.80], [w + 26, h + 30], [-26, h + 30]]);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(22,15,9,.85)';
+  poly(ctx, [[w * 0.012, h * 0.80], [w * 0.988, h * 0.80], [w * 0.99, h * 0.816], [w * 0.01, h * 0.816]]);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(214,196,150,.22)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(w * 0.012, h * 0.803); ctx.lineTo(w * 0.988, h * 0.803); ctx.stroke();
+}
+
 function drawHunter3D(ctx, o){
   var A = GHOST3D.anims, S = GHOST3D.S;
   if(!A || !GHOST3D.img) return false;
@@ -9689,10 +10269,11 @@ function drawHunter(ctx){
 /* ================= 受伤 =================
    不再有一条"生命条"：挨一下，屏幕四周的红就深一层（1/3、2/3），
    第三下才走处决。存档点的打印机顺便包扎，红会退掉。 */
-function hitPlayer(kind){
+function hitPlayer(kind, who){
   if(G.state !== 'play' || G.iframes > 0) return;
+  var who0 = who || 'ghost';
   G.hits = (G.hits || 0) + 1;
-  if(G.hits >= 3){ P.hurt = 1; startExec(); return; }
+  if(G.hits >= 3){ P.hurt = 1; startExec(who0); return; }
   P.hurt = G.hits / 3;
   G.iframes = 2.8;
   G.hurtPulse = 1;
@@ -9702,31 +10283,43 @@ function hitPlayer(kind){
     el.flash.classList.remove('hurtblink'); void el.flash.offsetWidth; el.flash.classList.add('hurtblink');
   }catch(e){}
   /* 她抽一下要收手，你趁这一下退开——两边都退半步，给一条活路 */
-  if(AI.floor === G.floor){
+  if(who0 === 'dean'){
+    if(DEAN.floor === G.floor){
+      var dxd = P.x - DEAN.x, dyd = P.y - DEAN.y, dd = Math.hypot(dxd, dyd) || 1;
+      var nxd = P.x + dxd / dd * 74, nyd = P.y + dyd / dd * 74;
+      if(canBeAt(nxd, nyd)){ P.x = nxd; P.y = nyd; }
+      DEAN.x -= dxd / dd * 54; DEAN.y -= dyd / dd * 54;
+      DEAN.sight = 0; DEAN.state = 'stabRec'; DEAN.stabT = 0; DEAN.cd = 1.6; DEAN.chaseT = 0; DEAN.path = [];
+    }
+  }else if(AI.floor === G.floor){
     var dx = P.x - AI.x, dy = P.y - AI.y, d = Math.hypot(dx, dy) || 1;
     var nx = P.x + dx / d * 74, ny = P.y + dy / d * 74;
     if(canBeAt(nx, ny)){ P.x = nx; P.y = ny; }
     AI.x -= dx / d * 92; AI.y -= dy / d * 92;
   }
   G.hiding = false; G.hideKind = ''; P.hideSpot = null;
-  AI.sight = 0; AI.state = 'patrol'; AI.path = []; AI.target = null; AI.waitT = 3.2; AI.chaseT = 0;
+  if(who0 !== 'dean'){ AI.sight = 0; AI.state = 'patrol'; AI.path = []; AI.target = null; AI.waitT = 3.2; AI.chaseT = 0; }
   var left = 3 - G.hits;
-  toast(kind === 'hide'
-    ? '柜门被一把掀开，戒尺抽在肩上。还能撑 ' + left + ' 下——趁她收手，跑。'
-    : '戒尺抽在肩上。还能撑 ' + left + ' 下——趁她收手，跑。', 3.2, 1);
+  toast(who0 === 'dean'
+    ? (kind === 'hide' ? '被一把从藏身处揪了出来，圆规针尖扎在肩上。还能撑 ' + left + ' 下——趁他拔针，跑。'
+                       : '圆规针尖扎在肩上。还能撑 ' + left + ' 下——趁他收手，跑。')
+    : (kind === 'hide'
+       ? '柜门被一把掀开，戒尺抽在肩上。还能撑 ' + left + ' 下——趁她收手，跑。'
+       : '戒尺抽在肩上。还能撑 ' + left + ' 下——趁她收手，跑。'), 3.2, 1);
   updateHud();
 }
 
-function startExec(){
+function startExec(who){
   if(G.state === 'exec' || G.state === 'lose') return;
   G.state = 'exec';
-  G.exec = {t:0, strikes:0, next:1.45, shake:0, marks:[], said:false, flash:0};
+  G.exec = {t:0, strikes:0, next:1.45, shake:0, marks:[], said:false, flash:0, who:(who || 'ghost')};
   G.hiding = false;
   P.moving = false;
   SND.stinger();
   SND.growl();
   try{ el.hud.hidden = true; }catch(e){}
   try{ el.touch.hidden = true; }catch(e){}
+  try{ el.guide.hidden = true; }catch(e){}
   try{ el.toast.classList.remove('show'); el.toast.textContent = ''; }catch(e){}
   setTimeout(function(){
     if(G.state === 'exec'){
@@ -9804,6 +10397,7 @@ function drawGhostExec(ctx, k, t){
 
 function drawExec(ctx){
   var w = vw, h = vh, x = G.exec, t = x.t;
+  if(x.who === 'dean'){ drawDeanExec(ctx, x, t); return; }
   var shk = x.shake * 7;
   var shx = Math.sin(t * 93) * shk, shy = Math.cos(t * 77) * shk;
 
@@ -11125,6 +11719,9 @@ if(document.readyState === 'loading'){
     diff:function(k){ QUIZ.hard = k; G.hard = k; },
     ai:function(st){ AI.state = st; AI.peeking = null; AI.peekT = 0; AI.path = []; AI.sight = 0; AI.lostT = 0; if(st === 'search') AI.waitT = 0.12; },
     ghosts:function(){ return GHOSTS; },
+    dean:function(){ return DEAN; },
+    deanStab:function(){ DEAN.state = 'stabWind'; DEAN.stabT = 0; DEAN.path = []; DEAN.face = Math.atan2(P.y - DEAN.y, P.x - DEAN.x); },
+    deanExec:function(){ startExec('dean'); },
     safe:function(){ return SAFE_SPOT; },
     reveal:function(){ exploredCx.fillStyle = 'rgba(236,244,252,0.46)'; exploredCx.fillRect(0, 0, WW, WH); },
     los:function(ax, ay, bx, by){ return hasLOS(ax, ay, bx, by); },   /* 自测用：两点之间有没有被墙挡 */
@@ -11137,6 +11734,8 @@ if(document.readyState === 'loading'){
     h3d:HERO3D,
     g3d:GHOST3D,
     gx3d:GHOST3D_EXEC,
+    d3d:DEAN3D,
+    dx3d:DEAN3D_EXEC,
     r3d:ROBE3D,
     pside:function(ctx, dir, ph, run, crouch){
       ctx.save(); ctx.translate(0, 0); drawPlayerSide(ctx, dir||1, ph||0, !!run, !!crouch); ctx.restore();
@@ -11150,7 +11749,7 @@ if(document.readyState === 'loading'){
     ctrl:function(){ return {CTRL:CTRL, el:{cLefty:!!el.cLefty, cJoy:!!el.cJoy, pvJoy:!!el.pvJoy}}; },
     plans:function(){ return G.plans; },
     giveplan:function(f){ G.plans[f === undefined ? G.floor : f] = 1; updateHud(); },
-    hurt:function(k){ hitPlayer(k || 'chase'); },
+    hurt:function(k, w){ hitPlayer(k || 'chase', w || 'ghost'); },
     free:function(tx, ty){ return canBeAt((tx + 0.5) * TILE, (ty + 0.5) * TILE); },
     heal:function(){ G.hits = 0; P.hurt = 0; G.iframes = 0; updateHud(); },
     printers:function(){
