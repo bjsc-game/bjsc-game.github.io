@@ -6879,27 +6879,30 @@ function drawTrackSlab(x, gy, ph, py, hz){
   var x0 = Math.max(-26, x - halfPx), x1 = Math.min(W + 26, x + halfPx);
   if (x1 <= 0 || x0 >= W) return;
   var w = x1 - x0;
-  // 厚板（箱梁结构）：红色塑胶面层 → 上缘亮棱 → 内凹腹板（竖肋 + 螺栓）→ 下翼缘 → 底面冷光
-  var th = ph * 0.285;                       // 总板厚（2.2 竖向单位下，下层跑者头顶仍有净空）
-  var topH = th * 0.26;                      // 面层厚
-  var lipH = Math.max(2.4, th * 0.075);      // 面层下挑出的亮棱
-  var flangeH = Math.max(3.4, th * 0.15);    // 下翼缘
+  // 加厚箱梁板体：板厚向下加，不占上层跑者头顶净空；顶面按斜视挤出深度 d 做成平行四边形
+  var th = ph * 0.38;
+  var d = Math.max(ph * 0.19, 14);
+  var topH = th * 0.22;                        // 正面红色面层厚
+  var lipH = Math.max(2.4, th * 0.06);
+  var flangeH = Math.max(3.4, th * 0.14);
   var webY = top + topH + lipH, webH = Math.max(4, th - topH - lipH - flangeH);
   var capW = Math.max(7, ph * 0.062);
-  var rr = Math.min(7, th * 0.18);
   var leftVis = (x - halfPx) > -W * 0.02, rightVis = (x + halfPx) < W * 1.02;
   ctx.save();
 
   // 悬浮投影：板底往渊里压一道软影，托出“离地悬空”的体积
   var sg = ctx.createLinearGradient(0, top + th, 0, top + th + th * 0.5);
   sg.addColorStop(0, 'rgba(4,8,24,.46)'); sg.addColorStop(1, 'rgba(4,8,24,0)');
-  ctx.fillStyle = sg; ctx.fillRect(x0, top + th - 1, w, th * 0.5);
+  ctx.fillStyle = sg; ctx.fillRect(x0, top + th - 1, Math.min(w + d, W - x0), th * 0.5);
 
-  // 圆角箱体剪影
+  // 右侧面（斜挤出的厚度面）：比正面暗一档
+  var sideG = ctx.createLinearGradient(x1, 0, x1 + d, 0);
+  sideG.addColorStop(0, '#2E3A5E'); sideG.addColorStop(1, '#161D38');
+  gateQuad([x1, top, x1 + d, top - d, x1 + d, top - d + th, x1, top + th], sideG, null, 0);
+
+  // —— 正面箱体（混凝土 / 钢梁蓝紫渐变）——
   ctx.save();
-  roundRect(x0, top, w, th, rr); ctx.clip();
-
-  // 主体侧壁（混凝土/钢梁蓝紫渐变）
+  ctx.beginPath(); ctx.rect(x0, top, w, th); ctx.clip();
   var bg = ctx.createLinearGradient(0, top, 0, top + th);
   bg.addColorStop(0, '#6E80B2'); bg.addColorStop(0.30, '#4B5C8C'); bg.addColorStop(0.62, '#35436F'); bg.addColorStop(1, '#1B2344');
   ctx.fillStyle = bg; ctx.fillRect(x0, top, w, th);
@@ -6915,10 +6918,8 @@ function drawTrackSlab(x, gy, ph, py, hz){
   var ribW = Math.max(2, th * 0.055), ribS = Math.max(1.6, th * 0.036);
   for (var sx = W - sOff; sx > -seam; sx -= seam){
     if (sx < x0 - 4 || sx > x1 + 4) continue;
-    // 竖肋：左侧受光、右侧落影
     ctx.fillStyle = 'rgba(158,184,240,.22)'; ctx.fillRect(sx, webY, ribW, webH);
     ctx.fillStyle = 'rgba(6,10,28,.46)'; ctx.fillRect(sx + ribW, webY, ribS, webH);
-    // 螺栓：两颗（腹板上/下各一），上亮下暗像凸起的铆钉
     var by1 = webY + webH * 0.30, by2 = webY + webH * 0.74, br = Math.max(1.6, th * 0.045);
     var bxs = sx + ribW * 0.5;
     ctx.fillStyle = 'rgba(10,14,34,.55)';
@@ -6929,7 +6930,7 @@ function drawTrackSlab(x, gy, ph, py, hz){
     ctx.beginPath(); ctx.arc(bxs, by2, br * 0.82, 0, 6.2832); ctx.fill();
   }
 
-  // 下翼缘：整条横梁提亮一点 + 上棱高光，把“腹板夹在中间”的层次撑出来
+  // 下翼缘：整条横梁提亮一点 + 上棱高光
   var fy = top + th - flangeH;
   var fg = ctx.createLinearGradient(0, fy, 0, top + th);
   fg.addColorStop(0, 'rgba(150,176,236,.42)'); fg.addColorStop(0.42, 'rgba(86,108,170,.30)'); fg.addColorStop(1, 'rgba(8,12,30,.62)');
@@ -6941,32 +6942,46 @@ function drawTrackSlab(x, gy, ph, py, hz){
   ctx.fillStyle = 'rgba(128,218,255,.80)'; ctx.fillRect(x0, top + th - glow, w, glow * 0.52);
   ctx.fillStyle = 'rgba(54,126,214,.42)'; ctx.fillRect(x0, top + th - glow * 0.48, w, glow * 0.48);
 
-  // —— 面层：红色塑胶跑道 ——
+  // 正面顶部红色塑胶面层（板厚的表层）
   var rg = ctx.createLinearGradient(0, top, 0, top + topH);
   rg.addColorStop(0, '#FFAA88'); rg.addColorStop(0.34, '#E9704E'); rg.addColorStop(1, '#B2432E');
   ctx.fillStyle = rg; ctx.fillRect(x0, top, w, topH);
-  // 顶沿白线
   ctx.fillStyle = 'rgba(255,255,255,.95)';
   ctx.fillRect(x0, top, w, Math.max(2.2, ph * 0.016));
-  // 分道白虚线
-  var dash = 62, dOff = (S.dist * 40) % dash;
-  ctx.fillStyle = 'rgba(255,255,255,.50)';
-  var dy = top + topH * 0.56, dh2 = Math.max(1.6, topH * 0.20);
-  for (var dx = -dash; dx < W + dash; dx += dash){
-    var lx = W - (dx + dOff);
-    if (lx + 30 < x0 || lx > x1) continue;
-    var lx0 = Math.max(x0, lx), lx1 = Math.min(x1, lx + 30);
-    if (lx1 > lx0) ctx.fillRect(lx0, dy, lx1 - lx0, dh2);
-  }
-  // 面层下沿暗线（把面层和箱体分开）
   var edgeH = Math.max(1.4, topH * 0.14);
   ctx.fillStyle = 'rgba(74,22,18,.58)'; ctx.fillRect(x0, top + topH - edgeH, w, edgeH);
-  // 上缘亮棱：面层板像单独一块面板挑在箱体上
+  // 面层下挑出的亮棱
   var lgd = ctx.createLinearGradient(0, top + topH, 0, top + topH + lipH);
   lgd.addColorStop(0, 'rgba(232,242,255,.96)'); lgd.addColorStop(1, 'rgba(132,158,222,.28)');
   ctx.fillStyle = lgd; ctx.fillRect(x0, top + topH, w, lipH);
+  ctx.restore();
 
-  // 端头断面：黄黑警示斜纹（贯穿整块板厚，带内侧暗影）
+  // —— 顶面：斜视平行四边形的红色跑道面 ——
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x0, top); ctx.lineTo(x1, top); ctx.lineTo(x1 + d, top - d); ctx.lineTo(x0 + d, top - d);
+  ctx.closePath(); ctx.clip();
+  var tg = ctx.createLinearGradient(0, top - d, 0, top);
+  tg.addColorStop(0, '#F79E82'); tg.addColorStop(0.5, '#E9704E'); tg.addColorStop(1, '#C64E34');
+  ctx.fillStyle = tg; ctx.fillRect(x0 - 4, top - d, w + d + 8, d + 2);
+  // 顶面分道白虚线（随顶面斜向排布，超出平行四边形自动被裁掉）
+  var dash = 62, dOff = (S.dist * 40) % dash;
+  ctx.fillStyle = 'rgba(255,255,255,.50)';
+  var dyB = top - d * 0.52, dh2 = Math.max(1.6, topH * 0.18);
+  for (var dx = -dash; dx < W + dash; dx += dash){
+    var lx = W - (dx + dOff);
+    if (lx + 30 < x0 - 4 || lx > x1 + d + 4) continue;
+    var lx0 = Math.max(x0 - 4, lx), lx1 = Math.min(x1 + d + 4, lx + 30);
+    if (lx1 > lx0) ctx.fillRect(lx0, dyB, lx1 - lx0, dh2);
+  }
+  // 后缘亮线 + 前缘高光
+  ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = Math.max(1.2, ph * 0.012);
+  ctx.beginPath(); ctx.moveTo(x0 + d, top - d); ctx.lineTo(x1 + d, top - d); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = Math.max(1.6, ph * 0.016);
+  ctx.beginPath(); ctx.moveTo(x0, top); ctx.lineTo(x1, top); ctx.stroke();
+  ctx.restore();
+
+  // 端头断面：黄黑警示斜纹（贯穿整块板厚）
   function endCap(bx){
     ctx.save();
     ctx.beginPath(); ctx.rect(bx, top, capW, th); ctx.clip();
@@ -6980,7 +6995,8 @@ function drawTrackSlab(x, gy, ph, py, hz){
       ctx.closePath(); ctx.fill();
     }
     var eg = ctx.createLinearGradient(bx, 0, bx + capW, 0);
-    eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(0.66, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(4,8,22,.5)');
+    eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(0.66, 'rgba(0,0,0,0)');
+    eg.addColorStop(1, 'rgba(4,8,22,.5)');
     ctx.fillStyle = eg; ctx.fillRect(bx, top, capW, th);
     ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(bx, top, capW, Math.max(2, th * 0.05));
     ctx.restore();
@@ -6988,7 +7004,6 @@ function drawTrackSlab(x, gy, ph, py, hz){
   if (leftVis) endCap(x0);
   if (rightVis) endCap(x1 - capW);
 
-  ctx.restore();   // 剪影裁剪
   ctx.restore();
 }
 
