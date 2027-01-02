@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=33 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=34 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -10498,9 +10498,9 @@ loadAsset('bg', 'art/bg.webp');
 loadAsset('track', 'art/track.webp');
 
 /* 成品对局精灵帧：有合格帧则贴图，无帧/未加载则回退程序化小人
-   新英雄最少只需 6–7 帧：run 2 帧（前后开腿 / 并腿）、jump 2 帧（jump_0 起跳张开双手、双腿并拢收腿 / jump_1 二段跳旋转抱腿帧：顺时针转一圈 0.34s 后切回 jump_0）、
-   slide 1 帧、glide 1 帧（仅带翼英雄）。run 写 2 帧或 4 帧都可（spriteFrame 按数组长度取模循环）；
-   二段跳固定取 jump_1。现有老英雄仍是 4 跑帧 + 单 jump_0，暂不重做。 */
+   新英雄最少只需 5–6 帧：run 2 帧（前后开腿 / 并腿）、jump 2 帧（jump_0 起跳张开双手、双腿并拢收腿 / jump_1 二段跳旋转抱腿帧：顺时针转一圈 0.34s 后切回 jump_0）、
+   slide 1 帧（足球滑铲：后倾半躺、前腿前伸、另一腿屈膝收身下）、glide 1 帧（仅带翼英雄）。run 写 2 帧或 4 帧都可（spriteFrame 按数组长度取模循环）；
+   二段跳固定取 jump_1。现有老英雄仍是 4 跑帧 + 单 jump_0，暂不重做；德古拉 v34 起已按新口径（跑2+跳2+铲1+滑翔1）。 */
 var SPRITES = {
   luban: {
     run:   ['luban_run_0', 'luban_run_1', 'luban_run_2', 'luban_run_3'],
@@ -10571,15 +10571,15 @@ var SPRITES = {
     slide: ['poseidon_slide_0']
   },
   dracula: {
-    run:   ['dracula_run_0', 'dracula_run_1', 'dracula_run_2', 'dracula_run_3'],
-    jump:  ['dracula_jump_0'],
+    run:   ['dracula_run_0', 'dracula_run_1'],
+    jump:  ['dracula_jump_0', 'dracula_jump_1'],
     slide: ['dracula_slide_0'],
     glide: ['dracula_glide_0']
   }
 };
 (function(){
   // 返工过的帧带版本号，避开 Service Worker 的 120 天图片缓存（老玩家换 URL 才看得到新帧）
-  var SPR_VER = { libai_jump_0: 2 };
+  var SPR_VER = { libai_jump_0: 2, dracula_run_0: 2, dracula_run_1: 2, dracula_jump_0: 2, dracula_jump_1: 2, dracula_slide_0: 2, dracula_glide_0: 2 };
   Object.keys(SPRITES).forEach(function(hid){
     Object.keys(SPRITES[hid]).forEach(function(pose){
       SPRITES[hid][pose].forEach(function(n){ loadAsset(n, 'art/' + n + '.webp' + (SPR_VER[n] ? '?v=' + SPR_VER[n] : '')); });
