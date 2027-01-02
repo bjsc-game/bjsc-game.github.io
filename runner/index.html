@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=5 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=6 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -775,7 +775,7 @@ var S = {
   dash: 0, hurt: 0, inv: 0,
   magnet: 0, shield: 0,
   giant: 0, rocket: 0, double: 0, revive: 0,
-  buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null, skillDur: 0, lbCd: 0,   // lbCd：李白被动「诗剑护体」内置冷却（6s）
+  buff: 0, phase: 0, skillCD: 0, skillActive: 0, skillKind: null, skillDur: 0, lbCd: 0, lbDashCd: 0,   // lbCd：李白被动「诗剑护体」内置冷却（6s）；lbDashCd：鲁班残血冲刺内置冷却（60s）
   ice: 0, iceDur: 0, iceFade: 0, iceGrace: 0, landSoft: 0,   // 帕拉莎·碎心：冰封深渊剩余秒数 / 总时长 / 碎冰淡出 / 碎冰期托底宽限 / 宽限落台（放宽平台长度要求）
   gold: 0, goldDur: 0, goldT: 0,                             // 国王·挥金如土：金钱镖连射 / 金币双倍 剩余秒数
   sun: 0, sunDur: 0, sunT: 0,                                // 蜡翼·近日：烈日当空（3段跳+近日滑翔+晒币+灼障）剩余秒数
@@ -1098,7 +1098,7 @@ var HEROES = [
   {id:'wan',        name:'妄',       rarity:'UR',   art:'art/hero/wan.webp',        skill:'狂欢时刻', desc:'3段跳，落地2秒霸体。主动·狂欢时刻：障碍全变金币12秒（CD32s）；被动：金币额外+1，金币积分×1.5，奖励时间金币全粉。得分×1.25，每枚金币+3，开局磁铁6秒', cost:188888, mult:1.25, coin:3, magnet:6, jumps:3, cd:32, act:'coinstorm', coinMult:1.5, special:'petal'},
   {id:'libai',      name:'李白',     rarity:'UR',   art:'art/hero/libai.webp',      skill:'将进酒',   desc:'3段跳，可复活1次。主动·将进酒：剑气击破前方障碍6秒（CD22s）；被动：撞障自动击破不碎心（内置CD 6秒，就绪时身侧环绕红色剑气），变高分酒壶，酒壶积分×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:22, act:'sword', revive:1, special:'goblet', specialMult:1.5},
   {id:'gauss',      name:'高斯',     rarity:'UR',   art:'art/hero/gauss.webp',      skill:'世界颠覆', desc:'3段跳，可复活1次。主动·世界颠覆：进入粒子世界穿过一切障碍12秒（CD42s）；被动：星星积分×1.5，奖励时间累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:42, act:'phase', revive:1, starMult:1.5, bonusMult:1.2},
-  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD35s）；被动：残血全速冲刺，破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:35, act:'dash', glide:true, bonusMult:1.2, special:'gear'},
+  {id:'luban',      name:'鲁班',     rarity:'UR',   art:'art/hero/luban.webp',      skill:'百机变',   desc:'2段跳，长按滑翔，滑翔期间霸体。主动·百机变：全速冲刺霸体并吸金8秒（CD35s）；被动：残血全速冲刺6秒（内置60秒冷却），破障变高分齿轮，奖励累积×1.2。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:35, act:'dash', glide:true, bonusMult:1.2, special:'gear'},
   {id:'lumiere',   name:'卢米埃尔', rarity:'UR',   art:'art/hero/lumiere.webp',    skill:'影戏重演', desc:'3段跳，滑铲期间霸体。主动·影戏重演：进入放映时间并获得磁铁（CD35s）；被动：奖励时间替换为放映时间，金币变高分胶卷，累积×1.5。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:35, act:'screen', bonusMult:1.5, special:'film'},
   {id:'parasha',    name:'帕拉莎',   rarity:'UR',   art:'art/hero/parasha.webp',    skill:'碎心',     desc:'3段跳，跳跃期间霸体。主动·碎心：自碎1心不致死，22秒障碍变高分冰晶、深渊铺满可踏冰面（CD52s）；被动：每损1心收集效率×1.3，损心得12秒冲刺+1层盾。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:3, cd:52, act:'shard', soulMult:1.3, special:'ice'},
   {id:'zhezhi',     name:'折枝',     rarity:'UR',   art:'art/hero/zhezhi.webp',     skill:'山寺桃花开', desc:'2段跳，长按滑翔。主动·山寺桃花开：进入花开时节并巨大化，维持到离开后6秒（CD40s）；被动：奖励时间替换为花开时节，金币变高分桃花，每10秒生成桃花，6枚桃花得6秒巨大化。得分×1.25，每枚金币+3', cost:188888, mult:1.25, coin:3, magnet:0, jumps:2, cd:40, act:'giant', glide:true, special:'peach'}
@@ -1595,7 +1595,7 @@ function startGame(){
   S.dash = 0; S.hurt = 0; S.inv = 0;
   S.magnet = activeHero().magnet; S.shield = 0;
   S.giant = 0; S.rocket = 0; S.double = 0; S.revive = activeHero().revive ? 1 : 0;
-  S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null; S.skillDur = 0; S.lbCd = 0;
+  S.buff = 0; S.phase = 0; S.skillCD = 0; S.skillActive = 0; S.skillKind = null; S.skillDur = 0; S.lbCd = 0; S.lbDashCd = 0;
   S.ice = 0; S.iceDur = 0; S.iceFade = 0; S.iceGrace = 0; S.landSoft = 0;
   S.gold = 0; S.goldDur = 0; S.goldT = 0; S.sun = 0; S.sunDur = 0; S.sunT = 0;
   S.wave = 0; S.waveDur = 0; S.waveT = 0; S.waveSeed = 0; S.bat = 0; S.batDur = 0; S.batT = 0; S.blood = 0;
@@ -1741,8 +1741,11 @@ function passivePass(real){
   if (h.act === 'dash' && S.glide) S.buff = Math.max(S.buff, 0.1);              // 鲁班：滑翔霸体
   else if (h.act === 'screen' && S.sliding > 0) S.buff = Math.max(S.buff, 0.1); // 卢米埃尔：滑铲霸体
   else if (h.act === 'shard' && !S.onPlatform && S.jump > 0.05) S.buff = Math.max(S.buff, 0.1);  // 帕拉莎：跳跃霸体
-  // 鲁班：残血（≤1 心）维持全速冲刺
-  if (h.act === 'dash' && S.hearts <= 1 && !S.inBonus && S.dash <= 0) S.dash = 2;
+  // 鲁班：残血（≤1 心）触发一次全速冲刺 6 秒；内置 60 秒冷却，冷却中不再自动冲刺
+  if (h.act === 'dash' && S.hearts <= 1 && !S.inBonus && S.dash <= 0 && S.lbDashCd <= 0){
+    S.lbDashCd = 60; S.dash = 6;
+    toast('残血冲刺 · 百机变！', '#7CC7FF', 'top'); sfxDash();
+  }
   // 折枝：每 10 秒生成一枚桃花
   if (h.act === 'giant'){
     S.peachT += real;
@@ -2126,7 +2129,7 @@ function updateHud(){
   var tag = $('dashTag');
   if (S.inBonus){ tag.textContent = bonusTheme(activeHero()).title; tag.classList.add('on'); }
   else if (S.startDash > 0){ tag.textContent = '冲刺中 · 无敌'; tag.classList.add('on'); }
-  else if (S.dash > 0){ tag.textContent = '答对冲刺 · 无敌'; tag.classList.add('on'); }
+  else if (S.dash > 0){ tag.textContent = (activeHero().act === 'dash' && S.hearts <= 1) ? '残血冲刺 · 无敌' : '答对冲刺 · 无敌'; tag.classList.add('on'); }
   else tag.classList.remove('on');
 }
 
@@ -2995,6 +2998,7 @@ function step(dt){
   }
   if (S.skillCD > 0) S.skillCD = Math.max(0, S.skillCD - real);
   if (S.lbCd > 0) S.lbCd = Math.max(0, S.lbCd - real);
+  if (S.lbDashCd > 0) S.lbDashCd = Math.max(0, S.lbDashCd - real);
   if (S.hurt > 0) S.hurt = Math.max(0, S.hurt - real);
   if (S.flash > 0) S.flash = Math.max(0, S.flash - real);
   if (S.fadeDir !== 0){
