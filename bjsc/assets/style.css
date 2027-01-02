@@ -3128,3 +3128,23 @@ body.land #page_evtmap.active>.sm-wrap{margin:0}
   .skill-vo-sub{padding:5px 10px}
   .skill-vo-sub .vo-txt{font-size:11.5px}
 }
+
+/* v250 英雄档案：背景故事 + 台词集 */
+.hd-story-text{font-size:13px;line-height:1.8;color:#5a4326;padding:4px 2px 2px;text-align:justify;letter-spacing:.2px}
+.hd-vo-tip{font-size:11px;line-height:1.45;color:#9c8770;margin:2px 0 5px}
+.hd-voice-group{padding:7px 0;border-top:1px dashed #EFE6D3}
+.hd-voice-group:first-of-type{border-top:0;padding-top:2px}
+.hd-voice-gname{display:inline-block;font-size:11px;font-weight:800;color:#8a5a1f;background:#FFF1D4;border-radius:999px;padding:1px 8px;margin-bottom:3px}
+.hd-voice-line{display:flex;align-items:flex-start;gap:6px;font-size:13px;line-height:1.55;color:#4f3b24;padding:2px 0}
+.hd-voice-line .vo-t{flex:1;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.hd-vo-btn{flex:none;border:1px solid #e7c98f;background:#fff6e2;color:#9a5a1a;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:800;cursor:pointer;line-height:1.5;white-space:nowrap}
+.hd-vo-btn:hover{background:#ffe9bd}
+.hd-vo-btn.on{background:#e8a33c;color:#fff;border-color:#e8a33c}
+@media (max-width:420px){
+  .hd-story-text{font-size:12.5px;line-height:1.75}
+  .hd-voice-line{font-size:12.5px}
+  .hd-vo-btn{padding:2px 7px;font-size:10.5px}
+}
+.hd-story{align-self:start}
+.hd-prof-two{align-items:start}
+@media(max-width:900px){.hd-prof-two{grid-template-columns:1fr}}
