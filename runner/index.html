@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=26 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=27 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -1195,6 +1195,7 @@ if (AU.muted) $('muteBtn').textContent = '🔇';
  * v24：侦探退出 2D 骨骼绑定，对局/滑铲回退原版 detective_run/jump/slide 精灵帧；骨骼拆件规格存档 SKRIG_ARCHIVE，不再加载部件。
  * v25：放弃 2D 骨骼动画方案——整套骨骼运行时（SKRIG/skSolve/skDraw/skDrawSide/skDrawSlide/SK_POSES/SK_RUN 等）与侦探 7 张拆件图删除，全员走成品精灵帧 / 程序化小人。
  * v26：李白被动「诗剑护体」就绪特效重做——旧的红色月牙剑气换成红白双股交织的波浪纹带绕身流动（前后分层画在人物两侧、带柔光/渐变/亮芯线/浪尖星芒）。
+ * v27：修跑道板盖住障碍物——物件排序里平台按“远端沿”(z-halfZ) 参与排序，板身先画、站在板上的障碍/跳板/门架/金币后画（原按板中点排，长板远半段的障碍被板顶面平行四边形盖住底部）。
  * 播放时 BGM 自动压低（duck），静音键 / 暂停 / 结算 / 回首页都会停播。 */
 var SKILL_VO = {
   libai:   { line:'人生得意须尽欢，莫使金樽空对月',   voice:'Yunjian' },
@@ -6697,7 +6698,13 @@ function drawWorldSide(){
   ctx.save();
   ctx.translate(shx, shy);
   if (S.running){
-    var list = S.objs.slice().sort(function(p, q){ return p.z - q.z; });
+    // 跑道板按“远端沿”参与排序（板身先画、站在板上的障碍/金币/门架后画）：
+    // 板的 z 是中点，长板远半段上的障碍 z 比中点小，若按中点排会被后画的板面（顶面平行四边形）盖住底部
+    var list = S.objs.slice().sort(function(p, q){
+      var pz = p.type === 'platform' ? p.z - (p.halfZ || 0) : p.z;
+      var qz = q.type === 'platform' ? q.z - (q.halfZ || 0) : q.z;
+      return pz - qz;
+    });
     var behind = [], front = [];
     for (var i2 = 0; i2 < list.length; i2++){
       if (isHighGate(list[i2])){ behind.push(list[i2]); front.push(list[i2]); continue; }   // 高位门架：远柱画在人物后面、近柱画在人物前面（人从门架中间钻过去）
