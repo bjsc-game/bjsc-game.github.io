@@ -126,7 +126,8 @@ body{
   box-shadow:inset 0 1px 2px rgba(0,0,0,.6);
 }
 
-.bottom{position:absolute;left:0;right:0;bottom:calc(184px + env(safe-area-inset-bottom));display:flex;justify-content:center;padding:0 12px}
+/* v214：目标/互动提示永远贴底（以前窄于 720 宽时贴在 184px，在 375~400 高的横屏手机上正好压在画面正中） */
+.bottom{position:absolute;left:0;right:0;bottom:calc(40px + env(safe-area-inset-bottom));display:flex;justify-content:center;padding:0 12px}
 .hint{
   max-width:78vw;text-align:center;font-size:12.5px;color:#DCE7F1;
   background-image:linear-gradient(180deg,rgba(30,42,55,.9),rgba(10,15,21,.92));
@@ -138,13 +139,32 @@ body{
 .hint.show{opacity:1}
 
 /* ---------------- 提示语 ---------------- */
+/* v214：旁白/状态提示从画面正中（top:32%）挪到屏幕下方当字幕，不再压在角色和走廊上 */
 .toast{
-  position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);
-  max-width:80vw;text-align:center;font-size:14px;line-height:1.7;color:#D8E2EC;
-  text-shadow:0 2px 18px rgba(0,0,0,.9);
-  opacity:0;transition:opacity .5s;z-index:6;pointer-events:none;
+  position:absolute;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:max-content;max-width:min(86vw,760px);text-align:center;
+  font-size:14px;line-height:1.55;color:#EEF4FB;
+  padding:6px 18px 7px;border-radius:12px;
+  background-image:linear-gradient(180deg,rgba(9,14,20,.80),rgba(5,9,13,.88));
+  border:1px solid rgba(140,175,205,.22);
+  box-shadow:0 3px 14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08);
+  text-shadow:0 1px 2px rgba(0,0,0,.85);
+  opacity:0;transition:opacity .45s;z-index:6;pointer-events:none;
 }
 .toast.show{opacity:1}
+/* 新手引导条也在下方（v214：从 96 降到 74，紧贴目标提示上面）：两条同时出现时字幕抬到引导条上面，互不遮挡 */
+.guide:not([hidden]) + .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
+/* 键鼠小窗口（<720 宽）时引导条会折两行：字幕多抬一点 */
+@media (hover:hover) and (pointer:fine){
+  .guide:not([hidden]) + .toast{bottom:calc(138px + env(safe-area-inset-bottom))}
+}
+/* 触屏横屏：字幕收窄，夹在左下摇杆（约 172px）与右下技能键之间，不压到按键 */
+@media (hover:none){
+  .toast{max-width:min(calc(100vw - 360px),520px);font-size:12.5px;line-height:1.45;padding:5px 13px 6px}
+}
+@media (hover:none) and (max-width:700px){
+  .toast{max-width:min(calc(100vw - 360px),440px);font-size:12px;line-height:1.42}
+}
 .flash{position:absolute;inset:0;background:#DCE6F2;opacity:0;pointer-events:none;z-index:7}
 .flash.hit{animation:flick .42s steps(3,end)}
 /* 挨打：只让边缘发红，不整屏发白——这样中间永远看得清路 */
@@ -421,7 +441,6 @@ body button.ag-chip.br{right:2px;bottom:2px;width:24px;height:24px;font-size:11p
   .rot-hint{display:none}
 }
 @media (min-width:720px){
-  .bottom{bottom:40px}
   .sheet{padding:32px 30px 26px}
   .meters{left:18px}
 }
@@ -535,7 +554,7 @@ body button.ag-chip.br{right:2px;bottom:2px;width:24px;height:24px;font-size:11p
 
 /* ---------------- 新手指引 ---------------- */
 .guide{
-  position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));
+  position:absolute;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));
   transform:translateX(-50%);z-index:9;
   display:flex;align-items:center;gap:10px;max-width:min(92vw,640px);
   padding:8px 12px;border-radius:14px;
@@ -567,6 +586,10 @@ body button.ag-chip.br{right:2px;bottom:2px;width:24px;height:24px;font-size:11p
 @media (max-width:430px){
   .guide{bottom:calc(178px + env(safe-area-inset-bottom));padding:7px 10px;gap:7px}
   .guide-t{font-size:12px}
+}
+/* v214：窄横屏触屏（≤700 宽）引导条收紧一点，夹在左摇杆和右技能键之间不压到摇杆 */
+@media (hover:none) and (max-width:700px){
+  .guide{gap:6px;padding:7px 8px}
 }
 
 /* ================= 首页 =================
