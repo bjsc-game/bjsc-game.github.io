@@ -3100,3 +3100,31 @@ body.land #page_evtmap.active>.sm-wrap{margin:0}
   #petFloat .pf-nums{margin-bottom:6px;font-size:10px}
   #petFloat .pfb{padding:5px 4px;font-size:11px}
 }
+
+/* ===== 技能台词语音字幕（放技能时与语音同步显示） ===== */
+.skill-vo-sub{position:fixed;left:50%;transform:translateX(-50%);z-index:190;display:flex;align-items:center;gap:8px;
+  width:max-content;max-width:min(88vw,720px);padding:8px 16px;border-radius:14px;pointer-events:none;color:#fff7e6;
+  background:linear-gradient(90deg,rgba(10,14,22,.82),rgba(18,24,36,.93) 50%,rgba(10,14,22,.82));
+  border:1px solid rgba(255,214,130,.48);
+  box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.05);
+  opacity:0;animation:voCapIn .24s ease-out forwards}
+.skill-vo-sub.cine{top:clamp(10px,4vh,36px);bottom:auto}
+.skill-vo-sub:not(.cine){bottom:calc(env(safe-area-inset-bottom,0px) + clamp(78px,12vh,100px))}
+.skill-vo-sub.out{animation:voCapOut .34s ease-in forwards}
+@keyframes voCapIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes voCapOut{to{opacity:0;transform:translateX(-50%) translateY(6px)}}
+.skill-vo-sub .vo-who{flex:none;font-size:11.5px;font-weight:900;letter-spacing:1px;padding:2px 8px;border-radius:999px;
+  background:var(--ec,#ffd678);color:#1c150a;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.skill-vo-sub .vo-txt{font-size:clamp(12.5px,1.3vw,15.5px);line-height:1.45;font-weight:800;letter-spacing:.3px;
+  text-shadow:0 2px 8px rgba(0,0,0,.75);overflow-wrap:anywhere;word-break:break-word;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-height:430px){
+  .skill-vo-sub{padding:6px 12px;border-radius:11px;gap:6px;max-width:min(90vw,640px)}
+  .skill-vo-sub .vo-who{font-size:10px;padding:1px 7px}
+  .skill-vo-sub .vo-txt{font-size:12px;line-height:1.4}
+  .skill-vo-sub:not(.cine){bottom:calc(env(safe-area-inset-bottom,0px) + clamp(70px,20vh,88px))}
+}
+@media (max-width:420px){
+  .skill-vo-sub{padding:5px 10px}
+  .skill-vo-sub .vo-txt{font-size:11.5px}
+}
