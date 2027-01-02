@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8FD0F0">
 <link rel="icon" href="data:,">
-<!-- 版本 ?v=18 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
+<!-- 版本 ?v=19 —— 大厅会读这里的 ?v= 显示角标，发版改这个数字 -->
 <title>学跑校园 · 边境游戏站</title>
 <meta name="description" content="学跑校园：横屏侧视跑酷，跳过小狗、木箱、锥桶，滑铲钻过横杆；跳起穿过金色圆环慢动作答题，答对冲刺、答错减速，踩怪得金币的跑酷答题网页游戏。">
 <meta name="keywords" content="学跑校园,跑酷游戏,答题跑酷,限时答题,跳跃滑铲,网页游戏,在线小游戏">
@@ -1182,23 +1182,25 @@ $('muteBtn').addEventListener('click', function(){ ensureAudio(); setMuted(!AU.m
 if (AU.muted) $('muteBtn').textContent = '🔇';
 
 /* ===================== 技能语音（放技能时播报角色喊话） =====================
- * 台词：全部为技能释放喊话短句（不用剧情对白），按各英雄技能名与人设编写。
- * 声线（edge_tts Neural，按立绘性别/年龄分类）：M_HERO=YunjianNeural 成年英雄男；M_YOUNG=YunxiNeural 少年/青年男；
- * F_LIVE=XiaoyiNeural 少女；F_WARM=XiaoxiaoNeural 温柔少女/青年女。
- * 音频文件：audio/vo/<英雄id>.ogg（去首尾静音、增益归一、单声道 24kHz）。
+ * 台词：全部为技能释放喊话短句（不用剧情对白），2027-01-02 用户逐条核对定稿（台词表：学跑校园_技能语音台词表_待核对）。
+ * 声线（edge_tts Neural，按立绘性别/年龄/气质分类）：
+ *   Yunyang=zh-CN-YunyangNeural 成年男·浑厚沉稳（国王/波塞冬/高斯）；
+ *   Yunjian=zh-CN-YunjianNeural 成年男·豪爽有力（德古拉/妄/李白/鲁班；妄·鲁班 +6%/+2~3Hz 提亮，不显老）；
+ *   Yunxi=zh-CN-YunxiNeural 青年男（蜡翼/卢米埃尔）；Xiaoyi=zh-CN-XiaoyiNeural 少女（帕拉莎）；Xiaoxiao=zh-CN-XiaoxiaoNeural 青年女（折枝）。
+ * 音频文件：audio/vo/<英雄id>.ogg（去首尾静音 -45dB、响度归一到 mean -18.5dB + 限幅 -1dB、单声道 24kHz vorbis）。
  * 播放时 BGM 自动压低（duck），静音键 / 暂停 / 结算 / 回首页都会停播。 */
 var SKILL_VO = {
-  libai:   { line:'将进酒，剑气破障而出！', voice:'M_HERO' },
-  gauss:   { line:'世界颠覆，牵引全场！',   voice:'M_HERO' },
-  king:    { line:'看我的「挥金如土」！', voice:'M_HERO' },
-  luban:   { line:'百机变，全速前进！',   voice:'M_HERO' },
-  layi:    { line:'振翅近日，冲向烈日！', voice:'M_YOUNG' },
-  poseidon:{ line:'海洋主宰，巨浪奔腾！', voice:'M_HERO' },
-  dracula: { line:'血夜降临，血之拥抱！', voice:'M_HERO' },
-  wan:     { line:'狂欢时刻，谁也别想离场！', voice:'M_HERO' },
-  lumiere: { line:'影戏重演，放映开始！', voice:'M_YOUNG' },
-  parasha: { line:'碎心，冰晶铺满深渊！', voice:'F_LIVE' },
-  zhezhi:  { line:'山寺桃花，开了！',     voice:'F_WARM' }
+  libai:   { line:'人生得意须尽欢，莫使金樽空对月',   voice:'Yunjian' },
+  gauss:   { line:'演算完成，清除所有谬误',           voice:'Yunyang' },
+  king:    { line:'天下皆为王土！',                   voice:'Yunyang' },
+  luban:   { line:'等我对齐这枚齿轮...好了，准备起飞', voice:'Yunjian' },
+  layi:    { line:'迎着烈日，展翅！',                 voice:'Yunxi' },
+  poseidon:{ line:'浪潮，听我号令！',                 voice:'Yunyang' },
+  dracula: { line:'献上你的血液吧，哈哈哈～',         voice:'Yunjian' },
+  wan:     { line:'命运的剧本由我执笔！哈哈哈～',     voice:'Yunjian' },
+  lumiere: { line:'不好意思，你的戏份，已经杀青了',   voice:'Yunxi' },
+  parasha: { line:'以死灵冥此咒，极寒霜舞！',         voice:'Xiaoyi' },
+  zhezhi:  { line:'有花堪折直须折，莫待无花空折枝',   voice:'Xiaoxiao' }
 };
 var VO = { cur:null, cache:{}, duck:false, last:null };
 function bgmTrackVol(){ return AU.muted ? 0 : (VO.duck ? 0.32 : 0.9); }
