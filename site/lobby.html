@@ -82,7 +82,7 @@ body{
   .game .thumb .ver{font-size:10px;padding:1.5px 6px;right:7px;bottom:6px}
   .game.soon .thumb .tagl{font-size:9.5px;padding:1.5px 6px;right:6px;bottom:6px}
 }
-.game.soon .thumb .tagl{
+.thumb .tagl{
   position:absolute;right:8px;bottom:7px;font-size:10.5px;font-weight:800;color:#fff;
   background:rgba(70,60,44,.5);border-radius:7px;padding:2px 7px;backdrop-filter:blur(3px);
 }
@@ -187,7 +187,7 @@ var GAMES = [
   },
   {
     key:'academy',
-    soon:true,
+    href:'../academy/',
     icon:'🐉',
     name:'龙学园',
     desc:'白天在学园里种田、照料小龙，晚上带它们去野外探索：一边过日子，一边收集伙伴。',
@@ -197,7 +197,7 @@ var GAMES = [
   },
   {
     key:'skyscraper',
-    soon:true,
+    href:'../skyscraper/',
     icon:'🏢',
     name:'摩天大楼',
     desc:'规划楼层、招揽商户与住户，把一栋大楼经营成城市地标。',
@@ -258,9 +258,10 @@ function renderGames(){
       continue;
     }
     online++;
-    html += '<a class="game" href="' + g.href + '">' +
+    html += '<a class="game" href="' + g.href + '"' + (g.ext ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' +
       '<div class="thumb' + scCls + '"' + coverStyle + '>' +
         '<img src="' + pic + '" alt="' + g.name + '">' +
+        (g.ext ? '<span class="tagl">外站</span>' : '') +
         '<span class="ver" data-ver-for="' + g.key + '" hidden></span></div>' +
       '<div class="cap">' + g.name + '</div></a>';
   }
@@ -286,7 +287,7 @@ async function readVer(src){
 async function fillVersions(){
   for(var i=0;i<GAMES.length;i++){
     var g = GAMES[i];
-    if(g.soon) continue;
+    if(g.soon || g.ext) continue;
     var src = g.verSrc || (g.href.replace(/\/?$/, '/') + 'index.html');
     var v = await readVer(src);
     if(!v && g.verFallback) v = g.verFallback;
