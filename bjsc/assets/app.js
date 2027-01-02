@@ -2048,6 +2048,20 @@ function heroRangeMul(h){ const rd=RANGE_DEF[heroRange(h)]; return rd?rd.mul:1; 
 // 射程按方格半径：近程 1 格 / 中程 2 格 / 远程 3 格 / 极远 4 格
 const RANGE_CELL = {near:1, mid:2, far:3, farx:4};
 function heroRangeCells(h){ const r=heroRange(h); return RANGE_CELL[r]||3; }
+/* v247：槽位裁剪按「每条路 / 地面·高台」均分削减，避免尾切把某条路的高台位整条剪光 */
+function capSlotsBalanced(slots, cap){
+  const list = (slots||[]).slice();
+  cap = Math.max(1, cap|0);
+  while(list.length > cap){
+    const cnt = {};
+    list.forEach(s=>{ const k = s.lane+'|'+s.kind; cnt[k]=(cnt[k]||0)+1; });
+    let idx = -1, best = 1;
+    for(let i=list.length-1;i>=0;i--){ const k=list[i].lane+'|'+list[i].kind; if(cnt[k] > best){ best = cnt[k]; idx = i; } }
+    if(idx < 0) idx = list.length-1;
+    list.splice(idx,1);
+  }
+  return list;
+}
 function towerRangeCells(t){ const h=HERO_MAP[t.heroId]; const base=h?heroRangeCells(h):3; const m=(typeof B!=='undefined'&&B&&B._mechRangeMul)?B._mechRangeMul:1; return base*m; }
 function heroRangeRadius(h){ return heroRangeCells(h); }
 function towerRangeRadius(t){ return towerRangeCells(t); }
@@ -11496,7 +11510,7 @@ function startBattle(mapId, hard, endless, lvOverride){
     if(_mod.gold)  B.goldMul = (B.goldMul||1) * _mod.gold;
     if(_mod.gold0) B.gold = Math.round(B.gold * _mod.gold0);
     if(_mod.tCd)   B.tCdMul *= _mod.tCd;
-    if(_mod.slotMul) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*_mod.slotMul)));
+    if(_mod.slotMul) B.slots = capSlotsBalanced(B.slots, Math.max(3, Math.floor(B.slots.length*_mod.slotMul)));
     if(_mod.pack)   B.packAdd = (_mod.pack|0);
     if(_mod.regen)  B.regen = _mod.regen;
     if(_mod.range) Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]*_mod.range; });
@@ -11512,7 +11526,7 @@ function startBattle(mapId, hard, endless, lvOverride){
     if(aff.eSpd)  B.eSpdMul = (B.eSpdMul||1) * aff.eSpd;
     if(aff.gold0) B.gold = Math.round(B.gold * aff.gold0);
     if(aff.tCd)   B.tCdMul *= aff.tCd;
-    if(aff.slotMul) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*aff.slotMul)));
+    if(aff.slotMul) B.slots = capSlotsBalanced(B.slots, Math.max(3, Math.floor(B.slots.length*aff.slotMul)));
     if(aff.pack)  B.packAdd = (B.packAdd||0) + (aff.pack|0);
     if(aff.regen) B.regen = Math.max(B.regen||0, aff.regen);
     if(aff.range) Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]*aff.range; });
@@ -11525,7 +11539,7 @@ function startBattle(mapId, hard, endless, lvOverride){
     if(rule.goldMul < 1) B.gold = Math.round(B.gold * rule.goldMul);
     else addGold(60);   // 对应文案：开局金币 +60
     if(rule.heartMinus){ B.hearts = Math.max(1, B.hearts-1); B.heartsCap = B.hearts; }
-    if(rule.slotCut < 1) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*rule.slotCut)));
+    if(rule.slotCut < 1) B.slots = capSlotsBalanced(B.slots, Math.max(3, Math.floor(B.slots.length*rule.slotCut)));
     const _bHard=B; setTimeout(()=>{ if(B===_bHard&&B.running) toast('⚔ 高难模式：' + rule.text, 2600); }, 800);
   }
   // 方舟式：开局槽位留空，攒够费用后点槽位手动部署（autoDeployHeroes 仅乱斗临时局使用）
@@ -11658,16 +11672,26 @@ function renderChargeBar(){
     b.classList.toggle('chg-ready', p>=1);
   });
 }
+function heroHardBanned(h){
+  if(!B || !B.hard || !B.hardRule || !B.hardRule.ban || !h) return false;
+  return attackTowerType(h.id, h.element) === B.hardRule.ban;
+}
+function hardBanHint(h){
+  const nm = (B && B.hardRule && B.hardRule.banName) || '该类型';
+  return `高难限制：本关禁用${nm}，${h && h.name ? h.name : '该英雄'}无法部署`;
+}
 function renderDeployBar(){
   const bar = document.getElementById('deployBar'); if(!bar || !B) return;
   const pending = B.pendingHero;
   const items = (B.team||[]).map(h=>{
     const deployed=(B.deployedIds||[]).includes(h.id);
+    const banned=heroHardBanned(h);
     const cost=deployCost(h), afford=B.gold>=cost;
     const slot=heroSlot(h), art=heroArtSrc(h)||heroThumbSrc(h);
-    const cls=['dbar-item', deployed?'used':'', !afford?'dis':'', pending&&pending.id===h.id?'on':''];
+    const cls=['dbar-item', deployed?'used':'', !afford?'dis':'', banned?'ban':'', pending&&pending.id===h.id?'on':''];
     const chg=skillChargePct(h);
-    return `<button class="${cls.join(' ')}" data-hero="${h.id}" ${deployed?'disabled':''} title="${deployed?'已部署':(!afford?`金币不足：需要 ${cost}💰`:h.name)}">
+    const tip = deployed?'已部署':(banned?hardBanHint(h):(!afford?`金币不足：需要 ${cost}💰`:h.name));
+    return `<button class="${cls.join(' ')}" data-hero="${h.id}" ${deployed?'disabled':''} title="${tip}">
       <div class="dbar-charge"><i class="dbar-chg-i" style="width:${(chg*100).toFixed(0)}%"></i></div>
       <img class="dbar-art" src="${art}" alt="${h.name}">
       <span class="dbar-meta">
@@ -11675,6 +11699,7 @@ function renderDeployBar(){
         <span class="dbar-cost">${cost}💰</span>
       </span>
       <span class="dbar-role ${slot}">${slot==='ground'?'⚔':'🏹'}</span>
+      ${banned?'<i class="dbar-ban">禁</i>':''}
       ${deployed?'<i class="dbar-done">✓</i>':''}
     </button>`;
   }).join('');
@@ -11688,6 +11713,7 @@ function renderDeployBar(){
         return;
       }
       if(b.disabled || DEPLOY_DRAG.moved) return;
+      if(heroHardBanned(h)){ toast(hardBanHint(h)); return; }
       if(B.gold < deployCost(h)){ toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`); return; }
       togglePending(h);
     });
@@ -11703,6 +11729,7 @@ function syncDeployAfford(){
     const deployed=(B.deployedIds||[]).includes(h.id);
     const afford=B.gold>=deployCost(h);
     b.classList.toggle('dis', !afford);
+    b.classList.toggle('ban', heroHardBanned(h));
     b.disabled = deployed;   // 金币不足不再用 disabled 封死：仍可点/拖，松手时给出金币不足提示
   });
   document.querySelectorAll('#towerPanel [data-deploy]').forEach(b=>{
@@ -11737,6 +11764,7 @@ function resetDeployDrag(){
 function startDragDeploy(e,h,el){
   if(e.pointerType==='mouse' && e.button!==0) return;
   if(el.disabled || !B) return;
+  if(heroHardBanned(h)){ toast(hardBanHint(h)); return; }
   if((B.deployedIds||[]).includes(h.id)) return;
   if(DEPLOY_DRAG._cleanup) resetDeployDrag();
   const field=document.getElementById('battleField'); if(!field) return;
@@ -11781,6 +11809,7 @@ function moveGhost(e){
 }
 function finishDragDeploy(e,h,field){
   if(!h||!B) return;
+  if(heroHardBanned(h)){ toast(hardBanHint(h)); return; }
   const at=document.elementFromPoint(e.clientX,e.clientY);
   if(at && at.id!=='battleCanvas'){
     if(B.gold < deployCost(h)) toast(`金币不足：${h.name} 需要 ${deployCost(h)}💰，当前 ${Math.floor(B.gold)}💰`);
@@ -11826,6 +11855,7 @@ function slotHeroMatch(h, sl){ return heroSlot(h) === slotGround(sl); }
 function deployHeroToSlot(h, slot){
   if(!B || !h) return false;
   if((B.deployedIds||[]).includes(h.id)){ toast('该英雄已部署'); return false; }
+  if(heroHardBanned(h)){ toast(hardBanHint(h)); return false; }
   if(!slotHeroMatch(h, slot)){ toast(`职业不符：${h.name} 需放在${heroSlot(h)==='ground'?'⚔ 地面位':'🏹 高台位'}`); return false; }
   const ob = slotObstacle(slot);
   if(ob === 'block'){ toast('不可部署地块，无法驻守'); return false; }
@@ -11862,11 +11892,25 @@ function autoDeployHeroes(){
   if(!B || !B.team) return;
   const meleeFree = B.slots.filter(s=>!s.tower && s.kind==='melee' && slotObstacle(s)===null);
   const rangedFree = B.slots.filter(s=>!s.tower && s.kind==='ranged' && slotObstacle(s)!=='block');
+  // v247：按「该路已驻守人数最少」选位，避免多路图把同一路槽位先占满、其余路空门
+  const laneCnt = {};
+  const pickSlot = (list)=>{
+    if(!list.length) return null;
+    let bi=0, bs=1e9;
+    list.forEach((s,i)=>{
+      const lc = laneCnt[s.lane]||0;
+      const score = lc*100 + Math.abs((s.p==null?0.5:s.p)-0.45)*10;
+      if(score < bs){ bs=score; bi=i; }
+    });
+    return list.splice(bi,1)[0];
+  };
   B.team.forEach(h=>{
-    const wp = heroWeapon(h.id);
-    let slot = (wp==='melee' ? meleeFree : rangedFree).shift();
-    if(!slot) slot = (wp==='melee' ? rangedFree : meleeFree).shift();
+    if(heroHardBanned(h)) return;
+    const ground = heroSlot(h)==='ground';
+    let slot = pickSlot(ground ? meleeFree : rangedFree);
+    if(!slot) slot = pickSlot(ground ? rangedFree : meleeFree);
     if(!slot) return;
+    laneCnt[slot.lane] = (laneCnt[slot.lane]||0)+1;
     const k = attackTowerType(h.id, h.element);
     const meta = TOWER_META[k];
     const hp0 = Math.round((meta.hp + ((D.wallLv||1)-1)*25) * (B.towerHpMul||1) * (1 + coneHp(h.id)));
@@ -11882,6 +11926,7 @@ function autoDeployHeroes(){
    远程位单位不阻挡。被挡敌人停在单位身前并挂阻挡关系；单位阵亡 / 敌人死亡即释放。 */
 const MELEE_BLOCK_MAX = 3;
 const MELEE_BLOCK_GAP = 0.018;
+const MELEE_BLOCK_ENGAGE = 0.026;  // v247：只拦进入身前一小段路的敌人，避免把刚出生/远处的敌人隔空定住
 function releaseBlock(m){
   if(!m.blocker) return;
   const i = (m.blocker.blocked||[]).indexOf(m);
@@ -11898,11 +11943,13 @@ function tryBlockMelee(m){
     return true;
   }
   let best = null, bp = 1e9;
+  if(m.progress < 0) return false;  // v247：尚未入场的排队敌人不触发阻挡
   B.slots.forEach(sl=>{
     if(!sl.tower || sl.tower.weapon!=='melee') return;
     if(sl.lane!==m.lane || sl.p==null) return;
-    if(sl.p <= m.progress) return;
-    if(sl.p-m.progress < bp){ bp=sl.p-m.progress; best=sl; }
+    const gap = sl.p-m.progress;
+    if(gap <= 0 || gap > MELEE_BLOCK_ENGAGE) return;  // v247：只在走近单位身前时才拦
+    if(gap < bp){ bp=gap; best=sl; }
   });
   if(!best) return false;
   const tw = best.tower;
@@ -11917,10 +11964,14 @@ function rushWave(){
   if(!B || !B.running) return;
   if(B.rushUsedWave === B.wave){ toast('这一波已经催过了'); return; }
   if(B.wave >= B.wavesPerLayer){ toast('已经是本层最后一波'); return; }
+  // v247：催战=把下一整波提前拉进当前战场；当前波剩余批次照常出场，清场后直接跳到再下一波（不再重复刷下一波）
   const nextWave = B.wave + 1;
-  spawnEnemies(nextWave, GROUP_SIZE(nextWave));
+  const nextTotal = GROUP_SIZE(nextWave) * 2 + (B.packAdd||0);
+  spawnEnemies(nextWave, nextTotal);
+  B.rushSkipWave = nextWave;
   B.rushUsedWave = B.wave;
   addGold(20); B.rushed++;
+  B.banner = {text:`⏩ 提前迎战 · 第 ${nextWave} 波 incoming`, life:1.3};
   B.floats.push({text:'催战 +20💰', x:0.62, y:0.12, life:1.4, color:'#e08c1e', big:true});
   updateWaveLine(); renderRes();
 }
@@ -11931,7 +11982,8 @@ function updateWaveLine(){
   const left = Math.max(0, total - B.waveSpawned);
   const eliteWave = B.wave >= 2 && B.wave % 2 === 0;
   const nextElite = (B.wave+1) >= 2 && (B.wave+1) % 2 === 0;
-  const _wlTxt = `本波待出场 ${left} 只${eliteWave?'（含精英1）':''} · 下一波 ${GROUP_SIZE(B.wave+1)*2} 只${nextElite?'含精英':''}`;
+  const _nextCnt = GROUP_SIZE(B.wave+1)*2 + (B.packAdd||0);
+  const _wlTxt = `本波待出场 ${left} 只${eliteWave?'（含精英1）':''} · ${B.wave+1<=B.wavesPerLayer?`下一波 ${_nextCnt} 只${nextElite?'含精英':''}`:'最后一波'}`;
   if(el.textContent !== _wlTxt) el.textContent = _wlTxt;
   const btn = document.getElementById('rushBtn');
   if(btn){
@@ -12154,7 +12206,8 @@ function burstSparks(m, color, n){
 }
 function renderDeployPanel(box, slot){
   const tag = slotGround(slot)==='ground' ? '地面位' : '高台位';
-  const match = reserveHeroes().filter(h=>slotHeroMatch(h, slot));
+  const match = reserveHeroes().filter(h=>slotHeroMatch(h, slot) && !heroHardBanned(h));
+  const bannedMatch = reserveHeroes().filter(h=>slotHeroMatch(h, slot) && heroHardBanned(h));
   const cards = match.map(h=>{
     const cost = deployCost(h);
     const afford = B.gold >= cost;
@@ -12169,7 +12222,7 @@ function renderDeployPanel(box, slot){
   box.style.display='block';
   box.innerHTML = `
     <div class="tp-head"><b>部署 · ${tag}</b><span class="tp-lv">第${slot.lane+1}路</span><button class="tp-x" data-tpclose="1">×</button></div>
-    ${match.length? `<div class="dp-grid">${cards}</div>` : `<div class="dp-empty">暂无可部署的${tag}英雄</div>`}`;
+    ${match.length? `<div class="dp-grid">${cards}</div>` : `<div class="dp-empty">${bannedMatch.length ? `高难限制：本关禁用${B.hardRule.banName}` : `暂无可部署的${tag}英雄`}</div>`}`;
   box.querySelector('[data-tpclose]').onclick=()=>{ B.selectedSlot=null; renderTowerPanel(); };
   box.querySelectorAll('[data-deploy]').forEach(b=>b.onclick=()=>{
     const h=HERO_MAP[b.dataset.deploy]; if(!h) return;
@@ -13019,7 +13072,9 @@ function spawnEnemies(waveNo, size){
   const lvHp = 1 + (_lvIn-1)*0.030, lvSpd = 1 + (_lvIn-1)*0.006;   // 同图 10 关的关卡内递进
   for(let i=0;i<size;i++){
     const _finalElite = waveNo>=3 && B.mod && B.mod.eliteFinal && !B.finalEliteSpawned && i===0;
-    const elite = (isEliteWave && i===0) || _finalElite;
+    const _eliteOne = isEliteWave && !B.eliteWaveDone;
+    const elite = (_eliteOne && i===0) || _finalElite;
+    if(elite && _eliteOne) B.eliteWaveDone = true;
     if(_finalElite) B.finalEliteSpawned = true;
     const defs = elite ? ENEMIES_ELITE : (ENEMIES_NORMAL.normal || ENEMIES_NORMAL);
     let def = (Array.isArray(defs) && defs.length) ? defs[Math.floor(Math.random()*defs.length)] : null;
@@ -13047,7 +13102,10 @@ function spawnEnemies(waveNo, size){
   }
 }
 function spawnGroup(){
-  const size = GROUP_SIZE(B.wave);
+  const gs = GROUP_SIZE(B.wave);
+  // v247：本波最后一批按剩余名额补齐，别让 额外敌潮(+3) 这类词条多刷 1~2 只、UI 待出场数对不上
+  const remain = (B.waveTotal > 0) ? (B.waveTotal - B.waveSpawned) : gs;
+  const size = Math.max(1, Math.min(gs, remain));
   spawnEnemies(B.wave, size);
   B.waveSpawned += size;
 }
@@ -13583,11 +13641,14 @@ function updateBattle(dt, now){
       hitEnemy(m, dmg*0.5, atkElem, t.heroId);
     }
   });
-  // 波次结束判定
+  // 波次结束判定（v247：如果催战提前拉来了下一波，清场后跳过已打完的那一波）
   if(B.waveSpawned >= B.waveTotal && B.monsters.filter(m=>m.alive).length===0){
     addGold(Math.round(32 * (B.goldMul||1) * (B._mechGoldMul||1)));
-    if(B.wave < B.wavesPerLayer){ B.wave++; B.waveSpawned = 0; B.waveTotal = 0; B.rushUsedWave = null; }
-    else { endBattle(true); return; }
+    const _skip = (B.rushSkipWave === B.wave + 1) ? 2 : 1;
+    if(_skip === 2) B.rushSkipWave = 0;
+    const _nw = B.wave + _skip;
+    if(_nw > B.wavesPerLayer){ endBattle(true); return; }
+    B.wave = _nw; B.waveSpawned = 0; B.waveTotal = 0; B.rushUsedWave = null; B.eliteWaveDone = false;
   }
   // UI 刷新 v241：10Hz 限频 + 值有变化才写 DOM，避免每帧改 textContent/查询节点导致手机端掉帧卡顿
   B._uiT = (B._uiT||0) + dt;
@@ -15368,7 +15429,7 @@ function endBattle(win){
     ${minorGrant?`<p>🎁 通关赠卡：<b>${minorGrant.text}</b></p>`:''}
     ${tutorialGrant?`<p>🎁 教学奖励：<b>${tutorialGrant.text}</b></p>`:''}
     ${layerHeroGrant?`<p>🎁 首通宝箱：<b>${layerHeroGrant.text}</b></p>`:''}
-    ${win && !firstClear?`<p class="small" style="color:#8b8069">重复打已通关的层不再产抽卡券；点券也只有 25%。想拿首通奖励就过主线解锁新一层、打高难、做题</p>`:''}
+    ${win && !firstClear && !isEndless?`<p class="small" style="color:#8b8069">重复打已通关的层不再产抽卡券；点券也只有 25%。想拿首通奖励就过主线解锁新一层、打高难、做题</p>`:''}
     ${isEndless?`<p>🌌 边境之外 · 第 ${B.layer} 层 ${win?'通关':'失守'} · 历史最深 ${D.endlessBest||Math.max(0,(D.endlessLv||51)-1)} 层</p>
       <p class="small" style="color:#8b8069">本层词缀：${B.endlessAffix?B.endlessAffix.nm+' · '+B.endlessAffix.ds:''}（每 10 层换一档，同时敌人血量/速度继续爬）</p>`:''}
     ${win && !isEndless?`<p>已通关 ${lvMapName(B.layer)}（第 ${B.layer} / ${TOTAL_LEVELS} 关）· ${lvUnlocked(B.layer+1)?'下一关已解锁，可继续挑战':'下一层随主线推进解锁'}</p>`:''}
@@ -15381,7 +15442,7 @@ function endBattle(win){
   ${win && !isEndless && B.layer < TOTAL_LEVELS && lvUnlocked(B.layer+1) ? `<button class="btn orange mt12" style="width:100%" id="nextStage">▶ 进入下一关 · ${lvMapName(B.layer+1)}</button>`:''}
   ${win && !isEndless && B.layer < TOTAL_LEVELS && !lvUnlocked(B.layer+1) ? `<button class="btn orange mt12" style="width:100%" id="nextStory">📖 下一关随主线解锁 · 去主线剧情</button>`:''}
   ${win && !isEndless && B.layer >= TOTAL_LEVELS ? `<button class="btn orange mt12" style="width:100%" id="toEndless">🌌 进入边境之外 · 第 ${TOTAL_LEVELS+1} 层起（无尽挑战）</button>`:''}
-  ${win && !isHard && !(D.hardCleared && D.hardCleared[_mapId]) ? `<button class="btn secondary mt8" style="width:100%" id="challengeHard">⚔ 可选：挑战本关高难模式（敌人更强 · 关卡受限 · 点券 +80 · 自选英雄碎片 ×1）</button>`:''}
+  ${win && !isHard && !isEndless && !(D.hardCleared && D.hardCleared[_mapId]) ? `<button class="btn secondary mt8" style="width:100%" id="challengeHard">⚔ 可选：挑战本关高难模式（敌人更强 · 关卡受限 · 点券 +80 · 自选英雄碎片 ×1）</button>`:''}
   ${win && !isHard && !isEndless && (D.hardCleared && D.hardCleared[_mapId]) ? `<p class="small mt8" style="color:#7fb6e8">✔ 本关高难模式已通关</p>`:''}
   ${win && isEndless ? `<button class="btn orange mt12" style="width:100%" id="endlessNext">🌌 继续下一层 · 第 ${B.layer+1} 层${((B.layer+1-TOTAL_LEVELS-1)%10===0)?`（新词缀：${ENDLESS_AFFIX[Math.floor((B.layer+1-TOTAL_LEVELS-1)/10)%ENDLESS_AFFIX.length].nm}）`:''}</button>`:''}
   <div class="row mt16">
@@ -15391,7 +15452,7 @@ function endBattle(win){
   const gw = document.getElementById('goWrong');
   if(gw) gw.onclick = ()=>{ closeModal(); WRONG_TAB='todo'; go('wrong'); };
   const ns = document.getElementById('nextStage');
-  if(ns) ns.onclick = ()=>{ closeModal(); openLvMap(B.map?B.map.id:D.curMap); };
+  if(ns) ns.onclick = ()=>{ const _nl=(B.layer||0)+1; const _nm=MAPS[lvMapIdx(_nl)]; closeModal(); startBattle(_nm?_nm.id:null, false, false, _nl); };
   const nst = document.getElementById('nextStory');
   if(nst) nst.onclick = ()=>{ closeModal(); go('story'); };
   const te = document.getElementById('toEndless');
@@ -15502,6 +15563,7 @@ function rogueReset(){
   ROGUE.active = true; ROGUE.layer = 1; ROGUE.team = []; ROGUE.res = {};
   ROGUE.drawn = 0; ROGUE.started = 0; ROGUE.curMap = '';
   ROGUE.buffs = {}; ROGUE.luck = 0;
+  ROGUE.opening = 1; ROGUE.freeDraws = ROGUE.TEAM_MAX;   // v247：开局赠 3 抽，先抽齐 3 位临时英雄
   ROGUE.bag = MAPS.map(m=>m.id);
   for(let i=ROGUE.bag.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [ROGUE.bag[i],ROGUE.bag[j]]=[ROGUE.bag[j],ROGUE.bag[i]]; }
 }
@@ -15518,16 +15580,21 @@ function rogueHeroObj(id){
 }
 function rogueTeamObjs(){ return ROGUE.team.map(rogueHeroObj).filter(Boolean); }
 function rogueRollId(){
+  const opening = !!(ROGUE.opening && (ROGUE.freeDraws||0) > 0 && ROGUE.team.length < ROGUE.TEAM_MAX);
+  const notOwned = (arr)=>arr.filter(h=>!ROGUE.team.includes(h.id));
   if(ROGUE.luck){   // 欧气：下一次抽卡必出 4★ 以上
     ROGUE.luck = 0;
-    const pool = HEROES.filter(h=>h.star>=4);
+    let pool = HEROES.filter(h=>h.star>=4);
+    if(opening){ const p2 = notOwned(pool); if(p2.length) pool = p2; }
     if(pool.length) return pool[Math.floor(Math.random()*pool.length)].id;
   }
   const r = Math.random();
   const star = r < 0.15 ? 5 : (r < 0.50 ? 4 : 3);
   let pool = HEROES.filter(h=>h.star===star);
+  if(opening){ const p2 = notOwned(pool); if(p2.length) pool = p2; }
   if(!pool.length) pool = HEROES.filter(h=>h.star===3);
-  if(!pool.length) pool = HEROES.slice();
+  if(opening){ const p3 = notOwned(pool); if(p3.length) pool = p3; }
+  if(!pool.length) pool = opening ? (notOwned(HEROES).length ? notOwned(HEROES) : HEROES.slice()) : HEROES.slice();
   return pool[Math.floor(Math.random()*pool.length)].id;
 }
 function rogueCard(h, note, extraCls){
@@ -15582,7 +15649,7 @@ function rogueTabBody(){
     <div style="font-weight:800;font-size:14px">规则</div>
     <div class="small mt8" style="line-height:1.75">
       · 每层 1 张随机地图（纯随机，可能重复）+ 3 波敌人，每 5 层是精英层<br>
-      · 开局送 1 次抽卡，之后<b>每打赢一层抽 1 次</b>，再<b>三选一增益</b><br>
+      · 开局送 3 次抽卡（抽齐 3 位临时英雄），之后<b>每打赢一层抽 1 次</b>，再<b>三选一增益</b><br>
       · 每层开局 300 金币，之后每层 +80；槽位 6~8 个（按地图路数）<br>
       · 答题照旧：答对火力全开、加金币；答错只扣 2 金币<br>
       · 城墙 5 心（增益可加），心掉光本局结束；只记最高层数，不给任何可消耗资源
@@ -15615,11 +15682,14 @@ function rogueIntro(){
     closeModal(); rogueStart();
   };
 }
+function rogueNewRun(){
+  closeModal(); rogueReset();
+  rogueAskDraw('开局赠送 3 次抽卡：先抽齐 3 位临时英雄，再进第 1 层（1/3）');
+}
 function rogueStart(){
   if(!D.rogueAck){ rogueIntro(); return; }
   if(rogueOn() && ROGUE.started){ closeModal(); rogueEnterLayer(); return; }
-  rogueReset();
-  rogueAskDraw('开局赠送 1 次抽卡：先抽一位临时英雄，再进第 1 层');
+  rogueNewRun();
 }
 function rogueAskDraw(note){
   modal(`<h2>抽 1 张临时英雄</h2>
@@ -15686,6 +15756,16 @@ function rogueReveal(){
 function rogueAfterDraw(){
   closeModal();
   ROGUE.started = 1;
+  if(ROGUE.opening && ROGUE.layer <= 1 && (ROGUE.freeDraws||0) > 0){
+    ROGUE.freeDraws--;
+    if(ROGUE.freeDraws > 0 && ROGUE.team.length < ROGUE.TEAM_MAX){
+      const doneN = ROGUE.TEAM_MAX - ROGUE.freeDraws;
+      rogueAskDraw(`开局赠送 3 次抽卡：已抽 ${doneN}/3，还差 ${ROGUE.freeDraws} 位（${doneN+1}/3）`);
+      return;
+    }
+    ROGUE.opening = 0;
+    ROGUE.freeDraws = 0;
+  }
   if(ROGUE.layer > 1) rogueBuffOffer();
   else rogueEnterLayer();
 }
@@ -15724,7 +15804,7 @@ function rogueBuffOffer(){
 function rogueEnterLayer(){
   if(!rogueOn()){ MODE_TAB='rogue'; go('modes'); return; }
   if(ROGUE.layer > ROGUE.MAX_LAYER){ rogueFinishAll(); return; }
-  if(!ROGUE.team.length && ROGUE.drawn===0){ rogueAskDraw('开局赠送 1 次抽卡'); return; }
+  if(!ROGUE.team.length && ROGUE.drawn===0){ ROGUE.opening=1; ROGUE.freeDraws=ROGUE.TEAM_MAX; rogueAskDraw('开局赠送 3 次抽卡：先抽齐 3 位临时英雄（1/3）'); return; }
   const mapId = rogueNextMap();
   ROGUE.curMap = mapId;
   const map = MAPS.find(m=>m.id===mapId) || MAPS[0];
@@ -15764,7 +15844,7 @@ function startRogueBattle(mapId){
     rogue: true, layer: L, wave: 1, wavesPerLayer: 3,
     hearts: 5 + heartAdd, heartsCap: 5 + heartAdd,
     gold: ECO.startCost + 20,   // 方舟式：低开局费，随时间回复；roguelike 增益走 killGoldMul 倍率
-    monsters: [], towers: [], slots: makeSlots().slice(0, ROGUE.SLOT_CAP), selectedSlot: null, towerLost: 0,
+    monsters: [], towers: [], slots: capSlotsBalanced(makeSlots(), ROGUE.SLOT_CAP), selectedSlot: null, towerLost: 0,
     deployedIds: [], pendingHero: null,
     warriors: [], projectiles: [], floats: [],
     marked: null,
@@ -15802,7 +15882,9 @@ function startRogueBattle(mapId){
     if(_mod.gold) B.goldMul = _mod.gold;
     if(_mod.gold0) B.gold = Math.round(B.gold * _mod.gold0);
     if(_mod.tCd)  B.tCdMul *= _mod.tCd;
-    if(_mod.slotMul) B.slots = B.slots.slice(0, Math.max(3, Math.floor(B.slots.length*_mod.slotMul)));
+    if(_mod.slotMul) B.slots = capSlotsBalanced(B.slots, Math.max(3, Math.floor(B.slots.length*_mod.slotMul)));
+    if(_mod.pack)  B.packAdd = (_mod.pack|0);
+    if(_mod.regen) B.regen = _mod.regen;
     if(_mod.range) Object.keys(TOWER_RANGE_BASE).forEach(k=>{ TOWER_META[k].range = TOWER_RANGE_BASE[k]*_mod.range; });
   }
   autoDeployHeroes();   // 临时队伍驻守开火（对齐正式局；此前漏调导致乱斗单位不开普攻）
@@ -15859,7 +15941,7 @@ function rogueEndBattle(win){
       <button class="btn orange" style="flex:1" id="rgAgain">再来一局</button>
     </div>`);
     document.getElementById('rgHome').onclick = ()=>{ closeModal(); go('home'); };
-    document.getElementById('rgAgain').onclick = ()=>{ closeModal(); rogueReset(); rogueAskDraw('新的一局：先抽 1 张临时英雄'); };
+    document.getElementById('rgAgain').onclick = ()=>{ rogueNewRun(); };
   }
 }
 function rogueFinishAll(){
@@ -15878,7 +15960,7 @@ function rogueFinishAll(){
     <button class="btn orange" style="flex:1" id="rgAgain2">再来一局</button>
   </div>`);
   document.getElementById('rgHome2').onclick = ()=>{ closeModal(); go('home'); };
-  document.getElementById('rgAgain2').onclick = ()=>{ closeModal(); rogueReset(); rogueAskDraw('新的一局：先抽 1 张临时英雄'); };
+  document.getElementById('rgAgain2').onclick = ()=>{ rogueNewRun(); };
 }
 
 /* ---------- 启动 ---------- */
@@ -17399,7 +17481,7 @@ function hsStartLoop(){
 ;
 /* 美术包延迟注入：首屏先出界面，图片随后补齐（不压缩任何美术，只是把解析推迟） */
 window.ART_VER = 0;
-window.RES_VER = '246';   // 资源版本指纹：发版递增，强制破旧缓存
+window.RES_VER = '247';   // 资源版本指纹：发版递增，强制破旧缓存
 (function(){
   var t0 = performance.now();
   var RES = window.RES_VER;
